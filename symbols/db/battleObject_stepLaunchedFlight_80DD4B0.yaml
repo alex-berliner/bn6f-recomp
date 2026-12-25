@@ -1,10 +1,17 @@
 name: battleObject_stepLaunchedFlight_80DD4B0
 address: '0x080DD4B0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_stepLaunchedFlight_80DD4B0. Advances a launched object one frame:
-  leaves an afterimage, moves it by its X and Y velocities, accelerates it, syncs its panel and collision
-  data, counts down its timer, and sets action 4 with phase cleared when the timer reaches zero.'
+  leaves an afterimage, moves it by its X and Y velocities, accelerates it along X, syncs its panel and
+  collision data, and counts down its timer, setting action 4 with phase cleared when the timer reaches
+  zero. It then checks the panel under it, which can change its action early.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_stepLaunchedFlight_80DD4B0.
+  Advances a launched object one frame: leaves an afterimage, moves it by its X and Y velocities, accelerates
+  it, syncs its panel and collision data, counts down its timer, and sets action 4 with phase cleared
+  when the timer reaches zero.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -45,6 +52,50 @@ evidence:
     not mention it, but it does not contradict it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_stepLaunchedFlight_80DD4B0
+  result: 9 predictions held on every call that met their condition (7 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 16 32; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(object_stepSpawnAfterimage) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_stepAccelXWhileTimer) == 1 and unchanged(BattleObject(r5).YVelocity)
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateCollisionPanels) >= 1
+    round: 2
+  - when: BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_checkPanelUnderObject_80DD5C8) == 1
+    round: 2
+  - when: BattleObject(r5).Timer > 1 and after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction
+    then: calls(battleObject_checkPanelUnderObject_80DD5C8) == 1 and calls(object_getPanelParameters)
+      + calls(object_checkPanelParameters) + calls(object_isCurrentPanelValid) + calls(object_isValidPanel)
+      >= 1
+    round: 2
 open_questions:
 - The meaning of action values 4 and 0xC is not known from the context, so the exact flight end condition
   is uncertain. The 'launched' wording follows the same velocity setup as sub_80DD382.
@@ -68,5 +119,13 @@ changes:
   what: rename sub_80DD4B0 -> battleObject_stepLaunchedFlight_80DD4B0
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_stepLaunchedFlight_80DD4B0. Advances a launched object one
+    frame: leaves an afterimage, moves it by its X and Y velocities, accelerates it, syncs its panel and
+    collision data, counts down its timer, and sets action 4 with phase cleared when the timer reaches
+    zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD4B0

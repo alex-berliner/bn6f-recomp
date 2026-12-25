@@ -3,9 +3,9 @@ address: '0x08142248'
 kind: function
 previous_names:
 - sub_8142248
-status: probable
-summary: 'Per-frame battle object update: clears a one-shot scenario flag, dispatches AI, and refreshes
-  sprites.'
+status: confirmed
+summary: 'Per-frame battle object update: dispatches the AI and, together with it, refreshes all battle
+  object sprites. Always returns 0.'
 interface: () -> r0 = 0 (always returns 0)
 details: "Loads address eScenarioEffectState2000780 into r5. Calls sub_81422BE which returns Z in flags\n\
   \  indicating whether the scenario effect state is \"active\". If inactive (bne to loc_8142272),\n \
@@ -14,7 +14,10 @@ details: "Loads address eScenarioEffectState2000780 into r5. Calls sub_81422BE w
   \ by sub_80468C6(r0=3, r1=0, r2=0). It then falls through to call\n  battle_callAIDispatch_8046818 and\
   \ battleObject_updateSpriteGfxForAll_8046854. Always calls\n  sub_8142C90 and returns 0. Lives in bn6f/asm/asm37_1.s:988\
   \ with callee names that read\n  \"battle\" (AIDispatch, spriteGfx for all) and a sub_8142C90 helper.\
-  \ Likely invoked once per\n  frame from the battle subsystem dispatcher.\n"
+  \ Likely invoked once per\n  frame from the battle subsystem dispatcher.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Per-frame battle object update: clears a one-shot scenario flag, dispatches\
+  \ AI, and refreshes sprites.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ after a gate check; on frames where objects are allowed to run; on other frames it skips both.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -39,6 +42,31 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_perFrameUpdate_8142248
+  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 1094 1095 1096 3654; beastsp_r2b 1 271 272 273 6210
+  predictions:
+  - when: calls(battle_callAIDispatch_8046818) >= 1
+    then: calls(battle_callAIDispatch_8046818) == 1 and calls(battleObject_updateSpriteGfxForAll_8046854)
+      == 1
+    round: 2
+  - when: calls(battleObject_updateSpriteGfxForAll_8046854) >= 1
+    then: calls(battle_callAIDispatch_8046818) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_getBeastOutAvailability_81422BE) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - What the "scenario effect state" +0x3 byte encodes; what sub_81422BE and sub_8142C90 do; what
 - the (3,0,0) triple passed to sub_80468C6 means. Looking at the matching pair near sub_80468BA
@@ -55,3 +83,9 @@ changes:
   what: rename sub_8142248 -> battleObject_perFrameUpdate_8142248
   where: bn6f 448690a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle object update: clears a one-shot scenario flag, dispatches AI, and refreshes
+    sprites.'
+  where: recomp
+  tool: tools/func_claims.py promote

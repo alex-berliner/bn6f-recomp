@@ -3,10 +3,10 @@ address: '0x08116BFC'
 kind: function
 previous_names:
 - sub_8116BFC
-status: probable
-summary: 'Per-frame tick for a SprOut "wind" sub-record: nudges the sub-record''s +0xC time field up/down
-  by 2, advances the allied sprite''s palette animation, and queues destruction (CurAction = CUR_STATE_DESTROY)
-  once the wind has fully expired.'
+status: confirmed
+summary: 'Per-frame tick for a SprOut "wind" record: it calls a sub-record adjust helper and the matching
+  palette animation tick, then queues the wind''s destruction (CurAction at r5+9 = 8) once the state byte
+  at r7 reads 8.'
 interface: '(r5 = BattleObject*, r7 = byte ptr to a record/cur-state byte) -> void; side effect: may write
   [r5+9] (CurAction) = 0x08, plus whatever the two callees mutate'
 details: "- `bl record_adjustNthSubRecordFieldC_8116C40` walks the \"record\" structure attached to this\
@@ -21,7 +21,12 @@ details: "- `bl record_adjustNthSubRecordFieldC_8116C40` walks the \"record\" st
   \ pattern (see the enum at BattleObject.inc `CurState`).\n  - r0 ends as 4 in all captures because the\
   \ first arg passed to 8116C40 is 4 and it (or the next callee) leaves it that way; the function does\
   \ not actually return r0 to callers — it is leaf-void, only the `pop {pc}` tail-call style suggests\
-  \ an inlined chaser.\n"
+  \ an inlined chaser.\n\nThe summary before the check on recorded calls (2026-12-25): Per-frame tick\
+  \ for a SprOut \"wind\" sub-record: nudges the sub-record's +0xC time field up/down by 2, advances the\
+  \ allied sprite's palette animation, and queues destruction (CurAction = CUR_STATE_DESTROY) once the\
+  \ wind has fully expired.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ adjusts the sub-record's time field (only the call to the helper with r5 is shown, not which field\
+  \ changes or how).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -49,6 +54,34 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_sprOutWindTick_8116BFC
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 376; scn_n_r11_ai3 1; scn_st_r11_gs 169; scn_w4b_r9_c122 1; scn_w4m_unl 1 320
+  predictions:
+  - when: '1'
+    then: calls(record_adjustNthSubRecordFieldC_8116C40) == 1 and arg(record_adjustNthSubRecordFieldC_8116C40,
+      5) == r5
+    round: 2
+  - when: '1'
+    then: calls(sprite_tickMatchPaletteAnim_8116C78) == 1
+    round: 2
+  - when: after(u8(r7)) == 8
+    then: after(u8(r5 + 9)) == 8
+    round: 2
+  - when: after(u8(r7)) != 8
+    then: unchanged(u8(r5 + 9))
+    round: 2
+  - when: changed(u8(r5 + 9))
+    then: after(u8(r5 + 9)) == 8 and after(u8(r7)) == 8
+    round: 2
 open_questions:
 - Exact identity of the "wind" record (which record the Nth sub-record refers to) is not pinned down;
   only the +0xC 16-bit clamped-field behavior is clear.
@@ -65,6 +98,13 @@ changes:
   what: rename sub_8116BFC -> battleObject_sprOutWindTick_8116BFC
   where: bn6f 25419b15
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame tick for a SprOut "wind" sub-record: nudges the sub-record''s +0xC time field
+    up/down by 2, advances the allied sprite''s palette animation, and queues destruction (CurAction =
+    CUR_STATE_DESTROY) once the wind has fully expired.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:0ba701b8a0f9ce1b
   range: 0x08116BFC-0x08116C14

@@ -3,9 +3,10 @@ address: '0x08109EC4'
 kind: function
 previous_names:
 - sub_8109EC4
-status: probable
-summary: 'Beast-Out reaction: when this object is the current-turn actor, set its animation to 4 (Beast-Out
-  ready), mark attack vars, and clear OBJECT_FLAGS_INK_EQUIV_1 from its collision flags'
+status: confirmed
+summary: When the object stored at offset 0x64 of this object is the current-turn battle object, sets
+  this object's animation to 4, sets the attack step timer to 0x35 and the first halfword of the attack
+  variables to 8, and clears object collision flag 1. Otherwise it changes nothing.
 interface: (r5 = ptr to this BattleObject, r7 = ptr to its AIAttackVars) -> side effects only ; no return
   value to callers (only r1 may_write, condition codes)
 details: "Called from a battle-object \"Beast Out\" handler loop. The code first checks whether this\n\
@@ -24,7 +25,11 @@ details: "Called from a battle-object \"Beast Out\" handler loop. The code first
   \  i.e. the +1 Thumb offset used when callers reach this via lsl/add or BLX-from-Thumb\n  trampolines;\
   \ common pattern when the caller encoded the address as ldr r1,[pc,..] then\n  bx r1). The repeated\
   \ identical entries are consistent with this function being called\n  once per in-battle actor that\
-  \ has been Beast-Out ready, during the per-frame Beast-Out\n  dispatch.\n"
+  \ has been Beast-Out ready, during the per-frame Beast-Out\n  dispatch.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Beast-Out reaction: when this object is the current-turn actor, set\
+  \ its animation to 4 (Beast-Out ready), mark attack vars, and clear OBJECT_FLAGS_INK_EQUIV_1 from its\
+  \ collision flags\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: it is\
+  \ a Beast-Out reaction.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +55,40 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastOutOnTurn_8109EC4
+  result: 6 predictions held on every call that met their condition (9 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 205; beastsp_r2a 1; beastsp_r2b 1 89; beastsp_r6 1 45; scn_nv_r2_dust2 159; scn_st_r11_ed
+    193
+  predictions:
+  - when: '1'
+    then: calls(battleObject_isCurrentTurnBattleObject_800AA06) == 1 and arg(battleObject_isCurrentTurnBattleObject_800AA06,
+      0) == BattleObject(r5).ExtraWord64 and calls(object_clearFlag) == (result(battleObject_isCurrentTurnBattleObject_800AA06,
+      0) != 0)
+    round: 2
+  - when: result(battleObject_isCurrentTurnBattleObject_800AA06, 0) != 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 2
+  - when: result(battleObject_isCurrentTurnBattleObject_800AA06, 0) != 0
+    then: after(AIAttackVars(r7).StepTimer) == 0x35
+    round: 2
+  - when: result(battleObject_isCurrentTurnBattleObject_800AA06, 0) != 0
+    then: after(u16(r7)) == 8
+    round: 2
+  - when: calls(object_clearFlag) == 1
+    then: arg(object_clearFlag, 0) == 1 and after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      == (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & ~1)
+    round: 2
+  - when: result(battleObject_isCurrentTurnBattleObject_800AA06, 0) == 0
+    then: stores() == 0
+    round: 2
 open_questions:
 - 'The exact semantics of the bits written: which AI attack var slot 0 vs. 0x10 represent (request code
   vs. state) and which ObjectFlags1 bit `1` corresponds to. Naming a stronger role than "Beast-Out reaction
@@ -65,3 +104,9 @@ changes:
   what: rename sub_8109EC4 -> battleObject_beastOutOnTurn_8109EC4
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Beast-Out reaction: when this object is the current-turn actor, set its animation to
+    4 (Beast-Out ready), mark attack vars, and clear OBJECT_FLAGS_INK_EQUIV_1 from its collision flags'
+  where: recomp
+  tool: tools/func_claims.py promote

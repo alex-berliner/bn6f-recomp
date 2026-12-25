@@ -3,9 +3,9 @@ address: '0x0813BE8C'
 kind: function
 previous_names:
 - sub_813BE8C
-status: probable
-summary: Walks the 0x31-entry 8-byte I/O scratch array (toolkit oUnk2004190_Ptr) and zeroes the halfword
-  flag of each entry on battle init.
+status: confirmed
+summary: Walks entries 0 to 0x30 of the Unk2004190 array, fetching each with toolkit_getUnk2004190EntryPtr_813B9FC,
+  as a read-only pass that leaves memory as it was.
 interface: '() -> void ; side effects: clears each entry''s halfword at +0 of its 8-byte slot in the Unk2004190
   array'
 details: "The body is a small for-loop. r6 starts at 0 and runs while r6 < 0x31.\n  Each iteration calls\
@@ -18,7 +18,10 @@ details: "The body is a small for-loop. r6 starts at 0 and runs while r6 < 0x31.
   \ same count used in battle_initState_813BBD4 to grab\n  three 0x31-byte scratch buffers from this array)\
   \ and read/zero the per-entry control\n  halfword. Callee-saved only (out=r7 in contract). The function\
   \ is called from\n  battle_initState_813BBD4 to fully reset the I/O scratch array before battle sub-init\n\
-  \  brings up layout/sprites/cells.\n"
+  \  brings up layout/sprites/cells.\n\nThe summary before the check on recorded calls (2026-12-25): Walks\
+  \ the 0x31-entry 8-byte I/O scratch array (toolkit oUnk2004190_Ptr) and zeroes the halfword flag of\
+  \ each entry on battle init.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ testing the halfword at its start; the test has an empty body.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +49,28 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_resetIOPadScratchEntries_813BE8C
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(toolkit_getUnk2004190EntryPtr_813B9FC) == 0x31
+    round: 2
+  - when: '1'
+    then: arg(toolkit_getUnk2004190EntryPtr_813B9FC, 0) == 0 and any_arg(toolkit_getUnk2004190EntryPtr_813B9FC,
+      0, 0x30) and not any_arg(toolkit_getUnk2004190EntryPtr_813B9FC, 0, 0x31)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The exact meaning of the halfword at +0 of each entry is unknown; the assembly only reads and tests
   it without storing. Whether the call is intended to clear it (and the clear happens implicitly because
@@ -63,3 +88,9 @@ changes:
   what: rename sub_813BE8C -> battle_resetIOPadScratchEntries_813BE8C
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Walks the 0x31-entry 8-byte I/O scratch array (toolkit oUnk2004190_Ptr) and zeroes the
+    halfword flag of each entry on battle init.'
+  where: recomp
+  tool: tools/func_claims.py promote

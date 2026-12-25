@@ -1,10 +1,14 @@
 name: t4_0x59_80E702C
 address: '0x080E702C'
 kind: function
-status: probable
-summary: 'Jump table dispatcher for a time-freeze battle object. It picks a handler by the object''s current
-  state: state 0 begins the time freeze, state 1 runs the normal action state handler, and state 2 ends
-  the time freeze.'
+status: confirmed
+summary: 'Jump table dispatcher for a time-freeze battle object, choosing a handler by CurState: 0 begins
+  the time freeze, 4 runs the current action''s handler, and 8 ends the time freeze.'
+details: 'The summary before the check on recorded calls (2026-12-25): Jump table dispatcher for a time-freeze
+  battle object. It picks a handler by the object''s current state: state 0 begins the time freeze, state
+  1 runs the normal action state handler, and state 2 ends the time freeze.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -17,6 +21,31 @@ evidence:
     action dispatch, and end of a time freeze, which matches the three table slots.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x59_80E702C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x59_80E702C
+  result: 4 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2 3 193 194 381; scn_c11_5 1 2 3 215; scn_w4b_r9_c114 1 2 3 188
+  predictions:
+  - when: BattleObject(r5).CurState in [0, 4, 8]
+    then: calls(object_timefreezeBegin) + calls(object_execCurActionState) + calls(object_timefreezeEnd)
+      >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeBegin) == (1 if BattleObject(r5).CurState == 0 else 0)
+    round: 2
+  - when: '1'
+    then: calls(object_execCurActionState) == (1 if BattleObject(r5).CurState == 4 else 0)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeEnd) == (1 if BattleObject(r5).CurState == 8 else 0)
+    round: 2
 open_questions:
 - Which battle object types use this dispatcher, and what triggers the state changes between begin, action,
   and end.
@@ -30,3 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Jump table dispatcher for a time-freeze battle object. It picks a handler by the object''s
+    current state: state 0 begins the time freeze, state 1 runs the normal action state handler, and state
+    2 ends the time freeze.'
+  where: recomp
+  tool: tools/func_claims.py promote

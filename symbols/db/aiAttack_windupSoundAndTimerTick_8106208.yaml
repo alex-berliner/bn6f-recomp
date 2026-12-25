@@ -1,10 +1,22 @@
 name: aiAttack_windupSoundAndTimerTick_8106208
 address: '0x08106208'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. On first entry, sets the attack element
-  to 4, plays an animation and a sound effect, and loads a 60-frame step timer. On later calls, it counts
-  the timer down and sets the hit element to 4 when the timer runs out.'
+status: confirmed
+summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. Wind-up step of an AI attack: on first
+  entry (the AttackElement byte, used as an init flag, is 0) it sets that byte to 4, sets animation 0x19,
+  plays sound 0x193, clears TimerOrCycles and loads a 60-frame StepTimer. When the timer runs out on a
+  later call it writes the halfword 4 over HitElement and AttackElement, which moves the attack to step
+  4 and clears the init flag.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_windupSoundAndTimerTick_8106208.
+  On first entry, sets the attack element to 4, plays an animation and a sound effect, and loads a 60-frame
+  step timer. On later calls, it counts the timer down and sets the hit element to 4 when the timer runs
+  out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counting the timer down on
+  calls before it runs out.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -34,6 +46,31 @@ evidence:
   date: '2026-12-15'
   detail: PlaySoundEffect is confirmed as a thin wrapper that starts a sound, which fits the sound call
     here.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_windupSoundAndTimerTick_8106208
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_falzar 1 2 3 61
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0 and after(AIAttackVars(r7).StepTimer)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 60
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x19 and after(AIAttackVars(r7).TimerOrCycles) == 0
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x193) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
 open_questions:
 - The exact attack this wind-up belongs to is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -56,5 +93,12 @@ changes:
   what: rename sub_8106208 -> aiAttack_windupSoundAndTimerTick_8106208
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_windupSoundAndTimerTick_8106208. On first entry, sets the attack
+    element to 4, plays an animation and a sound effect, and loads a 60-frame step timer. On later calls,
+    it counts the timer down and sets the hit element to 4 when the timer runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106208

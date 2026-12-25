@@ -1,9 +1,11 @@
 name: battleObject_updateDirectionFlip
 address: '0x080D1FD8'
 kind: function
-status: probable
-summary: Sets a battle object's direction-flip flag based on its horizontal velocity sign vs its alliance's
-  default facing, falling back to closest enemy panel-X comparison when stationary.
+status: confirmed
+summary: 'Turns a battle object to face the right way: while it has X velocity, DirectionFlip is 1 if
+  that velocity''s sign differs from the sign of its enemy direction (object_getEnemyDirection) and 0
+  otherwise; while X velocity is 0, it is set by whether the closest enemy''s panel column is greater
+  than its own. It then refreshes the sprite.'
 interface: (r5 = battle object) -> r0 = ?; sets oBattleObject_DirectionFlip (0/1), no flags of use
 details: 'Called with the object in r5. First it gets the object''s default facing via object_getEnemyDirection
   (+1 player side, -1 enemy side); if oBattleObject_XVelocity is nonzero, the flip flag is set when the
@@ -12,7 +14,18 @@ details: 'Called with the object in r5. First it gets the object''s default faci
   to get the nearest object of the opposite side, reads its byte 0x12 (panel X) and compares it with the
   object''s own oBattleObject_PanelX: same column leaves the flip flag untouched, otherwise flip = 1 when
   the enemy is to the right (negative difference). Finally battleObject_refreshSpriteAndArm_800F2C6 is
-  called so the sprite/arm pose takes the new facing into account.'
+  called so the sprite/arm pose takes the new facing into account.
+
+
+  The summary before the check on recorded calls (2026-12-25): Sets a battle object''s direction-flip
+  flag based on its horizontal velocity sign vs its alliance''s default facing, falling back to closest
+  enemy panel-X comparison when stationary.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: except that a stationary object
+  in the same column as that enemy is left as it is.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +52,40 @@ evidence:
     flip flag based on direction, with no enemy lookup when moving.; run wf investigate investigate-20261018-182231;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateDirectionFlip
+  result: 6 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 7 10 13 16; beastsp_r2a 2; scn_battles1_virus4 1
+  predictions:
+  - when: BattleObject(r5).XVelocity != 0
+    then: after(BattleObject(r5).DirectionFlip) == ((signed(BattleObject(r5).XVelocity, 32) < 0) != (signed(result(object_getEnemyDirection,
+      0), 32) < 0))
+    round: 2
+  - when: BattleObject(r5).XVelocity == 0 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelX != BattleObject(r5).PanelX
+    then: after(BattleObject(r5).DirectionFlip) == (BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelX > BattleObject(r5).PanelX)
+    round: 2
+  - when: BattleObject(r5).XVelocity != 0
+    then: calls(battleObject_refreshSpriteAndArm_800F2C6) == 1
+    round: 2
+  - when: BattleObject(r5).XVelocity == 0 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelX != BattleObject(r5).PanelX
+    then: calls(battleObject_refreshSpriteAndArm_800F2C6) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) == (BattleObject(r5).XVelocity == 0)
+    round: 2
+  - when: BattleObject(r5).XVelocity == 0
+    then: arg(battleObject_findClosestEnemyBattleObject_80103F8, 0) == (BattleObject(r5).Alliance ^ 1)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -65,5 +112,11 @@ changes:
   what: rename sub_80D1FD8 -> battleObject_updateDirectionFlip
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets a battle object''s direction-flip flag based on its horizontal velocity sign vs
+    its alliance''s default facing, falling back to closest enemy panel-X comparison when stationary.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D1FD8

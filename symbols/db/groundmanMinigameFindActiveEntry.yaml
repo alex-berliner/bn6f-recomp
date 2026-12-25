@@ -1,16 +1,28 @@
 name: groundmanMinigameFindActiveEntry
 address: '0x08143EDC'
 kind: function
-status: probable
-summary: Looks up the Groundman minigame's per-map entry table and returns the list index of the first
-  entry whose event flag is still unset and whose u16 field matches the given value.
+status: confirmed
+summary: Searches the current Groundman minigame map's entry list for the first entry whose event flag
+  is still unset and whose halfword at offset 2 equals the given value. Returns r0 = 1 with that entry's
+  list index in r1.
 interface: (r0 = value to match against entry halfword, e.g. an id/position in the current minigame map)
   -> r0 = 1 if a match found else 0, r1 = matching list index or 0xFF if none; flags clobbered by bl calls
 details: 'Calls GetGroundmanMinigameMapIndex to pick one of several entry lists from off_8143804 (indexed
   *4). Each entry is 4 bytes: byte at +0 is 0xFF for the terminator, halfword at +2 is compared against
   the caller''s r6. For entry i it calls sub_8143B5E(i) whose result is fed to TestEventFlag, so that
   callee converts the list index into a global event/story-flag id; entries whose flag is already set
-  are skipped. Returns (1, index) for the first unflagged entry matching r6, else (0, 0xFF).'
+  are skipped. Returns (1, index) for the first unflagged entry matching r6, else (0, 0xFF).
+
+
+  The summary before the check on recorded calls (2026-12-25): Looks up the Groundman minigame''s per-map
+  entry table and returns the list index of the first entry whose event flag is still unset and whose
+  u16 field matches the given value.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns r0 = 0 with r1 = 0xFF
+  when there is none.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +41,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08143EDC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check groundmanMinigameFindActiveEntry
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 25 60 72 73
+  predictions:
+  - when: out(r0) == 1
+    then: u16(u32(u32(0x8143F18) + result(GetGroundmanMinigameMapIndex, 0) * 4) + out(r1) * 4 + 2) ==
+      r0
+    round: 2
+  - when: out(r0) == 1 and out(r1) == 0
+    then: event_flag(result(groundmanMinigame_getEntryFlagPair_8143B5E, 0)) == 0
+    round: 2
+  - when: out(r0) == 1 and out(r1) > 0
+    then: u16(u32(u32(0x8143F18) + result(GetGroundmanMinigameMapIndex, 0) * 4) + 2) != r0 or event_flag(result(groundmanMinigame_getEntryFlagPair_8143B5E,
+      0)) == 1
+    round: 2
+  - when: out(r0) == 1
+    then: calls(TestEventFlag) == out(r1) + 1 and calls(groundmanMinigame_getEntryFlagPair_8143B5E) ==
+      out(r1) + 1
+    round: 2
+  - when: '1'
+    then: out(r0) == (out(r1) != 0xFF)
+    round: 2
 open_questions:
 - What r6 means concretely (tile index, target id, etc.) — needs the callers sub_80930A4 / sub_8143A54
 - What sub_8143B5E computes exactly (assumed list-index -> global event flag id)
@@ -44,5 +86,11 @@ changes:
   what: rename sub_8143EDC -> groundmanMinigameFindActiveEntry
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up the Groundman minigame''s per-map entry table and returns the list index of
+    the first entry whose event flag is still unset and whose u16 field matches the given value.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143EDC

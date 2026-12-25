@@ -1,28 +1,66 @@
 name: reqBBS_81402CC
 address: '0x081402CC'
 kind: function
-status: probable
-summary: Draws a column of background tile rows on the BBS board. The row count comes from a lookup table keyed
-  by the e-Request ID of the selected entry.
+status: confirmed
+summary: Draws a horizontal run of 1-by-2 background tile pieces on the BBS board, starting at tile column
+  26, row 6, and going leftward. The number of pieces is one more than the byte in table byte_813F380
+  at the index returned by reqBBS_81408C8.
+details: 'The summary before the check on recorded calls (2026-12-25): Draws a column of background tile
+  rows on the BBS board. The row count comes from a lookup table keyed by the e-Request ID of the selected
+  entry.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for the selected e-Request''s
+  ID.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls reqBBS_81408C8, uses its r0 result to index byte_813F380, adds 1, and loops that many
-    times calling CopyBackgroundTiles with a row index that counts down from 0x1A and fixed tile arguments.
+  detail: The function calls reqBBS_81408C8, uses its r0 result to index byte_813F380, adds 1, and loops
+    that many times calling CopyBackgroundTiles with a row index that counts down from 0x1A and fixed
+    tile arguments.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee reqBBS_81408C8 is described as returning the e-Request ID of the selected BBS entry, so the
-    table index depends on the selected entry. Callers reqBBS_813F65C and reqBBS_813FC8C are BBS screen routines
-    that use this drawing step.
+  detail: The callee reqBBS_81408C8 is described as returning the e-Request ID of the selected BBS entry,
+    so the table index depends on the selected entry. Callers reqBBS_813F65C and reqBBS_813FC8C are BBS
+    screen routines that use this drawing step.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81402CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_81402CC
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 341 342; beastsp_r4 1 2; beastsp_r6 163
+  predictions:
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 0) == 26 and arg(CopyBackgroundTiles, 1) == 6 and arg(CopyBackgroundTiles,
+      2) == 1 and arg(CopyBackgroundTiles, 3) == 0x8140308 and arg(CopyBackgroundTiles, 4) == 1 and arg(CopyBackgroundTiles,
+      5) == 2
+    round: 2
+  - when: '1'
+    then: any_arg(CopyBackgroundTiles, 0, 26 - u8(byte_813F380 + result(reqBBS_81408C8, 0)))
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == u8(byte_813F380 + result(reqBBS_81408C8, 0)) + 1
+    round: 2
+  - when: '1'
+    then: calls(reqBBS_81408C8) == 1
+    round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What the table byte_813F380 stores and what the drawn rows show on screen are not known from this code alone.
+- What the table byte_813F380 stores and what the drawn rows show on screen are not known from this code
+  alone.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +68,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Draws a column of background tile rows on the BBS board. The row count comes from a lookup
+    table keyed by the e-Request ID of the selected entry.'
+  where: recomp
+  tool: tools/func_claims.py promote

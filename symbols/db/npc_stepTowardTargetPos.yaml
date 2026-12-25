@@ -1,20 +1,29 @@
 name: npc_stepTowardTargetPos
 address: '0x080A85B4'
 kind: function
-status: probable
-summary: Moves an overworld NPC's fixed-point X/Y one step toward target coordinates read from r6, clamping
-  to avoid overshoot, and writes a moved-flag to [r6+0xC].
+status: confirmed
+summary: Moves an overworld object's fixed-point X and Y (r5+0xC, r5+0x10) one step, sized by getDirScale,
+  toward the whole-number target at r6+0x1A and r6+0x1C; an axis closer to its target than one step stays
+  put. It also sets the sprite animation through sprite_setAnimFromArgs and writes to the word at r6+0xC
+  whether it moved (1) or not (0).
 interface: (void; r5/r6 = actor & control structs set up by callees) -> r0 = clobbered; stores updated
   X at [r5+0xC], Y at [r5+0x10], and moved-flag at [r6+0xC]
-details: First calls sub_80A8548 and sub_80A8580; the latter's return value in r0 is used as the per-frame
+details: 'First calls sub_80A8548 and sub_80A8580; the latter''s return value in r0 is used as the per-frame
   step size (speed). It then treats [r5+0xC] (X) and [r5+0x10] (Y) as <<16 fixed-point coordinates, comparing
   each against integer targets read from [r6+0x1A] and [r6+0x1C] (shifted left 16 for the comparison).
   For each axis it advances the coordinate toward the target by the step, clamping so it cannot overshoot
   (no update if the remaining distance is less than the step). If either axis moved, r4 is set to 1 and
-  stored into [r6+0xC], apparently an 'actor still moving / position changed' flag; it is cleared to 0
-  at entry each frame. The caller npc_updateGuarded runs this as the per-frame movement for an NPC whose
+  stored into [r6+0xC], apparently an ''actor still moving / position changed'' flag; it is cleared to
+  0 at entry each frame. The caller npc_updateGuarded runs this as the per-frame movement for an NPC whose
   special action only fires when no cutscene/chatbox/PET lock is active, consistent with a free-roaming
   overworld NPC walking toward a destination.
+
+
+  The summary before the check on recorded calls (2026-12-25): Moves an overworld NPC''s fixed-point X/Y
+  one step toward target coordinates read from r6, clamping to avoid overshoot, and writes a moved-flag
+  to [r6+0xC].
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +48,39 @@ evidence:
     and Actor; ''npc'' is the appropriate prefix.; run wf investigate investigate-20261018-212108; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_stepTowardTargetPos
+  result: 5 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 4 8 24 32 40 185; beastsp_r2b 1 3 20 33 34 35 43 149 198 202 265 312 313 466 469
+    498 1073
+  predictions:
+  - when: '1'
+    then: after(s32(r5 + 0xc)) == (s32(r5 + 0xc) if s32(r5 + 0xc) == s16(r6 + 0x1a) * 65536 or abs(s16(r6
+      + 0x1a) * 65536 - s32(r5 + 0xc)) < signed(result(getDirScale, 0), 32) else s32(r5 + 0xc) + (signed(result(getDirScale,
+      0), 32) if s16(r6 + 0x1a) * 65536 > s32(r5 + 0xc) else -signed(result(getDirScale, 0), 32)))
+    round: 2
+  - when: '1'
+    then: after(s32(r5 + 0x10)) == (s32(r5 + 0x10) if s32(r5 + 0x10) == s16(r6 + 0x1c) * 65536 or abs(s16(r6
+      + 0x1c) * 65536 - s32(r5 + 0x10)) < signed(result(getDirScale, 0), 32) else s32(r5 + 0x10) + (signed(result(getDirScale,
+      0), 32) if s16(r6 + 0x1c) * 65536 > s32(r5 + 0x10) else -signed(result(getDirScale, 0), 32)))
+    round: 2
+  - when: '1'
+    then: after(u32(r6 + 0xc)) == (1 if after(u32(r5 + 0xc)) != u32(r5 + 0xc) or after(u32(r5 + 0x10))
+      != u32(r5 + 0x10) else 0)
+    round: 2
+  - when: '1'
+    then: calls(getDirScale) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimFromArgs) == 1
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -62,5 +104,11 @@ changes:
   what: rename sub_80A85B4 -> npc_stepTowardTargetPos
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Moves an overworld NPC''s fixed-point X/Y one step toward target coordinates read from
+    r6, clamping to avoid overshoot, and writes a moved-flag to [r6+0xC].'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A85B4

@@ -1,18 +1,30 @@
 name: object_checkCollisionFlagsAndLinkPair
 address: '0x03007650'
 kind: function
-status: probable
-summary: For a pair of battle objects, checks that one's target collision flags match the other's self
-  collision flags and, if so, records the collision link between them.
+status: confirmed
+summary: 'Collision check for a pair of collision records: if the first''s target type flags share a bit
+  with the second''s self type flags, it runs battle_processCollisionHit and sub_3007692 on the pair,
+  recording the contact between them.'
 interface: (r0 = object A collision/entity record, r1 = object B record) -> r0 = preserved via callee
   flow; no meaningful return, flags clobbered
-details: Loads oCollisionData_TargetCollisionTypeFlags from r0 (the object seeking targets) and oCollisionData_SelfCollisionTypeFlags
-  from r1 (the candidate target) and tst's them; if no flag bits overlap, the pair is ignored entirely.
+details: 'Loads oCollisionData_TargetCollisionTypeFlags from r0 (the object seeking targets) and oCollisionData_SelfCollisionTypeFlags
+  from r1 (the candidate target) and tst''s them; if no flag bits overlap, the pair is ignored entirely.
   Otherwise it saves both records in r6/r7 and calls sub_3007218 and then sub_3007692, each with the same
   (r0=A, r1=B) arguments, presumably recording the collision connection in each direction or on both records.
   This is the per-pair inner step of object_linkCollisionData, which iterates a group mask table to feed
   pairs in during battle (skipped when paused). The symmetric structure (two callees, same argument order)
   suggests one call handles each side of the link.
+
+
+  The summary before the check on recorded calls (2026-12-25): For a pair of battle objects, checks that
+  one''s target collision flags match the other''s self collision flags and, if so, records the collision
+  link between them.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: recording the contact''s hit
+  and damage effects; sub_3007692 runs after battle_processCollisionHit (order).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +42,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x03007650
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_checkCollisionFlagsAndLinkPair
+  result: 5 predictions held on every call that met their condition (12 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 23; scn_n_r11_ai3 1 23; scn_st_r11_gs 1 3; scn_vm_1 1; scn_w4b_bxa_dustf3 1 33; scn_w4b_r9_c122
+    1 13; scn_w4m_cs_ug 1 3
+  predictions:
+  - when: '1'
+    then: calls(battle_processCollisionHit) == (1 if (CollisionData(r0).TargetCollisionTypeFlags & CollisionData(r1).SelfCollisionTypeFlags)
+      != 0 else 0)
+    round: 2
+  - when: (CollisionData(r0).TargetCollisionTypeFlags & CollisionData(r1).SelfCollisionTypeFlags) == 0
+    then: stores() == 0
+    round: 2
+  - when: calls(battle_processCollisionHit) > 0
+    then: arg(battle_processCollisionHit,0) == r0 and arg(battle_processCollisionHit,1) == r1
+    round: 2
+  - when: (CollisionData(r0).TargetCollisionTypeFlags & CollisionData(r1).SelfCollisionTypeFlags) != 0
+    then: calls(sub_3007692) == 1 and arg(sub_3007692,0) == r0 and arg(sub_3007692,1) == r1
+    round: 2
+  - when: (CollisionData(r0).TargetCollisionTypeFlags & CollisionData(r1).SelfCollisionTypeFlags) != 0
+    then: after(CollisionData(r0).LinkedCollisionIndices | CollisionData(r0).HitByMask) & CollisionData(r1).CollisionIndexBit
+      != 0 or after(CollisionData(r1).LinkedCollisionIndices | CollisionData(r1).HitByMask) & CollisionData(r0).CollisionIndexBit
+      != 0
+    round: 2
 coverage:
 - battle
 - battles1
@@ -62,5 +105,11 @@ changes:
   what: rename sub_3007650 -> object_checkCollisionFlagsAndLinkPair
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: For a pair of battle objects, checks that one''s target collision flags match the other''s
+    self collision flags and, if so, records the collision link between them.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3007650

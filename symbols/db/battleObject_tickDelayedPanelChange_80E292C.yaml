@@ -1,10 +1,22 @@
 name: battleObject_tickDelayedPanelChange_80E292C
 address: '0x080E292C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickDelayedPanelChange_80E292C. Counts down a delayed panel change:
-  while the timer runs it blinks the listed panels as a warning and plays a warning sound, then sets the
-  listed panels to the new type, plays a sound and destroys the object.'
+  while the timer runs it blinks the listed panels as a warning (in 4-frame bursts if byte 2 at ExtraWord60
+  is nonzero) and plays warning sound 0xA3 every 4th frame unless Param1 is 7, 8 or 0xC. When the timer
+  runs out it changes the listed panels to the new type, plays an end sound chosen by Param1 and destroys
+  the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickDelayedPanelChange_80E292C.
+  Counts down a delayed panel change: while the timer runs it blinks the listed panels as a warning and
+  plays a warning sound, then sets the listed panels to the new type, plays a sound and destroys the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: blinks every frame when byte
+  2 at ExtraWord60 is zero; both choices of end sound, 0x90 for Param1 6 or 0xB and 0xA4 otherwise (only
+  one call reached expiry); silent for Param1 7 and 8.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -32,6 +44,50 @@ evidence:
     depending on Param1, and CurState is set to CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickDelayedPanelChange_80E292C
+  result: 8 predictions held on every call that met their condition (17 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 4 5 8 64; scn_hp_r11_bass 1 4 8; scn_n_r11_ai3 8; scn_n_r11_ai5 1 4 5 64; scn_n_r11_aie
+    1 4 5 64
+  predictions:
+  - when: BattleObject(r5).Timer == 1
+    then: calls(object_setPanelType) == BattleObject(r5).ExtraWord64 and calls(object_setPanelTypeBlink)
+      == BattleObject(r5).ExtraWord64
+    round: 2
+  - when: BattleObject(r5).Timer == 1 and BattleObject(r5).ExtraWord64 > 0
+    then: arg(object_setPanelType,0) == u8(r5 + 0x68 + BattleObject(r5).ExtraWord64 - 1) & 7 and arg(object_setPanelType,1)
+      == u8(r5 + 0x68 + BattleObject(r5).ExtraWord64 - 1) >> 4 and arg(object_setPanelType,2) == u8(BattleObject(r5).ExtraWord60)
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_setPanelType) ==
+      0
+    round: 2
+  - when: BattleObject(r5).Timer > 1 and u8(BattleObject(r5).ExtraWord60 + 2) != 0
+    then: calls(object_setPanelTypeBlink) == (BattleObject(r5).ExtraWord64 if (BattleObject(r5).Timer
+      - 1) & 4 else 0)
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(PlaySoundEffect) == ((BattleObject(r5).Timer - 1) & 3 == 0 and BattleObject(r5).Param1
+      not in [7, 8, 12])
+    round: 2
+  - when: BattleObject(r5).Timer > 1 and (BattleObject(r5).Timer - 1) & 3 == 0 and BattleObject(r5).Param1
+      not in [7, 8, 12]
+    then: arg(PlaySoundEffect,0) == 0xA3
+    round: 2
+  - when: BattleObject(r5).Timer == 1 and BattleObject(r5).Param1 not in [7, 8]
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect,0) == (0x90 if BattleObject(r5).Param1 in
+      [6, 11] else 0xA4)
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
 - The meaning of the 0x08 bit option in ExtraVars and what each Param1 variant represents are not in the
@@ -47,5 +103,12 @@ changes:
   what: rename sub_80E292C -> battleObject_tickDelayedPanelChange_80E292C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickDelayedPanelChange_80E292C. Counts down a delayed panel
+    change: while the timer runs it blinks the listed panels as a warning and plays a warning sound, then
+    sets the listed panels to the new type, plays a sound and destroys the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E292C

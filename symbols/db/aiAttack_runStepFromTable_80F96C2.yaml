@@ -1,10 +1,24 @@
 name: aiAttack_runStepFromTable_80F96C2
 address: '0x080F96C2'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runStepFromTable_80F96C2. Calls one of six attack step handlers from
-  the table off_80F96D4, using the HitElement byte of the attack vars as a byte offset, and preserves
-  r7 across the call.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runStepFromTable_80F96C2. Runs the current step of a multi-step AI attack:
+  the HitElement byte of the attack vars (in steps of 4, 0 to 20) selects a handler, including wind-up
+  countdown (0), target panel reservation (4), panel movement (16) and ending the attack (20). The attack
+  vars pointer in r7 is passed to the handler and preserved.'
+details: 'Earlier reading by a model, judged not quite right: Runs the panel movement step that matches
+  the attacker''s current hit element state, through a six-entry jump table.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runStepFromTable_80F96C2.
+  Calls one of six attack step handlers from the table off_80F96D4, using the HitElement byte of the attack
+  vars as a byte offset, and preserves r7 across the call.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: step 8 runs sub_80F975A; step
+  12 runs launch and movement.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -42,6 +56,38 @@ evidence:
     has a description that does not show how this dispatcher is used.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runStepFromTable_80F96C2
+  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai8 1 2 22 23 26 27 47 48 76 77 80 160
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_windupCountdownTick_80F96EC) == 1 and arg(aiAttack_windupCountdownTick_80F96EC,
+      7) == r7
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_reserveTargetPanelStep_80F9716) == 1 and calls(aiAttack_windupCountdownTick_80F96EC)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_panelMoveStep) == 1 and calls(aiAttack_launchAndMoveTick_80F97C0) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(aiAttack_endCurrentAttack_80F9932) == 1 and calls(ai_panelMoveStep) == 0
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8, 12, 16, 20]
+    round: 2
+  - when: '1'
+    then: out(r7) == r7
+    round: 2
 open_questions:
 - Which enemy or attack uses this table is not shown. The listed reference from battle_highlightFrontPanel
   does not show how it is used.
@@ -68,7 +114,12 @@ changes:
   what: rename sub_80F96C2 -> aiAttack_runStepFromTable_80F96C2
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the panel movement step that matches
-  the attacker''s current hit element state, through a six-entry jump table.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runStepFromTable_80F96C2. Calls one of six attack step handlers
+    from the table off_80F96D4, using the HitElement byte of the attack vars as a byte offset, and preserves
+    r7 across the call.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F96C2

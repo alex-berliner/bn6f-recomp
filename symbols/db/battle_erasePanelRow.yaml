@@ -1,19 +1,25 @@
 name: battle_erasePanelRow
 address: '0x0800C138'
 kind: function
-status: probable
-summary: Writes a 5x1 strip of blank (tile id 0) tiles into BG tile block 2 at the mirrored panel position
-  for the current side, clearing one row of a battle panel slot during the panel animation update.
+status: confirmed
+summary: Writes a 5x1 strip of blank (tile id 0) tiles into BG tile block 2 at the panel position, mirrored
+  according to the current side, clearing one row of a battle panel slot.
 interface: (r0 = panel column/frame index into byte_800C182, r1 = row index) -> r0 clobbered by call;
   no return value
-details: Loads oBattleState_PlayerSide from the current BattleState and indexes byte_800C182 at (r0 +
+details: 'Loads oBattleState_PlayerSide from the current BattleState and indexes byte_800C182 at (r0 +
   side*8), a 16-entry table mirrored around the center (0xFB,0,5,10,15,20,25,30 | 30,25,20,15,10,5,0,0xFB),
-  giving the horizontal position for the player's or enemy's side. The row is computed as 3*r1+6. It then
-  calls CopyBackgroundTiles with tileBlock32x32=2, tile_ids pointing at byte_800C178 (ten zero bytes,
+  giving the horizontal position for the player''s or enemy''s side. The row is computed as 3*r1+6. It
+  then calls CopyBackgroundTiles with tileBlock32x32=2, tile_ids pointing at byte_800C178 (ten zero bytes,
   i.e. blank tile ids), j_size=5, i_size=1, so exactly five blank tiles are written. It is called per-frame
   from updateBattlePanels_800C5E0, which steps panel animations and redraws panel slots, so this is the
   erase/blank step for one animated panel row. The mirrored table suggests the panel area animates symmetrically
   for both sides (e.g. area steal / panel shift), with the horizontal position being the animated offset.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: during the panel animation
+  update.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +42,33 @@ evidence:
     since only a single row (i_size=1) is cleared, not arbitrary panel tiles.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_erasePanelRow
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 58307; scn_c11_1 1; scn_w4b_bxa_dustf3 49283
+  predictions:
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1
+    round: 1
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 2) == 2
+    round: 1
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 4) == 5 and arg(CopyBackgroundTiles, 5) == 1
+    round: 1
+  - when: '1'
+    then: u32(arg(CopyBackgroundTiles, 3)) == 0 and u32(arg(CopyBackgroundTiles, 3) + 4) == 0 and u16(arg(CopyBackgroundTiles,
+      3) + 8) == 0
+    round: 1
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 0) == (25 - u8(0x800C182 + r0) if BattleState.PlayerSide else u8(0x800C182
+      + r0))
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -58,5 +91,12 @@ changes:
   what: rename sub_800C138 -> battle_erasePanelRow
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Writes a 5x1 strip of blank (tile id 0) tiles into BG tile block 2 at the mirrored panel
+    position for the current side, clearing one row of a battle panel slot during the panel animation
+    update.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800C138

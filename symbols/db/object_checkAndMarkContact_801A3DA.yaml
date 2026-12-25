@@ -1,10 +1,15 @@
 name: object_checkAndMarkContact_801A3DA
 address: '0x0801A3DA'
 kind: function
-status: probable
-summary: 'Proposed name: object_checkAndMarkContact_801A3DA. If the primary collision element is not 2,
-  and the object flags have neither 0x24 nor the 0x2000000 timer bit set, it returns. Otherwise it calls
-  object_setFlag2 with 0x10 and sets ContactState to 2.'
+status: confirmed
+summary: 'Proposed name: object_checkAndMarkContact_801A3DA. Marks contact on a battle object (object_setFlag2
+  with 0x10 and ContactState set to 2) when its primary collision element is not 2, its object flags include
+  0x2000000 and they include no bit of 0x24.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: object_checkAndMarkContact_801A3DA.
+  If the primary collision element is not 2, and the object flags have neither 0x24 nor the 0x2000000
+  timer bit set, it returns. Otherwise it calls object_setFlag2 with 0x10 and sets ContactState to 2.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -57,6 +62,36 @@ evidence:
     is only probable.
   refs:
   - cport/src/game/asm00_2_801728E.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_checkAndMarkContact_801A3DA
+  result: 4 predictions held on every call that met their condition (22 different calls from 14 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 21 23; beastsp_r6 1 2 4 10; scn_l_r11_f13_2 1; scn_n_r11_ai18 1;
+    scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_st2_r11_ed
+    1 2; scn_st_r11_ed 1 2; scn_st_r11_gs 1 7; scn_w4b_r9_c113 2
+  predictions:
+  - when: '1'
+    then: calls(object_setFlag2) == (1 if CollisionData(BattleObject(r5).CollisionDataPtr).PrimaryElement
+      != 2 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x24) == 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x2000000) != 0 else 0)
+    round: 2
+  - when: calls(object_setFlag2) > 0
+    then: arg(object_setFlag2,0) == 0x10
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).PrimaryElement != 2 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x2000024) == 0x2000000
+    then: after(BattleObject(r5).ContactState) == 2
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).PrimaryElement == 2 or (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x24) != 0 or (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x2000000) == 0
+    then: stores() == 0
+    round: 2
 readable_c: cport/src/game/asm00_2_801728E.c
 open_questions:
 - The meaning of the 0x2000000 timer bit and the 0x10 flag is not established by the context, so the word
@@ -80,5 +115,12 @@ changes:
   what: rename sub_801A3DA -> object_checkAndMarkContact_801A3DA
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: object_checkAndMarkContact_801A3DA. If the primary collision element is
+    not 2, and the object flags have neither 0x24 nor the 0x2000000 timer bit set, it returns. Otherwise
+    it calls object_setFlag2 with 0x10 and sets ContactState to 2.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801A3DA

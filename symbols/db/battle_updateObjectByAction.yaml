@@ -1,7 +1,7 @@
 name: battle_updateObjectByAction
 address: '0x080DC160'
 kind: function
-status: probable
+status: confirmed
 summary: Runs the action-specific routine for a battle object, then ticks its sprite animation.
 interface: (r5 = battle object pointer) -> r0 = object_updateSprite result; no meaningful flags
 details: Reads the object's oBattleObject_CurAction byte from r5 and uses it to index a two-entry table
@@ -22,6 +22,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DC160
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateObjectByAction
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_1 1 2 4 5; scn_w4b_r9_c111 1 2 4 5
+  predictions:
+  - when: BattleObject(r5).CurAction in [0, 4]
+    then: calls(battle_objectWait3FramesThenEndPhase) + calls(sub_80DC1A2) == 1
+    round: 2
+  - when: calls(battle_objectWait3FramesThenEndPhase) > 0
+    then: arg(battle_objectWait3FramesThenEndPhase, 5) == r5 and calls(sub_80DC1A2) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
+  - when: '1'
+    then: arg(object_updateSprite, 5) == r5
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_updateSprite)
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(battle_objectWait3FramesThenEndPhase) == 1 and calls(sub_80DC1A2) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(sub_80DC1A2) == 1 and calls(battle_objectWait3FramesThenEndPhase) == 0
+    round: 2
 open_questions:
 - what actions 0 and 1 mean (handlers sub_80DC180/sub_80DC1A2 not shown)
 - which battle object field offsets the two handlers touch, to confirm the object struct layout
@@ -36,5 +68,9 @@ changes:
   what: rename sub_80DC160 -> battle_updateObjectByAction
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DC160

@@ -1,11 +1,17 @@
 name: battleObject_tickSpawnAnimPhase_810E97A
 address: '0x0810E97A'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickSpawnAnimPhase_810E97A. Battle-object animation step: on first
-  entry it marks the object initialized, plays a sound, and sets animation 3 and the extra-vars byte to
-  8. Later it waits for sprite frame flag 0x80, then sets animation 4, loads a timer from a per-version
-  byte table, and moves to phase 8.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickSpawnAnimPhase_810E97A. Battle-object animation phase: on first
+  entry it marks the phase initialized, plays sound 0x184, sets its animation to 3 and the animation of
+  the linked object held in ExtraWord64 to 8. Later it waits for sprite frame flag 0x80, then sets animation
+  4, loads Timer from a per-version byte table and moves to phase 8 with the initialized flag cleared.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickSpawnAnimPhase_810E97A.
+  Battle-object animation step: on first entry it marks the object initialized, plays a sound, and sets
+  animation 3 and the extra-vars byte to 8. Later it waits for sprite frame flag 0x80, then sets animation
+  4, loads a timer from a per-version byte table, and moves to phase 8.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -40,6 +46,50 @@ evidence:
     is a per-frame dispatcher, which fits a phase step.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickSpawnAnimPhase_810E97A
+  result: 9 predictions held on every call that met their condition (13 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2 48 49 96; beastsp_r4 1 3 48 49 96; beastsp_r6 1 3 48 49
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0x184
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(BattleObject(r5).ExtraWord64).CurAnim) == 8
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and (result(sprite_getFrameParameters, 0) & 0x80) ==
+      0
+    then: unchanged(BattleObject(r5).CurAnim, BattleObject(r5).CurPhase, BattleObject(r5).Timer)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and (result(sprite_getFrameParameters, 0) & 0x80) !=
+      0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and (result(sprite_getFrameParameters, 0) & 0x80) !=
+      0
+    then: after(BattleObject(r5).Timer) == u8(u32(off_810EC48) + u8(r4 + 0x16))
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and (result(sprite_getFrameParameters, 0) & 0x80) !=
+      0
+    then: after(BattleObject(r5).CurPhase) == 8 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and (result(sprite_getFrameParameters, 0) & 0x80) !=
+      0
+    then: after(BattleObject(r5).Timer) == u8(u32(off_810EC48) + AIData(BattleObject(r5).AIDataPtr).Version_16)
+    round: 2
 open_questions:
 - The meaning of the animation numbers and the table at byte_810E7FC is not shown, so the exact visual
   effect is unclear.
@@ -63,5 +113,13 @@ changes:
   what: rename sub_810E97A -> battleObject_tickSpawnAnimPhase_810E97A
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickSpawnAnimPhase_810E97A. Battle-object animation step:
+    on first entry it marks the object initialized, plays a sound, and sets animation 3 and the extra-vars
+    byte to 8. Later it waits for sprite frame flag 0x80, then sets animation 4, loads a timer from a
+    per-version byte table, and moves to phase 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E97A

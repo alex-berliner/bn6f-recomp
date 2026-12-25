@@ -3,10 +3,11 @@ address: '0x08126430'
 kind: function
 previous_names:
 - sub_8126430
-status: probable
-summary: Loads up to 7 chip icon GFX (0x80 bytes each from the chip DB at offset 0x20) into an icon buffer
-  array, given an icon buffer ptr, a folder-index array and a target chip-count buffer; empty slots are
-  zeroed.
+status: confirmed
+summary: 'Prepares the icons for a 7-slot window of a chip list: copies a 0x38-byte block (7 entries of
+  8 bytes) from r3 to r2, then for the 7 four-byte chip records starting at index r0 in the list at r1
+  copies each chip''s 0x80-byte icon into its slot of the buffer at r4. A record with chip ID 0 or a nonzero
+  third byte has its slot''s 8-byte entry at r2 zeroed.'
 interface: (r0 = icon_count, r1 = *icon_sprite_buf [u8; 0x380], r2 = *folder_chip_u16_arr, r3 = *chip_target_destination_ptr,
   r4 = icon_byte_size, lr) -> void ; r7 used as loop counter
 details: "- Saves r0..r2 to the stack so it can keep icon_sprite_buf (=r1) and the destination slot pointer\
@@ -26,7 +27,9 @@ details: "- Saves r0..r2 to the stack so it can keep icon_sprite_buf (=r1) and t
   \ caller wants to preserve, not an argument.\n- Writes up to 7 icon entries × 0x80 = 0x380 bytes of\
   \ chip-graphic tiles to the icon buffer, plus 7 × 8 bytes of state into the r2 buffer. Called from chip-select\
   \ / custom-cust screen draw passes and from arena-tile drawers that also need the chip icon set in BG\
-  \ tile block 2.\n"
+  \ tile block 2.\n\nThe summary before the check on recorded calls (2026-12-25): Loads up to 7 chip icon\
+  \ GFX (0x80 bytes each from the chip DB at offset 0x20) into an icon buffer array, given an icon buffer\
+  \ ptr, a folder-index array and a target chip-count buffer; empty slots are zeroed.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +54,43 @@ evidence:
   note: 'Proposed name (pending rename): battle_loadChipIconSprites_8126430
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_loadChipIconSprites_8126430
+  result: 7 predictions held on every call that met their condition (11 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 1 89 91; scn_lib_r11 1 2 136 138; story2 1 2 259 260
+  predictions:
+  - when: u16(r1 + 4*r0) != 0 and u8(r1 + 4*r0 + 2) == 0
+    then: any_arg(CopyWords, 1, r4) and any_arg(CopyWords, 2, 0x80)
+    round: 2
+  - when: u16(r1 + 4*r0 + 24) != 0 and u8(r1 + 4*r0 + 26) == 0
+    then: any_arg(CopyWords, 1, r4 + 0x300)
+    round: 2
+  - when: '1'
+    then: arg(CopyWords, 0) == r3 and arg(CopyWords, 1) == r2 and arg(CopyWords, 2) == 0x38
+    round: 2
+  - when: '1'
+    then: calls(getChip8021DA8) == (1 if u16(r1+4*r0) != 0 and u8(r1+4*r0+2) == 0 else 0) + (1 if u16(r1+4*r0+4)
+      != 0 and u8(r1+4*r0+6) == 0 else 0) + (1 if u16(r1+4*r0+8) != 0 and u8(r1+4*r0+10) == 0 else 0)
+      + (1 if u16(r1+4*r0+12) != 0 and u8(r1+4*r0+14) == 0 else 0) + (1 if u16(r1+4*r0+16) != 0 and u8(r1+4*r0+18)
+      == 0 else 0) + (1 if u16(r1+4*r0+20) != 0 and u8(r1+4*r0+22) == 0 else 0) + (1 if u16(r1+4*r0+24)
+      != 0 and u8(r1+4*r0+26) == 0 else 0)
+    round: 2
+  - when: u16(r1 + 4*r0) != 0 and u8(r1 + 4*r0 + 2) == 0
+    then: arg(getChip8021DA8, 0) == u16(r1 + 4*r0)
+    round: 2
+  - when: u16(r1 + 4*r0) == 0 or u8(r1 + 4*r0 + 2) != 0
+    then: after(u32(r2)) == 0 and after(u32(r2 + 4)) == 0
+    round: 2
+  - when: u16(r1 + 4*r0 + 24) == 0 or u8(r1 + 4*r0 + 26) != 0
+    then: after(u32(r2 + 48)) == 0 and after(u32(r2 + 52)) == 0
+    round: 2
 open_questions:
 - The first CopyWords(0x38 bytes) using r3 (held across the loop untouched) is presumably a chip-slot/folder
   state block copy; its exact meaning depends on what r2 points to in the caller. Disambiguating whether
@@ -69,6 +109,13 @@ changes:
   what: rename sub_8126430 -> battle_loadChipIconSprites_8126430
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads up to 7 chip icon GFX (0x80 bytes each from the chip DB at offset 0x20) into an
+    icon buffer array, given an icon buffer ptr, a folder-index array and a target chip-count buffer;
+    empty slots are zeroed.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:17e4a0570f60a49c
   range: 0x08126430-0x08126484

@@ -1,16 +1,22 @@
 name: battle_crackPanelObjectDestroy
 address: '0x080C87DC'
 kind: function
-status: probable
-summary: Battle object teardown that cracks the panel it occupies if conditions on its params and the
-  panel state hold, then destroys itself.
+status: confirmed
+summary: Battle object teardown that in some cases cracks the panel the object occupies, and destroys
+  the object.
 interface: (r5 = battle object pointer) -> r0 = 0 from object_genericDestroy; destroys the object
-details: Reads the object's PanelX/PanelY and fetches the panel status word via object_getPanelParameters.
-  If panel flag 0x10 (cracked/broken panel) is set, and the object's Param1 >= 2 and Param2 != 0, it calls
-  object_crackPanel on its own coordinates before tearing itself down with object_genericDestroy. Param2
-  looks like an enable/charge flag and Param1 a state/threshold field. If the panel is not flagged 0x10
-  or either param check fails, it skips straight to the destructor. r5 is the standard battle-object base
-  pointer, so the function takes no explicit arguments.
+details: 'Reads the object''s PanelX/PanelY and fetches the panel status word via object_getPanelParameters.
+  If panel flag 0x10 (cracked/broken panel) is set, and the object''s Param1 >= 2 and Param2 != 0, it
+  calls object_crackPanel on its own coordinates before tearing itself down with object_genericDestroy.
+  Param2 looks like an enable/charge flag and Param1 a state/threshold field. If the panel is not flagged
+  0x10 or either param check fails, it skips straight to the destructor. r5 is the standard battle-object
+  base pointer, so the function takes no explicit arguments.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if conditions on its params
+  and the panel state hold.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +32,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C87DC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_crackPanelObjectDestroy
+  result: 4 predictions held on every call that met their condition (15 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 3 4 7 8; beastsp_r2b 1 2 3 4; beastsp_r6 1 2 7 8 10
+  predictions:
+  - when: '1'
+    then: calls(object_genericDestroy) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY)
+    round: 1
+  - when: calls(object_crackPanel) >= 1
+    then: arg(object_crackPanel, 0) == BattleObject(r5).PanelX and arg(object_crackPanel, 1) == BattleObject(r5).PanelY
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -45,5 +73,11 @@ changes:
   what: rename sub_80C87DC -> battle_crackPanelObjectDestroy
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object teardown that cracks the panel it occupies if conditions on its params
+    and the panel state hold, then destroys itself.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C87DC

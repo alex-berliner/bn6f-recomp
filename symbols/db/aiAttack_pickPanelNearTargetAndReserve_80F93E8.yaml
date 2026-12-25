@@ -1,11 +1,22 @@
 name: aiAttack_pickPanelNearTargetAndReserve_80F93E8
 address: '0x080F93E8'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8. Chooses a panel using the target
-  object, reserves it and starts the move. If the object cannot move, or the callback finds no panel,
-  it clears HasMoved and ends the attack state. On later steps it counts a timer down and then sets HitElement
-  to 4.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8. AI attack step that picks and
+  reserves a panel for the object: on the first run it uses the target object in the panel search, stores
+  the panel as the future panel, reserves it, sets an object flag, animation 4 and AttackSucceeded = 1,
+  and starts a 3-frame StepTimer. Later runs count StepTimer down and, when it runs out, set HitElement
+  to 4 and AttackElement to 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8.
+  Chooses a panel using the target object, reserves it and starts the move. If the object cannot move,
+  or the callback finds no panel, it clears HasMoved and ends the attack state. On later steps it counts
+  a timer down and then sets HitElement to 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a panel chosen around its
+  target (only the target pointer passed to the row search is checked); asks the PanelChooseCallback.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -39,6 +50,36 @@ evidence:
     sets StepTimer to 3. ai_tenguDispatchAttack is the caller that selects this handler by HitElement,
     which fits the attack dispatch role. The word 'near' in the name is an inference from the target argument,
     since the callback's logic is not shown.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickPanelNearTargetAndReserve_80F93E8
+  result: 5 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 5; scn_n_r11_ai8 1 2 3 4 5 8
+  predictions:
+  - when: calls(object_canMove) == 1 and calls(object_exitAttackState) == 0
+    then: calls(object_reservePanel) == 1 and after(BattleObject(r5).FuturePanelX) == arg(object_reservePanel,
+      0) and after(BattleObject(r5).FuturePanelY) == arg(object_reservePanel, 1)
+    round: 2
+  - when: calls(battle_findPanelRowOppositeSide) == 1
+    then: arg(battle_findPanelRowOppositeSide, 0) == AIAttackVars(r7).TargetObjectPtr
+    round: 2
+  - when: calls(object_canMove) == 1 and calls(object_exitAttackState) == 0
+    then: calls(object_setFlag1) == 1 and after(BattleObject(r5).CurAnim) == 4 and after(AIAttackVars(r7).AttackSucceeded)
+      == 1 and after(AIAttackVars(r7).StepTimer) == 3 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement) and calls(object_reservePanel) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 open_questions:
 - The callback's selection rule relative to the target is not visible here, so the words near target are
   a guess from the target argument.
@@ -62,5 +103,13 @@ changes:
   what: rename sub_80F93E8 -> aiAttack_pickPanelNearTargetAndReserve_80F93E8
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickPanelNearTargetAndReserve_80F93E8. Chooses a panel using
+    the target object, reserves it and starts the move. If the object cannot move, or the callback finds
+    no panel, it clears HasMoved and ends the attack state. On later steps it counts a timer down and
+    then sets HitElement to 4.; taken out as wrong against the assembly: moves the object to the panel'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F93E8

@@ -3,9 +3,11 @@ address: '0x0811842C'
 kind: function
 previous_names:
 - sub_811842C
-status: probable
-summary: 'BeastOut/ProgramAdvance sprite initialization step: writes a state byte and CurAnim into the
-  beast-sprite object, then snaps its position and resets palette/alpha effects.'
+status: confirmed
+summary: 'Sets up the menu sprite at r5 beside the selected row of the list described by r6: it places
+  it at x 0xE6, y 0x1B + 0x12 * the cursor row, writes 4 to its byte 0xC, and resets its alpha, color
+  shader and palette. Its first byte becomes 1 when u8(r6 + 0xC) is 0xC, the selected entry is the last
+  one, or (with u8(r6) not 0x28) chatbox_mask_eFlags2009F38 returns nonzero; otherwise it can become 0x23.'
 interface: (r5 = beast sprite object ptr, r6 = parent battle object / AIData ptr, r10 = toolkit) -> void
 details: "Sets r4 to 1, then branches:\n    - if r6[0] (battle object CurState?) == 0x28, skip the chatbox-flag\
   \ check and fall through.\n    - else read eFlags2009F38 with mask 0x80; if that flag is clear, also\
@@ -23,7 +25,10 @@ details: "Sets r4 to 1, then branches:\n    - if r6[0] (battle object CurState?)
   \  constants; nothing meaningful in the pointer dump.\n  This is one of the \"Beast Out / Program Advance\"\
   \ sprite update frames: it chooses between the regular\n  pose (r4=1) and an \"evolution\" / PA pose\
   \ (r4=0x23) based on whether the charge window has expired or\n  the eFlags2009F38 chatbox/evolution\
-  \ flag is set.\n"
+  \ flag is set.\n\nThe summary before the check on recorded calls (2026-12-25): BeastOut/ProgramAdvance\
+  \ sprite initialization step: writes a state byte and CurAnim into the beast-sprite object, then snaps\
+  \ its position and resets palette/alpha effects.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: the meaning of the menu being 'eligible', including the u8(r6) == 0x28 case.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +56,46 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check beastOutOrProgramAdvanceSetTransform_811842C
+  result: 8 predictions held on every call that met their condition (19 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 543 544 1439 1868 2174; beastsp_r11 202; beastsp_r2a 1 267 569; beastsp_r2b 1
+    279 287; beastsp_r6 1 75 83; beastsp_r8 1 606
+  predictions:
+  - when: '1'
+    then: arg(sprite_setCoordinates, 0) == 0xE6 and arg(sprite_setCoordinates, 1) == 0x1B + 0x12 * u16(r6
+      + 0x20)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0xc)) == 4
+    round: 2
+  - when: '1'
+    then: calls(sprite_disableAlpha) == 1 and calls(sprite_zeroColorShader) == 1 and calls(battleObject_setPaletteFromOffsetTable_81185E4)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_updateBeastSpSlotMask_8118604) == 1
+    round: 2
+  - when: u8(r6 + 0xc) == 0xc or u16(r6 + 0x20) + u16(r6 + 0x24) == u16(r6 + 0x1e) - 1
+    then: after(u8(r5)) == 1
+    round: 2
+  - when: u8(r6) != 0x28 and result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: after(u8(r5)) == 1
+    round: 2
+  - when: u8(r6 + 0xc) != 0xc and u16(r6 + 0x20) + u16(r6 + 0x24) != u16(r6 + 0x1e) - 1 and result(chatbox_mask_eFlags2009F38,
+      0) == 0
+    then: after(u8(r5)) == 0x23
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) in [1, 0x23]
+    round: 2
 open_questions:
 - What sub_81185E4 and sub_8118604 do (and so what state 0x04 / CurAnim 0x23 actually means
 - visually) is unknown; their bodies would pin the role of this function.
@@ -68,3 +113,9 @@ changes:
   what: rename sub_811842C -> beastOutOrProgramAdvanceSetTransform_811842C
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: BeastOut/ProgramAdvance sprite initialization step: writes a state byte and CurAnim into
+    the beast-sprite object, then snaps its position and resets palette/alpha effects.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,23 +1,57 @@
 name: t1_0x9_80B94BC
 address: '0x080B94BC'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle object: initializes it to its default visuals on the first state,
-  runs a second handler, then frees the object in the last state, and advances its sprite animation.'
+status: confirmed
+summary: 'Per-frame state dispatcher for a battle object: by CurState it initializes the object with default
+  visuals (0), runs its current-action handler (4) or frees it (8), and then always updates its sprite
+  with object_updateSpriteTimestop.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a battle object: initializes it to its default visuals on the first state, runs a second handler, then
+  frees the object in the last state, and advances its sprite animation.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Same dispatch shape as its sibling: indexes a three-entry table by CurState, calls the chosen handler,
-    then calls object_updateSpriteTimestop. The first entry is battle_initObjectDefault, the third is object_freeMemory.'
+  detail: 'Same dispatch shape as its sibling: indexes a three-entry table by CurState, calls the chosen
+    handler, then calls object_updateSpriteTimestop. The first entry is battle_initObjectDefault, the
+    third is object_freeMemory.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this function, like the other per-type wrappers, which points to a shared per-object
-    update loop.
+  detail: sub_8003C7A refers to this function, like the other per-type wrappers, which points to a shared
+    per-object update loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x9_80B94BC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x9_80B94BC
+  result: 5 predictions held on every call that met their condition (11 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 3 416; scn_c12_1 1 2 208; scn_w4b_r9_c121 1 2 3 208
+  predictions:
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_runCurActionHandler_80B951E) == 1 and calls(object_freeMemory) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1 and calls(battleObject_runCurActionHandler_80B951E) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_initObjectDefault) == 1
+    round: 2
+  - when: BattleObject(r5).CurState != 0
+    then: calls(battle_initObjectDefault) == 0
+    round: 2
 open_questions:
-- What sub_80B951E does, and which object type this wrapper serves. The index is a raw byte offset, so the state
-  values are probably multiples of 4.
+- What sub_80B951E does, and which object type this wrapper serves. The index is a raw byte offset, so
+  the state values are probably multiples of 4.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object: initializes it to its default visuals
+    on the first state, runs a second handler, then frees the object in the last state, and advances its
+    sprite animation.'
+  where: recomp
+  tool: tools/func_claims.py promote

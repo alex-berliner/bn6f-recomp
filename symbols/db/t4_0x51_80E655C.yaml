@@ -1,24 +1,60 @@
 name: t4_0x51_80E655C
 address: '0x080E655C'
 kind: function
-status: probable
-summary: 'State dispatcher for an object anchored to the player''s panel: it runs a per-state handler (init, action
-  dispatch, or free) and then updates the object''s sprite.'
+status: confirmed
+summary: 'Per-frame handler of an object anchored to the player''s panel: by CurState it initializes the
+  object on that panel (0, then carrying on into the action dispatch), dispatches by action (4) or frees
+  it (8). It then updates the object''s sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for an object
+  anchored to the player''s panel: it runs a per-state handler (init, action dispatch, or free) and then
+  updates the object''s sprite.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine indexes a state table by oBattleObject_CurState. Entries are battle_initObjectOnPlayerPanel
-    (state 0), battle_objectDispatchByAction (state 1), and object_freeMemory (state 2). After the handler returns,
-    it calls object_updateSprite before returning.
+    (state 0), battle_objectDispatchByAction (state 1), and object_freeMemory (state 2). After the handler
+    returns, it calls object_updateSprite before returning.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The callee descriptions show the states cover setup on the player
-    panel, per-action behavior, and final memory release, with sprite updates every frame.
+  detail: sub_80042A6 refers to this routine. The callee descriptions show the states cover setup on the
+    player panel, per-action behavior, and final memory release, with sprite updates every frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x51_80E655C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x51_80E655C
+  result: 6 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 3 4 109; scn_pg_r9_1 1 2 3 4 101 109
+  predictions:
+  - when: '1'
+    then: calls(battle_initObjectOnPlayerPanel) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_objectDispatchByAction) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_objectDispatchByAction) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(battle_objectDispatchByAction) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
 open_questions:
-- Which callers set the state values, and whether the per-action handler has further sub-states beyond the action
-  jump.
+- Which callers set the state values, and whether the per-action handler has further sub-states beyond
+  the action jump.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State dispatcher for an object anchored to the player''s panel: it runs a per-state handler
+    (init, action dispatch, or free) and then updates the object''s sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote

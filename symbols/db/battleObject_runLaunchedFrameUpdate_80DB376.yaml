@@ -1,10 +1,16 @@
 name: battleObject_runLaunchedFrameUpdate_80DB376
 address: '0x080DB376'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched battle
-  object: removes its collision data, spawns a collision effect, runs the handler for its current action
-  from a table, then updates its sprite and presents its collision data again.'
+status: confirmed
+summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched, bomb-style
+  battle object: removes its collision data, spawns its collision effect, runs the handler for its current
+  action (0: bomb update, 4: vanish and destroy), updates its sprite and presents its collision data again.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runLaunchedFrameUpdate_80DB376.
+  Runs one frame of a launched battle object: removes its collision data, spawns a collision effect, runs
+  the handler for its current action from a table, then updates its sprite and presents its collision
+  data again.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -39,6 +45,33 @@ evidence:
     which fits the word 'launched' in the proposed name.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runLaunchedFrameUpdate_80DB376
+  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2 17; scn_c12_2 1 17; scn_w4b_r9_c114 17 18; scn_w4b_r9_c122 1 2 17 18
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) >= 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(battle_bombUpdate) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_updateVanishAndDestroy) == 1 and calls(battle_bombUpdate) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) >= 1
+    round: 2
 open_questions:
 - The unreachable code after the pop (object_clearCollisionRegion and the state 8 write) belongs to another
   routine in the listing, and its role here is unclear.
@@ -62,5 +95,12 @@ changes:
   what: rename sub_80DB376 -> battleObject_runLaunchedFrameUpdate_80DB376
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched
+    battle object: removes its collision data, spawns a collision effect, runs the handler for its current
+    action from a table, then updates its sprite and presents its collision data again.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DB376

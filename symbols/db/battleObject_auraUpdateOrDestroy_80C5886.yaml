@@ -3,9 +3,11 @@ address: '0x080C5886'
 kind: function
 previous_names:
 - sub_80C5886
-status: probable
-summary: 'Aura-style battle object update: on battle over spawn the death effect, otherwise process collision
-  (time-stop aware), and on collision resolution self-destroy.'
+status: confirmed
+summary: 'Per-frame update of an aura-style battle object: it removes its collision data and runs the
+  collision effect check. If the battle is over it spawns effect 0x14 at its position and destroys itself;
+  otherwise, with time running, a collision destroys it, and without one it runs the handler for CurAction
+  and presents its collision data again.'
 interface: '(r5 = oBattleObject self, r10 = oToolkit) -> void ; side effects: removes collision, spawns
   a type-4 effect on battle over, clears collision region and transitions CurState to CUR_STATE_DESTROY'
 details: "Pushes lr and immediately calls object_removeCollisionData (tail via the THUMB trampoline at\
@@ -22,7 +24,9 @@ details: "Pushes lr and immediately calls object_removeCollisionData (tail via t
   \ oBattleObject_CurStateActionPhaseAndPhaseInitialized, and returns via pop {pc}.\n\n  Behavior is consistent\
   \ with sub_80C57F4's caller comment (\"aura-style battle object ... two animation tables by adjacency\"\
   ), which suggests the two action handlers implement the aura's two adjacency-dependent animations; this\
-  \ dispatcher either advances them or, on a collision hit, ends the aura.\n"
+  \ dispatcher either advances them or, on a collision hit, ends the aura.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Aura-style battle object update: on battle over spawn the death effect,\
+  \ otherwise process collision (time-stop aware), and on collision resolution self-destroy.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +57,46 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_auraUpdateOrDestroy_80C5886
+  result: 7 predictions held on every call that met their condition (22 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 50 666 822; beastsp_r2a 1 50 113; beastsp_r2b 1 2 8 58 59 297 641; beastsp_r6 1
+    2 22 68 118 234 284 285
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) >= 1 and calls(battle_isBattleOver)
+      >= 1
+    round: 2
+  - when: result(battle_isBattleOver,0) != 0
+    then: any_arg(spawn_t1_0x0_EffectObject, 4, 0x14) and any_arg(spawn_t1_0x0_EffectObject, 1, BattleObject(r5).XCoord)
+    round: 2
+  - when: result(battle_isBattleOver,0) != 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and calls(object_clearCollisionRegion)
+      >= 1 and (after(BattleObject(r5).Flags) & 2) == 0
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_clearCollisionRegion) >= 1
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      == 0 and BattleObject(r5).CurAction == 0
+    then: calls(battleObject_throwAndLandAction_80C58E0) == 1
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      == 0 and BattleObject(r5).CurAction == 4
+    then: calls(object_blinkTimedDespawn) == 1
+    round: 2
+  - when: result(battle_isBattleOver,0) == 0 and result(battle_isTimeStop,0) == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      == 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
 open_questions:
 - What sub_80C58E0 and sub_80C59B6 actually do for the two CurAction values (the "two animation tables
   by adjacency" described in the caller's summary); whether the destroy path also fires when FlagsFromCollision
@@ -69,3 +113,9 @@ changes:
   what: rename sub_80C5886 -> battleObject_auraUpdateOrDestroy_80C5886
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Aura-style battle object update: on battle over spawn the death effect, otherwise process
+    collision (time-stop aware), and on collision resolution self-destroy.'
+  where: recomp
+  tool: tools/func_claims.py promote

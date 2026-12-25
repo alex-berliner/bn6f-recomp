@@ -1,10 +1,19 @@
 name: battleObject_driftUpwardThenDestroy_80BCAD4
 address: '0x080BCAD4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Moves a battle object diagonally
-  up and sideways for a fixed number of frames, then destroys it, or destroys it at once when the battle
-  is over.'
+status: confirmed
+summary: 'Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Makes a battle object drift diagonally
+  upward, 4 up and 6 sideways per frame (against its front direction, or along it if ExtraWord64 is nonzero),
+  counting frames in ExtraWord60, and switches it to the destroy state after 90 frames.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4.
+  Moves a battle object diagonally up and sideways for a fixed number of frames, then destroys it, or
+  destroys it at once when the battle is over.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or at once when the battle
+  is over.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -36,6 +45,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCAD4|battleObject_driftUpwardThenDestroy_80BCAD4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_driftUpwardThenDestroy_80BCAD4
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 21 111
+  predictions:
+  - when: calls(object_getFrontDirection) == 1
+    then: after(BattleObject(r5).Z16) == (BattleObject(r5).Z16 + 4) & 0xffff
+    round: 2
+  - when: calls(object_getFrontDirection) == 1
+    then: after(BattleObject(r5).X16) == (BattleObject(r5).X16 + 6 * (result(object_getFrontDirection,
+      0) if BattleObject(r5).ExtraWord64 != 0 else -result(object_getFrontDirection, 0))) & 0xffff
+    round: 2
+  - when: calls(object_getFrontDirection) == 1
+    then: after(BattleObject(r5).ExtraWord60) == (BattleObject(r5).ExtraWord60 + 1) & 0xffffffff
+    round: 2
+  - when: calls(object_getFrontDirection) == 1 and BattleObject(r5).ExtraWord60 == 89
+    then: after(u32(r5 + 8)) == 8
+    round: 2
+  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).ExtraWord60 != 89
+    then: unchanged(BattleObject(r5).CurState)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What spawns this object and what sprite it shows is not in the context. The meaning of ExtraVars+4 as
@@ -51,5 +88,12 @@ changes:
   what: rename sub_80BCAD4 -> battleObject_driftUpwardThenDestroy_80BCAD4
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Moves a battle object diagonally
+    up and sideways for a fixed number of frames, then destroys it, or destroys it at once when the battle
+    is over.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BCAD4

@@ -1,9 +1,16 @@
 name: ow_bugfragTrader_slideInFrame_809A1B4
 address: '0x0809A1B4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ow_bugfragTrader_slideInFrame_809A1B4. Runs one frame of the Bug Frag trader
-  screen slide-in, moving sprites and redrawing, and reports whether event flag F5 is set'
+  screen''s slide-in: it advances the slide position by 16 up to 0x60 (past the end it also latches two
+  chatbox text parameters), positions and updates the sprites and redraws the trader screen. It returns
+  1 once event flag F5 is set, else 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_bugfragTrader_slideInFrame_809A1B4.
+  Runs one frame of the Bug Frag trader screen slide-in, moving sprites and redrawing, and reports whether
+  event flag F5 is set
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -34,6 +41,42 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A1B4|ow_bugfragTrader_slideInFrame_809A1B4'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_bugfragTrader_slideInFrame_809A1B4
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r8 1 2 5 6 36 72
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 4)) == min(u8(r5 + 4) + 16, 96)
+    round: 2
+  - when: '1'
+    then: out(r0) == event_flag(0xF5) and out(Z) == 1 - event_flag(0xF5)
+    round: 2
+  - when: u8(r5 + 4) + 16 > 96
+    then: after(u16(r5 + 6)) == (Chatbox.TextParam1 & 0xFFFF) and after(u8(r5 + 5)) == (Chatbox.TextParam2
+      & 0xFF)
+    round: 2
+  - when: u8(r5 + 4) + 16 <= 96
+    then: unchanged(u16(r5 + 6), u8(r5 + 5))
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPositionForIdRange3_8119854) == 1 and arg(sprite_setPositionForIdRange3_8119854,
+      1) == 0x58 and arg(sprite_setPositionForIdRange3_8119854, 2) == 0
+    round: 2
+  - when: '1'
+    then: calls(entity_runAllUpdateHandlers_80465BC) == 1 and calls(battle_updateEStructSprites_80465F8)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(ow_bugfragTraderDrawScreen) == 1 and arg(ow_bugfragTraderDrawScreen, 0) == u32(r5 + 0x74)
+    round: 2
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - No callers are listed, so it is unknown what starts the slide and what EVENT_F5 gates in the game.
@@ -48,5 +91,11 @@ changes:
   what: rename sub_809A1B4 -> ow_bugfragTrader_slideInFrame_809A1B4
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_bugfragTrader_slideInFrame_809A1B4. Runs one frame of the Bug Frag
+    trader screen slide-in, moving sprites and redrawing, and reports whether event flag F5 is set'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809A1B4

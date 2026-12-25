@@ -1,9 +1,11 @@
 name: battle_highlightObjectPanelGroup
 address: '0x080C7B88'
 kind: function
-status: probable
-summary: Marks every panel of the group selected by the battle object's Param3 as highlighted, reading
-  packed row/column bytes from the object's panel list.
+status: confirmed
+summary: 'Highlights every panel of one group in the battle object''s panel list: Param3 is the 1-based
+  group number, the bytes from object+0x74 give each group''s panel count, and the bytes from object+0x60
+  pack the panels of all groups back to back (column in the low 3 bits, row in the high nibble). Each
+  panel of the chosen group is passed to object_highlightPanel.'
 interface: (r0 = unused/0x74 constant, r5 assumed = battle object pointer) -> r0 = trashed by call; marks
   panels via object_highlightPanel
 details: 'Uses r5 as a battle-object struct. Reads Param3 (oBattleObject_Param3), then entry (Param3-1)
@@ -12,7 +14,14 @@ details: 'Uses r5 as a battle-object struct. Reads Param3 (oBattleObject_Param3)
   of the count bytes it splits a packed panel coordinate: high nibble (lsr #4) and low 3 bits (lsl 0x1d/lsr
   0x1d) are passed as the two arguments to object_highlightPanel, which sets the panel flag byte at offset
   1 to 1. So +0x74 acts as a length table over a shared coordinate pool at +0x60, letting one object hold
-  several panel-shape groups selected by Param3. No return value is computed; r4/r6/r7 are preserved.'
+  several panel-shape groups selected by Param3. No return value is computed; r4/r6/r7 are preserved.
+
+
+  The summary before the check on recorded calls (2026-12-25): Marks every panel of the group selected
+  by the battle object''s Param3 as highlighted, reading packed row/column bytes from the object''s panel
+  list.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +37,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C7B88
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_highlightObjectPanelGroup
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 14 15 27 28
+  predictions:
+  - when: BattleObject(r5).Param3 >= 1 and u8(r5 + 0x73 + BattleObject(r5).Param3) >= 1
+    then: calls(object_highlightPanel) == u8(r5 + 0x73 + BattleObject(r5).Param3)
+    round: 2
+  - when: BattleObject(r5).Param3 == 2 and u8(r5 + 0x75) >= 1
+    then: calls(object_highlightPanel) == u8(r5 + 0x75)
+    round: 2
+  - when: BattleObject(r5).Param3 == 1
+    then: arg(object_highlightPanel, 0) == (u8(r5 + 0x60) & 7) and arg(object_highlightPanel, 1) == (u8(r5
+      + 0x60) >> 4)
+    round: 2
+  - when: BattleObject(r5).Param3 == 2
+    then: arg(object_highlightPanel, 0) == (u8(r5 + 0x60 + u8(r5 + 0x74)) & 7) and arg(object_highlightPanel,
+      1) == (u8(r5 + 0x60 + u8(r5 + 0x74)) >> 4)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +81,11 @@ changes:
   what: rename sub_80C7B88 -> battle_highlightObjectPanelGroup
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Marks every panel of the group selected by the battle object''s Param3 as highlighted,
+    reading packed row/column bytes from the object''s panel list.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C7B88

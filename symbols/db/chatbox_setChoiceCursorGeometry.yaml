@@ -1,31 +1,77 @@
 name: chatbox_setChoiceCursorGeometry
 address: '0x0804286C'
 kind: function
-status: probable
-summary: Chatbox script command that loads a choice-cursor size/type and writes cursor box geometry into
-  the chatbox work struct.
+status: confirmed
+summary: 'Chatbox script command that sets up the choice cursor box: script byte 4 (stored in ChoiceCursorSource)
+  picks a width/height word pair from the table at 0x80428A0, bytes 2 and 3 give the box''s tile X and
+  Y, and IconX and CursorX receive (X + width - 2) * 8 and (Y + height - 2) * 8. It advances the script
+  pointer r4 by 5 and returns 1.'
 interface: (r0 = word-size table base off_80428A0, r4 = script ptr {?, sizeType@+4, x@+2, y@+3}, r5 =
   chatbox struct) -> r0 = 1; r4 += 5 (script advance)
-details: Reads a choice-cursor type from [r4+4], stores it as oChatbox_ChoiceCursorSource, and uses it
+details: 'Reads a choice-cursor type from [r4+4], stores it as oChatbox_ChoiceCursorSource, and uses it
   (x8) to index a table of {width16, height16} word pairs (0x1E/8, 0x14/8, 0x1E/9 — three standard choice-box
-  sizes). It copies x ([r4+2]) and y ([r4+3]) into oChatbox_WindowTileX/oChatbox_WindowTileY,
-  the size words into oChatbox_WindowTileWidth/oChatbox_WindowTileHeight, and computes (pos + size - 2)
-  << 3 into oChatbox_IconX and oChatbox_CursorX — pixel offsets of the cursor near the box's inner
-  edge. It then advances the script pointer by 5 bytes and returns 1, so the chatbox script interpreter
-  continues.
+  sizes). It copies x ([r4+2]) and y ([r4+3]) into oChatbox_WindowTileX/oChatbox_WindowTileY, the size
+  words into oChatbox_WindowTileWidth/oChatbox_WindowTileHeight, and computes (pos + size - 2) << 3 into
+  oChatbox_IconX and oChatbox_CursorX — pixel offsets of the cursor near the box''s inner edge. It then
+  advances the script pointer by 5 bytes and returns 1, so the chatbox script interpreter continues.
+
+
+  The summary before the check on recorded calls (2026-12-25): Chatbox script command that loads a choice-cursor
+  size/type and writes cursor box geometry into the chatbox work struct.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: strb [r4+4] -> oChatbox_ChoiceCursorSource, then lsl r3,#3 indexes off_80428A0 pair table; table
     words 0x1E/0x08, 0x14/0x08, 0x1E/0x09 look like width/height in 16ths for three box sizes; strb [r4+2]/[r4+3]
     -> CurTileXBlockPos/CurTileYBlockPos, table words -> CurTileWidth16/CurTileHeight16; (pos+size-2)<<3
-    stored to oChatbox_IconX and oChatbox_CursorX = pixel edge offsets; add r4,#5; mov r0,#1 matches
-    chatbox script-command convention (advance ptr, return continue)
+    stored to oChatbox_IconX and oChatbox_CursorX = pixel edge offsets; add r4,#5; mov r0,#1 matches chatbox
+    script-command convention (advance ptr, return continue)
   refs:
   - bn6f/asm/chatbox.s:6386
   reproduce: python3 tools/asmcat.py 0x0804286C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_setChoiceCursorGeometry
+  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: only(Chatbox(r5), ChoiceCursorSource, IconX, CursorX, WindowTileX, WindowTileY, WindowTileWidth,
+      WindowTileHeight)
+    round: 2
+  - when: '1'
+    then: after(Chatbox(r5).ChoiceCursorSource) == u8(r4 + 4)
+    round: 2
+  - when: '1'
+    then: after(Chatbox(r5).WindowTileWidth) == (u32(0x80428A0 + 8 * u8(r4 + 4)) & 0xFF) and after(Chatbox(r5).WindowTileHeight)
+      == (u32(0x80428A0 + 8 * u8(r4 + 4) + 4) & 0xFF)
+    round: 2
+  - when: '1'
+    then: after(Chatbox(r5).WindowTileX) == u8(r4 + 2) and after(Chatbox(r5).WindowTileY) == u8(r4 + 3)
+    round: 2
+  - when: '1'
+    then: after(Chatbox(r5).IconX) == (((u8(r4 + 2) + u32(0x80428A0 + 8 * u8(r4 + 4)) - 2) * 8) & 0xFF)
+    round: 2
+  - when: '1'
+    then: after(Chatbox(r5).CursorX) == (((u8(r4 + 3) + u32(0x80428A0 + 8 * u8(r4 + 4) + 4) - 2) * 8)
+      & 0xFF)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 + 5
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 coverage:
 - beastsp
 - maps
@@ -44,5 +90,11 @@ changes:
   what: rename sub_804286C -> chatbox_setChoiceCursorGeometry
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Chatbox script command that loads a choice-cursor size/type and writes cursor box geometry
+    into the chatbox work struct.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804286C

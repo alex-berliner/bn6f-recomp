@@ -1,18 +1,31 @@
 name: ai_initTargetedAttack
 address: '0x08113E54'
 kind: function
-status: probable
-summary: AI state handler that locks onto the nearest enemy and initializes a direct attack (duration/damage/step
-  timer from version tables), then clears the AI script state.
+status: confirmed
+summary: 'AI state handler that locks onto the nearest enemy and starts an attack: it loads attack duration,
+  damage, extra damage and step timer from tables indexed by the AI version, clears AttackBoost2 and AttackElement,
+  sets an object flag and switches to attack 0xA. It clears the AI state''s script id and returns 0.'
 interface: (r4 = AI data ptr, r5 = this BattleObject, r6 = AI state ptr, r7 = AIAttackVars ptr) -> r0
   = 0; sets target, attack vars, flags
-details: First checks object_canMove; if blocked it skips setup entirely. It flips the object's Alliance
+details: 'First checks object_canMove; if blocked it skips setup entirely. It flips the object''s Alliance
   bit (alliance^1) to search for the closest enemy BattleObject and stores it as the AI attack target.
   Four per-version byte tables (indexed by oAIData_Version) fill AttackDuration, Damage, ExtraDamage and
   StepTimer in the AIAttackVars, and AttackBoost2/AttackElement are zeroed. The object is given OBJECT_FLAGS_CANNOT_SLIDE
   via object_setFlag1 and attack id 0xA via object_setAttack0, suggesting a non-sliding contact/charge
   attack. Finally it writes 0 to oAIState_ScriptId, ending this AI script step regardless of the canMove
   outcome.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI state handler that locks onto the nearest
+  enemy and initializes a direct attack (duration/damage/step timer from version tables), then clears
+  the AI script state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if object_canMove allows it
+  (the refusal branch was never tested); the object flag set is ''cannot slide''; in every case it clears
+  the script id and returns 0 (only seen when the object could move).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +43,44 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08113E54
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_initTargetedAttack
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: result(object_canMove, 0) != 0
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and arg(battleObject_findClosestEnemyBattleObject_80103F8,
+      0) == BattleObject(r5).Alliance ^ 1 and after(AIAttackVars(r7).TargetObjectPtr) == result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)
+    round: 2
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).AttackDuration) == u8(byte_8113DB0 + AIData(r4).Version_16) and after(AIAttackVars(r7).Damage)
+      == u8(byte_8113D8A + AIData(r4).Version_16)
+    round: 2
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).ExtraDamage) == u8(byte_8113D98 + AIData(r4).Version_16) and after(AIAttackVars(r7).StepTimer)
+      == u8(byte_8113DA8 + AIData(r4).Version_16)
+    round: 2
+  - when: result(object_canMove, 0) != 0
+    then: after(AIAttackVars(r7).AttackBoost2) == 0 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: result(object_canMove, 0) != 0
+    then: calls(object_setFlag1) >= 1 and calls(object_setAttack0) == 1 and arg(object_setAttack0, 0)
+      == 0xa
+    round: 2
+  - when: '1'
+    then: after(u8(r6)) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +97,11 @@ changes:
   what: rename sub_8113E54 -> ai_initTargetedAttack
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI state handler that locks onto the nearest enemy and initializes a direct attack (duration/damage/step
+    timer from version tables), then clears the AI script state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113E54

@@ -1,16 +1,23 @@
 name: submenu_updateCursorSprite
 address: '0x08117C70'
 kind: function
-status: probable
-summary: 'Per-frame update for a menu cursor object: resets its sprite animation when flagged, then redraws
-  the cursor/highlight.'
+status: confirmed
+summary: 'Per-frame update of a menu cursor sprite in r5: sets its header flags to 0x23, restarts animation
+  0 when the byte at offset 0xC is set (clearing that byte), and draws the cursor highlight when the current
+  animation frame''s parameters have bit 0x40 or 0x80 set.'
 interface: (r0/r5 = cursor object pointer) -> r0 = clobbered; flags from tst of frame attribute byte
-details: Writes 0x23 into the object's first byte (an ID/type or cursor kind marker), then if the byte
+details: 'Writes 0x23 into the object''s first byte (an ID/type or cursor kind marker), then if the byte
   at +0xC is nonzero, clears that flag, sets animation index 0 via sprite_setAnimation, reloads the animation
-  data, and marks the sprite shadowless. It then reads the current frame's parameters and, when the attribute
+  data, and marks the sprite shadowless. It then reads the current frame''s parameters and, when the attribute
   byte has bits 0xC0 set (cursor/highlight variant), calls sub_8117CD4, which draws the menu cursor slid
   horizontally with the menu scroll. Essentially a state-sync-plus-draw routine for a cursor-like sprite
   object.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a menu cursor object:
+  resets its sprite animation when flagged, then redraws the cursor/highlight.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +34,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08117C70
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_updateCursorSprite
+  result: 5 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 4 172; beastsp_r6 1; scn_n_r11_ai3 2; scn_st_r11_gs 4
+  predictions:
+  - when: '1'
+    then: calls(submenu_drawCursorHighlight_8117CD4) == (1 if result(sprite_getFrameParameters, 0) & 0xC0
+      else 0)
+    round: 2
+  - when: '1'
+    then: calls(sprite_getFrameParameters) == 1
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) == 0x23
+    round: 2
+  - when: u8(r5 + 0xc) != 0
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == 0 and calls(sprite_loadAnimationData)
+      >= 1 and calls(sprite_noShadow) >= 1 and after(u8(r5 + 0xc)) == 0
+    round: 2
+  - when: u8(r5 + 0xc) == 0
+    then: calls(sprite_setAnimation) == 0
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -51,5 +87,11 @@ changes:
   what: rename sub_8117C70 -> submenu_updateCursorSprite
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a menu cursor object: resets its sprite animation when flagged,
+    then redraws the cursor/highlight.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8117C70

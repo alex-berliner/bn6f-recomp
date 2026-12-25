@@ -1,18 +1,30 @@
 name: battle_swoopAcrossFieldUpdate
 address: '0x080CEBBE'
 kind: function
-status: probable
-summary: Per-frame battle-object action handler that launches an enemy on a 20-frame diagonal flight across
-  the field by displacing it to its side's edge and applying fixed X/Z velocities, then hands control
-  back to action 8.
+status: confirmed
+summary: 'Per-frame battle-object action that makes the object swoop across the field: on the first frame
+  it sets animation 0x1F, shifts its X, raises it to a height and gives it velocities of 0x60000 forward
+  in X and upward in Z for 20 frames. Each later frame moves it and updates its panel, and when the timer
+  runs out it goes to action 8.'
 interface: (r0 = ? discarded; r5 = battle object) -> void; sets oBattleObject fields only
-details: Runs on r5, a battle object. On phase 0 it sets CurPhase=4 and CurAnim=0x1f, teleports the object
-  to X = getFrontDirection()*0x260000 (its own side's edge) with Z=0x540000, gives it XVelocity = dir*0x60000
+details: 'Runs on r5, a battle object. On phase 0 it sets CurPhase=4 and CurAnim=0x1f, teleports the object
+  to X = getFrontDirection()*0x260000 (its own side''s edge) with Z=0x540000, gives it XVelocity = dir*0x60000
   and ZVelocity = 0x60000, and sets Timer=0x14. On later frames it integrates X/Y by the velocities, calls
   object_setPanelsFromCoordinates to keep PanelX/PanelY in sync with world position, and decrements Timer;
   when it hits zero it sets CurAction=8 and clears CurPhaseAndPhaseInitialized, handing control back to
   the normal action dispatch. Fixed-point coordinates suggest a flying/swooping enemy maneuver rather
   than a grounded move.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle-object action handler
+  that launches an enemy on a 20-frame diagonal flight across the field by displacing it to its side''s
+  edge and applying fixed X/Z velocities, then hands control back to action 8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: shifts its X along its front
+  direction by a fixed offset (only that X changes); sets a fixed height (only that it is positive).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +46,45 @@ evidence:
     X/Y'' is wrong. The name and summary are otherwise accurate.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_swoopAcrossFieldUpdate
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 17 26 42; beastsp_r5 1 2 3 17 26 47
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).CurAnim) == 0x1f and after(BattleObject(r5).Timer)
+      == 20
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).ZVelocity) == 0x60000 and after(BattleObject(r5).XVelocity) == (signed(result(object_getFrontDirection,
+      0), 32) * 0x60000) & 0xffffffff and calls(object_getFrontDirection) == 2
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+      and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) & 0xffffffff
+      and calls(object_setPanelsFromCoordinates) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer < 0x8000
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction,
+      BattleObject(r5).CurPhase)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 8 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).XCoord) != BattleObject(r5).XCoord and unchanged(BattleObject(r5).YCoord)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: signed(after(BattleObject(r5).ZCoord), 32) > 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -56,5 +107,12 @@ changes:
   what: rename sub_80CEBBE -> battle_swoopAcrossFieldUpdate
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle-object action handler that launches an enemy on a 20-frame diagonal
+    flight across the field by displacing it to its side''s edge and applying fixed X/Z velocities, then
+    hands control back to action 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CEBBE

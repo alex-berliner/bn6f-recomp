@@ -3,13 +3,25 @@ address: '0x080AAA3C'
 kind: function
 previous_names:
 - sub_80AAA3C
-status: probable
-summary: 'Proposed name: battle_pickRandomRewardId_80AAA3C. Picks the reward enemy id: mode 0 = one GetPositiveSignedRNG
-  % count over the caller''s table; mode nonzero = filters the entries through sub_80AAA1C first, then
-  rolls over the filtered count.'
+status: confirmed
+summary: 'Proposed name: battle_pickRandomRewardId_80AAA3C. Picks a random battle reward id from a table
+  of 16-bit ids (r0 = table, r1 = count, r2 = mode). Mode 0 returns the entry at GetPositiveSignedRNG
+  % count; a nonzero mode instead runs battle_collectRewardRarityMask once per entry and draws from the
+  RNG at most once.'
 details: 'Body (asm29.s:11244-11295): r0 = table pointer, r1 = entry count, r2 = mode. Mode 0: svc 6 divides
   the RNG by count and reads halfword [table + 2*remainder]. Mode 1: gathers entries passing sub_80AAA1C
-  onto the stack, rolls GetPositiveSignedRNG % filtered_count and reads the chosen halfword.'
+  onto the stack, rolls GetPositiveSignedRNG % filtered_count and reads the chosen halfword.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_pickRandomRewardId_80AAA3C.
+  Picks the reward enemy id: mode 0 = one GetPositiveSignedRNG % count over the caller''s table; mode
+  nonzero = filters the entries through sub_80AAA1C first, then rolls over the filtered count.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: keeps only the entries for
+  which battle_collectRewardRarityMask sets bit 0; returning 0 if none remain.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -33,6 +45,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AAA3C|battle_pickRandomRewardId_80AAA3C'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm29.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomRewardId_80AAA3C
+  result: 4 predictions held on every call that met their condition (12 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1 61 62; beastsp_r7 1; beastsp_r8 1 2;
+    beastsp_r9 1; scn_w4b_r9_c121 1; story8 1
+  predictions:
+  - when: r2 == 0
+    then: out(r0) == u16(r0 + 2 * (result(GetPositiveSignedRNG, 0) % r1))
+    round: 2
+  - when: r2 == 0
+    then: calls(GetPositiveSignedRNG) == 1 and calls(battle_collectRewardRarityMask) == 0
+    round: 2
+  - when: r2 != 0
+    then: calls(battle_collectRewardRarityMask) == r1 and arg(battle_collectRewardRarityMask, 0) == u16(r0)
+    round: 2
+  - when: r2 != 0
+    then: calls(GetPositiveSignedRNG) <= 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:
@@ -58,3 +95,11 @@ changes:
   what: rename sub_80AAA3C -> battle_pickRandomRewardId_80AAA3C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_pickRandomRewardId_80AAA3C. Picks the reward enemy id: mode 0 =
+    one GetPositiveSignedRNG % count over the caller''s table; mode nonzero = filters the entries through
+    sub_80AAA1C first, then rolls over the filtered count.; taken out as wrong against the assembly: then
+    picks randomly among them'
+  where: recomp
+  tool: tools/func_claims.py promote

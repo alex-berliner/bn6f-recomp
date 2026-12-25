@@ -1,9 +1,11 @@
 name: battle_pickRandomPanelFromOffsetList
 address: '0x08110020'
 kind: function
-status: probable
-summary: Scans a list of relative panel offsets against panel-parameter masks, then returns one uniformly
-  random matching panel (x, y, and candidate count).
+status: confirmed
+summary: Walks a list of (x, y) offsets from a base panel, mirroring x by alliance r6's direction, and
+  keeps the panels that pass the parameter check with masks r2/r3 and are not in the row of the object
+  in r5. Returns one of them chosen at random as x (r0) and y (r1), with r2 nonzero when one was found;
+  r2 and r0 are 0 when none qualifies.
 interface: (r0 = base x, r1 = base y, r2/r3 = panel-parameter mask sets, r4 = offset list (signed byte
   pairs, 0x7F terminator), r5 = object (byte 0x13 = row to exclude), r6 = alliance id) -> r0 = chosen
   x (0-6), r1 = chosen y, r2 = number of candidates; returns r2 = 0 if none matched
@@ -13,7 +15,19 @@ details: 'Converts r6 via object_getAllianceDirection to a +1/-1 side multiplier
   masks from r2/r3; matches whose y equals byte [r5+0x13] are skipped (likely the caster''s own row).
   Each match is packed as x | (y<<4) into a stack list. If any candidates exist, it calls GetPositiveSignedRNG
   and BIOS Div (svc 6) to get rand % count as the index, then unpacks the entry: r0 = x (masked to 3 bits
-  via lsl/lsr 29), r1 = y (nibble), r2 = count.'
+  via lsl/lsr 29), r1 = y (nibble), r2 = count.
+
+
+  The summary before the check on recorded calls (2026-12-25): Scans a list of relative panel offsets
+  against panel-parameter masks, then returns one uniformly random matching panel (x, y, and candidate
+  count).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x7F-terminated (the end of
+  the list; only the first offset''s use is tested); candidate count in r2 (only that it is at most the
+  number of panels checked, and whether it is zero).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +45,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08110020
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomPanelFromOffsetList
+  result: 8 predictions held on every call that met their condition (17 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3; beastsp_r4 1 2; beastsp_r6 2 3 4 5 6 27; scn_st2_r11_ed 1 2 3 8; scn_st_r11_ed
+    1 7
+  predictions:
+  - when: out(r2) != 0
+    then: any_arg(object_checkPanelParameters, 0, out(r0)) and any_arg(object_checkPanelParameters, 1,
+      out(r1))
+    round: 2
+  - when: u8(r4) != 0x7f
+    then: arg(object_checkPanelParameters, 0) == ((r0 + s8(r4) * signed(result(object_getAllianceDirection,
+      0), 32)) & 0xffffffff) and arg(object_checkPanelParameters, 1) == ((r1 + s8(r4 + 1)) & 0xffffffff)
+      and arg(object_getAllianceDirection, 0) == r6
+    round: 2
+  - when: calls(object_checkPanelParameters) > 0
+    then: arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    round: 2
+  - when: calls(object_checkPanelParameters) > 0 and result(object_checkPanelParameters, 0) == 0
+    then: out(r2) < calls(object_checkPanelParameters)
+    round: 2
+  - when: out(r2) != 0
+    then: out(r1) != u8(r5 + 0x13)
+    round: 2
+  - when: '1'
+    then: out(r2) <= calls(object_checkPanelParameters)
+    round: 2
+  - when: out(r2) == 0
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) == (1 if out(r2) != 0 else 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -49,5 +103,11 @@ changes:
   what: rename sub_8110020 -> battle_pickRandomPanelFromOffsetList
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Scans a list of relative panel offsets against panel-parameter masks, then returns one
+    uniformly random matching panel (x, y, and candidate count).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8110020

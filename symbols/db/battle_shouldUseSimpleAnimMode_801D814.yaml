@@ -3,9 +3,10 @@ address: '0x0801D814'
 kind: function
 previous_names:
 - sub_801D814
-status: probable
-summary: Returns 1 when the battle's object animation stepper should use a "simple" code path, based on
-  battle mode, two event flags, a battle-flag bit, and a battle-effects bit; otherwise 0.
+status: confirmed
+summary: Returns 1 in battle mode 5. In modes other than 1 and 5 it returns 1 only if event flag 0x163
+  is clear, battle flag 0x40 is clear, battle effects bit 0x200000 is clear and event flag 0xE0 is set,
+  and otherwise 0. It changes no memory.
 interface: (r10 = ToolkitPtr) -> r0 = 0 or 1 (bool)
 details: "Initializes r4 = 0. Calls GetBattleMode(); if the result is 1 (battle mode 1) returns 1 directly.\n\
   \  If the result is 5 (battle mode 5), returns 1 directly.\n  Otherwise tests EVENT_163 via TestEventFlagFromImmediate;\
@@ -14,7 +15,12 @@ details: "Initializes r4 = 0. Calls GetBattleMode(); if the result is 1 (battle 
   \ if set, returns 1.\n  Finally tests EVENT_E0; if set, returns 1. Else r4 stays 0. Return value is\
   \ r4.\n  The function is a pure predicate over the live battle state; it has no side effects beyond\
   \ calling the helpers. Only one caller is recorded (battle_updateObjectAnim_801CB38), so its concrete\
-  \ role is the gate that chooses between the full and simple animation-update paths used by that stepper.\n"
+  \ role is the gate that chooses between the full and simple animation-update paths used by that stepper.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Returns 1 when the battle's object animation\
+  \ stepper should use a \"simple\" code path, based on battle mode, two event flags, a battle-flag bit,\
+  \ and a battle-effects bit; otherwise 0.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: returns 0 in battle mode 1; the result is used by the battle's object animation stepper\
+  \ to take its simple path.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +48,36 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_shouldUseSimpleAnimMode_801D814
+  result: 5 predictions held on every call that met their condition (14 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 21646 21647; beastsp_r6 1; scn_battles1_virus 1; scn_battles2_virus2 1; scn_n_r11_ai3
+    1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story5 1; story8 1;
+    story9 1
+  predictions:
+  - when: result(GetBattleMode, 0) != 1 and result(GetBattleMode, 0) != 5
+    then: out(r0) == (1 if (not event_flag(0x163) and result(TestBattleFlag_0x40, 0) == 0 and (result(GetBattleEffects,
+      0) & 0x200000) == 0 and event_flag(0xE0)) else 0)
+    round: 2
+  - when: result(GetBattleMode, 0) == 5
+    then: out(r0) == 1 and calls(TestEventFlagFromImmediate) == 0 and calls(GetBattleEffects) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) in [0, 1] and stores() == 0
+    round: 2
+  - when: '1'
+    then: calls(GetBattleMode) == 1
+    round: 2
+  - when: out(r0) == 1 and result(GetBattleMode, 0) != 5
+    then: event_flag(0xE0) == 1 and event_flag(0x163) == 0
+    round: 2
 open_questions:
 - The exact meaning of EVENT_163 and EVENT_E0 in story/script terms is not known from this function alone.
 - Whether battle mode 5 is "Boss" or some specific battle type isn't determined here.
@@ -58,3 +94,9 @@ changes:
   what: rename sub_801D814 -> battle_shouldUseSimpleAnimMode_801D814
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 when the battle''s object animation stepper should use a "simple" code path,
+    based on battle mode, two event flags, a battle-flag bit, and a battle-effects bit; otherwise 0.'
+  where: recomp
+  tool: tools/func_claims.py promote

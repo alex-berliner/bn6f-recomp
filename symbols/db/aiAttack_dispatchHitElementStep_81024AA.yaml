@@ -1,9 +1,14 @@
 name: aiAttack_dispatchHitElementStep_81024AA
 address: '0x081024AA'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the attack step selected by the
-  current HitElement value, using a four-entry jump table.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the current step of an AI attack,
+  chosen by HitElement through a four-entry jump table: 0 runs sub_81024CC, 4 ai_attackStepWaitThenHit,
+  8 aiAttack_stepSpawnPairThenAdvance_8102510, and 12 sub_8102544.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementStep_81024AA.
+  Runs the attack step selected by the current HitElement value, using a four-entry jump table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +37,34 @@ evidence:
   date: '2026-12-15'
   detail: sub_81024CC writes 4 into HitElement when its timer runs out. In this table offset 4 is ai_attackStepWaitThenHit,
     so HitElement works as the step selector that this function reads.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_81024AA
+  result: 5 predictions held on every call that met their condition (19 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 7; beastsp_r4 7 40; beastsp_r9 19 34 35; scn_l_r11_f13_2 1 7 25 40 41; scn_r4_boss1
+    1 2 8 25 26 40 41
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8, 12]
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_81024CC) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackStepWaitThenHit) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(aiAttack_stepSpawnPairThenAdvance_8102510) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(sub_8102544) == 1
+    round: 2
 open_questions:
 - The caller sub_810179C is not analyzed here, so the exact attack type that uses this table is unknown.
   The fourth handler sub_8102544 is not read.
@@ -55,5 +88,11 @@ changes:
   what: rename sub_81024AA -> aiAttack_dispatchHitElementStep_81024AA
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the attack step selected
+    by the current HitElement value, using a four-entry jump table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81024AA

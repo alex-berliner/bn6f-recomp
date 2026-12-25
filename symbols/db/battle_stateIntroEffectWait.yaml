@@ -1,12 +1,13 @@
 name: battle_stateIntroEffectWait
 address: '0x080092F0'
 kind: function
-status: probable
-summary: 'Battle state handler: on entry fires the queued battle sub-effect (intro/effect kind), then
-  waits until cross-net battle readiness allows advancing to state phase 8.'
+status: confirmed
+summary: 'Battle state handler: on first entry it starts the battle effect selected by State4EventCount
+  and marks itself initialized, then on later frames waits until the cross-net readiness check returns
+  0 and advances to state phase 8.'
 interface: (r5 = battleState struct) -> void; reads/writes oBattleState_SubPhaseInitFlag, oBattleState_State4EventCount,
   oBattleState_StatePhaseAndInitFlag
-details: A per-frame battle state step for one state (state 4?) of the battle state machine. On first
+details: 'A per-frame battle state step for one state (state 4?) of the battle state machine. On first
   invocation (SubPhaseInitFlag == 0) it calls battle_dispatchKindEffect_801E792 with the kind byte taken
   from oBattleState_State4EventCount (dispatching effect kind 0-ish, likely the battle intro effect) and
   stores 4 into SubPhaseInitFlag so the effect only starts once. On every later frame it polls comm_checkCrossNetBattleReady_801E754;
@@ -14,6 +15,13 @@ details: A per-frame battle state step for one state (state 4?) of the battle st
   oBattleState_StatePhaseAndInitFlag to move the battle state machine on. Being executed on the battlesweep/beastsp
   routes with no other callers fits a battle-intro state handler that waits for the intro effect and link-battle
   sync before continuing.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle state handler: on entry fires the
+  queued battle sub-effect (intro/effect kind), then waits until cross-net battle readiness allows advancing
+  to state phase 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +37,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080092F0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stateIntroEffectWait
+  result: 4 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 60 61 120; beastsp_r2a 1 2 60 61 120; scn_st2_r11_ed 1 2 60; scn_st2_r11_gn
+    1 2 3 60
+  predictions:
+  - when: BattleState(r5).SubPhaseInitFlag == 0
+    then: calls(battle_dispatchKindEffect_801E792) == 1 and arg(battle_dispatchKindEffect_801E792, 0)
+      == 0 and arg(battle_dispatchKindEffect_801E792, 1) == BattleState(r5).State4EventCount
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag == 0
+    then: after(BattleState(r5).SubPhaseInitFlag) == 4 and unchanged(BattleState(r5).StatePhase)
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and result(comm_checkCrossNetBattleReady_801E754) == 0
+    then: after(BattleState(r5).StatePhase) == 8 and after(BattleState(r5).SubPhaseInitFlag) == 0
+    round: 2
+  - when: BattleState(r5).SubPhaseInitFlag != 0 and result(comm_checkCrossNetBattleReady_801E754) != 0
+    then: unchanged(BattleState(r5).StatePhase, BattleState(r5).SubPhaseInitFlag)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -48,5 +82,11 @@ changes:
   what: rename sub_80092F0 -> battle_stateIntroEffectWait
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle state handler: on entry fires the queued battle sub-effect (intro/effect kind),
+    then waits until cross-net battle readiness allows advancing to state phase 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80092F0

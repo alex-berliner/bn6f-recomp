@@ -1,10 +1,17 @@
 name: ow_attachObjectRecordTableEntry_80988CC
 address: '0x080988CC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ow_attachObjectRecordTableEntry_80988CC. Points the overworld object in r5 at
-  its record in the record table, using the object''s record index (byte +4), stores that address at +0x34,
-  and copies the record''s byte at +0x10 into the object''s byte +5.'
+  its own entry in the overworld object record table: stores the address of the 0x14-byte record selected
+  by the object''s index byte (+4) at +0x34, copies that record''s byte at +0x10 into the object''s byte
+  +5, and returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_attachObjectRecordTableEntry_80988CC.
+  Points the overworld object in r5 at its record in the record table, using the object''s record index
+  (byte +4), stores that address at +0x34, and copies the record''s byte at +0x10 into the object''s byte
+  +5.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -49,6 +56,30 @@ evidence:
     does not show more about how the record is used afterwards.
   refs:
   - cport/src/game/dat27.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_attachObjectRecordTableEntry_80988CC
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_battles1_virus 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x34)) == 0x080984C8 + u8(r5 + 4) * 0x14
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 5)) == u8(0x080984C8 + u8(r5 + 4) * 0x14 + 0x10)
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 4)) == u8(r5 + 4) and stores() <= 5
+    round: 2
 readable_c: cport/src/game/dat27.c
 open_questions:
 - The meaning of the record table entries and of the copied byte at +0x10 is not in the context.
@@ -71,5 +102,12 @@ changes:
   what: rename sub_80988CC -> ow_attachObjectRecordTableEntry_80988CC
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_attachObjectRecordTableEntry_80988CC. Points the overworld object in
+    r5 at its record in the record table, using the object''s record index (byte +4), stores that address
+    at +0x34, and copies the record''s byte at +0x10 into the object''s byte +5.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80988CC

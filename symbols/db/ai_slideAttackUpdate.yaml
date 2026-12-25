@@ -1,9 +1,12 @@
 name: ai_slideAttackUpdate
 address: '0x080F6994'
 kind: function
-status: probable
-summary: AI melee attack that slides the enemy object across the panel row toward the target and arms
-  a collision hit, resolving on contact or timer expiry.
+status: confirmed
+summary: 'AI attack that slides the enemy along its panel row with a live collision hit: the first call
+  (AttackElement 0) spawns a linked hit object, and every call adds the X velocity to X. While sub_80F71A8
+  returns nonzero it updates the panels, re-sets the collision region on entering a new panel, clears
+  the region on contact and counts StepTimer down, setting HitElement to 0x10 when it has run out; when
+  sub_80F71A8 returns zero it sets HitElement to 0x1C.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = status (sub_80F71A8 result path); sets oAIAttackVars_HitElement
   when done
 details: 'On first run (AttackElement==0) it initializes: sets AttackElement=4, gets a value via sub_80F7500(0xA),
@@ -15,7 +18,17 @@ details: 'On first run (AttackElement==0) it initializes: sets AttackElement=4, 
   (likely reached-target/wall check). When the slide completes it re-derives PanelX from coordinates,
   syncs collision panels, enters a new collision region if the panel changed (object_setCollisionRegion
   with 1), and counts down StepTimer; on expiry it sets HitElement=0x10, or 0x1c immediately if sub_80F71A8
-  returned nonzero (blocked/no target).'
+  returned nonzero (blocked/no target).
+
+
+  The summary before the check on recorded calls (2026-12-25): AI melee attack that slides the enemy object
+  across the panel row toward the target and arms a collision hit, resolving on contact or timer expiry.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call sets up the
+  collision data; the first call sets the X velocity and the step timer; collision region 1 (which region).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +46,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F6994
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_slideAttackUpdate
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 3 11 31 41
+  predictions:
+  - when: '1'
+    then: (after(BattleObject(r5).XCoord) - BattleObject(r5).XCoord - after(BattleObject(r5).XVelocity))
+      & 0xffffffff == 0 and unchanged(BattleObject(r5).YCoord)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_spawnLinkedHitObject_80D4C0A) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and calls(object_setPanelsFromCoordinates) == 1 and AIAttackVars(r7).StepTimer
+      > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and calls(object_setPanelsFromCoordinates) == 1
+    then: (after(AIAttackVars(r7).HitElement) == 0x10) == (AIAttackVars(r7).StepTimer == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == (result(sub_80F71A8, 0) != 0) and ((after(AIAttackVars(r7).HitElement)
+      == 0x1c) == (result(sub_80F71A8, 0) == 0))
+    round: 2
+  - when: result(sub_80F71A8, 0) != 0
+    then: calls(object_setCollisionRegion) == (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and result(sub_80F71A8, 0) != 0
+    then: calls(object_clearCollisionRegion) == ((CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      & (0x0A800000 if BattleObject(r5).Alliance else 0x05800000)) != 0)
+    round: 2
 open_questions:
 - Meaning of AttackElement value 4 and of the HitElement codes 0x10/0x1c (attack-finished state machine
   values?)
@@ -49,5 +99,11 @@ changes:
   what: rename sub_80F6994 -> ai_slideAttackUpdate
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI melee attack that slides the enemy object across the panel row toward the target and
+    arms a collision hit, resolving on contact or timer expiry.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F6994

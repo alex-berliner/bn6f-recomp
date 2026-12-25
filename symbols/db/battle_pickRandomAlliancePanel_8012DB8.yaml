@@ -1,10 +1,12 @@
 name: battle_pickRandomAlliancePanel_8012DB8
 address: '0x08012DB8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_pickRandomAlliancePanel_8012DB8. Picks a random panel for a battle object
-  using the panel parameters for its alliance, and returns the panel coordinates packed into one byte,
-  or 0 if none qualifies.'
+  using the panel parameters for its alliance, and returns the panel coordinates packed into one byte.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: or 0 if none qualifies.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +32,28 @@ evidence:
     picker finds nothing, otherwise it packs the second result shifted by 4 bits into the first.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomAlliancePanel_8012DB8
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(GetAllianceDependentPanelParamArgs) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) < 256
+    round: 1
+  - when: out(r0) != 0
+    then: (out(r0) & 15) in [1, 2, 3, 4, 5, 6] and (out(r0) >> 4) in [1, 2, 3]
+    round: 1
+  - when: out(r0) != 0
+    then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
+    round: 1
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The exact meaning of the alliance parameter table at byte_8012DD4 is not known.
@@ -44,5 +68,12 @@ changes:
   what: rename sub_8012DB8 -> battle_pickRandomAlliancePanel_8012DB8
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_pickRandomAlliancePanel_8012DB8. Picks a random panel for a battle
+    object using the panel parameters for its alliance, and returns the panel coordinates packed into
+    one byte, or 0 if none qualifies.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8012DB8

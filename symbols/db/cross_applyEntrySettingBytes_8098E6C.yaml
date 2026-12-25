@@ -1,11 +1,12 @@
 name: cross_applyEntrySettingBytes_8098E6C
 address: '0x08098E6C'
 kind: function
-status: probable
-summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Reads the entry index from byte +4 of the
-  object in r5, looks up the 0x1C-byte entry in off_8098CFC, and copies each of its three bytes at +0x18
-  to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping any byte equal to 0xFF. Returns 0 with
-  r1 = index and r2 = 0x1C * index.'
+status: confirmed
+summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Applies a table entry''s settings to the
+  game state: using the entry index in byte +4 of the object in r5, it copies bytes +0x18 and +0x19 of
+  that 0x1C-byte entry of off_8098CFC into GameState''s GameProgress and MapSubArea, skipping a byte equal
+  to 0xFF, and leaves ChatboxMessageSlot unchanged when byte +0x1A is 0xFF. It returns 0, with r1 = the
+  index and r2 = 0x1C * index.'
 interface: 'int sub_8098E6C(void) /* in: r5 = source object/entry struct, r10 = context whose +0x3C holds
   the destination struct pointer; out: r0 = 0, r1 = entry index, r2 = 0x1C*index, NZ set from r0 */'
 details: 'Reads the entry selector byte at [R5+4] and indexes the fixed table off_8098CFC with a 0x1C-byte
@@ -20,7 +21,19 @@ details: 'Reads the entry selector byte at [R5+4] and indexes the fixed table of
   but the register contract shows callers see them.
 
   Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  tools/abi/retype_queue.tsv).
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: cross_applyEntrySettingBytes_8098E6C.
+  Reads the entry index from byte +4 of the object in r5, looks up the 0x1C-byte entry in off_8098CFC,
+  and copies each of its three bytes at +0x18 to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping
+  any byte equal to 0xFF. Returns 0 with r1 = index and r2 = 0x1C * index.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: copies byte +0x1A into ChatboxMessageSlot
+  when it is not 0xFF.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -102,6 +115,40 @@ evidence:
     fixed fields. This fits a routine that applies per-entry settings to the work struct.
   refs:
   - cport/src/game/asm28_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cross_applyEntrySettingBytes_8098E6C
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4 6; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(GameState.GameProgress) == (GameState.GameProgress if u8(off_8098CFC + 28*u8(r5+4) + 0x18)
+      == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x18))
+    round: 2
+  - when: '1'
+    then: after(GameState.MapSubArea) == (GameState.MapSubArea if u8(off_8098CFC + 28*u8(r5+4) + 0x19)
+      == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x19))
+    round: 2
+  - when: '1'
+    then: after(GameState.ChatboxMessageSlot) == (GameState.ChatboxMessageSlot if u8(off_8098CFC + 28*u8(r5+4)
+      + 0x1a) == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x1a))
+    round: 2
+  - when: u8(off_8098CFC + 28*u8(r5+4) + 0x1a) == 0xFF
+    then: unchanged(GameState.ChatboxMessageSlot)
+    round: 2
+  - when: '1'
+    then: only(GameState(u32(r10+0x3c)), GameProgress, MapSubArea, ChatboxMessageSlot) and stores() <=
+      3
+    round: 2
+  - when: '1'
+    then: out(r0) == 0 and out(r1) == u8(r5+4) and out(r2) == 28*u8(r5+4)
+    round: 2
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm28_0.c
@@ -131,6 +178,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: cross_applyEntrySettingBytes_8098E6C. Reads the entry index from byte
+    +4 of the object in r5, looks up the 0x1C-byte entry in off_8098CFC, and copies each of its three
+    bytes at +0x18 to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping any byte equal to 0xFF.
+    Returns 0 with r1 = index and r2 = 0x1C * index.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm28_0.c
 coverage:
 - story2

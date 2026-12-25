@@ -1,26 +1,59 @@
 name: t3_0xb5_80DBEE6
 address: '0x080DBEE6'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (sub_80DBF04 first,
-  then a normal frame tick, then destroy), with no sprite call after.'
+status: confirmed
+summary: 'Per-frame state dispatcher for a battle object that is launched to a target panel: by CurState
+  it sets up the launch (0), runs the normal frame tick object_runFrame (4) or destroys the object (8).'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a battle object: runs the handler for its current state (sub_80DBF04 first, then a normal frame tick,
+  then destroy), with no sprite call after.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine picks a handler from a three-entry table by oBattleObject_CurState: sub_80DBF04, object_runFrame
-    and object_genericDestroy. The middle entry is the general per-frame tick, and the last is the shared destructor.'
+  detail: 'The routine picks a handler from a three-entry table by oBattleObject_CurState: sub_80DBF04,
+    object_runFrame and object_genericDestroy. The middle entry is the general per-frame tick, and the
+    last is the shared destructor.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike the other two dispatchers, this one does not call a sprite update after the handler. object_runFrame
-    already updates the sprite as part of its work, so the omission is consistent with that.
+  detail: Unlike the other two dispatchers, this one does not call a sprite update after the handler.
+    object_runFrame already updates the sprite as part of its work, so the omission is consistent with
+    that.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same as the two sibling dispatchers.
     The context gives no reason for that link.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb5_80DBEE6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xb5_80DBEE6
+  result: 4 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 3 16 45; scn_w4b_r9_c111 1 2 3 16 25 45
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initLaunchToTargetPanel_80DBF04) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_initLaunchToTargetPanel_80DBF04) == 1 and calls(object_genericDestroy) ==
+      0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_runFrame) == 1 and calls(object_genericDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 and calls(object_runFrame) == 0
+    round: 2
 open_questions:
-- What sub_80DBF04 does as the first state, what kind of object this is, and why it skips the separate sprite update.
+- What sub_80DBF04 does as the first state, what kind of object this is, and why it skips the separate
+  sprite update.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +65,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object: runs the handler for its current state
+    (sub_80DBF04 first, then a normal frame tick, then destroy), with no sprite call after.'
+  where: recomp
+  tool: tools/func_claims.py promote

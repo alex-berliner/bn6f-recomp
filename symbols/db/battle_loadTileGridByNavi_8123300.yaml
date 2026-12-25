@@ -3,9 +3,11 @@ address: '0x08123300'
 kind: function
 previous_names:
 - sub_8123300
-status: probable
-summary: Picks the per-PET-navi tile grid blob from a small table, LZ77-decompresses it into a staging
-  buffer, then copies the post-header payload into a destination buffer using the fastest legal width.
+status: confirmed
+summary: 'Loads the tile grid for the current PET navi: picks the compressed blob from the current navi''s
+  entry in the table in r0, LZ77-decompresses it into the staging buffer r2, and copies the payload after
+  the 4-byte header (decompressed size minus 4 bytes) into the buffer r1 with a byte, halfword or word
+  copy routine according to the size. Returns r2+4.'
 interface: (r0 = *LZ77-table *, r1 = *outBuffer, r2 = *stagingBufferWithHeader) -> r0 = ptr just past
   staging header (r2+4)
 details: "- On entry, r0 is a small array of LZ77 source pointers (one per supported state).\n  - r7 is\
@@ -28,7 +30,11 @@ details: "- On entry, r0 is a small array of LZ77 source pointers (one per suppo
   \ then blit a\n    30×20 background grid into tile block 1\"; this routine provides the actual grid\n\
   \    contents (a per-navi variant of the empty/background tile grid).\n  - Likely side effect: writes\
   \ destination buffer (`r1` caller arg) of size header>>8 - 4\n    bytes; staging buffer (r2) is completely\
-  \ overwritten by the LZ77 SWI.\n"
+  \ overwritten by the LZ77 SWI.\n\nThe summary before the check on recorded calls (2026-12-25): Picks\
+  \ the per-PET-navi tile grid blob from a small table, LZ77-decompresses it into a staging buffer, then\
+  \ copies the post-header payload into a destination buffer using the fastest legal width.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: the entry at offset 0x30 when no PET\
+  \ navi is present; the eight-word copy for sizes divisible by 32.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +56,45 @@ evidence:
   note: 'Proposed name (pending rename): battle_loadTileGridByNavi_8123300
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_loadTileGridByNavi_8123300
+  result: 7 predictions held on every call that met their condition (15 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2 8; beastsp_r2b 1 2 4 5; beastsp_r5 4; beastsp_r6 1 2; beastsp_r8 1 4; scn_n_r11_ai3
+    1; scn_w4m_unl 1; story8 1 4
+  predictions:
+  - when: '1'
+    then: calls(SWI_LZ77UnCompReadNormalWrite8bit) == 1 and arg(SWI_LZ77UnCompReadNormalWrite8bit, 1)
+      == r2
+    round: 2
+  - when: result(isPetNaviPresent_8123360, 0) != 0
+    then: arg(SWI_LZ77UnCompReadNormalWrite8bit, 0) == u32(r0 + 4 * result(GetCurPETNavi, 0))
+    round: 2
+  - when: '1'
+    then: after(u8(r1)) == after(u8(r2 + 4)) and after(u8(r1 + (after(u32(r2)) >> 8) - 5)) == after(u8(r2
+      + (after(u32(r2)) >> 8) - 1))
+    round: 2
+  - when: ((after(u32(r2)) >> 8) - 4) % 2 == 1
+    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r2 + 4 and arg(CopyBytes, 1) == r1 and arg(CopyBytes,
+      2) == (after(u32(r2)) >> 8) - 4
+    round: 2
+  - when: ((after(u32(r2)) >> 8) - 4) % 4 == 2
+    then: calls(CopyHalfwords) == 1 and arg(CopyHalfwords, 1) == r1 and arg(CopyHalfwords, 2) == (after(u32(r2))
+      >> 8) - 4
+    round: 2
+  - when: ((after(u32(r2)) >> 8) - 4) % 4 == 0 and ((after(u32(r2)) >> 8) - 4) % 32 != 0
+    then: calls(CopyWords) == 1 and arg(CopyWords, 1) == r1 and arg(CopyWords, 2) == (after(u32(r2)) >>
+      8) - 4
+    round: 2
+  - when: '1'
+    then: out(r0) == r2 + 4
+    round: 2
 open_questions:
 - Exact form of the r1 table on entry (r0 in caller is the table base, but the `ldr r1, [sp]` reload +
   `[r1, r7]` indirection suggests the table sits inside a wider record pointed to by r1 at the caller;
@@ -66,6 +111,13 @@ changes:
   what: rename sub_8123300 -> battle_loadTileGridByNavi_8123300
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks the per-PET-navi tile grid blob from a small table, LZ77-decompresses it into a
+    staging buffer, then copies the post-header payload into a destination buffer using the fastest legal
+    width.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:2a5378f1d49e0c15
   range: 0x08123300-0x08123360

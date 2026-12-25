@@ -1,17 +1,26 @@
 name: ai_chargeElementAttackStep
 address: '0x080F7E30'
 kind: function
-status: probable
-summary: Enemy AI attack state that starts a charge for element 4 (wood) with a per-difficulty delay,
-  then fires by setting hit element 0xC when the timer runs out.
+status: confirmed
+summary: 'Enemy AI wind-up step of an attack: on its first call it marks itself started (AttackElement
+  = 4), sets a 6-frame StepTimer and, if the pointer held at ScratchVar leads to an object, sets that
+  object''s PhaseInitialized to 1. Later calls count the timer down, and when it runs out the attack moves
+  on by setting HitElement to 0xC and clearing AttackElement.'
 interface: (r7 = object's oAIAttackVars) -> void; no return value
-details: Uses r7 as a battle object's AI attack state struct. On entry, if AttackElement is 0 it stores
+details: 'Uses r7 as a battle object''s AI attack state struct. On entry, if AttackElement is 0 it stores
   4 (wood) into AttackElement, indexes dword_80F7E64 by AiDifficultyTier (all four bytes are 6, so every
   difficulty charges 6 frames) into StepTimer, and if the pointer in ScratchVar dereferences to non-null
   sets byte 0xB of the pointed-to object to 1 (likely marking it/its target as charging or triggering
   it). Once the element is set, subsequent calls just decrement StepTimer; when it reaches zero they write
   0xC into HitElement, which a later step presumably consumes as the attack hit. Runs as one step of the
   battle enemy-AI attack state machine (routes battlesweep/beastsp/chips).
+
+
+  The summary before the check on recorded calls (2026-12-25): Enemy AI attack state that starts a charge
+  for element 4 (wood) with a per-difficulty delay, then fires by setting hit element 0xC when the timer
+  runs out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +35,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F7E30
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeElementAttackStep
+  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 7; beastsp_r6 1 2 3 7 8 14
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackVariant < 4
+    then: after(AIAttackVars(r7).StepTimer) == 6
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and u32(AIAttackVars(r7).ScratchVarWord) != 0
+    then: after(u8(u32(AIAttackVars(r7).ScratchVarWord) + 0xb)) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -45,5 +84,11 @@ changes:
   what: rename sub_80F7E30 -> ai_chargeElementAttackStep
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI attack state that starts a charge for element 4 (wood) with a per-difficulty
+    delay, then fires by setting hit element 0xC when the timer runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F7E30

@@ -1,9 +1,20 @@
 name: aiAttack_beginSlideMove_8113350
 address: '0x08113350'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move by reserving the
-  destination panel, setting the slide velocity and step timer, then advancing the move.'
+status: confirmed
+summary: 'Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move: sets the object''s
+  X velocity toward its front at the attack''s slide speed, times the step from that speed, and advances
+  the first movement step. In some cases it also reserves the object''s current panel and plays sound
+  0x1A9.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_beginSlideMove_8113350.
+  Starts a slide attack move by reserving the destination panel, setting the slide velocity and step timer,
+  then advancing the move.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the object can move (the
+  refusing branch); When the turn counter is 1.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -36,6 +47,48 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113350|aiAttack_beginSlideMove_8113350'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_beginSlideMove_8113350
+  result: 9 predictions held on every call that met their condition (12 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 3 4; beastsp_r2b 1 2 5; beastsp_r6 1 2 3 5; scn_nv_r2_tom2 1 2
+  predictions:
+  - when: result(object_canMove, 0) != 0
+    then: calls(battleObject_advanceMoveStep_811339A) == 1
+    round: 2
+  - when: after(BattleObject(r5).XVelocity) != 0
+    then: changed(BattleObject(r5).XCoord)
+    round: 2
+  - when: calls(battleObject_advanceMoveStep_811339A) == 1
+    then: after(BattleObject(r5).XVelocity) == ((signed(result(object_getFrontDirection, 0), 32) * AIAttackVars(r7).ScratchVarWord)
+      & 0xFFFFFFFF)
+    round: 2
+  - when: calls(battleObject_advanceMoveStep_811339A) == 1 and signed(AIAttackVars(r7).ScratchVarWord,
+      32) > 0
+    then: after(AIAttackVars(r7).ChargeCycles) == ((u32(dword_81135C0) // AIAttackVars(r7).ScratchVarWord)
+      & 0xFFFF)
+    round: 2
+  - when: calls(battleObject_advanceMoveStep_811339A) == 1
+    then: after(AIAttackVars(r7).StepTimer) != 0 and after(AIAttackVars(r7).StepTimer) <= after(AIAttackVars(r7).ChargeCycles)
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == calls(object_reservePanel)
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: any_arg(PlaySoundEffect, 0, 0x1A9)
+    round: 2
+  - when: calls(battleObject_advanceMoveStep_811339A) == 1
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 2
 readable_c: cport/src/game/asm32.c
 open_questions:
 - The exact trigger for the slide is not visible in this function. The name relies on the reserved destination
@@ -51,5 +104,11 @@ changes:
   what: rename sub_8113350 -> aiAttack_beginSlideMove_8113350
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move by reserving
+    the destination panel, setting the slide velocity and step timer, then advancing the move.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113350

@@ -3,17 +3,67 @@ address: '0x08090104'
 kind: function
 previous_names:
 - sub_8090104
-status: probable
-summary: 'Mr. Weather comp: picks the cutscene to start: byte_808F668 on a 0x7x trigger, byte_808F67C on 0x6x, else
-  by sub_80902DC, sub_808FF8C / flag 0xBF2, the tornado-hit flag 0xBE6 (hit counter +0x16), sub_80901EC.'
+status: confirmed
+summary: 'Mr. Weather comp: picks the cutscene script to start and returns it in r0, or 0. A 0x7x trigger
+  comes first (byte_808F668), then a 0x6x trigger (byte_808F67C); otherwise it chooses using the sub_808FF8C
+  check among byte_808F728 (flag 0xBF2 clear), weatherCompBeastOutScript_808F6EC (tornado-hit flag 0xBE6,
+  counting down the byte at +0x16) and, after the ring-capture search, byte_808F748 or byte_808F788, the
+  latter once, marked at +0xB.'
 interface: r5 = eWeatherCompState -> r4 = script or 0
+details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp: picks the cutscene
+  to start: byte_808F668 on a 0x7x trigger, byte_808F67C on 0x6x, else by sub_80902DC, sub_808FF8C / flag
+  0xBF2, the tornado-hit flag 0xBE6 (hit counter +0x16), sub_80901EC.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless the current map''s
+  event flag is set (returning 0); byte_808F690 on the last count; the conditions that choose between
+  no script and the ring-capture scripts.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: 'Trigger 0x7x -> byte_808F668; 0x6x -> byte_808F67C; sub_80902DC nonzero -> none; sub_808FF8C and not
-    0xBF2 -> byte_808F728; 0xBE6 set -> +0x16 -= 1: nonzero -> palette +0x1C = 3 - it, byte_808F6EC; zero -> +0xE
-    = 0, +0x16 = 3, byte_808F690; sub_80901EC -> byte_808F748; else once (+0xB) byte_808F788.'
+  detail: 'Trigger 0x7x -> byte_808F668; 0x6x -> byte_808F67C; sub_80902DC nonzero -> none; sub_808FF8C
+    and not 0xBF2 -> byte_808F728; 0xBE6 set -> +0x16 -= 1: nonzero -> palette +0x1C = 3 - it, byte_808F6EC;
+    zero -> +0xE = 0, +0x16 = 3, byte_808F690; sub_80901EC -> byte_808F748; else once (+0xB) byte_808F788.'
   reproduce: grep -n -A70 '^weatherComp_pickScript_8090104:' bn6f/asm/asm25.s
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check weatherComp_pickScript_8090104
+  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 699 757 951 1828 1829 2109 2110 2111 4403 4590 6746; beastsp_r2b 1 532 666 1263
+    2594 2595 2596 2853 3060 3600 3601 3602
+  predictions:
+  - when: calls(weatherComp_checkTrigger60_8090020) == 0
+    then: out(r0) == 0x808F668 and calls(checkCurrentMapEventFlag_80902DC) == 0
+    round: 2
+  - when: calls(weatherComp_checkTrigger60_8090020) == 1 and calls(checkCurrentMapEventFlag_80902DC) ==
+      0
+    then: out(r0) == 0x808F67C
+    round: 2
+  - when: calls(checkObjectField20Zero_808FF8C) == 1
+    then: out(r0) in [0, 0x808F728, 0x808F6EC, 0x808F690, 0x808F748, 0x808F788]
+    round: 2
+  - when: out(r0) == 0x808F728
+    then: event_flag(0xBF2) == 0 and calls(weatherComp_findRingCapture_80901EC) == 0
+    round: 2
+  - when: calls(SetOWPlayerNaviPaletteIndex) == 1
+    then: event_flag(0xBE6) == 1 and after(u8(r5 + 0x16)) == (u8(r5 + 0x16) - 1) & 0xFF and after(u8(r5
+      + 0x1C)) == (3 - after(u8(r5 + 0x16))) & 0xFF and arg(SetOWPlayerNaviPaletteIndex, 0) & 0xFF ==
+      after(u8(r5 + 0x1C)) and out(r0) == 0x808F6EC
+    round: 2
+  - when: calls(weatherComp_findRingCapture_80901EC) == 1
+    then: event_flag(0xBE6) == 0 and out(r0) in [0x808F748, 0x808F788, 0] and unchanged(u8(r5 + 0x16))
+    round: 2
+  - when: out(r0) == 0x808F788
+    then: u8(r5 + 0xB) == 0 and after(u8(r5 + 0xB)) == 0xFF
+    round: 2
 related:
 - weatherComp_checkTrigger70_8090004
 - weatherComp_checkTrigger60_8090020
@@ -41,3 +91,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c38aec27
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Mr. Weather comp: picks the cutscene to start: byte_808F668 on a 0x7x trigger, byte_808F67C
+    on 0x6x, else by sub_80902DC, sub_808FF8C / flag 0xBF2, the tornado-hit flag 0xBE6 (hit counter +0x16),
+    sub_80901EC.'
+  where: recomp
+  tool: tools/func_claims.py promote

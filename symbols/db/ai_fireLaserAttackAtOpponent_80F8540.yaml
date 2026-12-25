@@ -1,9 +1,13 @@
 name: ai_fireLaserAttackAtOpponent_80F8540
 address: '0x080F8540'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_fireLaserAttackAtOpponent_80F8540. Fires a linked laser shot at the opposing
-  player from the attacker''s side, then spawns a species 0x41 object at the same starting panel.'
+  player and spawns a species 0x41 object.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: from the attacker''s
+  side; at the same starting panel.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +32,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8540|ai_fireLaserAttackAtOpponent_80F8540'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_fireLaserAttackAtOpponent_80F8540
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: calls(battle_findPlayer) >= 1
+    then: any_arg(battle_findPlayer, 0, BattleObject(r5).Alliance ^ 1)
+    round: 1
+  - when: '1'
+    then: any_arg(object_spawnType1, 0, 0x41) or any_arg(object_spawnType3, 0, 0x41) or any_arg(object_spawnType4,
+      0, 0x41)
+    round: 1
+  - when: '1'
+    then: calls(battle_spawnLinkedLaserShot) == 1
+    round: 1
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The species 0x41 object's role is not described in the context, and the cut-off part of the C may hold
@@ -43,5 +67,12 @@ changes:
   what: rename sub_80F8540 -> ai_fireLaserAttackAtOpponent_80F8540
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_fireLaserAttackAtOpponent_80F8540. Fires a linked laser shot at the
+    opposing player from the attacker''s side, then spawns a species 0x41 object at the same starting
+    panel.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F8540

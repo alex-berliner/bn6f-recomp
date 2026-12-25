@@ -1,9 +1,18 @@
 name: spawnDblHeroObject_80BD20A
 address: '0x080BD20A'
 kind: function
-status: probable
-summary: Spawns a type 0x1f battle object at a panel, then copies its panel, element, flip, name and parent
-  link from the parent object.
+status: confirmed
+summary: Spawns a type 0x1F battle object with panel X, panel Y and element taken from the caller's r0,
+  r1 and r2, gives it the spawner's (r5) alliance, direction flip and name, links it back to the spawner,
+  and returns it. It also stores r6 as its damage word and r7 as its ExtraWord60, sets flag 0x10 in its
+  header and, if r7 is not zero, writes 1 to the byte at r7.
+details: 'The summary before the check on recorded calls (2026-12-25): Spawns a type 0x1f battle object
+  at a panel, then copies its panel, element, flip, name and parent link from the parent object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the DblHero object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -22,6 +31,47 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDblHeroObject_80BD20A' bn6f | grep -v
     '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawnDblHeroObject_80BD20A
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 0x1F
+    round: 2
+  - when: result(object_spawnType1, 5) != 0
+    then: after(BattleObject(result(object_spawnType1, 5)).PanelX) == (r0 & 0xFF) and after(BattleObject(result(object_spawnType1,
+      5)).PanelY) == (r1 & 0xFF) and after(BattleObject(result(object_spawnType1, 5)).Element) == (r2
+      & 0xFF)
+    round: 2
+  - when: result(object_spawnType1, 5) != 0
+    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and
+      after(BattleObject(result(object_spawnType1, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+      and after(BattleObject(result(object_spawnType1, 5)).NameID) == BattleObject(r5).NameID
+    round: 2
+  - when: result(object_spawnType1, 5) != 0
+    then: after(BattleObject(result(object_spawnType1, 5)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: result(object_spawnType1, 5) != 0
+    then: out(r0) == result(object_spawnType1, 5)
+    round: 2
+  - when: result(object_spawnType1, 5) != 0
+    then: after(u32(result(object_spawnType1, 5) + 0x2c)) == r6 and after(BattleObject(result(object_spawnType1,
+      5)).ExtraWord60) == r7
+    round: 2
+  - when: result(object_spawnType1, 5) != 0
+    then: after(BattleObject(result(object_spawnType1, 5)).Flags) & 0x10 == 0x10
+    round: 2
+  - when: result(object_spawnType1, 5) != 0 and r7 != 0
+    then: after(u8(r7)) == 1
+    round: 2
 open_questions:
 - What the values in r6 and r7 mean. The code stores them into the child object, but their meaning is
   not given in the context.
@@ -36,3 +86,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a type 0x1f battle object at a panel, then copies its panel, element, flip, name
+    and parent link from the parent object.'
+  where: recomp
+  tool: tools/func_claims.py promote

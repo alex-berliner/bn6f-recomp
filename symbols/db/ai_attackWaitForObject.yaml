@@ -1,17 +1,25 @@
 name: ai_attackWaitForObject
 address: '0x080EBBE2'
 kind: function
-status: probable
-summary: AI attack step that waits a few frames for a spawned attack object, then detaches it and leaves
-  the attack state.
+status: confirmed
+summary: 'AI attack step that waits for a spawned attack object: its first run clears object flag 0x40
+  and starts a 5-count timer, which is counted down once per run including the first. When the count drops
+  below zero it detaches the object (RelatedObject1Ptr and TempAttackObjectPtr) and leaves the attack
+  state.'
 interface: () -> void; uses the dispatcher's current-object registers (r5 = battle object, r7 = its AI
   attack vars)
-details: On the first call (AttackElement == 0) it clears ObjectFlags1 bit 0x40 on the object, sets StepTimer
+details: 'On the first call (AttackElement == 0) it clears ObjectFlags1 bit 0x40 on the object, sets StepTimer
   = 5 and AttackElement = 4 so the init branch never runs again. Every call then decrements StepTimer;
   while it is still >= 0 the function just returns, keeping the attack state alive. Once the timer goes
   negative it nulls oBattleObject_RelatedObject1Ptr and the AIData TempAttackObjectPtr, dropping the reference
   to the spawned attack object, and calls object_exitAttackState to return the AI to normal. Element value
-  4 acts purely as an 'already initialized' marker for this waiting phase.
+  4 acts purely as an ''already initialized'' marker for this waiting phase.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step that waits a few frames
+  for a spawned attack object, then detaches it and leaves the attack state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +35,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EBBE2
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWaitForObject
+  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 6; beastsp_r2b 1 2 6; scn_st_r11_ed 1 2 6; scn_st_r11_gs 1 2 6; story5 1 2 6;
+    story8 1 2 6
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_clearFlag, 0, 0x40) and after(AIAttackVars(r7).StepTimer) == 4 and after(AIAttackVars(r7).AttackElement)
+      == 4 and calls(object_exitAttackState) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 0)
+    round: 2
+  - when: calls(object_exitAttackState) == 1
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0 and after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr)
+      == 0
+    round: 2
+  - when: calls(object_exitAttackState) == 0
+    then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).RelatedObject1Ptr)
+    round: 2
 coverage:
 - battles1
 - beastsp
@@ -57,5 +95,11 @@ changes:
   what: rename sub_80EBBE2 -> ai_attackWaitForObject
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step that waits a few frames for a spawned attack object, then detaches it
+    and leaves the attack state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EBBE2

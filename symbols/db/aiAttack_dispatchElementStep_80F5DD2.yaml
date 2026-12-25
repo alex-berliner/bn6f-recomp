@@ -1,10 +1,22 @@
 name: aiAttack_dispatchElementStep_80F5DD2
 address: '0x080F5DD2'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchElementStep_80F5DD2. Runs the current step of an AI attack.
-  It loads the handler at the HitElement byte offset (0 to 0x30) from a 13-entry table, calls it with
-  the offset in R0, and leaves the flags as the handler leaves them. R7 is preserved.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchElementStep_80F5DD2. Runs the current step of an AI attack:
+  the HitElement byte of the attack variables (r7), a multiple of 4, selects the step handler to call.
+  For example, 0 runs sub_80F5E18, 0x14 runs sub_80F5F26, 0x28 runs the windup timer and 0x30 the null
+  tick.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchElementStep_80F5DD2.
+  Runs the current step of an AI attack. It loads the handler at the HitElement byte offset (0 to 0x30)
+  from a 13-entry table, calls it with the offset in R0, and leaves the flags as the handler leaves them.
+  R7 is preserved.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: there are 13 step handlers
+  covering every multiple of 4 from 0 to 0x30 (offsets 0x0C, 0x18, 0x24 and 0x2C not tested); the handler
+  is called with the offset in r0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -44,6 +56,45 @@ evidence:
     not illusion-only.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchElementStep_80F5DD2
+  result: 8 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 5 8 39 102 123 129 190 194; scn_w4b_r11_erase 1 2 5 8 39 96 117 120 123 184
+    188 192 313 314
+  predictions:
+  - when: '1'
+    then: calls(sub_80F5E18) == (AIAttackVars(r7).HitElement == 0) and calls(sub_80F5E70) == (AIAttackVars(r7).HitElement
+      == 4)
+    round: 2
+  - when: '1'
+    then: calls(sub_80F5E9C) == (AIAttackVars(r7).HitElement == 8) and calls(sub_80F5EDE) == (AIAttackVars(r7).HitElement
+      == 0x10)
+    round: 2
+  - when: '1'
+    then: calls(sub_80F5F26) == (AIAttackVars(r7).HitElement == 0x14)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_tickStepTimerAndExpire_80F5FC0) == (AIAttackVars(r7).HitElement == 0x1C)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_countdownThenSetHitElement_80F5FD4) == (AIAttackVars(r7).HitElement == 0x20)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_tickWindupTimer_80F602E) == (AIAttackVars(r7).HitElement == 0x28)
+    round: 2
+  - when: '1'
+    then: calls(ai_attackNullTick) == (AIAttackVars(r7).HitElement == 0x30)
+    round: 2
+  - when: '1'
+    then: out(r7) == r7
+    round: 2
 open_questions:
 - The caller ai_spawnIllusionOfSelf is a spawn routine, so it is unclear whether this dispatch runs every
   frame or only at spawn time.
@@ -67,5 +118,12 @@ changes:
   what: rename sub_80F5DD2 -> aiAttack_dispatchElementStep_80F5DD2
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchElementStep_80F5DD2. Runs the current step of an AI attack.
+    It loads the handler at the HitElement byte offset (0 to 0x30) from a 13-entry table, calls it with
+    the offset in R0, and leaves the flags as the handler leaves them. R7 is preserved.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5DD2

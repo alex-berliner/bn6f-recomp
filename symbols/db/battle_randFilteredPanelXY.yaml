@@ -1,10 +1,10 @@
 name: battle_randFilteredPanelXY
 address: '0x081123EC'
 kind: function
-status: probable
-summary: 'Picks a random field panel matching required-mask 0x800000 (excluding the acting object''s panel)
-  and returns its (x,y) coordinates: r0 = x (low 3 bits of sampled byte), r1 = y (high nibble); r0 = 0
-  if no panel is found.'
+status: confirmed
+summary: 'Picks a random battlefield panel for an object: it gathers candidate panels with required flag
+  mask 0x800000, filters them (falling back to a highest-HP-based panel list if none remain) and draws
+  one with the RNG. Returns the column in r0 and the row in r1, or r0 = 0 if there is no candidate.'
 interface: (r0 = object ptr, r1 = panel-list buffer) -> r0 = x coord (low 3 bits of sampled byte), r1
   = y coord (byte>>4); r0 = 0 if no matching panel
 details: 'Calls object_getPanelsExceptCurrentFiltered with required-mask 0x800000 and forbidden-mask 0
@@ -15,7 +15,14 @@ details: 'Calls object_getPanelsExceptCurrentFiltered with required-mask 0x80000
   and r0 = low 3 bits (x, masked with lsl #0x1d/lsr #0x1d), i.e. a packed panel coordinate. Both candidate
   helpers (sub_8112426, sub_8112466) appear to be alternate ways to produce a valid count/entry when the
   simple filter fails. Runs in recorded battlesweep and beastsp routes, suggesting a battle-time effect
-  or AI that targets a random tile of a specific panel type.'
+  or AI that targets a random tile of a specific panel type.
+
+
+  The summary before the check on recorded calls (2026-12-25): Picks a random field panel matching required-mask
+  0x800000 (excluding the acting object''s panel) and returns its (x,y) coordinates: r0 = x (low 3 bits
+  of sampled byte), r1 = y (high nibble); r0 = 0 if no panel is found.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +47,41 @@ evidence:
     into sp+0x10, not the collected list. The name is fine.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_randFilteredPanelXY
+  result: 6 predictions held on every call that met their condition (14 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2 162 163; beastsp_r2b 1 2; beastsp_r6 1 2; scn_battles1_virus4
+    1 2 4 5
+  predictions:
+  - when: out(r0) != 0
+    then: calls(GetPositiveSignedRNG) == 1 and out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1)
+      <= 3
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelsExceptCurrentFiltered) == 1 and arg(object_getPanelsExceptCurrentFiltered,
+      2) == 0x800000 and arg(object_getPanelsExceptCurrentFiltered, 3) == 0
+    round: 2
+  - when: result(object_getPanelsExceptCurrentFiltered, 0) != 0
+    then: calls(object_filterRebasedPanelRefs_8112426) == 1
+    round: 2
+  - when: calls(object_filterRebasedPanelRefs_8112426) == 0 or result(object_filterRebasedPanelRefs_8112426,
+      0) == 0
+    then: calls(battle_getHighestHpPanelCoordsOnParamPanel) == 1
+    round: 2
+  - when: result(object_filterRebasedPanelRefs_8112426, 0) != 0 and calls(object_filterRebasedPanelRefs_8112426)
+      == 1
+    then: calls(battle_getHighestHpPanelCoordsOnParamPanel) == 0 and calls(GetPositiveSignedRNG) == 1
+    round: 2
+  - when: calls(GetPositiveSignedRNG) == 0
+    then: out(r0) == 0
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -64,5 +106,12 @@ changes:
   what: rename sub_81123EC -> battle_randFilteredPanelXY
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks a random field panel matching required-mask 0x800000 (excluding the acting object''s
+    panel) and returns its (x,y) coordinates: r0 = x (low 3 bits of sampled byte), r1 = y (high nibble);
+    r0 = 0 if no panel is found.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81123EC

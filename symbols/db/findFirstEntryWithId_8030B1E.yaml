@@ -3,12 +3,24 @@ address: '0x08030B1E'
 kind: function
 previous_names:
 - sub_8030B1E
-status: probable
-summary: Binary-search a sorted {u16 id, u16 offset} table for an id and return its first entry.
-interface: (r1 = id, r5 = table header {u32 base; u16 count at +4}) -> r2 = address of the first entry with that
-  id, or 0; r8 = base, r3 = final upper bound, r7 = last compared id
-details: After a hit it steps back over equal ids to the first one. Used by checkLayerPriority_80318b0 with the
-  cell index from sub_80316F8.
+status: confirmed
+summary: Searches a table of {u16 id, u16 offset} entries, described by the header at r5 (entry base pointer,
+  then entry count at +4), and returns in r2 the address of the first entry whose id equals r1. It returns
+  0 if no entry has that id or the table is empty.
+interface: (r1 = id, r5 = table header {u32 base; u16 count at +4}) -> r2 = address of the first entry
+  with that id, or 0; r8 = base, r3 = final upper bound, r7 = last compared id
+details: 'After a hit it steps back over equal ids to the first one. Used by checkLayerPriority_80318b0
+  with the cell index from sub_80316F8.
+
+
+  The summary before the check on recorded calls (2026-12-25): Binary-search a sorted {u16 id, u16 offset}
+  table for an id and return its first entry.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Binary-searches; table sorted
+  by id.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-08'
@@ -17,15 +29,15 @@ evidence:
   - bn6f/asm/asm03_0.s:22109
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by hyper/glm-5.3-flash with tools/convert/farm.py; accepted after matching the lifted function
-    on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
-    by Claude (offset enums, LDS16 for ldrsh).
+  detail: Drafted by hyper/glm-5.3-flash with tools/convert/farm.py; accepted after matching the lifted
+    function on 40 calls captured from the original on tools/traces/wander.trace and on random inputs;
+    reviewed and integrated by Claude (offset enums, LDS16 for ldrsh).
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 findFirstEntryWithId_8030B1E
 
-    ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps findFirstEntryWithId_8030B1E   # accepted
-    versions: its accepted folder (tag archive-2026-12)'
+    ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps findFirstEntryWithId_8030B1E   #
+    accepted versions: its accepted folder (tag archive-2026-12)'
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: readable vs lifted on random inputs.'
@@ -35,8 +47,8 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1999 out of domain (2026-10-08)'
 - method: cpu-oracle
   date: '2026-10-08'
-  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions'' captured
-    calls).'
+  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions''
+    captured calls).'
   reproduce: '# base states: any calls captured from the original, e.g.
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
@@ -47,8 +59,8 @@ evidence:
   result: ok=6 fail=0 ood=18
 - method: lockstep
   date: '2026-10-08'
-  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every checkpoint
-    on all 8 recorded routes.'
+  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every
+    checkpoint on all 8 recorded routes.'
   reproduce: 'make -C cport
 
     tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
@@ -69,11 +81,50 @@ evidence:
   result: 8/8 routes OK at recomp 4d2bee5 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander;
-    lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
+    wander; lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check findFirstEntryWithId_8030B1E
+  result: 8 predictions held on every call that met their condition (21 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles1 40095; beastsp_r1 718757; beastsp_r2a 685814; beastsp_r2b 708219 1410785; beastsp_r6
+    114402 563942; scn_n_r11_ai3 1 2; scn_st_r11_gs 3; scn_w4b_bxa_dustf3 1406 2372 5014 6917; scn_w4b_r9_c122
+    2; scn_w4m_unl 2 692 8527 11412; story8 6864 101385
+  predictions:
+  - when: out(r2) != 0
+    then: u16(out(r2)) == r1 and out(r2) >= u32(r5) and out(r2) < u32(r5) + 4 * u16(r5 + 4) and (out(r2)
+      - u32(r5)) % 4 == 0
+    round: 2
+  - when: u16(r5 + 4) > 1 and u16(u32(r5) + 4) == r1
+    then: out(r2) != 0
+    round: 2
+  - when: out(r2) != 0 and out(r2) != u32(r5)
+    then: u16(out(r2) - 4) < r1
+    round: 2
+  - when: u16(r5 + 4) > 0 and u16(u32(r5)) == r1
+    then: out(r2) == u32(r5)
+    round: 2
+  - when: u16(r5 + 4) > 0 and (u16(u32(r5)) > r1 or u16(u32(r5) + 4 * (u16(r5 + 4) - 1)) < r1)
+    then: out(r2) == 0
+    round: 2
+  - when: u16(r5 + 4) > 0 and out(r2) == 0
+    then: u16(u32(r5)) != r1 and u16(u32(r5) + 4 * (u16(r5 + 4) - 1)) != r1
+    round: 2
+  - when: u16(r5 + 4) == 0
+    then: out(r2) == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/ow_objects.c
@@ -88,8 +139,14 @@ changes:
   where: bn6f 40249438
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py
+    (typed C in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Binary-search a sorted {u16 id, u16 offset} table for an id and return its first entry.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
@@ -130,8 +187,8 @@ signature:
   - 'r5: captures: 40 calls, ram dword_2011A20, dword_2011D10, eOverworldMapObjectsEnd, dword_2013940'
   - 'model minimax/MiniMax-M3: Upper and lower bounds are r1 and r5; r5 is read first (via oUnk_Ex2011a20_Unk_04)
     and is the object being binary-searched.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ace2f22b4c954b6f

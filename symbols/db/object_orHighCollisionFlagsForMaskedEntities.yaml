@@ -1,10 +1,11 @@
 name: object_orHighCollisionFlagsForMaskedEntities
 address: '0x03007978'
 kind: function
-status: probable
-summary: Reads a 32-bit entity mask from unk_2034F60 indexed by (r0,r1), walks CollisionData array in
-  0xA8 strides shifting the mask left; for each set bit, ORs (SelfCollisionTypeFlags & 0xFFFF0000) into
-  r0; exits when the mask shifts to zero.
+status: confirmed
+summary: 'Returns the combined upper-halfword collision type flags of a set of entities: it reads a 32-bit
+  mask at unk_2034F60 + r1*32 + r0*4, where bits 31 down to 28 stand for the first four CollisionData
+  entries (0xA8 bytes each). It ORs SelfCollisionTypeFlags & 0xFFFF0000 of the flagged entries into the
+  result in r0 and only reads memory.'
 interface: (r0 = word index (0..7) within a 32-byte entry of unk_2034F60, r1 = entry index) -> r0 = OR
   of (oCollisionData_SelfCollisionTypeFlags >> 16) over all flagged entities; clobbers r1-r3, no flags
   meaningful.
@@ -15,7 +16,18 @@ details: 'The address (r0 + r1*8)*4 selects one 32-bit mask word from an 8-words
   which are OR-accumulated into r0. The loop runs until the remaining mask is zero, so trailing zero bits
   end the scan early. The result is a combined collision-type field for a group of entities, presumably
   consumed to derive the effective panel state at a tile. Called twice by _object_updatePanelParameters,
-  likely once per side or per word of the entry.'
+  likely once per side or per word of the entry.
+
+
+  The summary before the check on recorded calls (2026-12-25): Reads a 32-bit entity mask from unk_2034F60
+  indexed by (r0,r1), walks CollisionData array in 0xA8 strides shifting the mask left; for each set bit,
+  ORs (SelfCollisionTypeFlags & 0xFFFF0000) into r0; exits when the mask shifts to zero.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: bits below 28 stand for further
+  CollisionData entries in the same order (''and so on'').
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +49,40 @@ evidence:
     is speculation; the address calc is (r0+r1*8)*4 bytes selecting one 32-bit word, but entry layout
     isn''t established.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_orHighCollisionFlagsForMaskedEntities
+  result: 5 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 19; scn_vm_1 1 19 20; scn_w4b_bxa_dustf3 1 19 349; scn_w4b_r9_c122 1 19; scn_w4m_cs_ug
+    1 2 4
+  predictions:
+  - when: u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x0FFFFFFF == 0
+    then: out(r0) == ((u32(Toolkit.CollisionDataPtr + 0x30) if u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x80000000
+      else 0) | (u32(Toolkit.CollisionDataPtr + 0xD8) if u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x40000000
+      else 0) | (u32(Toolkit.CollisionDataPtr + 0x180) if u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x20000000
+      else 0) | (u32(Toolkit.CollisionDataPtr + 0x228) if u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x10000000
+      else 0)) & 0xFFFF0000
+    round: 2
+  - when: u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x40000000 != 0
+    then: out(r0) & u32(Toolkit.CollisionDataPtr + 0xD8) & 0xFFFF0000 == u32(Toolkit.CollisionDataPtr
+      + 0xD8) & 0xFFFF0000
+    round: 2
+  - when: u32(unk_2034F60 + r1 * 32 + r0 * 4) & 0x80000000 != 0
+    then: out(r0) & u32(Toolkit.CollisionDataPtr + 0x30) & 0xFFFF0000 == u32(Toolkit.CollisionDataPtr
+      + 0x30) & 0xFFFF0000
+    round: 2
+  - when: '1'
+    then: out(r0) & 0xFFFF == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 coverage:
 - battle
 - battles1
@@ -74,5 +120,12 @@ changes:
   what: rename sub_3007978 -> object_orHighCollisionFlagsForMaskedEntities
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads a 32-bit entity mask from unk_2034F60 indexed by (r0,r1), walks CollisionData array
+    in 0xA8 strides shifting the mask left; for each set bit, ORs (SelfCollisionTypeFlags & 0xFFFF0000)
+    into r0; exits when the mask shifts to zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3007978

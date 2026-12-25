@@ -1,25 +1,58 @@
 name: GetGroundmanMinigameMapIndex
 address: '0x08143B30'
 kind: function
-status: probable
-summary: Returns the index (0 or 1) of the current map in the Groundman minigame map list, or 0xFF if the current
-  map is not one of them.
+status: confirmed
+summary: Looks up the current map (map group and number) in the two-entry Groundman minigame map list
+  and returns its index, 0 or 1.
+details: 'The summary before the check on recorded calls (2026-12-25): Returns the index (0 or 1) of the
+  current map in the Groundman minigame map list, or 0xFF if the current map is not one of them.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Returns 0xFF if the current
+  map is not in the list; the listed maps are Central Area 1 and Central Area 2.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the current map group from the game state and scans the GroundmanMinigameMaps halfword
-    table (CENTRAL_AREA1, CENTRAL_AREA2, terminated by 0). It returns the byte offset divided by 2 on a match, and
-    0xFF when the loop reaches the terminator.
+  detail: The function reads the current map group from the game state and scans the GroundmanMinigameMaps
+    halfword table (CENTRAL_AREA1, CENTRAL_AREA2, terminated by 0). It returns the byte offset divided
+    by 2 on a match, and 0xFF when the loop reaches the terminator.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers include the overworld tick, the cutscene dispatcher, the countdown and map id getters, and
-    the NPC list switcher. All of them need a per-map index into the minigame's data tables, which fits a map-to-index
-    lookup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameMapIndex' bn6f | grep -v '// symdb:'
+  detail: Its callers include the overworld tick, the cutscene dispatcher, the countdown and map id getters,
+    and the NPC list switcher. All of them need a per-map index into the minigame's data tables, which
+    fits a map-to-index lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameMapIndex' bn6f | grep -v
+    '// symdb:'
   result: '16 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check GetGroundmanMinigameMapIndex
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 418573 418574
+  predictions:
+  - when: GameState.MapId == u16(GroundmanMinigameMaps)
+    then: out(r0) == 0
+    round: 2
+  - when: GameState.MapId == u16(GroundmanMinigameMaps + 2)
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: u16(GroundmanMinigameMaps + 4) == 0 and out(r0) in [0, 1, 0xFF]
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
-- The table only lists two maps, so the meaning of each index value is inferred from the callers rather than from
-  any named constant.
+- The table only lists two maps, so the meaning of each index value is inferred from the callers rather
+  than from any named constant.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the index (0 or 1) of the current map in the Groundman minigame map list, or
+    0xFF if the current map is not one of them.'
+  where: recomp
+  tool: tools/func_claims.py promote

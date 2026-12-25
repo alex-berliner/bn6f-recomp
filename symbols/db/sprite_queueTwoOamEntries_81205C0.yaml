@@ -3,9 +3,12 @@ address: '0x081205C0'
 kind: function
 previous_names:
 - sub_81205C0
-status: probable
-summary: Queues two sprite OAM entries (a top tile and a bottom tile) with overlapping/blended vertical
-  extents, returning a packed status value.
+status: confirmed
+summary: 'Draws a two-digit number (r0) as two sprites: it queues the tens digit (tile offset 0 when the
+  tens are zero, otherwise digit+1) and then the ones digit (digit+1), each offset shifted left by r3
+  and added to base tile r1, with the first at the packed position in r2; nothing is queued when that
+  position is far enough negative. It returns the position with its upper half (X) advanced by 7 pixels
+  per digit when r3 is 0, or 8 otherwise.'
 interface: (r0 = ?, r1 = base tile id low16, r2 = packed y/coord, r3 = flag, lr = ?) -> r0 = packed result
   ; also clobbers r1, r2, r3, r4-r7
 details: "Allocates 8 bytes on the stack (sp,#8). Saves r1=base tile, r2=packed Y, r3=flag into the two\
@@ -19,7 +22,11 @@ details: "Allocates 8 bytes on the stack (sp,#8). Saves r1=base tile, r2=packed 
   \ The Y for the next row is repacked into the high half of r7 by `orr r7,r1`.\n  Returns the final packed\
   \ Y-value (low16 = row-subpixel, high16 = cumulative row Y) in r0. Called with r0=00000004 across snapshots\
   \ — likely an OAM OBJ index/slot.\n  Note: r2=00ba0037 in capture corresponds to Y=0xba and X/sub-coord=0x0037\
-  \ (panel X within 3x3 grid: 0x37 = 5 columns, 7 rows typical).\n"
+  \ (panel X within 3x3 grid: 0x37 = 5 columns, 7 rows typical).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Queues two sprite OAM entries (a top tile and a bottom tile) with overlapping/blended\
+  \ vertical extents, returning a packed status value.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: side by side (the second sprite's position is not tested); skipping a\
+  \ digit individually while the position is negative (only the case where both are skipped is tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +50,35 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueTwoOamEntries_81205C0
+  result: 5 predictions held on every call that met their condition (13 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1; beastsp_r1 1; beastsp_r2b 1 568 8262 8265; beastsp_r6 1 124; scn_n_r11_ai3 1; scn_n_r11_ai5
+    114; scn_st_r11_gs 97; story8 81 168
+  predictions:
+  - when: r2 < 0x7F000000
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 0)
+      == r2
+    round: 2
+  - when: r2 < 0x80000000 and r0 < 100 and r3 <= 1
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == r1 + (((r0 // 10 + 1) if r0 >= 10 else 0) << r3)
+    round: 2
+  - when: r2 < 0x7F000000 and r0 < 100 and r3 <= 1
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 1, r1 + ((r0 % 10 + 1) << r3))
+    round: 2
+  - when: signed(r2, 32) < -0x110000
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 0 and stores() == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == ((r2 + ((14 if r3 == 0 else 16) << 16)) & 0xFFFFFFFF)
+    round: 2
 open_questions:
 - Exact meaning of r0 on entry (likely OAM slot id); would settle by inspecting the argument setup at
   the call sites of sub_812053C / sub_8120568 / sub_812068C.
@@ -57,3 +93,9 @@ changes:
   what: rename sub_81205C0 -> sprite_queueTwoOamEntries_81205C0
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues two sprite OAM entries (a top tile and a bottom tile) with overlapping/blended
+    vertical extents, returning a packed status value.'
+  where: recomp
+  tool: tools/func_claims.py promote

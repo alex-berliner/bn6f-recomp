@@ -3,9 +3,9 @@ address: '0x080A8654'
 kind: function
 previous_names:
 - sub_80A8654
-status: probable
-summary: Dispatches a battle object's per-action update by jumping through a small table keyed off its
-  CurAction byte.
+status: confirmed
+summary: 'Runs the update of the object in r5 according to its state byte (offset 8, CurState): 0 initializes
+  its Beast SP sprite and 4 runs the Beast SP update.'
 interface: '(r5 = BattleObject*, r2 = ?, lr = caller) -> r0 = 0x2f8, NZ set; side effects: tail-calls
   one of three updaters via off_80A8668'
 details: "Prologue saves r4-r7 and lr; loads the dispatcher base pointer off_80A8664, then reads\n  r5[0x8]\
@@ -13,7 +13,10 @@ details: "Prologue saves r4-r7 and lr; loads the dispatcher base pointer off_80A
   \ byte as an index 0..2). It indexes off_80A8668 with r5[0x8], sets lr=pc\n  and bx r0 to thunk into\
   \ one of: sub_80A8674, sub_80A86A0, sub_80A86AC (entries 0,1,2).\n  Because lr was overwritten with\
   \ pc before bx r0, the callee returns via the pop {pc}, so\n  this is effectively a tail-call dispatcher.\
-  \ Called during the captured \"beastsp\" beats\n  from 0x08004916 (lr on entry).\n"
+  \ Called during the captured \"beastsp\" beats\n  from 0x08004916 (lr on entry).\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Dispatches a battle object's per-action update by jumping\
+  \ through a small table keyed off its CurAction byte.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: 8 runs a third handler.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -36,6 +39,27 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchUpdateByCurAction_80A8654
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4 5; beastsp_r2b 1 2 4 5
+  predictions:
+  - when: '1'
+    then: u8(r5 + 8) in [0, 4, 8]
+    round: 2
+  - when: u8(r5 + 8) == 0
+    then: calls(battleObject_beastSp_initSprite_80A8674) == 1
+    round: 2
+  - when: u8(r5 + 8) == 4
+    then: calls(battle_beastSP_updateOrInit_80A86A0) == 1
+    round: 2
 open_questions:
 - Which struct member at r5[0x8] the index really is - CurState vs CurAction - and the
 - semantics of each of the three handlers (sub_80A8674, sub_80A86A0, sub_80A86AC) is not
@@ -51,3 +75,9 @@ changes:
   what: rename sub_80A8654 -> battleObject_dispatchUpdateByCurAction_80A8654
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches a battle object''s per-action update by jumping through a small table keyed
+    off its CurAction byte.'
+  where: recomp
+  tool: tools/func_claims.py promote

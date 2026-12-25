@@ -3,9 +3,9 @@ address: '0x08046818'
 kind: function
 previous_names:
 - sub_8046818
-status: probable
-summary: Iterates up to 5 AI slots in the battle dispatch table and dispatches handlers based on a per-slot
-  flag and sub-index; void, used as a per-frame AI tick.
+status: confirmed
+summary: Walks five 0x58-byte slots and, for each slot whose first byte has bit 0 set, calls the handler
+  selected by the slot's second byte. Each handler gets its slot in r5 and the slot number in r7.
 interface: '() -> void ; side effects: calls function pointers loaded from off_804679C[idx] via a hand-rolled
   `bx r0` (push/pop r7 around it), preserves r4-r9/r12.'
 details: "- Loads r5 from `byte_2011860` (per the comment `// =byte_2011860`) and uses r5 as the base\
@@ -21,7 +21,10 @@ details: "- Loads r5 from `byte_2011860` (per the comment `// =byte_2011860`) an
   \ handlers and `cb_8038AD0`.\n  - Structually: each 0x58-byte slot starts with a u8 \"active\" flag\
   \ (bit0) and a u8 sub-index; remaining 0x56 bytes are opaque per-slot context passed implicitly (the\
   \ trampoline preserves only r0/r1 across the call, so callees must consume their context from wherever\
-  \ r10/its toolkit pointers point).\n"
+  \ r10/its toolkit pointers point).\n\nThe summary before the check on recorded calls (2026-12-25): Iterates\
+  \ up to 5 AI slots in the battle dispatch table and dispatches handlers based on a per-slot flag and\
+  \ sub-index; void, used as a per-frame AI tick.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: Per-frame tick; from the table at off_804679C.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +50,59 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_callAIDispatch_8046818
+  result: 7 predictions held on every call that met their condition (19 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 9857 9858 10234 10235; beastsp_r2a 1 2; beastsp_r2b 1 2 147 148 10529 15041 15042
+    15230 15231 26509 26510
+  predictions:
+  - when: calls(battle_dispatchScenarioEffect_811E248) >= 1
+    then: u8(arg(battle_dispatchScenarioEffect_811E248, 5)) & 1 == 1
+    round: 2
+  - when: calls(battle_dispatchScenarioEffect_811E248) >= 1
+    then: arg(battle_dispatchScenarioEffect_811E248, 1) == 4 * u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) + 1)
+    round: 2
+  - when: calls(battleObject_dispatchCurStateAction_811E360) >= 1
+    then: arg(battleObject_dispatchCurStateAction_811E360, 1) == 4 * u8(arg(battleObject_dispatchCurStateAction_811E360,
+      5) + 1)
+    round: 2
+  - when: calls(object_dispatchKind23Sprite67_811E9A0) >= 1
+    then: arg(object_dispatchKind23Sprite67_811E9A0, 7) < 5 and u8(arg(object_dispatchKind23Sprite67_811E9A0,
+      5)) & 1 == 1
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
+  - when: calls(battle_dispatchScenarioEffect_811E248) >= 1 and calls(battleObject_dispatchCurStateAction_811E360)
+      >= 1
+    then: arg(battle_dispatchScenarioEffect_811E248, 5) - 0x58 * arg(battle_dispatchScenarioEffect_811E248,
+      7) == arg(battleObject_dispatchCurStateAction_811E360, 5) - 0x58 * arg(battleObject_dispatchCurStateAction_811E360,
+      7)
+    round: 2
+  - when: calls(battle_dispatchScenarioEffect_811E248) >= 1
+    then: calls(battle_dispatchScenarioEffect_811E248) == ((u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7)) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 1) == u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) + 1) else 0) + ((u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88 * arg(battle_dispatchScenarioEffect_811E248,
+      7) + 88) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88 * arg(battle_dispatchScenarioEffect_811E248,
+      7) + 89) == u8(arg(battle_dispatchScenarioEffect_811E248, 5) + 1) else 0) + ((u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 176) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 177) == u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) + 1) else 0) + ((u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88 * arg(battle_dispatchScenarioEffect_811E248,
+      7) + 264) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88 * arg(battle_dispatchScenarioEffect_811E248,
+      7) + 265) == u8(arg(battle_dispatchScenarioEffect_811E248, 5) + 1) else 0) + ((u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 352) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 353) == u8(arg(battle_dispatchScenarioEffect_811E248,
+      5) + 1) else 0)
+    round: 2
 open_questions:
 - The exact meaning of `[r5]`'s bit0 and `[r5+1]`'s sub-index (what selects "this AI handler runs now")
   is inferred from structure, not seen written here.
@@ -63,3 +119,9 @@ changes:
   what: rename sub_8046818 -> battle_callAIDispatch_8046818
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Iterates up to 5 AI slots in the battle dispatch table and dispatches handlers based
+    on a per-slot flag and sub-index; void, used as a per-frame AI tick.'
+  where: recomp
+  tool: tools/func_claims.py promote

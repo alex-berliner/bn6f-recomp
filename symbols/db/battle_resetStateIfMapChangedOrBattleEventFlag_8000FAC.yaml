@@ -3,10 +3,11 @@ address: '0x08000FAC'
 kind: function
 previous_names:
 - sub_8000FAC
-status: probable
-summary: On entering a map, if the destination differs from the last map, or event flag 0x170C is set,
-  clear the current battle data pointer and three overworld walk-step counters, then always clear flag
-  0x170C.
+status: confirmed
+summary: On entering a map, if the map group or number differs from the last map, or event flag 0x170C
+  is set, clears the current battle data pointer (GameState.CurBattleDataPtr) and the encounter system's
+  last lockable battle pointer, optional battle data pointer and encounter gate flag, so that battle state
+  is not carried over. It always clears event flag 0x170C.
 interface: '() -> ; side effects: may zero GameState.CurBattleDataPtr and three counters in S2001c04;
   clears event flag 0x170C'
 details: 'Reads GameState from the Toolkit (r10). Tests event flag 0x170C; if set, jumps to the cleanup
@@ -22,6 +23,11 @@ details: 'Reads GameState from the Toolkit (r10). Tests event flag 0x170C; if se
   is always called. The captured calls show r0=0x40/0x50/0x64 (fade params) with r3=020047CC (the S20047CC
 
   pointer used by the caller EnterMap); exit always sets Z flag with r0=0.
+
+
+  The summary before the check on recorded calls (2026-12-25): On entering a map, if the destination differs
+  from the last map, or event flag 0x170C is set, clear the current battle data pointer and three overworld
+  walk-step counters, then always clear flag 0x170C.
 
   '
 evidence:
@@ -42,6 +48,40 @@ evidence:
 
     '
   result: the body matches the description above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC
+  result: 5 predictions held on every call that met their condition (16 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 5 6; beastsp_r8 28; scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_bc 1 4; scn_w4m_cs_ug 1; scn_w4m_unl 1; story8 2 7; title_mash_a 1
+  predictions:
+  - when: GameState.MapGroup != GameState.LastMapGroup or GameState.MapNumber != GameState.LastMapNumber
+      or event_flag(0x170C)
+    then: after(GameState.CurBattleDataPtr) == 0
+    round: 2
+  - when: GameState.MapGroup != GameState.LastMapGroup or GameState.MapNumber != GameState.LastMapNumber
+      or event_flag(0x170C)
+    then: after(S2001c04.LastLockableBattlePtr) == 0 and after(S2001c04.OptCurBattleDataPtr) == 0 and
+      after(S2001c04.EncounterGateFlag) == 0
+    round: 2
+  - when: '1'
+    then: after(event_flag(0x170C)) == 0
+    round: 2
+  - when: '1'
+    then: calls(ClearEventFlagFromImmediate) == 1 and arg(ClearEventFlagFromImmediate, 0) == 0x17 and
+      arg(ClearEventFlagFromImmediate, 1) == 0x0C
+    round: 2
+  - when: GameState.MapGroup == GameState.LastMapGroup and GameState.MapNumber == GameState.LastMapNumber
+      and not event_flag(0x170C)
+    then: unchanged(GameState.CurBattleDataPtr, S2001c04.LastLockableBattlePtr, S2001c04.OptCurBattleDataPtr,
+      S2001c04.EncounterGateFlag)
+    round: 2
 sources:
 - discovery session 2026-10-14 batch 36 (outside model minimax/MiniMax-M3)
 changes:
@@ -53,3 +93,10 @@ changes:
   what: rename sub_8000FAC -> battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: On entering a map, if the destination differs from the last map, or event flag 0x170C
+    is set, clear the current battle data pointer and three overworld walk-step counters, then always
+    clear flag 0x170C.'
+  where: recomp
+  tool: tools/func_claims.py promote

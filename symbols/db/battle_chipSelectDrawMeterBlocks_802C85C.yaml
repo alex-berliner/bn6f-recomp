@@ -3,9 +3,10 @@ address: '0x0802C85C'
 kind: function
 previous_names:
 - sub_802C85C
-status: probable
-summary: Draws the CustGauge/Mood-style meter block tiles (border + filled segments) into the 24x32 chip-select
-  row buffer using the current frame's bit-4 to choose one of two tile palettes.
+status: confirmed
+summary: Draws a blinking 4-by-2 tile block into the chip-select row buffer when the byte at r5+0xF is
+  nonzero, switching between two tile sets with bit 4 of the frame counter. Returns 4 after drawing and
+  0 when nothing is drawn.
 interface: '(r5 = battle object / chip-select ctx, r10 = Toolkit) -> r0 = 0 ; side effect: writes up to
   4 tile rows into the chip-select row buffer at unk_2034B30 via blitTileBlockToRowBuffer_802C4B6'
 details: "1. Reads byte at [r5+0xF]; if zero, returns immediately (no border/meter to draw).\n  2. Loads\
@@ -19,7 +20,9 @@ details: "1. Reads byte at [r5+0xF]; if zero, returns immediately (no border/met
   \ flips to the second palette; when clear, palette 0 is used. This is the per-frame animation toggle\
   \ between the two tile-id strips.\n  6. The unconditional exit via `pop {pc}` (locret_802C882) plus\
   \ the contract indicating no return-value registers other than callee-saved r5/r6/r7 suggests this is\
-  \ treated as void from the chip-select draw path.\n"
+  \ treated as void from the chip-select draw path.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Draws the CustGauge/Mood-style meter block tiles (border + filled segments) into the\
+  \ 24x32 chip-select row buffer using the current frame's bit-4 to choose one of two tile palettes.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +51,34 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_chipSelectDrawMeterBlocks_802C85C
+  result: 4 predictions held on every call that met their condition (11 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1481; beastsp_r4 863; beastsp_r5 1; beastsp_r6 1 1717 1718; beastsp_r8
+    1; beastsp_r9 9199; scn_w4b_r9_c121 1; story8 1
+  predictions:
+  - when: u8(r5+0xf) != 0
+    then: calls(blitTileBlockToRowBuffer_802C4B6) == 1 and arg(blitTileBlockToRowBuffer_802C4B6,0) ==
+      10 and arg(blitTileBlockToRowBuffer_802C4B6,1) == 4 and arg(blitTileBlockToRowBuffer_802C4B6,3)
+      == 4 and arg(blitTileBlockToRowBuffer_802C4B6,4) == 2
+    round: 2
+  - when: u8(r5+0xf) == 0
+    then: calls(blitTileBlockToRowBuffer_802C4B6) == 0 and stores() == 0
+    round: 2
+  - when: u8(r5+0xf) != 0
+    then: arg(blitTileBlockToRowBuffer_802C4B6,2) == (0x802C8A0 if u16(Toolkit.CurFramePtr) & 0x10 else
+      0x802C890)
+    round: 2
+  - when: '1'
+    then: out(r0) == (4 if u8(r5+0xf) != 0 else 0)
+    round: 2
 open_questions:
 - What the [r5+0xF] byte really is (it's a "draw-meter" enable). No struct definition directly maps to
   it; could be AIData.Unk_0f, a BattleObject flag, or a chip-select transient. Confirming what r5 points
@@ -65,3 +96,9 @@ changes:
   what: rename sub_802C85C -> battle_chipSelectDrawMeterBlocks_802C85C
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Draws the CustGauge/Mood-style meter block tiles (border + filled segments) into the
+    24x32 chip-select row buffer using the current frame''s bit-4 to choose one of two tile palettes.'
+  where: recomp
+  tool: tools/func_claims.py promote

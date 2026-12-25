@@ -3,9 +3,10 @@ address: '0x08031BE2'
 kind: function
 previous_names:
 - sub_8031BE2
-status: probable
-summary: Tests whether a battle object is within attack range of its target by computing position relative
-  to a doubled target reference point and performing a half-plane intersection test.
+status: confirmed
+summary: 'Range check of a battle object against its target: it calls battle_calcRelPosToTarget_803172E
+  and a half-plane test with the fixed parameters 0, 0x10, 0xC and 0xC, and then returns in r0 the value
+  given by chatbox_getCursorBlinkState_8031B7C.'
 interface: '(r0 = BattleObjectPtr, r5 = saved, lr = ret) -> r0 = 0 or 1 (boolean result) ; side effects:
   may read/write structure fields via the called helpers'
 details: "The function tail-calls three helpers:\n\n  1. `battle_calcRelPosToTarget_803172E` is invoked\
@@ -20,7 +21,11 @@ details: "The function tail-calls three helpers:\n\n  1. `battle_calcRelPosToTar
   \ helpers together to implement a single check. The Tail-call pattern (`bl` followed by `pop {pc}`)\
   \ means each callee returns directly into the caller's caller.\n\n  Caller (lr=0x08031ad0 in all captured\
   \ samples) drives this in story2 battle contexts with the same BattleObject pointer and a uniform r1=0x7687\
-  \ (likely a panel/AI-AttackVar index or field ID).\n"
+  \ (likely a panel/AI-AttackVar index or field ID).\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Tests whether a battle object is within attack range of its target by computing position\
+  \ relative to a doubled target reference point and performing a half-plane intersection test.\n\nRead\
+  \ from the code, not shown by the recorded calls tested on 2026-12-25: the half-plane test is run on\
+  \ the computed relative position.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +52,33 @@ evidence:
 
     '
   result: battles2, beastsp, fuzz, maps, story2, story3, story4, story5, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_checkInAttackRange_08031BE2
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(chatbox_getCursorBlinkState_8031B7C) == 1 and out(r0) == result(chatbox_getCursorBlinkState_8031B7C,
+      0)
+    round: 2
+  - when: '1'
+    then: calls(battle_calcRelPosToTarget_803172E) == 1
+    round: 2
+  - when: '1'
+    then: calls(math_pointCrossHalfPlaneTest_8031594) == 1 and arg(math_pointCrossHalfPlaneTest_8031594,
+      2) == 0 and arg(math_pointCrossHalfPlaneTest_8031594, 3) == 0x10
+    round: 2
+  - when: '1'
+    then: arg(math_pointCrossHalfPlaneTest_8031594, 4) == 0xC and arg(math_pointCrossHalfPlaneTest_8031594,
+      5) == 0xC
+    round: 2
 open_questions:
 - 'What stays unknown:'
 - Exact semantic of the boolean (inside-attack-arc vs inside-attack-area-grid vs inside-avoid-zone); without
@@ -67,6 +99,12 @@ changes:
   what: rename sub_8031BE2 -> battleObject_checkInAttackRange_08031BE2
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tests whether a battle object is within attack range of its target by computing position
+    relative to a doubled target reference point and performing a half-plane intersection test.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:c2b3065587b497d3
   range: 0x08031BE2-0x08031BFA

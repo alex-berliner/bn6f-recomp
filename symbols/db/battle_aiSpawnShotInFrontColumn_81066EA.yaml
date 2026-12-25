@@ -1,10 +1,23 @@
 name: battle_aiSpawnShotInFrontColumn_81066EA
 address: '0x081066EA'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_aiSpawnShotInFrontColumn_81066EA. Spawns the linked attack object one
-  column in front of the r5 object, on the attack target''s row (row 2 if that panel is invalid), passing
-  the InitFlag byte, AI difficulty tier and damage word.'
+  column in front of the r5 object, on the attack target''s row when the panel is valid. It passes on
+  the attack''s HitElementFlags byte, AttackVariant byte and damage word.'
+details: 'Earlier reading by a model, judged not quite right: Fires one shot of a charged attack at the
+  panel in front of the attacker, falling back to a fixed row when the target panel is not valid.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiSpawnShotInFrontColumn_81066EA.
+  Spawns the linked attack object one column in front of the r5 object, on the attack target''s row (row
+  2 if that panel is invalid), passing the InitFlag byte, AI difficulty tier and damage word.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or on row 2 if that panel
+  is invalid; (a shot).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -47,6 +60,38 @@ evidence:
     The assembly shows that value is the row.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiSpawnShotInFrontColumn_81066EA
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_spawnAtPanelLinked_80DD03A) == 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_spawnAtPanelLinked_80DD03A, 0) == (BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xffffffff
+    round: 2
+  - when: result(object_isValidPanel, 0) != 0
+    then: arg(battleObject_spawnAtPanelLinked_80DD03A, 1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+    round: 2
+  - when: '1'
+    then: arg(battleObject_spawnAtPanelLinked_80DD03A, 2) == AIAttackVars(r7).HitElementFlags and arg(battleObject_spawnAtPanelLinked_80DD03A,
+      3) == 0
+    round: 2
+  - when: '1'
+    then: arg(battleObject_spawnAtPanelLinked_80DD03A, 4) == AIAttackVars(r7).AttackVariant
+    round: 2
+  - when: '1'
+    then: arg(battleObject_spawnAtPanelLinked_80DD03A, 6) == u32(r7 + 8)
+    round: 2
 open_questions:
 - What the callee does with the value taken from InitFlag is not fully shown, so that field name may not
   fit its use here.
@@ -73,7 +118,12 @@ changes:
   what: rename sub_81066EA -> battle_aiSpawnShotInFrontColumn_81066EA
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Fires one shot of a charged attack at the
-  panel in front of the attacker, falling back to a fixed row when the target panel is not valid.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiSpawnShotInFrontColumn_81066EA. Spawns the linked attack object
+    one column in front of the r5 object, on the attack target''s row (row 2 if that panel is invalid),
+    passing the InitFlag byte, AI difficulty tier and damage word.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81066EA

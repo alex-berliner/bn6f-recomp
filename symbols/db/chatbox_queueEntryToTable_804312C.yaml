@@ -1,10 +1,17 @@
 name: chatbox_queueEntryToTable_804312C
 address: '0x0804312C'
 kind: function
-status: probable
-summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the flag
-  byte at id+0x4C, claims the next 12-byte slot in the entry table at 0x154 (count kept at 0x1CC), writes
-  the entry id and two chatbox words into that slot, and advances the record pointer by 3.'
+status: confirmed
+summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the chatbox
+  flag byte at 0x4C + id (id is the byte at r4+2), claims the next 12-byte slot of the table at chatbox
+  offset 0x154 (count at 0x1CC), and stores there the id, TileBufferOffset and TextDrawBitPos. It then
+  advances the script pointer r4 by 3 and returns 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: chatbox_queueEntryToTable_804312C.
+  Queues one chatbox entry: clears the flag byte at id+0x4C, claims the next 12-byte slot in the entry
+  table at 0x154 (count kept at 0x1CC), writes the entry id and two chatbox words into that slot, and
+  advances the record pointer by 3.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -51,6 +58,39 @@ evidence:
     caller's dispatch on the chatbox state byte.
   refs:
   - cport/src/game/chatbox.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_queueEntryToTable_804312C
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0x154 + 12 * (u32(r5 + 0x1CC) - 1))) == u8(r4 + 2)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0x4C + u8(r4 + 2))) == 0
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x1CC)) == u32(r5 + 0x1CC) + 1
+    round: 2
+  - when: u8(r4 + 2) < 0x24
+    then: after(u32(r5 + 0x158 + 12 * (u32(r5 + 0x1CC) - 1))) == u32(r5 + 0x70)
+    round: 2
+  - when: u8(r4 + 2) < 0x24
+    then: after(u32(r5 + 0x15C + 12 * (u32(r5 + 0x1CC) - 1))) == u32(r5 + 0x7C)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 + 3
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
 - What the queued entries are used for later, and the meaning of the flag table at +0x4C, are not shown
@@ -74,5 +114,12 @@ changes:
   what: rename sub_804312C -> chatbox_queueEntryToTable_804312C
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the
+    flag byte at id+0x4C, claims the next 12-byte slot in the entry table at 0x154 (count kept at 0x1CC),
+    writes the entry id and two chatbox words into that slot, and advances the record pointer by 3.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804312C

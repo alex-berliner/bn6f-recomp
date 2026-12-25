@@ -1,32 +1,78 @@
 name: riskyHoneyObject_update_0x4_0x4_80D3278
 address: '0x080D3278'
 kind: function
-status: probable
-summary: Main phase of a Risky Honey object. While a target actor is stored, it moves the object onto that actor's
-  panel. It counts down timers, then either re-enables the object's collision region or clears it and sets the object
-  to destroy.
+status: confirmed
+summary: 'Main phase of a battle object: while it holds a target object pointer (ExtraWord68), it moves
+  onto that target''s panel and updates its collision panels. In 5-tick cycles counted by Timer, it re-enables
+  collision region 1 at the end of each cycle, until Timer2 runs out and it clears the region and sets
+  itself to be destroyed.'
+details: 'The summary before the check on recorded calls (2026-12-25): Main phase of a Risky Honey object.
+  While a target actor is stored, it moves the object onto that actor''s panel. It counts down timers,
+  then either re-enables the object''s collision region or clears it and sets the object to destroy.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Risky Honey (the object''s
+  identity).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first pass (PhaseInitialized is 0) it sets PhaseInitialized to 1 and Timer to 5. If the stored
-    target at ExtraVars+8 is not null, it copies that target's PanelX and PanelY, then calls object_setCoordinatesFromPanels
+  detail: On the first pass (PhaseInitialized is 0) it sets PhaseInitialized to 1 and Timer to 5. If the
+    stored target at ExtraVars+8 is not null, it copies that target's PanelX and PanelY, then calls object_setCoordinatesFromPanels
     and object_updateCollisionPanels.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Timer is decremented each frame. When it runs out, Timer2 is decremented. When Timer2 runs out, the code
-    calls object_clearCollisionRegion and sets the state to CUR_STATE_DESTROY. Otherwise it calls object_setCollisionRegion
-    with region 1 and clears PhaseInitialized so the cycle restarts.
+  detail: Timer is decremented each frame. When it runs out, Timer2 is decremented. When Timer2 runs out,
+    the code calls object_clearCollisionRegion and sets the state to CUR_STATE_DESTROY. Otherwise it calls
+    object_setCollisionRegion with region 1 and clears PhaseInitialized so the cycle restarts.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached through the dispatcher for phase 4 and is also called directly by the phase 0 setup handler.
-    The setup handler gives it the target and the Timer2 count, which matches the follow-then-expire behavior here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_0x4_80D3278' bn6f | grep
-    -v '// symdb:'
+  detail: It is reached through the dispatcher for phase 4 and is also called directly by the phase 0
+    setup handler. The setup handler gives it the target and the Timer2 count, which matches the follow-then-expire
+    behavior here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_0x4_80D3278' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check riskyHoneyObject_update_0x4_0x4_80D3278
+  result: 5 predictions held on every call that met their condition (22 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_2 1 2 3 5 6 10 25; scn_w4b_r9_c113 1 2 3 5 6 10 25; scn_w4b_r9_c122 1 2 3 5 6 10 28 50
+  predictions:
+  - when: BattleObject(r5).ExtraWord68 != 0
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels) == 1 and
+      after(BattleObject(r5).PanelX) == BattleObject(BattleObject(r5).ExtraWord68).PanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(BattleObject(r5).ExtraWord68).PanelY
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 4 and after(BattleObject(r5).PhaseInitialized) == 1 and unchanged(BattleObject(r5).Timer2)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).Timer2)
+      and calls(object_setCollisionRegion) == 0 and calls(object_clearCollisionRegion) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2
+      > 1
+    then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 1 and after(BattleObject(r5).Timer2)
+      == BattleObject(r5).Timer2 - 1 and after(BattleObject(r5).PhaseInitialized) == 0 and calls(object_clearCollisionRegion)
+      == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2
+      == 1
+    then: calls(object_clearCollisionRegion) == 1 and calls(object_setCollisionRegion) == 0 and after(BattleObject(r5).CurState)
+      == 8 and after(BattleObject(r5).CurAction) == 0
+    round: 2
 open_questions:
-- The code does not show what region 1 means for gameplay, such as whether it is hittable or walkable. Also unclear
-  is how many cycles Timer2 allows before the object is removed. The name Risky Honey suggests a trap, but the context
-  does not confirm that.
+- The code does not show what region 1 means for gameplay, such as whether it is hittable or walkable.
+  Also unclear is how many cycles Timer2 allows before the object is removed. The name Risky Honey suggests
+  a trap, but the context does not confirm that.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +80,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Main phase of a Risky Honey object. While a target actor is stored, it moves the object
+    onto that actor''s panel. It counts down timers, then either re-enables the object''s collision region
+    or clears it and sets the object to destroy.'
+  where: recomp
+  tool: tools/func_claims.py promote

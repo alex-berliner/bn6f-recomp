@@ -1,19 +1,31 @@
 name: ai_attackRiseOffField
 address: '0x080F3180'
 kind: function
-status: probable
-summary: AI attack step that reserves the target panel, lifts the attacker off the field for 10 frames,
-  then hands off to the strike phase
+status: confirmed
+summary: 'AI attack step that lifts the attacker off the field: on its first visit it reserves the attacker''s
+  own panel, removes its collision region and starts a 10-frame timer. Each later frame raises Z by 16
+  pixels and counts the timer down.'
 interface: (r7 = AIAttackVars of current object, r5 = battle object, Z in fixed point) -> updates AttackElement/StepTimer/HitElement;
   r0 = next HitElement state (8 = strike, 0x20 = abort)
-details: On the first call (AttackElement == 0) it validates that the object can move and that the target
-  object's panel (bytes 0x12/0x13 of its struct) is a valid grid panel; it copies the target panel into
-  TargetPanelX/Y, sets the object's FuturePanel to its own current panel, claims the panel via object_reservePanel,
-  and sets the CANNOT_SLIDE flag plus bit 22 (likely 'airborne'), then clears its collision region so
+details: 'On the first call (AttackElement == 0) it validates that the object can move and that the target
+  object''s panel (bytes 0x12/0x13 of its struct) is a valid grid panel; it copies the target panel into
+  TargetPanelX/Y, sets the object''s FuturePanel to its own current panel, claims the panel via object_reservePanel,
+  and sets the CANNOT_SLIDE flag plus bit 22 (likely ''airborne''), then clears its collision region so
   it stops occupying the field. Each later call adds 0x100000 to oBattleObject_Z (rising off the ground)
   and decrements StepTimer from 10; when it hits zero, HitElement is set to 8 to advance the attack. Any
-  failure path (can't move, null target, invalid panel) jumps straight to HitElement = 0x20, aborting
+  failure path (can''t move, null target, invalid panel) jumps straight to HitElement = 0x20, aborting
   the attack.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step that reserves the target
+  panel, lifts the attacker off the field for 10 frames, then hands off to the strike phase
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: records the target''s panel;
+  goes to state 0x20 if it cannot move or has no valid target; when the timer runs out it hands off to
+  the strike state 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +43,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F3180
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackRiseOffField
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 3 11
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + 0x100000) & 0xFFFFFFFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      <= 10
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and calls(object_reservePanel) > 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 10 and after(BattleObject(r5).FuturePanelX)
+      == BattleObject(r5).PanelX and after(BattleObject(r5).FuturePanelY) == BattleObject(r5).PanelY and
+      calls(object_clearCollisionRegion) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +89,11 @@ changes:
   what: rename sub_80F3180 -> ai_attackRiseOffField
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step that reserves the target panel, lifts the attacker off the field for 10
+    frames, then hands off to the strike phase'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3180

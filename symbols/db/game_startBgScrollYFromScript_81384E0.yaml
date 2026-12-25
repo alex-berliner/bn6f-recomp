@@ -1,10 +1,20 @@
 name: game_startBgScrollYFromScript_81384E0
 address: '0x081384E0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: game_startBgScrollYFromScript_81384E0. Script opcode that starts a background
-  vertical scroll: stores the next script byte times 0x40 as the timer at obj+4, sets state 4 at obj+2,
-  runs the first scroll step, then saves the script position two bytes further on and returns 1.'
+  vertical scroll: sets the timer at r5+4 from the script byte at r3+1 and runs the first scroll step.
+  It then saves the script position r3+2 at r5+0x18 and returns 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: game_startBgScrollYFromScript_81384E0.
+  Script opcode that starts a background vertical scroll: stores the next script byte times 0x40 as the
+  timer at obj+4, sets state 4 at obj+2, runs the first scroll step, then saves the script position two
+  bytes further on and returns 1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets state 4 at r5+2; the
+  script byte is multiplied by exactly 0x40 (only loosely bounded).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,6 +47,31 @@ evidence:
     stops and moves on.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check game_startBgScrollYFromScript_81384E0
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: u8(r3 + 1) > 0
+    then: after(u16(r5 + 4)) <= u8(r3 + 1) * 0x40 and after(u16(r5 + 4)) >= u8(r3 + 1) * 0x40 - 0x40
+    round: 2
+  - when: '1'
+    then: calls(game_stepBgScrollYWithTimer_81385BC) == 1 and arg(game_stepBgScrollYWithTimer_81385BC,
+      5) == r5
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x18)) == r3 + 2
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 open_questions:
 - The meaning of the state value 4 and the unit of the timer are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +94,12 @@ changes:
   what: rename sub_81384E0 -> game_startBgScrollYFromScript_81384E0
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: game_startBgScrollYFromScript_81384E0. Script opcode that starts a background
+    vertical scroll: stores the next script byte times 0x40 as the timer at obj+4, sets state 4 at obj+2,
+    runs the first scroll step, then saves the script position two bytes further on and returns 1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81384E0

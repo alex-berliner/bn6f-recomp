@@ -1,11 +1,23 @@
 name: ai_pickTargetPanel_80F6154
 address: '0x080F6154'
 kind: function
-status: probable
-summary: 'Proposed name: ai_pickTargetPanel_80F6154. Picks a panel using the filter masks in r2/r3: if
-  the current object has any flag in 0xA000, a random matching panel other than its own; otherwise the
-  panel in the same row as the object in r0, 2 columns from it against the current object''s front direction,
-  if it passes the filter. Returns X in r0 (0 if none) and Y in r1.'
+status: confirmed
+summary: 'Proposed name: ai_pickTargetPanel_80F6154. Picks a target panel with the filter masks in r2/r3:
+  for a current object without any flag in 0xA000 it is the panel in the row of the object in r0, 2 columns
+  from that object against the current object''s front direction. Returns its column in r0 (0 if it fails
+  the filter) and its row in r1.'
+details: 'Earlier reading by a model, judged not quite right: Chooses a target panel for an attack: a
+  random eligible panel when one flag is set, otherwise the panel directly in front of the object if it
+  passes a check.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_pickTargetPanel_80F6154.
+  Picks a panel using the filter masks in r2/r3: if the current object has any flag in 0xA000, a random
+  matching panel other than its own; otherwise the panel in the same row as the object in r0, 2 columns
+  from it against the current object''s front direction, if it passes the filter. Returns X in r0 (0 if
+  none) and Y in r1.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -44,6 +56,39 @@ evidence:
     Y as its PanelY. It returns X 0 if object_checkPanelParameters fails or if the random list is empty.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickTargetPanel_80F6154
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 4; scn_w4b_r11_erase 1 2 5 6
+  predictions:
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0
+    then: arg(object_checkPanelParameters, 0) == BattleObject(r0).PanelX - 2 * signed(result(object_getFrontDirection,
+      0), 32) and arg(object_checkPanelParameters, 1) == BattleObject(r0).PanelY
+    round: 2
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0
+    then: arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    round: 2
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0 and result(object_checkPanelParameters,
+      0) != 0
+    then: out(r0) == BattleObject(r0).PanelX - 2 * signed(result(object_getFrontDirection, 0), 32)
+    round: 2
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0 and result(object_checkPanelParameters,
+      0) == 0
+    then: out(r0) == 0
+    round: 2
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0
+    then: out(r1) == BattleObject(r0).PanelY
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - What object the callers pass in r0, and what the 0xA000 flag bits mean.
 sources:
@@ -69,8 +114,13 @@ changes:
   what: rename sub_80F6154 -> ai_pickTargetPanel_80F6154
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Chooses a target panel for an attack: a
-  random eligible panel when one flag is set, otherwise the panel directly in front of the object if it
-  passes a check.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_pickTargetPanel_80F6154. Picks a panel using the filter masks in r2/r3:
+    if the current object has any flag in 0xA000, a random matching panel other than its own; otherwise
+    the panel in the same row as the object in r0, 2 columns from it against the current object''s front
+    direction, if it passes the filter. Returns X in r0 (0 if none) and Y in r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F6154

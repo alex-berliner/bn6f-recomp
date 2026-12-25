@@ -1,10 +1,25 @@
 name: aiAttack_dispatchHandlerByStateByte_80F6DE4
 address: '0x080F6DE4'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Calls one of five AI attack handlers
-  from the table off_80F6DF8, using the byte in the attack vars field named HitElement (r7) as an unscaled
-  byte offset into the table.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Step dispatcher of an AI attack:
+  the byte at offset 0 of the attack vars (named HitElement) is the current step, used as a byte offset
+  into a table of handlers. Steps 4, 8, 12 and 16 stage the target panel, apply the hit to the target,
+  run the random element cycler, and time the attack out to a hidden hitbox.'
+details: 'Earlier reading by a model, judged not quite right: Reads the current hit element of an AI attack
+  and calls the matching stage handler from a five-entry jump table: reset, target panel, apply hit, random
+  element cycle, or timeout to hidden hitbox.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4.
+  Calls one of five AI attack handlers from the table off_80F6DF8, using the byte in the attack vars field
+  named HitElement (r7) as an unscaled byte offset into the table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the step at offset 0 resets
+  the attack vars.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -48,6 +63,33 @@ evidence:
     The one listed referrer only refers to this function and does not show how it is entered.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHandlerByStateByte_80F6DE4
+  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 3 6 7 8 132 632 633 636
+  predictions:
+  - when: '1'
+    then: (calls(aiAttack_resetAttackVars_80F6E0C) >= 1) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackStageTargetPanel) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_applyAttackHitToTarget) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(battle_aiRandomElementCycler) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(battle_attackTimeoutToHiddenHitbox) >= 1
+    round: 2
 open_questions:
 - The field is named HitElement, but here it selects a handler like a state or stage number. The context
   does not show whether it ever holds an element.
@@ -74,8 +116,12 @@ changes:
   what: rename sub_80F6DE4 -> aiAttack_dispatchHandlerByStateByte_80F6DE4
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Reads the current hit element of an AI attack
-  and calls the matching stage handler from a five-entry jump table: reset, target panel, apply hit, random
-  element cycle, or timeout to hidden hitbox.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Calls one of five AI attack
+    handlers from the table off_80F6DF8, using the byte in the attack vars field named HitElement (r7)
+    as an unscaled byte offset into the table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F6DE4

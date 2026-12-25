@@ -3,9 +3,10 @@ address: '0x080A6FDC'
 kind: function
 previous_names:
 - sub_80A6FDC
-status: probable
-summary: Looks up a charge/attack parameter pair (u16,u16) for a battle object from a 3-level data table
-  and stores them at object+0x24/0x28.
+status: confirmed
+summary: 'Loads the current step of a looping parameter table for the object in r5: the table is chosen
+  by Param2 and Param1 and the entry by Param3, which wraps to 0 at the 0xFF end marker. The entry''s
+  two halfwords are stored shifted left by 16 as words at object offsets 0x24 and 0x28.'
 interface: (r5 = battle object pointer) -> void ; side effects clobbers r0-r3, lr
 details: "- r5 holds a battle object. Offsets +4, +5, +6 are used as three indices into a 3-level table.\n\
   \  - off_80A7010 is an array of 4 row pointers (off_80A7020/702C/7038/7044) indexed by object+5 (Param2).\n\
@@ -17,7 +18,9 @@ details: "- r5 holds a battle object. Offsets +4, +5, +6 are used as three indic
   \ re-doing the lookup (handles a sentinel/wrap-around in the third-level index).\n  - On success, it\
   \ stores the pair as 16.16 u32s into the battle object at offsets +0x24 and +0x28 (these are u16 fields\
   \ per the battle_object_struct definition; here stored as full u32s that overwrite two u16s each).\n\
-  \  - Returns by popping {pc}; out contract is empty, so this is void-like to its single caller.\n"
+  \  - Returns by popping {pc}; out contract is empty, so this is void-like to its single caller.\n\n\
+  The summary before the check on recorded calls (2026-12-25): Looks up a charge/attack parameter pair\
+  \ (u16,u16) for a battle object from a 3-level data table and stores them at object+0x24/0x28.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +50,32 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setObjectChargeParamsFromTable_80A6FDC
+  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: beastsp_r1 1 2 355 709; beastsp_r2b 1 2 1098
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x24)) == u16(u32(u32(off_80A7010 + u8(r5 + 5) * 4) + u8(r5 + 4) * 4) + after(u8(r5
+      + 6)) * 4) << 16
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x28)) == u16(u32(u32(off_80A7010 + u8(r5 + 5) * 4) + u8(r5 + 4) * 4) + after(u8(r5
+      + 6)) * 4 + 2) << 16
+    round: 2
+  - when: u16(u32(u32(off_80A7010 + u8(r5 + 5) * 4) + u8(r5 + 4) * 4) + u8(r5 + 6) * 4) == 0xFF
+    then: after(u8(r5 + 6)) == 0
+    round: 2
+  - when: u16(u32(u32(off_80A7010 + u8(r5 + 5) * 4) + u8(r5 + 4) * 4) + u8(r5 + 6) * 4) != 0xFF
+    then: unchanged(u8(r5 + 6))
+    round: 2
 open_questions:
 - What the two stored values represent semantically (charge time vs. duration? attack parameters?) — assembly
   gives structure but no symbol. Naming them as "charge params" is a best guess from the beast-sp call
@@ -64,3 +93,9 @@ changes:
   what: rename sub_80A6FDC -> battle_setObjectChargeParamsFromTable_80A6FDC
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up a charge/attack parameter pair (u16,u16) for a battle object from a 3-level
+    data table and stores them at object+0x24/0x28.'
+  where: recomp
+  tool: tools/func_claims.py promote

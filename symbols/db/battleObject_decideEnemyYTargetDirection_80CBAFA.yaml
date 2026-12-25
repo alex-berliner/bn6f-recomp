@@ -3,8 +3,11 @@ address: '0x080CBAFA'
 kind: function
 previous_names:
 - sub_80CBAFA
-status: probable
-summary: Decides whether the AI's Y-panel target should be above, below, or matching the closest enemy
+status: confirmed
+summary: Once the object has reached the far column on the opposing side (column 6 for alliance 0, column
+  1 for alliance 1), picks its vertical direction toward the closest enemy and stores it as a word at
+  r5+0x64. From row 1 it is always 1; otherwise it is 1, -1 or 0 as the enemy's panel row is greater than,
+  less than or equal to its own.
 interface: (r5 = self BattleObject) -> out r1/r5 ; sets self->ExtraVars+4 to 1 (move up), -1 (move down),
   or 0 (same row)
 details: "Reads self->Alliance (offset 0x16), XORs with 1 to get the opposing alliance id (0 or 1),\n\
@@ -16,7 +19,8 @@ details: "Reads self->Alliance (offset 0x16), XORs with 1 to get the opposing al
   \ code is stored at\n  [r5 + oBattleObject_ExtraVars + 4]. This is consistent with an AI helper that\
   \ wants to\n  move along Y toward/away from the nearest enemy before deciding what to do.\n  Callee\
   \ name battleObject_findClosestEnemyBattleObject_80103F8 takes (r0 = alliance id,\n  r5 = self, r10\
-  \ = toolkit) per its contract.\n"
+  \ = toolkit) per its contract.\n\nThe summary before the check on recorded calls (2026-12-25): Decides\
+  \ whether the AI's Y-panel target should be above, below, or matching the closest enemy\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -40,6 +44,45 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_decideEnemyYTargetDirection_80CBAFA
+  result: 6 predictions held on every call that met their condition (24 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 243 315 369 423; beastsp_r2a 180 276 348 944; beastsp_r2b 1; beastsp_r3 1 111 216
+    275 318; beastsp_r4 111 216; beastsp_r6 1 370 373 436 487 535; scn_battles1_virus3 1
+  predictions:
+  - when: BattleObject(r5).PanelX != (BattleObject(r5).Alliance ^ 1) * 5 + 1
+    then: stores() == 0 and calls(battleObject_findClosestEnemyBattleObject_80103F8) == 0
+    round: 2
+  - when: BattleObject(r5).PanelX == (BattleObject(r5).Alliance ^ 1) * 5 + 1
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and arg(battleObject_findClosestEnemyBattleObject_80103F8,
+      0) == BattleObject(r5).Alliance ^ 1
+    round: 2
+  - when: BattleObject(r5).PanelX == (BattleObject(r5).Alliance ^ 1) * 5 + 1 and BattleObject(r5).PanelY
+      == 1
+    then: after(s32(r5 + 0x64)) == 1
+    round: 2
+  - when: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0) != 0 and BattleObject(r5).PanelY != 1 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY > BattleObject(r5).PanelY
+    then: after(s32(r5 + 0x64)) == 1
+    round: 2
+  - when: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0) != 0 and BattleObject(r5).PanelY != 1 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY < BattleObject(r5).PanelY
+    then: after(s32(r5 + 0x64)) == -1
+    round: 2
+  - when: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0) != 0 and BattleObject(r5).PanelY != 1 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY == BattleObject(r5).PanelY
+    then: after(s32(r5 + 0x64)) == 0
+    round: 2
 open_questions:
 - What the caller does with the signed direction code; the values {1, 0, -1} mapping to {above, same,
   below}
@@ -55,3 +98,9 @@ changes:
   what: rename sub_80CBAFA -> battleObject_decideEnemyYTargetDirection_80CBAFA
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Decides whether the AI''s Y-panel target should be above, below, or matching the closest
+    enemy'
+  where: recomp
+  tool: tools/func_claims.py promote

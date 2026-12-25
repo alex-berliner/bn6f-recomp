@@ -1,9 +1,24 @@
 name: ai_getTierValueWithFlagBonus_81003EA
 address: '0x081003EA'
 kind: function
-status: probable
-summary: 'Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns the r5 object''s difficulty-tier
-  byte from a table starting 30, 24, 18, 12, plus 60 if either object flag in mask 0xA000 is set.'
+status: confirmed
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns a timing or strength value that
+  sub_800FE28 chooses for the r5 object from the byte table 30, 24, 18, 12, returned unchanged when neither
+  object flag in mask 0xA000 is set.'
+details: 'Earlier reading by a model, judged not quite right: Reads a difficulty tier table byte and adds
+  0x3c to it when a flag bit in the object flags is set.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_getTierValueWithFlagBonus_81003EA.
+  Returns the r5 object''s difficulty-tier byte from a table starting 30, 24, 18, 12, plus 60 if either
+  object flag in mask 0xA000 is set.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with 60 added if either object
+  flag in mask 0xA000 is set (every tested call had neither flag); difficulty tier (only that sub_800FE28
+  picks the value).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -44,6 +59,30 @@ evidence:
   detail: The caller aiAttack_setupPanelPickerAttack_810055C is described as storing the result as a duration.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_getTierValueWithFlagBonus_81003EA
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == result(sub_800FE28, 0) + (60 if (result(object_getFlag, 0) & 0xA000) != 0 else 0)
+    round: 2
+  - when: '1'
+    then: u32(arg(sub_800FE28, 0)) == 0x0C12181E
+    round: 2
+  - when: '1'
+    then: result(sub_800FE28, 0) in [30, 24, 18, 12]
+    round: 2
+  - when: (result(object_getFlag, 0) & 0xA000) == 0
+    then: out(r0) in [30, 24, 18, 12]
+    round: 2
 open_questions:
 - The context does not show what the flags 0x2000 and 0x8000 stand for.
 sources:
@@ -69,7 +108,11 @@ changes:
   what: rename sub_81003EA -> ai_getTierValueWithFlagBonus_81003EA
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Reads a difficulty tier table byte and adds
-  0x3c to it when a flag bit in the object flags is set.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns the r5 object''s difficulty-tier
+    byte from a table starting 30, 24, 18, 12, plus 60 if either object flag in mask 0xA000 is set.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81003EA

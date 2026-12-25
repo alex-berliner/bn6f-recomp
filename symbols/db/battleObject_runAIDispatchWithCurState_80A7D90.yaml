@@ -3,8 +3,10 @@ address: '0x080A7D90'
 kind: function
 previous_names:
 - sub_80A7D90
-status: probable
-summary: Dispatches an AI actor's per-state handler via a 3-entry table indexed by `AIData+8`.
+status: confirmed
+summary: 'Per-frame dispatcher for the Beast SP overworld battler object: it looks up the object indexed
+  by the byte at r5+4, then runs the handler for the state byte at r5+8. State 0 initialises the battler,
+  moves it to state 4 and runs its first update, and state 4 updates it.'
 interface: (r5 = AIData*, r10 = Toolkit*, lr = caller LR) -> r0 = result of indirect call ; r4-r10/LR
   preserved (call-pushed)
 details: "1. Loads `r0 = AIData[AIData+4]` (a packed AI state id) and calls `sub_81428C2` with it;\n \
@@ -20,7 +22,9 @@ details: "1. Loads `r0 = AIData[AIData+4]` (a packed AI state id) and calls `sub
   \ picked by an AIData enum.\n  5. Per captured calls r0 entry is `0x080a7d91` (caller's `next PC` already\n\
   \     one past `push`) and r1=0x3c matches an AIData packed state value seen across\n     many beastsP\
   \ traces; r2 varies between `0x084c23b8` etc., consistent with\n     being passed through from the caller\
-  \ untouched into the dispatched handler.\n"
+  \ untouched into the dispatched handler.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Dispatches an AI actor's per-state handler via a 3-entry table indexed by `AIData+8`.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: state 8 frees it.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +48,34 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runAIDispatchWithCurState_80A7D90
+  result: 5 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 9; beastsp_r2b 1 2 21 22
+  predictions:
+  - when: '1'
+    then: calls(battleObject_beastSP_init_80A7DB8) == (u8(r5 + 8) == 0)
+    round: 2
+  - when: '1'
+    then: arg(battleObject_getByIndex_81428C2, 0) == u8(r5 + 4)
+    round: 2
+  - when: u8(r5 + 8) == 0
+    then: after(u8(r5 + 8)) == 4
+    round: 2
+  - when: u8(r5 + 8) == 0
+    then: calls(battleObject_beastSP_battlerUpdate_80A7E14) == 1
+    round: 2
+  - when: u8(r5 + 8) == 4
+    then: calls(battleObject_beastSP_battlerUpdate_80A7E14) == 1 and calls(battleObject_beastSP_init_80A7DB8)
+      == 0
+    round: 2
 open_questions:
 - The actual semantics of the 3 child handlers (DB8/E14/E0C) and what AIData+8's enum is - probably an
   AI sub-phase or animation class, but the only field near 0x8 in AIData is `BeastOutAPwrAtk`/the BPwrAtk
@@ -61,3 +93,8 @@ changes:
   what: rename sub_80A7D90 -> battleObject_runAIDispatchWithCurState_80A7D90
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches an AI actor''s per-state handler via a 3-entry table indexed by `AIData+8`.'
+  where: recomp
+  tool: tools/func_claims.py promote

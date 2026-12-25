@@ -3,10 +3,11 @@ address: '0x080C0E24'
 kind: function
 previous_names:
 - sub_80C0E24
-status: probable
-summary: Battle-object sub-state that initialises/swaps its sprite from the related object's Navi palette,
-  fires off dependent UI/effects tied to the related object's NameID, then hands off to the destroy-after-delay
-  sub-state.
+status: confirmed
+summary: 'Sets up a battle object as a visual copy of its related navi: when the related object''s NameID
+  gives actor type 2, it loads a sprite and animation data, takes over the navi''s position, sets the
+  palette picked for the navi and the sprite flip, and starts animation 3 + Param4. It then moves the
+  object to its update state and runs the timed teardown step.'
 interface: '(r5 = self, r10 = toolkit) -> r0 = 0x6c28 or 0x6b88 ; side effects: mutates *self (Anim, flags,
   related-object2 ptr fields), loads sprite/palette/animation on self, calls sub_80C0EE2 to schedule self-destruct'
 details: "This is the per-frame \"create/update\" entry for a small battle object that mirrors\nanother\
@@ -30,7 +31,13 @@ details: "This is the per-frame \"create/update\" entry for a small battle objec
   \ =\n     3 + self->Param4` and writes `0xff` to `CurAnimCopy` (forces anim refresh);\n     then transitions\
   \ to CUR_STATE_UPDATE and tail-calls `sub_80C0EE2`.\nThe captured exit values (`r0=0x6c28` vs `0x6b88`)\
   \ look like scratch/NaviStats\npointers leaked through callee-save r5..r12 chain (the function itself\
-  \ returns\nnothing to callers — only r4/r5/r8..r12 survive in `out`).\n"
+  \ returns\nnothing to callers — only r4/r5/r8..r12 survive in `out`).\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Battle-object sub-state that initialises/swaps its sprite from the\
+  \ related object's Navi palette, fires off dependent UI/effects tied to the related object's NameID,\
+  \ then hands off to the destroy-after-delay sub-state.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: loads that navi's sprite (which sprite is loaded is not checked); if the\
+  \ navi is transformed, flags the object in RelatedObject2Ptr (Param3 = 1, Flags |= 0x14); In every case\
+  \ (only actor type 2 was shown); later removes it.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -57,6 +64,43 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_spawnOrUpdateFromRelated_80C0E24
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnOrUpdateFromRelated_80C0E24
+  result: 6 predictions held on every call that met their condition (12 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2; beastsp_r6 1 2; scn_c11_1 1; scn_dc_5 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_w4b_r9_c111
+    1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; scn_x_r11_2 1
+  predictions:
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: calls(sprite_load) >= 1 and arg(sprite_load, 0) == 0x80 and calls(sprite_loadAnimationData)
+      >= 1 and after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: '1'
+    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
+      and after(BattleObject(r5).ExtraWord60) == result(unpackVerActorTyAndAIIdx_800F29C, 0)
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
+      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: arg(sprite_setPalette, 0) == result(battle_pickPaletteIndexForNavi_801002C, 0) and calls(sprite_setFlip)
+      >= 1
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: after(BattleObject(r5).CurAnim) == (3 + BattleObject(r5).Param4) % 256
+    round: 2
+  - when: '1'
+    then: calls(battleObject_timedTeardownState_80C0EE2) == 1 and after(BattleObject(r5).CurState) ==
+      4
+    round: 2
 open_questions:
 - The exact identity of this object (e.g. is it the "Cross Fusion"/beast-out helper object, a transformation
   FX, an ally summoned entity, etc.). Without a NameID-equality check or matching against the related
@@ -83,6 +127,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object sub-state that initialises/swaps its sprite from the related object''s
+    Navi palette, fires off dependent UI/effects tied to the related object''s NameID, then hands off
+    to the destroy-after-delay sub-state.; taken out as wrong against the assembly: facing taken over
+    from the navi (only that sprite_setFlip is called)'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:c8755c046b394e22
   range: 0x080C0E24-0x080C0EE2

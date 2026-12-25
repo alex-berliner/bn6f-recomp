@@ -3,10 +3,10 @@ address: '0x0811FAF4'
 kind: function
 previous_names:
 - sub_811FAF4
-status: probable
-summary: Looks up an OAM tile/attribute pair from r3 (u16 table) by r2 (row index, sign-extended), queues
-  one sprite OAM entry via sprite_queueOamEntryThunk_802FE28 and returns the next row index (r2/2+1) —
-  i.e. walks the descriptor table by one row.
+status: confirmed
+summary: Draws one animation frame of a sprite by queueing the entry at index r2 of the u16 table at r3
+  as an OAM entry, and returns the next index; entry 0xFFFF holds the previous frame and entry 0 loops
+  to the first. Nothing is drawn when r0 is negative, and then r2 without bit 31 is returned.
 interface: '(r0 = packed X|Y render bits, r1 = packed 16-bit position+flags, r2 = signed row/entry index
   (low bits used), r3 = ptr to u16 descriptor table) -> r0 = next row index ((index2>>1)+1) ; side effects:
   calls sprite_queueOamEntryThunk_802FE28'
@@ -21,7 +21,12 @@ details: "Splits r1 into three u16 fields on the stack: high half -> [sp], low b
   \ Resulting row*2 is kept in r7, then r7 = (r7>>1) + 1 → returns the *next* row index for the caller\
   \ to feed back in.\n  Final call to sprite_queueOamEntryThunk_802FE28(a1=r0|r2<<10, a2=r0_packed, a4=stack\
   \ fields) with r3=stack u16. The function is a per-frame sprite blit helper used by battle object OAM\
-  \ builders and the spawn/affine-object systems.\n"
+  \ builders and the spawn/affine-object systems.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Looks up an OAM tile/attribute pair from r3 (u16 table) by r2 (row index, sign-extended), queues one\
+  \ sprite OAM entry via sprite_queueOamEntryThunk_802FE28 and returns the next row index (r2/2+1) — i.e.\
+  \ walks the descriptor table by one row.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: nothing is drawn when r2 bit 31 (blink) is set on every fourth frame; r2 without bit\
+  \ 31 is returned in that blink case.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -52,6 +57,42 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_queueOamFromTableRow_811FAF4
+  result: 6 predictions held on every call that met their condition (19 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 7964; beastsp_r6 236 5994 6002 65539; scn_n_r11_ai3 1 2 245; scn_st_r11_gs 257 749;
+    scn_vm_1 1 61; scn_w4b_r9_c122 1; scn_w4m_bc 267; scn_w4m_unl 1 17; story8 2307 2706 2710
+  predictions:
+  - when: r0 < 0x80000000 and r2 < 0x80000000 and u16(r3 + r2 * 2) != 0 and u16(r3 + r2 * 2) != 0xFFFF
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and out(r0) == r2 + 1 and arg(sprite_queueOamEntryThunk_802FE28,
+      1) == (u16(r3 + r2 * 2) | ((r1 >> 16) << 10))
+    round: 2
+  - when: r0 < 0x80000000 and r2 < 0x80000000 and u16(r3 + r2 * 2) == 0xFFFF
+    then: out(r0) == r2 and arg(sprite_queueOamEntryThunk_802FE28, 1) == (u16(r3 + r2 * 2 - 2) | ((r1
+      >> 16) << 10))
+    round: 2
+  - when: r0 < 0x80000000 and r2 < 0x80000000 and u16(r3 + r2 * 2) == 0
+    then: out(r0) == 1 and calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28,
+      1) == ((u32(r3) | ((r1 >> 16) << 10)) & 0xFFFFFFFF)
+    round: 2
+  - when: r0 >= 0x80000000
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 0 and out(r0) == (r2 & 0x7FFFFFFF) and stores()
+      == 0
+    round: 2
+  - when: r0 < 0x80000000 and r2 >= 0x80000000
+    then: calls(sprite_queueOamEntryThunk_802FE28) == (1 if (u16(Toolkit.CurFramePtr) & 3) != 0 else 0)
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) == 1
+    then: arg(sprite_queueOamEntryThunk_802FE28, 0) == (r0 | r4) and arg(sprite_queueOamEntryThunk_802FE28,
+      2) == ((r1 >> 8) & 0xFF) and arg(sprite_queueOamEntryThunk_802FE28, 3) == (r1 & 0xFF)
+    round: 2
 open_questions:
 - Exact meaning of the two unpacked u16 args ([sp+4]/[sp+8]) isn't pinned to a specific OAM attribute
   bit layout; what the top bit of r2 represents (skip gate vs. attribute flag) is only inferred from the
@@ -67,3 +108,10 @@ changes:
   what: rename sub_811FAF4 -> battleObject_queueOamFromTableRow_811FAF4
   where: bn6f d0265620
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up an OAM tile/attribute pair from r3 (u16 table) by r2 (row index, sign-extended),
+    queues one sprite OAM entry via sprite_queueOamEntryThunk_802FE28 and returns the next row index (r2/2+1)
+    — i.e. walks the descriptor table by one row.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,24 +1,51 @@
 name: dollThunderObject_80D5740
 address: '0x080D5740'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for the Doll Thunder battle object. It runs the handler for the current state
-  (init, update, or destroy), then ticks the sprite.
+status: confirmed
+summary: Per-frame state dispatcher for the Doll Thunder battle object. It runs the handler for the current
+  state (init, update, or destroy), then ticks the sprite.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState, indexes a three-entry table of handlers (init, update, object_genericDestroy),
-    calls the selected one, then calls object_updateSprite. This is a standard state machine pattern for battle
-    objects.
+  detail: The function loads oBattleObject_CurState, indexes a three-entry table of handlers (init, update,
+    object_genericDestroy), calls the selected one, then calls object_updateSprite. This is a standard
+    state machine pattern for battle objects.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The callee list matches the dispatch pattern: init and update are the two working states, and object_genericDestroy
-    is the cleanup state. object_updateSprite is the shared per-frame sprite ticker.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_80D5740' bn6f | grep -v '// symdb:'
+  detail: 'The callee list matches the dispatch pattern: init and update are the two working states, and
+    object_genericDestroy is the cleanup state. object_updateSprite is the shared per-frame sprite ticker.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_80D5740' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check dollThunderObject_80D5740
+  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 2 26; scn_c11_2 1 2 17; scn_c11_4 1 2 17; scn_c11_7 1 2 17; scn_st_r11_ed 1 2 17;
+    scn_st_r11_gs 1 2 17
+  predictions:
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 or calls(object_freeMemory) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_genericDestroy) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_updateSprite) + calls(sprite_update) + calls(object_updateSpriteTimestop) >= 1
+    round: 1
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4 and calls(object_genericDestroy) == 0
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: after(BattleObject(r5).CurState) in [4, 8] and calls(sprite_load) == 0
+    round: 1
 open_questions:
-- The meaning of the individual state numbers is not shown. It is also unclear what the Doll Thunder attack looks
-  like on screen.
+- The meaning of the individual state numbers is not shown. It is also unclear what the Doll Thunder attack
+  looks like on screen.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

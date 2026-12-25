@@ -1,9 +1,20 @@
 name: battleObject_waitThenSpawnTempAttack_80C3100
 address: '0x080C3100'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Waits 20 frames, switches the object
-  to animation 0xE, optionally spawns a temporary attack object, then moves the object to its next action.'
+status: confirmed
+summary: 'Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Battle object action that counts
+  down a Timer, then switches to animation 0xE, moves to action 4 and can spawn a temporary attack object
+  at that moment.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_waitThenSpawnTempAttack_80C3100.
+  Waits 20 frames, switches the object to animation 0xE, optionally spawns a temporary attack object,
+  then moves the object to its next action.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits on a 20-frame Timer
+  (the 20-frame setup was never tested); spawns only if ExtraWord6c is 2 and ExtraWord70 is 0 or at least
+  0x19 (one call, where it spawned).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +45,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3100|battleObject_waitThenSpawnTempAttack_80C3100'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_waitThenSpawnTempAttack_80C3100
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 21
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
+      < 0x8000
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction,
+      BattleObject(r5).CurAnim) and calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAnim) == 0xE
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (BattleObject(r5).ExtraWord6c == 2 and (BattleObject(r5).ExtraWord70
+      == 0 or signed(BattleObject(r5).ExtraWord70,32) >= 0x19))
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of the attack kind and variant values, and which attacks use them, is not shown in the context.
@@ -52,5 +91,12 @@ changes:
   what: rename sub_80C3100 -> battleObject_waitThenSpawnTempAttack_80C3100
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Waits 20 frames, switches
+    the object to animation 0xE, optionally spawns a temporary attack object, then moves the object to
+    its next action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3100

@@ -3,9 +3,9 @@ address: '0x0814ECB4'
 kind: function
 previous_names:
 - sub_814ECB4
-status: probable
-summary: m4a song-track tail-call trampoline that pops the saved LR and returns through the chosen track's
-  IRQ handler.
+status: confirmed
+summary: 'm4a sound-engine trampoline: calls the handler whose address is stored at 0x30055FC (SoundMainBTM)
+  through a tail-call stub, passing its r0 on, then returns with the saved return address in r0.'
 interface: (r0 = MPlayTrackInfo*) ; r0 = LR; no other output regs; no side effects on globals beyond the
   tail call.
 details: "- Single-instruction forwarder: pushes LR, then loads a function pointer from a static\n   \
@@ -19,13 +19,15 @@ details: "- Single-instruction forwarder: pushes LR, then loads a function point
   \ 0x02010ad0, 0x02010510 - all distinct MPlayTrackInfo blocks - and the\n    exit r0 is the saved LR\
   \ (0x0814f0b7, i.e. the call site inside MPlayMain), confirming\n    the bx-via-saved-LR behavior.\n\
   \  - The called sub_814DA64 is a tail-call stub (\"rfufunc_tailCallStub\"), so this whole\n    function\
-  \ exists purely to dispatch through a function pointer stored at 0x030055FC.\n"
+  \ exists purely to dispatch through a function pointer stored at 0x030055FC.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): m4a song-track tail-call trampoline that pops the saved LR and\
+  \ returns through the chosen track's IRQ handler.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {lr}` at mplay_trackHandler_814ECB4+0 saves the caller''s return address (the captured lr=0x0814f0b7).
-    - `ldr r1, off_814ECC4; ldr r1, [r1]` reads a 4-byte pointer from the EWRAM cell whose address is
-    held in off_30055FC; r1 becomes the function pointer to tail-call. - `bl rfufunc_tailCallStub_814DA64`
+  detail: '- `push {lr}` at mplay_trackHandler_814ECB4+0 saves the caller''s return address (the captured
+    lr=0x0814f0b7). - `ldr r1, off_814ECC4; ldr r1, [r1]` reads a 4-byte pointer from the EWRAM cell whose
+    address is held in off_30055FC; r1 becomes the function pointer to tail-call. - `bl rfufunc_tailCallStub_814DA64`
     is the single indirect call, so this fn only tail-calls. - `pop {r0}` plus `bx r0` returns control
     straight to the LR pushed in the prolog (verified: exit r0 in all 40 captures equals the entry lr
     0x0814f0b7), so the return address for callers is effectively the saved LR. - Captured r0 values across
@@ -47,6 +49,33 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check mplay_trackHandler_814ECB4
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(rfufunc_tailCallStub_814DA64) == 1 and arg(rfufunc_tailCallStub_814DA64, 1) == u32(0x30055FC)
+    round: 2
+  - when: '1'
+    then: calls(SoundMainBTM) == 1 and stores() <= 0x40
+    round: 2
+  - when: '1'
+    then: arg(SoundMainBTM, 0) == r0
+    round: 2
+  - when: '1'
+    then: out(r0) & 1 == 1 and out(r0) >= 0x08000000 and out(r0) < 0x0A000000
+    round: 2
+  - when: '1'
+    then: out(r0) >= 0x0814D000 and out(r0) < 0x08150000 and out(r0) & 1 == 1
+    round: 2
 open_questions:
 - What the function pointer stored at 0x030055FC actually points to (which IRQ/callback
 - trampoline is being tail-called) is not visible from this stub. Reading that EWRAM
@@ -62,3 +91,9 @@ changes:
   what: rename sub_814ECB4 -> mplay_trackHandler_814ECB4
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: m4a song-track tail-call trampoline that pops the saved LR and returns through the chosen
+    track''s IRQ handler.'
+  where: recomp
+  tool: tools/func_claims.py promote

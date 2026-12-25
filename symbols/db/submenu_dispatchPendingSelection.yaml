@@ -1,45 +1,98 @@
 name: submenu_dispatchPendingSelection
 address: '0x0802C0A4'
 kind: function
-status: probable
-summary: 'After a per-frame countdown at r5+0xb expires, dispatches the packed selection ID at r5+0x10 by group:
-  group 0 validates a chip against the chip DB and calls sub_802C75C with sound 0x96; group 1 opens a text dialog
-  (sub_802C5B0) with 0x95; group 2 calls sub_802C646 with 0x95 and re-arms the counter to 0x1e while writing state
-  8/0 at [r5+2]/[r5+3]; group 3 calls sub_802C5E6 with 0x95; finally zeroes the halfword at [r5+2].'
-interface: '(r5 = menu state struct; no register args) -> r0 clobbered by calls; updates struct: [r5+0xb] counter,
-  [r5+0x10] pending ID cleared to 0xFFFF path via [r5+2]=0, [r5+2]/[r5+3] state for group 2'
-details: 'r5 is a screen/task state struct passed via the frame register. Each call decrements the byte at r5+0xb;
-  the body only runs when it hits 0. It then reads the 16-bit packed selection ID at r5+0x10 (0xFFFF = nothing pending)
-  and decodes it with decodePackedIdFields into a 2-bit group plus index fields. Group 0 is chip-related: if [r5+4]
-  != 2, it looks up the chip ID (bounded by 0x136) in the chip database and compares the first four bytes of the
-  44-byte ChipData record against the decoded sub-index (skipping the action if none match), then calls sub_802C75C
-  with (index, subindex, 1, ...) and sound 0x96. Group 1 opens a text dialog via textWindow_openDialog_802C5B0 with
-  sound 0x95; group 2 calls sub_802C646, plays 0x95, and reloads the counter with 0x1e while setting [r5+2]=8, [r5+3]=0
-  as a new screen state; group 3 calls sub_802C5E6 with sound 0x95. In all other paths it stores 0 to halfword [r5+2],
-  ending the current state.'
+status: confirmed
+summary: 'Counts down the delay byte at r5+0xB and, when it reaches zero, shows the pending selection
+  packed at r5+0x10 by its group: 0 draws a chip name row (sound 0x96), 1 opens a text dialog, 2 draws
+  a number panel and 3 a counter panel (sound 0x95). Group 2 then re-arms the delay to 0x1E with state
+  bytes r5+2/r5+3 set to 8/0; the other groups, and an empty selection (0xFFFF), zero the halfword at
+  r5+2.'
+interface: '(r5 = menu state struct; no register args) -> r0 clobbered by calls; updates struct: [r5+0xb]
+  counter, [r5+0x10] pending ID cleared to 0xFFFF path via [r5+2]=0, [r5+2]/[r5+3] state for group 2'
+details: 'r5 is a screen/task state struct passed via the frame register. Each call decrements the byte
+  at r5+0xb; the body only runs when it hits 0. It then reads the 16-bit packed selection ID at r5+0x10
+  (0xFFFF = nothing pending) and decodes it with decodePackedIdFields into a 2-bit group plus index fields.
+  Group 0 is chip-related: if [r5+4] != 2, it looks up the chip ID (bounded by 0x136) in the chip database
+  and compares the first four bytes of the 44-byte ChipData record against the decoded sub-index (skipping
+  the action if none match), then calls sub_802C75C with (index, subindex, 1, ...) and sound 0x96. Group
+  1 opens a text dialog via textWindow_openDialog_802C5B0 with sound 0x95; group 2 calls sub_802C646,
+  plays 0x95, and reloads the counter with 0x1e while setting [r5+2]=8, [r5+3]=0 as a new screen state;
+  group 3 calls sub_802C5E6 with sound 0x95. In all other paths it stores 0 to halfword [r5+2], ending
+  the current state.
+
+
+  The summary before the check on recorded calls (2026-12-25): After a per-frame countdown at r5+0xb expires,
+  dispatches the packed selection ID at r5+0x10 by group: group 0 validates a chip against the chip DB
+  and calls sub_802C75C with sound 0x96; group 1 opens a text dialog (sub_802C5B0) with 0x95; group 2
+  calls sub_802C646 with 0x95 and re-arms the counter to 0x1e while writing state 8/0 at [r5+2]/[r5+3];
+  group 3 calls sub_802C5E6 with 0x95; finally zeroes the halfword at [r5+2].
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#0xb]; sub r0,#1; strb ...; bne locret — one-shot deferred action gated by a countdown; ldrh
-    r0,[r5,#0x10] vs 0xFFFF then bl decodePackedIdFields_802C54C — pending packed selection ID with ''none'' sentinel;
-    group 0: bl getChip8021DA8, compares ChipData bytes 0-3 to decoded field r4, then bl sub_802C75C and PlaySoundEffect(0x96);
-    group 1: bl textWindow_openDialog_802C5B0 then PlaySoundEffect(0x95) — an in-game dialog action; group 2: bl
-    sub_802C646, PlaySoundEffect(0x95), strb 0x1e [r5,#0xb], strb 8 [r5,#2] — transitions to a new timed state'
+  detail: 'ldrb r0,[r5,#0xb]; sub r0,#1; strb ...; bne locret — one-shot deferred action gated by a countdown;
+    ldrh r0,[r5,#0x10] vs 0xFFFF then bl decodePackedIdFields_802C54C — pending packed selection ID with
+    ''none'' sentinel; group 0: bl getChip8021DA8, compares ChipData bytes 0-3 to decoded field r4, then
+    bl sub_802C75C and PlaySoundEffect(0x96); group 1: bl textWindow_openDialog_802C5B0 then PlaySoundEffect(0x95)
+    — an in-game dialog action; group 2: bl sub_802C646, PlaySoundEffect(0x95), strb 0x1e [r5,#0xb], strb
+    8 [r5,#2] — transitions to a new timed state'
   refs:
   - bn6f/asm/asm03_0.s:12495
   - 0x080005CC PlaySoundEffect
   - 0x0802C54C decodePackedIdFields_802C54C
   - 0x08021AA4 getChip8021DA8
   reproduce: python3 tools/asmcat.py 0x0802C0A4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
-    and most details match the code: the counter decrement at r5+0xb, decodePackedIdFields, group 0 chip lookup
-    against 0x136 (dword_802C16C) comparing first 4 bytes, group 1 dialog with sound 0x95, group 3 sub_802C5E6 with
-    0x95, and the strh 0 at [r5+2] tail all check out. However, group 2 plays 0x95 (not 0x95 as stated — wait, that''s
-    correct) but the proposal says ''two sub-screens'' while group 2 calls only sub_802C646 (one). Also the claim
-    that [r5+0x10] is ''cleared to 0xFFFF path via [r5+2]=0'' is misleading: only [r5+2] is zeroed, [r5+0x10] is
-    never cleared. Minor wording: ''sub-screens'' is overreach since only sub_802C646 is called for group 2.; run
-    wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
-    by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The summary and most details match the code: the counter decrement at r5+0xb, decodePackedIdFields,
+    group 0 chip lookup against 0x136 (dword_802C16C) comparing first 4 bytes, group 1 dialog with sound
+    0x95, group 3 sub_802C5E6 with 0x95, and the strh 0 at [r5+2] tail all check out. However, group 2
+    plays 0x95 (not 0x95 as stated — wait, that''s correct) but the proposal says ''two sub-screens''
+    while group 2 calls only sub_802C646 (one). Also the claim that [r5+0x10] is ''cleared to 0xFFFF path
+    via [r5+2]=0'' is misleading: only [r5+2] is zeroed, [r5+0x10] is never cleared. Minor wording: ''sub-screens''
+    is overreach since only sub_802C646 is called for group 2.; run wf investigate investigate-20261018-155607;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_dispatchPendingSelection
+  result: 7 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 240; beastsp_r2a 180; beastsp_r2b 1 30 60 90 690 840; beastsp_r4 450; beastsp_r6 1
+    30 120 150 330 1320 1650; beastsp_r8 30 60 120 240; beastsp_r9 2130; story8 1 30 120
+  predictions:
+  - when: '1'
+    then: calls(decodePackedIdFields_802C54C) == (u8(r5 + 0xb) == 1 and u16(r5 + 0x10) != 0xFFFF)
+    round: 2
+  - when: u8(r5 + 0xb) > 1
+    then: after(u8(r5 + 0xb)) == u8(r5 + 0xb) - 1 and calls(drawChipNameTileRow) + calls(textWindow_openDialog_802C5B0)
+      + calls(submenu_drawNumberPanel_802C646) + calls(submenu_drawCounterPanel_802C5E6) == 0 and unchanged(u16(r5
+      + 2))
+    round: 2
+  - when: calls(decodePackedIdFields_802C54C) == 1 and result(decodePackedIdFields_802C54C, 0) == 0
+    then: calls(drawChipNameTileRow) == 1 and arg(drawChipNameTileRow, 0) == result(decodePackedIdFields_802C54C,
+      1) and any_arg(PlaySoundEffect, 0, 0x96)
+    round: 2
+  - when: calls(decodePackedIdFields_802C54C) == 1 and result(decodePackedIdFields_802C54C, 0) == 1
+    then: calls(textWindow_openDialog_802C5B0) == 1 and arg(textWindow_openDialog_802C5B0, 0) == result(decodePackedIdFields_802C54C,
+      1) and any_arg(PlaySoundEffect, 0, 0x95)
+    round: 2
+  - when: calls(decodePackedIdFields_802C54C) == 1 and result(decodePackedIdFields_802C54C, 0) == 2
+    then: calls(submenu_drawNumberPanel_802C646) == 1 and any_arg(PlaySoundEffect, 0, 0x95) and after(u8(r5
+      + 0xb)) == 0x1E and after(u8(r5 + 2)) == 8 and after(u8(r5 + 3)) == 0
+    round: 2
+  - when: calls(decodePackedIdFields_802C54C) == 1 and result(decodePackedIdFields_802C54C, 0) == 3
+    then: calls(submenu_drawCounterPanel_802C5E6) == 1 and any_arg(PlaySoundEffect, 0, 0x95)
+    round: 2
+  - when: u8(r5 + 0xb) == 1 and (u16(r5 + 0x10) == 0xFFFF or result(decodePackedIdFields_802C54C, 0) !=
+      2)
+    then: after(u16(r5 + 2)) == 0
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -53,17 +106,18 @@ coverage:
 - story8
 - story9
 open_questions:
-- Which screen owns the r5 struct (folder/library/edit-deck/help menu?) — no caller is recorded, so the owner is
-  unknown
+- Which screen owns the r5 struct (folder/library/edit-deck/help menu?) — no caller is recorded, so the
+  owner is unknown
 - Purpose of sub_802C75C, sub_802C5E6 and sub_802C646, which would pin down the exact action of each group
-- Meaning of [r5+4]==2 bypassing the chip-record byte comparison, and what the compared ChipData bytes 0-3 represent
-  (element/type vs a related-ID list)
-- 'The summary and most details match the code: the counter decrement at r5+0xb, decodePackedIdFields, group 0 chip
-  lookup against 0x136 (dword_802C16C) comparing first 4 bytes, group 1 dialog with sound 0x95, group 3 sub_802C5E6
-  with 0x95, and the strh 0 at [r5+2] tail all check out. However, group 2 plays 0x95 (not 0x95 as stated — wait,
-  that''s correct) but the proposal says ''two sub-screens'' while group 2 calls only sub_802C646 (one). Also the
-  claim that [r5+0x10] is ''cleared to 0xFFFF path via [r5+2]=0'' is misleading: only [r5+2] is zeroed, [r5+0x10]
-  is never cleared. Minor wording: ''sub-screens'' is overreach since only sub_802C646 is called for group 2.'
+- Meaning of [r5+4]==2 bypassing the chip-record byte comparison, and what the compared ChipData bytes
+  0-3 represent (element/type vs a related-ID list)
+- 'The summary and most details match the code: the counter decrement at r5+0xb, decodePackedIdFields,
+  group 0 chip lookup against 0x136 (dword_802C16C) comparing first 4 bytes, group 1 dialog with sound
+  0x95, group 3 sub_802C5E6 with 0x95, and the strh 0 at [r5+2] tail all check out. However, group 2 plays
+  0x95 (not 0x95 as stated — wait, that''s correct) but the proposal says ''two sub-screens'' while group
+  2 calls only sub_802C646 (one). Also the claim that [r5+0x10] is ''cleared to 0xFFFF path via [r5+2]=0''
+  is misleading: only [r5+2] is zeroed, [r5+0x10] is never cleared. Minor wording: ''sub-screens'' is
+  overreach since only sub_802C646 is called for group 2.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -87,5 +141,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: After a per-frame countdown at r5+0xb expires, dispatches the packed selection ID at
+    r5+0x10 by group: group 0 validates a chip against the chip DB and calls sub_802C75C with sound 0x96;
+    group 1 opens a text dialog (sub_802C5B0) with 0x95; group 2 calls sub_802C646 with 0x95 and re-arms
+    the counter to 0x1e while writing state 8/0 at [r5+2]/[r5+3]; group 3 calls sub_802C5E6 with 0x95;
+    finally zeroes the halfword at [r5+2].'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802C0A4

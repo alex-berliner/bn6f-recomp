@@ -1,11 +1,18 @@
 name: object_updateFadeWhite
 address: '0x080A96F0'
 kind: function
-status: probable
-summary: Advances a fading object's white-transition state and updates its sprite.
+status: confirmed
+summary: 'Per-frame update of a fading overworld object held in r5: advances its white fade through object_fadeWhiteUpdate,
+  then updates its sprite.'
 interface: (r0 = object pointer) -> r0 = updated object pointer; flags preserved
-details: Calls the known object_fadeWhiteUpdate state handler and then sprite_update for the same object.
+details: 'Calls the known object_fadeWhiteUpdate state handler and then sprite_update for the same object.
   It is a thin per-frame object update wrapper with no independent logic.
+
+
+  The summary before the check on recorded calls (2026-12-25): Advances a fading object''s white-transition
+  state and updates its sprite.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -19,6 +26,24 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A96F0
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-004112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateFadeWhite
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_fadeWhiteUpdate) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) >= 1
+    round: 2
 open_questions:
 - No callers are known, so its owning update loop or object type is unidentified.
 sources:
@@ -32,5 +57,10 @@ changes:
   what: rename sub_80A96F0 -> object_updateFadeWhite
   where: bn6f 7b640af0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances a fading object''s white-transition state and updates its sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A96F0

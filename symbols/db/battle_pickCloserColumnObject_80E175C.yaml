@@ -1,9 +1,20 @@
 name: battle_pickCloserColumnObject_80E175C
 address: '0x080E175C'
 kind: function
-status: probable
-summary: 'Proposed name: battle_pickCloserColumnObject_80E175C. Picks whichever of two battle objects
-  has its panel column nearer to a reference object, using the row picker when the columns tie.'
+status: confirmed
+summary: 'Proposed name: battle_pickCloserColumnObject_80E175C. Returns whichever of two battle objects
+  (r0, r1) has its panel column nearer to that of a reference object (r2). If both share a column, it
+  calls the row picker.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_pickCloserColumnObject_80E175C.
+  Picks whichever of two battle objects has its panel column nearer to a reference object, using the row
+  picker when the columns tie.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the row picker decides (its
+  arguments and use of its result); if they are equally far in different columns, Alliance XOR DirectionFlip
+  picks the lower column when nonzero and the higher one when zero.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -36,6 +47,27 @@ evidence:
     and DirectionFlip bits to choose a side, which is a left or right preference rather than a row comparison.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickCloserColumnObject_80E175C
+  result: 3 predictions held on every call that met their condition (9 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 14; beastsp_r2a 1 909 912 913; beastsp_r2b 44 273; beastsp_r4 1
+  predictions:
+  - when: abs(BattleObject(r0).PanelX - BattleObject(r2).PanelX) < abs(BattleObject(r1).PanelX - BattleObject(r2).PanelX)
+    then: out(r0) == r0
+    round: 2
+  - when: abs(BattleObject(r0).PanelX - BattleObject(r2).PanelX) > abs(BattleObject(r1).PanelX - BattleObject(r2).PanelX)
+    then: out(r0) == r1
+    round: 2
+  - when: '1'
+    then: calls(battle_pickCloserRowObject) == (BattleObject(r0).PanelX == BattleObject(r1).PanelX)
+    round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact game-level rule behind the Alliance and DirectionFlip tie-break is not stated in the context.
@@ -50,5 +82,11 @@ changes:
   what: rename sub_80E175C -> battle_pickCloserColumnObject_80E175C
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_pickCloserColumnObject_80E175C. Picks whichever of two battle objects
+    has its panel column nearer to a reference object, using the row picker when the columns tie.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E175C

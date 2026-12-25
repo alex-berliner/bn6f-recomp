@@ -1,17 +1,27 @@
 name: object_execCurActionHandler
 address: '0x080E5964'
 kind: function
-status: probable
-summary: Dispatches a battle object's per-action handler, branching through a table indexed by oBattleObject_CurAction
-  (dim screen, draw chip name, ?, undim screen).
+status: confirmed
+summary: 'Runs the current step of a battle object''s screen-dimming chip sequence, chosen by its CurAction:
+  0 dims the screen, 4 draws the chip name and 8 runs the middle step sub_80E5988.'
 interface: (r5 = battle object) -> calls handler from off_80E5978[CurAction] in ARM mode, no return value;
   no flags of note
-details: Loads the battle object's CurAction byte, indexes into a 4-entry function-pointer table at off_80E5978,
-  and tail-calls the selected handler using the mov lr,pc / bx r1 ARM-return trick. The four handlers
-  are object_dimScreen, object_drawChipName, sub_80E5988, and object_undimScreen — the dim/draw/undim
+details: 'Loads the battle object''s CurAction byte, indexes into a 4-entry function-pointer table at
+  off_80E5978, and tail-calls the selected handler using the mov lr,pc / bx r1 ARM-return trick. The four
+  handlers are object_dimScreen, object_drawChipName, sub_80E5988, and object_undimScreen — the dim/draw/undim
   pattern suggests a screen-overlay object (likely the in-battle chip-name/description display) whose
   CurAction field selects which phase of its behavior to run. The handler is invoked in ARM state (thumb
   bit set in table entries), so it acts as a state-machine driver.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches a battle object''s per-action
+  handler, branching through a table indexed by oBattleObject_CurAction (dim screen, draw chip name, ?,
+  undim screen).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurAction 12 undims the screen.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -24,6 +34,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E5964
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_execCurActionHandler
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 2 18 19 78 79 121 122
+  predictions:
+  - when: '1'
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(sub_80E5988) + calls(object_undimScreen)
+      == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_dimScreen) == 1 and arg(object_dimScreen, 5) == r5
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and arg(object_drawChipName, 5) == r5
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(sub_80E5988) == 1 and arg(sub_80E5988, 5) == r5
+    round: 2
+  - when: BattleObject(r5).CurAction != 8
+    then: calls(sub_80E5988) == 0
+    round: 2
 open_questions:
 - No known callers, so the identity of the object in r5 and what CurAction values 0-3 mean beyond the
   handler names is unconfirmed
@@ -39,5 +77,11 @@ changes:
   what: rename sub_80E5964 -> object_execCurActionHandler
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches a battle object''s per-action handler, branching through a table indexed by
+    oBattleObject_CurAction (dim screen, draw chip name, ?, undim screen).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5964

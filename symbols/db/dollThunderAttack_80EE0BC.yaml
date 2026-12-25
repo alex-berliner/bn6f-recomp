@@ -1,24 +1,60 @@
 name: dollThunderAttack_80EE0BC
 address: '0x080EE0BC'
 kind: function
-status: probable
-summary: State dispatcher for the Doll Thunder attack. It reads the current attack state from HitElement and calls
-  the matching init, update, or exit routine through a small jump table.
+status: confirmed
+summary: 'State dispatcher for the Doll Thunder attack: it reads the attack state from HitElement and,
+  through a three-entry jump table, runs the init routine for state 0, the update routine for state 4
+  or the exit routine for state 8.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for the Doll Thunder
+  attack. It reads the current attack state from HitElement and calls the matching init, update, or exit
+  routine through a small jump table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine loads a table entry using oAIAttackVars_HitElement as the index and calls it with a blx-style
-    call. The table holds only three entries: init, update, and exit.'
+  detail: 'The routine loads a table entry using oAIAttackVars_HitElement as the index and calls it with
+    a blx-style call. The table holds only three entries: init, update, and exit.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The three callees are the init, update, and exit handlers for this attack. nullsub_105 sits just before
-    the attack's jump table region, so it is likely a neighbouring state handler and does not show much about this
-    routine's purpose.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_80EE0BC' bn6f | grep -v '// symdb:'
+  detail: The three callees are the init, update, and exit handlers for this attack. nullsub_105 sits
+    just before the attack's jump table region, so it is likely a neighbouring state handler and does
+    not show much about this routine's purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_80EE0BC' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check dollThunderAttack_80EE0BC
+  result: 4 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 26; scn_c11_4 1 2 26; scn_c11_7 1 2 26; scn_st_r11_ed 1 2 26; scn_st_r11_gs 1 26;
+    scn_st_r11_ke 1 26
+  predictions:
+  - when: '1'
+    then: calls(dollThunderAttack_init_80EE0DC) + calls(dollThunderAttack_update_80EE110) + calls(dollThunderAttack_exit_80EE162)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(dollThunderAttack_init_80EE0DC) == 1 and calls(dollThunderAttack_update_80EE110) == 0
+      and calls(dollThunderAttack_exit_80EE162) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(dollThunderAttack_update_80EE110) == 1 and calls(dollThunderAttack_init_80EE0DC) == 0
+      and calls(dollThunderAttack_exit_80EE162) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(dollThunderAttack_exit_80EE162) == 1 and calls(dollThunderAttack_init_80EE0DC) == 0 and
+      calls(dollThunderAttack_update_80EE110) == 0
+    round: 2
 open_questions:
-- The exact state values that select init, update, and exit are not shown in this context. The exit routine's behaviour
-  is unknown here.
+- The exact state values that select init, update, and exit are not shown in this context. The exit routine's
+  behaviour is unknown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State dispatcher for the Doll Thunder attack. It reads the current attack state from
+    HitElement and calls the matching init, update, or exit routine through a small jump table.'
+  where: recomp
+  tool: tools/func_claims.py promote

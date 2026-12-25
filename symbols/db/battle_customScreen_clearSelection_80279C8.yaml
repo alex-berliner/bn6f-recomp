@@ -3,9 +3,10 @@ address: '0x080279C8'
 kind: function
 previous_names:
 - sub_80279C8
-status: probable
-summary: 'In-battle Custom Screen cleanup: ticks the chip-select anim, queues its gfx, refreshes 5 slot
-  sprites with new availability, then runs the close-out sequence.'
+status: confirmed
+summary: Step of the in-battle Custom Screen that ticks the chip-select animation, runs the streaming
+  graphics transfer and background update, redraws the 5 selected-chip slots (marking those below NumChipsSelected
+  as filled), then runs the screen's exit sequence.
 interface: (r5 = *S20364C0, r10 = *Toolkit) -> void
 details: "1. Calls battleObject_chipSelectAnimTick_8029C08 with r5 (the chip-select state).\n  2. Calls\
   \ sub_802899C which queues the chip-select's 0x200-byte gfx block into VRAM.\n  3. Calls battle_endingBgUpdate_8029D34\
@@ -17,7 +18,10 @@ details: "1. Calls battleObject_chipSelectAnimTick_8029C08 with r5 (the chip-sel
   \ customScreen_ExitSequence_8028E32 to tear the Custom screen down.\n  6. Returns to caller via `pop\
   \ {r4,pc}` (tail call into the exit sequence essentially).\n  The net effect is: a chip was just used,\
   \ so 5 chip-slot sprites are redrawn to reflect\n  the new NumChipsSelected, and the Custom screen then\
-  \ exits.\n"
+  \ exits.\n\nThe summary before the check on recorded calls (2026-12-25): In-battle Custom Screen cleanup:\
+  \ ticks the chip-select anim, queues its gfx, refreshes 5 slot sprites with new availability, then runs\
+  \ the close-out sequence.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ Closing step (two other functions, including an open-animation step, pass the whole set).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +50,43 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_customScreen_clearSelection_80279C8
+  result: 7 predictions held on every call that met their condition (12 different calls from 7 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1 1844 1845; beastsp_r9 234 235; scn_r4_boss1 1; scn_r4_boss4
+    1 32 33; scn_w4b_bxa_dustf3 1
+  predictions:
+  - when: '1'
+    then: calls(customScreen_ExitSequence_8028E32) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_chipSelectAnimTick_8029C08) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleStreamingGfxTransfer_802899C) == 1 and calls(QueueEightWordAlignedGFXTransfer) >=
+      1
+    round: 2
+  - when: '1'
+    then: calls(battle_endingBgUpdate_8029D34) == 1
+    round: 2
+  - when: '1'
+    then: calls(customScreen_redrawChipSlot_8029CD4) == 5 and arg(customScreen_redrawChipSlot_8029CD4,
+      0) == 4 and any_arg(customScreen_redrawChipSlot_8029CD4, 0, 0)
+    round: 2
+  - when: '1'
+    then: arg(customScreen_redrawChipSlot_8029CD4, 1) == (1 if S20364C0(r5).NumChipsSelected > 4 else
+      0)
+    round: 2
+  - when: '1'
+    then: any_arg(customScreen_redrawChipSlot_8029CD4, 1, 1) == (S20364C0(r5).NumChipsSelected > 0)
+    round: 2
 open_questions:
 - Whether the loop should really be (NumChipsSelected - 1) inclusive or exclusive; the `bgt` (>) makes
   it
@@ -66,3 +107,9 @@ changes:
   what: rename sub_80279C8 -> battle_customScreen_clearSelection_80279C8
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: In-battle Custom Screen cleanup: ticks the chip-select anim, queues its gfx, refreshes
+    5 slot sprites with new availability, then runs the close-out sequence.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,8 +3,10 @@ address: '0x080315B8'
 kind: function
 previous_names:
 - sub_80315B8
-status: probable
-summary: Computes whether the textbox cursor blink should advance this step, returning 1 if so and 0 otherwise.
+status: confirmed
+summary: Tests which side of the 2D line from (r2, r4) to (r3, r5) a point lies on, the point's x and
+  y being the two words at r0. Returns 1 if x*(r5-r4) + y*(r2-r3) + r3*r4 - r2*r5 is greater than zero
+  as a signed 32-bit value, else 0, and writes no memory.
 interface: '(r0 = textbox-like struct ptr, r2 = step? delta, r3 = step? delta, r4 = step? delta, r5 =
   step? delta) -> r0 = 0 or 1 ; side effects: none observed'
 details: "Loads two u32s from [r0] and [r0+4] (offset 0 and 4 of the passed EWRAM struct, both observed\n\
@@ -17,7 +19,8 @@ details: "Loads two u32s from [r0] and [r0+4] (offset 0 and 4 of the passed EWRA
   \ — i.e. a blink-advance\n  predicate that callers (e.g. `textbox_StepAndRefreshWindow_8031BCA`, textbox\
   \ setup helpers\n  `sub_80317A6` / `sub_80317C2` / `sub_80319B6` / `sub_80319CE` / `sub_8031A2E` / `sub_8031C2A`\n\
   \  / `sub_8031C7C` / `sub_8031C94` / `text_setupTextboxAndStartPrint_8031BB2`) use to decide\n  whether\
-  \ to flip the textbox cursor tile this step.\n"
+  \ to flip the textbox cursor tile this step.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Computes whether the textbox cursor blink should advance this step, returning 1 if so and 0 otherwise.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +48,28 @@ evidence:
     '
   result: battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5, story6, story7,
     story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check textbox_computeCursorBlinkAdvance_80315B8
+  result: 3 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 13; beastsp_r6 1 13; beastsp_r8 1 21; scn_w4m_bc 1 9; scn_w4m_mail 1 33; story8
+    1 21
+  predictions:
+  - when: signed(u32(r0) * (r5 - r4) + u32(r0 + 4) * (r2 - r3) + r3 * r4 - r2 * r5, 32) > 0
+    then: out(r0) == 1
+    round: 2
+  - when: signed(u32(r0) * (r5 - r4) + u32(r0 + 4) * (r2 - r3) + r3 * r4 - r2 * r5, 32) <= 0
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The exact struct field semantics (likely Chatbox cursor X/Y or a fixed-point cursor-blink
 - accumulator) and the meaning of the four input u32s (r2..r5) are inferred from the cross-
@@ -62,3 +87,9 @@ changes:
   what: rename sub_80315B8 -> textbox_computeCursorBlinkAdvance_80315B8
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes whether the textbox cursor blink should advance this step, returning 1 if so
+    and 0 otherwise.'
+  where: recomp
+  tool: tools/func_claims.py promote

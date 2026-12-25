@@ -1,9 +1,16 @@
 name: ow_computeAdjacentPointForObject_8084258
 address: '0x08084258'
 kind: function
-status: probable
-summary: 'Proposed name: ow_computeAdjacentPointForObject_8084258. Computes the screen point beside an
-  overworld object, using a pixel offset from a table and shifting the result by 16 pixels.'
+status: confirmed
+summary: 'Proposed name: ow_computeAdjacentPointForObject_8084258. Returns in r0 and r1 the X and Y of
+  a point beside an overworld object: its 16.16 position (offsets 0x18 and 0x1c) with a signed pixel offset,
+  picked from a table by r0, added to Y when the object''s byte 5 is 0 or 2 and to X otherwise. It then
+  takes 16 pixels from X and adds 16 to Y.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_computeAdjacentPointForObject_8084258.
+  Computes the screen point beside an overworld object, using a pixel offset from a table and shifting
+  the result by 16 pixels.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +36,35 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084258|ow_computeAdjacentPointForObject_8084258'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_computeAdjacentPointForObject_8084258
+  result: 5 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 6 7 16 17; beastsp_r2b 1 2 6 7; story5 1 16 17 21; story6 1 6 16 17
+  predictions:
+  - when: u8(r5 + 5) in [0, 2]
+    then: out(r1) == ((u32(r5 + 0x1c) + (s16(u32(objAdjacentPixelOffsetsRef_808428C) + 2 * r0) << 16)
+      + 0x100000) & 0xFFFFFFFF)
+    round: 2
+  - when: u8(r5 + 5) in [0, 2]
+    then: out(r0) == ((u32(r5 + 0x18) - 0x100000) & 0xFFFFFFFF)
+    round: 2
+  - when: u8(r5 + 5) not in [0, 2]
+    then: out(r0) == ((u32(r5 + 0x18) + (s16(u32(objAdjacentPixelOffsetsRef_808428C) + 2 * r0) << 16)
+      - 0x100000) & 0xFFFFFFFF)
+    round: 2
+  - when: u8(r5 + 5) not in [0, 2]
+    then: out(r1) == ((u32(r5 + 0x1c) + 0x100000) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 readable_c: cport/src/game/dat21.c
 open_questions:
 - What the returned point is used for, such as a sprite or cursor anchor, and what the table index represents.
@@ -43,5 +79,11 @@ changes:
   what: rename sub_8084258 -> ow_computeAdjacentPointForObject_8084258
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_computeAdjacentPointForObject_8084258. Computes the screen point beside
+    an overworld object, using a pixel offset from a table and shifting the result by 16 pixels.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8084258

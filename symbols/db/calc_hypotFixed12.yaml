@@ -1,15 +1,22 @@
 name: calc_hypotFixed12
 address: '0x080014D4'
 kind: function
-status: probable
-summary: computes sqrt(x²+y²) of a 2D vector in 20.12 fixed point via the BIOS Sqrt SWI
+status: confirmed
+summary: Computes the length sqrt(x²+y²) of a 2D vector given in 20.12 fixed point, using only the whole-number
+  parts of x and y, and returns the integer square root in 20.12 fixed point.
 interface: (r0 = x in 20.12 fixed, r1 = y in 20.12 fixed) -> r0 = sqrt(x²+y²) in 20.12 fixed; flags from
   final lsl
-details: Arithmetic-shifts r0 right by 12, squares it (mul r0,r2), does the same for r1, adds the squares,
+details: 'Arithmetic-shifts r0 right by 12, squares it (mul r0,r2), does the same for r1, adds the squares,
   then issues SWI 8 (GBA BIOS Sqrt) and shifts the result left by 12. Inputs are therefore 20.12 fixed-point
   coordinates and the return value is the vector magnitude back in 20.12 fixed point. No memory access
   or state; a pure leaf utility for distance/radius math. The asr/mul/lsl pattern keeps only the integer
   parts of each square, so precision is limited to whole units.
+
+
+  The summary before the check on recorded calls (2026-12-25): computes sqrt(x²+y²) of a 2D vector in
+  20.12 fixed point via the BIOS Sqrt SWI
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,26 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080014D4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check calc_hypotFixed12
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: abs(signed(r0,32)) < 0x8000000 and abs(signed(r1,32)) < 0x8000000
+    then: (out(r0) >> 12) * (out(r0) >> 12) <= (signed(r0,32) >> 12) * (signed(r0,32) >> 12) + (signed(r1,32)
+      >> 12) * (signed(r1,32) >> 12) and ((out(r0) >> 12) + 1) * ((out(r0) >> 12) + 1) > (signed(r0,32)
+      >> 12) * (signed(r0,32) >> 12) + (signed(r1,32) >> 12) * (signed(r1,32) >> 12)
+    round: 2
+  - when: '1'
+    then: out(r0) & 0xFFF == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -41,5 +68,10 @@ changes:
   what: rename sub_80014D4 -> calc_hypotFixed12
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: computes sqrt(x²+y²) of a 2D vector in 20.12 fixed point via the BIOS Sqrt SWI'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80014D4

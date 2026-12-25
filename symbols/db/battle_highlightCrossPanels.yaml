@@ -1,18 +1,26 @@
 name: battle_highlightCrossPanels
 address: '0x080C7030'
 kind: function
-status: probable
-summary: 'Marks a T/cross-shaped attack area on the battle grid: a 3-panel-tall column at the object''s
-  own column plus a 4-panel horizontal ray forward from its row.'
+status: confirmed
+summary: 'Highlights a T-shaped attack area on the battle grid: the up to three valid panels of column
+  r0 centred on the object''s row, plus a ray along that row starting one panel in front of the object
+  (r5) and running forward for at most four panels, stopping before it reaches column r0.'
 interface: (r0 = column x of the object/area) -> r0 = clobbered; r5 must already hold the battle object
   pointer (read, not saved); no return value
-details: First loop (r6 = 0..2) validates and highlights panels (r0, [PanelY]-1..+1), i.e. the vertical
+details: 'First loop (r6 = 0..2) validates and highlights panels (r0, [PanelY]-1..+1), i.e. the vertical
   column of 3 at x = r0. Second loop (r6 = 1..4) computes x = object_getFrontDirection()*r6 + [PanelX]
   at y = [PanelY], skips the panel when it equals r0 (already highlighted), and highlights the rest —
-  a one-row ray 4 panels in the object's facing direction, so the shape is a cross/T opening forward.
+  a one-row ray 4 panels in the object''s facing direction, so the shape is a cross/T opening forward.
   Uses oBattleObject_PanelX/PanelY of the object in r5, which the function never sets itself, so the caller
   must have loaded it. Panel coordinates are 1-based and checked with object_isValidPanel before each
   object_highlightPanel call, so edge panels are safely clipped.
+
+
+  The summary before the check on recorded calls (2026-12-25): Marks a T/cross-shaped attack area on the
+  battle grid: a 3-panel-tall column at the object''s own column plus a 4-panel horizontal ray forward
+  from its row.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +39,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C7030
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_highlightCrossPanels
+  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r6 1 2; scn_c11_6 1 2; scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: r0 >= 1 and r0 <= 6
+    then: any_arg(object_highlightPanel, 0, r0) and any_arg(object_highlightPanel, 1, BattleObject(r5).PanelY)
+    round: 2
+  - when: r0 >= 1 and r0 <= 6 and BattleObject(r5).PanelY >= 2
+    then: any_arg(object_highlightPanel, 1, BattleObject(r5).PanelY - 1)
+    round: 2
+  - when: r0 >= 1 and r0 <= 6 and BattleObject(r5).PanelY <= 2
+    then: any_arg(object_highlightPanel, 1, BattleObject(r5).PanelY + 1)
+    round: 2
+  - when: BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0), 32) != r0
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32))
+    round: 2
+  - when: BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0), 32) != r0 and BattleObject(r5).PanelX
+      + 2 * signed(result(object_getFrontDirection, 0), 32) != r0
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
+      0), 32))
+    round: 2
+  - when: '1'
+    then: calls(object_getFrontDirection) == ((r0 - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
+      0), 32) if (r0 - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection, 0), 32) in [1,
+      2, 3, 4] else 4)
+    round: 2
+  - when: r0 >= 1 and r0 <= 6 and BattleObject(r5).PanelY >= 1 and BattleObject(r5).PanelY <= 3
+    then: calls(object_highlightPanel) == (3 if BattleObject(r5).PanelY == 2 else 2) + calls(object_getFrontDirection)
+      - (1 if (r0 - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection, 0), 32) in [1,
+      2, 3, 4] else 0)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -50,5 +98,11 @@ changes:
   what: rename sub_80C7030 -> battle_highlightCrossPanels
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Marks a T/cross-shaped attack area on the battle grid: a 3-panel-tall column at the object''s
+    own column plus a 4-panel horizontal ray forward from its row.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C7030

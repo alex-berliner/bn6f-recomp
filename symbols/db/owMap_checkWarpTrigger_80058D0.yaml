@@ -3,9 +3,10 @@ address: '0x080058D0'
 kind: function
 previous_names:
 - sub_80058D0
-status: probable
-summary: Per-frame overworld check that consumes a coordinate trigger and dispatches to one of nine warp
-  cutscene routines based on the warp type.
+status: confirmed
+summary: 'Overworld check for warp triggers: on the map, it looks up the coordinate trigger under the
+  player, and for a trigger 1 to 15 whose event flag 0x16F0 + trigger is clear, starts one of nine warp
+  or cutscene routines.'
 interface: () -> void ; triggers a warp via Toolkit's Warp2011bb0 state. No register contract for callers
   (saves r5,lr only)
 details: 'Reads Toolkit->GameStatePtr (r5) and bails early unless GameState.SubsystemIndex == 4 (overworld
@@ -42,6 +43,14 @@ details: 'Reads Toolkit->GameStatePtr (r5) and bails early unless GameState.Subs
 
   label).
 
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame overworld check that consumes
+  a coordinate trigger and dispatches to one of nine warp cutscene routines based on the warp type.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when nothing blocks it; records
+  it as the pending warp; chosen from nine by that warp''s type.
+
   '
 evidence:
 - method: assembly-reading
@@ -64,6 +73,52 @@ evidence:
   note: 'Proposed name (pending rename): owMap_checkWarpTrigger_80058D0
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMap_checkWarpTrigger_80058D0
+  result: 6 predictions held on every call that met their condition (22 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 22850; beastsp_r2b 314478; beastsp_r6 2224 2225 3459 18169 25041 29660; beastsp_r8
+    7410; scn_n_r11_ai3 1 2; scn_st_r11_gs 4; scn_w4b_bxa_dustf3 140 819; scn_w4b_r9_c122 4 159; scn_w4m_unl
+    1 10 26; story8 95 6280 6281
+  predictions:
+  - when: calls(checkCoordinateTrigger_8031a7a) > 0 and result(checkCoordinateTrigger_8031a7a, 1) >= 1
+      and result(checkCoordinateTrigger_8031a7a, 1) <= 15 and not event_flag(0x16F0 + result(checkCoordinateTrigger_8031a7a,
+      1))
+    then: calls(gameState_beginEndingSequence_800596C) + calls(gamestate_setEventFlagsAndFadeOut) + calls(map_onMapWarpCutscene_80059B4)
+      + calls(startInMapWarpCutscene_80059D0) + calls(ow_startJackOutMapEnterCutscene) + calls(startBeastSpCutscene)
+      + calls(start_cutsceneWithFlagSwap) + calls(start_setEventsAndFade) + calls(gameState_fadeToOverworldAfterEvent)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(gameState_beginEndingSequence_800596C) + calls(gamestate_setEventFlagsAndFadeOut) + calls(map_onMapWarpCutscene_80059B4)
+      + calls(startInMapWarpCutscene_80059D0) + calls(ow_startJackOutMapEnterCutscene) + calls(startBeastSpCutscene)
+      + calls(start_cutsceneWithFlagSwap) + calls(start_setEventsAndFade) + calls(gameState_fadeToOverworldAfterEvent)
+      <= 1
+    round: 2
+  - when: GameState.SubsystemIndex != 4
+    then: stores() == 0 and calls(checkCoordinateTrigger_8031a7a) == 0
+    round: 2
+  - when: calls(checkCoordinateTrigger_8031a7a) > 0
+    then: arg(checkCoordinateTrigger_8031a7a, 0) == GameState.OverworldPlayerObjectPtr + 0x1c
+    round: 2
+  - when: calls(checkCoordinateTrigger_8031a7a) > 0 and result(checkCoordinateTrigger_8031a7a, 1) >= 1
+      and result(checkCoordinateTrigger_8031a7a, 1) <= 15
+    then: any_arg(TestEventFlag, 0, 0x16F0 + result(checkCoordinateTrigger_8031a7a, 1))
+    round: 2
+  - when: calls(checkCoordinateTrigger_8031a7a) > 0 and (signed(result(checkCoordinateTrigger_8031a7a,
+      1), 32) < 1 or signed(result(checkCoordinateTrigger_8031a7a, 1), 32) > 15 or event_flag(0x16F0 +
+      result(checkCoordinateTrigger_8031a7a, 1)))
+    then: calls(gameState_beginEndingSequence_800596C) + calls(gamestate_setEventFlagsAndFadeOut) + calls(map_onMapWarpCutscene_80059B4)
+      + calls(startInMapWarpCutscene_80059D0) + calls(ow_startJackOutMapEnterCutscene) + calls(startBeastSpCutscene)
+      + calls(start_cutsceneWithFlagSwap) + calls(start_setEventsAndFade) + calls(gameState_fadeToOverworldAfterEvent)
+      == 0
+    round: 2
 open_questions:
 - Names of jump-table entries 2..9 (sub_8005990, sub_80059EC, etc.) and the semantic warp-type ids they
   encode; capturing each transition type in a snapshot and matching it to map data would settle which
@@ -83,6 +138,12 @@ changes:
   what: rename sub_80058D0 -> owMap_checkWarpTrigger_80058D0
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame overworld check that consumes a coordinate trigger and dispatches to one of
+    nine warp cutscene routines based on the warp type.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:c360fb547fade1dd
   range: 0x080058D0-0x0800596C

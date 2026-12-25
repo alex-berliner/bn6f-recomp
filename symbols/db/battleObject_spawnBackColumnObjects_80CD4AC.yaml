@@ -1,9 +1,17 @@
 name: battleObject_spawnBackColumnObjects_80CD4AC
 address: '0x080CD4AC'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on each of the
-  three panels in one back column of the field, then plays a sound effect.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on rows 1, 2 and
+  3 of an end column of the field (column 6 when the caller''s Alliance equals its DirectionFlip), then
+  plays sound effect 0xAD.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnBackColumnObjects_80CD4AC.
+  Spawns object 49 on each of the three panels in one back column of the field, then plays a sound effect.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise column 1.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +37,28 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD4AC|battleObject_spawnBackColumnObjects_80CD4AC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnBackColumnObjects_80CD4AC
+  result: 3 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_tengu 1 2; scn_dc_5 1; scn_w4b_bxa_tengu 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnObject49) == 3 and arg(battle_spawnObject49, 1) == 1 and any_arg(battle_spawnObject49,
+      1, 2) and any_arg(battle_spawnObject49, 1, 3)
+    round: 2
+  - when: BattleObject(r5).Alliance == BattleObject(r5).DirectionFlip
+    then: arg(battle_spawnObject49, 0) == 6
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0xAD
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - Which attack this is, and what object 49 represents in game terms.
@@ -43,5 +73,11 @@ changes:
   what: rename sub_80CD4AC -> battleObject_spawnBackColumnObjects_80CD4AC
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on each
+    of the three panels in one back column of the field, then plays a sound effect.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CD4AC

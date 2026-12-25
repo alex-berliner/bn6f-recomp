@@ -1,11 +1,12 @@
 name: battle_objectPerFrameUpdate
 address: '0x080CD08C'
 kind: function
-status: probable
-summary: 'Per-frame update routine for a battle object: marks the object with flag 0x2, runs the hit-reaction
-  teardown, then dispatches the object''s state machine from a fixed action table and refreshes sprite/collision.'
+status: confirmed
+summary: 'Per-frame update of one kind of battle object: it sets object flag 0x2, clears the sprite''s
+  final palette, finishes the collision hit reaction and counts down the object''s timers, then runs the
+  object''s current action from its own handler table and refreshes its sprite and collision data.'
 interface: (r4 = object pointer? r5 = object header) -> void; sets oObjectHeader_Flags bit 0x2 each frame
-details: Each frame it ORs bit 0x2 into the object header's flags byte (r5 base, per the caller's object
+details: 'Each frame it ORs bit 0x2 into the object header''s flags byte (r5 base, per the caller''s object
   layout), then calls sprite_clearFinalPalette and object_finishCollisionHitReaction_801AD12 to wrap up
   any pending hit reaction, plus sub_800F672 (unknown, likely a type-specific tick). It then passes the
   action-handler table at off_80CD0B8 to battleObject_dispatchActionHandler_801B394 — the table holds
@@ -13,6 +14,13 @@ details: Each frame it ORs bit 0x2 into the object header's flags byte (r5 base,
   i.e. a normal AI-driven state machine. Finally it runs the standard object_updateSprite and object_presentCollisionData
   per-frame steps. The unconditional flag-0x2 set every frame is the only non-generic part and likely
   marks the object as continuously active/attacking for other systems.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update routine for a battle object:
+  marks the object with flag 0x2, runs the hit-reaction teardown, then dispatches the object''s state
+  machine from a fixed action table and refreshes sprite/collision.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +39,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CD08C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectPerFrameUpdate
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_6 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(battleObject_dispatchActionHandler_801B394) == 1 and arg(battleObject_dispatchActionHandler_801B394,
+      0) == off_80CD0B8
+    round: 2
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: '1'
+    then: calls(sprite_clearFinalPalette) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_finishCollisionHitReaction_801AD12) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_objectTimerCountdown) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
 coverage:
 - chips
 open_questions:
@@ -49,5 +91,12 @@ changes:
   what: rename sub_80CD08C -> battle_objectPerFrameUpdate
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update routine for a battle object: marks the object with flag 0x2, runs the
+    hit-reaction teardown, then dispatches the object''s state machine from a fixed action table and refreshes
+    sprite/collision.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CD08C

@@ -1,9 +1,9 @@
 name: internet_redrawOverworldUi
 address: '0x08033B46'
 kind: function
-status: probable
-summary: 'Redraws the Internet-overworld HUD: PET HP digits, battle-start overlay state, an extra UI layer,
-  and the current map name.'
+status: confirmed
+summary: 'Per-redraw update of the Internet-overworld HUD: draws the PET HP digits, calls the battle-start
+  overlay drawer with argument 1, ticks the alert sound timer and renders the current map name.'
 interface: (no register args; callee set uses r5 = self * S2011E30) -> no return value; r0 clobbered by
   callees
 details: 'A pure composition/sequencing routine: it calls the four drawing steps of the overworld UI in
@@ -12,7 +12,13 @@ details: 'A pure composition/sequencing routine: it calls the four drawing steps
   DMA-loads the battle-start overlay and queues an OAM entry, then sub_8033D88 (still unnamed) adds another
   UI element, and finally RenderMapName draws the zone name. All callees operate on the shared self pointer
   in r5 (struct S2011E30, the overworld screen state), so no arguments are passed through r0-r3 except
-  the literal flag to the overlay call.'
+  the literal flag to the overlay call.
+
+
+  The summary before the check on recorded calls (2026-12-25): Redraws the Internet-overworld HUD: PET
+  HP digits, battle-start overlay state, an extra UI layer, and the current map name.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08033B46
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check internet_redrawOverworldUi
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(internet_drawHpDigits_8033E0C) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_drawBattleStartOverlay_8033F80) == 1 and arg(battle_drawBattleStartOverlay_8033F80,
+      0) == 1
+    round: 2
+  - when: '1'
+    then: calls(internet_tickAlertSoundTimer) == 1
+    round: 2
+  - when: '1'
+    then: calls(RenderMapName_8033EE8) == 1
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -47,5 +78,11 @@ changes:
   what: rename sub_8033B46 -> internet_redrawOverworldUi
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Redraws the Internet-overworld HUD: PET HP digits, battle-start overlay state, an extra
+    UI layer, and the current map name.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8033B46

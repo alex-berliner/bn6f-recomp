@@ -1,11 +1,20 @@
 name: battleObject_setActionFromLinkedByte9_80BCE90
 address: '0x080BCE90'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Reads byte +9 of the block pointed
-  to by ExtraVars+0x10. If it is 4, sets CurAction to 4 and calls battleObject_runArmChargeReleaseAction_80BCEB2.
+status: confirmed
+summary: 'Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Picks the battle object''s next
+  action from byte +9 of the block at object+0x70: when it is 4, sets CurAction to 4 and runs battleObject_runArmChargeReleaseAction_80BCEB2
+  at once. For other values apart from 0xC it leaves memory untouched.'
+details: 'Earlier reading by a model, judged not quite right: Reads a state byte from the object''s linked
+  block and sets the object''s action to match: state 4 starts action 4, state 0xC starts action 8.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_setActionFromLinkedByte9_80BCE90.
+  Reads byte +9 of the block pointed to by ExtraVars+0x10. If it is 4, sets CurAction to 4 and calls battleObject_runArmChargeReleaseAction_80BCEB2.
   If it is 0xC, sets CurAction to 8, CurPhase to 8 and PhaseInitialized to 0. Otherwise it changes nothing
-  in the object.'
+  in the object.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -63,6 +72,31 @@ evidence:
   detail: battleObject_dispatchCurActionHandler_80BCE4C refers to this function.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setActionFromLinkedByte9_80BCE90
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 49; scn_w4b_r9_c111 1 2 49
+  predictions:
+  - when: '1'
+    then: calls(battleObject_runArmChargeReleaseAction_80BCEB2) == (u8(BattleObject(r5).ExtraWord70 +
+      9) == 4)
+    round: 2
+  - when: u8(BattleObject(r5).ExtraWord70 + 9) == 4
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 2
+  - when: u8(BattleObject(r5).ExtraWord70 + 9) == 4
+    then: arg(battleObject_runArmChargeReleaseAction_80BCEB2, 5) == r5
+    round: 2
+  - when: u8(BattleObject(r5).ExtraWord70 + 9) not in [4, 0xC]
+    then: stores() == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The context does not show what the linked block is or what its byte +9 means.
@@ -89,7 +123,13 @@ changes:
   what: rename sub_80BCE90 -> battleObject_setActionFromLinkedByte9_80BCE90
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Reads a state byte from the object''s linked
-  block and sets the object''s action to match: state 4 starts action 4, state 0xC starts action 8.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Reads byte +9 of the block
+    pointed to by ExtraVars+0x10. If it is 4, sets CurAction to 4 and calls battleObject_runArmChargeReleaseAction_80BCEB2.
+    If it is 0xC, sets CurAction to 8, CurPhase to 8 and PhaseInitialized to 0. Otherwise it changes nothing
+    in the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BCE90

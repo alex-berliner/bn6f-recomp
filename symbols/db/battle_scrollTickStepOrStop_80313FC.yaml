@@ -3,9 +3,10 @@ address: '0x080313FC'
 kind: function
 previous_names:
 - sub_80313FC
-status: probable
-summary: 'Per-frame step for the scrolling battlefield: collects a scroll delta, tests the wedge clamp,
-  and either nudges the camera or sets the "arrived at target" bit.'
+status: confirmed
+summary: 'Per-frame scroll step that moves the overworld player: it accumulates the scroll step, tests
+  it against the wedge-shaped boundary, then applies the movement through camera_moveByDelta. It returns
+  with bit 0x2 set in r12, preserving r0-r2 and r5.'
 interface: (r0 = BattleObject*, r5 = ?, r12 = BattleObject*'s header/state word, lr = ret) -> r0 = BattleObject*
   (unchanged), r12 = header/state word with bit 0x2 OR'd in ; flags clobbered
 details: "- Pushes r0, r1, r2, r5, lr (the prologue) and forwards the saved BattleObject* (r0) plus r5\
@@ -19,7 +20,10 @@ details: "- Pushes r0, r1, r2, r5, lr (the prologue) and forwards the saved Batt
   \ of the BattleObject header/flags word therefore signals \"scroll step done / at\n    scroll target\"\
   \ to the caller (BattleObject.Flags bit 1 of the lower byte, near OBJECT_FLAG_* in the\n    header).\n\
   \  - It is invoked from r0/r5/r12 in the contract and from the caller frame (lr=0x08030bfc), strongly\n\
-  \    suggesting it runs as the per-frame update entry for a \"scrolling background\" object.\n"
+  \    suggesting it runs as the per-frame update entry for a \"scrolling background\" object.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Per-frame step for the scrolling battlefield:\
+  \ collects a scroll delta, tests the wedge clamp, and either nudges the camera or sets the \"arrived\
+  \ at target\" bit.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +52,38 @@ evidence:
     '
   result: battle, battles1, battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5,
     story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scrollTickStepOrStop_80313FC
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss4 1; scn_w4b_bxa_dustf3 1; scn_w4m_unl 1; story8 1
+  predictions:
+  - when: '1'
+    then: changed(OWPlayerObject.X) or changed(OWPlayerObject.Y)
+    round: 2
+  - when: '1'
+    then: calls(battle_scrollAccumulateStep_8031176) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 1 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
+      2) == 0 and arg(battle_scrollHitTestLineVsWedge_8030F7C, 3) == 0x20 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
+      6) == 1
+    round: 2
+  - when: '1'
+    then: calls(camera_moveByDelta_80310B0) == 1 and arg(camera_moveByDelta_80310B0, 0) == 0
+    round: 2
+  - when: '1'
+    then: out(r12) == (r12 | 2)
+    round: 2
+  - when: '1'
+    then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2 and out(r5) == r5
+    round: 2
 open_questions:
 - Which exact header bit 0x2 corresponds to in the BattleObject.Flags byte (OBJECT_FLAG_* set
 - list) -- only the higher-level behaviour "set a 'reached target' bit on the object" is certain.
@@ -64,6 +100,12 @@ changes:
   what: rename sub_80313FC -> battle_scrollTickStepOrStop_80313FC
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame step for the scrolling battlefield: collects a scroll delta, tests the wedge
+    clamp, and either nudges the camera or sets the "arrived at target" bit.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:18260b78ad71cbb8
   range: 0x080313FC-0x08031420

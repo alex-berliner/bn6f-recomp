@@ -1,10 +1,22 @@
 name: ai_attackStepDispatch_80FB3F8
 address: '0x080FB3F8'
 kind: function
-status: probable
-summary: 'Proposed name: ai_attackStepDispatch_80FB3F8. AI attack step dispatcher: calls the handler in
-  off_80FB40C at the byte offset held in HitElement (six entries, offsets 0 to 0x14), and preserves r7
-  across the call.'
+status: confirmed
+summary: 'Proposed name: ai_attackStepDispatch_80FB3F8. Step dispatcher of an AI attack: runs the handler
+  for the step offset held in AIAttackVars.HitElement (r7): 0 sub_80FB424, 4 commit the move, 0xC charge
+  the target panel, 0x10 initial wait, 0x14 wait state. r7 is preserved.'
+details: 'Earlier reading by a model, judged not quite right: Dispatches the AI attack to the state handler
+  selected by its current hit element value, running one attack phase per frame.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackStepDispatch_80FB3F8.
+  AI attack step dispatcher: calls the handler in off_80FB40C at the byte offset held in HitElement (six
+  entries, offsets 0 to 0x14), and preserves r7 across the call.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 play the wind-up animation.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +51,39 @@ evidence:
   detail: The table holds six Thumb handler addresses, starting with sub_80FB424 and ending with ai_attackWaitState.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepDispatch_80FB3F8
+  result: 7 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 17 18 43 44 62 63 98 99
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_80FB424) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackStepCommitMove) == 1 and calls(sub_80FB424) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_chargeTargetPanelAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_attackInitWait) == 1 and calls(ai_attackWaitState) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(ai_attackWaitState) == 1 and calls(ai_attackInitWait) == 0
+    round: 2
+  - when: '1'
+    then: (calls(sub_80FB424) > 0) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: '1'
+    then: out(r7) == r7
+    round: 2
 open_questions:
 - The context does not show which attack or enemy uses this table, or how often it is called.
 sources:
@@ -64,7 +109,12 @@ changes:
   what: rename sub_80FB3F8 -> ai_attackStepDispatch_80FB3F8
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Dispatches the AI attack to the state handler
-  selected by its current hit element value, running one attack phase per frame.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackStepDispatch_80FB3F8. AI attack step dispatcher: calls the handler
+    in off_80FB40C at the byte offset held in HitElement (six entries, offsets 0 to 0x14), and preserves
+    r7 across the call.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FB3F8

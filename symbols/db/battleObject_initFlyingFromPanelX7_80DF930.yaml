@@ -1,11 +1,27 @@
 name: battleObject_initFlyingFromPanelX7_80DF930
 address: '0x080DF930'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_initFlyingFromPanelX7_80DF930. Init state of a battle object: loads
-  its sprite, places it at panel X 7 on a random row 1 to 3, sets a negative X velocity picked by +0x61,
-  sets animation, damage and collision flags picked by +0x60 (which may first be rerolled at random),
-  then switches to the update state, or frees the object if no collision slot is free.'
+status: confirmed
+summary: 'Proposed name: battleObject_initFlyingFromPanelX7_80DF930. Init state of a flying battle object:
+  loads its sprite, places it at panel X 7 on a row from 1 to 3, gives it a leftward velocity picked by
+  +0x61, sets its animation and damage by the variant at +0x60, creates and sets up its collision data,
+  and switches to the update state. The variant may first be changed to 1.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a new battle object at a random
+  panel with a random animation, starting velocity and collision box, then switches it to its update state.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initFlyingFromPanelX7_80DF930.
+  Init state of a battle object: loads its sprite, places it at panel X 7 on a random row 1 to 3, sets
+  a negative X velocity picked by +0x61, sets animation, damage and collision flags picked by +0x60 (which
+  may first be rerolled at random), then switches to the update state, or frees the object if no collision
+  slot is free.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: random row (only the range
+  1 to 3 is tested); collision data set by the variant at +0x60 (the tested setup arguments are constants);
+  When the object at +0x64 is down to half HP or less; rerolled at random.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -54,6 +70,50 @@ evidence:
     at least 2, a random entry of byte_80DFA48 replaces +0x60 unless that entry is 0xFF.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initFlyingFromPanelX7_80DF930
+  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 28 29 59 73
+  predictions:
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and
+      arg(sprite_load, 2) == 0x56
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).PanelX) == 7 and calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).PanelY) in [1, 2, 3]
+    round: 2
+  - when: u8(r5 + 0x61) <= 2
+    then: after(BattleObject(r5).XVelocity) == (0xFFFE8000 if u8(r5 + 0x61) == 0 else 0xFFFE0000 if u8(r5
+      + 0x61) == 1 else 0xFFFD8000)
+    round: 2
+  - when: after(u8(r5 + 0x60)) <= 4
+    then: after(BattleObject(r5).CurAnim) == after(u8(r5 + 0x60)) and arg(sprite_setAnimation, 0) == after(u8(r5
+      + 0x60))
+    round: 2
+  - when: after(u8(r5 + 0x60)) <= 4
+    then: after(BattleObject(r5).Damage) == (10 if after(u8(r5 + 0x60)) == 0 else 0 if after(u8(r5 + 0x60))
+      == 1 else 20 if after(u8(r5 + 0x60)) == 2 else 50 if after(u8(r5 + 0x60)) == 3 else 70)
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(object_setupCollisionData) == 1 and arg(object_setupCollisionData, 1) == 4 and arg(object_setupCollisionData,
+      2) == 5 and arg(object_setupCollisionData, 3) == 2
+    round: 2
+  - when: after(u8(r5 + 0x60)) != u8(r5 + 0x60)
+    then: after(u8(r5 + 0x60)) == 1
+    round: 2
 open_questions:
 - What the object is, what the pointer at ExtraVars+4 points to, and what sets the bytes at +0x60 and
   +0x61.
@@ -80,7 +140,13 @@ changes:
   what: rename sub_80DF930 -> battleObject_initFlyingFromPanelX7_80DF930
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Sets up a new battle object at a random
-  panel with a random animation, starting velocity and collision box, then switches it to its update state.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initFlyingFromPanelX7_80DF930. Init state of a battle object:
+    loads its sprite, places it at panel X 7 on a random row 1 to 3, sets a negative X velocity picked
+    by +0x61, sets animation, damage and collision flags picked by +0x60 (which may first be rerolled
+    at random), then switches to the update state, or frees the object if no collision slot is free.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DF930

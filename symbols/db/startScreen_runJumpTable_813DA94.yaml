@@ -3,9 +3,10 @@ address: '0x0813DA94'
 kind: function
 previous_names:
 - sub_813DA94
-status: probable
-summary: Dispatches one step of the title-screen state machine by indexing into a two-entry table stored
-  in EWRAM and calling the matching handler.
+status: confirmed
+summary: 'Runs one step of the start screen''s wireless adapter link setup: the state byte at 0x200BC52
+  selects rfu_tryInitLink (0) or sub_813DADC (4) and the function returns 0; at state 8 it calls neither
+  and returns 1 to report that the setup is finished.'
 interface: () -> r0 = handler return (0 on handled/continue, 1 on skipped/finished) ; may clobber r0-r3,
   r5, r12, lr
 details: "- Reads a small EWRAM struct at `eS200BC50`, byte 0x2 (`ldrb r1, [r5,#0x2]`); if it equals 8\
@@ -19,7 +20,9 @@ details: "- Reads a small EWRAM struct at `eS200BC50`, byte 0x2 (`ldrb r1, [r5,#
   \ flow; combined with the byte 0x8 \"PRESSTART\" sentinel test, this looks like a 2-state title-screen\
   \ sub-dispatch (e.g. \"press start\" flashing vs. logo animation), with index 8 treated as \"do nothing\"\
   .\n  - r5 holds the pointer to `eS200BC50` (the EWRAM title-screen scratch struct defined as `s_200BC50_struct`,\
-  \ size 0x10).\n"
+  \ size 0x10).\n\nThe summary before the check on recorded calls (2026-12-25): Dispatches one step of\
+  \ the title-screen state machine by indexing into a two-entry table stored in EWRAM and calling the\
+  \ matching handler.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,30 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check startScreen_runJumpTable_813DA94
+  result: 4 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 3; beastsp_r8 1 2 3; scn_st_r11_ed 1 2 3; story8 2 3; title_mash_a 1
+  predictions:
+  - when: u8(0x200BC52) == 0
+    then: calls(rfu_tryInitLink) == 1 and calls(sub_813DADC) == 0
+    round: 2
+  - when: u8(0x200BC52) == 4
+    then: calls(sub_813DADC) == 1 and calls(rfu_tryInitLink) == 0
+    round: 2
+  - when: u8(0x200BC52) == 8
+    then: calls(sub_813DADC) == 0 and calls(rfu_tryInitLink) == 0 and stores() == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == (1 if u8(0x200BC52) == 8 else 0)
+    round: 2
 open_questions:
 - What the two dispatched handlers actually do (they are unnamed stubs here), and which sub-states of
   the title screen the values 0..7 vs. 8 represent; identifying `sub_813DAC0`/`sub_813DADC` would pin
@@ -59,3 +86,9 @@ changes:
   what: rename sub_813DA94 -> startScreen_runJumpTable_813DA94
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches one step of the title-screen state machine by indexing into a two-entry table
+    stored in EWRAM and calling the matching handler.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: ai_attackElementDispatch
 address: '0x080ECACA'
 kind: function
-status: probable
+status: confirmed
 summary: Dispatcher that calls one of three AI attack handlers chosen by the attack's hit element
 interface: (r7 = AI attack vars struct) -> tail-calls handler in r0; no direct return value of its own
 details: 'Reads oAIAttackVars_HitElement (byte at [r7, offset]) from the AI attack-vars struct and uses
@@ -24,6 +24,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080ECACA
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackElementDispatch
+  result: 5 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 36; scn_c11_3 1 17 36; scn_c11_7 1 17 36; scn_dc_5 1 17 36; scn_w4b_r9_c113 1 17;
+    scn_x_r11_2 1 17 36
+  predictions:
+  - when: '1'
+    then: calls(ai_attackDelayedElementUpdate) + calls(aiAttack_stepSpawnFrontPanelStrike_80ECB28) + calls(ai_attackReleaseWait)
+      == 1
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8]
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackDelayedElementUpdate) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_stepSpawnFrontPanelStrike_80ECB28) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackReleaseWait) == 1
+    round: 2
 open_questions:
 - which element values map to sub_80ECAE8 vs sub_80ECB28 (their code is unknown), and whether values >2
   occur (they would read past the table)
@@ -38,5 +66,9 @@ changes:
   what: rename sub_80ECACA -> ai_attackElementDispatch
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ECACA

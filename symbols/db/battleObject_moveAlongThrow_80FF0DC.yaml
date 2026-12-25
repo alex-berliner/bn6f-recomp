@@ -3,9 +3,9 @@ address: '0x080FF0DC'
 kind: function
 previous_names:
 - sub_80FF0DC
-status: probable
-summary: AI attack-vars sub-step that lobs the object along a parabolic trajectory toward its reserved
-  future panel, then settles on arrival.
+status: confirmed
+summary: AI attack-vars sub-step that lobs the object along a parabolic trajectory to its future panel,
+  then settles it there on arrival.
 interface: (r5 = BattleObject*, r7 = AIAttackVars*) -> void ; writes object X/Y/Z, XVelocity/YVelocity/ZVelocity,
   PanelX/PanelY, collision region, ObjectFlags1, AIAttackVars.Unk_01 and Unk_10/Unk_00
 details: '- Checks AIAttackVars.Unk_01 at `ldrb r0, [r7,#oAIAttackVars_Unk_01]`. If 0 (idle): writes 4
@@ -24,6 +24,9 @@ details: '- Checks AIAttackVars.Unk_01 at `ldrb r0, [r7,#oAIAttackVars_Unk_01]`.
   hand off to the next AI phase.
 
   - Settles the object at the destination panel and frees its panel reservation.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: reserved (future panel).
 
   '
 evidence:
@@ -51,6 +54,35 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_moveAlongThrow_80FF0DC
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_moveAlongThrow_80FF0DC
+  result: 5 predictions held on every call that met their condition (15 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 32; beastsp_r2b 1 2 3 32 33 64; beastsp_r4 2; scn_n_r11_aie 1 2 32; scn_r4_boss2
+    1 2 32
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).AttackElement != 0
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xffffffff)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).AttackElement != 0
+    then: signed(after(BattleObject(r5).ZVelocity), 32) < signed(BattleObject(r5).ZVelocity, 32)
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).ZCoord) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).AttackElement != 0
+    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) &
+      0xffffffff) and unchanged(BattleObject(r5).XVelocity, BattleObject(r5).YVelocity)
+    round: 1
 open_questions:
 - Exact semantic of Unk_01==4 (any nonzero launches the integrator; the only nonzero seen in this code
   is exactly 4, so other values weren't exercised here).
@@ -67,3 +99,9 @@ changes:
   what: rename sub_80FF0DC -> battleObject_moveAlongThrow_80FF0DC
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-vars sub-step that lobs the object along a parabolic trajectory toward its
+    reserved future panel, then settles on arrival.'
+  where: recomp
+  tool: tools/func_claims.py promote

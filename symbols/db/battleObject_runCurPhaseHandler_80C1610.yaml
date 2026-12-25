@@ -1,9 +1,16 @@
 name: battleObject_runCurPhaseHandler_80C1610
 address: '0x080C1610'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runCurPhaseHandler_80C1610. Runs the handler for the battle object''s
-  current phase from a table of phase handlers'
+  current phase: CurPhase 0 runs battleObject_playSoundThenWaitPhase_80C1630 and CurPhase 4 runs battle_waitFlaggedFrameThenPlayAnim4.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runCurPhaseHandler_80C1610.
+  Runs the handler for the battle object''s current phase from a table of phase handlers
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 runs sub_80C1698.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +35,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1610|battleObject_runCurPhaseHandler_80C1610'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runCurPhaseHandler_80C1610
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_sb_r11_1 1 2 27 91 182
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battleObject_playSoundThenWaitPhase_80C1630) == 1 and arg(battleObject_playSoundThenWaitPhase_80C1630,
+      0) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(battle_waitFlaggedFrameThenPlayAnim4) == 1 and arg(battle_waitFlaggedFrameThenPlayAnim4,
+      0) == 4
+    round: 2
+  - when: '1'
+    then: calls(battleObject_playSoundThenWaitPhase_80C1630) == (BattleObject(r5).CurPhase == 0)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 8
+    then: calls(sub_80C1698) == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What the phase 0 and phase 8 handlers (sub_80C1630, sub_80C1698) do in game terms.
@@ -42,5 +75,11 @@ changes:
   what: rename sub_80C1610 -> battleObject_runCurPhaseHandler_80C1610
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runCurPhaseHandler_80C1610. Runs the handler for the battle
+    object''s current phase from a table of phase handlers'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C1610

@@ -3,9 +3,10 @@ address: '0x0814E17C'
 kind: function
 previous_names:
 - sub_814E17C
-status: probable
-summary: Tail-call wrapper around battleObject_runUpdateRoutineAndAdvancePC_814E0D0 that also sets CurPhase
-  = CurPhase | 0x0C on the caller-supplied AIState and returns the original object pointer in r0.
+status: confirmed
+summary: 'Runs one update step through battleObject_runUpdateRoutineAndAdvancePC_814E0D0, then records
+  the step in the record at r1: the value the routine leaves in r3 goes into byte 0xA and bits 0xC are
+  set in byte 0. It returns the object pointer it was given in r0.'
 interface: '(r0 = BattleObject*, r1 = AIState*) -> r0 = same BattleObject* ; side effects: writes CurPhase
   (offset 0xA) and the bottom-of-AIState byte (offset 0x0) of *r1.'
 details: "Saves lr into r12, then jumps to sub_814E0D0 (the function summary in the callee contract\n\
@@ -19,7 +20,10 @@ details: "Saves lr into r12, then jumps to sub_814E0D0 (the function summary in 
   \ with `bx r12` which is the saved lr — i.e. this is a tail call.\n  Captured calls show r0 = a BattleObject*\
   \ (0200xxxx), r1 = an AIState* (0200xxxx),\n  with the AIState address slot at +0x2C of the BattleObject\
   \ matching Unk_5c/AIDataPtr\n  layout seen elsewhere. The struct written by sub_814E0D0 at [r0 + 0x5c]\
-  \ for the AIDataPtr\n  lines up with the AIData at +0x58 of BattleObject.\n"
+  \ for the AIDataPtr\n  lines up with the AIData at +0x58 of BattleObject.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Tail-call wrapper around battleObject_runUpdateRoutineAndAdvancePC_814E0D0\
+  \ that also sets CurPhase = CurPhase | 0x0C on the caller-supplied AIState and returns the original\
+  \ object pointer in r0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +49,31 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_runUpdateRoutineAndAdvancePC_814E0D0) == 1 and arg(battleObject_runUpdateRoutineAndAdvancePC_814E0D0,
+      0) == r0
+    round: 2
+  - when: '1'
+    then: after(u8(r1 + 0xA)) == result(battleObject_runUpdateRoutineAndAdvancePC_814E0D0, 3) & 0xFF
+    round: 2
+  - when: '1'
+    then: after(u8(r1)) & 0xC == 0xC
+    round: 2
+  - when: '1'
+    then: out(r0) == r0
+    round: 2
 open_questions:
 - What `0xC` in AIState byte 0 specifically means at the gameplay level (whether it's
 - '"needsUpdate" or a sub-state flag) and whether sub_814E0D0 is reading r1 as an AIState'
@@ -60,6 +89,13 @@ changes:
   what: rename sub_814E17C -> battleObject_runUpdateRoutineAndAdvancePCNextStep_814E17C
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tail-call wrapper around battleObject_runUpdateRoutineAndAdvancePC_814E0D0 that also
+    sets CurPhase = CurPhase | 0x0C on the caller-supplied AIState and returns the original object pointer
+    in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:7d415b2e71e8fe29
   range: 0x0814E17C-0x0814E190

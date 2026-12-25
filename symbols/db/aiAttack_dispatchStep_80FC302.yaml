@@ -1,10 +1,23 @@
 name: aiAttack_dispatchStep_80FC302
 address: '0x080FC302'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStep_80FC302. Runs the current AI attack step: uses the byte
-  at AIAttackVars HitElement (r7) as a byte offset into a table of nine step handlers, calls that handler
-  and keeps r7.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStep_80FC302. Runs the current step of an AI attack, chosen
+  by the AIAttackVars HitElement byte (r7): 0 chooses and reserves a panel, 8 ticks the step timer and
+  starts the move, and 12 runs the guard step. It preserves r7.'
+details: 'Earlier reading by a model, judged not quite right: Calls the attack step handler picked by
+  the object''s current hit element, covering charge, guard, lunge, and commit-move steps.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStep_80FC302.
+  Runs the current AI attack step: uses the byte at AIAttackVars HitElement (r7) as a byte offset into
+  a table of nine step handlers, calls that handler and keeps r7.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: table of nine step handlers;
+  charging; striking; lunging.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +51,30 @@ evidence:
     strike and lunge. sub_80FB886 only refers to this function.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStep_80FC302
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 1 2 3 5 6 8 9 49
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_chooseAndReservePanel_80FC338) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(aiAttack_tickStepTimerAndStartMove_80FC3C4) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_guardAttackStep) >= 1
+    round: 2
+  - when: '1'
+    then: out(r7) == r7
+    round: 2
 open_questions:
 - The context does not show how sub_80FB886 refers to this function. The field is named HitElement, but
   here it selects the step.
@@ -64,7 +101,12 @@ changes:
   what: rename sub_80FC302 -> aiAttack_dispatchStep_80FC302
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Calls the attack step handler picked by
-  the object''s current hit element, covering charge, guard, lunge, and commit-move steps.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchStep_80FC302. Runs the current AI attack step: uses the
+    byte at AIAttackVars HitElement (r7) as a byte offset into a table of nine step handlers, calls that
+    handler and keeps r7.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC302

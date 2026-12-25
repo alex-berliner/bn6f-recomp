@@ -3,10 +3,11 @@ address: '0x081204C4'
 kind: function
 previous_names:
 - sub_81204C4
-status: probable
-summary: Fills a contiguous run of 8-byte chip-pack entries (r2..r2+8*r0) from a chip list at r1 (records
-  of 0x20 bytes), keeping only entries whose high bit of the halfword at offset 0x1c is set, and zeroing
-  the rest
+status: confirmed
+summary: Builds 8-byte chip-pack entries at r2 from r5 consecutive 0x20-byte chip records, starting at
+  record number r0 of the list at r1. A record whose halfword at offset 0x1c has a nonzero chip ID in
+  its upper 9 bits (value >> 7) is looked up with getChip8021DA8 and packed with battle_packChipIntoBattlePackEntry_8120504
+  (given the chip data byte at offset 8, the entry and r3); otherwise its entry is zeroed.
 interface: '(r0 = chipCount, r1 = *chipList0x20, r2 = *packEntries8, r3 = packEntryStructSize, r5 = chipRecStride?
   maybe totalArg, lr) -> r0 = end-of-input struct? ; side effects: writes 8-byte pack entries to *r2'
 details: "- Saves r5 on the stack (slot used as the iteration limit `cmp r6, r0`), r4-r7+lr\n  - Pre-computes\
@@ -31,7 +32,9 @@ details: "- Saves r5 on the stack (slot used as the iteration limit `cmp r6, r0`
   \ to by the callee is 8 bytes (slot id, code A/B, element, ...) per the callee's summary, and zeroing\
   \ 8 bytes on the no-bit path matches.\n  - Function is called from chip-pack related battle object render/upload\
   \ paths (folder-edit, submenu, generic BG tile upload) — consistent with building chip-pack displays\
-  \ from chip-ID lists.\n"
+  \ from chip-ID lists.\n\nThe summary before the check on recorded calls (2026-12-25): Fills a contiguous\
+  \ run of 8-byte chip-pack entries (r2..r2+8*r0) from a chip list at r1 (records of 0x20 bytes), keeping\
+  \ only entries whose high bit of the halfword at offset 0x1c is set, and zeroing the rest\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -67,6 +70,45 @@ evidence:
   note: 'Proposed name (pending rename): battle_fillChipPackEntries_81204C4
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fillChipPackEntries_81204C4
+  result: 8 predictions held on every call that met their condition (14 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles1 53; beastsp_r1 235; beastsp_r11 1290; beastsp_r2b 1 118 3707 3708; beastsp_r6 1 888;
+    beastsp_r9 8284 8285; menus3 50; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: u16(r1 + r0 * 32 + 0x1c) >= 0x80
+    then: arg(getChip8021DA8, 0) == u16(r1 + r0 * 32 + 0x1c) >> 7
+    round: 2
+  - when: u16(r1 + r0 * 32 + 0x1c) >= 0x80
+    then: arg(battle_packChipIntoBattlePackEntry_8120504, 1) == r2
+    round: 2
+  - when: u16(r1 + r0 * 32 + 0x1c) >= 0x80
+    then: arg(battle_packChipIntoBattlePackEntry_8120504, 0) == u8(result(getChip8021DA8, 0) + 8) and
+      arg(battle_packChipIntoBattlePackEntry_8120504, 2) == r3
+    round: 2
+  - when: u16(r1 + r0 * 32 + 0x1c) < 0x80
+    then: after(u32(r2)) == 0 and after(u32(r2 + 4)) == 0
+    round: 2
+  - when: r5 >= 1 and r5 < 1000
+    then: calls(getChip8021DA8) <= r5 and calls(battle_packChipIntoBattlePackEntry_8120504) == calls(getChip8021DA8)
+    round: 2
+  - when: r5 >= 2 and r5 < 1000 and u16(r1 + r0 * 32 + 0x3c) >= 0x80
+    then: any_arg(getChip8021DA8, 0, u16(r1 + r0 * 32 + 0x3c) >> 7) and any_arg(battle_packChipIntoBattlePackEntry_8120504,
+      1, r2 + 8)
+    round: 2
+  - when: r5 >= 2 and r5 < 1000 and u16(r1 + r0 * 32 + 0x3c) < 0x80
+    then: after(u32(r2 + 8)) == 0 and after(u32(r2 + 12)) == 0
+    round: 2
+  - when: r5 >= 1 and r5 < 1000
+    then: unchanged(u32(r2 + 8 * r5), u32(r2 + 8 * r5 + 4))
+    round: 2
 open_questions:
 - The exact semantic of the bit-7-of-0x1c test (probably a "this slot has a chip" validity flag in the
   player's pack view).
@@ -85,6 +127,13 @@ changes:
   what: rename sub_81204C4 -> battle_fillChipPackEntries_81204C4
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Fills a contiguous run of 8-byte chip-pack entries (r2..r2+8*r0) from a chip list at
+    r1 (records of 0x20 bytes), keeping only entries whose high bit of the halfword at offset 0x1c is
+    set, and zeroing the rest'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:97d68935175a89fe
   range: 0x081204C4-0x08120504

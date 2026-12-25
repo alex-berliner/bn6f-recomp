@@ -3,9 +3,11 @@ address: '0x0801C082'
 kind: function
 previous_names:
 - sub_801C082
-status: probable
-summary: Iterates an array of 6 chip-count OAM slots at dword_20352E0, projecting each owning battle object's
-  screen X/Y and queuing an OAM entry for that actor's selected chip with a run of stacked OAM tiles.
+status: confirmed
+summary: 'Draws the held-chip markers of one side''s battle actors: for each of six 8-byte slots at 0x20352E0
+  that is in use and whose alliance byte equals r0, it reads the actor''s AI flags, gets its selected
+  chip and chip count, projects the actor to the screen and, when the projection succeeds, queues one
+  OAM sprite per chip.'
 interface: '(r0 = playerAlliance?) -> r0 = 0 ; side effects: queues OAM entries via sub_802FE28'
 details: "Walks a 6-element array of 8-byte slots at dword_20352E0 (pointed by r4 at 0x0801c084);\n  base\
   \ tile data address starts at 0xab50 (loaded into r7) and the r6 index runs 6 down to 1.\n  For each\
@@ -35,7 +37,11 @@ details: "Walks a 6-element array of 8-byte slots at dword_20352E0 (pointed by r
   \ matches the caller's\n  r0 which is 1 from battle_RequestEndBattle_801C06E but 0 from sub_801C078).\
   \ The exact OAM\n  tile address source (0xab50+4*i) is consistent with the OAM being the player's confirmed-chip\n\
   \  numbers overlay drawn during the battle HUD. Settling it would require knowing what\n  dword_20352E0\
-  \ points to (a chip-count strip array indexed by side?) and what 0xab50 is.\n"
+  \ points to (a chip-count strip array indexed by side?) and what 0xab50 is.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Iterates an array of 6 chip-count OAM slots at dword_20352E0,\
+  \ projecting each owning battle object's screen X/Y and queuing an OAM entry for that actor's selected\
+  \ chip with a run of stacked OAM tiles.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: skips the actor if its AI flag 0x100000 is set; the sprites are queued in a stack.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -63,6 +69,46 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_drawChipCountsOAM_801C082
+  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 33193 76501; beastsp_r6 1247 41506 105395 114536; scn_n_r11_ai3 1 215 893; scn_st_r11_gs
+    1 215 2430 9344 9345; scn_w4b_bxa_dustf3 11355 13958 13959; scn_w4b_r9_c121 7276; scn_w4b_r9_c122
+    12936; scn_w4m_cs_ug 192; story8 754 4763
+  predictions:
+  - when: calls(battle_getSelectedChipForUse_800ED90) == 1 and calls(projectObjectToScreen_800362C) ==
+      1 and result(projectObjectToScreen_800362C, 2) != 0
+    then: calls(sprite_queueOamEntryThunk_802FE28) == result(battle_getSelectedChipForUse_800ED90, 3)
+    round: 2
+  - when: '1'
+    then: calls(GetAIDataUnk0x48Flag) == (u8(0x20352E0) != 0 and u8(0x20352E3) == r0) + (u8(0x20352E8)
+      != 0 and u8(0x20352EB) == r0) + (u8(0x20352F0) != 0 and u8(0x20352F3) == r0) + (u8(0x20352F8) !=
+      0 and u8(0x20352FB) == r0) + (u8(0x2035300) != 0 and u8(0x2035303) == r0) + (u8(0x2035308) != 0
+      and u8(0x203530B) == r0)
+    round: 2
+  - when: calls(GetAIDataUnk0x48Flag) == 1 and result(GetAIDataUnk0x48Flag, 0) & 0x100000 == 0
+    then: calls(battle_getSelectedChipForUse_800ED90) == 1
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0
+    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 1)
+      in [0xAB50, 0xAB54, 0xAB58, 0xAB5C, 0xAB60, 0xAB64]
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0 and calls(battle_getSelectedChipForUse_800ED90)
+      == 1
+    then: arg(sprite_queueOamEntryThunk_802FE28, 3) == result(battle_getSelectedChipForUse_800ED90, 3)
+      + 0xD0
+    round: 2
+  - when: calls(projectObjectToScreen_800362C) > 0
+    then: arg(projectObjectToScreen_800362C, 0) in [u32(0x20352E4) + 0x34, u32(0x20352EC) + 0x34, u32(0x20352F4)
+      + 0x34, u32(0x20352FC) + 0x34, u32(0x2035304) + 0x34, u32(0x203530C) + 0x34]
+    round: 2
 open_questions:
 - Exact semantic of byte[3] of each array slot (the "playerAlliance?" matches the caller's
 - r0 which is 1 from battle_RequestEndBattle_801C06E but 0 from sub_801C078). The exact OAM
@@ -81,3 +127,10 @@ changes:
   what: rename sub_801C082 -> battle_drawChipCountsOAM_801C082
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Iterates an array of 6 chip-count OAM slots at dword_20352E0, projecting each owning
+    battle object''s screen X/Y and queuing an OAM entry for that actor''s selected chip with a run of
+    stacked OAM tiles.'
+  where: recomp
+  tool: tools/func_claims.py promote

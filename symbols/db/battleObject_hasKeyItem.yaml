@@ -1,18 +1,25 @@
 name: battleObject_hasKeyItem
 address: '0x08136364'
 kind: function
-status: probable
-summary: Resolves a battle object from an r5-struct-driven index and returns whether the player owns the
-  key item linked to that object (id = obj byte3 + 0x4F).
+status: confirmed
+summary: 'Checks whether the player owns the key item linked to an object: the sum of the halfwords at
+  r5+0x38 and r5+0x3A selects a code entry, whose first halfword minus 0x90 is the object index. Returns
+  CheckKeyItem(that object''s byte 3 + 0x4F), with the flags set from the result.'
 interface: (no r0 args; reads struct at r5 fields 0x38/0x3A) -> r0 = nonzero if CheckKeyItem(objId + 0x4F)
   is set; flags from tst
-details: Computes r0 = [r5+0x3A] + [r5+0x38] (both halfwords, likely indices/counts) and calls sub_8136290
+details: 'Computes r0 = [r5+0x3A] + [r5+0x38] (both halfwords, likely indices/counts) and calls sub_8136290
   with the sum, which returns a pointer whose halfword is loaded — an id/entry lookup. It subtracts 0x90
   from that halfword and passes the result to battleObject_getByIndex_813B780, fetching the 0x10-byte
   battle-object descriptor from StructArr_813944C. It reads byte 3 of that descriptor, adds 0x4F to form
   a key-item id, and calls CheckKeyItem, returning its result directly (tst then pop, so r0 is the boolean).
   No state is written; it is a pure ownership test. The 0x90 bias and +0x4F id offset suggest byte 3 of
   the descriptor is an object-kind code that maps to a fixed key-item range.
+
+
+  The summary before the check on recorded calls (2026-12-25): Resolves a battle object from an r5-struct-driven
+  index and returns whether the player owns the key item linked to that object (id = obj byte3 + 0x4F).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +39,33 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_hasKeyItem
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(CheckKeyItem) == 1 and out(r0) == result(CheckKeyItem, 0)
+    round: 2
+  - when: '1'
+    then: arg(beastsp_getCodeEntry, 0) == u16(r5 + 0x38) + u16(r5 + 0x3a)
+    round: 2
+  - when: '1'
+    then: arg(battleObject_getByIndex_813B780, 0) == (u16(result(beastsp_getCodeEntry, 0)) - 0x90) & 0xffffffff
+    round: 2
+  - when: '1'
+    then: arg(CheckKeyItem, 0) == u8(result(battleObject_getByIndex_813B780, 0) + 3) + 0x4f
+    round: 2
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -49,5 +83,11 @@ changes:
   what: rename sub_8136364 -> battleObject_hasKeyItem
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Resolves a battle object from an r5-struct-driven index and returns whether the player
+    owns the key item linked to that object (id = obj byte3 + 0x4F).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136364

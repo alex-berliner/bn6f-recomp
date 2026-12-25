@@ -1,17 +1,28 @@
 name: battle_stepMainState
 address: '0x08008D60'
 kind: function
-status: probable
-summary: 'Runs one step of the battle''s main state machine: dispatches the current phase handler, then
-  advances AI script steps.'
+status: confirmed
+summary: 'Runs one frame of the battle''s main state machine: calls the handler selected by the state
+  byte at 0x203CA70 (0: intro, 8: battle_dispatchStateUpdate), runs the battle object AI script step,
+  and returns the byte at 0x203CA74.'
 interface: () -> r0 = byte at dword_203CA74 (updated battle state/next-phase byte); flags from battleObject_runAIScript_802DE5C
-details: Reads the battle state index from byte [dword_203CA70] and calls the matching handler from a
+details: 'Reads the battle state index from byte [dword_203CA70] and calls the matching handler from a
   7-entry table at off_8008D7C (battle_startIntro, sub_8008DDC, sub_8008E7C, battle_stepLoseSequence,
   sub_8008FF0, sub_8009058, sub_8009118). After the handler returns, it unconditionally calls battleObject_runAIScript_802DE5C,
   which runs two consecutive AI-script sub-steps when battle flag 0x40 is clear, so the AI step is part
   of every state tick. Finally it loads byte [dword_203CA74] into r0 as the return value; the handlers
   presumably write the next state there (the tail-branch trick with mov lr,pc lets handlers return directly
   to this code).
+
+
+  The summary before the check on recorded calls (2026-12-25): Runs one step of the battle''s main state
+  machine: dispatches the current phase handler, then advances AI script steps.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4: running battle; later and
+  ending stages other than value 8 (12 and 16).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +38,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08008D60
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepMainState
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 61 62 3336 3337
+  predictions:
+  - when: u8(0x0203CA70) == 8
+    then: calls(battle_dispatchStateUpdate) >= 1
+    round: 2
+  - when: u8(0x0203CA70) == 0
+    then: calls(battle_startIntro) == 1 and calls(battle_stepMainStateRunning_8008DDC) == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runAIScript_802DE5C) >= 1
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u8(0x0203CA74))
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +79,11 @@ changes:
   what: rename sub_8008D60 -> battle_stepMainState
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs one step of the battle''s main state machine: dispatches the current phase handler,
+    then advances AI script steps.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8008D60

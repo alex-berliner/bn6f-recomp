@@ -3,8 +3,9 @@ address: '0x080027C4'
 kind: function
 previous_names:
 - sub_80027C4
-status: probable
-summary: initialises a small graphics/fade state struct used by the battle fade pipeline
+status: confirmed
+summary: 'Initialises the small state struct at 0x20098A8: byte +0 = 0x0C, byte +1 = 0 and halfword +2
+  = 0x32F. Returns 0x32F.'
 interface: '() -> r0 = 0x32f ; side effects: writes [0x20098A8] = 0x0C, [0x20098A9] = 0, [0x20098AA] =
   0x32F'
 details: "Loads the address of `byte_20098A8` (an EWRAM state struct used by the sprite/battle\n  fade\
@@ -15,7 +16,8 @@ details: "Loads the address of `byte_20098A8` (an EWRAM state struct used by the
   \ on the global EWRAM state; the 0x32F return value is not\n  relied on by callers.\n  Called from a\
   \ wide range of \"enter scene / reset\" routines (EnterMap,\n  battle_initFullSetup_8005DBE, copyTileData_803FC64,\
   \ logoScreen_init_803D1FC,\n  main_jumptable steps, scenario restart), so this is a standard\n  \"reinitialise\
-  \ fade-related graphics state before a screen transition\".\n"
+  \ fade-related graphics state before a screen transition\".\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): initialises a small graphics/fade state struct used by the battle fade pipeline\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +44,34 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_initBattleFadeGfxState_80027C4
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u8(0x20098A8)) == 0x0C and after(u8(0x20098A9)) == 0 and after(u16(0x20098AA)) == 0x32F
+      and stores() <= 4
+    round: 2
+  - when: '1'
+    then: after(u8(0x20098A8)) == 0x0C
+    round: 2
+  - when: '1'
+    then: after(u8(0x20098A9)) == 0
+    round: 2
+  - when: '1'
+    then: after(u16(0x20098AA)) == 0x32F
+    round: 2
+  - when: '1'
+    then: out(r0) == 0x32F
+    round: 2
 open_questions:
 - Exact semantic meaning of the 0x0C and 0x32F values (mode + counter/threshold)
 - isn't pinned to a named struct field; would settle by finding the full
@@ -58,3 +88,8 @@ changes:
   what: rename sub_80027C4 -> sprite_initBattleFadeGfxState_80027C4
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: initialises a small graphics/fade state struct used by the battle fade pipeline'
+  where: recomp
+  tool: tools/func_claims.py promote

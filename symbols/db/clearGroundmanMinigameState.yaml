@@ -1,17 +1,23 @@
 name: clearGroundmanMinigameState
 address: '0x08143CC8'
 kind: function
-status: probable
-summary: Clears BBS flag, event flag 0x1BB, then for the selected groundman minigame map table, zeros
-  per-slot records at unk_2011EA0+index*4 and clears event flags 0x16F0+index for each nonzero entry.
+status: confirmed
+summary: Clears event flag 0x1BB and resets Groundman minigame state by zeroing per-slot records at unk_2011EA0+index*4
+  and clearing the matching event flags 0x16F0+index.
 interface: () -> r0 = 0; no flags relevant
-details: First clears some BBS-related flag via reqBBS_clearFlag_8140A0C and event flag 0x1BB. It then
+details: 'First clears some BBS-related flag via reqBBS_clearFlag_8140A0C and event flag 0x1BB. It then
   calls GetGroundmanMinigameMapIndex and uses the result to pick one of two entry tables (byte_8143D14
   / byte_8143D30, stride 8, via off_8143D0C). For each entry whose first byte is nonzero, it writes 0
   to the 4-byte word at unk_2011EA0 + index*4 and clears event flag 0x16F1 + (index-1), so indices 1..5
   map to flags 0x16F1..0x16F5. This looks like wiping collected-item flags and per-slot records when the
   GroundMan minigame area is (re)initialized. The 0xFF padding bytes in each 8-byte entry are unused by
   this routine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Clears BBS flag; for the selected
+  groundman minigame map table; for each nonzero entry.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +37,34 @@ evidence:
     flag = 0x16F0 + index, not 0x16F1 + (index-1), so index 0 maps to 0x16F0. Also the proposed name lacks
     a valid prefix from the allowed list.; run wf investigate investigate-20261018-230610; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check clearGroundmanMinigameState
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(event_flag(0x1BB)) == 0
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x16F0)) <= event_flag(0x16F0) and after(event_flag(0x16F1)) <= event_flag(0x16F1)
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: calls(ClearEventFlagFromImmediate) + calls(ClearEventFlag) >= 2
+    round: 1
+  - when: event_flag(0x16F1) == 1
+    then: after(u32(unk_2011EA0 + 4)) == 0
+    round: 1
+  - when: event_flag(0x16F1) == 1
+    then: after(event_flag(0x16F1)) == 0
+    round: 1
 open_questions:
 - No caller is known, so the trigger context (when this reset runs) is unknown
 - The exact meaning of the unk_2011EA0 slots (collected items vs scores) and of flag range 0x16F1..0x16F5
@@ -49,5 +83,12 @@ changes:
   what: rename sub_8143CC8 -> clearGroundmanMinigameState
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Clears BBS flag, event flag 0x1BB, then for the selected groundman minigame map table,
+    zeros per-slot records at unk_2011EA0+index*4 and clears event flags 0x16F0+index for each nonzero
+    entry.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143CC8

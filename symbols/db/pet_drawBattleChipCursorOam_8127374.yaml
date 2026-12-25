@@ -3,9 +3,10 @@ address: '0x08127374'
 kind: function
 previous_names:
 - sub_8127374
-status: probable
-summary: For the PET menu cursor entity, queue one OAM entry of its battle-chip cursor sprite at its current
-  position.
+status: confirmed
+summary: For the PET menu cursor entity, when the halfword at r5+0x1E is 4 or more, queues the cursor's
+  OAM entry at the X in r5+0x32 and Y 0x14 to draw the battle-chip cursor. Below 4 it draws nothing and
+  changes nothing.
 interface: (r5 = ptr to PET-menu cursor entity) -> side effects only; queues an OAM entry.
 details: "- Reads entity's word at +0x1e (cmp #4; blt early-out): cursor is only drawn once a state threshold\
   \ is met.\n  - Loads signed bytes at +0x0d and +0x0e (PanelX/PanelY in BattleObject), subtracts them\
@@ -14,7 +15,11 @@ details: "- Reads entity's word at +0x1e (cmp #4; blt early-out): cursor is only
   \ 0x14) for the OAM submitter.\n  - Calls object_computeAndQueueOamEntry_811FA98 with the OAM tile+attr\
   \ constant 0x20002, the entity's state at +0x1e, the joypad at +0x24, sprite size 4 and OAM slot 0x4c/0x34,\
   \ which queues a single OAM entry for the cursor.\n  - Touches only this entity; identical captured\
-  \ arguments across 40 calls confirm it's the per-tick cursor redraw.\n"
+  \ arguments across 40 calls confirm it's the per-tick cursor redraw.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): For the PET menu cursor entity, queue one OAM entry of its battle-chip\
+  \ cursor sprite at its current position.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: shifts the cursor's X by 8 times the difference of the signed bytes at r5+0xD and r5+0xE\
+  \ (Did shows no change to r5+0x32, so no nonzero shift appears to have been exercised).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -38,6 +43,45 @@ evidence:
 
     '
   result: beastsp, menus3, story2
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_drawBattleChipCursorOam_8127374
+  result: 8 predictions held on every call that met their condition (9 different calls from 8 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r11 1; beastsp_r2a 42; beastsp_r4 1; beastsp_r8 1; beastsp_r9 44; menus3
+    1; story2 1
+  predictions:
+  - when: u16(r5 + 0x1e) >= 4
+    then: calls(object_computeAndQueueOamEntry_811FA98) == 1
+    round: 2
+  - when: u16(r5 + 0x1e) < 4
+    then: calls(object_computeAndQueueOamEntry_811FA98) == 0 and stores() == 0
+    round: 2
+  - when: u16(r5 + 0x1e) >= 4
+    then: after(u16(r5 + 0x32)) == (u16(r5 + 0x32) + 8 * (s8(r5 + 0xd) - s8(r5 + 0xe))) & 0xffff
+    round: 2
+  - when: u16(r5 + 0x1e) >= 4
+    then: arg(object_computeAndQueueOamEntry_811FA98, 0) == ((after(u16(r5 + 0x32)) << 16) | 0x14)
+    round: 2
+  - when: u16(r5 + 0x1e) >= 4
+    then: arg(object_computeAndQueueOamEntry_811FA98, 1) == 0x20002 and arg(object_computeAndQueueOamEntry_811FA98,
+      2) == u16(r5 + 0x1e) and arg(object_computeAndQueueOamEntry_811FA98, 3) == u16(r5 + 0x24)
+    round: 2
+  - when: u16(r5 + 0x1e) >= 4
+    then: arg(object_computeAndQueueOamEntry_811FA98, 4) == 4 and arg(object_computeAndQueueOamEntry_811FA98,
+      6) == 0xc24c and arg(object_computeAndQueueOamEntry_811FA98, 7) == 0x34
+    round: 2
+  - when: u16(r5 + 0x1e) >= 4
+    then: unchanged(u16(r5 + 0x1e), u8(r5 + 0xd), u8(r5 + 0xe), u16(r5 + 0x24))
+    round: 2
+  - when: '1'
+    then: calls(object_computeAndQueueOamEntry_811FA98) == (u16(r5 + 0x1e) >= 4)
+    round: 2
 open_questions:
 - The exact meaning of the +0x1e threshold (>=4) and of offset +0x32 (Y16.16 high half) could be confirmed
   by looking at the BattleObject consumer around +0x34/+0x38. The captured call samples all share identical
@@ -53,3 +97,9 @@ changes:
   what: rename sub_8127374 -> pet_drawBattleChipCursorOam_8127374
   where: bn6f 57a30947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: For the PET menu cursor entity, queue one OAM entry of its battle-chip cursor sprite
+    at its current position.'
+  where: recomp
+  tool: tools/func_claims.py promote

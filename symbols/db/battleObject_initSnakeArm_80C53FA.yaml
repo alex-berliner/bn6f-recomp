@@ -3,10 +3,10 @@ address: '0x080C53FA'
 kind: function
 previous_names:
 - sub_80C53FA
-status: probable
-summary: Initializes a battle object representing a snake-like arm/part (Param4 picks animation/handling)
-  — sets sprite, palette, flip, lays it out in front of its parent, creates and configures a hitbox, then
-  advances to the Update state.
+status: confirmed
+summary: 'Sets up a snake-like arm battle object: it loads its sprite, palette, flip and animation; when
+  Param4 is not 1 it looks up the parent''s arm attachment point; it gets a hitbox and goes to the Update
+  state with Timer 4.'
 interface: '(r5 = parent/this battle object, r10 = toolkit) -> void ; side effects: writes sprite attributes,
   coords, timer, state, allocates a CollisionData slot'
 details: "Bails to object_freeMemory when the current panel is invalid (object_isCurrentPanelValid ->\
@@ -24,7 +24,13 @@ details: "Bails to object_freeMemory when the current panel is invalid (object_i
   \ up by Param2).\nobject_createCollisionData; on success (saved in r7) calls object_setupCollisionData\
   \ with Region=0xA, Element=5, SelfDmg/CollisionType=3; sets Region(HitEffect dir?)=1, sets HitEffect=1,\
   \ runs object_presentCollisionData (turns the arm into a damage-dealing collision).\nFinalises: Timer=4,\
-  \ CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE (4), then pops {r4,r7,pc}.\n"
+  \ CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE (4), then pops {r4,r7,pc}.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Initializes a battle object representing a snake-like\
+  \ arm/part (Param4 picks animation/handling) — sets sprite, palette, flip, lays it out in front of its\
+  \ parent, creates and configures a hitbox, then advances to the Update state.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: on a valid panel; Param4 picks its animation;\
+  \ 1: a fixed forward offset; otherwise one panel back; Param2 raises its Y and Z; On an invalid panel,\
+  \ or if no collision data can be allocated, the object is freed.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -56,6 +62,43 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initSnakeArm_80C53FA
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSnakeArm_80C53FA
+  result: 6 predictions held on every call that met their condition (10 different calls from 8 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r3 1; beastsp_r4 1; beastsp_r6 1; beastsp_r9 1 2; scn_w4b_bxa_dustf3
+    1 2; story6 1
+  predictions:
+  - when: calls(object_setupCollisionData) == 1
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).Timer)
+      == 4
+    round: 2
+  - when: calls(sprite_load) == 1
+    then: arg(sprite_setAnimation, 0) == after(BattleObject(r5).CurAnim) and after(BattleObject(r5).CurAnimCopy)
+      == after(BattleObject(r5).CurAnim)
+    round: 2
+  - when: calls(sprite_load) == 1
+    then: arg(sprite_setPalette, 0) == 0 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
+    round: 2
+  - when: calls(sprite_load) == 1 and BattleObject(r5).Param4 != 1
+    then: calls(getBattleArmPositionMaybe_8018810) == 1 and arg(getBattleArmPositionMaybe_8018810, 0)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID and arg(getBattleArmPositionMaybe_8018810,
+      1) == 0x12
+    round: 2
+  - when: BattleObject(r5).Param4 == 1
+    then: calls(getBattleArmPositionMaybe_8018810) == 0
+    round: 2
+  - when: calls(object_createCollisionData) == 1 and result(object_createCollisionData, 0) != 0
+    then: arg(object_setupCollisionData, 1) == 10 and arg(object_setupCollisionData, 2) == 5 and arg(object_setupCollisionData,
+      3) == 3 and arg(object_setCollisionHitEffect, 0) == 1 and calls(object_presentCollisionData) ==
+      1
+    round: 2
 open_questions:
 - The exact game element this represents (Snakeman/Sword-style "arm" part vs. generic helper arm) isn't
   named in-source; the address label and the name table at 0x80C54D0 containing 0x14 at index 10 hint
@@ -75,3 +118,10 @@ changes:
   what: rename sub_80C53FA -> battleObject_initSnakeArm_80C53FA
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object representing a snake-like arm/part (Param4 picks animation/handling)
+    — sets sprite, palette, flip, lays it out in front of its parent, creates and configures a hitbox,
+    then advances to the Update state.'
+  where: recomp
+  tool: tools/func_claims.py promote

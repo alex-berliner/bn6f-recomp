@@ -37,6 +37,10 @@ open_questions:
   spawn site, none known
 - exact meaning of Param3 bit 1 (enable vs. color choice) and what Param2 durations are passed in practice
 - what sprites/backgrounds use palette slots 0x14/0x15, to confirm what gets whitened
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''fills
+  a palette slot with white on setup'': the 0x7FFF fill is not setup-only. It repeats on every running
+  update while the decremented Timer2 is >= 0, and it fills two slots (0x14 and 0x15, through different
+  palette buffers), not one'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

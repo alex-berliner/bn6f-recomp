@@ -1,17 +1,29 @@
 name: ai_stepTargetPanelChoose
 address: '0x0810CA4C'
 kind: function
-status: probable
-summary: AI attack step that polls a panel-chooser callback and reserves the chosen panel.
+status: confirmed
+summary: AI attack step that hides the object (clears header flag 0x02) and, when StepTimer runs out,
+  chooses a target panel. A chosen panel is stored and reserved, with StepTimer 13 and the step state
+  at the start of the attack variables set to 8.
 interface: () -> void; r7 = AI attack vars struct
-details: Runs each tick while the parent AI attack is in this step. Decrements the step timer (oAIAttackVars_StepTimer);
+details: 'Runs each tick while the parent AI attack is in this step. Decrements the step timer (oAIAttackVars_StepTimer);
   when it expires, calls the function pointer stored at oAIAttackVars_PanelChooseCallback with a target
   object pointer (oAIAttackVars_TargetObjectPtr) as the argument. If the callback returns a non-zero panel
   coordinate, the function stores the X/Y in oAIAttackVars_TargetPanelX/TargetPanelY and reserves that
   panel via object_reservePanel. On success it advances to step 0xD and sets oAIAttackVars_HitElement
-  = 8; on failure (or callback returning 0) it clears r5's current animation index (oBattleObject_CurAnim),
+  = 8; on failure (or callback returning 0) it clears r5''s current animation index (oBattleObject_CurAnim),
   sets the step timer back to 5 with oAIAttackVars_HitElement = 0x20, and falls through to clearing bit
-  2 of r5's object header flags.
+  2 of r5''s object header flags.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step that polls a panel-chooser
+  callback and reserves the chosen panel.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: asks the panel-chooser callback;
+  with no panel, the animation is set to 0, StepTimer to 5 and the state to 0x20.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -27,6 +39,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810CA4C
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-024121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepTargetPanelChoose
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 8; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 2 8; story5 8; story9 1 8
+  predictions:
+  - when: calls(object_reservePanel) > 0
+    then: AIAttackVars(r7).StepTimer == 1 and after(AIAttackVars(r7).TargetPanelX) == arg(object_reservePanel,
+      0) and after(AIAttackVars(r7).TargetPanelY) == arg(object_reservePanel, 1)
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: after(AIAttackVars(r7).StepTimer) == 13 and after(u16(r7)) == 8
+    round: 2
+  - when: AIAttackVars(r7).StepTimer != 1
+    then: calls(object_reservePanel) == 0 and after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer
+      - 1) & 0xFFFF and unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).TargetPanelX, AIAttackVars(r7).TargetPanelY)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags & 0xFD
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -49,5 +87,10 @@ changes:
   what: rename sub_810CA4C -> ai_stepTargetPanelChoose
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step that polls a panel-chooser callback and reserves the chosen panel.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810CA4C

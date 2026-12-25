@@ -1,10 +1,20 @@
 name: ai_runStateScriptHandler_80F5928
 address: '0x080F5928'
 kind: function
-status: probable
-summary: 'Proposed name: ai_runStateScriptHandler_80F5928. Calls the handler picked by the AI state''s
-  ScriptId byte, used as a byte offset into a two-entry table (ai_decideAttackPattern, ai_resetAttackIfNotMoved),
-  with r6 = AIData+0x80 and r7 = AIData+0xA0.'
+status: confirmed
+summary: 'Proposed name: ai_runStateScriptHandler_80F5928. Runs the AI state handler chosen by the ScriptId
+  byte at AIData+0x80, a byte offset into a two-entry table: 0 runs ai_decideAttackPattern, 4 runs ai_resetAttackIfNotMoved.
+  The handler gets r6 = AIData+0x80 and r7 = AIData+0xA0.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the handler for the current AI
+  state script id in a small table and calls it, choosing between the attack pattern decision and the
+  reset-if-not-moved routine.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_runStateScriptHandler_80F5928.
+  Calls the handler picked by the AI state''s ScriptId byte, used as a byte offset into a two-entry table
+  (ai_decideAttackPattern, ai_resetAttackIfNotMoved), with r6 = AIData+0x80 and r7 = AIData+0xA0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +48,37 @@ evidence:
     is listed only as referring to it.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_runStateScriptHandler_80F5928
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 7 14; scn_w4b_r11_erase 2 7 14
+  predictions:
+  - when: '1'
+    then: calls(ai_decideAttackPattern) + calls(ai_resetAttackIfNotMoved) == 1
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0x80) == 0
+    then: calls(ai_decideAttackPattern) == 1 and calls(ai_resetAttackIfNotMoved) == 0
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0x80) == 4
+    then: calls(ai_resetAttackIfNotMoved) == 1 and calls(ai_decideAttackPattern) == 0
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0x80) == 0
+    then: arg(ai_decideAttackPattern, 6) == BattleObject(r5).AIDataPtr + 0x80
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0x80) == 0
+    then: arg(ai_decideAttackPattern, 7) == BattleObject(r5).AIDataPtr + 0xA0
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0x80) == 4
+    then: arg(ai_resetAttackIfNotMoved, 6) == BattleObject(r5).AIDataPtr + 0x80 and arg(ai_resetAttackIfNotMoved,
+      7) == BattleObject(r5).AIDataPtr + 0xA0
+    round: 2
 open_questions:
 - The listed referrer is ai_spawnIllusionOfSelf, but the context does not show how it uses this address.
 sources:
@@ -63,8 +104,12 @@ changes:
   what: rename sub_80F5928 -> ai_runStateScriptHandler_80F5928
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the handler for the current AI
-  state script id in a small table and calls it, choosing between the attack pattern decision and the
-  reset-if-not-moved routine.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_runStateScriptHandler_80F5928. Calls the handler picked by the AI state''s
+    ScriptId byte, used as a byte offset into a two-entry table (ai_decideAttackPattern, ai_resetAttackIfNotMoved),
+    with r6 = AIData+0x80 and r7 = AIData+0xA0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5928

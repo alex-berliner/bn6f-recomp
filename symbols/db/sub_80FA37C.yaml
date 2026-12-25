@@ -1,9 +1,20 @@
 name: sub_80FA37C
 address: '0x080FA37C'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_surfaceOntoFuturePanelTick_80FA37C. Brings the object back up onto its
-  reserved future panel, restoring collision, status display and shadow, after a short wait.'
+status: confirmed
+summary: 'Proposed name: aiAttack_surfaceOntoFuturePanelTick_80FA37C. AI attack step that brings the object
+  back up onto its reserved future panel: the first call (AttackElement 0) sets animation 3 and AttackElement
+  4, moves it there, restores collision, status display and shadow, zeroes its height and starts a 9-frame
+  wait. Later calls count the wait down.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_surfaceOntoFuturePanelTick_80FA37C.
+  Brings the object back up onto its reserved future panel, restoring collision, status display and shadow,
+  after a short wait.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the wait runs out, write
+  0x14 into the halfword at HitElement (HitElement 0x14, AttackElement 0).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -36,6 +47,41 @@ evidence:
     --frames 120
   result: 'return:0: oam@11573 x117, palette@11573 x7, vram_bg@11573 x118, vram_obj@11573 x118, display_io@11572
     x828, sound_io@11572 x138, screen@54 x57'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FA37C
+  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 10 11; scn_battles1_virus 1 2 3 10
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY and calls(object_removePanelReserve) == 1 and calls(object_setCoordinatesFromPanels)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 3
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_updateCollisionPanels) == 1 and calls(object_updateCollisionData) == 1 and arg(object_setCollisionRegion,
+      0) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(battle_statusListClaimSlot_801DC7C) == 1 and calls(sprite_hasShadow) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).Z16) == 0 and after(AIAttackVars(r7).StepTimer) == 9
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+      and calls(sprite_hasShadow) == 0
+    round: 2
 open_questions:
 - The exact animation played during the 9-frame wait is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,3 +101,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_surfaceOntoFuturePanelTick_80FA37C. Brings the object back up
+    onto its reserved future panel, restoring collision, status display and shadow, after a short wait.'
+  where: recomp
+  tool: tools/func_claims.py promote

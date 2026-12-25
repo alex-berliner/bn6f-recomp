@@ -1,9 +1,12 @@
 name: ai_attackChargeUpdate
 address: '0x080FF284'
 kind: function
-status: probable
-summary: 'AI attack state-machine step: starts a charged attack, flashes the target panel while charging,
-  and fires the element-4 hit when the timer expires.'
+status: confirmed
+summary: 'AI attack step for a charged attack: on its first tick (AttackElement, used as the init flag,
+  is 0) it checks the target object''s panel, and if valid stores it as the target panel, sets animation
+  0xC and counter time 6 and loads StepTimer from AttackBoost2. On later ticks it flashes the target panel
+  while counting StepTimer down, and at expiry advances the attack to state 4 (HitElement, the state byte)
+  with the init flag cleared.'
 interface: (r0 = scratch only, reads oAIAttackVars from r7, battle object from r5) -> r0 = HitElement
   code written into oAIAttackVars; no return value used
 details: 'On first entry (AttackElement == 0) it begins the attack: sets AttackElement = 4, copies the
@@ -13,7 +16,18 @@ details: 'On first entry (AttackElement == 0) it begins the attack: sets AttackE
   and every 8th cycle calls object_highlightPanel on the target panel (blinking aim marker), decrementing
   StepTimer each tick. When StepTimer reaches 0 it writes HitElement = 4, handing off to the attack''s
   damage step. If the target panel was invalid at start, it immediately writes HitElement = 0x24 (abort/fail
-  code) without charging.'
+  code) without charging.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack state-machine step: starts a
+  charged attack, flashes the target panel while charging, and fires the element-4 hit when the timer
+  expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise it sends the attack
+  to state 0x24.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +44,51 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FF284
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargeUpdate
+  result: 8 predictions held on every call that met their condition (17 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 2 3 5 6 7 8 14; scn_n_r11_aie 1 2 3 5 6 7 8 14
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_isValidPanel) == 1 and arg(object_isValidPanel, 0) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      and arg(object_isValidPanel, 1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY and calls(object_highlightPanel)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_isValidPanel, 0) != 0
+    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      and after(AIAttackVars(r7).TargetPanelY) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+      and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_isValidPanel, 0) != 0
+    then: after(BattleObject(r5).CurAnim) == 12 and calls(object_setCounterTime) == 1 and arg(object_setCounterTime,
+      0) == 6
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and result(object_isValidPanel, 0) != 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2 and after(AIAttackVars(r7).ChargeCycles)
+      == 0 and after(AIAttackVars(r7).AttackStepIndex) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).ChargeCycles) == (AIAttackVars(r7).ChargeCycles + 1) % 65536 and calls(object_highlightPanel)
+      == (((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0)
+    round: 2
+  - when: calls(object_highlightPanel) > 0
+    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel,
+      1) == AIAttackVars(r7).TargetPanelY
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +106,11 @@ changes:
   what: rename sub_80FF284 -> ai_attackChargeUpdate
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state-machine step: starts a charged attack, flashes the target panel while
+    charging, and fires the element-4 hit when the timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FF284

@@ -10,6 +10,7 @@ tested on recorded calls")
         a model reads an entry's name, summary and interface alone (no C, no assembly, no value) and writes predictions
   tools/func_claims.py test [F...]         evaluate them on the calls, and on the calls of 24 other functions
   tools/func_claims.py revise              what failed goes back with the results of half A; the corrected set counts on half B
+  tools/func_claims.py third               what is still not confirmed, once more with the assembly in view; half B alone counts
   tools/func_claims.py extra               predictions for the statements the reader found untested (blind again); then test, review
   tools/func_claims.py review              a second reader: does what held cover the meaning?
   tools/func_claims.py compare             the corrected summaries against the assembly (it can only refuse)
@@ -906,6 +907,15 @@ This is a further round. Some statements of each text have no prediction yet, or
 only ("claim" is the number in the list given), exact enough that they fail when the statement is false. You do not see how the calls went. If a
 statement cannot be tested with this language, leave it out. Reply with the same JSON, without "statements"."""
 
+THIRD = """
+This is the last round. Earlier predictions of yours failed, or a reader found that they do not test what the text says, or the text is wrong. You now also
+see the function's assembly. First correct the text where the assembly or the calls contradict it, and take out what the calls listed cannot show; keep all
+that is right, above all what the function is for in the game. Then write predictions for the text as it should be: at least one that tests its main point,
+exact enough to fail if the text were false, and conditions ("when") that the calls listed come to. They are tested on the other half of the calls, which you
+do not see: a rule that is only true of the calls listed will fail. The object then has one more key:
+ "summary": "always: the text as it should be: one or two plain sentences that stand alone, say what the function does and is for. A reader must not notice
+that there was an older text: nothing about what the function does not do\""""
+
 REVIEW = """You review evidence for the documentation of a disassembly of Mega Man Battle Network 6 (GBA). For each function you get the documented summary and
 predictions that were derived from the summary alone and then tested on recorded calls of the original game. All that is listed as held was true on every call
 where its condition was met. "Others" says how many of 24 other functions pass the whole set, and which. "Did" is what the recorded calls did.
@@ -1095,7 +1105,7 @@ def cmd_extra(a) -> None:
     """More predictions for the statements the reviewer found untested; blind to every result, so they count like the first ones."""
     claims = load(CLAIMS)
     todo = [n for n, c in claims.items() if c.get("outcome") == "held" and c.get("review") and "extra" not in c and c["test"]["calls"] >= MIN_CALLS
-            and c["review"].get("untested")]
+            and c["review"].get("untested") and (not c.get("third") or c["review"].get("covers") == "no")]     # third round: only where the main point is open
 
     def prompt(n, claims):
         c = claims[n]
@@ -1112,6 +1122,36 @@ def cmd_extra(a) -> None:
             for k in ("test", "outcome", "review"):
                 c.pop(k)
     ask_all("extra", todo[:a.limit or None], prompt, take, a, system_ask(), EXTRA.strip())
+
+
+THIRD_WHY = ("refuted", "vacuous", "meaning not covered", "contradicted", "text wrong against the assembly", "a step byte read as an element",
+             "corrected text speaks of the old one", "no purpose left in the text")
+
+
+def cmd_third(a) -> None:
+    """What the first two rounds left, once: a corrected text and new predictions, written with the assembly and half A in view; half B alone counts, and
+    the reader and the comparison follow as for the others."""
+    claims = load(CLAIMS)
+    todo = [n for n, c in claims.items() if "third" not in c and c.get("test", {}).get("calls", 0) >= 2 * MIN_CALLS and decide(n, c)[1] in THIRD_WHY
+            and (not a.names or n in a.names) and assembly(n)]
+    random.Random(12).shuffle(todo)
+
+    def prompt(n, claims):
+        c = claims[n]
+        rv = c.get("review") or {}
+        found = [("Not tested yet", "; ".join(map(str, rv.get("untested") or []))), ("The calls contradict", str(rv.get("contradicted") or "")),
+                 ("The assembly contradicts", "; ".join(c.get("wrong") or [])), ("Judged", decide(n, c)[1])]
+        return (shown_entry(n, c.get("new_summary")) + "\nOn half A:\n" + "\n".join(result_line(k, r, "A") for k, r in enumerate(c["test"]["predictions"]))
+                + "".join(f"\n{k}: {v}" for k, v in found if v) + f"\nWhat those calls did: {effects_text(n, 'A')}\nAssembly:\n{assembly(n, 3500)}")
+
+    def take(n, x, claims):
+        c = claims[n]
+        claims[n] = {**c, "second": {k: c.get(k) for k in ("predictions", "statements", "outcome", "test", "review", "new_summary", "wrong", "fault")}, "third": True,
+                     "round": 2, "fault": "summary", "new_summary": str(x.get("summary") or "").strip(), "predictions": predictions(x, 2),
+                     "statements": [str(s) for s in x.get("statements") or []] or c["statements"]}
+        for k in ("test", "outcome", "review", "wrong", "wrong_remarks", "extra"):
+            claims[n].pop(k, None)
+    ask_all("third", todo[:a.limit or None], prompt, take, a, system_ask(), THIRD.strip())
 
 
 def cmd_review(a) -> None:
@@ -1257,7 +1297,7 @@ def cmd_report(a) -> None:
     print("first round:", dict(collections.Counter((c.get("first") or c).get("outcome") for c in claims.values())),
           "| fault of what was revised:", dict(collections.Counter(c.get("fault") for c in claims.values() if c.get("round") == 2)))
     conf = sum(s == "confirmed" for s, _ in got.values())
-    for x in ("ask", "revise", "extra", "review", "compare", ""):
+    for x in ("ask", "revise", "third", "extra", "review", "compare", ""):
         t = tokens(x)
         print(f"  {x or 'all'}: {t}")
     print(f"confirmed {conf}, {tokens().get('paid', 0) / max(conf, 1):,.0f} tokens each (cache reads not counted)")
@@ -1364,7 +1404,9 @@ def cmd_promote(a) -> None:
             held = [r for r in res["predictions"] if verdict(r) == "held"]
             others = f"{sum(map(len, res['pass'].values()))} of {sum(res['tried'].values())}"
             how = ("A model wrote predictions from the name, the summary and the interface alone (no code, no values)"
-                   + (", saw where they failed on half of the calls, corrected the " + str(c.get("fault")) + ", and the new set counts on the other half only" if c.get("round") == 2 else "")
+                   + (", saw where they failed on half of the calls, corrected the " + str(c.get("fault")) + ", and the new set counts on the other half only" if c.get("round") == 2 and not c.get("third") else "")
+                   + (", which failed or did not test the main point; with the assembly and half of the calls in view the model corrected the text and wrote a new set, "
+                      "which counts on the other half only" if c.get("third") else "")
                    + ". They were run on recorded calls of the original game; a second reader checked that they cover the summary, a third compared the summary with the assembly.")
             e["evidence"] = e["evidence"] + [{"method": "runtime", "date": today, "detail": how, "reproduce": f"python3 tools/func_claims.py check {n}",
                 "result": f"{len(held)} predictions held on every call that met their condition ({res['calls']} different calls from {res['sources']} routes or scenarios); "
@@ -1389,14 +1431,14 @@ def cmd_promote(a) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("record", cmd_record), ("effects", cmd_effects), ("ask", cmd_ask), ("test", cmd_test), ("revise", cmd_revise), ("extra", cmd_extra), ("review", cmd_review), ("compare", cmd_compare), ("report", cmd_report),
+    for name, fn in (("record", cmd_record), ("effects", cmd_effects), ("ask", cmd_ask), ("test", cmd_test), ("revise", cmd_revise), ("extra", cmd_extra), ("third", cmd_third), ("review", cmd_review), ("compare", cmd_compare), ("report", cmd_report),
                      ("check", cmd_check), ("promote", cmd_promote)):
         q = s.add_parser(name)
         q.set_defaults(fn=fn)
         q.add_argument("names", nargs="*")
         q.add_argument("-j", "--jobs", type=int, default=8 if name in ("record", "effects", "test") else 4)
         q.add_argument("--again", action="store_true")
-        if name in ("ask", "revise", "extra", "review", "compare"):
+        if name in ("ask", "revise", "extra", "third", "review", "compare"):
             q.add_argument("--batch", type=int, default=8)
             q.add_argument("--limit", type=int, default=0)
             q.add_argument("--model", default="sonnet")

@@ -1,12 +1,25 @@
 name: aiAttack_moveToFuturePanelThenExit_80FC792
 address: '0x080FC792'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792. On its first tick it sets the attack
-  element to 4 and the move animation to 3, clears the scratch pointer, releases the reservation on the
-  current panel, moves the object onto its future panel, releases that reservation, updates its coordinates
-  and collision panels, sets the currently-moving flag and loads a 13-tick timer. On later ticks it counts
-  the timer down and ends the attack state when it runs out.'
+status: confirmed
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792. AI attack step that moves the object
+  to its future panel: on the first tick it sets AttackElement to 4 and CurAnim to 3, clears the word
+  pointed to by ScratchVarWord (if non-null), releases the reservations on the current and future panels,
+  copies the future panel into the current one, updates coordinates and collision panels, clears object
+  flag 0x40, sets one object flag and loads StepTimer with 13. Later ticks count the timer down and end
+  the attack state when it runs out.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792.
+  On its first tick it sets the attack element to 4 and the move animation to 3, clears the scratch pointer,
+  releases the reservation on the current panel, moves the object onto its future panel, releases that
+  reservation, updates its coordinates and collision panels, sets the currently-moving flag and loads
+  a 13-tick timer. On later ticks it counts the timer down and ends the attack state when it runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets the currently-moving
+  flag (only that some single flag bit is set was tested); releases the reservations around the copy (the
+  order of release and copy).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -44,6 +57,49 @@ evidence:
   date: '2026-12-15'
   detail: Later ticks subtract from StepTimer and call object_exitAttackState when the timer is no longer
     greater than zero, which matches the countdown and exit in the summary.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_moveToFuturePanelThenExit_80FC792
+  result: 9 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1 2 14; scn_pa_r9_2 1 2 14; scn_w4b_r9_c111 1 2 14; scn_w4b_r9_c121 1; scn_w4b_r9_c122
+    1 2 14; scn_w4b_r9_tier 1 2 14
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).PanelXY) == BattleObject(r5).FuturePanelXY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 3
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(clearWordIfNonNull, 0) == AIAttackVars(r7).ScratchVarWord
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_removePanelReserve) == 2 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
+      and arg(object_removePanelReserve, 1) == BattleObject(r5).PanelY and any_arg(object_removePanelReserve,
+      0, BattleObject(r5).FuturePanelX)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1) == 1 and arg(object_setFlag1, 0)
+      != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 13
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer <= 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
 open_questions:
 - The exact attack that uses this step is not known from the context, and the 0xD timer length has no
   stated meaning.
@@ -67,5 +123,14 @@ changes:
   what: rename sub_80FC792 -> aiAttack_moveToFuturePanelThenExit_80FC792
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_moveToFuturePanelThenExit_80FC792. On its first tick it sets
+    the attack element to 4 and the move animation to 3, clears the scratch pointer, releases the reservation
+    on the current panel, moves the object onto its future panel, releases that reservation, updates its
+    coordinates and collision panels, sets the currently-moving flag and loads a 13-tick timer. On later
+    ticks it counts the timer down and ends the attack state when it runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC792

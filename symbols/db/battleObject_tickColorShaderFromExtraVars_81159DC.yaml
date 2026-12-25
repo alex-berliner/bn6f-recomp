@@ -3,9 +3,10 @@ address: '0x081159DC'
 kind: function
 previous_names:
 - sub_81159DC
-status: probable
-summary: Per-frame counter that decrements a BattleObject ExtraVar and, every 2nd tick while the battle
-  is running and not paused, refreshes sprite color-shader id 0xF.
+status: confirmed
+summary: 'Flashes a battle object''s sprite on a timer: while the battle is neither paused nor time-stopped,
+  it counts the nonzero word at r5+0x64 down by one and, when bit 1 of the new count is set (two ticks
+  in every four), sets the sprite''s color shader to 0xF.'
 interface: '(r5 = BattleObject*) -> (void) ; side effect: writes oBattleObject_ExtraVars+4 and calls sprite_setColorShader
   on the object''s sprite block'
 details: "1. Pushes lr and immediately returns if the battle is paused (battle_isPaused returns nonzero\
@@ -21,7 +22,10 @@ details: "1. Pushes lr and immediately returns if the battle is paused (battle_i
   \ objects (likely those with a flashing/invisibility aura that the extra-var counter paces).\ndetails:\
   \ |\n  Note: the disassembled source line `ldr r0, [r5,#oBattleObject_ExtraVars+4]` corresponds to offset\
   \ 0x64 in the default BattleObject (ExtraVars starts at 0x60, so +4 = 0x64). The function never modifies\
-  \ r4-r10, r11, so the caller's saved registers are untouched. The actual return-value contract is void-like.\n"
+  \ r4-r10, r11, so the caller's saved registers are untouched. The actual return-value contract is void-like.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Per-frame counter that decrements a BattleObject\
+  \ ExtraVar and, every 2nd tick while the battle is running and not paused, refreshes sprite color-shader\
+  \ id 0xF.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +51,39 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickColorShaderFromExtraVars_81159DC
+  result: 6 predictions held on every call that met their condition (16 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 342 2823 2825; beastsp_r2b 1 575 1052; beastsp_r4 1 418; beastsp_r6 1 764 815 817;
+    beastsp_r8 1 664 694
+  predictions:
+  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).ExtraWord64
+      > 0
+    then: calls(sprite_setColorShader) == (((BattleObject(r5).ExtraWord64 - 1) & 2) != 0)
+    round: 2
+  - when: calls(sprite_setColorShader) > 0
+    then: arg(sprite_setColorShader, 0) == 0xF
+    round: 2
+  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).ExtraWord64
+      > 0
+    then: after(BattleObject(r5).ExtraWord64) == BattleObject(r5).ExtraWord64 - 1
+    round: 2
+  - when: BattleObject(r5).ExtraWord64 == 0
+    then: after(BattleObject(r5).ExtraWord64) == 0 and calls(sprite_setColorShader) == 0
+    round: 2
+  - when: result(battle_isPaused, 0) != 0
+    then: unchanged(BattleObject(r5).ExtraWord64) and calls(sprite_setColorShader) == 0
+    round: 2
+  - when: calls(sprite_setColorShader) > 0 or changed(BattleObject(r5).ExtraWord64)
+    then: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
+    round: 2
 open_questions:
 - Which BattleObject type uses this (the offset `ExtraVars+4` is the same absolute offset 0x64 for oBattleObject
   and falls in the ExtraVars array for oT1BattleObject/oT3BattleObject/oT4BattleObject alike). Whether
@@ -65,3 +102,9 @@ changes:
   what: rename sub_81159DC -> battleObject_tickColorShaderFromExtraVars_81159DC
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame counter that decrements a BattleObject ExtraVar and, every 2nd tick while the
+    battle is running and not paused, refreshes sprite color-shader id 0xF.'
+  where: recomp
+  tool: tools/func_claims.py promote

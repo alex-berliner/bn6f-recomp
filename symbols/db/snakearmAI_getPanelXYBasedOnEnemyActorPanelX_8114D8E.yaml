@@ -1,25 +1,59 @@
 name: snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E
 address: '0x08114D8E'
 kind: function
-status: probable
-summary: Picks a panel two columns away from the snake arm, moving toward the target. It returns that panel's column
-  in r0 and its row in r1.
+status: confirmed
+summary: 'Picks the panel two columns from the object (r5) toward its target object: two columns higher
+  if the target''s column is greater than or equal to its own, otherwise two lower. It returns that column
+  in r0 and the object''s own row in r1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Picks a panel two columns away
+  from the snake arm, moving toward the target. It returns that panel''s column in r0 and its row in r1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the object in r5 is a snake
+  arm.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It subtracts the object's own panel X from the target's panel X (read through the AI vars target pointer).
-    If the result is negative, the target is to the left, so it returns the object's panel X minus 2. Otherwise
-    it returns panel X plus 2.
+  detail: It subtracts the object's own panel X from the target's panel X (read through the AI vars target
+    pointer). If the result is negative, the target is to the left, so it returns the object's panel X
+    minus 2. Otherwise it returns panel X plus 2.
 - method: assembly-reading
   date: '2026-12-09'
   detail: The row (r1) is always the object's own PanelY, so only the column shifts.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8114AF0 calls this routine and uses the returned column and row as a target position, so the result
-    is a position for the attack or movement.
+  detail: sub_8114AF0 calls this routine and uses the returned column and row as a target position, so
+    the result is a position for the attack or movement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_getPanelXYBasedOnEnemyActorPanelX_8114D8E
+  result: 4 predictions held on every call that met their condition (10 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1 2 3
+  predictions:
+  - when: '1'
+    then: signed(out(r0), 32) == BattleObject(r5).PanelX + (2 if BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      >= BattleObject(r5).PanelX else -2)
+    round: 2
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX >= BattleObject(r5).PanelX
+    then: out(r0) == BattleObject(r5).PanelX + 2
+    round: 2
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX < BattleObject(r5).PanelX
+    then: signed(out(r0), 32) == BattleObject(r5).PanelX - 2
+    round: 2
+  - when: '1'
+    then: out(r1) == BattleObject(r5).PanelY
+    round: 2
 open_questions:
 - Which attack or movement uses this two-panel offset, and why exactly two panels, is not shown here.
 sources:
@@ -29,3 +63,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks a panel two columns away from the snake arm, moving toward the target. It returns
+    that panel''s column in r0 and its row in r1.'
+  where: recomp
+  tool: tools/func_claims.py promote

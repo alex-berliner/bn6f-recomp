@@ -1,17 +1,29 @@
 name: battle_beastOutTransformUpdate
 address: '0x08118510'
 kind: function
-status: probable
-summary: 'Per-frame update for the beast-out transformation effect object: pick variant by event flag,
-  step the scrolling strips, flag completion, refresh palette.'
+status: confirmed
+summary: 'Per-frame update of the beast-out transformation effect: writes 1 (chatbox flag 0x80 set) or
+  0x23 (clear) to the byte at r5, clears r5+0xC, then advances the transformation timers if the byte at
+  r6+2 is 0x28 or otherwise steps the scrolling strips. It leaves 0 or 1 in r6+0xD and refreshes the palette
+  and sprite mask.'
 interface: (r5 = transform-state struct, r6 = beast-out object) -> r0 = last callee result; writes r5+0
   variant, r5+0xC = 0, r6+0xD = scroll-done flag
-details: Reads event-flag bit 0x80 of eFlags2009F38 (chatbox_mask_eFlags2009F38) and stores 1 if set,
+details: 'Reads event-flag bit 0x80 of eFlags2009F38 (chatbox_mask_eFlags2009F38) and stores 1 if set,
   else 0x23, to [r5], zeroing [r5+0xC] (likely a timer). If [r6+2] == 0x28 it calls sub_8118794, otherwise
   battle_beastOutScrollStep, storing nonzero(=1) into [r6+0xD] when the callee reports the scroll strips
-  arrived, else 0. Then battleObject_setPaletteFromOffsetTable_81185E4 updates the object's sprite palette
+  arrived, else 0. Then battleObject_setPaletteFromOffsetTable_81185E4 updates the object''s sprite palette
   from the 0x0201DA80 table, and sub_8118658 is called with r5/r6 still live. Field +2 == 0x28 likely
   selects one beast form (Gregar/Falzar) with its own scroll handler.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for the beast-out transformation
+  effect object: pick variant by event flag, step the scrolling strips, flag completion, refresh palette.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: stores that step''s status
+  (only that r6+0xD ends as 0 or 1).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +41,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08118510
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOutTransformUpdate
+  result: 7 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1 7; beastsp_r4 1 6; beastsp_r6 89 90 92; beastsp_r8 1 6; beastsp_r9
+    1 6
+  predictions:
+  - when: u8(r6 + 2) == 0x28
+    then: calls(battle_beastOutTransformAdvanceTimers) == 1 and calls(battle_beastOutScrollStep) == 0
+    round: 2
+  - when: u8(r6 + 2) != 0x28
+    then: calls(battle_beastOutScrollStep) == 1 and calls(battle_beastOutTransformAdvanceTimers) == 0
+    round: 2
+  - when: '1'
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) == (1 if result(chatbox_mask_eFlags2009F38, 0) != 0 else 0x23)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0xc)) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(r6 + 0xd)) in [0, 1]
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setPaletteFromOffsetTable_81185E4) == 1 and calls(battle_beastSpBuildSpriteMaskFromFlagTable)
+      == 1
+    round: 2
 open_questions:
 - Purpose of sub_8118658 (called last with r5/r6) and sub_8118794 (0x28 form path)
 - Meaning of the 0x80 event-flag bit and of the 1 vs 0x23 values stored to [r5]
@@ -44,5 +91,11 @@ changes:
   what: rename sub_8118510 -> battle_beastOutTransformUpdate
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for the beast-out transformation effect object: pick variant by event
+    flag, step the scrolling strips, flag completion, refresh palette.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118510

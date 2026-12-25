@@ -1,10 +1,11 @@
 name: sprite_blitTileEntryToBitBuffer
 address: '0x080461D0'
 kind: function
-status: probable
-summary: 'Animation-opcode handler: blits a 0x60-byte tile entry (12 rows of 8 bytes) from the sprite
-  tile-data base at work+0x18 into the bit-packed render buffer, advancing the bit cursor by a per-bank
-  width-table value and a per-row byte stride from work+0.'
+status: confirmed
+summary: 'Draws one text glyph into the 4-bits-per-pixel text bitmap: it takes the 0x60-byte entry r1
+  (12 rows of 8 bytes) from the glyph tiles of the text work area at byte_200A220, adds the pixel colour
+  base and merges it in at the current bit cursor. It then adds the glyph''s width, read from the selected
+  width table, to the text pixel width and advances the bit cursor by 4 times that width.'
 interface: (r1 = tile/entry index into the 0x60-byte tile data array at work+0x18) -> r0 = destroyed;
   updates work at byte_200A220 (bit cursor +0x1c, byte counter +0x3c), no return value
 details: 'Uses the sprite work area at 200A220: +0x18 is a tile-data base whose entries are 0x60 bytes,
@@ -16,7 +17,14 @@ details: 'Uses the sprite work area at 200A220: +0x18 is a tile-data base whose 
   bit offset (writing up to 3 destination words as the field spans word boundaries), and advances the
   destination pointer by the row-stride byte at work+0 each row. Destination pointer starts from work+0x38
   saved on the stack. This is a software sprite-composition step: placing variable-width tile data bit-aligned
-  into a scratch bitmap, invoked as one opcode of the animation interpreter (caller sub_8046154).'
+  into a scratch bitmap, invoked as one opcode of the animation interpreter (caller sub_8046154).
+
+
+  The summary before the check on recorded calls (2026-12-25): Animation-opcode handler: blits a 0x60-byte
+  tile entry (12 rows of 8 bytes) from the sprite tile-data base at work+0x18 into the bit-packed render
+  buffer, advancing the bit cursor by a per-bank width-table value and a per-row byte stride from work+0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +48,39 @@ evidence:
     name reflects opcode-driven sprite tile blit with per-row stride.; run wf investigate investigate-20261018-212108;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_blitTileEntryToBitBuffer
+  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 4; beastsp_r6 1 4; menus3 1 3 9; scn_w4m_comm 7
+  predictions:
+  - when: u8(byte_200A220) >= 12
+    then: after(u32(S200A220.BitmapPtr + (((S200A220.Unk_1c - 4 * u8(u32(off_8046284 + 4 * S200A220.GlyphWidthTableIndex)
+      + r1)) >> 5) << 2))) == ((((u32(S200A220.GlyphTilesPtr + 0x60 * r1) + S200A220.PixelColorBase) &
+      0xFFFFFFFF) << (S200A220.Unk_1c & 31)) | (u32(S200A220.BitmapPtr + ((S200A220.Unk_1c >> 5) << 2))
+      & ((1 << (S200A220.Unk_1c & 31)) - 1))) & 0xFFFFFFFF
+    round: 2
+  - when: u8(byte_200A220) >= 12
+    then: after(u32(S200A220.BitmapPtr + (((S200A220.Unk_1c - 4 * u8(u32(off_8046284 + 4 * S200A220.GlyphWidthTableIndex)
+      + r1)) >> 5) << 2) + 11 * S200A220.Unk_00)) == ((((u32(S200A220.GlyphTilesPtr + 0x60 * r1 + 88)
+      + S200A220.PixelColorBase) & 0xFFFFFFFF) << (S200A220.Unk_1c & 31)) | (u32(S200A220.BitmapPtr +
+      ((S200A220.Unk_1c >> 5) << 2) + 11 * S200A220.Unk_00) & ((1 << (S200A220.Unk_1c & 31)) - 1))) &
+      0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(S200A220.TextPixelWidth) == S200A220.TextPixelWidth + u8(u32(off_8046284 + 4 * S200A220.GlyphWidthTableIndex)
+      + r1)
+    round: 2
+  - when: '1'
+    then: after(S200A220.Unk_1c) == S200A220.Unk_1c + 4 * u8(u32(off_8046284 + 4 * S200A220.GlyphWidthTableIndex)
+      + r1)
+    round: 2
 coverage:
 - battles2
 - maps
@@ -66,5 +107,12 @@ changes:
   what: rename sub_80461D0 -> sprite_blitTileEntryToBitBuffer
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Animation-opcode handler: blits a 0x60-byte tile entry (12 rows of 8 bytes) from the
+    sprite tile-data base at work+0x18 into the bit-packed render buffer, advancing the bit cursor by
+    a per-bank width-table value and a per-row byte stride from work+0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80461D0

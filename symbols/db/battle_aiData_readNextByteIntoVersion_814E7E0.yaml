@@ -3,9 +3,10 @@ address: '0x0814E7E0'
 kind: function
 previous_names:
 - sub_814E7E0
-status: probable
-summary: Reads one byte from the battle stream and stores it into AIData.Version_17, resetting version/charge
-  flags when the byte is zero.
+status: confirmed
+summary: Reads the next byte of a battle data stream with streamReadNextByte_814E7C0 (byte in r3) and
+  stores it as the version byte at offset 0x17 of the record that the reader leaves in r1. A zero byte
+  also calls battle_aiData_resetVersionAndChargeFlags_814E7A4 on that record; r0 is preserved.
 interface: '(r0 = AIDataPtr, r1 = StreamPtr) -> r0 = AIDataPtr ; side effects: writes AIData.Version_17;
   on zero, calls battle_aiData_resetVersionAndChargeFlags_814E7A4(r1)'
 details: "- Tail-call dispatcher: stores lr in r12 then BX r12 at the end so all callees (including stream\
@@ -20,7 +21,9 @@ details: "- Tail-call dispatcher: stores lr in r12 then BX r12 at the end so all
   \ layout documented as loc=0x17, but the store here is to r1+0x17, so r1 is the stream/version record,\
   \ not the AIData in r0).\n  - The 0x17 write and zero-check are consistent with a \"consume next control\
   \ byte, fall back to a defaults reset on terminator (0)\" pattern used by the per-actor AI byte streams\
-  \ in story2 scenes.\n"
+  \ in story2 scenes.\n\nThe summary before the check on recorded calls (2026-12-25): Reads one byte from\
+  \ the battle stream and stores it into AIData.Version_17, resetting version/charge flags when the byte\
+  \ is zero.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +53,37 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiData_readNextByteIntoVersion_814E7E0
+  result: 5 predictions held on every call that met their condition (9 different calls from 8 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 599; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c111 17; scn_w4b_r9_c122
+    1; scn_w4m_cs_ug 1 4; story8 53
+  predictions:
+  - when: (result(streamReadNextByte_814E7C0, 3) & 0xFF) != 0
+    then: after(u8(result(streamReadNextByte_814E7C0, 1) + 0x17)) == (result(streamReadNextByte_814E7C0,
+      3) & 0xFF)
+    round: 2
+  - when: '1'
+    then: calls(streamReadNextByte_814E7C0) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_aiData_resetVersionAndChargeFlags_814E7A4) == (result(streamReadNextByte_814E7C0,
+      3) == 0)
+    round: 2
+  - when: calls(battle_aiData_resetVersionAndChargeFlags_814E7A4) > 0
+    then: arg(battle_aiData_resetVersionAndChargeFlags_814E7A4, 1) == result(streamReadNextByte_814E7C0,
+      1)
+    round: 2
+  - when: '1'
+    then: out(r0) == r0
+    round: 2
 open_questions:
 - 'Exact semantic of byte 0x00: whether it really means "no more per-turn instructions, reset state for
   next turn" or is some sentinel like "end of action list". Looking at the caller sub_814E36D''s role
@@ -68,6 +102,12 @@ changes:
   what: rename sub_814E7E0 -> battle_aiData_readNextByteIntoVersion_814E7E0
   where: bn6f 25419b15
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads one byte from the battle stream and stores it into AIData.Version_17, resetting
+    version/charge flags when the byte is zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:aec8764606cd2375
   range: 0x0814E7E0-0x0814E7F4

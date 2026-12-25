@@ -1,9 +1,10 @@
 name: sprite_setBlinkPalette
 address: '0x080BF402'
 kind: function
-status: probable
-summary: Picks palette 4 or 0 for an object's sprite from a blink-pattern bit test of a frame/counter
-  value.
+status: confirmed
+summary: 'Blinks an object''s sprite from a counter value: sets palette 4 when the tested bit of the counter
+  is set and palette 0 otherwise. The bit is 2 when the counter is above 20 and 4 when it is 20 or less,
+  so the blink is twice as fast above 20.'
 interface: (r0 = blink counter/frame value) -> r0 = palette index passed to sprite_setPalette; flags clobbered
   by tst/cmp
 details: 'The input is treated as a phase counter: values <=0x14 use mask 4, values >0x14 use mask 2 (values
@@ -11,7 +12,13 @@ details: 'The input is treated as a phase counter: values <=0x14 use mask 4, val
   and 2 are ever selected). It tests r0 against the selected mask (tst r0,r1) and passes 4 to sprite_setPalette
   if any bit matches, else 0. sprite_setPalette stores the value in byte 4 of the object''s sprite struct,
   i.e. this swaps the sprite between palette 0 and palette 4 on a repeating bit pattern — a classic blinking/flash
-  toggle. The nested range/mask selection acts as a two-speed blink pattern table keyed on the counter.'
+  toggle. The nested range/mask selection acts as a two-speed blink pattern table keyed on the counter.
+
+
+  The summary before the check on recorded calls (2026-12-25): Picks palette 4 or 0 for an object''s sprite
+  from a blink-pattern bit test of a frame/counter value.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +32,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BF402
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_setBlinkPalette
+  result: 3 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 4 11 12 13 16; scn_w4b_r9_c111 1 2 3 4 11 12 13 16
+  predictions:
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and after(BattleObject(r5).PaletteIndex) == arg(sprite_setPalette,
+      0) and arg(sprite_setPalette, 0) in [0, 4]
+    round: 2
+  - when: signed(r0, 32) > 20
+    then: arg(sprite_setPalette, 0) == (4 if r0 & 2 else 0)
+    round: 2
+  - when: signed(r0, 32) <= 20
+    then: arg(sprite_setPalette, 0) == (4 if r0 & 4 else 0)
+    round: 2
 open_questions:
 - Caller sub_80BF3CC is unknown; seeing it would confirm the input is an animation/blink timer and which
   objects use the palette-0/4 flash
@@ -40,5 +69,11 @@ changes:
   what: rename sub_80BF402 -> sprite_setBlinkPalette
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks palette 4 or 0 for an object''s sprite from a blink-pattern bit test of a frame/counter
+    value.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF402

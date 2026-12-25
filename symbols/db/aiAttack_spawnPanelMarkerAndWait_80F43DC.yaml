@@ -1,11 +1,21 @@
 name: aiAttack_spawnPanelMarkerAndWait_80F43DC
 address: '0x080F43DC'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_spawnPanelMarkerAndWait_80F43DC. On its first step, sets the attack
-  element, sets the animation to the wait state, spawns a linked marker object on the target panel, stores
-  it, and starts a 30 tick timer. Later steps count the timer down and set the hit element to 0x10 when
-  it runs out.'
+status: confirmed
+summary: 'Proposed name: aiAttack_spawnPanelMarkerAndWait_80F43DC. AI attack step that places a marker
+  and waits: on its first call (AttackElement 0) it sets AttackElement to 4 and animation 0x0F, spawns
+  a linked marker object at the attacker''s own panel, stores it in PanelParamFlags2 and starts a 30 tick
+  StepTimer, which later calls count down.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnPanelMarkerAndWait_80F43DC.
+  On its first step, sets the attack element, sets the animation to the wait state, spawns a linked marker
+  object on the target panel, stores it, and starts a 30 tick timer. Later steps count the timer down
+  and set the hit element to 0x10 when it runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out, set
+  the halfword at HitElement to 0x10, moving the attack on.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -46,6 +56,40 @@ evidence:
     though the unit is shown only as a tick count, not confirmed as frames.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnPanelMarkerAndWait_80F43DC
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 31 32 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x0F
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_getCoordinatesForPanels,0) == BattleObject(r5).PanelX and arg(object_getCoordinatesForPanels,1)
+      == BattleObject(r5).PanelY and calls(battle_spawnLinkedObject31) == 1 and arg(battle_spawnLinkedObject31,4)
+      == (6 | (BattleObject(r5).Alliance << 8))
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).PanelParamFlags2) == result(battle_spawnLinkedObject31,0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30
+    round: 2
 open_questions:
 - The exact visual or gameplay role of the spawned 0x31 object is not shown here. The caller is also unnamed,
   so the attack's identity is unknown.
@@ -69,5 +113,13 @@ changes:
   what: rename sub_80F43DC -> aiAttack_spawnPanelMarkerAndWait_80F43DC
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnPanelMarkerAndWait_80F43DC. On its first step, sets the
+    attack element, sets the animation to the wait state, spawns a linked marker object on the target
+    panel, stores it, and starts a 30 tick timer. Later steps count the timer down and set the hit element
+    to 0x10 when it runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F43DC

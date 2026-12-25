@@ -3,10 +3,10 @@ address: '0x080D6A44'
 kind: function
 previous_names:
 - sub_80D6A44
-status: probable
-summary: 'Initialize and spawn a SnakeArm projectile battle object for its parent: load its sprite/animation,
-  attach to the parent''s NameID-relative arm slot, set up collision with hit/status params from the parent''s
-  Params, play the summon SFX and switch to the Update state.'
+status: confirmed
+summary: 'Initializes a newly spawned SnakeArm projectile: loads its sprite, looks up the arm offset by
+  the parent''s NameID, and sets up its collision from its own Params. It then plays sound 0xF3, enters
+  the Update state and runs the first update.'
 interface: '(r5 = this, r10 = toolkit) -> void ; side effect: object slot is freed and returned if collision-data
   allocation fails'
 details: '- Loads sprite 0x80/0x10/0x40 and turns off its shadow, then sets OBJECT_FLAG_VISIBLE on oObjectHeader_Flags
@@ -36,6 +36,16 @@ details: '- Loads sprite 0x80/0x10/0x40 and turns off its shadow, then sets OBJE
   - Calls object_presentCollisionData, plays SFX 0xF3, sets CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE
   (0x4) and tail-calls sub_80D6B28 (the per-state Update handler).
 
+
+  The summary before the check on recorded calls (2026-12-25): Initialize and spawn a SnakeArm projectile
+  battle object for its parent: load its sprite/animation, attach to the parent''s NameID-relative arm
+  slot, set up collision with hit/status params from the parent''s Params, play the summon SFX and switch
+  to the Update state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks its palette by its own
+  Param4; or frees itself if no collision data can be allocated.
+
   '
 evidence:
 - method: assembly-reading
@@ -64,6 +74,49 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_snakeArmSpawn_80D6A44
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_snakeArmSpawn_80D6A44
+  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss1 1; scn_st2_r11_gn 1; scn_st_r11_ed 1; scn_st_r11_gs
+    1
+  predictions:
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x40
+      and arg(sprite_setAnimation, 0) == 0
+    round: 2
+  - when: '1'
+    then: arg(getBattleArmPositionMaybe_8018810, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
+      and arg(getBattleArmPositionMaybe_8018810, 1) == 0x1c
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: arg(object_setupCollisionData, 1) == 0xb and arg(object_setupCollisionData, 2) == 5 and arg(object_setupCollisionData,
+      3) == BattleObject(r5).Param1
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: arg(object_setCollisionHitEffect, 0) == 0xff
+    round: 2
+  - when: calls(object_setCollisionStatusEffect1) >= 1
+    then: arg(object_setCollisionStatusEffect1, 0) == BattleObject(r5).Param2
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(battle_collisionSetPackedParam) == (BattleObject(r5).Param4 >= 2)
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: any_arg(PlaySoundEffect, 0, 0xf3)
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4 and calls(snakearm_hitUpdate) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (result(object_createCollisionData, 0) == 0)
+    round: 2
 open_questions:
 - The exact mapping of Param4 → palette index and per-arm slot count (only three palette entries are referenced;
   how Param4>=4 behaves is unknown).
@@ -82,3 +135,12 @@ changes:
   what: rename sub_80D6A44 -> battleObject_snakeArmSpawn_80D6A44
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialize and spawn a SnakeArm projectile battle object for its parent: load its sprite/animation,
+    attach to the parent''s NameID-relative arm slot, set up collision with hit/status params from the
+    parent''s Params, play the summon SFX and switch to the Update state.; taken out as wrong against
+    the assembly: places it from its panel plus the arm offset (only the offset lookup by the parent''s
+    NameID is tested)'
+  where: recomp
+  tool: tools/func_claims.py promote

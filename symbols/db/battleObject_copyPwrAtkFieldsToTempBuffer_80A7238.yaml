@@ -3,9 +3,10 @@ address: '0x080A7238'
 kind: function
 previous_names:
 - sub_80A7238
-status: probable
-summary: Copies a BattleObject's power-attack / beast-out fields (BPwrAtk, BButton, Anger, AIData ptrs)
-  into a scratch EWRAM table indexed by the object's slot id.
+status: confirmed
+summary: 'Saves part of the object in r5 into the RAM buffer at 0x2000EC0, using the byte at object offset
+  4 as the slot: the bytes at offsets 6 and 0x34 and the words at offsets 0xC and 0x10 go into that slot''s
+  entries. The byte at offset 5 goes to the shared byte at 0x2000ED6.'
 interface: (r5 = BattleObjectPtr) -> side effects only; no return value
 details: "Treats r5 as a BattleObject. Reads BPowerAtk slot id from [r5+4] and BButton from [r5+6];\n\
   \  also reads the PowerAttack APwrAtk byte from [r5+5] and stores it at byte_2000EC0+0x16.\n  Uses base\
@@ -17,7 +18,11 @@ details: "Treats r5 as a BattleObject. Reads BPowerAtk slot id from [r5+4] and B
   \ of per-slot records at base 0x2000EC0 with offsets 0x17/0x26/0x2C/0x44 keyed off\n  the object's 4-bit\
   \ slot id. The function is a leaf (only branches/calls are off_80A7268),\n  and preserves r4-r7. Only\
   \ one caller (sub_80A6F2C) is recorded, suggesting it's part of a\n  battle init / pre-step that loads\
-  \ per-battle-object power-attack state into the side\n  scratch table used by sub_80A6F2C's loop.\n"
+  \ per-battle-object power-attack state into the side\n  scratch table used by sub_80A6F2C's loop.\n\n\
+  The summary before the check on recorded calls (2026-12-25): Copies a BattleObject's power-attack /\
+  \ beast-out fields (BPwrAtk, BButton, Anger, AIData ptrs) into a scratch EWRAM table indexed by the\
+  \ object's slot id.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: X and\
+  \ Y on a map object.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +51,37 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_copyPwrAtkFieldsToTempBuffer_80A7238
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: u8(r5 + 4) < 6
+    then: after(u32(0x2000EEC + 4 * u8(r5 + 4))) == u32(r5 + 0xC) and after(u32(0x2000F04 + 4 * u8(r5
+      + 4))) == u32(r5 + 0x10)
+    round: 2
+  - when: '1'
+    then: after(u8(0x2000ED6)) == u8(r5 + 5)
+    round: 2
+  - when: u8(r5 + 4) < 6
+    then: after(u8(0x2000ED7 + u8(r5 + 4))) == u8(r5 + 6)
+    round: 2
+  - when: u8(r5 + 4) < 6
+    then: after(u8(0x2000EE6 + u8(r5 + 4))) == u8(r5 + 0x34)
+    round: 2
+  - when: u8(r5 + 4) < 6
+    then: after(u32(0x2000EEC + 4 * u8(r5 + 4))) == u32(r5 + 0xC)
+    round: 2
+  - when: u8(r5 + 4) < 6
+    then: after(u32(0x2000F04 + 4 * u8(r5 + 4))) == u32(r5 + 0x10)
+    round: 2
 open_questions:
 - What the buffer at 0x2000EC0 is named in the project (only `byte_2000EC0` is in the symbol table); the
   offsets 0x16/0x17/0x26/0x2C/0x44 don't match any documented struct in the include dump, so the buffer's
@@ -65,3 +101,9 @@ changes:
   what: rename sub_80A7238 -> battleObject_copyPwrAtkFieldsToTempBuffer_80A7238
   where: bn6f df5b9de6
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies a BattleObject''s power-attack / beast-out fields (BPwrAtk, BButton, Anger, AIData
+    ptrs) into a scratch EWRAM table indexed by the object''s slot id.'
+  where: recomp
+  tool: tools/func_claims.py promote

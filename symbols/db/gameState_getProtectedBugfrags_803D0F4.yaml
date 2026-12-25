@@ -3,9 +3,9 @@ address: '0x0803D0F4'
 kind: function
 previous_names:
 - sub_803D0F4
-status: probable
-summary: Returns the anti-tamper Protected BugFrags counter from the global GameState, or 0 if the integrity
-  check fails.
+status: confirmed
+summary: Returns the player's anti-tamper protected BugFrag count from GameState after running its integrity
+  check; when it does not return that count it returns 0. It is a read-only getter.
 interface: () -> r0 = ProtectedBugfrags (u32), or 0 when integrity check fails ; sets Z according to the
   integrity-check result
 details: "- Calls `encryption_bugfrags_8006fd0`, which performs the anti-tamper integrity check on the\
@@ -19,7 +19,9 @@ details: "- Calls `encryption_bugfrags_8006fd0`, which performs the anti-tamper 
   \ zero with Z based on the prior compare.\ndetails_callers: |\n  - Called from `battle_initBattleStateBuffer_800B144`\
   \ (RNG seed area for the protected counter) and several chatbox/UI routines (`chatbox_80424E0`, `chatbox_8042C18`,\
   \ `sub_8046D4C`, `sub_8099FFC`, `sub_809A138`, `sub_809A1FC`, `drawMapNamesScreen_811F050`) - typical\
-  \ for places that need to read the BugFrag value to display or branch on it.\n"
+  \ for places that need to read the BugFrag value to display or branch on it.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Returns the anti-tamper Protected BugFrags counter from the\
+  \ global GameState, or 0 if the integrity check fails.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +46,31 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check gameState_getProtectedBugfrags_803D0F4
+  result: 4 predictions held on every call that met their condition (8 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 221; beastsp_r7 1 2; beastsp_r8 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1; scn_w4m_unl 1
+  predictions:
+  - when: out(r0) != 0
+    then: out(r0) == GameState.ProtectedBugfrags
+    round: 2
+  - when: '1'
+    then: calls(encryption_bugfrags_8006fd0) == 1
+    round: 2
+  - when: out(r0) != GameState.ProtectedBugfrags
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Whether the success path returns the raw u32 or a sanitised value depends on `encryption_bugfrags_8006fd0`
   doing the actual decryption (not visible here). Either way the contract above holds.
@@ -58,6 +85,13 @@ changes:
   what: rename sub_803D0F4 -> gameState_getProtectedBugfrags_803D0F4
   where: bn6f d34dcc4e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the anti-tamper Protected BugFrags counter from the global GameState, or 0 if
+    the integrity check fails.; taken out as wrong against the assembly: 0 if the check fails (the zero
+    return is not tied to the check''s result)'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:3109fbb08239441e
   range: 0x0803D0F4-0x0803D108

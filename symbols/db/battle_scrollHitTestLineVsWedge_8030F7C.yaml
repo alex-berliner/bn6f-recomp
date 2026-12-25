@@ -3,9 +3,11 @@ address: '0x08030F7C'
 kind: function
 previous_names:
 - sub_8030F7C
-status: probable
-summary: Performs a line-vs-wedge hit test for battle camera/scroll queries, returning two offsets via
-  r0/r1.
+status: confirmed
+summary: 'Battle camera/scroll bounds test of a point read from r0 against a line given by r2 to r5, without
+  writing memory: it hits when the point is on the positive side of the line and, unless r6 is 1 at entry,
+  a second point at r0+0xC is not. On a hit it returns a result in r0 (also r9) and the point''s vertical
+  offset to the line in r1 (also r8), otherwise both are zero.'
 interface: (r0 = CollisionData*, r1 = ?, r2 = lineY/r2_in, r3 = lineX/r3_in, r4 = ?, r5 = ?, r6 = ?, lr
   = ?) -> r0 = dyComp/r9, r1 = dxComp/r8 ; side effects trashes r2-r7, r8, r9
 details: 'Reads four u32 vectors from r0 (offsets 0x0, 0x4, 0xC, 0x10) treating them as 2D points/lines
@@ -34,6 +36,14 @@ details: 'Reads four u32 vectors from r0 (offsets 0x0, 0x4, 0xC, 0x10) treating 
 
   Tail call (`pop {pc}`) used as the return path, so lr is not preserved separately.
 
+
+  The summary before the check on recorded calls (2026-12-25): Performs a line-vs-wedge hit test for battle
+  camera/scroll queries, returning two offsets via r0/r1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns the point''s horizontal
+  offset to the line in r0 (only that r9 equals r0 was tested, not the value).
+
   '
 evidence:
 - method: assembly-reading
@@ -59,6 +69,40 @@ evidence:
   note: 'Proposed name (pending rename): battle_scrollHitTestLineVsWedge_8030F7C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scrollHitTestLineVsWedge_8030F7C
+  result: 6 predictions held on every call that met their condition (16 different calls from 9 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 211; beastsp_r2b 1 27 631; beastsp_r6 1 26; beastsp_r7 204 221; scn_r4_boss4 1; scn_w4b_bxa_dustf3
+    1 10; scn_w4m_bc 1; scn_w4m_unl 1 6; story8 1 17
+  predictions:
+  - when: signed(u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3) + r3*r4 - r2*r5, 32) <= 0
+    then: out(r0) == 0 and out(r1) == 0 and calls(battleObject_collisionProjectRay_8031048) == 0
+    round: 2
+  - when: r6 != 1 and signed(u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3) + r3*r4 - r2*r5, 32) > 0 and signed(u32(r0+12)*(r5-r4)
+      + u32(r0+16)*(r2-r3) + r3*r4 - r2*r5, 32) > 0
+    then: out(r0) == 0 and out(r1) == 0 and calls(battleObject_collisionProjectRay_8031048) == 0
+    round: 2
+  - when: signed(u32(r0)*(r5-r4) + u32(r0+4)*(r2-r3) + r3*r4 - r2*r5, 32) > 0 and (r6 == 1 or signed(u32(r0+12)*(r5-r4)
+      + u32(r0+16)*(r2-r3) + r3*r4 - r2*r5, 32) <= 0)
+    then: calls(battleObject_collisionProjectRay_8031048) == 2
+    round: 2
+  - when: calls(battleObject_collisionProjectRay_8031048) == 2
+    then: out(r1) == ((result(battleObject_collisionProjectRay_8031048, 7) - u32(r0+4)) & 0xFFFFFFFF)
+      and out(r8) == out(r1)
+    round: 2
+  - when: calls(battleObject_collisionProjectRay_8031048) == 2
+    then: out(r9) == out(r0)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The exact meaning of the CollisionData fields being read as a wedge (likely 2 axis-aligned edge vectors).
   The captured-call memory dumps are non-zero garbage, so the live struct cannot be confirmed from snapshots.
@@ -78,6 +122,12 @@ changes:
   what: rename sub_8030F7C -> battle_scrollHitTestLineVsWedge_8030F7C
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Performs a line-vs-wedge hit test for battle camera/scroll queries, returning two offsets
+    via r0/r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:18ac92a0c28873f8
   range: 0x08030F7C-0x08031048

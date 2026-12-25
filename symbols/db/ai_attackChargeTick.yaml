@@ -1,17 +1,26 @@
 name: ai_attackChargeTick
 address: '0x08100EEE'
 kind: function
-status: probable
-summary: 'Per-frame AI attack state tick: initializes an attack (element 4, duration from AttackBoost2)
-  then counts down and signals the hit (element 8) when the timer expires.'
+status: confirmed
+summary: 'Per-frame wind-up delay of an AI attack: on the first tick (step byte AttackElement is 0) it
+  sets that step to 4 and loads StepTimer from the low byte of AttackBoost2. Later ticks count StepTimer
+  down, and when it runs out it writes the halfword 8 at HitElement, moving the attack to state 8 and
+  resetting the step to 0.'
 interface: (r0-r3 unused; r7 = object with oAIAttackVars) -> updates oAIAttackVars_AttackElement/StepTimer/HitElement;
   no return value
-details: State machine tick over the oAIAttackVars struct at r7. When AttackElement is 0 it writes 4 into
-  AttackElement and copies AttackBoost2 into StepTimer as the frame countdown. On later frames it decrements
-  StepTimer; when it hits 0 it stores 8 into HitElement, which downstream attack code presumably reads
-  as the element of the landing hit. It touches only these three fields and returns without setting flags
-  meaningfully. The semantics of element values 4 and 8, and what AttackBoost2 means as a duration, are
-  not shown by this code.
+details: 'State machine tick over the oAIAttackVars struct at r7. When AttackElement is 0 it writes 4
+  into AttackElement and copies AttackBoost2 into StepTimer as the frame countdown. On later frames it
+  decrements StepTimer; when it hits 0 it stores 8 into HitElement, which downstream attack code presumably
+  reads as the element of the landing hit. It touches only these three fields and returns without setting
+  flags meaningfully. The semantics of element values 4 and 8, and what AttackBoost2 means as a duration,
+  are not shown by this code.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack state tick: initializes
+  an attack (element 4, duration from AttackBoost2) then counts down and signals the hit (element 8) when
+  the timer expires.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +34,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08100EEE
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargeTick
+  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2 3 11 12; beastsp_r2b 2 3 11 12; beastsp_r6 1 2 3 11
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 8
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).AttackBoost2 & 0xFF)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +79,11 @@ changes:
   what: rename sub_8100EEE -> ai_attackChargeTick
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI attack state tick: initializes an attack (element 4, duration from AttackBoost2)
+    then counts down and signals the hit (element 8) when the timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100EEE

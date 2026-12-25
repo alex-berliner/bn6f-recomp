@@ -1,25 +1,64 @@
 name: UpdateBattleObjectSpriteIfStatusPermits
 address: '0x080BC9D2'
 kind: function
-status: probable
-summary: Advances the sprite of the current object only when the battle is not paused, the linked parent object
-  has no blocking status, and time stop is off. It returns 1 if the sprite was updated and 0 otherwise.
+status: confirmed
+summary: Advances the current object's sprite only when the battle is not paused, the collision status
+  flags of the parent object in RelatedObject1Ptr permit it, and time stop is off. It returns 1 if the
+  sprite was updated and 0 otherwise.
+details: 'The summary before the check on recorded calls (2026-12-25): Advances the sprite of the current
+  object only when the battle is not paused, the linked parent object has no blocking status, and time
+  stop is off. It returns 1 if the sprite was updated and 0 otherwise.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the specific parent statuses:
+  bubbled, dragged, frozen, paralyzed or flinching.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function checks battle_isPaused and battle_isTimeStop. It then reads the collision object flags of
-    the object at RelatedObject1Ptr and tests them against bubbled, drag, frozen, paralyzed and flinching. Only
-    if all checks pass does it call UpdateBattleObjectSprite and return 1.
+  detail: The function checks battle_isPaused and battle_isTimeStop. It then reads the collision object
+    flags of the object at RelatedObject1Ptr and tests them against bubbled, drag, frozen, paralyzed and
+    flinching. Only if all checks pass does it call UpdateBattleObjectSprite and return 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its two callers are snakearmRelatedObject action routines. The spawner sets RelatedObject1Ptr to the parent
-    snakearm, so the status test reads the parent snakearm body, not the related object itself.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'UpdateBattleObjectSpriteIfStatusPermits' bn6f | grep
-    -v '// symdb:'
+  detail: Its two callers are snakearmRelatedObject action routines. The spawner sets RelatedObject1Ptr
+    to the parent snakearm, so the status test reads the parent snakearm body, not the related object
+    itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'UpdateBattleObjectSpriteIfStatusPermits' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check UpdateBattleObjectSpriteIfStatusPermits
+  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 83 84; beastsp_r6 1; scn_c11_4 1; scn_c11_5 1; scn_st2_r11_ed 1 299
+  predictions:
+  - when: '1'
+    then: out(r0) == calls(UpdateBattleObjectSprite) and out(r0) in [0, 1]
+    round: 2
+  - when: out(r0) == 1
+    then: calls(battle_isPaused) == 1 and result(battle_isPaused, 0) == 0
+    round: 2
+  - when: calls(battle_isTimeStop) == 0 and result(battle_isPaused, 0) == 0
+    then: out(r0) == 0 and CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      != 0
+    round: 2
+  - when: out(r0) == 1
+    then: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
+    round: 2
+  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
+    then: out(r0) == 1 and calls(UpdateBattleObjectSprite) == 1
+    round: 2
 open_questions:
-- The function uses r5 as the object without loading it, so the caller must set r5 first. That is taken from the
-  calling convention here and is not shown in the context.
+- The function uses r5 as the object without loading it, so the caller must set r5 first. That is taken
+  from the calling convention here and is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances the sprite of the current object only when the battle is not paused, the linked
+    parent object has no blocking status, and time stop is off. It returns 1 if the sprite was updated
+    and 0 otherwise.'
+  where: recomp
+  tool: tools/func_claims.py promote

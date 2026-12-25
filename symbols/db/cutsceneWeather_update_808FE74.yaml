@@ -3,10 +3,10 @@ address: '0x0808FE74'
 kind: function
 previous_names:
 - sub_808FE74
-status: probable
-summary: 'Drives the overworld "weather" cutscene trigger each frame: while the screen fade is inactive,
-  asks a state helper to spawn/update a weather-component battle object near the player, picks a cutscene
-  script, and starts it if one is returned.'
+status: confirmed
+summary: 'Per-frame update of the Weather comp puzzle on the map: while no screen fade is running, it
+  checks for a ring capture, may lay the orb trail and spawn an object near the player, then picks a cutscene
+  script and starts it if one is returned.'
 interface: (r10 = *Toolkit) -> void ; no return; reads Toolkit globals, may call StartCutscene
 details: "- Loads an indirect word through off_808FEA0 -> off_808FDB8 into r5 (only used as r5-input to\
   \ callees).\n  - Calls IsScreenFadeActive; if a screen fade is in progress (zf=1 → beq not taken) it\
@@ -14,7 +14,10 @@ details: "- Loads an indirect word through off_808FEA0 -> off_808FDB8 into r5 (o
   \ control skips the spawn/update helpers. Otherwise calls sub_809005C and then weatherComp_spawnObject1DNearPlayer_80900C8.\n\
   \  - Falls through to weatherComp_pickScript_8090104 which returns a *const CutsceneScript (or 0) in\
   \ r0. If non-zero, StartCutscene(r0, r5) is invoked (r1=param). r10 (Toolkit) is preserved as the only\
-  \ input.\n  - All callees pass r5+r10 in, so they share the same state pointer pair.\n"
+  \ input.\n  - All callees pass r5+r10 in, so they share the same state pointer pair.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Drives the overworld \"weather\" cutscene trigger\
+  \ each frame: while the screen fade is inactive, asks a state helper to spawn/update a weather-component\
+  \ battle object near the player, picks a cutscene script, and starts it if one is returned.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -38,6 +41,40 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutsceneWeather_update_808FE74
+  result: 6 predictions held on every call that met their condition (18 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 699 757 1917 2064 2069 2125 4790; beastsp_r2b 1 2 532 666 1260 2791 2796 2869
+    3616
+  predictions:
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: calls(weatherComp_checkRingCapture_809019C) == 1 and calls(weatherComp_pickScript_8090104) ==
+      1
+    round: 2
+  - when: result(IsScreenFadeActive, 0) != 0
+    then: calls(weatherComp_checkRingCapture_809019C) == 0 and calls(weatherComp_pickScript_8090104) ==
+      0 and calls(StartCutscene) == 0 and stores() == 0
+    round: 2
+  - when: calls(weatherComp_pickScript_8090104) == 1
+    then: calls(StartCutscene) == (result(weatherComp_pickScript_8090104, 0) != 0)
+    round: 2
+  - when: calls(StartCutscene) > 0
+    then: arg(StartCutscene, 0) == result(weatherComp_pickScript_8090104, 0)
+    round: 2
+  - when: calls(weatherComp_spawnObject1DNearPlayer_80900C8) > 0
+    then: calls(weatherComp_layOrbTrail_809005C) == 1
+    round: 2
+  - when: '1'
+    then: calls(weatherComp_layOrbTrail_809005C) <= calls(weatherComp_checkRingCapture_809019C) and calls(weatherComp_spawnObject1DNearPlayer_80900C8)
+      <= 1
+    round: 2
 open_questions:
 - The exact meaning of off_808FEA0 -> off_808FDB8 (r5); presumably a shared weather-cutscene state object,
   but offset/struct unknown.
@@ -56,3 +93,10 @@ changes:
   what: rename sub_808FE74 -> cutsceneWeather_update_808FE74
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Drives the overworld "weather" cutscene trigger each frame: while the screen fade is
+    inactive, asks a state helper to spawn/update a weather-component battle object near the player, picks
+    a cutscene script, and starts it if one is returned.'
+  where: recomp
+  tool: tools/func_claims.py promote

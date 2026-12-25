@@ -1,16 +1,23 @@
 name: rfu_setLinkStatusByte_813D62C
 address: '0x0813D62C'
 kind: function
-status: probable
-summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores the low byte of r0 at 0x200BC55 (IWRAM
-  struct at 0x200BC50, offset 5) and leaves the struct base 0x200BC50 in r1 on return.'
+status: confirmed
+summary: 'Proposed name: rfu_setLinkStatusByte_813D62C. Stores the low byte of r0 at 0x200BC55 (offset
+  5 of the EWRAM struct at 0x200BC50) and returns with the struct base 0x200BC50 in r1.'
 interface: 'u32 setByte200BC55(u8 value); /* in: r0 = value to store, lr = return address; out: r1 = struct
   base 0x200BC50 */'
-details: Trivial one-byte setter. It pushes lr, loads the fixed address eS200BC50 (=0x200BC50 in IWRAM),
+details: 'Trivial one-byte setter. It pushes lr, loads the fixed address eS200BC50 (=0x200BC50 in IWRAM),
   stores the low byte of r0 at base+5 (byte_200BC55), and pops pc, leaving the base address in r1 for
-  the caller. No flags or other registers are touched, and the stored byte's meaning is not evident from
+  the caller. No flags or other registers are touched, and the stored byte''s meaning is not evident from
   this function alone; the r1 return value suggests callers immediately chain further accesses to the
   same struct.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: rfu_setLinkStatusByte_813D62C.
+  Stores the low byte of r0 at 0x200BC55 (IWRAM struct at 0x200BC50, offset 5) and leaves the struct base
+  0x200BC50 in r1 on return.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -77,6 +84,27 @@ evidence:
     neighbours are inferred, so the role is only probable.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check rfu_setLinkStatusByte_813D62C
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: after(u8(0x200BC55)) == (r0 & 0xFF)
+    round: 2
+  - when: '1'
+    then: stores() == (u8(0x200BC55) != (r0 & 0xFF)) and unchanged(u8(0x200BC54), u8(0x200BC56))
+    round: 2
+  - when: '1'
+    then: out(r1) == 0x200BC50
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -107,6 +135,12 @@ changes:
   what: rename sub_813D62C -> rfu_setLinkStatusByte_813D62C
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: rfu_setLinkStatusByte_813D62C. Stores the low byte of r0 at 0x200BC55
+    (IWRAM struct at 0x200BC50, offset 5) and leaves the struct base 0x200BC50 in r1 on return.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm37_0.c
 coverage:
 - battle

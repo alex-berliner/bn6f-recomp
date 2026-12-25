@@ -1,9 +1,10 @@
 name: battle_spawnType4WithExtraVars
 address: '0x080C5578'
 kind: function
-status: probable
-summary: Spawns a type-4 battle object from the caller's arguments, stores r7 into its ExtraVars field,
-  and runs the standard battle-object initializer on it.
+status: confirmed
+summary: Spawns a type-3 battle object of index 4 at the position in r1-r3, stores r7 in the object's
+  first extra-vars word (+0x60) and runs BasicBattleObjectInitialize on it with the caller's r0-r2 as
+  arguments; it returns the new object in r0.
 interface: '(r0-r2 = spawn/init args forwarded through, r5/r7 = caller context: r7 = extra-vars value)
   -> r0 = new battle object (or unchanged/0 if the spawn failed); flags from object_spawnType3''s result
   select the failure path'
@@ -15,7 +16,18 @@ details: 'The wrapper saves its incoming r0-r2 (and r5) with push {r0-r2,r5}, ca
   arguments to fill in the base battle-object fields (position, element, related object, flags). It is
   the type-4 analogue of the type-3 spawn path, with the addition of seeding ExtraVars before initialization.
   Both recorded uses fit: the charged-beam AI helper spawns its projectile with it, and sub_80C5590 uses
-  it to spawn a sibling object that inherits extra-vars.'
+  it to spawn a sibling object that inherits extra-vars.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns a type-4 battle object from the
+  caller''s arguments, stores r7 into its ExtraVars field, and runs the standard battle-object initializer
+  on it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: initialisation is done only
+  if the spawn succeeds; returns 0 when the spawn fails.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +47,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C5578
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType4WithExtraVars
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r3 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1; story6 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3,0) == 4 and arg(object_spawnType3,1)
+      == r1 and arg(object_spawnType3,2) == r2 and arg(object_spawnType3,3) == r3
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType3,5)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ExtraWord60) == r7
+    round: 2
+  - when: out(r0) != 0
+    then: calls(BasicBattleObjectInitialize) == 1 and arg(BasicBattleObjectInitialize,0) == result(object_spawnType3,5)
+      and arg(BasicBattleObjectInitialize,1) == r0 and arg(BasicBattleObjectInitialize,2) == r1 and arg(BasicBattleObjectInitialize,3)
+      == r2
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -56,5 +95,11 @@ changes:
   what: rename sub_80C5578 -> battle_spawnType4WithExtraVars
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a type-4 battle object from the caller''s arguments, stores r7 into its ExtraVars
+    field, and runs the standard battle-object initializer on it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C5578

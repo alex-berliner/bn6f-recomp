@@ -1,19 +1,32 @@
 name: battle_initBackstepDash
 address: '0x080B87AC'
 kind: function
-status: probable
-summary: 'Conditional (mode==4) step-back setup: stores panel coords and an extra param, refreshes pixel
-  position, shifts fixed-point x 20px opposite facing, loads three motion constants, and transitions the
-  object to state 3 (+0x20/+0x10) with mode byte 8.'
+status: confirmed
+summary: 'Starts a step-back dash for the battle object in r0 in action 4: stores r1 as a word at +0x2c
+  and the panel r2/r3, recomputes the pixel position and shifts X 20px against its facing, and sets nonzero
+  X and Z velocities. It sets Timer and animation to 3 and moves to action 8 with the phase cleared.'
 interface: (r0 = battle object, r1 = value for field 0x2c, r2/r3 = panel x/y) -> void; no return value
-details: Only runs when the object's byte at +9 equals 4 (some prior mode); otherwise it returns immediately.
+details: 'Only runs when the object''s byte at +9 equals 4 (some prior mode); otherwise it returns immediately.
   It stores r1 at +0x2c and r2/r3 as panel grid coordinates at +0x12/+0x13, then calls object_setCoordinatesFromPanels
   to refresh pixel position. It multiplies object_getFrontDirection (+1/-1 by alliance) by 0x140000 (20.0
-  in 16.16 fixed point) and subtracts it from field +0x34, moving the object's fixed-point x 20px opposite
+  in 16.16 fixed point) and subtracts it from field +0x34, moving the object''s fixed-point x 20px opposite
   its facing. It then sets +0x3c = 0x280000 (40.0), +0x40 = 0x6aaaa (6.67) * direction, and +0x48 = 0xd5555
   (13.33) — signed horizontal velocity and related motion constants. Finally it writes state 3 to halfword
   +0x20 and byte +0x10, sets byte +9 to 8 and halfword +0xa to 0, switching the object into a new movement/attack
   state.
+
+
+  The summary before the check on recorded calls (2026-12-25): Conditional (mode==4) step-back setup:
+  stores panel coords and an extra param, refreshes pixel position, shifts fixed-point x 20px opposite
+  facing, loads three motion constants, and transitions the object to state 3 (+0x20/+0x10) with mode
+  byte 8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: does this only if the object
+  is non-null and in action 4; loads height from a constant; the X/Z velocity values come from constants
+  (only shown nonzero).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +51,37 @@ evidence:
     than pure movement. Name ''initBackstepDash'' is reasonable but ''initDashState'' or ''initStepBackState''
     may fit better given the ambiguity.; run wf investigate investigate-20261018-200615; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initBackstepDash
+  result: 6 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r4 1; beastsp_r6 1
+  predictions:
+  - when: r0 != 0 and u8(r0 + 9) == 4
+    then: after(u8(r0 + 9)) == 8 and after(u16(r0 + 0xa)) == 0 and unchanged(BattleObject(r0).CurState)
+    round: 2
+  - when: r0 != 0 and u8(r0 + 9) == 4
+    then: after(u8(r0 + 0x12)) == (r2 & 0xFF) and after(u8(r0 + 0x13)) == (r3 & 0xFF)
+    round: 2
+  - when: r0 != 0 and u8(r0 + 9) == 4
+    then: after(u32(r0 + 0x2c)) == r1
+    round: 2
+  - when: r0 != 0 and u8(r0 + 9) == 4
+    then: calls(object_setCoordinatesFromPanels) == 1 and signed(after(u32(r0 + 0x34)), 32) == (signed(r2,
+      8)*40 - 140)*65536 - signed(result(object_getFrontDirection, 0), 32) * 0x140000
+    round: 2
+  - when: r0 != 0 and u8(r0 + 9) == 4
+    then: after(u16(r0 + 0x20)) == 3 and after(u8(r0 + 0x10)) == 3
+    round: 2
+  - when: r0 != 0 and u8(r0 + 9) == 4
+    then: after(u32(r0 + 0x40)) != 0 and after(u32(r0 + 0x48)) != 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -61,5 +105,12 @@ changes:
   what: rename sub_80B87AC -> battle_initBackstepDash
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Conditional (mode==4) step-back setup: stores panel coords and an extra param, refreshes
+    pixel position, shifts fixed-point x 20px opposite facing, loads three motion constants, and transitions
+    the object to state 3 (+0x20/+0x10) with mode byte 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B87AC

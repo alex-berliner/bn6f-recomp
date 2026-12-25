@@ -1,16 +1,26 @@
 name: storeFirstFreeSlotOf3
 address: '0x080E5B88'
 kind: function
-status: probable
-summary: Stores the value in r5 into the first null entry of the 3-entry pointer array at r6, if any slot
-  is free
+status: confirmed
+summary: Registers the pointer in r5 in the first empty (null) slot of a 3-entry pointer array at +0x40
+  of the record given in r0, calling battle_getParam2RecordPtr along the way.
 interface: (r5 = value to store, r6 = pointer to 3-entry array) -> r0 = scratch (loop temp); no meaningful
   return
-details: Calls sub_80E5B7A first, then loops up to 3 times over DWORDs at [r6], advancing r6 by 4. On
+details: 'Calls sub_80E5B7A first, then loops up to 3 times over DWORDs at [r6], advancing r6 by 4. On
   the first entry that reads 0 it stores r5 there and returns; if all 3 entries are non-zero it returns
   without writing. r5 and r6 are never set inside the function, so the caller must load them before the
-  bl — the caller is presumably a wrapper that sets up these registers. Likely a 'add to fixed 3-slot
-  queue/list' helper, e.g. queueing an effect or object pointer in the BeastSpOut battle object path.
+  bl — the caller is presumably a wrapper that sets up these registers. Likely a ''add to fixed 3-slot
+  queue/list'' helper, e.g. queueing an effect or object pointer in the BeastSpOut battle object path.
+
+
+  The summary before the check on recorded calls (2026-12-25): Stores the value in r5 into the first null
+  entry of the 3-entry pointer array at r6, if any slot is free
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if all three slots are taken,
+  nothing is stored.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +36,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E5B88
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check storeFirstFreeSlotOf3
+  result: 4 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 3; beastsp_r2b 1 2; beastsp_r3 1 2; beastsp_r6 1 2; scn_battles1_virus3
+    1 2
+  predictions:
+  - when: u32(r0 + 0x40) == 0
+    then: after(u32(r0 + 0x40)) == r5 and unchanged(u32(r0 + 0x44), u32(r0 + 0x48))
+    round: 2
+  - when: u32(r0 + 0x40) != 0 and u32(r0 + 0x44) == 0
+    then: after(u32(r0 + 0x44)) == r5 and unchanged(u32(r0 + 0x40), u32(r0 + 0x48))
+    round: 2
+  - when: u32(r0 + 0x40) != 0 and u32(r0 + 0x44) != 0 and u32(r0 + 0x48) == 0
+    then: after(u32(r0 + 0x48)) == r5 and unchanged(u32(r0 + 0x40), u32(r0 + 0x44))
+    round: 2
+  - when: '1'
+    then: calls(battle_getParam2RecordPtr) == 1
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -46,5 +81,11 @@ changes:
   what: rename sub_80E5B88 -> storeFirstFreeSlotOf3
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Stores the value in r5 into the first null entry of the 3-entry pointer array at r6,
+    if any slot is free'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5B88

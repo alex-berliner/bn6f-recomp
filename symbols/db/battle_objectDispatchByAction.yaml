@@ -1,17 +1,23 @@
 name: battle_objectDispatchByAction
 address: '0x080E65E0'
 kind: function
-status: probable
-summary: 'Dispatcher for the player-anchored battle object: reads the object''s CurAction and jumps to
-  one of three action handlers.'
+status: confirmed
+summary: 'Runs a battle object''s current action by CurAction: 0 is object_phaseStealPanels, 4 is battleObject_raiseZThenWaitAndAdvance_80E6644,
+  8 is battle_homingPanelBoostChip. It is the per-action dispatcher of an object used for panel stealing.'
 interface: (r5 = battle object ptr, r0/r1 scratch) -> tail-calls handler for oBattleObject_CurAction;
   no return value of its own
-details: Loads off_80E65F4 (a 3-entry function-pointer table) and indexes it with the byte at r5+oBattleObject_CurAction,
+details: 'Loads off_80E65F4 (a 3-entry function-pointer table) and indexes it with the byte at r5+oBattleObject_CurAction,
   then calls the selected handler in ARM mode (mov lr, pc; bx r1) so each handler returns through pop
   {pc}. r0 ends up holding the action index when the handler is entered, so handlers likely also receive
   the action id in r0. The three handlers are sub_80E6600, sub_80E6644, and sub_80E667C. This is the standard
-  battle-object per-frame state dispatcher pattern; r5 must be set up by the caller (battle_initObjectOnPlayerPanel's
+  battle-object per-frame state dispatcher pattern; r5 must be set up by the caller (battle_initObjectOnPlayerPanel''s
   object loop).
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatcher for the player-anchored battle
+  object: reads the object''s CurAction and jumps to one of three action handlers.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +31,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E65E0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectDispatchByAction
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 1 2 39 40 79 80; scn_pg_r9_1 1 2 39 40 79 80
+  predictions:
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(object_phaseStealPanels) == 1 and arg(object_phaseStealPanels, 5) == r5
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(battleObject_raiseZThenWaitAndAdvance_80E6644) == 1 and calls(battle_homingPanelBoostChip)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battle_homingPanelBoostChip) == 1 and calls(battleObject_raiseZThenWaitAndAdvance_80E6644)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(object_phaseStealPanels) + calls(battle_homingPanelBoostChip) + calls(battleObject_raiseZThenWaitAndAdvance_80E6644)
+      == 1
+    round: 2
 open_questions:
 - what the three action handlers do (0,1,2 semantics of CurAction for this object)
 - whether r0 (action index) is actually consumed by the handlers or is incidental
@@ -39,5 +72,11 @@ changes:
   what: rename sub_80E65E0 -> battle_objectDispatchByAction
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatcher for the player-anchored battle object: reads the object''s CurAction and jumps
+    to one of three action handlers.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E65E0

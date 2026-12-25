@@ -1,21 +1,34 @@
 name: decompAndCopyData
 address: '0x08000B30'
 kind: function
-status: probable
-summary: Table-driven ROM data loader that iterates 12-byte entries, LZ77-decompressing or plain-copying game asset
-  data into RAM until a null terminator.
-interface: void decompAndCopyData(u32 r0_table_ptr); // reads r2-r7 from caller; returns r1,r2,r3 clobbered by callees,
-  r4-r7 preserved, flags from final test
-details: 'Walks a caller-supplied table of 12-byte entries (r0, advanced by 12 each loop) until field[0]==0. Each
-  entry is a triplet [src/compressed-flag, dest-or-null, size-or-decomp-buf]. Bit 31 of field[0] marks an LZ77-compressed
-  source; the remaining 31 bits are the real pointer. For compressed entries, SWI 0 (LZ77UnCompReadNormalWrite8bit)
-  decompresses into the buffer at field[2]; the 4-byte LZ77 header is parsed (size = header>>8 minus 4) and the
-  post-header body is copied to field[1] if non-null, otherwise the copy is skipped. For plain entries, field[1]
-  is the destination and field[2] is the byte count. Both paths dispatch through an alignment-aware copy: odd size→CopyBytes,
-  bit-1→CopyHalfwords, bits 2-4→CopyWords, else→CopyByEightWords. r2-r7 are read from the caller''s register state
-  and forwarded into the copy helpers; they are part of the input contract. Quirk: after the LZ77 SWI, field[1]
-  is reloaded (overwriting whatever the SWI left in r1) before the null-dest skip check, so the caller-visible r1
-  on the skip path equals the dest field.'
+status: confirmed
+summary: Loads game asset data from a table of 12-byte entries (source, destination, size or work buffer).
+  A source with bit 31 set is LZ77-decompressed into the work buffer and then, if the destination is nonzero,
+  copied from buffer+4 to it; other entries are copied directly from source to destination, using the
+  8-word copier when the size is a multiple of 32.
+interface: void decompAndCopyData(u32 r0_table_ptr); // reads r2-r7 from caller; returns r1,r2,r3 clobbered
+  by callees, r4-r7 preserved, flags from final test
+details: 'Walks a caller-supplied table of 12-byte entries (r0, advanced by 12 each loop) until field[0]==0.
+  Each entry is a triplet [src/compressed-flag, dest-or-null, size-or-decomp-buf]. Bit 31 of field[0]
+  marks an LZ77-compressed source; the remaining 31 bits are the real pointer. For compressed entries,
+  SWI 0 (LZ77UnCompReadNormalWrite8bit) decompresses into the buffer at field[2]; the 4-byte LZ77 header
+  is parsed (size = header>>8 minus 4) and the post-header body is copied to field[1] if non-null, otherwise
+  the copy is skipped. For plain entries, field[1] is the destination and field[2] is the byte count.
+  Both paths dispatch through an alignment-aware copy: odd size→CopyBytes, bit-1→CopyHalfwords, bits 2-4→CopyWords,
+  else→CopyByEightWords. r2-r7 are read from the caller''s register state and forwarded into the copy
+  helpers; they are part of the input contract. Quirk: after the LZ77 SWI, field[1] is reloaded (overwriting
+  whatever the SWI left in r1) before the null-dest skip check, so the caller-visible r1 on the skip path
+  equals the dest field.
+
+
+  The summary before the check on recorded calls (2026-12-25): Table-driven ROM data loader that iterates
+  12-byte entries, LZ77-decompressing or plain-copying game asset data into RAM until a null terminator.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: until a zero source word;
+  length taken from the buffer''s first word; a byte, halfword or word copier chosen by the size''s alignment.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-10'
@@ -23,15 +36,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 34' --file inbox_farm_34.c decompAndCopyData
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 34' --file inbox_farm_34.c
+    decompAndCopyData
 - method: difftest
   date: '2026-10-10'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function decompAndCopyData
 
     ./wf verify --function decompAndCopyData --snapshots build-snapshots'
-  result: 'captured calls: 27 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261010-210643-verify-9)'
+  result: 'captured calls: 27 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261010-210643-verify-9)'
 - method: cpu-oracle
   date: '2026-10-10'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,26 +62,66 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261010-210643-verify-9)
 - method: coverage
   date: '2026-10-10'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
-    story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08000b30 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check decompAndCopyData
+  result: 5 predictions held on every call that met their condition (19 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 33; beastsp_r2b 37; beastsp_r6 1 16 19 109 355; beastsp_r8 16; scn_n_r11_ai3 1 2;
+    scn_vm_2 1; scn_w4b_bxa_dustf3 1; scn_w4m_bc 3; scn_w4m_unl 1 2; story8 1 2 3 24
+  predictions:
+  - when: u32(r0) >> 31 == 1
+    then: arg(SWI_LZ77UnCompReadNormalWrite8bit, 0) == (u32(r0) & 0x7FFFFFFF) and arg(SWI_LZ77UnCompReadNormalWrite8bit,
+      1) == u32(r0 + 8)
+    round: 2
+  - when: u32(r0) >> 31 == 1 and u32(r0 + 4) != 0
+    then: (any_arg(CopyByEightWords, 0, u32(r0 + 8) + 4) and any_arg(CopyByEightWords, 1, u32(r0 + 4)))
+      or (any_arg(CopyWords, 0, u32(r0 + 8) + 4) and any_arg(CopyWords, 1, u32(r0 + 4))) or (any_arg(CopyHalfwords,
+      0, u32(r0 + 8) + 4) and any_arg(CopyHalfwords, 1, u32(r0 + 4))) or (any_arg(CopyBytes, 0, u32(r0
+      + 8) + 4) and any_arg(CopyBytes, 1, u32(r0 + 4)))
+    round: 2
+  - when: u32(r0) != 0 and u32(r0) >> 31 == 0 and (u32(r0 + 8) & 0x1F) == 0
+    then: arg(CopyByEightWords, 0) == u32(r0) and arg(CopyByEightWords, 1) == u32(r0 + 4) and arg(CopyByEightWords,
+      2) == u32(r0 + 8)
+    round: 2
+  - when: u32(r0) >> 31 == 1 and u32(r0 + 12) >> 31 == 1
+    then: calls(SWI_LZ77UnCompReadNormalWrite8bit) >= 2
+    round: 2
+  - when: '1'
+    then: out(Z) == 1
+    round: 2
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm00_0.c
   where: recomp 4e46892
   tool: tools/wf convert (hyper/qwen3.8-flash)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm00_0.c after review against the assembly (the lifted original
-    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
-    C and V (contract outputs) are computed from the wrong operation. In the asm, C and V at exit come from `add
-    r7, #0xc` (ADDS entry_ptr+12) of the last processed entry. If the first word is the terminator they come from
-    `mov r7, r0` (ADDS r0,#0, so C=0, V=0). `tst r0, r0` sets only N and Z. The C uses `SET_FLAGS_ADD(byte_count,
-    4)` on the last copy size. For any table in real memory (entry_ptr < 0x...'
+  what: 'readable C taken out of cport/src/game/asm00_0.c after review against the assembly (the lifted
+    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that
+    differs from the original: C and V (contract outputs) are computed from the wrong operation. In the
+    asm, C and V at exit come from `add r7, #0xc` (ADDS entry_ptr+12) of the last processed entry. If
+    the first word is the terminator they come from `mov r7, r0` (ADDS r0,#0, so C=0, V=0). `tst r0, r0`
+    sets only N and Z. The C uses `SET_FLAGS_ADD(byte_count, 4)` on the last copy size. For any table
+    in real memory (entry_ptr < 0x...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Table-driven ROM data loader that iterates 12-byte entries, LZ77-decompressing or plain-copying
+    game asset data into RAM until a null terminator.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battles1
@@ -114,6 +168,6 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 27 calls, int 0x20096e0, 0x201d020, 0x2029000, 0x802fcd8'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

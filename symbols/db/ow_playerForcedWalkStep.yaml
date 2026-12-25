@@ -1,16 +1,24 @@
 name: ow_playerForcedWalkStep
 address: '0x0809D964'
 kind: function
-status: probable
-summary: 'Per-frame step of a scripted forced player walk: moves the overworld player by a velocity, plays
-  a footstep sound every 6 frames, and ends the action when the target coordinate is reached.'
+status: confirmed
+summary: 'Per-frame step of a scripted forced player walk: moves the overworld player''s X and Y by its
+  velocity, counts down the byte at offset 0x5C to play footstep sound 0x98 every 6 frames, and sets the
+  action substate to 8 when the halfword at offset 0x64 equals the halfword at offset 0x66.'
 interface: (r5 = oOWPlayerObject) -> r0 = undefined; updates player X/Y, byte 0x5C counter, byte ActionSubState
-details: Decrements the byte at oOWPlayerObject+0x5C; when it wraps below 0 it is reloaded with 6 and
+details: 'Decrements the byte at oOWPlayerObject+0x5C; when it wraps below 0 it is reloaded with 6 and
   sound effect 0x98 (a footstep/step noise) is played. Then it advances the player along both axes by
   the deltas at Unk_38/Unk_3c added to X/Y. It compares the halfword at 0x64 against the one at 0x66 (current
   vs. target tile/position counter); when they match it stores 8 into ActionSubState, signalling the move
   is finished. Byte 0x5C thus paces the step sound to every 6 frames while the position update runs every
   frame.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame step of a scripted forced player
+  walk: moves the overworld player by a velocity, plays a footstep sound every 6 frames, and ends the
+  action when the target coordinate is reached.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +32,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0809D964
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_playerForcedWalkStep
+  result: 8 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 7 17; beastsp_r2a 1; beastsp_r2b 1 2 8 98; beastsp_r6 1 2 9 144; beastsp_r8 1
+    2 9 10; beastsp_r9 54; scn_w4b_r2_dust_b 1 2 9; scn_w4m_unl 1 2 9
+  predictions:
+  - when: '1'
+    then: after(OWPlayerObject(r5).X) == (OWPlayerObject(r5).X + OWPlayerObject(r5).Unk_38) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject(r5).Y) == (OWPlayerObject(r5).Y + OWPlayerObject(r5).VelocityY) & 0xFFFFFFFF
+    round: 2
+  - when: u8(r5 + 0x5c) != 1
+    then: after(u8(r5 + 0x5c)) == (u8(r5 + 0x5c) - 1) & 0xFF
+    round: 2
+  - when: u8(r5 + 0x5c) == 1
+    then: after(u8(r5 + 0x5c)) == 6
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == (u8(r5 + 0x5c) == 1)
+    round: 2
+  - when: u8(r5 + 0x5c) == 1
+    then: arg(PlaySoundEffect, 0) == 0x98
+    round: 2
+  - when: u16(r5 + 0x64) == u16(r5 + 0x66)
+    then: after(OWPlayerObject(r5).ActionSubState) == 8
+    round: 2
+  - when: u16(r5 + 0x64) != u16(r5 + 0x66)
+    then: unchanged(OWPlayerObject(r5).ActionSubState)
+    round: 2
 coverage:
 - beastsp
 - maps
@@ -41,5 +86,11 @@ changes:
   what: rename sub_809D964 -> ow_playerForcedWalkStep
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame step of a scripted forced player walk: moves the overworld player by a velocity,
+    plays a footstep sound every 6 frames, and ends the action when the target coordinate is reached.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809D964

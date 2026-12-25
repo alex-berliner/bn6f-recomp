@@ -1,9 +1,17 @@
 name: encryption_applyPackAndSetEventFlag_802963C
 address: '0x0802963C'
 kind: function
-status: probable
-summary: 'Proposed name: encryption_applyPackAndSetEventFlag_802963C. Re-encrypts the pack entry for an
-  index and sets the matching story event flag'
+status: confirmed
+summary: 'Proposed name: encryption_applyPackAndSetEventFlag_802963C. Applies the encryption pack for
+  the index in r0 and then sets an event flag. The caller''s r0-r3 are preserved.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: encryption_applyPackAndSetEventFlag_802963C.
+  Re-encrypts the pack entry for an index and sets the matching story event flag
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the event flag number is derived
+  from the value the pack routine returns.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +37,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802963C|encryption_applyPackAndSetEventFlag_802963C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check encryption_applyPackAndSetEventFlag_802963C
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_co_r11_own 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(encryption_applyPack_8006e70) == 1 and arg(encryption_applyPack_8006e70, 0) == r0
+    round: 2
+  - when: '1'
+    then: calls(SetEventFlag) == 1 and after(event_flag(arg(SetEventFlag, 0))) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2 and out(r3) == r3
+    round: 2
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - Which pack indexes are passed in by the caller, and what content the set flag unlocks, is not shown
@@ -44,5 +73,11 @@ changes:
   what: rename sub_802963C -> encryption_applyPackAndSetEventFlag_802963C
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: encryption_applyPackAndSetEventFlag_802963C. Re-encrypts the pack entry
+    for an index and sets the matching story event flag'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802963C

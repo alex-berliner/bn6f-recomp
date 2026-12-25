@@ -1,10 +1,21 @@
 name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A
 address: '0x080F622A'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns a collision region
-  on the object''s row, two panels ahead of it (PanelX + 2 * front direction), passing the attack vars''
-  InitFlag byte in r2, 0 in r3, 0x0705FF04 in r4, the Damage word in r6 and 3 in r7.'
+status: confirmed
+summary: 'Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns an attack''s collision
+  region on the object''s row, two panels ahead of it (PanelX + 2 * front direction). It passes the attack
+  vars'' HitElementFlags byte in r2, 0 in r3, 0x0705FF04 in r4, the attack vars'' damage word in r6 and
+  3 in r7.'
+details: 'Earlier reading by a model, judged not quite right: Spawns an attack collision region two panels
+  in front of the attacker on the attacker''s row, using the attack''s element and damage values.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A.
+  Spawns a collision region on the object''s row, two panels ahead of it (PanelX + 2 * front direction),
+  passing the attack vars'' InitFlag byte in r2, 0 in r3, 0x0705FF04 in r4, the Damage word in r6 and
+  3 in r7.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +51,38 @@ evidence:
     front of the enemy on frame 5 of its timer.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 0) & 0xFF) ==
+      (BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection, 0), 32)) & 0xFF and (arg(object_spawnCollisionRegion,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: (arg(object_spawnCollisionRegion, 2) & 0xFF) == AIAttackVars(r7).HitElementFlags
+    round: 2
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 3) == 0
+    round: 2
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 4) == 0x0705FF04
+    round: 2
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 6) == u32(r7 + 8)
+    round: 2
+  - when: '1'
+    then: arg(object_spawnCollisionRegion, 7) == 3
+    round: 2
 open_questions:
 - The context does not show what the InitFlag byte, 0x0705FF04 or the value 3 mean to the region spawner.
 sources:
@@ -65,7 +108,12 @@ changes:
   what: rename sub_80F622A -> aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Spawns an attack collision region two panels
-  in front of the attacker on the attacker''s row, using the attack''s element and damage values.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns a collision
+    region on the object''s row, two panels ahead of it (PanelX + 2 * front direction), passing the attack
+    vars'' InitFlag byte in r2, 0 in r3, 0x0705FF04 in r4, the Damage word in r6 and 3 in r7.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F622A

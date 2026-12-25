@@ -1,10 +1,13 @@
 name: battleObject_landOnFuturePanel_801516C
 address: '0x0801516C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_landOnFuturePanel_801516C. Moves a battle object onto its queued
-  future panel and resets its state for the landing or emerge, as part of the beast transformation attack
-  path.'
+  future panel and resets its state for the landing or emerge.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: as part of the beast
+  transformation attack path.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +42,28 @@ evidence:
   detail: The function sets CurAnim to 0x11, sets the step timer and hit element, and loads sprite 0xC.
     The only listed caller is battle_runBeastTransformationAction_8014A38, which is a confirmed beast
     transformation dispatcher, so the landing is part of that attack path.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_landOnFuturePanel_801516C
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: scn_nc_1 1; scn_w4b_bxa_tengu 1; scn_w4b_bxa_tom 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).PanelY) == BattleObject(r5).FuturePanelY
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 1
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -52,6 +77,13 @@ changes:
   what: rename sub_801516C -> battleObject_landOnFuturePanel_801516C
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_landOnFuturePanel_801516C. Moves a battle object onto its
+    queued future panel and resets its state for the landing or emerge, as part of the beast transformation
+    attack path.'
+  where: recomp
+  tool: tools/func_claims.py promote
 open_questions:
 - The exact trigger for the landing and whether the RelatedObject2 flag write (bit 0x14) is a warp-out
   or a linked-effect cleanup is not clear from this code alone.

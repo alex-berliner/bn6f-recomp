@@ -1,9 +1,9 @@
 name: ow_animVariantToAnimId
 address: '0x080A8038'
 kind: function
-status: probable
-summary: Translates an overworld animation variant selector into an animation id via an 8-entry lookup
-  table, returning 0xFF for invalid/none.
+status: confirmed
+summary: 'Translates an overworld animation variant selector into an animation id through a small lookup
+  table: the odd selectors 1, 3, 5 and 7 give ids 0 to 3.'
 interface: (r0 = variant selector index) -> r0 = animation id (0xFF if the selector is an even/half-invalid
   entry); flags not meaningful
 details: 'The whole routine is a table lookup: it loads a byte from byte_80A8044 at offset r0 and returns
@@ -12,7 +12,13 @@ details: 'The whole routine is a table lookup: it loads a byte from byte_80A8044
   which plays an animation variant before waiting ~30 frames, so the selector likely encodes an NPC facing/variant
   half that must be resolved to a concrete animation id before playback. The rest of the section (byte_80A804C
   onward) holds OAM-entry-style data and sprite/frame id lists, consistent with this being animation-support
-  data for overworld NPCs.'
+  data for overworld NPCs.
+
+
+  The summary before the check on recorded calls (2026-12-25): Translates an overworld animation variant
+  selector into an animation id via an 8-entry lookup table, returning 0xFF for invalid/none.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +33,24 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A8038
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_animVariantToAnimId
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: r0 < 8 and r0 % 2 == 1
+    then: out(r0) == r0 // 2
+    round: 2
+  - when: r0 < 8
+    then: out(r0) == u8(byte_80A8044 + r0) and stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -45,5 +69,11 @@ changes:
   what: rename sub_80A8038 -> ow_animVariantToAnimId
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Translates an overworld animation variant selector into an animation id via an 8-entry
+    lookup table, returning 0xFF for invalid/none.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A8038

@@ -1,17 +1,22 @@
 name: ai_timerAttackSelect
 address: '0x081164EC'
 kind: function
-status: probable
-summary: 'Battle AI step: start a timer seeded from the object, pick a random attack once, count the timer
-  down, then reset the substate when it expires'
+status: confirmed
+summary: 'Battle AI step: runs a timer, picks a random attack without repeating the pick while the timer
+  counts down, then resets the substate when the timer expires.'
 interface: (r6 = AI state object, r5 = acting object) -> r0 = undefined; updates oAIState_SubState and
   oAIState_Timer
-details: Runs as one step of the AI state machine for an acting object. On entry with oAIState_SubState
+details: 'Runs as one step of the AI state machine for an acting object. On entry with oAIState_SubState
   == 0 it sets SubState to 1, copies the halfword at object+0x64 into oAIState_Timer as the wait duration,
   and calls ai_randomAttackPick to choose an attack (closest enemy plus a pattern-table value and a random
   0-2 roll). On subsequent calls it decrements oAIState_Timer every frame; when it reaches 0 it clears
   SubState back to 0, handing control back to the state machine (which would then presumably fire the
   chosen attack). r4-r7 are preserved but unused except as pointer arguments.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: timer seeded from the object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +30,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081164EC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_timerAttackSelect
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 3 90 91 180
+  predictions:
+  - when: '1'
+    then: calls(ai_randomAttackPick) <= 1
+    round: 2
+  - when: '1'
+    then: changed(AIData(r4).Timer)
+    round: 2
+  - when: calls(ai_randomAttackPick) == 0 and AIData(r4).Timer > 1
+    then: after(AIData(r4).Timer) == AIData(r4).Timer - 1
+    round: 2
+  - when: AIData(r4).Timer == 1
+    then: after(AIData(r4).SubState) == 0
+    round: 2
+  - when: AIData(r4).Timer > 1
+    then: calls(ai_randomAttackPick) == 0
+    round: 2
+  - when: calls(ai_randomAttackPick) == 1
+    then: after(AIData(r4).Timer) > 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -41,5 +75,11 @@ changes:
   what: rename sub_81164EC -> ai_timerAttackSelect
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle AI step: start a timer seeded from the object, pick a random attack once, count
+    the timer down, then reset the substate when it expires'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81164EC

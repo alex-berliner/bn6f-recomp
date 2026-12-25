@@ -1,9 +1,11 @@
 name: ai_stepMultiShotAttack
 address: '0x081033F6'
 kind: function
-status: probable
-summary: 'Per-frame update for an AI enemy''s repeated attack state: starts the attack animation/sound
-  once, then counts down between shots and queues the next shot until the shot budget runs out.'
+status: confirmed
+summary: 'Per-frame step of an AI enemy''s multi-shot attack: on a shot''s first frame it sets animation
+  8, spawns the shot numbered SubStepIndex with sounds 0xAE and 0xFF and waits 15 frames (the first shot
+  also sets counter time 0x12). After each wait it uses up one of the AttackBoost2 shot budget and starts
+  the next shot while any remain.'
 interface: (r0 = ? unused entry, r5 = battle object, r7 = AI attack vars) -> void; no return value used
 details: 'Uses the AI attack-vars struct (r7) and a battle object (r5). When AttackElement is 0 the attack
   is (re)armed: element is set to 4, the object''s animation set to 8 with CurAnimCopy = 0xFF, sub_8103A08
@@ -12,7 +14,18 @@ details: 'Uses the AI attack-vars struct (r7) and a battle object (r5). When Att
   it is a timing state: StepTimer counts down; on expiry AttackBoost2 (remaining shot count) is decremented
   — if still positive, SubStepIndex is incremented and AttackElement cleared so the next shot starts;
   if exhausted, HitElement is set to 0x14 (0x14 appears to be the ''no element/done'' sentinel the AI
-  uses to end the attack).'
+  uses to end the attack).
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for an AI enemy''s repeated
+  attack state: starts the attack animation/sound once, then counts down between shots and queues the
+  next shot until the shot budget runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise moving the attack
+  to step 0x14.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +43,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081033F6
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepMultiShotAttack
+  result: 9 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 16 17 32; beastsp_r5 1 2 3 16 17 32 33 48
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 8 and after(BattleObject(r5).CurAnimCopy)
+      == 255
+    round: 2
+  - when: '1'
+    then: calls(ai_spawnAttackShot) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(ai_spawnAttackShot, 0) == AIAttackVars(r7).SubStepIndex
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0xAE) and any_arg(PlaySoundEffect, 0, 0xFF)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 15
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCounterTime) == (AIAttackVars(r7).SubStepIndex == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer >= 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).AttackBoost2
+      > 1
+    then: after(AIAttackVars(r7).AttackBoost2) == AIAttackVars(r7).AttackBoost2 - 1 and after(AIAttackVars(r7).SubStepIndex)
+      == (AIAttackVars(r7).SubStepIndex + 1) & 255 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).SubStepIndex == 0
+    then: arg(object_setCounterTime, 0) == 0x12
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +103,11 @@ changes:
   what: rename sub_81033F6 -> ai_stepMultiShotAttack
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for an AI enemy''s repeated attack state: starts the attack animation/sound
+    once, then counts down between shots and queues the next shot until the shot budget runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81033F6

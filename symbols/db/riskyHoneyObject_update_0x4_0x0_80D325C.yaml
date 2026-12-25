@@ -1,26 +1,62 @@
 name: riskyHoneyObject_update_0x4_0x0_80D325C
 address: '0x080D325C'
 kind: function
-status: probable
-summary: Setup phase for a Risky Honey object. It finds the battle actor standing on the object's panel that has
-  a matching flag and stores that actor as the object's target. It then sets the phase to 4 and runs the phase 4
-  handler in the same frame.
+status: confirmed
+summary: 'Setup step of a Risky Honey object: looks up the battle actor on the object''s panel (by panel
+  position and alliance) and stores it as the target, sets Timer2 to 5 and the phase to 4, then runs the
+  phase 4 handler in the same frame.'
+details: 'The summary before the check on recorded calls (2026-12-25): Setup phase for a Risky Honey object.
+  It finds the battle actor standing on the object''s panel that has a matching flag and stores that actor
+  as the object''s target. It then sets the phase to 4 and runs the phase 4 handler in the same frame.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It reads the object's PanelX, PanelY and Alliance, then calls ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486.
-    The result is stored in oBattleObject_ExtraVars+8. Timer2 is set to 5 and CurPhaseAndPhaseInitialized is set
-    to 4.
+    The result is stored in oBattleObject_ExtraVars+8. Timer2 is set to 5 and CurPhaseAndPhaseInitialized
+    is set to 4.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher riskyHoneyObject_update_0x4_80D3240 calls this handler for phase 0. The callee's description
-    says it looks up an actor on a flagged panel, which matches the stored target.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_0x0_80D325C' bn6f | grep
-    -v '// symdb:'
+  detail: The dispatcher riskyHoneyObject_update_0x4_80D3240 calls this handler for phase 0. The callee's
+    description says it looks up an actor on a flagged panel, which matches the stored target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_0x0_80D325C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check riskyHoneyObject_update_0x4_0x0_80D325C
+  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_2 1; scn_w4b_r9_c113 1; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486) == 1 and arg(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      0) == BattleObject(r5).PanelX and arg(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      1) == BattleObject(r5).PanelY and arg(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      2) == BattleObject(r5).Alliance
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord68) == result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486,
+      0)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurPhase) == 4
+    round: 2
+  - when: '1'
+    then: calls(riskyHoneyObject_update_0x4_0x4_80D3278) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Timer2) == 5
+    round: 2
 open_questions:
-- The exact panel flag being tested is not visible in this function. The game-level effect of latching onto the
-  found actor is not confirmed here.
+- The exact panel flag being tested is not visible in this function. The game-level effect of latching
+  onto the found actor is not confirmed here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -28,3 +64,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Setup phase for a Risky Honey object. It finds the battle actor standing on the object''s
+    panel that has a matching flag and stores that actor as the object''s target. It then sets the phase
+    to 4 and runs the phase 4 handler in the same frame.'
+  where: recomp
+  tool: tools/func_claims.py promote

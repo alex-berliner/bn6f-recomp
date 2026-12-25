@@ -1,18 +1,24 @@
 name: battle_collisionSetPackedParam
 address: '0x0801A4D0'
 kind: function
-status: probable
-summary: Writes (r1<<8)|r0 as a packed halfword into collision-data field +0x12 of the battle object in
-  r5; used by spawn/init handlers to stamp a two-byte param tag (e.g. high type, low sub-param) onto a
-  new collision block.
+status: confirmed
+summary: Sets the BugToInflict halfword (+0x12) of the collision data of the battle object in r5 to (r1
+  << 8) + r0, packing the two argument bytes that say which bug a hit inflicts. It returns r0 = 0x12.
 interface: (r0 = low byte param, r1 = high byte param; r5 = battle object) -> r0 = 0x12; no flag significance
-details: Loads r5's collision-data pointer (oBattleObject_CollisionDataPtr), computes (r1<<8)|r0, and
-  strh's it at collisionData+0x12, then returns r0=0x12 (the mov r0,#0x12 doubles as the return value).
+details: 'Loads r5''s collision-data pointer (oBattleObject_CollisionDataPtr), computes (r1<<8)|r0, and
+  strh''s it at collisionData+0x12, then returns r0=0x12 (the mov r0,#0x12 doubles as the return value).
   All known callers are battle-object spawn/initialization routines (snake-arm spawn, chained-collision
   init, table-defined move/hazard init), so this field is set once at object creation from per-object
   definition data. The packed high/low byte layout suggests two small fields sharing a halfword (e.g.
   a type/id plus a sub-param). It touches only that one collision-data halfword; no other object state
   is modified.
+
+
+  The summary before the check on recorded calls (2026-12-25): Writes (r1<<8)|r0 as a packed halfword
+  into collision-data field +0x12 of the battle object in r5; used by spawn/init handlers to stamp a two-byte
+  param tag (e.g. high type, low sub-param) onto a new collision block.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +40,27 @@ evidence:
     reflecting the packed/both-bytes nature is more accurate.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_collisionSetPackedParam
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_bo_r9_1 1; scn_c11_1 1; scn_w4b_r9_c113 1; scn_w4b_r9_tier 1
+  predictions:
+  - when: '1'
+    then: after(u16(BattleObject(r5).CollisionDataPtr + 0x12)) == (((r1 << 8) + r0) & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: stores() <= 2
+    round: 2
+  - when: '1'
+    then: out(r0) == 0x12
+    round: 2
 open_questions:
 - semantic meaning of the low vs high byte (element? faction? hit type?) needs confirmation from how the
   collision step/update code reads field +0x12
@@ -56,5 +83,12 @@ changes:
   what: rename sub_801A4D0 -> battle_collisionSetPackedParam
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Writes (r1<<8)|r0 as a packed halfword into collision-data field +0x12 of the battle
+    object in r5; used by spawn/init handlers to stamp a two-byte param tag (e.g. high type, low sub-param)
+    onto a new collision block.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801A4D0

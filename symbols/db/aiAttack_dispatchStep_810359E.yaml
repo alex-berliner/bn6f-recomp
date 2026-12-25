@@ -1,10 +1,23 @@
 name: aiAttack_dispatchStep_810359E
 address: '0x0810359E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStep_810359E. Runs the current AI attack step: uses the byte
-  at attack vars +HitElement as a byte offset into the ten-entry handler table off_81035B0 and calls that
-  handler.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStep_810359E. Runs the current step of an AI attack: it uses
+  the HitElement byte of the attack variables as a byte offset into a table of step handlers (move to
+  chosen panel, arrive, timer end, hold, move and charge and so on) and calls that handler.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a table
+  of ten attack step handlers and calls the matching one each frame.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStep_810359E.
+  Runs the current AI attack step: uses the byte at attack vars +HitElement as a byte offset into the
+  ten-entry handler table off_81035B0 and calls that handler.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the step at offset 16 spawns
+  the attack; the table has ten entries.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +52,48 @@ evidence:
     named HitElement but is used here as a step offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStep_810359E
+  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1 2 5 8 43 49 56 83 87 140; beastsp_r6 1 2 5 8 9 25 31 38 39 65 69 70 73 86
+  predictions:
+  - when: '1'
+    then: calls(ai_attackMoveToChosenPanel) + calls(ai_stepAttackArrive) + calls(ai_attackTimerEnd) +
+      calls(ai_attackStepHoldForDuration_8103682) + calls(ai_spawnAttackOnFacingTile) + calls(sub_81036F0)
+      + calls(aiAttack_tickWaitTimerStep_8103754) + calls(ai_attackStepElem4) + calls(ai_attackStepMoveAndCharge)
+      + calls(ai_attackStepBoost2SeedExit) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_stepAttackArrive) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackMoveToChosenPanel) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_attackStepHoldForDuration_8103682) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackTimerEnd) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(sub_81036F0) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 24
+    then: calls(aiAttack_tickWaitTimerStep_8103754) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 32
+    then: calls(ai_attackStepMoveAndCharge) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 36
+    then: calls(ai_attackStepBoost2SeedExit) >= 1
+    round: 2
 open_questions:
 - The context does not show which attack or enemy uses this table.
 sources:
@@ -64,7 +119,12 @@ changes:
   what: rename sub_810359E -> aiAttack_dispatchStep_810359E
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a table
-  of ten attack step handlers and calls the matching one each frame.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchStep_810359E. Runs the current AI attack step: uses the
+    byte at attack vars +HitElement as a byte offset into the ten-entry handler table off_81035B0 and
+    calls that handler.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810359E

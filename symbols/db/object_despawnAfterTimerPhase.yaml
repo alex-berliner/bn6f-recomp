@@ -1,17 +1,28 @@
 name: object_despawnAfterTimerPhase
 address: '0x080CF030'
 kind: function
-status: probable
-summary: Battle-object phase handler that plays anim 2 for 15 frames, then removes the object's collision
-  region and destroys it.
+status: confirmed
+summary: 'Battle-object phase handler that despawns the object on a timer: in its nonzero phase it counts
+  the timer down, and when the timer runs out it removes the object''s collision region and switches it
+  to the destroy state.'
 interface: (r5 = battle object) -> void; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to
   CUR_STATE_DESTROY when done
-details: Runs per-object with the object in r5. On phase 0 it advances CurPhase to 4, sets CurAnim to
+details: 'Runs per-object with the object in r5. On phase 0 it advances CurPhase to 4, sets CurAnim to
   2 and Timer to 0xF, i.e. starts a short 15-frame animation. On later entries it decrements Timer; once
   it reaches 0 it calls object_clearCollisionRegion so the object no longer participates in collision,
-  then writes CUR_STATE_DESTROY to the combined state/phase field, which makes the engine run the object's
+  then writes CUR_STATE_DESTROY to the combined state/phase field, which makes the engine run the object''s
   destroy path. The pattern is typical for effects or projectiles that linger briefly (anim 2 likely a
   fade-out/disappear animation) before self-despawning.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that plays
+  anim 2 for 15 frames, then removes the object''s collision region and destroys it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: after a short closing animation;
+  on entry it sets animation 2, a 15-frame timer and phase 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +36,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CF030
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_despawnAfterTimerPhase
+  result: 3 predictions held on every call that met their condition (11 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 16 17 32; beastsp_r4 1; beastsp_r5 2; beastsp_r6 3 16 17
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xffff)
+    round: 2
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer
+      <= 1)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
+    then: after(u32(r5 + 8)) == 8
+    round: 2
 open_questions:
 - which object type(s) use this handler (no callers found), so the exact gameplay meaning of anim 2 is
   unconfirmed
@@ -39,5 +72,11 @@ changes:
   what: rename sub_80CF030 -> object_despawnAfterTimerPhase
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase handler that plays anim 2 for 15 frames, then removes the object''s
+    collision region and destroys it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CF030

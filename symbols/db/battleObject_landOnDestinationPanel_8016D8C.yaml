@@ -3,9 +3,11 @@ address: '0x08016D8C'
 kind: function
 previous_names:
 - sub_8016D8C
-status: probable
-summary: Advances a battle object toward its reserved destination panel and snaps the FuturePanelX/Y,
-  releasing/re-reserving panels as it crosses panel boundaries.
+status: confirmed
+summary: Slides a battle object by its velocity toward its reserved destination panel (FuturePanelX/Y),
+  keeping its panel and collision panels up to date. On arrival it releases the reservation and, unless
+  it makes another panel reservation and leaves CurPhase unchanged, snaps to the destination and sets
+  CurPhase to 0x14 and MoveSubState to 8.
 interface: in=(r5 = oBattleObject*) ; out= r4/r5/r6/r7 caller-saved, r0 not surfaced as a meaningful value
   (write to memory only); no return to caller other than saving r4, jumps via `pop {r4,pc}`.
 details: 'Loads the object''s reserved destination (FuturePanelX, FuturePanelY) and converts it to 16.16
@@ -25,6 +27,14 @@ details: 'Loads the object''s reserved destination (FuturePanelX, FuturePanelY) 
   world coords (object_setPanelsFromCoordinates) and updates collision, allowing the object to continue
   sliding toward its destination. The function is `void`-shaped; the captured exit r0 values (0/3/8) are
   callee trash from object_updateCollisionPanels, not meaningful returns.
+
+
+  The summary before the check on recorded calls (2026-12-25): Advances a battle object toward its reserved
+  destination panel and snaps the FuturePanelX/Y, releasing/re-reserving panels as it crosses panel boundaries.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: reserves a further panel to
+  keep sliding (which panel is reserved is not tested).
 
   '
 evidence:
@@ -52,6 +62,44 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_landOnDestinationPanel_8016D8C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_landOnDestinationPanel_8016D8C
+  result: 7 predictions held on every call that met their condition (13 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles1 1 4; battles2 1 4; beastsp_r1 1 4 8; beastsp_r6 1 2 6 10; story2 1 4
+  predictions:
+  - when: calls(object_removePanelReserve) == 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
+      and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xffffffff
+    round: 2
+  - when: '1'
+    then: arg(object_getCoordinatesForPanels, 0) == BattleObject(r5).FuturePanelX and arg(object_getCoordinatesForPanels,
+      1) == BattleObject(r5).FuturePanelY
+    round: 2
+  - when: calls(object_removePanelReserve) == 0
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1 and
+      unchanged(BattleObject(r5).CurPhase)
+    round: 2
+  - when: calls(object_removePanelReserve) > 0
+    then: arg(object_removePanelReserve, 0) == BattleObject(r5).FuturePanelX and arg(object_removePanelReserve,
+      1) == BattleObject(r5).FuturePanelY
+    round: 2
+  - when: calls(object_removePanelReserve) > 0 and calls(object_reservePanel) == 0
+    then: after(BattleObject(r5).PanelXY) == BattleObject(r5).FuturePanelXY and calls(object_setCoordinatesFromPanels)
+      >= 1
+    round: 2
+  - when: calls(object_removePanelReserve) > 0 and calls(object_reservePanel) == 0
+    then: after(BattleObject(r5).CurPhase) == 0x14 and after(BattleObject(r5).MoveSubState) == 8
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: unchanged(BattleObject(r5).CurPhase) and calls(object_setCoordinatesFromPanels) == 0
+    round: 2
 open_questions:
 - Exact meaning of oBattleObject_Unk_0d=8 / CurPhase=0x14 - whether 0x14 is "wait/animation" or "post-move
   idle" can be read once neighbouring phase handlers are analysed.
@@ -68,3 +116,9 @@ changes:
   what: rename sub_8016D8C -> battleObject_landOnDestinationPanel_8016D8C
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances a battle object toward its reserved destination panel and snaps the FuturePanelX/Y,
+    releasing/re-reserving panels as it crosses panel boundaries.'
+  where: recomp
+  tool: tools/func_claims.py promote

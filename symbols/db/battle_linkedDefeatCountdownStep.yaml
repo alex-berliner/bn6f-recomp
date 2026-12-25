@@ -1,32 +1,81 @@
 name: battle_linkedDefeatCountdownStep
 address: '0x080C1268'
 kind: function
-status: probable
-summary: 'AI step for an object whose linked partner died: spawns the follow-up object, decrements a repeat counter,
-  and switches to action 4 when the counter runs out.'
-interface: (r5 = battle object header pointer) -> r0 = clobbered by sub_80C1514 result; flags set by tst of spawn/count
-  results
-details: First calls battle_spawnOnLinkedObjectDefeat; if it reports nothing to do (r0==0) or sub_80C1466 fails,
-  the step exits without changing state. Otherwise it clears bit 0x2 of oObjectHeader_Flags, then decrements the
-  byte at offset 0x61 (a repeat/life counter). When that counter reaches 0, it sets flag bit 0x2 again, calls sub_80C1514(1),
-  and sets oBattleObject_CurAction = 4 with oBattleObject_CurPhase = 0, ending the object's current behavior. Offset
-  0x61 is not a standard object header field here but a per-object counter reused by this AI handler.
+status: confirmed
+summary: 'AI step for an object with a linked partner: it goes on only if the partner-defeat check succeeds.
+  After a successful sprite update it counts down the byte at object offset 0x61, keeping the object hidden
+  while the count runs. When the count reaches zero it shows the object again, spawns a follow-up ground
+  effect and switches to action 4, phase 0.'
+interface: (r5 = battle object header pointer) -> r0 = clobbered by sub_80C1514 result; flags set by tst
+  of spawn/count results
+details: 'First calls battle_spawnOnLinkedObjectDefeat; if it reports nothing to do (r0==0) or sub_80C1466
+  fails, the step exits without changing state. Otherwise it clears bit 0x2 of oObjectHeader_Flags, then
+  decrements the byte at offset 0x61 (a repeat/life counter). When that counter reaches 0, it sets flag
+  bit 0x2 again, calls sub_80C1514(1), and sets oBattleObject_CurAction = 4 with oBattleObject_CurPhase
+  = 0, ending the object''s current behavior. Offset 0x61 is not a standard object header field here but
+  a per-object counter reused by this AI handler.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI step for an object whose linked partner
+  died: spawns the follow-up object, decrements a repeat counter, and switches to action 4 when the counter
+  runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the countdown runs only while
+  the sprite update succeeds (the failing case is not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_spawnOnLinkedObjectDefeat + tst/beq: only proceeds when the linked partner was defeated and
-    a follow-up spawned; ldrb/strb [r5,#0x61] with sub #1 and tst r1,r1: counts down a byte counter, exits while
-    nonzero; on counter==0: orr flag bit 2, bl sub_80C1514 with r0=1, strb #4 -> oBattleObject_CurAction, #0 ->
-    oBattleObject_CurPhase (state transition); bic bit 2 from oObjectHeader_Flags on entry path: toggles an object
-    flag only when the countdown is running'
+  detail: 'bl battle_spawnOnLinkedObjectDefeat + tst/beq: only proceeds when the linked partner was defeated
+    and a follow-up spawned; ldrb/strb [r5,#0x61] with sub #1 and tst r1,r1: counts down a byte counter,
+    exits while nonzero; on counter==0: orr flag bit 2, bl sub_80C1514 with r0=1, strb #4 -> oBattleObject_CurAction,
+    #0 -> oBattleObject_CurPhase (state transition); bic bit 2 from oObjectHeader_Flags on entry path:
+    toggles an object flag only when the countdown is running'
   refs:
   - bn6f/asm/asm31.s:20054
   - 0x080C1492 battle_spawnOnLinkedObjectDefeat
   - 0x080C1466 sub_80C1466
   - 0x080C1514 sub_80C1514
   reproduce: python3 tools/asmcat.py 0x080C1268
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_linkedDefeatCountdownStep
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 32 56; scn_st2_r11_ed 1 2 32 56 497 498 753 754; scn_st_r11_ed 1 2 32 56 217 218
+  predictions:
+  - when: calls(battle_updateSpriteIfRelatedActive_80C1466) == 1 and result(battle_updateSpriteIfRelatedActive_80C1466,
+      0) != 0
+    then: after(u8(r5 + 0x61)) == ((u8(r5 + 0x61) - 1) & 0xFF)
+    round: 2
+  - when: calls(battle_updateSpriteIfRelatedActive_80C1466) == 1 and result(battle_updateSpriteIfRelatedActive_80C1466,
+      0) != 0
+    then: calls(battleObject_spawnGroundEffectIfEnabled_80C1514) == (u8(r5 + 0x61) == 1)
+    round: 2
+  - when: calls(battleObject_spawnGroundEffectIfEnabled_80C1514) == 1
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0 and arg(battleObject_spawnGroundEffectIfEnabled_80C1514,
+      0) == 1
+    round: 2
+  - when: calls(battle_updateSpriteIfRelatedActive_80C1466) == 1 and result(battle_updateSpriteIfRelatedActive_80C1466,
+      0) != 0 and u8(r5 + 0x61) != 1
+    then: (after(BattleObject(r5).Flags) & 2) == 0
+    round: 2
+  - when: calls(battleObject_spawnGroundEffectIfEnabled_80C1514) == 1
+    then: (after(BattleObject(r5).Flags) & 2) == 2
+    round: 2
+  - when: result(battle_spawnOnLinkedObjectDefeat, 0) == 0
+    then: calls(battle_updateSpriteIfRelatedActive_80C1466) == 0 and calls(battleObject_spawnGroundEffectIfEnabled_80C1514)
+      == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +97,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI step for an object whose linked partner died: spawns the follow-up object, decrements
+    a repeat counter, and switches to action 4 when the counter runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C1268

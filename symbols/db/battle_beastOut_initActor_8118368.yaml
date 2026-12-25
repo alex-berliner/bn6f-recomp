@@ -3,10 +3,10 @@ address: '0x08118368'
 kind: function
 previous_names:
 - sub_8118368
-status: probable
-summary: 'Initializes a Beast-out / Program-Advance actor battle object: sets state 0x23, attaches a sprite
-  from unk_201F6F0, configures animation/priority/palette, places it on the field by panel column (r6+0x20),
-  zero-fills two fields, and hands off to the per-frame Battle step.'
+status: confirmed
+summary: 'Initializes the on-screen Beast Out actor: attaches GUI sprite 0x12 with animation 0, no shadow,
+  priority 3 and palette bank 8, moves it to state 4, and places it at x 0xE6, y 0x1B plus 0x14 times
+  the halfword at r6+0x20. It then runs the first Beast Out battle step.'
 interface: 'in = (r5 = BattleObject*, r6 = BattleState*, r10 = Toolkit*) -> flags set by battle_beastOut_runBattleStep
   (Z on exit); side effects: object + sprite state written via the sprite_* helpers, plus AIData.TotalDamageTaken
   (0x20) read to position the actor.'
@@ -34,6 +34,12 @@ details: '1) Sets the actor object''s state byte (+0) to 0x23 (`strb r0,[r5]` af
   7) The function is void-like — its "return" comes from the inner step''s Z flag — but the contract shows
   `out=[r2,r3,r5]`, so the inner step actually surfaces those to callers of this object.
 
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a Beast-out / Program-Advance
+  actor battle object: sets state 0x23, attaches a sprite from unk_201F6F0, configures animation/priority/palette,
+  places it on the field by panel column (r6+0x20), zero-fills two fields, and hands off to the per-frame
+  Battle step.
+
   '
 evidence:
 - method: assembly-reading
@@ -59,6 +65,41 @@ evidence:
   note: 'Proposed name (pending rename): battle_beastOut_initActor_8118368
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOut_initActor_8118368
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(initGuiSprite_8002770) == 1 and arg(initGuiSprite_8002770, 0) == 0x12
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == 0 and calls(sprite_loadAnimationData) >= 1 and calls(sprite_noShadow)
+      >= 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setPriority_8002E14, 0) == 3
+    round: 2
+  - when: '1'
+    then: arg(sprite_setSubEntryPaletteBank_800304A, 0) == 8
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 2
+  - when: '1'
+    then: arg(sprite_setCoordinates, 0) == 0xE6 and (arg(sprite_setCoordinates, 1) & 0xFFFF) == ((0x1B
+      + 0x14 * u16(r6 + 0x20)) & 0xFFFF)
+    round: 2
+  - when: '1'
+    then: calls(battle_beastOut_runBattleStep_81183C4) == 1
+    round: 2
 open_questions:
 - The 0x1B offset (after multiplying `BattleState[0x20] * 0x14`) places the actor on a panel column but
   the exact panel formula (rows vs columns) is inferred; comparison with sibling beast-out helpers would
@@ -76,3 +117,10 @@ changes:
   what: rename sub_8118368 -> battle_beastOut_initActor_8118368
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a Beast-out / Program-Advance actor battle object: sets state 0x23, attaches
+    a sprite from unk_201F6F0, configures animation/priority/palette, places it on the field by panel
+    column (r6+0x20), zero-fills two fields, and hands off to the per-frame Battle step.'
+  where: recomp
+  tool: tools/func_claims.py promote

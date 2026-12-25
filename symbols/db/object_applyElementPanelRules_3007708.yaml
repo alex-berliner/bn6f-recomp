@@ -3,9 +3,11 @@ address: '0x03007708'
 kind: function
 previous_names:
 - sub_3007708
-status: probable
-summary: For a battle object, applies element/panel-type rules when stepping off a collision panel — turns
-  grass/lava/cracked panels under specific element objects into broken panels (type 2).
+status: confirmed
+summary: Lets an object's element wear off special terrain on the panel at (r0, r1), turning it into type
+  2 (normal), according to element and panel type rules (element 1 with type 6, 2 with type 8, 4 with
+  types 9 to 12). Nothing happens while the battle is paused or when the object's collision flags include
+  0x0C000000.
 interface: '(r0 = panelX, r1 = panelY, r2 = collisionDataPtr, r10 = toolkit, lr) -> void ; side effects:
   may write panel type via _object_setPanelType'
 details: "Saves r0-r2 across a paused-battle check, then on r4/r6/r7. Exits early if `battle_isPaused`\
@@ -17,7 +19,12 @@ details: "Saves r0-r2 across a paused-battle check, then on r4/r6/r7. Exits earl
   \ == 4`, set panel type to 2.\nOtherwise (or wrong element) returns without changing the panel.\nThe\
   \ hard-coded literal `0xC000000` in `.data` is actually `0x0C000000`; the test is on flags\n`OBJECT_FLAGS_UNAFFECTED_BY_POISON`\
   \ (0x08000000) and the adjacent bit. Acts as a per-element\nelement-applier that breaks terrain panels\
-  \ under fire/elec/... element baddies.\n"
+  \ under fire/elec/... element baddies.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ For a battle object, applies element/panel-type rules when stepping off a collision panel — turns\
+  \ grass/lava/cracked panels under specific element objects into broken panels (type 2).\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: that each of the three element and\
+  \ panel type pairings actually converts the panel (only two converting calls, pairing not identified);\
+  \ element 1 is named Heat.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -37,6 +44,48 @@ evidence:
   note: 'Proposed name (pending rename): object_applyElementPanelRules_3007708
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_applyElementPanelRules_3007708
+  result: 7 predictions held on every call that met their condition (22 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 260 195298; beastsp_r4 54064; beastsp_r6 6451 39966 56010 94867 94868; scn_c12_1
+    17550; scn_hp_r11_bass 717; scn_n_r11_ai1 4157; scn_n_r11_ai3 106 2197 4985; scn_st_r11_gs 1 231 2356;
+    scn_w4b_bxa_dustf3 1 206 1259; scn_w4b_r9_c121 9603; scn_w4b_r9_c122 1755
+  predictions:
+  - when: calls(_object_setPanelType) > 0
+    then: arg(_object_setPanelType,0) == r0 and arg(_object_setPanelType,1) == r1 and arg(_object_setPanelType,2)
+      == 2 and after(PanelData(result(_object_getPanelDataOffset,0)).Type) == 2
+    round: 2
+  - when: calls(_object_getPanelDataOffset) == 1 and result(_object_getPanelDataOffset,0) != 0 and PanelData(result(_object_getPanelDataOffset,0)).Type
+      == 6
+    then: calls(_object_setPanelType) == (CollisionData(r2).PrimaryElement == 1 and (CollisionData(r2).SelfCollisionTypeFlags
+      & 0x0C000000) == 0)
+    round: 2
+  - when: calls(_object_getPanelDataOffset) == 1 and result(_object_getPanelDataOffset,0) != 0 and PanelData(result(_object_getPanelDataOffset,0)).Type
+      == 8
+    then: calls(_object_setPanelType) == (CollisionData(r2).PrimaryElement == 2 and (CollisionData(r2).SelfCollisionTypeFlags
+      & 0x0C000000) == 0)
+    round: 2
+  - when: calls(_object_getPanelDataOffset) == 1 and result(_object_getPanelDataOffset,0) != 0 and PanelData(result(_object_getPanelDataOffset,0)).Type
+      in [9, 10, 11, 12]
+    then: calls(_object_setPanelType) == (CollisionData(r2).PrimaryElement == 4 and (CollisionData(r2).SelfCollisionTypeFlags
+      & 0x0C000000) == 0)
+    round: 2
+  - when: result(battle_isPaused,0) != 0
+    then: calls(_object_setPanelType) == 0 and stores() == 0
+    round: 2
+  - when: (CollisionData(r2).SelfCollisionTypeFlags & 0x0C000000) != 0
+    then: calls(_object_setPanelType) == 0
+    round: 2
+  - when: calls(_object_setPanelType) == 0
+    then: stores() == 0
+    round: 2
 open_questions:
 - Exact mapping of panel types 6/8/9..C to in-game tiles (grass/lava/cracked/normal-panel — not in struct
   definitions)
@@ -53,3 +102,9 @@ changes:
   what: rename sub_3007708 -> object_applyElementPanelRules_3007708
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: For a battle object, applies element/panel-type rules when stepping off a collision panel
+    — turns grass/lava/cracked panels under specific element objects into broken panels (type 2).'
+  where: recomp
+  tool: tools/func_claims.py promote

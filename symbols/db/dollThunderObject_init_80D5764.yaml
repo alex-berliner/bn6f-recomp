@@ -1,32 +1,82 @@
 name: dollThunderObject_init_80D5764
 address: '0x080D5764'
 kind: function
-status: probable
-summary: Setup for a Doll Thunder object. It loads its sprite, places it at the attacker's arm position, offsets
-  it forward or back by 40 units based on Param1, and sets its timer from Param2.
+status: confirmed
+summary: 'Setup for a battle object: loads its sprite (0x80, 0x10, 0x12), places it at its panel plus
+  the attacker''s arm position, shifts it 40 units forward if Param1 is nonzero (also storing its own
+  address through the pointer in ExtraWord60) or backward if Param1 is zero, sets its timer from Param2
+  and enters the update state.'
+details: 'The summary before the check on recorded calls (2026-12-25): Setup for a Doll Thunder object.
+  It loads its sprite, places it at the attacker''s arm position, offsets it forward or back by 40 units
+  based on Param1, and sets its timer from Param2.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the object is a Doll
+  Thunder object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads sprite 0x80, disables the shadow, sets animation 0, applies flip and palette 0, and
-    takes the initial timer from oBattleObject_Param2. It then sets the coordinates from the panel grid.
+  detail: The function loads sprite 0x80, disables the shadow, sets animation 0, applies flip and palette
+    0, and takes the initial timer from oBattleObject_Param2. It then sets the coordinates from the panel
+    grid.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It looks up an arm position from the related object's NameID and adds it to X and Z. This places the effect
-    on the caster's arm slot.
+  detail: It looks up an arm position from the related object's NameID and adds it to X and Z. This places
+    the effect on the caster's arm slot.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If Param1 is nonzero, the function stores its own pointer in ExtraVars, nudges Y16 and Z16 down by one,
-    and moves X forward by 0x28 times the front direction. Otherwise it moves X backward by the same amount. Param1
-    therefore seems to mark a leader instance that is placed differently from the others.
+  detail: If Param1 is nonzero, the function stores its own pointer in ExtraVars, nudges Y16 and Z16 down
+    by one, and moves X forward by 0x28 times the front direction. Otherwise it moves X backward by the
+    same amount. Param1 therefore seems to mark a leader instance that is placed differently from the
+    others.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is only called from dollThunderObject_80D5740 as the init state, and it ends by setting the state to
-    UPDATE.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_init_80D5764' bn6f | grep -v '// symdb:'
+  detail: It is only called from dollThunderObject_80D5740 as the init state, and it ends by setting the
+    state to UPDATE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderObject_init_80D5764' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check dollThunderObject_init_80D5764
+  result: 6 predictions held on every call that met their condition (7 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_c11_2 1; scn_c11_4 1; scn_c11_7 1; scn_st_r11_ed 1; scn_st_r11_gs 1; scn_st_r11_ke
+    1
+  predictions:
+  - when: '1'
+    then: signed(after(BattleObject(r5).XCoord) - (result(getBattleArmPositionMaybe_8018810, 0) << 16)
+      - ((BattleObject(r5).PanelX * 40 - 140) << 16), 32) == signed(result(object_getFrontDirection, 0),
+      32) * 0x280000 * (1 if BattleObject(r5).Param1 != 0 else -1)
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and
+      arg(sprite_load, 2) == 0x12
+    round: 2
+  - when: '1'
+    then: arg(getBattleArmPositionMaybe_8018810, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
+      and arg(getBattleArmPositionMaybe_8018810, 1) == 0x1D and arg(getBattleArmPositionMaybe_8018810,
+      2) == BattleObject(r5).Alliance and arg(getBattleArmPositionMaybe_8018810, 3) == BattleObject(r5).DirectionFlip
+    round: 2
+  - when: BattleObject(r5).Param1 != 0
+    then: after(u32(BattleObject(r5).ExtraWord60)) == r5
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Param2
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
 open_questions:
-- The exact meaning of Param1 and Param2 is a guess from the code. The arm slot value 0x1D and the 0x28 offset are
-  not explained in the context.
+- The exact meaning of Param1 and Param2 is a guess from the code. The arm slot value 0x1D and the 0x28
+  offset are not explained in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +84,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Setup for a Doll Thunder object. It loads its sprite, places it at the attacker''s arm
+    position, offsets it forward or back by 40 units based on Param1, and sets its timer from Param2.'
+  where: recomp
+  tool: tools/func_claims.py promote

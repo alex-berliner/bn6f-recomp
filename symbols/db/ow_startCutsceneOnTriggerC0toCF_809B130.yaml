@@ -1,10 +1,24 @@
 name: ow_startCutsceneOnTriggerC0toCF_809B130
 address: '0x0809B130'
 kind: function
-status: probable
-summary: 'Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger under
-  the overworld player; if its value is 0xC0 to 0xCF, starts script byte_809AFC0 when EVENT_COPYBOT_ACTIVE
-  is set, else CutsceneScriptEntranceInteract_8098384 with param 0x08010002. Always returns 0.'
+status: confirmed
+summary: 'Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger at the
+  overworld player''s position and, if its value is 0xC0 to 0xCF, tests an event flag and starts a cutscene.
+  It always returns 0.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130.
+  Checks the coordinate trigger under the overworld player; if its value is 0xC0 to 0xCF, starts script
+  byte_809AFC0 when EVENT_COPYBOT_ACTIVE is set, else CutsceneScriptEntranceInteract_8098384 with param
+  0x08010002. Always returns 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: chosen by EVENT_COPYBOT_ACTIVE;
+  script byte_809AFC0 with parameter 0 when the flag is set.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -47,6 +61,32 @@ evidence:
   detail: Every path ends with r0 = 0. The context shows no callers.
   refs:
   - cport/src/game/asm28_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_startCutsceneOnTriggerC0toCF_809B130
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 923 1240; beastsp_r2b 1 2 1947; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(StartCutscene) == (result(checkCoordinateTrigger_8031a7a, 0) >= 0xC0 and result(checkCoordinateTrigger_8031a7a,
+      0) <= 0xCF)
+    round: 2
+  - when: '1'
+    then: calls(checkCoordinateTrigger_8031a7a) == 1 and arg(checkCoordinateTrigger_8031a7a, 0) == GameState.OverworldPlayerObjectPtr
+      + 0x1c
+    round: 2
+  - when: '1'
+    then: calls(TestEventFlagFromImmediate) == calls(StartCutscene)
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - No caller is shown. The context does not show what the 0xC0 to 0xCF triggers mark, or what script byte_809AFC0
   does.
@@ -74,7 +114,12 @@ changes:
   what: rename sub_809B130 -> ow_startCutsceneOnTriggerC0toCF_809B130
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger
+    under the overworld player; if its value is 0xC0 to 0xCF, starts script byte_809AFC0 when EVENT_COPYBOT_ACTIVE
+    is set, else CutsceneScriptEntranceInteract_8098384 with param 0x08010002. Always returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809B130

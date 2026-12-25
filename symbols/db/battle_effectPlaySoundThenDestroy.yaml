@@ -1,9 +1,11 @@
 name: battle_effectPlaySoundThenDestroy
 address: '0x080CB924'
 kind: function
-status: probable
-summary: 'One-shot battle-effect update: on first tick plays a sound, then waits for the object''s animation
-  to finish and destroys the object.'
+status: confirmed
+summary: One-shot battle effect driven by CurAction. On its first tick it sets CurAction and CurAnim to
+  1 and plays sound 0x124. It then waits for the animation frame flag 0x80 (CurAction 2 skips the wait),
+  decrements the counter pointed to by ExtraWord68, clears the word pointed to by ExtraWord6c, releases
+  the slot given by ExtraWord70 and destroys the object.
 interface: (r5 = battle object, no args in r0-r3) -> r0 = clobbered; destroys the object via object_genericDestroy
   when done
 details: 'Reads oBattleObject_CurAction: if it is neither 1 nor 2, it starts the ''acting'' state (CurAction
@@ -12,7 +14,13 @@ details: 'Reads oBattleObject_CurAction: if it is neither 1 nor 2, it starts the
   path, also reached directly when CurAction == 2. Teardown decrements the word pointed to by ExtraVars+8
   (likely a parent/spawn counter), zeroes the word at ExtraVars+0xc (a timer), calls sub_80E5BA2 with
   the pointer at ExtraVars+0x10, and finally calls object_genericDestroy to free the object. Typical BN6
-  pattern for ephemeral effect/visual objects that exist only for the length of one animation.'
+  pattern for ephemeral effect/visual objects that exist only for the length of one animation.
+
+
+  The summary before the check on recorded calls (2026-12-25): One-shot battle-effect update: on first
+  tick plays a sound, then waits for the object''s animation to finish and destroys the object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +38,44 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CB924
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_effectPlaySoundThenDestroy
+  result: 8 predictions held on every call that met their condition (24 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 7 8 14; beastsp_r2a 1 2 8 25; beastsp_r2b 1 2 12; beastsp_r3 1 3 4 10; beastsp_r4
+    1; beastsp_r6 1 2 8 73 74; scn_battles1_virus3 1 3 21
+  predictions:
+  - when: '1'
+    then: calls(PlaySoundEffect) == (BattleObject(r5).CurAction not in [1, 2])
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: arg(PlaySoundEffect, 0) == 0x124 and calls(object_genericDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: after(BattleObject(r5).CurAction) == 1 and after(BattleObject(r5).CurAnim) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 1
+    then: calls(object_genericDestroy) == ((result(sprite_getFrameParameters, 0) & 0x80) != 0)
+    round: 2
+  - when: BattleObject(r5).CurAction == 2
+    then: calls(object_genericDestroy) == 1 and calls(sprite_getFrameParameters) == 0
+    round: 2
+  - when: calls(object_genericDestroy) == 1
+    then: after(u32(BattleObject(r5).ExtraWord68)) == (u32(BattleObject(r5).ExtraWord68) - 1) % 4294967296
+    round: 2
+  - when: calls(object_genericDestroy) == 1
+    then: after(u32(BattleObject(r5).ExtraWord6c)) == 0
+    round: 2
+  - when: calls(object_genericDestroy) == 1
+    then: calls(battle_releaseParam2SlotForObject_80E5BA2) == 1 and arg(battle_releaseParam2SlotForObject_80E5BA2,
+      0) == BattleObject(r5).ExtraWord70
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -49,5 +95,11 @@ changes:
   what: rename sub_80CB924 -> battle_effectPlaySoundThenDestroy
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One-shot battle-effect update: on first tick plays a sound, then waits for the object''s
+    animation to finish and destroys the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB924

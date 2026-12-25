@@ -1,17 +1,23 @@
 name: ai_pickRandomPanelNearEnemyPanelThunk
 address: '0x0810EBB0'
 kind: function
-status: probable
-summary: Bare passthrough wrapper that immediately tail-invokes the random-panel targeting helper, forwarding
-  r0-r3 unchanged.
+status: confirmed
+summary: 'Wrapper for the random targeting helper ai_pickRandomPanelNearEnemyPanel: calls it with r0-r3
+  unchanged and returns its results, keeping the caller''s r4-r7.'
 interface: (r0-r3 = same args as ai_pickRandomPanelNearEnemyPanel) -> r0 = callee result; r4-r7 saved/restored
   around the call
-details: The function saves r4-r7 and lr, makes a single BL to ai_pickRandomPanelNearEnemyPanel, then
+details: 'The function saves r4-r7 and lr, makes a single BL to ai_pickRandomPanelNearEnemyPanel, then
   restores and returns, adding no logic of its own. All argument registers pass through untouched, so
   it is behaviorally identical to calling the callee directly. The push/pop of r4-r7 is redundant for
   a leaf-call wrapper (the callee preserves them anyway), suggesting it was a separate label in the original
   source or exists to give the case a distinct entry point. Its only caller sub_810EADE is itself undocumented,
   so no extra context distinguishes the two entry points.
+
+
+  The summary before the check on recorded calls (2026-12-25): Bare passthrough wrapper that immediately
+  tail-invokes the random-panel targeting helper, forwarding r0-r3 unchanged.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +32,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810EBB0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickRandomPanelNearEnemyPanelThunk
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 2; beastsp_r6 1 2; scn_battles1_virus2 1
+  predictions:
+  - when: '1'
+    then: calls(ai_pickRandomPanelNearEnemyPanel) == 1
+    round: 2
+  - when: '1'
+    then: arg(ai_pickRandomPanelNearEnemyPanel, 0) == r0 and arg(ai_pickRandomPanelNearEnemyPanel, 1)
+      == r1 and arg(ai_pickRandomPanelNearEnemyPanel, 2) == r2 and arg(ai_pickRandomPanelNearEnemyPanel,
+      3) == r3
+    round: 2
+  - when: '1'
+    then: out(r0) == result(ai_pickRandomPanelNearEnemyPanel, 0) and out(r1) == result(ai_pickRandomPanelNearEnemyPanel,
+      1)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +77,11 @@ changes:
   what: rename sub_810EBB0 -> ai_pickRandomPanelNearEnemyPanelThunk
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Bare passthrough wrapper that immediately tail-invokes the random-panel targeting helper,
+    forwarding r0-r3 unchanged.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810EBB0

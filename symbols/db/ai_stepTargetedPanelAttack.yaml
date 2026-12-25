@@ -1,20 +1,31 @@
 name: ai_stepTargetedPanelAttack
 address: '0x08100D6A'
 kind: function
-status: probable
-summary: 'AI attack step routine: picks a target panel once, then fires on it repeatedly (5 times) on
-  a timer before reporting completion.'
+status: confirmed
+summary: 'AI attack step: sets animation 7, picks a target panel, waits on a timer, then spawns a move
+  attack object on that panel, counts the shot in SubStepIndex and repeats with a newly picked target.
+  When no target is found, it writes 0x14 to HitElement to end the attack.'
 interface: (r7 = AI attack vars struct, r5 = battle object) -> updates oAIAttackVars fields; writes 0x14
   to HitElement when the attack sequence ends
-details: State machine keyed on oAIAttackVars_AttackElement. On entry with AttackElement == 0 it sets
+details: 'State machine keyed on oAIAttackVars_AttackElement. On entry with AttackElement == 0 it sets
   element 4, plays animation 7 on the object in r5, and calls sub_81011B2 to select a target; that callee
   returns success flag in r0 with target panel X in r0 and Y in r1, which are stored into TargetPanelX/Y,
   and the current TimerOrCycles is copied into StepTimer as the per-shot delay. While AttackElement is
   nonzero it decrements StepTimer; on expiry it calls sub_8101204(TargetPanelX, TargetPanelY) to execute
   one hit on the panel, increments SubStepIndex, and resets AttackElement to 0 to pick a (possibly new)
   target for the next shot. After the 5th shot (SubStepIndex >= 5) it writes 0x14 (20) into oAIAttackVars_HitElement,
-  the shared 'result/next action' field the AI dispatcher reads. The element value 4 and animation 7 suggest
-  a specific enemy attack type rather than a generic helper.
+  the shared ''result/next action'' field the AI dispatcher reads. The element value 4 and animation 7
+  suggest a specific enemy attack type rather than a generic helper.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step routine: picks a target
+  panel once, then fires on it repeatedly (5 times) on a timer before reporting completion.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: until 5 shots have been fired;
+  it then writes 0x14 to HitElement to end the attack after the last shot.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +42,47 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08100D6A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepTargetedPanelAttack
+  result: 8 predictions held on every call that met their condition (21 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 21 22 42 85; beastsp_r2b 1 2 3 17 18 28; beastsp_r6 1 2 3 13 14 26 53 106
+  predictions:
+  - when: '1'
+    then: calls(battleSpawnAIMoveAttackObject) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      <= 1)
+    round: 2
+  - when: calls(battleSpawnAIMoveAttackObject) > 0
+    then: arg(battleSpawnAIMoveAttackObject, 0) == AIAttackVars(r7).TargetPanelX and arg(battleSpawnAIMoveAttackObject,
+      1) == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(sub_81011B2) == 1 and after(BattleObject(r5).CurAnim) == 7
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and result(sub_81011B2, 0) != 0
+    then: after(AIAttackVars(r7).TargetPanelX) == result(sub_81011B2, 0) & 0xff and after(AIAttackVars(r7).TargetPanelY)
+      == result(sub_81011B2, 1) & 0xff and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles
+      and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(sub_81011B2) ==
+      0
+    round: 2
+  - when: calls(battleSpawnAIMoveAttackObject) > 0
+    then: after(AIAttackVars(r7).SubStepIndex) == (AIAttackVars(r7).SubStepIndex + 1) & 0xff
+    round: 2
+  - when: calls(battleSpawnAIMoveAttackObject) > 0 and AIAttackVars(r7).SubStepIndex < 4
+    then: after(AIAttackVars(r7).AttackElement) == 0 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and result(sub_81011B2, 0) == 0
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +99,11 @@ changes:
   what: rename sub_8100D6A -> ai_stepTargetedPanelAttack
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step routine: picks a target panel once, then fires on it repeatedly (5 times)
+    on a timer before reporting completion.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100D6A

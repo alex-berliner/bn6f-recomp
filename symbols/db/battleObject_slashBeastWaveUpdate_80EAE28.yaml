@@ -3,10 +3,10 @@ address: '0x080EAE28'
 kind: function
 previous_names:
 - sub_80EAE28
-status: probable
-summary: 'Per-frame AI state update for a Slash Beast-style wave/beast-jump action: starts wind-up, then
-  on expiry picks a lock-on target and teleports the battle object to a chosen panel with a midpoint interpolation
-  and final landing animation.'
+status: confirmed
+summary: 'Per-frame update of the warp step of a Slash Beast-style wave attack, with its state at r3:
+  after a short wind-up it picks a lock-on panel and moves the battle object there, spawning two illusions
+  if the panel changed. It then sets animation 0 and writes 8 to the state halfword at r3.'
 interface: (r5 = *BattleObject, r7 = *AIData, r3 = *AIAttackVars scratch, r6 already preserved) -> void
   ; updates AIAttackVars scratch, battle object's PanelX/PanelY/X/Y/Z, sets anim 4/0, sets word at r6+0x0
   to 8 (frame counter)
@@ -33,7 +33,12 @@ details: "- State machine uses r6 (the AIAttackVars scratch pointer) and checks 
   \ — i.e. motion from old coords through the midpoint to the new landing.\n  - Finally `object_setAnimation(0)`,\
   \ sets the halfword at r6+0 to 8 (state value), and returns. Caller presumably re-enters this function\
   \ each tick.\n  - Heavily local-register convention: r5 = *BattleObject, r7 = *AIData, r6 = *AIAttackVars;\
-  \ callee-saves r4/r6 across the call.\n"
+  \ callee-saves r4/r6 across the call.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Per-frame AI state update for a Slash Beast-style wave/beast-jump action: starts wind-up, then on\
+  \ expiry picks a lock-on target and teleports the battle object to a chosen panel with a midpoint interpolation\
+  \ and final landing animation.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ leaving afterimages at the old position and the midpoint (only the count of two illusions on a panel\
+  \ change was tested, not where they are).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -61,6 +66,41 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_slashBeastWaveUpdate_80EAE28
+  result: 7 predictions held on every call that met their condition (22 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 30; beastsp_r2a 6 60; beastsp_r2b 3 6 30 54 72 165 171 330; beastsp_r6 1 2 3
+    9 30; scn_bl_tom 18 21; scn_nc_1 21
+  predictions:
+  - when: calls(battle_beastJumpLockOn_8026554) > 0 and result(battle_beastJumpLockOn_8026554, 0) != 0
+    then: after(BattleObject(r5).PanelX) == result(battle_beastJumpLockOn_8026554, 0) & 0xff and after(BattleObject(r5).PanelY)
+      == result(battle_beastJumpLockOn_8026554, 1) & 0xff
+    round: 2
+  - when: calls(battle_beastJumpLockOn_8026554) > 0
+    then: calls(object_setCoordinatesFromPanels) >= 1 and calls(object_updateCollisionPanels) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_beastJumpLockOn_8026554) == (u8(r3 + 1) != 0 and u16(r3 + 8) == 1)
+    round: 2
+  - when: u8(r3 + 1) == 0
+    then: after(u16(r3 + 8)) == 2 and after(u8(r3 + 1)) == 1
+    round: 2
+  - when: calls(battle_beastJumpLockOn_8026554) > 0
+    then: calls(spawnBattleIllusion) == (2 if changed(BattleObject(r5).PanelXY) else 0)
+    round: 2
+  - when: calls(battle_beastJumpLockOn_8026554) > 0
+    then: any_arg(object_setAnimation, 0, 0)
+    round: 2
+  - when: calls(battle_beastJumpLockOn_8026554) > 0
+    then: after(u16(r3)) == 8
+    round: 2
 open_questions:
 - The exact semantic of `sub_80EAF1A`, `getSlashBeastWaveAttackLockonTypeMaybe_80EAF26`, `sub_80E164A`,
   `sub_80E1654`, `sub_80EAFC2` — none of these have confirmed names in this decomp. Settling them requires
@@ -76,3 +116,10 @@ changes:
   what: rename sub_80EAE28 -> battleObject_slashBeastWaveUpdate_80EAE28
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI state update for a Slash Beast-style wave/beast-jump action: starts wind-up,
+    then on expiry picks a lock-on target and teleports the battle object to a chosen panel with a midpoint
+    interpolation and final landing animation.'
+  where: recomp
+  tool: tools/func_claims.py promote

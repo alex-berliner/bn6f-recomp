@@ -3,9 +3,9 @@ address: '0x0803CE44'
 kind: function
 previous_names:
 - sub_803CE44
-status: probable
-summary: Syncs the Active Navi's MaxHP (stat 0x42) and CurHP copy into the toolkit's NaviStats entry,
-  only when MapGroup < 0x80 and a "PET navi active" event flag is set.
+status: confirmed
+summary: When MapGroup is below 0x80, recomputes navi 0's MaxHP as its base max HP plus the HP bonus halfword
+  at Toolkit.Unk2004334_Ptr. If a tested event flag is set, it also refills navi 0's CurHP to that value.
 interface: '(no args; uses r10 = Toolkit) -> r0 = 0x90 (unused by caller) ; side effect: writes 0x3e/0x40/0x42
   fields of the current PET Navi''s NaviStats entry'
 details: '1. Reads GameState via tk->GameStatePtr; if MapGroup >= 0x80, returns immediately (no battle/overlay).
@@ -27,27 +27,79 @@ details: '1. Reads GameState via tk->GameStatePtr; if MapGroup >= 0x80, returns 
   7. Field 0x3e is MaxBaseHP and 0x42 is MaxHP per NaviStats.inc; 0x40 is CurHP. The added value from
   tk->Unk2004334_Ptr is therefore a bonus to MaxHP applied to both stock and active PET navis.
 
+
+  The summary before the check on recorded calls (2026-12-25): Syncs the Active Navi''s MaxHP (stat 0x42)
+  and CurHP copy into the toolkit''s NaviStats entry, only when MapGroup < 0x80 and a "PET navi active"
+  event flag is set.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the event flag being the ''PET-navi-active''
+  one.
+
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- MapGroup < 0x80 early-out: `ldrb r0,[r0,#oGameState_MapGroup]; cmp r0,#0x80; bge locret_803CEB4`
-    at pet_syncNaviActiveNaviMaxHP_803CE44:7-10. - Read MaxBaseHP for navi 0, field 0x3e: `mov r0,#0; mov r1,#0x3e; bl GetCurPETNaviStatsHword;
-    mov r7,r0` at :12-15. - Add u16 from tk->Unk2004334_Ptr[0]: `ldr r2,[r10,#oToolkit_Unk2004334_Ptr];
-    ldrh r2,[r2]; add r2,r2,r7; mov r7,r2` at :16-19. - Write r7 to navi 0''s MaxHP (0x42) then CurHP
-    (0x40): `mov r0,#0; mov r1,#0x42; mov r2,r7; bl SetCurPETNaviStatsHword` and again with r1=0x40 at
-    :20-25. - Gate by event flag: `movflag EVENT_PET_NAVI_ACTIVE; bl TestEventFlagFromImmediate; beq locret_803CEB4`
-    at :26-28. - When flag set, repeat for GetCurPETNavi(): read its 0x3e and write 0x42 then 0x40 with
-    the same r7, but only if non-zero (`cmp r0,#0; beq locret_803CEB4`) at :29-44. - NaviStats struct
-    offsets 0x3e/0x40/0x42 are MaxBaseHP/CurHP/MaxHP per NaviStats.inc. - Only confirmed caller is `applyNaviStatsMaybe_813C458`,
-    which per its summary "rebuilds and re-applies the equipped NaviCust programs and stock PET navi stats"
-    - consistent with re-seeding MaxHP after NaviCust re-evaluation.'
+    at pet_syncNaviActiveNaviMaxHP_803CE44:7-10. - Read MaxBaseHP for navi 0, field 0x3e: `mov r0,#0;
+    mov r1,#0x3e; bl GetCurPETNaviStatsHword; mov r7,r0` at :12-15. - Add u16 from tk->Unk2004334_Ptr[0]:
+    `ldr r2,[r10,#oToolkit_Unk2004334_Ptr]; ldrh r2,[r2]; add r2,r2,r7; mov r7,r2` at :16-19. - Write
+    r7 to navi 0''s MaxHP (0x42) then CurHP (0x40): `mov r0,#0; mov r1,#0x42; mov r2,r7; bl SetCurPETNaviStatsHword`
+    and again with r1=0x40 at :20-25. - Gate by event flag: `movflag EVENT_PET_NAVI_ACTIVE; bl TestEventFlagFromImmediate;
+    beq locret_803CEB4` at :26-28. - When flag set, repeat for GetCurPETNavi(): read its 0x3e and write
+    0x42 then 0x40 with the same r7, but only if non-zero (`cmp r0,#0; beq locret_803CEB4`) at :29-44.
+    - NaviStats struct offsets 0x3e/0x40/0x42 are MaxBaseHP/CurHP/MaxHP per NaviStats.inc. - Only confirmed
+    caller is `applyNaviStatsMaybe_813C458`, which per its summary "rebuilds and re-applies the equipped
+    NaviCust programs and stock PET navi stats" - consistent with re-seeding MaxHP after NaviCust re-evaluation.'
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: 'python3 tools/asmcat.py 0x0803CE44
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_syncNaviActiveNaviMaxHP_803CE44
+  result: 9 predictions held on every call that met their condition (16 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 17; beastsp_r2b 62 512; beastsp_r6 9 10; beastsp_r8 29; scn_n_r11_ai3 1; scn_vm_1
+    1; scn_w4b_bxa_dustf3 1 5; scn_w4b_r9_c122 1; scn_w4m_bc 1; scn_w4m_cs_ug 1; story8 1 30 48
+  predictions:
+  - when: GameState.MapGroup < 0x80
+    then: arg(SetCurPETNaviStatsHword, 0) == 0 and arg(SetCurPETNaviStatsHword, 1) == 0x42 and arg(SetCurPETNaviStatsHword,
+      2) == result(GetCurPETNaviStatsHword, 0) + u16(Toolkit.Unk2004334_Ptr)
+    round: 2
+  - when: GameState.MapGroup >= 0x80
+    then: calls(SetCurPETNaviStatsHword) == 0 and calls(TestEventFlagFromImmediate) == 0 and stores()
+      == 0
+    round: 2
+  - when: GameState.MapGroup < 0x80
+    then: arg(GetCurPETNaviStatsHword, 0) == 0 and arg(GetCurPETNaviStatsHword, 1) == 0x3e
+    round: 2
+  - when: GameState.MapGroup < 0x80
+    then: calls(TestEventFlagFromImmediate) == 1
+    round: 2
+  - when: GameState.MapGroup < 0x80
+    then: any_arg(SetCurPETNaviStatsHword, 1, 0x40) == (calls(GetCurPETNavi) > 0)
+    round: 2
+  - when: calls(GetCurPETNavi) > 0 and result(GetCurPETNavi, 0) == 0
+    then: calls(SetCurPETNaviStatsHword) == 2 and calls(GetCurPETNaviStatsHword) == 1
+    round: 2
+  - when: calls(GetCurPETNavi) > 0
+    then: calls(SetCurPETNaviStatsHword) == (4 if result(GetCurPETNavi, 0) != 0 else 2)
+    round: 2
+  - when: GameState.MapGroup < 0x80
+    then: any_arg(SetCurPETNaviStatsHword, 1, 0x40) == event_flag(arg(TestEventFlagFromImmediate, 0) *
+      256 + arg(TestEventFlagFromImmediate, 1))
+    round: 2
+  - when: GameState.MapGroup < 0x80 and calls(GetCurPETNavi) > 0
+    then: after(NaviStats(Toolkit.NaviStatsPtr).CurHP) == after(NaviStats(Toolkit.NaviStatsPtr).MaxHP)
+    round: 2
 open_questions:
 - Exact meaning of the bonus u16 at tk->Unk2004334_Ptr (it is added to MaxBaseHP before re-seeding both
   MaxHP and CurHP). It might be a NaviCust HP+ bonus or similar; checking what writes that u16 would confirm.
@@ -65,3 +117,11 @@ changes:
   what: rename sub_803CE44 -> pet_syncNaviActiveNaviMaxHP_803CE44
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Syncs the Active Navi''s MaxHP (stat 0x42) and CurHP copy into the toolkit''s NaviStats
+    entry, only when MapGroup < 0x80 and a "PET navi active" event flag is set.; taken out as wrong against
+    the assembly: when the current PET navi is not navi 0, sets that navi''s MaxHP and CurHP to its own
+    base max HP'
+  where: recomp
+  tool: tools/func_claims.py promote

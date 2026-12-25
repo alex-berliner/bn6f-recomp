@@ -1,10 +1,16 @@
 name: ow_mapObject_refreshCameraFocus_809B910
 address: '0x0809B910'
 kind: function
-status: probable
-summary: 'Proposed name: ow_mapObject_refreshCameraFocus_809B910. Fills the object''s camera request record
-  from its data block, resets the event flags, and hands the record to the camera so it focuses on the
-  object.'
+status: confirmed
+summary: 'Proposed name: ow_mapObject_refreshCameraFocus_809B910. Points the camera at a spot given by
+  the data block at r5+0x34: builds a camera request record at r5+0x70 from it and hands the record to
+  the camera in mode 1. It also sets two event flags, clears the flag named at data+0x32 if nonzero, zeroes
+  the word at r5+0x14 and the byte at r5+9, and returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_mapObject_refreshCameraFocus_809B910.
+  Fills the object''s camera request record from its data block, resets the event flags, and hands the
+  record to the camera so it focuses on the object.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -35,6 +41,45 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809B910|ow_mapObject_refreshCameraFocus_809B910'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_mapObject_refreshCameraFocus_809B910
+  result: 8 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 2; beastsp_r2b 1 3; beastsp_r4 1; beastsp_r6 1 3
+  predictions:
+  - when: '1'
+    then: calls(camera_writeUnk03_14_80301b2) == 1 and arg(camera_writeUnk03_14_80301b2, 0) == 1 and arg(camera_writeUnk03_14_80301b2,
+      1) == r5 + 0x70 and after(Camera.PositionSrcPtr) == r5 + 0x70
+    round: 2
+  - when: '1'
+    then: after(s32(r5 + 0x70)) == s16(u32(r5 + 0x34) + 0x22) * 65536 and after(s32(r5 + 0x74)) == s16(u32(r5
+      + 0x34) + 0x24) * 65536 and after(s32(r5 + 0x78)) == s16(u32(r5 + 0x34) + 0x26) * 65536
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x7c)) == u16(u32(r5 + 0x34) + 0x28) >> 1 and after(u32(r5 + 0x88)) == u16(u32(r5
+      + 0x34) + 0x30) and after(u32(r5 + 0x84)) == 0x10 and after(u32(r5 + 0x8c)) == 0
+    round: 2
+  - when: '1'
+    then: calls(SetEventFlagFromImmediate) == 2
+    round: 2
+  - when: '1'
+    then: calls(ClearEventFlag) == (u16(u32(r5 + 0x34) + 0x32) != 0)
+    round: 2
+  - when: u16(u32(r5 + 0x34) + 0x32) != 0
+    then: arg(ClearEventFlag, 0) == u16(u32(r5 + 0x34) + 0x32)
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x14)) == 0 and after(u8(r5 + 9)) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - The meaning of the camera mode value 1 and of the record fields beyond the position is not in the context.
@@ -49,5 +94,12 @@ changes:
   what: rename sub_809B910 -> ow_mapObject_refreshCameraFocus_809B910
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_mapObject_refreshCameraFocus_809B910. Fills the object''s camera request
+    record from its data block, resets the event flags, and hands the record to the camera so it focuses
+    on the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809B910

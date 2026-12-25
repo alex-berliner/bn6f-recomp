@@ -1,10 +1,16 @@
 name: battleObject_setupActorFromRelated_80BDBC8
 address: '0x080BDBC8'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_setupActorFromRelated_80BDBC8. Sets up a battle actor from its related
-  object: copies its id and AI data, loads its sprite and palette, places it on the panels, and moves
-  it to the update state.'
+status: confirmed
+summary: 'Proposed name: battleObject_setupActorFromRelated_80BDBC8. First-update setup of a battle actor.
+  With Param1 zero it takes over from its related object (NameID, replaced by 0x1A0 if it is neither 0x1A0
+  nor above 0x1AB, AI data, position and navi palette); otherwise it loads sprite 0xC/0xF; it then places
+  the actor on the panels and moves it to the update state (CurState 4).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_setupActorFromRelated_80BDBC8.
+  Sets up a battle actor from its related object: copies its id and AI data, loads its sprite and palette,
+  places it on the panels, and moves it to the update state.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -43,6 +49,45 @@ evidence:
     or chip_class_lookup. These look up the actor's stats and arm position from its id.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setupActorFromRelated_80BDBC8
+  result: 8 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1 2; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: BattleObject(r5).Param1 == 0
+    then: after(BattleObject(r5).NameID) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID if
+      (BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID == 0x1A0 or BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
+      > 0x1AB) else 0x1A0)
+    round: 2
+  - when: BattleObject(r5).Param1 == 0
+    then: after(BattleObject(r5).AIDataPtr) == BattleObject(BattleObject(r5).RelatedObject1Ptr).AIDataPtr
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80
+    round: 2
+  - when: BattleObject(r5).Param1 != 0
+    then: arg(sprite_load, 1) == 0xC and arg(sprite_load, 2) == 0xF
+    round: 2
+  - when: BattleObject(r5).Param1 == 0
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
+      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
+    round: 2
+  - when: BattleObject(r5).Param1 == 0
+    then: calls(sprite_setPalette) >= 1 and any_arg(GetBattleNaviStatsByte, 1, 0x2C)
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1 and after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact meaning of Param1 (a second sprite path using sprite_decompressTemp) and the role of the spawned
@@ -58,5 +103,12 @@ changes:
   what: rename sub_80BDBC8 -> battleObject_setupActorFromRelated_80BDBC8
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_setupActorFromRelated_80BDBC8. Sets up a battle actor from
+    its related object: copies its id and AI data, loads its sprite and palette, places it on the panels,
+    and moves it to the update state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BDBC8

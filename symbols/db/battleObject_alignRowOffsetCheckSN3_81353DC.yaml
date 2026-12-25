@@ -3,9 +3,9 @@ address: '0x081353DC'
 kind: function
 previous_names:
 - sub_81353DC
-status: probable
-summary: Hard-coded row-alignment check for the BattleObject at panel column 6, used as a one-shot reposition
-  helper.
+status: confirmed
+summary: Runs the shared row-alignment helper battle_alignRowCheck_81348DC once with the fixed parameters
+  0x24, 0xA5, 0x28, 4 and 6 (in r0 to r4), passing the caller's r5 through, and returns the helper's result.
 interface: '() -> r0 = "offset delta result" (1); side effects: clobbers r0-r3, may invoke `battle_alignRowCheck_81348DC`.'
 details: "This is a tiny trampoline that loads four literal arguments into r0-r3 and forwards\n  them\
   \ to `battle_alignRowCheck_81348DC`, then returns its r0 to the caller. The\n  arguments are:\n    r0\
@@ -20,7 +20,8 @@ details: "This is a tiny trampoline that loads four literal arguments into r0-r3
   \ from the\n  submenu/scene-update dispatchers in the battle_objectUpdate / sub_8133484 /\n  sub_81337E8\
   \ / sub_81338D4 / sub_8133944 / sub_8133C9C cluster, suggesting it\n  fires every frame for the same\
   \ fixed panel slot (likely a \"is the slot-6 enemy\n  sitting on its row?\" probe used by SN3 enemy\
-  \ formation).\n"
+  \ formation).\n\nThe summary before the check on recorded calls (2026-12-25): Hard-coded row-alignment\
+  \ check for the BattleObject at panel column 6, used as a one-shot reposition helper.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +47,34 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_alignRowOffsetCheckSN3_81353DC
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battle_alignRowCheck_81348DC) == 1
+    round: 2
+  - when: '1'
+    then: arg(battle_alignRowCheck_81348DC, 0) == 0x24 and arg(battle_alignRowCheck_81348DC, 1) == 0xA5
+      and arg(battle_alignRowCheck_81348DC, 2) == 0x28
+    round: 2
+  - when: '1'
+    then: arg(battle_alignRowCheck_81348DC, 3) == 4 and arg(battle_alignRowCheck_81348DC, 4) == 6
+    round: 2
+  - when: '1'
+    then: arg(battle_alignRowCheck_81348DC, 5) == r5
+    round: 2
+  - when: '1'
+    then: out(r0) == result(battle_alignRowCheck_81348DC, 0)
+    round: 2
 open_questions:
 - The exact meaning of the four word arguments (0x24/0xa5/0x28/4) inside
 - '`battle_alignRowCheck_81348DC` is not resolvable from this function alone —'
@@ -65,6 +94,12 @@ changes:
   what: rename sub_81353DC -> battleObject_alignRowOffsetCheckSN3_81353DC
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Hard-coded row-alignment check for the BattleObject at panel column 6, used as a one-shot
+    reposition helper.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:7d0fbcebc1793b96
   range: 0x081353DC-0x081353F0

@@ -1,17 +1,29 @@
 name: ai_attackNullTick
 address: '0x080F60A0'
 kind: function
-status: probable
-summary: 'AI attack-state tick for a dummy/no-element attack: on entry sets element 4, anim 0 and a 30-frame
-  timer, then just counts it down before leaving the attack state.'
+status: confirmed
+summary: 'AI attack handler for an empty attack that just makes the object wait: on the first call (step
+  byte at AIAttackVars+1 is 0) it sets that byte to 4, sets animation 0 and a 30-frame timer. Later calls
+  count the timer down.'
 interface: (r0/r5/r7 = battle object, fields oBattleObject/oAIAttackVars) -> r0 clobbered; flags from
   timer decrement
-details: Called each frame while this AI attack state is active. On the first tick (oAIAttackVars_AttackElement
+details: 'Called each frame while this AI attack state is active. On the first tick (oAIAttackVars_AttackElement
   == 0) it writes element 4 into oAIAttackVars_AttackElement, clears oBattleObject_CurAnim to 0, and loads
   oAIAttackVars_StepTimer with 0x1E (30 frames). On later ticks it decrements StepTimer and returns while
-  it's still positive. Once the timer reaches zero it calls object_exitAttackState, ending the attack
+  it''s still positive. Once the timer reaches zero it calls object_exitAttackState, ending the attack
   without performing any offensive action. Element 4 appears to act as a placeholder element for this
   do-nothing attack.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state tick for a dummy/no-element
+  attack: on entry sets element 4, anim 0 and a 30-frame timer, then just counts it down before leaving
+  the attack state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: leave the attack state when
+  it runs out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +38,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F60A0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackNullTick
+  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 31 32; scn_w4b_r11_erase 1 2 3 31 32 62
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and calls(object_exitAttackState) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 2
 open_questions:
 - no callers known, so which AI script/state selects this handler and why element 4 is used is unconfirmed
 - exact meaning of element value 4 and whether anim 0 is a standing/idle pose needs the AI attack table
@@ -40,5 +78,11 @@ changes:
   what: rename sub_80F60A0 -> ai_attackNullTick
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state tick for a dummy/no-element attack: on entry sets element 4, anim 0 and
+    a 30-frame timer, then just counts it down before leaving the attack state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F60A0

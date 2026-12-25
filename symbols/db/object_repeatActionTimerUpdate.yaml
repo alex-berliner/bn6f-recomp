@@ -1,18 +1,29 @@
 name: object_repeatActionTimerUpdate
 address: '0x080E99DC'
 kind: function
-status: probable
-summary: Skips update if related object's flag word has bits 0xA000 set; otherwise decrements Timer, and
-  when it hits zero calls sub_80E9A38 then reloads Timer from a 4-entry table (180/160/140/120 frames)
-  indexed by Param1<<2, producing a repeating action that fires more frequently as Param1 advances.
+status: confirmed
+summary: 'Drives a repeating attack: it counts Timer down, and on expiry it calls battle_objectAttackRandomPanelsInThreeRows
+  and reloads Timer with 180 - 20 * Param1 frames (Param1 0 to 3), so higher Param1 attacks more often.'
 interface: (r5 = battle object) -> void; clobbers r0/r1, flags set but unused by caller
-details: Reads the object's RelatedObject1Ptr and queries its collision-data flag word via object_getFlag;
+details: 'Reads the object''s RelatedObject1Ptr and queries its collision-data flag word via object_getFlag;
   if either bit of mask 0xA000 is set, the countdown is skipped this frame (e.g. paused while the related
   object is in some state). Otherwise Timer is decremented; while it stays >0 the handler just returns.
   When the Timer hits 0, sub_80E9A38 is called (the actual action of this object), then Param1<<2 indexes
   the table off_80E9A0C (180, 160, 140, 120 frames) and the fetched value is stored back into Timer, so
   successive firings come faster as long as Param1 advances (presumably incremented by sub_80E9A38). The
-  mask 0xA000 covers flag bits 15 and 13 of the related object's first flag word.
+  mask 0xA000 covers flag bits 15 and 13 of the related object''s first flag word.
+
+
+  The summary before the check on recorded calls (2026-12-25): Skips update if related object''s flag
+  word has bits 0xA000 set; otherwise decrements Timer, and when it hits zero calls sub_80E9A38 then reloads
+  Timer from a 4-entry table (180/160/140/120 frames) indexed by Param1<<2, producing a repeating action
+  that fires more frequently as Param1 advances.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless the related object''s
+  collision flags have any of bits 0xA000 set.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +45,32 @@ evidence:
     is fine but the prefix ''battle_'' is redundant since the caller is already battle_objectUpdate; ''object_repeatActionTimerUpdate''
     fits the codebase conventions better.; run wf investigate investigate-20261018-200615; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_repeatActionTimerUpdate
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai4 1 40 220; scn_w4b_r11_erase 2 40 220
+  predictions:
+  - when: CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      & 0xA000 == 0
+    then: calls(battle_objectAttackRandomPanelsInThreeRows) == (BattleObject(r5).Timer == 1)
+    round: 2
+  - when: calls(battle_objectAttackRandomPanelsInThreeRows) == 1 and BattleObject(r5).Param1 < 4
+    then: after(BattleObject(r5).Timer) == 180 - 20 * BattleObject(r5).Param1
+    round: 2
+  - when: CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      & 0xA000 == 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: '1'
+    then: calls(object_getFlag) == 1 and arg(object_getFlag, 5) == BattleObject(r5).RelatedObject1Ptr
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -60,5 +97,12 @@ changes:
   what: rename sub_80E99DC -> object_repeatActionTimerUpdate
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Skips update if related object''s flag word has bits 0xA000 set; otherwise decrements
+    Timer, and when it hits zero calls sub_80E9A38 then reloads Timer from a 4-entry table (180/160/140/120
+    frames) indexed by Param1<<2, producing a repeating action that fires more frequently as Param1 advances.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E99DC

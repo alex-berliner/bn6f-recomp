@@ -3,9 +3,12 @@ address: '0x0803182A'
 kind: function
 previous_names:
 - sub_803182A
-status: probable
-summary: Computes a Manhattan-style panel distance between the entity at r0 and its target, returning
-  a panel count adjusted by an entry header.
+status: confirmed
+summary: 'Computes an adjusted coordinate of an entity relative to its target: it gets a pointer to the
+  relative position from battle_calcRelPosToTarget_803172E and entry header 1 from table_GetCurrentEntryHeader_8031760
+  (header values r0, r1 and scale shift r3), and returns r0 = header r0 + header r1 - (8 >> r3) + (first
+  position word >> r3) / 2, rounded down, with r1 = 2 >> r3. The position working values are kept in the
+  scratch words around 0x200F3E0.'
 interface: '(r0 = entity/AI-data ptr, r5 = context) -> r0 = adjusted panel distance ; side effects: reads
   dword_2011A20 table header, reads [r1] as a fixed-point coord'
 details: "- Pushes lr; calls battle_calcRelPosToTarget_803172E with (r0, r5, lr). That helper stores the\
@@ -21,7 +24,9 @@ details: "- Pushes lr; calls battle_calcRelPosToTarget_803172E with (r0, r5, lr)
   \ back to the caller.\n  - Captured exit r0 values (0x3f, 0x3e, 0x35, 0x34, 0x33, 0x32 in successive\
   \ beasts-related samples) line up with the difference between the entity's coords (seen in the dumped\
   \ buffer at +0, +0x10) and a target's coords (at +8, +0x18), consistent with a panel/distance calculation\
-  \ rather than a direct coord return.\n"
+  \ rather than a direct coord return.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Computes a Manhattan-style panel distance between the entity at r0 and its target, returning a panel\
+  \ count adjusted by an entry header.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +51,37 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_calcPanelDistance_803182A
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4m_ncs 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (signed(((result(table_GetCurrentEntryHeader_8031760, 0) + result(table_GetCurrentEntryHeader_8031760,
+      1) - (8 >> result(table_GetCurrentEntryHeader_8031760, 3))) * 2 + (signed(after(u32(result(battle_calcRelPosToTarget_803172E,
+      0))), 32) >> result(table_GetCurrentEntryHeader_8031760, 3))) & 0xFFFFFFFF, 32) >> 1) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(battle_calcRelPosToTarget_803172E) == 1 and arg(battle_calcRelPosToTarget_803172E, 0)
+      == r0
+    round: 2
+  - when: '1'
+    then: calls(table_GetCurrentEntryHeader_8031760) == 1 and arg(table_GetCurrentEntryHeader_8031760,
+      0) == 1
+    round: 2
+  - when: '1'
+    then: out(r1) == 2 >> result(table_GetCurrentEntryHeader_8031760, 3)
+    round: 2
+  - when: '1'
+    then: changed(u32(0x200F3E0)) or changed(u32(0x200F3E4)) or changed(u32(0x200F3EC))
+    round: 2
 open_questions:
 - Whether r0 truly returns a "panel distance" or simply a screen/coord distance; the table-header subtraction
   looks like an origin/centering offset, but the exact semantic unit (pixels vs panels) isn't directly
@@ -65,3 +101,9 @@ changes:
   what: rename sub_803182A -> battle_calcPanelDistance_803182A
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes a Manhattan-style panel distance between the entity at r0 and its target, returning
+    a panel count adjusted by an entry header.'
+  where: recomp
+  tool: tools/func_claims.py promote

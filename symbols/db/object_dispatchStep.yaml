@@ -1,9 +1,10 @@
 name: object_dispatchStep
 address: '0x080AA058'
 kind: function
-status: probable
-summary: Dispatches to an object's per-state step handler by indexing a function table with the state
-  byte at [r5,#8] and tail-calling the selected handler.
+status: confirmed
+summary: 'Per-call state dispatcher for an overworld map object, indexed by the state byte at offset 8:
+  state 0 initializes its sprite and runs the first approach-target step in the same call, and state 4
+  steps it toward its target.'
 interface: (r0 = unused/scratch, r5 = object pointer with state id at +0x8) -> r0 = whatever the state
   handler returns; no flags
 details: 'This is a small state-machine dispatcher. It loads a table base (off_80AA068 -> off_80AA06C),
@@ -11,7 +12,16 @@ details: 'This is a small state-machine dispatcher. It loads a table base (off_8
   address (mov lr, pc; bx r0), so the handler returns here and the wrapper just pops back to its caller.
   The table has three entries: object_initSprite (state 0, one-time setup), object_stepApproachTarget
   (walking toward a target), and sub_80AA0FC (a third state''s behavior). r0 is not used as an argument;
-  r5 is the implicit object pointer, a convention shared by object step routines.'
+  r5 is the implicit object pointer, a convention shared by object step routines.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches to an object''s per-state step
+  handler by indexing a function table with the state byte at [r5,#8] and tail-calling the selected handler.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 8 frees it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +40,26 @@ evidence:
     exactly three here). A name like ''object_dispatchStep'' better reflects the dispatch nature.; run
     wf investigate investigate-20261018-212108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_dispatchStep
+  result: 2 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 5; beastsp_r2b 1 2 5 6; beastsp_r9 6
+  predictions:
+  - when: u8(r5 + 8) == 0
+    then: calls(object_initSprite) == 1 and calls(object_stepApproachTarget) == 1 and after(u8(r5 + 8))
+      in [4, 8]
+    round: 2
+  - when: u8(r5 + 8) == 4
+    then: calls(object_stepApproachTarget) == 1 and calls(object_initSprite) == 0 and calls(ow_stateFreeMapObject_80AA0FC)
+      == 0
+    round: 2
 coverage:
 - maps
 open_questions:
@@ -52,5 +82,11 @@ changes:
   what: rename sub_80AA058 -> object_dispatchStep
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches to an object''s per-state step handler by indexing a function table with the
+    state byte at [r5,#8] and tail-calling the selected handler.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80AA058

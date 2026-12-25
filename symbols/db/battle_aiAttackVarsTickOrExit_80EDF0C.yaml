@@ -3,9 +3,11 @@ address: '0x080EDF0C'
 kind: function
 previous_names:
 - sub_80EDF0C
-status: probable
-summary: 'AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000
-  (flip direction + refresh sprite/arm) and call object_exitAttackState.'
+status: confirmed
+summary: AI attack step that gives a one-tick wait (on first entry it marks the attack-vars byte at +0x01
+  with 4 and starts StepTimer, which is counted down) and then ends the attack. On expiry with AI flag
+  0x1000 it sets DirectionFlip to 0 and refreshes the sprite and arm position; it clears flags 0x1000
+  and 0x2000 and calls object_exitAttackState.
 interface: (r5 = BattleObject, r7 = AIAttackVars) -> void ; mutates AIData->Unk_44 (clears 0x1000|0x2000),
   BattleObject->DirectionFlip, AIAttackVars->Unk_01/Unk_10, then arms/exits attack state
 details: "1. Test AIAttackVars->Unk_01 at [r7,oAIAttackVars_Unk_01]; if zero, this is the first tick of\
@@ -21,7 +23,11 @@ details: "1. Test AIAttackVars->Unk_01 at [r7,oAIAttackVars_Unk_01]; if zero, th
   \ and finish by calling object_exitAttackState, which walks the attack-state exit path on this object.\n\
   \  Net effect: a per-attack ticker on the AIAttackVars sub-struct that, on countdown completion, optionally\
   \ nudges DirectionFlip and refreshes the sprite/arm, then unconditionally tears down the attack state\
-  \ and clears the 0x1000/0x2000 latch bits.\n"
+  \ and clears the 0x1000/0x2000 latch bits.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000 (flip\
+  \ direction + refresh sprite/arm) and call object_exitAttackState.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: or else to 1 for flag 0x2000; refreshing the sprite and\
+  \ arm position in the 0x2000 case.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +54,34 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiAttackVarsTickOrExit_80EDF0C
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 6 8
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState) == (1 if AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      == 0 else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 0 and calls(object_exitAttackState)
+      == 0
+    round: 2
+  - when: calls(object_exitAttackState) > 0 and AIData(BattleObject(r5).AIDataPtr).AIFlags & 0x1000
+    then: after(BattleObject(r5).DirectionFlip) == 0 and calls(battleObject_refreshSpriteAndArm_800F2C6)
+      == 1 and calls(battleRefreshTrackedObjectArmPos_801DBD4) >= 1
+    round: 2
+  - when: calls(object_exitAttackState) > 0
+    then: after(AIData(BattleObject(r5).AIDataPtr).AIFlags) & 0x3000 == 0 and any_arg(ClearAIData_Unk_44_Flag,
+      0, 0x3000)
+    round: 2
 open_questions:
 - Exact semantic of Unk_01 = 4 (attack-vars phase byte) and of the 0x1000 vs 0x2000 bits (DAMAGE_ERASECROSS_SKULL_HIT
   / DAMAGE_UNINSTALL in BattleObject->Damage, but here stored in AIData->Unk_44 — purpose unconfirmed).
@@ -63,3 +97,9 @@ changes:
   what: rename sub_80EDF0C -> battle_aiAttackVarsTickOrExit_80EDF0C
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000
+    (flip direction + refresh sprite/arm) and call object_exitAttackState.'
+  where: recomp
+  tool: tools/func_claims.py promote

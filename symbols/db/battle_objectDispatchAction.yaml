@@ -1,9 +1,10 @@
 name: battle_objectDispatchAction
 address: '0x080BF7BC'
 kind: function
-status: probable
-summary: Dispatches a battle object's per-action handler by indexing a Param1-selected jump table (4 entries
-  each) with CurAction, using a Thumb long-call (mov lr,pc; bx r1).
+status: confirmed
+summary: 'Runs a battle object''s current action handler and returns that handler''s r0. Param1 selects
+  the jump table (zero: phase-frame, attack, animation, wait-or-destroy handlers; nonzero: lunge, dimming-region
+  attack, fade-out-and-destroy handlers) and CurAction, in steps of 4, selects the entry.'
 interface: (r5 = battle object ptr) -> calls handler via mov lr,pc; bx r1; returns handler's r0; no flags
   used by caller
 details: 'Reads oBattleObject_Param1 from the object at r5; if it is 0 it uses table off_80BF7E4, otherwise
@@ -13,7 +14,14 @@ details: 'Reads oBattleObject_Param1 from the object at r5; if it is 0 it uses t
   the same action indices map to different handler sets (sub_80BF800/888/97C/9B0 vs sub_80BFA1C/AD8/BC28)
   depending on the object''s Param1 type. Called from battle_setupObjectSpriteAtRelated, which places
   the object''s sprite from a resource table indexed by Param1, suggesting this drives the sprite''s ongoing
-  action behavior after placement.'
+  action behavior after placement.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches a battle object''s per-action
+  handler by indexing a Param1-selected jump table (4 entries each) with CurAction, using a Thumb long-call
+  (mov lr,pc; bx r1).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -37,6 +45,52 @@ evidence:
     but a bit verbose; ''battle_objectDispatchAction'' would be tighter.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectDispatchAction
+  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 64 231 234 235 237 257 459 461; scn_w4b_r9_c111 1 2 64 65 231 232 234 235 236 237
+    257 259 459 461
+  predictions:
+  - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 0
+    then: calls(battleObject_dispatchCurPhaseFrame_80BF800) == 1 and calls(battle_lungePhaseDispatch)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).CurAction == 0
+    then: calls(battle_lungePhaseDispatch) == 1 and calls(battleObject_dispatchCurPhaseFrame_80BF800)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 4
+    then: calls(battleObject_dispatchAttackPhase_80BF888) == 1 and calls(battleObject_runDimmingRegionAttackPhase_80BFAD8)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).CurAction == 4
+    then: calls(battleObject_runDimmingRegionAttackPhase_80BFAD8) == 1 and calls(battleObject_dispatchAttackPhase_80BF888)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 8
+    then: calls(battle_objectAnimPhase) == 1 and calls(battleObject_runFadeOutAndDestroyPhase_80BFC28)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).CurAction == 8
+    then: calls(battleObject_runFadeOutAndDestroyPhase_80BFC28) == 1 and calls(battle_objectAnimPhase)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 12
+    then: calls(battleObject_dispatchWaitOrDestroyPhase_80BF9B0) == 1
+    round: 2
+  - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 0
+    then: out(r0) == result(battleObject_dispatchCurPhaseFrame_80BF800, 0)
+    round: 2
+  - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).CurAction == 0
+    then: out(r0) == result(battle_lungePhaseDispatch, 0)
+    round: 2
 open_questions:
 - what the eight handlers (sub_80BF800 etc.) actually do would confirm whether this is sprite animation/behavior
   update per action
@@ -59,5 +113,11 @@ changes:
   what: rename sub_80BF7BC -> battle_objectDispatchAction
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches a battle object''s per-action handler by indexing a Param1-selected jump table
+    (4 entries each) with CurAction, using a Thumb long-call (mov lr,pc; bx r1).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF7BC

@@ -3,9 +3,18 @@ address: '0x080F9000'
 kind: function
 previous_names:
 - sub_80F9000
-status: probable
-summary: 'Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan AI step: GetPositiveSignedRNG & 0xF
-  < 0xE gates the branch (a second roll follows).'
+status: confirmed
+summary: 'Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan''s turn AI: picks the next attack
+  and starts it through exactly one of four Tengu attack routines (panel attack, attack init, variant
+  roll, or targeted setup). The panel attack choice involves an RNG roll.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguChooseTurnAction_80F9000.
+  TenguMan AI step: GetPositiveSignedRNG & 0xF < 0xE gates the branch (a second roll follows).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the attack init choice is
+  preceded by an RNG roll.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -34,6 +43,25 @@ evidence:
     and AttackCounter when the limits are reached.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tenguChooseTurnAction_80F9000
+  result: 2 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 8 9 13 17 20 27 38 50 64; scn_n_r11_ai8 1 2 3 4 5 9 10 14 18 23 45
+  predictions:
+  - when: '1'
+    then: calls(ai_tenguInitAttack) + calls(ai_tenguStartPanelAttack) + calls(ai_tenguSetupAttackAndTarget_80F91F6)
+      + calls(ai_tenguRollAttackVariant_80F91A2) == 1
+    round: 2
+  - when: calls(ai_tenguStartPanelAttack) == 1
+    then: calls(GetPositiveSignedRNG) >= 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -54,3 +82,9 @@ changes:
   what: rename sub_80F9000 -> ai_tenguChooseTurnAction_80F9000
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan AI step: GetPositiveSignedRNG
+    & 0xF < 0xE gates the branch (a second roll follows).'
+  where: recomp
+  tool: tools/func_claims.py promote

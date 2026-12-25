@@ -1,54 +1,106 @@
 name: battle_attackStepSpawnFrontProjectile
 address: '0x0810887A'
 kind: function
-status: probable
-summary: 'One attack step of a battle object: initializes on first call (set element, animation, sound, front-panel
-  effect, 20-frame timer), spawns projectiles via sub_8108E98/BC when the timer reaches 0x11, then selects 0x14
-  or 0x28 (20 or 40 frames) for HitElement based on SubStepIndex.'
-interface: (r0 = unused, r7 = oAIAttackVars of the acting battle object, r5 = oBattleObject of the actor) -> r0
-  = clobbered; sets AttackElement, CurAnim, StepTimer, SubStepIndex, HitElement fields
+status: confirmed
+summary: 'Attack step that strikes the panel in front: on first call it sets the init flag (AttackElement)
+  to 4, sets animation 0x0C, plays sound 0x1C5, spawns a front-panel effect and starts a 20-frame timer;
+  when the timer reaches 0x11 it spawns a front-panel hit region and records in SubStepIndex whether a
+  target is ahead in the row. When the timer runs out it moves to attack step 0x14 if SubStepIndex is
+  nonzero, else 0x28, by writing that halfword over HitElement and AttackElement.'
+interface: (r0 = unused, r7 = oAIAttackVars of the acting battle object, r5 = oBattleObject of the actor)
+  -> r0 = clobbered; sets AttackElement, CurAnim, StepTimer, SubStepIndex, HitElement fields
 details: 'First invocation (AttackElement == 0) is the wind-up: it stamps element 4 into oAIAttackVars_AttackElement,
-  switches the object''s CurAnim to 0xC, plays sound effect 0x1C5 (0xC6+0xFF), spawns effect id 0 on the panel in
-  front via battle_spawnEffectAtFrontPanel, and arms StepTimer = 0x14. Later invocations decrement StepTimer; when
-  it reaches 0x11 they call sub_8108E98 and sub_8108EBC (presumably spawning the damaging attack object(s)) and
-  store the returned value in SubStepIndex. When the timer expires, SubStepIndex selects the value written to the
-  field labeled HitElement: 0x14 if nonzero, 0x28 if zero — likely the number of frames until the spawned attack
-  registers its hit for the near vs. far panel, i.e. the field is reused as a hit timer, not an element.'
+  switches the object''s CurAnim to 0xC, plays sound effect 0x1C5 (0xC6+0xFF), spawns effect id 0 on the
+  panel in front via battle_spawnEffectAtFrontPanel, and arms StepTimer = 0x14. Later invocations decrement
+  StepTimer; when it reaches 0x11 they call sub_8108E98 and sub_8108EBC (presumably spawning the damaging
+  attack object(s)) and store the returned value in SubStepIndex. When the timer expires, SubStepIndex
+  selects the value written to the field labeled HitElement: 0x14 if nonzero, 0x28 if zero — likely the
+  number of frames until the spawned attack registers its hit for the near vs. far panel, i.e. the field
+  is reused as a hit timer, not an element.
+
+
+  The summary before the check on recorded calls (2026-12-25): One attack step of a battle object: initializes
+  on first call (set element, animation, sound, front-panel effect, 20-frame timer), spawns projectiles
+  via sub_8108E98/BC when the timer reaches 0x11, then selects 0x14 or 0x28 (20 or 40 frames) for HitElement
+  based on SubStepIndex.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bee guards one-shot init that stores element 4, anim 0xC
-    and StepTimer 0x14 (sub_810887A start); mov r0,#0xC6; add r0,#0xFF; bl PlaySoundEffect plays SFX 0x1C5 during
-    the wind-up; mov r0,#0; bl battle_spawnEffectAtFrontPanel spawns effect 0 on the panel ahead of the actor; cmp
-    r0,#0x11; beq calls sub_8108E98 + sub_8108EBC and stores result in oAIAttackVars_SubStepIndex; tail stores 0x14
-    or 0x28 into oAIAttackVars_HitElement based on SubStepIndex, i.e. a delayed-hit counter, not an element
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bee guards one-shot init that stores element
+    4, anim 0xC and StepTimer 0x14 (sub_810887A start); mov r0,#0xC6; add r0,#0xFF; bl PlaySoundEffect
+    plays SFX 0x1C5 during the wind-up; mov r0,#0; bl battle_spawnEffectAtFrontPanel spawns effect 0 on
+    the panel ahead of the actor; cmp r0,#0x11; beq calls sub_8108E98 + sub_8108EBC and stores result
+    in oAIAttackVars_SubStepIndex; tail stores 0x14 or 0x28 into oAIAttackVars_HitElement based on SubStepIndex,
+    i.e. a delayed-hit counter, not an element
   refs:
   - bn6f/asm/asm31.s:173273
   - 0x080005CC PlaySoundEffect
   - 0x08108E64 battle_spawnEffectAtFrontPanel
   - 0x08108E98 sub_8108E98
   reproduce: python3 tools/asmcat.py 0x0810887A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The assembly
-    confirms the proposal''s flow: first pass stamps element 4, sets CurAnim=0xC, calls PlaySoundEffect(0x1C5),
-    battle_spawnEffectAtFrontPanel(0), and arms StepTimer=0x14; then it decrements the timer, calls sub_8108E98
-    and sub_8108EBC at 0x11, stores the return in SubStepIndex, and finally selects 0x14 vs 0x28 into HitElement
-    based on SubStepIndex. However the proposal misidentifies 0x1C5 as 0xC6+0xFF — 0xC6+0xFF is 0x1C5 via 8-bit
-    overflow (actually 0xC6 + 0xFF = 0x1C5 only with carry, but the constant loaded is 0x1C5), and the summary''s
-    wording about ''17 frames later'' is fine but calling HitElement a ''hit timer'' is speculative. The name itself
-    fits and the prefix ''battle'' is appropriate.; run wf investigate investigate-20261019-010606; proposed by
-    Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The assembly confirms the proposal''s flow: first pass stamps element 4, sets CurAnim=0xC, calls
+    PlaySoundEffect(0x1C5), battle_spawnEffectAtFrontPanel(0), and arms StepTimer=0x14; then it decrements
+    the timer, calls sub_8108E98 and sub_8108EBC at 0x11, stores the return in SubStepIndex, and finally
+    selects 0x14 vs 0x28 into HitElement based on SubStepIndex. However the proposal misidentifies 0x1C5
+    as 0xC6+0xFF — 0xC6+0xFF is 0x1C5 via 8-bit overflow (actually 0xC6 + 0xFF = 0x1C5 only with carry,
+    but the constant loaded is 0x1C5), and the summary''s wording about ''17 frames later'' is fine but
+    calling HitElement a ''hit timer'' is speculative. The name itself fits and the prefix ''battle''
+    is appropriate.; run wf investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_attackStepSpawnFrontProjectile
+  result: 6 predictions held on every call that met their condition (20 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2 4 21; beastsp_r11 1 2 21; beastsp_r9 1 2 4 21 22 25 42; scn_n_r11_ai18 1 2 4
+    21; scn_w4m_cs_ug 3 4
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(battle_spawnFrontPanelHitRegion_8108E98) == (AIAttackVars(r7).StepTimer == 0x12)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0x12
+    then: calls(battle_checkTargetAheadInRow) == 1 and after(AIAttackVars(r7).SubStepIndex) == result(battle_checkTargetAheadInRow,
+      0) & 0xFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x0C and after(AIAttackVars(r7).StepTimer)
+      == 0x14
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x1C5) and calls(battle_spawnEffectAtFrontPanel) == 1 and arg(battle_spawnEffectAtFrontPanel,
+      0) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == (0x14 if AIAttackVars(r7).SubStepIndex != 0 else 0x28)
+      and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 open_questions:
-- What sub_8108E98 and sub_8108EBC spawn (exact attack object id/behavior) — that would pin down which attack this
-  is
-- Which caller dispatches to this step (AI attack step table entry) to confirm r7/r5 setup and the attack's owner
-- Which element value 4 corresponds to and whether HitElement is genuinely a frame delay or something else
+- What sub_8108E98 and sub_8108EBC spawn (exact attack object id/behavior) — that would pin down which
+  attack this is
+- Which caller dispatches to this step (AI attack step table entry) to confirm r7/r5 setup and the attack's
+  owner
+- Which element value 4 corresponds to and whether HitElement is genuinely a frame delay or something
+  else
 - 'The assembly confirms the proposal''s flow: first pass stamps element 4, sets CurAnim=0xC, calls PlaySoundEffect(0x1C5),
-  battle_spawnEffectAtFrontPanel(0), and arms StepTimer=0x14; then it decrements the timer, calls sub_8108E98 and
-  sub_8108EBC at 0x11, stores the return in SubStepIndex, and finally selects 0x14 vs 0x28 into HitElement based
-  on SubStepIndex. However the proposal misidentifies 0x1C5 as 0xC6+0xFF — 0xC6+0xFF is 0x1C5 via 8-bit overflow
-  (actually 0xC6 + 0xFF = 0x1C5 only with carry, but the constant loaded is 0x1C5), and the summary''s wording about
-  ''17 frames later'' is fine but calling HitElement a ''hit timer'' is speculative. The name itself fits and the
-  prefix ''battle'' is appropriate.'
+  battle_spawnEffectAtFrontPanel(0), and arms StepTimer=0x14; then it decrements the timer, calls sub_8108E98
+  and sub_8108EBC at 0x11, stores the return in SubStepIndex, and finally selects 0x14 vs 0x28 into HitElement
+  based on SubStepIndex. However the proposal misidentifies 0x1C5 as 0xC6+0xFF — 0xC6+0xFF is 0x1C5 via
+  8-bit overflow (actually 0xC6 + 0xFF = 0x1C5 only with carry, but the constant loaded is 0x1C5), and
+  the summary''s wording about ''17 frames later'' is fine but calling HitElement a ''hit timer'' is speculative.
+  The name itself fits and the prefix ''battle'' is appropriate.'
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -64,5 +116,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One attack step of a battle object: initializes on first call (set element, animation,
+    sound, front-panel effect, 20-frame timer), spawns projectiles via sub_8108E98/BC when the timer reaches
+    0x11, then selects 0x14 or 0x28 (20 or 40 frames) for HitElement based on SubStepIndex.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810887A

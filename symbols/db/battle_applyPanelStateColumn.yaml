@@ -1,38 +1,83 @@
 name: battle_applyPanelStateColumn
 address: '0x080B8844'
 kind: function
-status: probable
-summary: 'Landing effect of a lobbed projectile: writes a panel-state code (from a small table indexed by the object''s
-  Param1) to the landed panel and to the panels above and below it, via sub_80B8870.'
+status: confirmed
+summary: Calls sub_80B8870 three times, for the object's own panel and for the panels above and below
+  it. The object's word at offset 0x64 is left holding the fixed word at byte_80B88B4, and no other field
+  of the object changes.
 interface: (r5 = battle object) -> none; reads oBattleObject_Param1, PanelX, PanelY; writes oBattleObject_ExtraVars+4;
   calls sub_80B8870(x, y), (x, y-1), (x, y+1)
-details: Clamps oBattleObject_Param1 to 0..4 and uses it to index a 5-entry table at byte_80B88B4, storing the entry
-  into oBattleObject_ExtraVars+4, then calls sub_80B8870 with (PanelX, PanelY). It then overwrites ExtraVars+4 with
-  the constant 1 and calls sub_80B8870 again at (PanelX, PanelY-1) and (PanelX, PanelY+1), after adjusting r1 by
-  -1 then +2. So the same panel-mutation helper runs on a vertical 3-panel column, with the center panel getting
-  the table-selected state and the two flanking panels getting state 1. This matches the caller battle_lobbedProjectileLandPhase's
-  alternate landing behavior of cracking the target panel and its neighbors. ExtraVars+4 evidently carries the panel-state/terrain
-  code consumed by sub_80B8870.
+details: 'Clamps oBattleObject_Param1 to 0..4 and uses it to index a 5-entry table at byte_80B88B4, storing
+  the entry into oBattleObject_ExtraVars+4, then calls sub_80B8870 with (PanelX, PanelY). It then overwrites
+  ExtraVars+4 with the constant 1 and calls sub_80B8870 again at (PanelX, PanelY-1) and (PanelX, PanelY+1),
+  after adjusting r1 by -1 then +2. So the same panel-mutation helper runs on a vertical 3-panel column,
+  with the center panel getting the table-selected state and the two flanking panels getting state 1.
+  This matches the caller battle_lobbedProjectileLandPhase''s alternate landing behavior of cracking the
+  target panel and its neighbors. ExtraVars+4 evidently carries the panel-state/terrain code consumed
+  by sub_80B8870.
+
+
+  The summary before the check on recorded calls (2026-12-25): Landing effect of a lobbed projectile:
+  writes a panel-state code (from a small table indexed by the object''s Param1) to the landed panel and
+  to the panels above and below it, via sub_80B8870.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: landing effect of a lobbed
+  projectile; sub_80B8870 sets up a new object; parameters are passed through the word at offset 0x64;
+  the fixed word is used for the two neighbouring panels.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: caller battle_lobbedProjectileLandPhase 'lands it — spawning an explosion hitbox ... or cracking that
-    panel and its neighbors' — this is the crack branch; cmp r2,#4 / mov r1,#4 clamps Param1 to index table off_80B88B0
-    -> byte_80B88B4, stored to oBattleObject_ExtraVars+4; three bl sub_80B8870 calls with r1 = PanelY, PanelY-1,
-    PanelY+1 (sub r1,#1 then add r1,#2) around the same PanelX; ExtraVars+4 is set to table[Param1] for the center
-    call and to literal 1 (byte_80B88B4 = 0x1) for both side calls; r0/r1 to sub_80B8870 are loaded from oBattleObject_PanelX/PanelY,
-    panel coordinates of the object
+  detail: caller battle_lobbedProjectileLandPhase 'lands it — spawning an explosion hitbox ... or cracking
+    that panel and its neighbors' — this is the crack branch; cmp r2,#4 / mov r1,#4 clamps Param1 to index
+    table off_80B88B0 -> byte_80B88B4, stored to oBattleObject_ExtraVars+4; three bl sub_80B8870 calls
+    with r1 = PanelY, PanelY-1, PanelY+1 (sub r1,#1 then add r1,#2) around the same PanelX; ExtraVars+4
+    is set to table[Param1] for the center call and to literal 1 (byte_80B88B4 = 0x1) for both side calls;
+    r0/r1 to sub_80B8870 are loaded from oBattleObject_PanelX/PanelY, panel coordinates of the object
   refs:
   - bn6f/asm/asm31.s:909
   - 0x080B86F8 battle_lobbedProjectileLandPhase
   - 0x080B8870 sub_80B8870
   reproduce: python3 tools/asmcat.py 0x080B8844
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyPanelStateColumn
+  result: 6 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r4 1; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: calls(sub_80B8870) == 3
+    round: 2
+  - when: '1'
+    then: arg(sub_80B8870, 0) == BattleObject(r5).PanelX and arg(sub_80B8870, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).PanelY > 0
+    then: any_arg(sub_80B8870, 1, BattleObject(r5).PanelY - 1)
+    round: 2
+  - when: '1'
+    then: any_arg(sub_80B8870, 1, BattleObject(r5).PanelY + 1)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord64) == u32(byte_80B88B4)
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r5), ExtraWord64)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
-- exact semantics of sub_80B8870 (assumed 'set panel state at x,y to ExtraVars+4') not verified from its body
+- exact semantics of sub_80B8870 (assumed 'set panel state at x,y to ExtraVars+4') not verified from its
+  body
 - contents of the 5-entry table at byte_80B88B4 — which panel states Param1 values 0..4 map to
 - whether the literal 1 for the side panels means 'cracked' specifically
 sources:
@@ -50,5 +95,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f e0313809
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Landing effect of a lobbed projectile: writes a panel-state code (from a small table
+    indexed by the object''s Param1) to the landed panel and to the panels above and below it, via sub_80B8870.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B8844

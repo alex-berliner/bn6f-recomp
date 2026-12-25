@@ -3,9 +3,11 @@ address: '0x08134A3C'
 kind: function
 previous_names:
 - sub_8134A3C
-status: probable
-summary: Folder-edit helper that reacts to a freshly-pressed A button by incrementing a counter, swapping
-  or advancing two slot buffers at +0x44/+0x48, and playing the menu-select sound.
+status: confirmed
+summary: 'Folder-edit handler for a fresh A press: with nothing marked yet, it sets a mark, recording
+  which list it is in at +0x44 (from the byte at +3), and plays a sound. With a mark already set, it moves
+  chips: folder_moveChipEntry when both picks are in the same list, folder_moveSelectedChip when they
+  are in different lists. It returns 1 if A was pressed and 0 otherwise.'
 interface: () -> r0 = bool (1 if A was just pressed and the gesture was handled, 0 otherwise)
 details: "Reads the toolkit register (r10) and the submenu/state pointer (r5) preserved from the caller.\n\
   \  Calls IsButtonPressed(JOYPAD_A): when not newly pressed, returns 0 in r6 immediately.\n  When A is\
@@ -17,7 +19,11 @@ details: "Reads the toolkit register (r10) and the submenu/state pointer (r5) pr
   \ if equal, it advances both 0x45 and 0x49 by copying them from 0x44/0x48\n  respectively and dispatches\
   \ sub_8134CF0.\n  On the no-swap-fallback path (the `tst r3, r3` falling through), it still calls sub_8134ABC\
   \ and\n  PlaySoundEffect(SOUND_MENU_SELECT).\n  Returns r6 as the handled-flag through NZ in r0 (the\
-  \ `tst r0, r0; pop {pc}` epilogue).\n"
+  \ `tst r0, r0; pop {pc}` epilogue).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Folder-edit helper that reacts to a freshly-pressed A button by incrementing a counter, swapping or\
+  \ advancing two slot buffers at +0x44/+0x48, and playing the menu-select sound.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: the sound is the menu-select sound; it is the\
+  \ chip under the cursor that gets marked.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +50,39 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check folderEdit_AConfirmPress_8134A3C
+  result: 6 predictions held on every call that met their condition (17 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 61; beastsp_r11 829; beastsp_r2b 1 86 96 8136; beastsp_r6 1 606 615; beastsp_r9 32;
+    menus3 17; scn_n_r11_ai3 1; scn_st_r11_gs 19 82; story8 1 131 1174
+  predictions:
+  - when: Joypad.Pressed & 1 and u8(r5 + 0x44) != 0
+    then: calls(folder_moveChipEntry) == ((u8(r5 + 3) >> 2) + 1 == u8(r5 + 0x44)) and calls(folder_moveSelectedChip_8134ADC)
+      == ((u8(r5 + 3) >> 2) + 1 != u8(r5 + 0x44))
+    round: 2
+  - when: Joypad.Pressed & 1 and u8(r5 + 0x44) != 0
+    then: calls(folder_moveChipEntry) + calls(folder_moveSelectedChip_8134ADC) == 1
+    round: 2
+  - when: Joypad.Pressed & 1 and u8(r5 + 0x44) == 0
+    then: after(u8(r5 + 0x44)) == (u8(r5 + 3) >> 2) + 1
+    round: 2
+  - when: Joypad.Pressed & 1 and u8(r5 + 0x44) == 0
+    then: any_arg(PlaySoundEffect, 0, arg(PlaySoundEffect, 0)) and calls(PlaySoundEffect) == 1 and calls(folder_moveChipEntry)
+      + calls(folder_moveSelectedChip_8134ADC) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == (1 if Joypad.Pressed & 1 else 0)
+    round: 2
+  - when: not (Joypad.Pressed & 1)
+    then: stores() == 0 and calls(PlaySoundEffect) == 0
+    round: 2
 open_questions:
 - The exact meaning of the `[r5,0x44]/[r5,0x48]` pair (looks like two slot indices or cursors, but the
   surrounding folder-edit struct isn't declared in the provided defs).
@@ -62,3 +101,9 @@ changes:
   what: rename sub_8134A3C -> folderEdit_AConfirmPress_8134A3C
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Folder-edit helper that reacts to a freshly-pressed A button by incrementing a counter,
+    swapping or advancing two slot buffers at +0x44/+0x48, and playing the menu-select sound.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,17 @@
 name: cornfiestaRelatedObject_80C6580
 address: '0x080C6580'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a related collision object: it spawns a panel hitbox, reacts when that
-  hitbox is hit, then destroys the object.'
+status: confirmed
+summary: Per-frame state dispatcher for a Cornfiesta-related battle object that acts as a hitbox. According
+  to CurState, it spawns the panel collision object (0) or runs the hit reaction (4).
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a related collision object: it spawns a panel hitbox, reacts when that hitbox is hit, then destroys
+  the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or destroys the object (8).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,18 +19,43 @@ evidence:
     state 1 to battle_objectHitReact, and state 2 to object_genericDestroy.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The spawn, hit react, destroy sequence matches the callee descriptions: spawning places the object on
-    its panel and allocates a hitbox, hit react removes the collision and spawns a hit effect, and the destructor
-    releases the collision data and memory.'
+  detail: 'The spawn, hit react, destroy sequence matches the callee descriptions: spawning places the
+    object on its panel and allocates a hitbox, hit react removes the collision and spawns a hit effect,
+    and the destructor releases the collision data and memory.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same per-frame scene function
-    that calls the other dispatchers here. Its described palette role does not directly describe this object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaRelatedObject_80C6580' bn6f | grep -v '// symdb:'
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, the same per-frame
+    scene function that calls the other dispatchers here. Its described palette role does not directly
+    describe this object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cornfiestaRelatedObject_80C6580' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cornfiestaRelatedObject_80C6580
+  result: 3 predictions held on every call that met their condition (17 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2 7; scn_c11_4 1 2; scn_c12_1 1 2 72; scn_w4b_r9_c114 1 2 7; scn_w4b_r9_c121 1 2
+    3 9 72 102
+  predictions:
+  - when: BattleObject(r5).CurState in [0, 4, 8]
+    then: calls(battle_spawnPanelCollisionObject) + calls(battle_objectHitReact) + calls(object_genericDestroy)
+      >= 1
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_spawnPanelCollisionObject) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_objectHitReact) == 1 and calls(battle_spawnPanelCollisionObject) == 0
+    round: 2
 open_questions:
-- The context does not say what Cornfiesta is or which attack spawns this related object, so the Cornfiesta part
-  of the name is not verified from this code.
+- The context does not say what Cornfiesta is or which attack spawns this related object, so the Cornfiesta
+  part of the name is not verified from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +63,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a related collision object: it spawns a panel hitbox,
+    reacts when that hitbox is hit, then destroys the object.'
+  where: recomp
+  tool: tools/func_claims.py promote

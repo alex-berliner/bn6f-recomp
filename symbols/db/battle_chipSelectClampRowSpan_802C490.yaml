@@ -1,15 +1,24 @@
 name: battle_chipSelectClampRowSpan_802C490
 address: '0x0802C490'
 kind: function
-status: probable
-summary: Clamps a span of rows (start r0, length r4) to rows 0 to 0x1D and reports in r2 whether any rows
-  are left (1) or none (0).
+status: confirmed
+summary: Clips a span of rows (first row r0, count r4) to the rows from 0 up to but not including 0x1D,
+  returning the clipped start and count and r2 = 1 if any rows are left, else 0.
 interface: (r0 = first row, r4 = row count) -> r0 = clamped first row (0 when negative), r4 = clamped
   count, r2 = 1 if the clamped span is not empty else 0; r6 preserved
 details: 'r2 = r0 + r4. If r0 > 0x1D the result is 0. Otherwise a negative r0 becomes 0, a negative end
   gives 0, an end above 0x1D becomes 0x1D, r4 = end - r0 and r2 = 1 when r4 is nonzero. Only caller: battle_chipSelect_handleUpDownInput_802C460,
   which passes the cursor row and the distance moved and then uses r2 to decide whether to run call_sub_3005EBA
-  for the rows (r1 = 2, r5 = 0x12). Also the shared exit loc_802C4B2 of sub_802C280.'
+  for the rows (r1 = 2, r5 = 0x12). Also the shared exit loc_802C4B2 of sub_802C280.
+
+
+  The summary before the check on recorded calls (2026-12-25): Clamps a span of rows (start r0, length
+  r4) to rows 0 to 0x1D and reports in r2 whether any rows are left (1) or none (0).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for chip select drawing.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
@@ -41,6 +50,31 @@ evidence:
   reproduce: ./wf intervene --function 0x0802C490 --intervention return:0 --route story7 --frames 120
   result: 'return:0: vram_bg@6453 x114, vram_obj@6453 x114, display_io@6449 x1188, sound_io@6449 x198,
     screen@22 x58'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_chipSelectClampRowSpan_802C490
+  result: 4 predictions held on every call that met their condition (9 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 15; beastsp_r5 1 15 16; beastsp_r6 1 15; beastsp_r8 1; scn_w4b_r9_c121 16; story8
+    16
+  predictions:
+  - when: signed(r4, 32) >= 0
+    then: out(r2) == (min(signed(r0, 32) + signed(r4, 32), 29) > max(signed(r0, 32), 0))
+    round: 2
+  - when: '1'
+    then: out(r0) == (0 if signed(r0, 32) < 0 else r0)
+    round: 2
+  - when: signed(r4, 32) >= 0 and signed(r0, 32) <= 29 and signed(r0, 32) + signed(r4, 32) >= 0
+    then: signed(out(r4), 32) == min(signed(r0, 32) + signed(r4, 32), 29) - max(signed(r0, 32), 0)
+    round: 2
+  - when: '1'
+    then: out(r6) == r6
+    round: 2
 sources:
 - discovery batch 46, static draft (run discover-20261205-061911)
 previous_names:
@@ -54,6 +88,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 204b5d3e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Clamps a span of rows (start r0, length r4) to rows 0 to 0x1D and reports in r2 whether
+    any rows are left (1) or none (0).'
+  where: recomp
+  tool: tools/func_claims.py promote
 open_questions:
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Clamps
   to rows 0 to 0x1D'': the end (start+length) is clamped to 0x1D and length = end - start, so 0x1D is

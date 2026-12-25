@@ -1,20 +1,31 @@
 name: object_updateDimmingRegion
 address: '0x080B98EC'
 kind: function
-status: probable
-summary: Battle-object phase handler that waits ~5 frames, then spawns a keep-updating-during-timestop
-  dimming collision region on the front panel with the object's element and hit-attribute 0x700FF11, spawns
-  an effect object (ID 0x133/0xFF33 by facing), plays sound 0x10A, and shakes the camera; resets phase
-  when timer expires.
+status: confirmed
+summary: Attack step of a battle object that counts its timer down. When the timer reaches 0x37 it spawns
+  a dimming collision region with the object's element and hit attribute 0x700FF11 on the panel in front,
+  spawns an effect object, plays sound 0x10A and shakes the camera.
 interface: (r0 = this battle object in r5-convention, PhaseInitialized/Timer fields read) -> void; sets
   oBattleObject_CurAnim, Timer, CurAction, CurPhaseAndPhaseInitialized
-details: Standard battle-object phase handler. On first entry it sets PhaseInitialized=4, CurAnim=0x10
+details: 'Standard battle-object phase handler. On first entry it sets PhaseInitialized=4, CurAnim=0x10
   and Timer=0x3C and returns. It then decrements Timer each frame; when it hits 0x37 it calls object_getFrontDirection
   and spawns a dimming collision region (keep-updating-during-timestop) at PanelX+frontDir, PanelY, passing
   Element and the hit-attribute word 0x700FF11 with argument 1. It also spawns an effect object at that
-  panel's screen coordinates with an ID built as object_getFlip()<<8 + 0x33 (i.e. 0x133 or 0xFF33 depending
+  panel''s screen coordinates with an ID built as object_getFlip()<<8 + 0x33 (i.e. 0x133 or 0xFF33 depending
   on facing), plays sound effect 0x10A, and triggers a camera shake of magnitude 1 for 30 frames. Once
   Timer goes negative it sets CurAction=0x10 and clears PhaseInitialized/phase, restarting the cycle.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that waits
+  ~5 frames, then spawns a keep-updating-during-timestop dimming collision region on the front panel with
+  the object''s element and hit-attribute 0x700FF11, spawns an effect object (ID 0x133/0xFF33 by facing),
+  plays sound 0x10A, and shakes the camera; resets phase when timer expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call sets animation
+  0x10 and a 60-frame timer.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +48,43 @@ evidence:
     reset is to CurPhaseAndPhaseInitialized=0 (clearing phase) keeping CurAction=0x10, so ''restarting
     the cycle'' is slightly off.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateDimmingRegion
+  result: 7 predictions held on every call that met their condition (10 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 6 68; scn_c11_7 2 3 6; scn_dc_5 6 62; scn_x_r11_2 6 68
+  predictions:
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) == (1 if BattleObject(r5).PhaseInitialized != 0 and
+      BattleObject(r5).Timer == 0x38 else 0)
+    round: 2
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: (arg(object_spawnDimmingCollisionRegion, 0) & 0xFF) == ((BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32)) & 0xFF) and arg(object_spawnDimmingCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: arg(object_spawnDimmingCollisionRegion, 2) == BattleObject(r5).Element and arg(object_spawnDimmingCollisionRegion,
+      4) == 0x700FF11
+    round: 2
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and (arg(spawn_t1_0x0_EffectObject, 4) & 0xFF) == 0x33
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x10A) == (calls(object_spawnDimmingCollisionRegion) > 0)
+    round: 2
+  - when: calls(object_spawnDimmingCollisionRegion) > 0
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 1 and
+      arg(camera_initShakeEffect_80302a8, 1) == 0x1E
+    round: 2
 open_questions:
 - No callers are known, so which chip/trap/boss spawns this object is unknown
 - The exact game meaning of hit word 0x700FF11 and the effect ID 0x133/0xFF33 (likely the dimming/dark
@@ -57,5 +105,13 @@ changes:
   what: rename sub_80B98EC -> object_updateDimmingRegion
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase handler that waits ~5 frames, then spawns a keep-updating-during-timestop
+    dimming collision region on the front panel with the object''s element and hit-attribute 0x700FF11,
+    spawns an effect object (ID 0x133/0xFF33 by facing), plays sound 0x10A, and shakes the camera; resets
+    phase when timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B98EC

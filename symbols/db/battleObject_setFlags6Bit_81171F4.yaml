@@ -3,9 +3,9 @@ address: '0x081171F4'
 kind: function
 previous_names:
 - sub_81171F4
-status: probable
-summary: Sets or clears bit 1 of the byte at offset 0x6 of the eStructArr2008450 entry whose index is
-  in r1, depending on the flag in r0; bails out if the entry is not in use.
+status: confirmed
+summary: 'Updates bit 1 (value 2) of the byte at offset 6 of the eStructArr2008450 entry whose index is
+  in r1: a zero flag in r0 sets the bit, a nonzero flag clears it.'
 interface: '(r0 = bool flag, r1 = entry index into eStructArr2008450) -> no return value ; side effect:
   bit 1 of entry[idx].Unk_06 is OR''d or BIC''d'
 details: "Saves the original r0 onto the stack. Calls getStructFrom2008450(r1) which returns NZ\n  from\
@@ -17,7 +17,11 @@ details: "Saves the original r0 onto the stack. Calls getStructFrom2008450(r1) w
   \ returned to\n  callers (only callee-saved r2/r3/r5 plus NZ/C/V are live), so it is void-like.\n  The\
   \ 0x58-byte record at 0x2008450 is not exposed as a named struct in the project,\n  so the bit being\
   \ toggled is best described as \"Unk_06 bit 1\". Based on the calling\n  pattern in battle_alignRowCheck_81348DC,\
-  \ this likely toggles an alignment-related\n  flag, but that's not provable from this function alone.\n"
+  \ this likely toggles an alignment-related\n  flag, but that's not provable from this function alone.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Sets or clears bit 1 of the byte at offset\
+  \ 0x6 of the eStructArr2008450 entry whose index is in r1, depending on the flag in r0; bails out if\
+  \ the entry is not in use.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ Nothing is written if the entry is not in use.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +45,29 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setFlags6Bit_81171F4
+  result: 3 predictions held on every call that met their condition (12 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 31; beastsp_r2b 1 2 53; beastsp_r4 1 64; beastsp_r6 1 2 184 185; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(getStructFrom2008450) == 1 and arg(getStructFrom2008450, 0) == r1 and stores() <= 1
+    round: 2
+  - when: r0 == 0 and (u8(result(getStructFrom2008450, 1)) & 1) != 0
+    then: after(u8(result(getStructFrom2008450, 1) + 6)) == (u8(result(getStructFrom2008450, 1) + 6) |
+      2)
+    round: 2
+  - when: r0 != 0 and (u8(result(getStructFrom2008450, 1)) & 1) != 0
+    then: after(u8(result(getStructFrom2008450, 1) + 6)) == (u8(result(getStructFrom2008450, 1) + 6) &
+      0xFD)
+    round: 2
 open_questions:
 - What the 0x58-byte struct at 0x2008450 actually represents (no struct definition is provided for it);
   identifying it would let us rename the bit and drop the _ADDRESS suffix. Also unclear which real-world
@@ -56,3 +83,9 @@ changes:
   what: rename sub_81171F4 -> battleObject_setFlags6Bit_81171F4
   where: bn6f d0265620
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets or clears bit 1 of the byte at offset 0x6 of the eStructArr2008450 entry whose index
+    is in r1, depending on the flag in r0; bails out if the entry is not in use.'
+  where: recomp
+  tool: tools/func_claims.py promote

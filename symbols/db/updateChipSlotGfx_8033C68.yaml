@@ -1,9 +1,11 @@
 name: updateChipSlotGfx_8033C68
 address: '0x08033C68'
 kind: function
-status: probable
-summary: Per-frame chip-slot GFX animator that cycles a tile pointer through VRAM 0x06017400, runs paired
-  window/HBlank DMA setups, and plays spin SFX 0x9A on a cooldown.
+status: confirmed
+summary: 'Per-frame animator for the chip-slot graphics: queues a 0x100-byte tile transfer to VRAM 0x06017400,
+  uses the frame counter at r5+6 (wrapping after 18 frames) to pick the value (0 or 0x20, alternating
+  every three frames) given to gfxTransfer_8033DA0, and queues two sprite OAM entries. It also counts
+  down the cooldown at r5+7, and when that runs out plays sound 0x9A and reloads the cooldown with 0x60.'
 interface: (u8 *state) -> (void)  // r5 = state pointer; r0/r1/r2/r3/r4/r6/r7/lr preserved aside from
   sound-effect path
 details: "Operates on a small state struct pointed to by r5, using two byte slots:\n  state[6]  - current\
@@ -22,7 +24,12 @@ details: "Operates on a small state struct pointed to by r5, using two byte slot
   \ stores the decremented\n     value back; otherwise plays PlaySoundEffect(0x9A) and reloads\n     state[7]\
   \ with 0x60.\nFinal flags are reproduced from a SUBS r0, #1 followed by a MOV r0, #0x60\non the sound\
   \ path (so CV from the SUBS, NZ from the MOV). Caller reads\nstate through r5; the function preserves\
-  \ r4/r5/r6/r7/r10/lr and trashes\nNZCV plus r0..r3.\n"
+  \ r4/r5/r6/r7/r10/lr and trashes\nNZCV plus r0..r3.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Per-frame chip-slot GFX animator that cycles a tile pointer through VRAM 0x06017400,\
+  \ runs paired window/HBlank DMA setups, and plays spin SFX 0x9A on a cooldown.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: uses the frame counter to queue the tile transfer\
+  \ (no prediction ties the transfer's source or timing to the counter); \"spin\" as the name of sound\
+  \ 0x9A.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -58,6 +65,41 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: story1, story8.'
   reproduce: grep -l '^08033c68 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check updateChipSlotGfx_8033C68
+  result: 6 predictions held on every call that met their condition (17 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 18; beastsp_r2b 1 2 18; beastsp_r6 1 18; scn_w4m_bc 1 2 18; story1 1 2 18; story8
+    1 2 18
+  predictions:
+  - when: '1'
+    then: calls(QueueWordAlignedGFXTransfer) == 1 and arg(QueueWordAlignedGFXTransfer, 1) == 0x06017400
+      and arg(QueueWordAlignedGFXTransfer, 2) == 0x100
+    round: 2
+  - when: u8(r5 + 6) < 18
+    then: calls(gfxTransfer_8033DA0) == 1 and arg(gfxTransfer_8033DA0, 0) == ((u8(r5 + 6) // 3) % 2) *
+      0x20
+    round: 2
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 0)
+      == 0x801740FD and arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xC7A0 and any_arg(sprite_queueOamEntryThunk_802FE28,
+      0, 0xA017400D)
+    round: 2
+  - when: u8(r5 + 6) < 18
+    then: after(u8(r5 + 6)) == (u8(r5 + 6) + 1) % 18
+    round: 2
+  - when: u8(r5 + 7) > 1
+    then: after(u8(r5 + 7)) == u8(r5 + 7) - 1 and calls(PlaySoundEffect) == 0
+    round: 2
+  - when: u8(r5 + 7) <= 1
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0x9A and after(u8(r5 + 7)) == 0x60
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_0.c
@@ -80,6 +122,12 @@ changes:
   what: rename sub_8033C68 -> updateChipSlotGfx_8033C68
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame chip-slot GFX animator that cycles a tile pointer through VRAM 0x06017400,
+    runs paired window/HBlank DMA setups, and plays spin SFX 0x9A on a cooldown.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - story1
 - story8
@@ -117,6 +165,6 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eS2011E30'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

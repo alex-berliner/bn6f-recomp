@@ -1,9 +1,10 @@
 name: battle_pickRandomTargetPanel
 address: '0x0802D430'
 kind: function
-status: probable
-summary: Picks a random panel for an attack, preferring panels occupied by objects over empty filtered
-  panels, and returns its coordinates.
+status: confirmed
+summary: 'Picks a random target panel for an attack and returns x in r0 and y in r1: it looks for objects
+  in rows 1 to 3 and picks panels along rows using the filters in r2 and r3, with a random choice. A panel
+  is reserved during the search and released before returning.'
 interface: (r0 = row/alliance param for the row-object picker, r2/r3 = filter args, r5 = source battle
   object) -> r0 = panel x (low 3 bits), r1 = panel y; flags clobbered
 details: 'Reserves the panel under object r5 via object_reservePanel, then scans rows 1-3: battle_pickRandomRowObjectFields_810971A
@@ -12,7 +13,18 @@ details: 'Reserves the panel under object r5 via object_reservePanel, then scans
   over the same rows, appending every filtered panel''s coords. If the buffer is still empty it uses the
   source object''s own panel x/y. Otherwise GetPositiveSignedRNG with svc 6 (modulo r6) selects one entry,
   decoded to x (bits 0-2) and y (bits 4+). Finally object_removePanelReserve releases the reservation
-  taken at entry before returning.'
+  taken at entry before returning.
+
+
+  The summary before the check on recorded calls (2026-12-25): Picks a random panel for an attack, preferring
+  panels occupied by objects over empty filtered panels, and returns its coordinates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If no row has an object it
+  returns the source object''s own panel; only rows where an object is found get a panel; that panel (the
+  source''s own) is the one reserved and released.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +42,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802D430
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomTargetPanel
+  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 2; scn_c11_7 1 2; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1 2 3; scn_w4b_bxa_tom
+    1 2 3
+  predictions:
+  - when: calls(battle_pickRandomPanelAlongRow) > 0
+    then: out(r0) in [1,2,3,4,5,6] and out(r1) in [1,2,3] and calls(GetPositiveSignedRNG) >= 1
+    round: 2
+  - when: '1'
+    then: arg(battle_pickRandomRowObjectFields_810971A, 0) == 1 and any_arg(battle_pickRandomRowObjectFields_810971A,
+      0, 2) and any_arg(battle_pickRandomRowObjectFields_810971A, 0, 3)
+    round: 2
+  - when: calls(battle_pickRandomPanelAlongRow) > 0
+    then: arg(battle_pickRandomPanelAlongRow, 2) == r2 and arg(battle_pickRandomPanelAlongRow, 3) == r3
+      and calls(battle_pickRandomPanelAlongRow) <= 3
+    round: 2
+  - when: '1'
+    then: calls(object_reservePanel) == 1 and calls(object_removePanelReserve) == 1
+    round: 2
 open_questions:
 - exact meaning of r2/r3 (filter id / alliance?) passed to sub_8015CC0 and object_getPanelsInRowFiltered
 - which attack or Beast Out mechanic calls this via sub_802D3CA
@@ -45,5 +84,12 @@ changes:
   what: rename sub_802D430 -> battle_pickRandomTargetPanel
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks a random panel for an attack, preferring panels occupied by objects over empty
+    filtered panels, and returns its coordinates.; taken out as wrong against the assembly: chooses one
+    of these at random (only that the RNG was called, not that the result is one of the collected panels)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802D430

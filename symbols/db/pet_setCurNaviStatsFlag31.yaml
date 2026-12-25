@@ -1,15 +1,21 @@
 name: pet_setCurNaviStatsFlag31
 address: '0x0813CCEC'
 kind: function
-status: probable
-summary: Sets byte 0x31 of the currently selected PET navi's NaviStats record to 1, marking some per-navi
-  flag/progress value.
+status: confirmed
+summary: Turns on the Processing bug of the currently selected PET navi by setting the ProcessingBug byte
+  (offset 0x31) of its NaviStats record to 1.
 interface: () -> void; calls SetCurPETNaviStatsByte(0, 0x31, 1)
 details: 'The routine is a bare wrapper: it passes record index 0, field offset 0x31, and value 1 to SetCurPETNaviStatsByte,
   which writes one byte into the NaviStats record of the navi currently selected in the PET. It takes
   no arguments of its own and returns nothing. What byte 0x31 means in the NaviStats structure (a ''used'',
   ''beaten'', or unlock flag of some kind) is not shown here, and no callers are known to disambiguate
-  the context.'
+  the context.
+
+
+  The summary before the check on recorded calls (2026-12-25): Sets byte 0x31 of the currently selected
+  PET navi''s NaviStats record to 1, marking some per-navi flag/progress value.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -23,6 +29,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813CCEC
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_setCurNaviStatsFlag31
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r7 1; beastsp_r8 1; scn_nc_3 1; scn_w4b_bxa_dustf3 1
+  predictions:
+  - when: GameState.CurPETNavi == 0
+    then: after(NaviStats(u32(Toolkit.NaviStatsPtr) * 0 + Toolkit.NaviStatsPtr).ProcessingBug) == 1
+    round: 2
+  - when: '1'
+    then: stores() <= 1
+    round: 2
+  - when: '1'
+    then: calls(SetCurPETNaviStatsByte) == 1 and arg(SetCurPETNaviStatsByte, 0) == 0 and arg(SetCurPETNaviStatsByte,
+      1) == 0x31 and arg(SetCurPETNaviStatsByte, 2) == 1
+    round: 2
 open_questions:
 - meaning of NaviStats offset 0x31 (what event sets it and what reads it)
 - why record index 0 is hardcoded — whether it selects the whole stats set or first navi slot
@@ -38,5 +66,11 @@ changes:
   what: rename sub_813CCEC -> pet_setCurNaviStatsFlag31
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets byte 0x31 of the currently selected PET navi''s NaviStats record to 1, marking some
+    per-navi flag/progress value.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813CCEC

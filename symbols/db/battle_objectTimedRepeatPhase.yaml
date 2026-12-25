@@ -1,35 +1,69 @@
 name: battle_objectTimedRepeatPhase
 address: '0x080C7A20'
 kind: function
-status: probable
-summary: 'Battle object phase-4 handler: on entry sets phase 4 and an 18-frame timer, then every 18 frames performs
-  an action (sub_80C7BCC) until it has run Param2 times, then destroys the object.'
-interface: (r5 = battle object ptr, reads oBattleObject_CurPhase/Timer/Param2/Param3) -> mutates object fields;
-  sets object state to CUR_STATE_DESTROY when done
-details: 'This is a per-object battle state routine dispatched on r5. When CurPhase is 0 it initializes: sets CurPhase
-  to 4 and Timer to 0x12 (18 frames). Afterwards it decrements Timer each tick; when it hits -1 it calls sub_80C7BCC
-  (the repeated action), increments Param3 (a counter of times performed), and reloads Timer with 0x12. Once Param3
-  >= Param2 (target count in Param2) it stops repeating and writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  so the object is torn down. So the object performs the same action Param2 times at 18-frame intervals after entering
-  this phase.'
+status: confirmed
+summary: 'Phase handler of a battle object that strikes repeatedly: on entry it sets CurPhase 4 and Timer
+  18. When Timer has run out and Param3 is below Param2, it calls battle_spawnThunderboltsOnQueuedPanels,
+  counts the strike in Param3 and restarts Timer at 18.'
+interface: (r5 = battle object ptr, reads oBattleObject_CurPhase/Timer/Param2/Param3) -> mutates object
+  fields; sets object state to CUR_STATE_DESTROY when done
+details: 'This is a per-object battle state routine dispatched on r5. When CurPhase is 0 it initializes:
+  sets CurPhase to 4 and Timer to 0x12 (18 frames). Afterwards it decrements Timer each tick; when it
+  hits -1 it calls sub_80C7BCC (the repeated action), increments Param3 (a counter of times performed),
+  and reloads Timer with 0x12. Once Param3 >= Param2 (target count in Param2) it stops repeating and writes
+  CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object is torn down.
+  So the object performs the same action Param2 times at 18-frame intervals after entering this phase.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle object phase-4 handler: on entry
+  sets phase 4 and an 18-frame timer, then every 18 frames performs an action (sub_80C7BCC) until it has
+  run Param2 times, then destroys the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: then counts Timer down; When
+  the timer runs out after Param2 strikes, it switches the object to the destroy state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc entry: ldrb CurPhase; tst; phase 0 => strb #4 to CurPhase and strh #0x12 to Timer (phase init); tick:
-    ldrh Timer; sub #1; strh; bge skip — countdown gate for the repeated action; repeat body: bl sub_80C7BCC; ldrb
-    Param3; add #1; strb; reload Timer #0x12; exit: ldrb Param3 vs ldrb Param2; cmp; bge; mov #CUR_STATE_DESTROY;
-    str to oBattleObject_CurStateActionPhaseAndPhaseInitialized'
+  detail: 'loc entry: ldrb CurPhase; tst; phase 0 => strb #4 to CurPhase and strh #0x12 to Timer (phase
+    init); tick: ldrh Timer; sub #1; strh; bge skip — countdown gate for the repeated action; repeat body:
+    bl sub_80C7BCC; ldrb Param3; add #1; strb; reload Timer #0x12; exit: ldrb Param3 vs ldrb Param2; cmp;
+    bge; mov #CUR_STATE_DESTROY; str to oBattleObject_CurStateActionPhaseAndPhaseInitialized'
   refs:
   - bn6f/asm/asm31.s:34025
   - 0x080C7BCC sub_80C7BCC
   reproduce: python3 tools/asmcat.py 0x080C7A20
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectTimedRepeatPhase
+  result: 2 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 20 39 77 173
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Param3 <
+      BattleObject(r5).Param2
+    then: calls(battle_spawnThunderboltsOnQueuedPanels) == 1 and after(BattleObject(r5).Timer) == 18 and
+      after(BattleObject(r5).Param3) == BattleObject(r5).Param3 + 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).Timer) == 18 and calls(battle_spawnThunderboltsOnQueuedPanels)
+      == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
-- What sub_80C7BCC actually performs (attack, spawn, movement?) is unknown — no callees known below it, so the game-specific
-  meaning of the repeated action and which object type uses Param2/Param3 this way is unidentified
+- What sub_80C7BCC actually performs (attack, spawn, movement?) is unknown — no callees known below it,
+  so the game-specific meaning of the repeated action and which object type uses Param2/Param3 this way
+  is unidentified
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -45,5 +79,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c652f19
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object phase-4 handler: on entry sets phase 4 and an 18-frame timer, then every
+    18 frames performs an action (sub_80C7BCC) until it has run Param2 times, then destroys the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C7A20

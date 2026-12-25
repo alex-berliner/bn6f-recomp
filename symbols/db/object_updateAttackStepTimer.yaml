@@ -1,14 +1,27 @@
 name: object_updateAttackStepTimer
 address: '0x0810D34C'
 kind: function
-status: probable
-summary: Advances an object's attack step timer and resets the next charged attack cycle when it expires.
+status: confirmed
+summary: 'Per-frame tick of an attack''s step timer: it decrements StepTimer and returns the new value
+  in r0. When the timer reaches zero it starts the next charged attack cycle: CurAnim becomes 4, StepTimer
+  is reloaded from AttackDuration, ChargeCycles is cleared, ScratchVar is set to 1, HitElement to 0xC
+  and AttackElement to 0, and r0 is 0xC.'
 interface: (r0 = implicit current object via r7; r1-r3 unchanged) -> r0 = updated timer; flags preserved
-details: Uses r7 to access AIAttackVars and r5 for the battle object, as established by the global battle-object
+details: 'Uses r7 to access AIAttackVars and r5 for the battle object, as established by the global battle-object
   context. At step timer 10 it calls object_setCounterTime(20), then decrements StepTimer. When the timer
   reaches zero, it selects animation 4, reloads StepTimer from AttackDuration, clears ChargeCycles, sets
   ScratchVar to 1, and assigns element 12 to HitElement. The function returns without explicitly setting
   a normal C return value; the final timer value remains in r0.
+
+
+  The summary before the check on recorded calls (2026-12-25): Advances an object''s attack step timer
+  and resets the next charged attack cycle when it expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when StepTimer is 10 it sets
+  the object''s counter time to 20.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -23,6 +36,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810D34C
   result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-024121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateAttackStepTimer
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 2 21 30 51 60
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).StepTimer != 10
+    then: calls(object_setCounterTime) == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: out(r0) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 4 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).ChargeCycles) == 0 and after(AIAttackVars(r7).ScratchVarWord) == 1 and
+      after(AIAttackVars(r7).HitElement) == 12 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: out(r0) == 12
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -40,5 +84,11 @@ changes:
   what: rename sub_810D34C -> object_updateAttackStepTimer
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances an object''s attack step timer and resets the next charged attack cycle when
+    it expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810D34C

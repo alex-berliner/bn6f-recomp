@@ -48,6 +48,9 @@ open_questions:
 - Which exact OAM sprite table byte_8123F34 corresponds to for the sub-chip submenu is unverified; identifying
   it would let us rename r5+0xc (enable) and r5+0xd (anim row) to actual field names and probably drop
   the _ADDRESS suffix.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Queuing
+  the OAM entry and stepping the animation counters are stated as happening every frame, but when the
+  byte at r5+0xC is zero the function does neither.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

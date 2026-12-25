@@ -1,9 +1,10 @@
 name: chatbox_addOffsetToRow
 address: '0x03006C18'
 kind: function
-status: probable
-summary: Adds a value fetched from a global chatbox table to all 16 words of one 0x40-byte row and advances
-  the caller's output pointer/loop counters.
+status: confirmed
+summary: Copies one 16-word (0x40-byte) row, row r1 of the table at r6, to r2, adding the text renderer's
+  pixel colour base (S200A220.PixelColorBase) to every word. It then advances r2 by 0x40 and r4 and r5
+  by one for the caller's row loop.
 interface: (r6 = base table ptr, r1 = row index, r2 = dest row ptr; r4/r5 = loop counters) -> writes r6+r1*64[i]+globalVal
   to r2[i] for i=0x3C..0; r2 += 0x40, r4++, r5++; r0/r6 clobbered
 details: 'Computes a source row as base r6 + r1*64, then loops r1 from 0x3C down to 0 in steps of 4, loading
@@ -12,7 +13,13 @@ details: 'Computes a source row as base r6 + r1*64, then loops r1 from 0x3C down
   the base in r6 and the routine''s own r6 use is scratch; r2, r4, r5 are deliberately returned modified,
   so the caller loops over multiple rows with this as one iteration. It sits in the chatbox text-engine
   cluster: chatbox_printNumber (0x3006CD0) and three other nearby subroutines (0x3006B94, 0x3006C3C, 0x3006E1C)
-  call it, so it applies a per-row adjustment during text/glyph generation.'
+  call it, so it applies a per-row adjustment during text/glyph generation.
+
+
+  The summary before the check on recorded calls (2026-12-25): Adds a value fetched from a global chatbox
+  table to all 16 words of one 0x40-byte row and advances the caller''s output pointer/loop counters.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +36,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x03006C18
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_addOffsetToRow
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u32(r2)) == (u32(r6 + r1*64) + u32(u32(r10 + 0x38) + 0x38)) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(u32(r2 + 0x3c)) == (u32(r6 + r1*64 + 0x3c) + u32(u32(r10 + 0x38) + 0x38)) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(u32(r2 + 0x1c)) == (u32(r6 + r1*64 + 0x1c) + u32(u32(r10 + 0x38) + 0x38)) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: stores() <= 64
+    round: 2
+  - when: '1'
+    then: out(r2) == r2 + 0x40
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 + 1 and out(r5) == r5 + 1
+    round: 2
+  - when: '1'
+    then: out(r0) == r0 and out(r6) == r6
+    round: 2
 coverage:
 - battle
 - battles1
@@ -64,5 +104,11 @@ changes:
   what: rename sub_3006C18 -> chatbox_addOffsetToRow
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Adds a value fetched from a global chatbox table to all 16 words of one 0x40-byte row
+    and advances the caller''s output pointer/loop counters.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3006C18

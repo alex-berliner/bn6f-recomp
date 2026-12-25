@@ -1,9 +1,19 @@
 name: sprite_buildTileBufferAndQueueGfx_8046290
 address: '0x08046290'
 kind: function
-status: probable
-summary: 'Proposed name: sprite_buildTileBufferAndQueueGfx_8046290. Rearranges a linear bitmap into 8x8
-  tiles in a work buffer and queues it for transfer to VRAM'
+status: confirmed
+summary: 'Proposed name: sprite_buildTileBufferAndQueueGfx_8046290. Rearranges the linear bitmap described
+  at 0x200A220 into 8x8 tiles in its work buffer and returns the number of bytes built. When the flag
+  byte at 0x200A224 is 0 it also queues that buffer for a graphics transfer to the destination given in
+  r0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: sprite_buildTileBufferAndQueueGfx_8046290.
+  Rearranges a linear bitmap into 8x8 tiles in a work buffer and queues it for transfer to VRAM
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the arrangement of the tiles
+  within 16x16 blocks.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +39,37 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046290|sprite_buildTileBufferAndQueueGfx_8046290'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_buildTileBufferAndQueueGfx_8046290
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1; beastsp_r11 1; beastsp_r6 1; menus3 1 8; scn_w4m_comm 7
+  predictions:
+  - when: u8(0x200a220) >= 8
+    then: after(u32(u32(0x200a244))) == u32(u32(0x200a240)) and after(u32(u32(0x200a244) + 4)) == u32(u32(0x200a240)
+      + u8(0x200a220))
+    round: 2
+  - when: u8(0x200a220) >= 8
+    then: after(u32(u32(0x200a244) + 8)) == u32(u32(0x200a240) + 2 * u8(0x200a220)) and after(u32(u32(0x200a244)
+      + 32)) == u32(u32(0x200a240) + 4)
+    round: 2
+  - when: u8(0x200a222) > 0
+    then: out(r0) == (u8(0x200a220) >> 3) * 128 * u8(0x200a222)
+    round: 2
+  - when: u8(0x200a224) == 0
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 0) ==
+      u32(0x200a244) and arg(QueueEightWordAlignedGFXTransfer, 1) == r0 and arg(QueueEightWordAlignedGFXTransfer,
+      2) == out(r0)
+    round: 2
+  - when: u8(0x200a224) != 0
+    then: calls(QueueEightWordAlignedGFXTransfer) == 0
+    round: 2
 readable_c: cport/src/game/asm03_2.c
 open_questions:
 - The original name of the work area and whether the bitmap is the same one that sub_8046356 reveals are
@@ -44,5 +85,11 @@ changes:
   what: rename sub_8046290 -> sprite_buildTileBufferAndQueueGfx_8046290
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_buildTileBufferAndQueueGfx_8046290. Rearranges a linear bitmap
+    into 8x8 tiles in a work buffer and queues it for transfer to VRAM'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8046290

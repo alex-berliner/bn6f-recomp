@@ -1,38 +1,77 @@
 name: LoadBGAnimData
 address: '0x080304E8'
 kind: function
-status: probable
-summary: Loads one background animation frame. It queues the palette transfer, decompresses the tile graphics and
-  copies them to VRAM, then decompresses the tilemap and copies it into the background tilemap.
+status: confirmed
+summary: 'Loads one background animation frame: it can queue a palette transfer, and it decompresses tiles
+  into a work buffer and copies them to VRAM, then performs a second decompression and copy for the frame''s
+  tilemap.'
+details: 'The summary before the check on recorded calls (2026-12-25): Loads one background animation
+  frame. It queues the palette transfer, decompresses the tile graphics and copies them to VRAM, then
+  decompresses the tilemap and copies it into the background tilemap.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: palette transfer is queued
+  for frames that have a palette; tiles and tilemap are handled for frames with graphics; the tilemap
+  is decompressed into the same buffer; copies it into the background tile-id blocks.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the palette source, the graphics source and the tilemap source from the BG anim data struct.
-    It queues the palette with QueueEightWordAlignedGFXTransfer, decompresses the graphics and copies them to the
-    GFX destination with CopyByEightWords, then decompresses the tilemap and copies it into the BG tilemap at the
-    offset held in the toolkit. Each part is skipped when its source pointer is zero.
+  detail: The code reads the palette source, the graphics source and the tilemap source from the BG anim
+    data struct. It queues the palette with QueueEightWordAlignedGFXTransfer, decompresses the graphics
+    and copies them to the GFX destination with CopyByEightWords, then decompresses the tilemap and copies
+    it into the BG tilemap at the offset held in the toolkit. Each part is skipped when its source pointer
+    is zero.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers are the battle background setup and several area loaders (Aquarium, CentralArea, Comps1, Comps2,
-    Graveyard, Green), each named *_LoadBGAnim. The area loaders are likely to pass their own anim data block to
-    this function.
+  detail: The callers are the battle background setup and several area loaders (Aquarium, CentralArea,
+    Comps1, Comps2, Graveyard, Green), each named *_LoadBGAnim. The area loaders are likely to pass their
+    own anim data block to this function.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LoadBGAnimData' bn6f | grep -v '// symdb:'
-  result: '20 lines in 17 files: bn6f/asm/asm03_0.s, bn6f/asm/asm21.s, bn6f/maps/AquariumComp/loader.s, bn6f/maps/CentralArea/loader.s,
-    and 13 more'
+  result: '20 lines in 17 files: bn6f/asm/asm03_0.s, bn6f/asm/asm21.s, bn6f/maps/AquariumComp/loader.s,
+    bn6f/maps/CentralArea/loader.s, and 13 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callees are a queued GFX transfer, the LZ77 decompress SWI wrapper and a CopyByEightWords block copy.
-    Together they match the load steps the function performs.
+  detail: The callees are a queued GFX transfer, the LZ77 decompress SWI wrapper and a CopyByEightWords
+    block copy. Together they match the load steps the function performs.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check LoadBGAnimData
+  result: 4 predictions held on every call that met their condition (11 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 97; beastsp_r2a 130; beastsp_r2b 62; beastsp_r6 34; beastsp_r7 1; beastsp_r8 1; scn_n_r11_ai3
+    1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: calls(SWI_LZ77UnCompReadNormalWrite8bit) > 0
+    then: calls(SWI_LZ77UnCompReadNormalWrite8bit) == 2 and calls(CopyByEightWords) == 2
+    round: 2
+  - when: calls(QueueEightWordAlignedGFXTransfer) > 0
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 1) >=
+      0x03000000 and arg(QueueEightWordAlignedGFXTransfer, 1) < 0x03008000
+    round: 2
+  - when: calls(CopyByEightWords) > 0
+    then: arg(SWI_LZ77UnCompReadNormalWrite8bit, 1) == 0x02034A00 and arg(CopyByEightWords, 0) == 0x02034A00
+      and arg(CopyByEightWords, 1) >= 0x06000000 and arg(CopyByEightWords, 1) < 0x06018000
+    round: 2
+  - when: calls(SWI_LZ77UnCompReadNormalWrite8bit) > 0
+    then: calls(CopyByEightWords) == 2 and any_arg(CopyByEightWords, 0, 0x02034A00) and stores() > 0
+    round: 2
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- The exact layout of the BG anim data struct beyond the named fields, and which background animations each area
-  uses, are not in the context.
+- The exact layout of the BG anim data struct beyond the named fields, and which background animations
+  each area uses, are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,3 +79,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads one background animation frame. It queues the palette transfer, decompresses the
+    tile graphics and copies them to VRAM, then decompresses the tilemap and copies it into the background
+    tilemap.'
+  where: recomp
+  tool: tools/func_claims.py promote

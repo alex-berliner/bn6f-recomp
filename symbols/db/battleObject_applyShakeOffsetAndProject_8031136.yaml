@@ -3,10 +3,10 @@ address: '0x08031136'
 kind: function
 previous_names:
 - sub_8031136
-status: probable
-summary: Computes a delta between a passed-in battle object's two coords and the current camera-relative
-  offsets, zeroes it (or stores the deltas when both axes match a specific profile), then re-projects
-  the object via sprite_worldToScreenPos_80310EC.
+status: confirmed
+summary: Before screen projection, takes the differences word +0x0 minus word +0xC and word +0x4 minus
+  word +0x10 of the structure in r0, keeps them at dword_200F3E0+0x18/+0x1C only when both are positive
+  and equal (otherwise stores zeros there), then calls sprite_worldToScreenPos_80310EC.
 interface: '(r0 = battleObject*) -> r0 = &dword_200F3E0 ; side effects: writes camera deltas at (dword_200F3E0)+0x18/+0x1c,
   calls sprite_worldToScreenPos_80310EC on r6'
 details: "Function prologue saves lr, sets r6 = r0 (the caller's battle object). It then loads the pointer\n\
@@ -24,7 +24,11 @@ details: "Function prologue saves lr, sets r6 = r0 (the caller's battle object).
   \ the\n  last frame is a positive exact match on both axes, that delta is fed straight through to the\
   \ world->screen\n  projection; if not, the deltas are wiped to zero (no nudge). The captured calls always\
   \ end with\n  r0 = dword_200F3E0 (= 0x0200F3E0), which is consistent with the function's final return\
-  \ value\n  being the dword_200F3E0 base pointer.\n"
+  \ value\n  being the dword_200F3E0 base pointer.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Computes a delta between a passed-in battle object's two coords and the current camera-relative offsets,\
+  \ zeroes it (or stores the deltas when both axes match a specific profile), then re-projects the object\
+  \ via sprite_worldToScreenPos_80310EC.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: that the offset is a shake offset.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +59,34 @@ evidence:
     '
   result: battle, battles1, battles2, beastsp, chips, fuzz, maps, menus2, story1, story2, story3, story4,
     story5, story6, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyShakeOffsetAndProject_8031136
+  result: 4 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 33 38 4103; beastsp_r5 286 288; beastsp_r6 1 9 14 73; beastsp_r8 27 64 527; scn_w4b_bxa_dustf3
+    1 31; scn_w4m_bc 1 5; scn_w4m_unl 1 120 293; story8 1 2 4 472
+  predictions:
+  - when: signed((u32(r0) - u32(r0 + 0xC)) & 0xFFFFFFFF, 32) > 0 and ((u32(r0) - u32(r0 + 0xC)) & 0xFFFFFFFF)
+      == ((u32(r0 + 4) - u32(r0 + 0x10)) & 0xFFFFFFFF)
+    then: after(u32(dword_200F3E0 + 0x18)) == ((u32(r0) - u32(r0 + 0xC)) & 0xFFFFFFFF) and after(u32(dword_200F3E0
+      + 0x1C)) == ((u32(r0 + 4) - u32(r0 + 0x10)) & 0xFFFFFFFF)
+    round: 2
+  - when: signed((u32(r0) - u32(r0 + 0xC)) & 0xFFFFFFFF, 32) <= 0 or ((u32(r0) - u32(r0 + 0xC)) & 0xFFFFFFFF)
+      != ((u32(r0 + 4) - u32(r0 + 0x10)) & 0xFFFFFFFF)
+    then: after(u32(dword_200F3E0 + 0x18)) == 0 and after(u32(dword_200F3E0 + 0x1C)) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_worldToScreenPos_80310EC) == 1 and arg(sprite_worldToScreenPos_80310EC, 6) == r0
+    round: 2
+  - when: '1'
+    then: out(r0) == dword_200F3E0
+    round: 2
 open_questions:
 - The exact game meaning of "X delta strictly positive AND equal to Y delta" -- in the codebase this could
   be a specific "tap/contact" or "match" detection that should not feed the screen shake, but evidence
@@ -74,3 +106,10 @@ changes:
   what: rename sub_8031136 -> battleObject_applyShakeOffsetAndProject_8031136
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes a delta between a passed-in battle object''s two coords and the current camera-relative
+    offsets, zeroes it (or stores the deltas when both axes match a specific profile), then re-projects
+    the object via sprite_worldToScreenPos_80310EC.'
+  where: recomp
+  tool: tools/func_claims.py promote

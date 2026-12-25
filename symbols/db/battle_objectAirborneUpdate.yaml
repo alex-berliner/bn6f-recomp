@@ -1,20 +1,33 @@
 name: battle_objectAirborneUpdate
 address: '0x080CB3A0'
 kind: function
-status: probable
-summary: 'Per-frame airborne update for a battle object: clears its collision region, integrates vertical
-  Z-velocity into a height accumulator (ExtraVars+8, upper half stored in Timer2) while the flight timer
-  is positive, then resyncs panel coordinates, facing, and collision region, highlighting the panel below,
-  and destroys the object when the timer expires.'
+status: confirmed
+summary: 'Per-frame update for a battle object in timed orbiting flight: it counts Timer down and, while
+  time remains, adds the angular step in ExtraWord68 to the angle in ZVelocity (upper half copied to Timer2),
+  updates the orbit position, resyncs panel coordinates and collision panels, highlights the panel below,
+  and sets collision region 1 when it has moved to another panel. When Timer runs out it sets CurState
+  to destroy.'
 interface: (r5 = battle object) -> void; sets object state to CUR_STATE_DESTROY when oBattleObject_Timer
   reaches 0
-details: First it removes the object from its collision region (clearing oCollisionData_FlagsFromCollision),
+details: 'First it removes the object from its collision region (clearing oCollisionData_FlagsFromCollision),
   i.e. it is airborne/uncollidable. Each frame it decrements oBattleObject_Timer and, while positive,
   adds oBattleObject_ZVelocity (16.16 fixed-point) into the accumulator at ExtraVars+8, storing the upper
   half into Timer2 (the Z/height value). It saves PanelX/PanelY, calls an unknown helper sub_80CB45C,
   then recomputes PanelX/PanelY from world coords, syncs collision panels and facing, and highlights the
   panel currently underneath (shadow/telegraph). If the panel under the object changed, it assigns collision
-  region 1 via object_setCollisionRegion. When the timer hits 0 the object's state is set to CUR_STATE_DESTROY.
+  region 1 via object_setCollisionRegion. When the timer hits 0 the object''s state is set to CUR_STATE_DESTROY.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame airborne update for a battle
+  object: clears its collision region, integrates vertical Z-velocity into a height accumulator (ExtraVars+8,
+  upper half stored in Timer2) while the flight timer is positive, then resyncs panel coordinates, facing,
+  and collision region, highlighting the panel below, and destroys the object when the timer expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears its collision region
+  and collision flags if a collision was registered.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +52,47 @@ evidence:
     Z-velocity (a hop/bounce) without directional travel logic.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectAirborneUpdate
+  result: 8 predictions held on every call that met their condition (9 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 7 9 17 64 115 191
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).ZVelocity) == (BattleObject(r5).ZVelocity + BattleObject(r5).ExtraWord68)
+      & 0xffffffff and calls(object_updateOrbitPosition) == 1 and calls(object_setPanelsFromCoordinates)
+      == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0)
+    round: 2
+  - when: BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer2) == after(BattleObject(r5).ZVelocity) >> 16
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(object_highlightPanel) == 1 and arg(object_highlightPanel, 0) == after(BattleObject(r5).PanelX)
+      and arg(object_highlightPanel, 1) == after(BattleObject(r5).PanelY)
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(object_setCollisionRegion) == (1 if (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX
+      or after(BattleObject(r5).PanelY) != BattleObject(r5).PanelY) else 0)
+    round: 2
+  - when: calls(object_setCollisionRegion) > 0
+    then: arg(object_setCollisionRegion, 0) == 1
+    round: 2
+  - when: '1'
+    then: (after(BattleObject(r5).CurState) == 8) == (BattleObject(r5).Timer <= 1)
+    round: 2
 open_questions:
 - What sub_80CB45C does (likely X/Y drift or arc calculation) — no caller or known summary available
 - What collision region index 1 means and why it is only assigned on panel change
@@ -60,5 +114,13 @@ changes:
   what: rename sub_80CB3A0 -> battle_objectAirborneUpdate
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame airborne update for a battle object: clears its collision region, integrates
+    vertical Z-velocity into a height accumulator (ExtraVars+8, upper half stored in Timer2) while the
+    flight timer is positive, then resyncs panel coordinates, facing, and collision region, highlighting
+    the panel below, and destroys the object when the timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB3A0

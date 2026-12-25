@@ -1,29 +1,67 @@
 name: snakearmRelatedObject_t1_0x22_sub_80BE73E
 address: '0x080BE73E'
 kind: function
-status: probable
-summary: Checks whether the linked snakearm part is alive and the battle is running normally. If so, it updates
-  that part's sprite and returns 1. Otherwise it returns 0 and does nothing.
+status: confirmed
+summary: 'Sprite update for a snakearm''s related object: updates this object''s own sprite and returns
+  1, or returns 0 without updating it, as when the linked part (RelatedObject1Ptr) has no HP left.'
+details: 'The summary before the check on recorded calls (2026-12-25): Checks whether the linked snakearm
+  part is alive and the battle is running normally. If so, it updates that part''s sprite and returns
+  1. Otherwise it returns 0 and does nothing.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the battle is not paused;
+  the linked part has none of a set of status flags; time is not stopped.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns 0 early if the battle is paused, if the linked object's HP is zero, if its collision flags
-    match the mask 0x80110c00, or if time stop is active. Only when all checks pass does it call UpdateBattleObjectSprite
-    and return 1.
+  detail: It returns 0 early if the battle is paused, if the linked object's HP is zero, if its collision
+    flags match the mask 0x80110c00, or if time stop is active. Only when all checks pass does it call
+    UpdateBattleObjectSprite and return 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three update routines (update_0x0, update_0x4 and update_0x8) all call it first. That suggests it is a
-    shared gate that runs before each state step of the part.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_sub_80BE73E' bn6f | grep
-    -v '// symdb:'
+  detail: Three update routines (update_0x0, update_0x4 and update_0x8) all call it first. That suggests
+    it is a shared gate that runs before each state step of the part.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_sub_80BE73E'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callees battle_isPaused and battle_isTimeStop are both pause or freeze checks, which supports the
-    reading that the function skips updates during pause and time stop.
+  detail: The callees battle_isPaused and battle_isTimeStop are both pause or freeze checks, which supports
+    the reading that the function skips updates during pause and time stop.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmRelatedObject_t1_0x22_sub_80BE73E
+  result: 5 predictions held on every call that met their condition (16 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 1529 1530; beastsp_r4 1 341 342 411; beastsp_r6 1 2 231 232; scn_st2_r11_ed 1
+    1103 1104 5343
+  predictions:
+  - when: out(r0) == 1
+    then: calls(UpdateBattleObjectSprite) == 1 and arg(UpdateBattleObjectSprite, 5) == r5
+    round: 2
+  - when: '1'
+    then: out(r0) == calls(UpdateBattleObjectSprite)
+    round: 2
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
+    then: out(r0) == 0 and calls(battle_isTimeStop) == 0
+    round: 2
+  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
+    then: out(r0) == 1
+    round: 2
+  - when: out(r0) == 0
+    then: stores() == 0
+    round: 2
 open_questions:
-- The bits in mask 0x80110c00 are not documented here, so the exact collision conditions are unknown. It is also
-  unclear why the check reads the linked object's HP and flags, rather than the calling object's own state.
+- The bits in mask 0x80110c00 are not documented here, so the exact collision conditions are unknown.
+  It is also unclear why the check reads the linked object's HP and flags, rather than the calling object's
+  own state.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +69,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks whether the linked snakearm part is alive and the battle is running normally.
+    If so, it updates that part''s sprite and returns 1. Otherwise it returns 0 and does nothing.'
+  where: recomp
+  tool: tools/func_claims.py promote

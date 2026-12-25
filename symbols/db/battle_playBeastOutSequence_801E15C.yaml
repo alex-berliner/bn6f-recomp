@@ -3,9 +3,9 @@ address: '0x0801E15C'
 kind: function
 previous_names:
 - sub_801E15C
-status: probable
-summary: 'Plays the "Beast Out" transformation transition: clears/loads beast-out graphics, fires dispatch
-  effects, and plays the SE 0x9f jingle.'
+status: confirmed
+summary: 'Starts a transition: clears flag 0x10000 in the struct at 0x2035280, queues the graphics transfer
+  list at 0x801E188, runs the screen dispatches for flags 0x10000 and 0x200, and plays sound 0x9f.'
 interface: '(r10 = toolkit) -> side effects only; side effects: clears bit 0x10000 of dword_20352C0, dispatches
   flags 0x10000 and 0x200, queues a 3-entry GFX transfer list, plays sound 0x9f'
 details: "Five-step sequence run inside a captured \"beast sp\" (sp = special) scenario:\n1. `flags_clearBits_eStruct2035280_801BED6(0x10000)`\
@@ -24,7 +24,10 @@ details: "Five-step sequence run inside a captured \"beast sp\" (sp = special) s
   used by the leaf `PlaySoundEffect` wrapper), saves only `lr`, and returns via `pop pc`. All\ncallers\
   \ in `sub_80080D2 / 855E / 89CC / 8DDC` are themselves unnamed; given the surrounding\ncontext, they\
   \ are the four battle state-update dispatchers that handle the player transforming\ninto the beast form,\
-  \ and this function is the one-shot effect that fires when the transition\nis triggered.\n"
+  \ and this function is the one-shot effect that fires when the transition\nis triggered.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Plays the \"Beast Out\" transformation transition:\
+  \ clears/loads beast-out graphics, fires dispatch effects, and plays the SE 0x9f jingle.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: Beast Out transformation; and palette.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,36 @@ evidence:
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_playBeastOutSequence_801E15C
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_vm_pc 1
+  predictions:
+  - when: '1'
+    then: calls(QueueGFXTransfersInList) == 1 and arg(QueueGFXTransfersInList, 0) == 0x801E188
+    round: 2
+  - when: '1'
+    then: u32(arg(QueueGFXTransfersInList, 0) + 4) == 0x6016E00 and changed(u8(eGfxTransferQueueCount))
+    round: 2
+  - when: '1'
+    then: arg(flags_clearBits_eStruct2035280_801BED6, 0) == 0x10000
+    round: 2
+  - when: '1'
+    then: any_arg(dispatch_801DACC, 0, 0x10000)
+    round: 2
+  - when: '1'
+    then: any_arg(dispatch_801DA48, 0, 0x200)
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0x9f
+    round: 2
 open_questions:
 - Exact meaning of dispatch masks 0x10000 and 0x200 on eStruct2035280 (UnkFlags_44). The constants are
   visible; the semantic name "Beast Out" rests on the SE id 0x9f convention and the 3-entry beast sprite/palette
@@ -59,3 +92,9 @@ changes:
   what: rename sub_801E15C -> battle_playBeastOutSequence_801E15C
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Plays the "Beast Out" transformation transition: clears/loads beast-out graphics, fires
+    dispatch effects, and plays the SE 0x9f jingle.'
+  where: recomp
+  tool: tools/func_claims.py promote

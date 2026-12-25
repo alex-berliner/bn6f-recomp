@@ -1,37 +1,95 @@
 name: snakearmAI_attack0xc_8114E44
 address: '0x08114E44'
 kind: function
-status: probable
-summary: 'Timed snakearm attack step: the object glides forward and rises and falls along a sine arc while its animation
-  advances. When the step counter reaches its target, it spawns a child object, plays a sound, returns the panel
-  reservation and hands over to attack 9.'
+status: confirmed
+summary: 'Timed snakearm attack step: the object glides forward by its X velocity while advancing a phase
+  value and keeping a byte at offset 0x68 in the range 1 to 4. When its step counter reaches the target,
+  it spawns a child object, plays sound 0x1BE, drops to the ground, switches to attack 9 and releases
+  its reserved panel.'
+details: 'The summary before the check on recorded calls (2026-12-25): Timed snakearm attack step: the
+  object glides forward and rises and falls along a sine arc while its animation advances. When the step
+  counter reaches its target, it spawns a child object, plays a sound, returns the panel reservation and
+  hands over to attack 9.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: rises and falls along a sine
+  arc; its animation cycles through frames 1 to 4 (only a byte at r5+0x68 was checked to lie in 1..4).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A halfword at offset 0x84 counts down. When it runs out, the function clears the animation of the object
-    stored at ExtraVars+0x1c and then clears that slot. The rest of the function runs every frame.
+  detail: A halfword at offset 0x84 counts down. When it runs out, the function clears the animation of
+    the object stored at ExtraVars+0x1c and then clears that slot. The rest of the function runs every
+    frame.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame X grows by XVelocity. Z is set from math_sinTable, indexed by the high byte of the halfword
-    at 0x6e, and scaled by a constant, so the object follows a sine arc.
+  detail: Each frame X grows by XVelocity. Z is set from math_sinTable, indexed by the high byte of the
+    halfword at 0x6e, and scaled by a constant, so the object follows a sine arc.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The helper result plus 1 is written to the current animation byte. A counter at 0x64 is compared with
-    a target at 0x66. At the target, the code spawns a child object and stores it at ExtraVars+0x20, plays a sound,
-    clears Z, sets a 0x17 step timer on attack vars, calls object_setAttack0 with 9, and removes the panel reserve.
+  detail: The helper result plus 1 is written to the current animation byte. A counter at 0x64 is compared
+    with a target at 0x66. At the target, the code spawns a child object and stores it at ExtraVars+0x20,
+    plays a sound, clears Z, sets a 0x17 step timer on attack vars, calls object_setAttack0 with 9, and
+    removes the panel reserve.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC. The attack number
-    in the name matches the attack 0xc state that sets attack 9 next.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xc_8114E44' bn6f | grep -v '// symdb:'
+  detail: The only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC. The
+    attack number in the name matches the attack 0xc state that sets attack 9 next.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xc_8114E44' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: snakearmAI_attack0x9_8114EFC reads the child stored at ExtraVars+0x20, which this function writes when
-    it spawns the child. That supports the handover from attack 0xc to attack 9.
+  detail: snakearmAI_attack0x9_8114EFC reads the child stored at ExtraVars+0x20, which this function writes
+    when it spawns the child. That supports the handover from attack 0xc to attack 9.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_attack0xc_8114E44
+  result: 9 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 15 16 55 56; beastsp_r4 1 6 22; beastsp_r6 1 2 8 15 28 75; scn_st2_r11_ed 1 7
+    24
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xffffffff)
+    round: 2
+  - when: '1'
+    then: after(u16(r5 + 0x6e)) == ((u16(r5 + 0x6e) + u16(r5 + 0x6c)) & 0xffff) and (after(BattleObject(r5).ZCoord)
+      & 0xff) == 0
+    round: 2
+  - when: ((u16(r5 + 0x64) + 1) & 0xffff) != u16(r5 + 0x66)
+    then: after(u8(r5 + 0x68)) in [1, 2, 3, 4]
+    round: 2
+  - when: '1'
+    then: after(u16(r5 + 0x64)) == ((u16(r5 + 0x64) + 1) & 0xffff)
+    round: 2
+  - when: '1'
+    then: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == (((u16(r5 + 0x64) + 1) & 0xffff) == u16(r5
+      + 0x66))
+    round: 2
+  - when: ((u16(r5 + 0x64) + 1) & 0xffff) == u16(r5 + 0x66)
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0x1be
+    round: 2
+  - when: ((u16(r5 + 0x64) + 1) & 0xffff) == u16(r5 + 0x66)
+    then: after(BattleObject(r5).ZCoord) == 0
+    round: 2
+  - when: ((u16(r5 + 0x64) + 1) & 0xffff) == u16(r5 + 0x66)
+    then: arg(object_setAttack0, 0) == 9 and after(BattleObject(r5).CurAction) == 9
+    round: 2
+  - when: ((u16(r5 + 0x64) + 1) & 0xffff) == u16(r5 + 0x66)
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == u8(r5 + 0x6a)
+      and arg(object_removePanelReserve, 1) == u8(r5 + 0x6b)
+    round: 2
 open_questions:
-- The exact meaning of the values at 0x64, 0x66, 0x68 and 0x6c is not clear from this code alone. It is also unclear
-  whether the object does anything more during the arc, such as collision or damage.
+- The exact meaning of the values at 0x64, 0x66, 0x68 and 0x6c is not clear from this code alone. It is
+  also unclear whether the object does anything more during the arc, such as collision or damage.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -39,3 +97,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Timed snakearm attack step: the object glides forward and rises and falls along a sine
+    arc while its animation advances. When the step counter reaches its target, it spawns a child object,
+    plays a sound, returns the panel reservation and hands over to attack 9.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,9 @@
 name: object_onPanelWithAllianceFlag
 address: '0x080DB864'
 kind: function
-status: probable
-summary: Returns 1 if the panel the battle object stands on has any panel-status bits matching the object's
-  alliance mask, else 0.
+status: confirmed
+summary: Returns 1 if the panel the battle object stands on has any of the panel flags in the mask for
+  the object's alliance (0x05800000 for alliance 0), else 0. It changes no memory.
 interface: (r5 = battle object; r0/r1 taken from oBattleObject_PanelX/PanelY) -> r0 = 1 if panel flags
   & allianceMask[Alliance] != 0, else 0
 details: 'Loads the object''s panel coordinates, calls object_getPanelParameters to fetch the tile''s
@@ -11,7 +11,16 @@ details: 'Loads the object''s panel coordinates, calls object_getPanelParameters
   1: 0x00000580, alliance 2: 0x00000A80) and TSTs the flags against it. Alliance 0 objects therefore always
   get 0. The masks are 0x80|0x100|0x400 and 0x80|0x200|0x800, suggesting overlapping panel-state bits
   (e.g. hole/broken plus side-specific states). r5 must already point at the object on entry; the function
-  takes no real arguments.'
+  takes no real arguments.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns 1 if the panel the battle object
+  stands on has any panel-status bits matching the object''s alliance mask, else 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x0A800000 for alliance 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -34,6 +43,29 @@ evidence:
     from the proposal''s stated values but the mechanism is the same.; run wf investigate investigate-20261019-022109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_onPanelWithAllianceFlag
+  result: 3 predictions held on every call that met their condition (12 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4; beastsp_r6 1 3; scn_bx_dust 1 3; scn_c12_1 1; scn_w4b_r2_dust_b 1 4; scn_w4b_r9_c113
+    6; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: BattleObject(r5).Alliance == 0
+    then: out(r0) == ((result(object_getPanelParameters, 0) & 0x05800000) != 0)
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelParameters) == 1 and arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX
+      and arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - exact meaning of panel-flag bits 0x80/0x100/0x200/0x400/0x800 (depends on object_getPanelParameters's
   flag definitions)
@@ -56,5 +88,11 @@ changes:
   what: rename sub_80DB864 -> object_onPanelWithAllianceFlag
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 if the panel the battle object stands on has any panel-status bits matching
+    the object''s alliance mask, else 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DB864

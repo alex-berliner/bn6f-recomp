@@ -1,14 +1,22 @@
 name: submenu_clearSelectedFieldElements
 address: '0x0812D5A0'
 kind: function
-status: probable
-summary: Clears the three visual elements associated with the currently selected submenu field.
+status: confirmed
+summary: 'Clears the submenu''s currently selected list entry (row = ListRow + ListTop) in three tables:
+  it reads the entry''s ID word at offset 0x1C of its 32-byte record at 0x02023FA0 and calls setFieldsInThreeTableEntries_811980C
+  with ID bits 7-15, ID bits 0-6, the value 0 and the row.'
 interface: (r0 = unused) -> r0 = unspecified; flags clobpered
-details: The shared submenu work state supplies indices at +0x2A and +0x2E, whose sum selects a record
+details: 'The shared submenu work state supplies indices at +0x2A and +0x2E, whose sum selects a record
   in the table at word_2023FA0. The function then clears three consecutive table entries via setFieldsInThreeTableEntries_811980C,
-  using the selected record's field at +0x1C both as a written value and as a bit-packed position/index
+  using the selected record''s field at +0x1C both as a written value and as a bit-packed position/index
   argument. It is called after field-locking dispatch and during submenu screen-state transitions, before
   rendering. The exact rendering role of each of the three fields remains unresolved.
+
+
+  The summary before the check on recorded calls (2026-12-25): Clears the three visual elements associated
+  with the currently selected submenu field.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -29,18 +37,47 @@ evidence:
     wf investigate investigate-20261021-024706'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
-    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection: the run code writes the
-    state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s),
-    0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
-    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
-    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
-    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
-    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
-    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_clearSelectedFieldElements). A single player
-    of the Falzar version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
+    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection:
+    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
+    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
+    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
+    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
+    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
+    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
+    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
+    --why submenu_clearSelectedFieldElements). A single player of the Falzar version cannot run it, so
+    it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_clearSelectedFieldElements
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_clearSelectedFieldElements
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_trade.a 0 1 2 3 4 5 6 7; link_trade.b 0
+  predictions:
+  - when: '1'
+    then: calls(setFieldsInThreeTableEntries_811980C) == 1 and arg(setFieldsInThreeTableEntries_811980C,
+      2) == 0
+    round: 2
+  - when: '1'
+    then: arg(setFieldsInThreeTableEntries_811980C, 3) == u16(result(submenu_getWork, 0) + 0x2a) + u16(result(submenu_getWork,
+      0) + 0x2e)
+    round: 2
+  - when: '1'
+    then: arg(setFieldsInThreeTableEntries_811980C, 0) == (u32(0x2023FA0 + 32 * (u16(result(submenu_getWork,
+      0) + 0x2a) + u16(result(submenu_getWork, 0) + 0x2e)) + 0x1c) >> 7) & 0x1FF
+    round: 2
+  - when: '1'
+    then: arg(setFieldsInThreeTableEntries_811980C, 1) == u32(0x2023FA0 + 32 * (u16(result(submenu_getWork,
+      0) + 0x2a) + u16(result(submenu_getWork, 0) + 0x2e)) + 0x1c) & 0x7F
+    round: 2
 open_questions:
 - What exact three fields of each 0x20-byte record are cleared, and what graphics or UI elements do they
   represent?
@@ -56,5 +93,10 @@ changes:
   what: rename sub_812D5A0 -> submenu_clearSelectedFieldElements
   where: bn6f b1dffb14
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Clears the three visual elements associated with the currently selected submenu field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812D5A0

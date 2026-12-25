@@ -1,9 +1,21 @@
 name: aiAttack_dispatchHitElementStep_80F3124
 address: '0x080F3124'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame attack step that
-  matches the current hit element, by indexing a table of nine step handlers and calling the one selected.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame AI attack step selected
+  by the current hit element (a multiple of 4), using a table of nine step handlers, among them wood attack,
+  move to target panel and charge, charge and strike, quake adjacent panels, no-slide attack preparation
+  and a ninth routine.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementStep_80F3124.
+  Runs the per-frame attack step that matches the current hit element, by indexing a table of nine step
+  handlers and calling the one selected.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: rise off field as the handler
+  for hit element 4; lift into air as the handler for hit element 20; lunge onto target panels as the
+  handler for hit element 28.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +44,41 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: Each callee in the table is a per-frame attack step, matching the description of the dispatcher.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_80F3124
+  result: 7 predictions held on every call that met their condition (16 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 17 18 28 29 59 60 70 71 119 120 123 124 127 128
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(battle_aiWoodAttackStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(aiAttack_moveToTargetPanelAndCharge_80F31EE) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_chargeAndStrikeStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(aiAttack_quakeAdjacentPanelsStep_80F32BC) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 24
+    then: calls(ai_prepNoSlideAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 32
+    then: calls(sub_80F3400) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_aiWoodAttackStep) + calls(ai_attackRiseOffField) + calls(aiAttack_moveToTargetPanelAndCharge_80F31EE)
+      + calls(ai_chargeAndStrikeStep) + calls(aiAttack_quakeAdjacentPanelsStep_80F32BC) + calls(ai_attackLiftIntoAir)
+      + calls(ai_prepNoSlideAttack) + calls(ai_lungeOntoTargetPanels) + calls(sub_80F3400) == 1
+    round: 2
 open_questions:
 - The exact role of sub_80F2A1E and the meaning of the unnamed table entries sub_80F31EE, sub_80F32BC
   and sub_80F3400 are not in this context.
@@ -55,5 +102,12 @@ changes:
   what: rename sub_80F3124 -> aiAttack_dispatchHitElementStep_80F3124
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame attack step
+    that matches the current hit element, by indexing a table of nine step handlers and calling the one
+    selected.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3124

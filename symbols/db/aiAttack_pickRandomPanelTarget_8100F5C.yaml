@@ -3,9 +3,19 @@ address: '0x08100F5C'
 kind: function
 previous_names:
 - sub_8100F5C
-status: probable
-summary: 'Proposed name: aiAttack_pickRandomPanelTarget_8100F5C. ElementMan picker: GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickRandomPanelTarget_8100F5C. Picks a random target panel for an AI
+  attack: gathers candidate panels using the attacker''s row and, when there are any, uses GetPositiveSignedRNG
+  to choose one, returning column in r0 and row in r1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickRandomPanelTarget_8100F5C.
+  ElementMan picker: GetPositiveSignedRNG % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns one chosen with GetPositiveSignedRNG
+  modulo the candidate count (the modulo and membership in the candidates); With no candidates it returns
+  the attacker''s own panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -28,6 +38,28 @@ evidence:
     panel bytes instead.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickRandomPanelTarget_8100F5C
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_getPanelsIgnoreColumnFiltered) == 1 and arg(object_getPanelsIgnoreColumnFiltered,
+      0) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) == (result(object_getPanelsIgnoreColumnFiltered, 0) != 0)
+    round: 2
+  - when: result(object_getPanelsIgnoreColumnFiltered, 0) != 0
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -48,3 +80,9 @@ changes:
   what: rename sub_8100F5C -> aiAttack_pickRandomPanelTarget_8100F5C
   where: bn6f 60ce20f0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickRandomPanelTarget_8100F5C. ElementMan picker: GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,11 @@ address: '0x0810CE1A'
 kind: function
 previous_names:
 - sub_810CE1A
-status: probable
-summary: Enemy AI action-decision step that picks a random row target, maybe picks B-button / PwrAtk inputs,
-  and dispatches into attack sub-helpers.
+status: confirmed
+summary: 'Enemy AI decision step: if the object''s follow-up flag (word at 0x60) is set, it starts action
+  9 and clears the flag; otherwise it looks for a target from its row and, if one can be attacked, starts
+  an attack on it (action 0x0B when set up here). The attack setup helper''s success sets the flag. Returns
+  the flag''s resulting value.'
 interface: '() -> r0 = 0 ; side effects: reads/writes AIData (r5) and BattleState'
 details: "- Entry contract: r4/r5/r6/r7/r10/lr saved; only r1/r5 restored as output and r0 cleared to\
   \ 0, so callers use it as a void-style step.\n  - Calls battle_pickRandomRowObjectFields_810971A to\
@@ -28,7 +30,11 @@ details: "- Entry contract: r4/r5/r6/r7/r10/lr saved; only r1/r5 restored as out
   \ the dispatch state.\n  - file name prefix snap_story6_*: story chapter 6 enemy AI hook.\nuncertain:\
   \ |\n  - Without the assembly we cannot confirm the call ordering of sub_810CEAE vs sub_810CF4A, nor\
   \ which condition gates which; reading the disassembly would settle this and let us name the function\
-  \ more precisely (e.g. \"AIState0x20_attackStep\" vs \"AIState0x20_moveStep\").\n"
+  \ more precisely (e.g. \"AIState0x20_attackStep\" vs \"AIState0x20_moveStep\").\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Enemy AI action-decision step that picks a random row target,\
+  \ maybe picks B-button / PwrAtk inputs, and dispatches into attack sub-helpers.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: sets the flag after starting the attack with\
+  \ action 0x0B (flag setting is only checked on the other attack setup path).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +59,44 @@ evidence:
 
     '
   result: battlesweep, beastsp, story5, story6, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_aiActionStep_810CE1A
+  result: 7 predictions held on every call that met their condition (24 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4; beastsp_r2a 1 2 59; beastsp_r2b 1 182 183 1149 1434 1438; beastsp_r6 1 188 354
+    928 929; story5 1 4; story6 359 786; story9 1 4 204 205
+  predictions:
+  - when: BattleObject(r5).ExtraWord60 != 0
+    then: arg(object_setAttack0, 0) == 9 and after(BattleObject(r5).ExtraWord60) == 0 and calls(battle_pickRandomRowObjectFields_810971A)
+      == 0
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: calls(battle_pickRandomRowObjectFields_810971A) == 1 and arg(battle_pickRandomRowObjectFields_810971A,
+      0) == BattleObject(r5).PanelY
+    round: 2
+  - when: calls(battle_ai_setupAttackOnTargetPanel_810CF4A) == 1 and result(battle_ai_setupAttackOnTargetPanel_810CF4A,
+      0) != 0
+    then: after(BattleObject(r5).ExtraWord60) == 1 and calls(sub_810CEAE) == 0
+    round: 2
+  - when: calls(sub_810CEAE) == 1 and result(sub_810CEAE, 0) != 0
+    then: any_arg(object_setAttack0, 0, 0xb) and after(AIAttackVars(r7).ExtraDamage) == 10 and after(AIAttackVars(r7).AttackVariant)
+      == AIData(r4).Version_16
+    round: 2
+  - when: calls(sub_810CEAE) == 1 and result(sub_810CEAE, 0) != 0
+    then: after(AIAttackVars(r7).TargetObjectPtr) == arg(sub_810CEAE, 0)
+    round: 2
+  - when: calls(sub_810CEAE) == 1 and result(sub_810CEAE, 0) == 0
+    then: calls(object_setAttack0) == 0 and after(BattleObject(r5).ExtraWord60) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == after(BattleObject(r5).ExtraWord60)
+    round: 2
 open_questions:
 - Without the assembly we cannot confirm the call ordering of sub_810CEAE vs sub_810CF4A, nor which condition
   gates which; reading the disassembly would settle this and let us name the function more precisely (e.g.
@@ -69,3 +113,9 @@ changes:
   what: rename sub_810CE1A -> battleObject_aiActionStep_810CE1A
   where: bn6f 311f2abb
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI action-decision step that picks a random row target, maybe picks B-button /
+    PwrAtk inputs, and dispatches into attack sub-helpers.'
+  where: recomp
+  tool: tools/func_claims.py promote

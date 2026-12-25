@@ -1,14 +1,24 @@
 name: t4_0x1e_80E25D0
 address: '0x080E25D0'
 kind: function
-status: probable
-summary: 'Update routine of type 4 battle object 0x1E, a panel trail: calls the handler for CurState (0 = set up
-  the trail, 4 = step it and spawn panel effects, 8 = clear the first related object''s flags and free).'
+status: confirmed
+summary: 'Update routine of type 4 battle object 0x1E, a panel trail: it dispatches on CurState, where
+  0 sets up the trail and takes its first step in the same call, 4 steps the trail, and 8 clears the flag
+  byte that RelatedObject1Ptr points to and frees the object.'
+details: 'Earlier reading by a model, judged not quite right: Three-state dispatcher for a battle object
+  whose middle state updates a panel trail effect over the battle field.
+
+
+  The summary before the check on recorded calls (2026-12-25): Update routine of type 4 battle object
+  0x1E, a panel trail: calls the handler for CurState (0 = set up the trail, 4 = step it and spawn panel
+  effects, 8 = clear the first related object''s flags and free).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry state table by oBattleObject_CurState and calls the matching handler,
-    the same pattern as the time freeze dispatchers.
+  detail: The function indexes a three-entry state table by oBattleObject_CurState and calls the matching
+    handler, the same pattern as the time freeze dispatchers.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_80042A6 refers to this function, the same caller as the two time freeze dispatchers.
@@ -16,15 +26,15 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The middle handler is battle_panelTrailStepUpdate, which the context describes as spawning panel trail
-    effects from a list of panel coordinates. The first and last handlers are unnamed, so the overall purpose is
-    only partly known.
+  detail: The middle handler is battle_panelTrailStepUpdate, which the context describes as spawning panel
+    trail effects from a list of panel coordinates. The first and last handlers are unnamed, so the overall
+    purpose is only partly known.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: CurState is read from r5 and used as a byte offset to load a handler from off_80E25E4, which is then called.
-    The table entries are battleObject_initPanelTrail_80E25F0, battle_panelTrailStepUpdate and battleObject_clearRelatedFlagsAndFree_80E268C.
-    The callee meanings say the middle state walks a list of packed panel coordinates every 8 frames and spawns
-    a panel-trail effect.
+  detail: CurState is read from r5 and used as a byte offset to load a handler from off_80E25E4, which
+    is then called. The table entries are battleObject_initPanelTrail_80E25F0, battle_panelTrailStepUpdate
+    and battleObject_clearRelatedFlagsAndFree_80E268C. The callee meanings say the middle state walks
+    a list of packed panel coordinates every 8 frames and spawns a panel-trail effect.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -36,10 +46,42 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The three table entries are the panel trail init, step and cleanup routines. Their meanings (all status
-    probable) support the panel trail reading and each state's role.
+  detail: The three table entries are the panel trail init, step and cleanup routines. Their meanings
+    (all status probable) support the panel trail reading and each state's role.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x1e_80E25D0
+  result: 6 predictions held on every call that met their condition (12 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 81; scn_c12_2 1 2 81; scn_n_r4_ai18 1 3 145; scn_w4b_r9_c122 1 2 137
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initPanelTrail_80E25F0) == (BattleObject(r5).CurState == 0) and calls(battleObject_clearRelatedFlagsAndFree_80E268C)
+      == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_panelTrailStepUpdate) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_panelTrailStepUpdate) == 1 and calls(battleObject_initPanelTrail_80E25F0) == 0
+      and calls(object_freeMemory) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8 and BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(u8(BattleObject(r5).RelatedObject1Ptr)) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 2
 open_questions:
 - The context does not show which attack or chip creates this trail.
 sources:
@@ -61,5 +103,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Three-state dispatcher for a battle object whose middle
-  state updates a panel trail effect over the battle field.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Update routine of type 4 battle object 0x1E, a panel trail: calls the handler for CurState
+    (0 = set up the trail, 4 = step it and spawn panel effects, 8 = clear the first related object''s
+    flags and free).'
+  where: recomp
+  tool: tools/func_claims.py promote

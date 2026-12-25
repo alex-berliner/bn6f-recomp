@@ -3,9 +3,10 @@ address: '0x080C9BE8'
 kind: function
 previous_names:
 - sub_80C9BE8
-status: probable
-summary: 'Init handler of a short-lived shadowless sprite object: appears on its panel for about two frames
-  with a 0xFF (no-op) hit effect, then runs the standard update; no sound, no private updater.'
+status: confirmed
+summary: 'Init handler of a short-lived shadowless sprite object with a collision region: on a valid current
+  panel it loads its sprite, places itself on the panel, sets Timer to 2, creates collision data with
+  region 1 and hit effect 0xFF, and moves to CurState 4. It frees itself if the panel is invalid.'
 interface: 'void battleObject_initBriefCollisionObject(u32 r5 /* battle object */) : r5 -> [r5 r8 r10]'
 details: 'Frees the object when object_isCurrentPanelValid fails. sprite_load(0x80, 0x14, 4) + sprite_noShadow,
   ObjectFlags |= 2 (visible), CurAnim = CurAnimCopy = 0, sprite_setAnimation(0) + sprite_loadAnimationData,
@@ -15,6 +16,15 @@ details: 'Frees the object when object_isCurrentPanelValid fails. sprite_load(0x
   return - unlike its siblings there is no tail-called per-tick handler and no PlaySoundEffect anywhere
   in the body.
 
+
+  The summary before the check on recorded calls (2026-12-25): Init handler of a short-lived shadowless
+  sprite object: appears on its panel for about two frames with a 0xFF (no-op) hit effect, then runs the
+  standard update; no sound, no private updater.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: It frees itself if no collision
+  data can be created.
+
   '
 evidence:
 - method: assembly-reading
@@ -23,7 +33,8 @@ evidence:
     collision (4,5,0) + region 1 + hit effect 0xFF, and the plain return after the CUR_STATE_UPDATE store.'
   refs:
   - bn6f/asm/asm31.s
-  reproduce: 'awk ''/battleObject_initBriefCollisionObject_80C9BE8:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm31.s
+  reproduce: 'awk ''/battleObject_initBriefCollisionObject_80C9BE8:/{f=1} f{print} f&&/thumb_func_end/{exit}''
+    bn6f/asm/asm31.s
 
     '
   result: the body read as described above
@@ -41,6 +52,41 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initBriefCollisionObject_80C9BE8
+  result: 7 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4; beastsp_r2a 1 5; scn_n_r4_ai18 1 4; scn_nc_4 1 6; story8 1; story9 1 8
+  predictions:
+  - when: '1'
+    then: calls(object_isCurrentPanelValid) == 1 and calls(sprite_load) == (result(object_isCurrentPanelValid,
+      0) != 0) and calls(sprite_noShadow) == (result(object_isCurrentPanelValid, 0) != 0)
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).Timer) == 2 and after(BattleObject(r5).Timer2) == 0
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and result(object_createCollisionData, 0) != 0
+    then: calls(object_setupCollisionData) == 1 and arg(object_setCollisionRegion, 0) == 1 and calls(object_presentCollisionData)
+      == 1
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and result(object_createCollisionData, 0) != 0
+    then: arg(object_setCollisionHitEffect, 0) == 0xFF
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4 and calls(object_freeMemory) == 0
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) == 0
+    then: calls(object_freeMemory) == 1 and calls(object_createCollisionData) == 0
+    round: 2
 related:
 - battleObject_initRisingShot_80CAD4C
 - battleObject_initPanelBreakBounce_80CA568
@@ -57,3 +103,9 @@ changes:
   what: rename sub_80C9BE8 -> battleObject_initBriefCollisionObject_80C9BE8
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Init handler of a short-lived shadowless sprite object: appears on its panel for about
+    two frames with a 0xFF (no-op) hit effect, then runs the standard update; no sound, no private updater.'
+  where: recomp
+  tool: tools/func_claims.py promote

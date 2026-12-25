@@ -1,16 +1,25 @@
 name: snakearmAI_updateDirectionFlip
 address: '0x08114D74'
 kind: function
-status: probable
-summary: Flips the snakearm battle object's sprite direction so it faces the panel X stored at offset
-  0x62.
+status: confirmed
+summary: Sets the battle object's DirectionFlip to 0 if the column stored at offset 0x62 of r5 is exactly
+  one front-direction step from its PanelX (directly ahead of it), and to 1 otherwise.
 interface: (r0 = battle object ptr) -> r0 = undefined; writes oBattleObject_DirectionFlip (0 or 1)
-details: Calls object_getFrontDirection to get the +1/-1 facing multiplier implied by the object's alliance
+details: 'Calls object_getFrontDirection to get the +1/-1 facing multiplier implied by the object''s alliance
   and current DirectionFlip. It then reads oBattleObject_PanelX and the byte at offset 0x62 (a stored
   target/anchor panel X), and computes field62 - PanelX. If that delta equals the current front direction,
   DirectionFlip is written as 0 (already facing the target); otherwise it is set to 1 so the sprite turns
   around. Only r5 (the object pointer) and the direction fields are touched; no other state changes. Presumably
   r0-r7 are set up by the caller before the bl, since only r5 is used here.
+
+
+  The summary before the check on recorded calls (2026-12-25): Flips the snakearm battle object''s sprite
+  direction so it faces the panel X stored at offset 0x62.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: snakearm''s.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +36,33 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_updateDirectionFlip
+  result: 4 predictions held on every call that met their condition (12 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 6; beastsp_r4 1; beastsp_r6 1 2 3 4; scn_st2_r11_ed 1 2 3
+  predictions:
+  - when: (result(object_getFrontDirection, 0) & 0xFFFFFFFF) == ((u8(r5 + 0x62) - BattleObject(r5).PanelX)
+      & 0xFFFFFFFF)
+    then: after(BattleObject(r5).DirectionFlip) == 0
+    round: 2
+  - when: (result(object_getFrontDirection, 0) & 0xFFFFFFFF) != ((u8(r5 + 0x62) - BattleObject(r5).PanelX)
+      & 0xFFFFFFFF)
+    then: after(BattleObject(r5).DirectionFlip) == 1
+    round: 2
+  - when: '1'
+    then: signed(result(object_getFrontDirection, 0), 32) in [-1, 1] and result(object_getFrontDirection,
+      0) != 0
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r5), DirectionFlip)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +79,11 @@ changes:
   what: rename sub_8114D74 -> snakearmAI_updateDirectionFlip
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Flips the snakearm battle object''s sprite direction so it faces the panel X stored at
+    offset 0x62.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8114D74

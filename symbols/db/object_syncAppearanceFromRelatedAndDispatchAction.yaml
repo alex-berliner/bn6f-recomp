@@ -1,20 +1,31 @@
 name: object_syncAppearanceFromRelatedAndDispatchAction
 address: '0x080C0FE8'
 kind: function
-status: probable
-summary: Copies sprite appearance (color shader, palette, render info, facing, alpha/mosaic) from RelatedObject1Ptr
-  onto the object, with a hidden-marker early-out that blanks rendering, then dispatches to one of three
-  action handlers indexed by CurAction.
+status: confirmed
+summary: 'Keeps an object''s look in step with its RelatedObject1: it copies color shader, palette, facing,
+  flip and alpha/mosaic, then runs the handler for CurAction (0, 4 or 8). Outside action 8, a nonzero
+  hidden marker on the related object (word at +0x70) makes it zero the color shader and clear the final
+  palette in place of the copy.'
 interface: (r5 = battle object header, r10 = toolkit) -> r0 = result of the dispatched action handler;
   clobbers r0-r3, lr
-details: Runs each frame for a battle object whose appearance is derived from oBattleObject_RelatedObject1Ptr.
-  If the current action is not 8 and the related object has ExtraVars+0x10 set (an 'invalid/hidden' marker),
-  it zeroes the color shader and clears the final palette so the clone renders blank; otherwise it copies
-  color shader, final palette, render-info high byte/flag10, DirectionFlip (combined with alliance via
-  object_getFlip), and the mosaic/alpha scaling parameters from the related object. In battle mode 6 with
-  battle index 0xC, it additionally clears flag bit 4 on the object header before syncing. Finally it
-  calls an action-specific handler selected from a 3-entry table indexed by oBattleObject_CurAction (actions
-  0-2), invoked via 'mov lr, pc; bx r1' so the handler returns back here.
+details: 'Runs each frame for a battle object whose appearance is derived from oBattleObject_RelatedObject1Ptr.
+  If the current action is not 8 and the related object has ExtraVars+0x10 set (an ''invalid/hidden''
+  marker), it zeroes the color shader and clears the final palette so the clone renders blank; otherwise
+  it copies color shader, final palette, render-info high byte/flag10, DirectionFlip (combined with alliance
+  via object_getFlip), and the mosaic/alpha scaling parameters from the related object. In battle mode
+  6 with battle index 0xC, it additionally clears flag bit 4 on the object header before syncing. Finally
+  it calls an action-specific handler selected from a 3-entry table indexed by oBattleObject_CurAction
+  (actions 0-2), invoked via ''mov lr, pc; bx r1'' so the handler returns back here.
+
+
+  The summary before the check on recorded calls (2026-12-25): Copies sprite appearance (color shader,
+  palette, render info, facing, alpha/mosaic) from RelatedObject1Ptr onto the object, with a hidden-marker
+  early-out that blanks rendering, then dispatches to one of three action handlers indexed by CurAction.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: copies render info.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -41,6 +52,40 @@ evidence:
     object_getFlip'' as a single step but close enough.; run wf investigate investigate-20261018-145652;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_syncAppearanceFromRelatedAndDispatchAction
+  result: 6 predictions held on every call that met their condition (20 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 3 121 122; beastsp_r4 1 5 349; beastsp_r6 1 3 4 80 81 290 291; beastsp_r9 1; scn_st2_r11_ed
+    1 3 332 3023; scn_st_r11_ed 182
+  predictions:
+  - when: BattleObject(r5).CurAction == 8 or u32(BattleObject(r5).RelatedObject1Ptr + 0x70) == 0
+    then: calls(sprite_setColorShader) == 1 and arg(sprite_setColorShader, 0) == result(sprite_getColorShader,
+      0) and calls(sprite_getFinalPalette) == 1 and calls(sprite_setFlip) == 1 and calls(sprite_getMosaicScalingParameters)
+      == 1 and calls(sprite_setAlpha) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 8 or u32(BattleObject(r5).RelatedObject1Ptr + 0x70) == 0
+    then: after(BattleObject(r5).DirectionFlip) == BattleObject(BattleObject(r5).RelatedObject1Ptr).DirectionFlip
+    round: 2
+  - when: BattleObject(r5).CurAction != 8 and u32(BattleObject(r5).RelatedObject1Ptr + 0x70) != 0
+    then: calls(sprite_zeroColorShader) == 1 and calls(sprite_clearFinalPalette) == 1 and calls(sprite_setColorShader)
+      == 0 and calls(sprite_setFlip) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(sub_80C1094) == 1 and calls(battle_countdownNotifySourceThenDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battle_countdownNotifySourceThenDestroy) == 1 and calls(sub_80C1094) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(sub_80C1078) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -65,5 +110,12 @@ changes:
   what: rename sub_80C0FE8 -> object_syncAppearanceFromRelatedAndDispatchAction
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies sprite appearance (color shader, palette, render info, facing, alpha/mosaic) from
+    RelatedObject1Ptr onto the object, with a hidden-marker early-out that blanks rendering, then dispatches
+    to one of three action handlers indexed by CurAction.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C0FE8

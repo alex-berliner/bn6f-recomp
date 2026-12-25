@@ -1,18 +1,30 @@
 name: ai_attackStepExpired
 address: '0x08109A50'
 kind: function
-status: probable
-summary: 'AI attack step callback: when StepTimer reaches zero, clear ObjectFlags1 bit 0x40, set the OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT
-  flag, reload StepTimer from AttackDuration, mark HasMoved=1, and set HitElement=0xC.'
+status: confirmed
+summary: 'AI attack step timer: counts StepTimer down, and when it reaches zero clears object flag 0x40,
+  sets an object flag through object_setFlag1, reloads StepTimer from AttackDuration, sets AttackSucceeded
+  to 1, and sets HitElement to 0xC with AttackElement 0.'
 interface: (r7 = battle object with oAIAttackVars fields) -> void; updates StepTimer, flags, HasMoved,
   HitElement
-details: Each call decrements oAIAttackVars_StepTimer at [r7,StepTimer]; if the result is nonzero it returns
-  immediately. On expiry it clears ObjectFlags1 bit 0x40 via object_clearFlag, then ORs in the bit at
-  OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT via object_setFlag1, reloads oAIAttackVars_StepTimer from oAIAttackVars_AttackDuration,
-  sets byte oAIAttackVars_AttackSucceeded to 1, and stores 0xC into halfword oAIAttackVars_HitElement. So the
-  object's movement/attack period is AttackDuration frames, and this callback schedules the object's next
-  step/move while tagging its hit element. The following byte_ arrays look like adjacent data for sibling
-  AI step tables, not part of this routine.
+details: 'Each call decrements oAIAttackVars_StepTimer at [r7,StepTimer]; if the result is nonzero it
+  returns immediately. On expiry it clears ObjectFlags1 bit 0x40 via object_clearFlag, then ORs in the
+  bit at OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT via object_setFlag1, reloads oAIAttackVars_StepTimer from
+  oAIAttackVars_AttackDuration, sets byte oAIAttackVars_AttackSucceeded to 1, and stores 0xC into halfword
+  oAIAttackVars_HitElement. So the object''s movement/attack period is AttackDuration frames, and this
+  callback schedules the object''s next step/move while tagging its hit element. The following byte_ arrays
+  look like adjacent data for sibling AI step tables, not part of this routine.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack step callback: when StepTimer
+  reaches zero, clear ObjectFlags1 bit 0x40, set the OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT flag, reload
+  StepTimer from AttackDuration, mark HasMoved=1, and set HitElement=0xC.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag set is the currently-moving
+  object flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +45,39 @@ evidence:
     this routine doesn''t ''tick'' but rather handles the *expiry* of the step timer and re-arms it; ''ai_attackStepExpired''
     is more precise.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepExpired
+  result: 6 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 3; beastsp_r2b 1 5; beastsp_r6 1 14; scn_battles1_virus3 1 5; scn_st2_r11_ed 1 3;
+    scn_st_r11_ed 3
+  predictions:
+  - when: AIAttackVars(r7).StepTimer != 1
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF and calls(object_setFlag1)
+      == 0 and calls(object_clearFlag) == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(object_clearFlag) == 1 and arg(object_clearFlag, 0) == 0x40
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and arg(object_setFlag1, 0) & (arg(object_setFlag1,
+      0) - 1) == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackSucceeded) == 1
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -56,5 +101,12 @@ changes:
   what: rename sub_8109A50 -> ai_attackStepExpired
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step callback: when StepTimer reaches zero, clear ObjectFlags1 bit 0x40, set
+    the OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT flag, reload StepTimer from AttackDuration, mark HasMoved=1,
+    and set HitElement=0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8109A50

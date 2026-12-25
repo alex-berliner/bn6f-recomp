@@ -1,18 +1,30 @@
 name: battle_canObjectAct
 address: '0x080C14EC'
 kind: function
-status: probable
-summary: 'Returns 1 (r0) when the entity referenced by r5 may act this frame: game not paused, related
-  object alive (HP>0) and not flagged inactive (ObjectFlags1 & 0x80110c00 == 0), and no time-stop; otherwise
-  0.'
+status: confirmed
+summary: 'Gate that tells whether the battle object in r5 may act this frame: it returns 1 in r0 when
+  the related object (RelatedObject1Ptr) has HP above 0 and none of the bits 0x80110c00 set in its collision
+  ObjectFlags1, time is not stopped and the game is not paused per battle_isPaused (which it consults).
+  It only reads the game state.'
 interface: (r5 = battle entity context, preserved) -> r0 = 1 if object may act this frame, else 0; flags
   clobbered by calls
-details: Loads the entity's RelatedObject1Ptr from [r5+oBattleObject_RelatedObject1Ptr] and fails if that
-  object's HP is 0. It also reads the related object's CollisionDataPtr and tests ObjectFlags1 against
-  the constant mask 0x80110c00 (bits 10,11,16,20,31), failing if any bit is set — presumably flags for
-  disabled/removed states. It then checks the global battle_isPaused and battle_isTimeStop states. Only
-  if all four checks pass does it return 1; otherwise 0. r5 is not set up inside, so callers must point
-  it at the acting entity's context before calling.
+details: 'Loads the entity''s RelatedObject1Ptr from [r5+oBattleObject_RelatedObject1Ptr] and fails if
+  that object''s HP is 0. It also reads the related object''s CollisionDataPtr and tests ObjectFlags1
+  against the constant mask 0x80110c00 (bits 10,11,16,20,31), failing if any bit is set — presumably flags
+  for disabled/removed states. It then checks the global battle_isPaused and battle_isTimeStop states.
+  Only if all four checks pass does it return 1; otherwise 0. r5 is not set up inside, so callers must
+  point it at the acting entity''s context before calling.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns 1 (r0) when the entity referenced
+  by r5 may act this frame: game not paused, related object alive (HP>0) and not flagged inactive (ObjectFlags1
+  & 0x80110c00 == 0), and no time-stop; otherwise 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 1 only when the game
+  is not paused (a paused game blocking the result was not tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +50,33 @@ evidence:
     is good; minor: it should note it returns the precomputed r4 (0 or 1), not just ''else 0''.; run wf
     investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_canObjectAct
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
+  predictions:
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP > 0 and (CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      & 0x80110c00) == 0 and result(battle_isPaused, 0) == 0 and result(battle_isTimeStop, 0) == 0
+    then: out(r0) == 1
+    round: 2
+  - when: out(r0) == 1
+    then: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP > 0 and (CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
+      & 0x80110c00) == 0
+    round: 2
+  - when: out(r0) == 1
+    then: calls(battle_isPaused) == 1 and calls(battle_isTimeStop) == 1 and result(battle_isTimeStop,
+      0) == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -61,5 +100,12 @@ changes:
   what: rename sub_80C14EC -> battle_canObjectAct
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 (r0) when the entity referenced by r5 may act this frame: game not paused,
+    related object alive (HP>0) and not flagged inactive (ObjectFlags1 & 0x80110c00 == 0), and no time-stop;
+    otherwise 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C14EC

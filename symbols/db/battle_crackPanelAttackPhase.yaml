@@ -1,18 +1,31 @@
 name: battle_crackPanelAttackPhase
 address: '0x080D2904'
 kind: function
-status: probable
-summary: Phase handler for an attack object that highlights a target panel and cracks it after a timed
-  windup.
+status: confirmed
+summary: 'Phase handler for an attack object that cracks the target panel at Param3/Param4 after a windup:
+  once initialized, it counts its timer down while blinking a highlight on the panel, starts a crack-panel
+  effect with 30 frames left, cracks the panel with 20 left, and sets Param2 to 1 when the timer runs
+  out.'
 interface: (r0 = unused/discarded, r5 = battle object ptr) -> r0 = object_crackPanel result at end; sets
   oBattleObject_Param2=1 when phase finishes
-details: On the first run (PhaseInitialized==0) it stores 4 into PhaseInitialized, sets CurAnim=0x12,
+details: 'On the first run (PhaseInitialized==0) it stores 4 into PhaseInitialized, sets CurAnim=0x12,
   copies ExtraVars[0x12]/[0x13] (target panel column/row) into Param3/Param4, sets Timer=60 and Timer2=0.
   Each frame it increments Timer2 and every 8 frames calls object_highlightPanelRegion(col,row,4,AllianceAndDirectionFlip)
   to pulse a highlight over the target area. When Timer hits 30 it validates the panel with object_isValidPanel,
   calls sub_80D2A14 (probably fetches the panel/object state) and sub_80E4FCA with args (col,row,0x10,0x100),
   likely spawning a crack effect object. When Timer hits 20 it calls object_crackPanel(col,row), converting
   the panel to cracked. When Timer reaches 0 it writes 1 to Param2, the phase-complete flag.
+
+
+  The summary before the check on recorded calls (2026-12-25): Phase handler for an attack object that
+  highlights a target panel and cracks it after a timed windup.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on its first run it sets animation
+  0x12; copies the target panel from its parameter block into Param3/Param4; starts a 60-frame timer;
+  if the panel is valid (the invalid-panel case).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +42,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D2904
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_crackPanelAttackPhase
+  result: 8 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 31; beastsp_r4 1 2 3 5 6 31 41 61
+  predictions:
+  - when: '1'
+    then: calls(object_crackPanel) == (BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer
+      == 21)
+    round: 2
+  - when: calls(object_crackPanel) >= 1
+    then: arg(object_crackPanel, 0) == BattleObject(r5).Param3 and arg(object_crackPanel, 1) == BattleObject(r5).Param4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF and after(BattleObject(r5).Timer2)
+      == (BattleObject(r5).Timer2 + 1) & 0xFFFF
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(object_highlightPanelRegion) == (((BattleObject(r5).Timer2 + 1) & 4) == 0)
+    round: 2
+  - when: calls(object_highlightPanelRegion) >= 1
+    then: arg(object_highlightPanelRegion, 0) == BattleObject(r5).Param3 and arg(object_highlightPanelRegion,
+      1) == BattleObject(r5).Param4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 31 and BattleObject(r5).Param3
+      in [1,2,3,4,5,6] and BattleObject(r5).Param4 in [1,2,3]
+    then: calls(battle_setupCrackPanelEffect) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 or BattleObject(r5).Timer != 31
+    then: calls(battle_setupCrackPanelEffect) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Param2) == (1 if BattleObject(r5).Timer <= 1 else BattleObject(r5).Param2)
+    round: 2
 open_questions:
 - Exact meaning of sub_80E4FCA's args (0x10, 0x100) — likely an effect/object spawn type and flags
 - Which attack or boss spawns this object (no callers known), i.e. whose panel-cracking move this is
@@ -44,5 +97,11 @@ changes:
   what: rename sub_80D2904 -> battle_crackPanelAttackPhase
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Phase handler for an attack object that highlights a target panel and cracks it after
+    a timed windup.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D2904

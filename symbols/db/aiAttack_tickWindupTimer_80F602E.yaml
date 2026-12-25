@@ -1,9 +1,16 @@
 name: aiAttack_tickWindupTimer_80F602E
 address: '0x080F602E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up, starting
-  the wind-up animation and timer on the first frame and then counting down to completion.'
+status: confirmed
+summary: 'Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up: the first
+  frame (AttackElement 0) sets AttackElement to 4, animation 4 and StepTimer 3; later frames count StepTimer
+  down, and when it reaches zero HitElement is set to 0x2C and AttackElement cleared, moving the attack
+  to its next step.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickWindupTimer_80F602E.
+  Runs one frame of an attack wind-up, starting the wind-up animation and timer on the first frame and
+  then counting down to completion.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +36,31 @@ evidence:
     and clears AttackElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_tickWindupTimer_80F602E
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 4 5 8; scn_w4b_r11_erase 1 2 3 4 5 8
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 3 and after(BattleObject(r5).CurAnim)
+      == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF and unchanged(BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x2C and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of the values 4, 3, and 0x2C is not known from this context.
@@ -43,5 +75,11 @@ changes:
   what: rename sub_80F602E -> aiAttack_tickWindupTimer_80F602E
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up,
+    starting the wind-up animation and timer on the first frame and then counting down to completion.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F602E

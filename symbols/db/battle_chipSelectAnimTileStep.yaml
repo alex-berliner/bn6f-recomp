@@ -1,12 +1,14 @@
 name: battle_chipSelectAnimTileStep
 address: '0x0802C044'
 kind: function
-status: probable
-summary: 'Animates the chip-select screen reveal: draws one tile of a 7x6 tile block per call, with a
-  tick sound every 4th tile, until all 42 tiles are placed.'
+status: confirmed
+summary: 'Animates the chip-select screen reveal: each call places one tile of a 7x6 block at column 14,
+  row 10, in the order given by the table at 0x2035320, and increments the counter at r5+0xB, playing
+  a tick sound once every four tiles. On the call after all 42 tiles are placed it sets r5+3 to 8 and
+  the counter to 30.'
 interface: (r0 = row buffer fill target? unused after fill, r5 = UI state struct ptr) -> void; r5+0xB
   counter incremented, r5+3 set to 8 on completion
-details: Each call first fills a 0x2A-halfword stack row with ascending tile IDs starting at 0xC1E8 (battle_fillChipSelectRow_802C588).
+details: 'Each call first fills a 0x2A-halfword stack row with ascending tile IDs starting at 0xC1E8 (battle_fillChipSelectRow_802C588).
   It then reads counter [r5+0xB]; if >= 0x2A it instead stores 8 to [r5+3] and 0x1E to [r5+0xB] and returns
   (animation finished). Otherwise it indexes unk_2035320[counter] to get v, picks the halfword at sp+4+v*2
   (tile 0xC1E8+v) into sp+0, divides v by 7 via SWI 6, and calls blitTileBlockToRowBuffer_802C4B6 with
@@ -14,6 +16,13 @@ details: Each call first fills a 0x2A-halfword stack row with ascending tile IDs
   at unk_2034B30. The counter is stored back incremented, and PlaySoundEffect(0x7E) fires when (counter
   & 3) == 3. unk_2035320 is a 42-entry byte table mapping the animation frame to which tile/position is
   drawn next.
+
+
+  The summary before the check on recorded calls (2026-12-25): Animates the chip-select screen reveal:
+  draws one tile of a 7x6 tile block per call, with a tick sound every 4th tile, until all 42 tiles are
+  placed.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +39,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802C044
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_chipSelectAnimTileStep
+  result: 7 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3 43; beastsp_r2b 1 3 43; beastsp_r5 1 3 43; beastsp_r6 1 3 43; beastsp_r8 1 3 43;
+    story8 1 3 43
+  predictions:
+  - when: '1'
+    then: calls(blitTileBlockToRowBuffer_802C4B6) == (1 if u8(r5+0xB) < 42 else 0)
+    round: 2
+  - when: u8(r5+0xB) < 42
+    then: arg(blitTileBlockToRowBuffer_802C4B6, 0) == 14 + u8(0x2035320 + u8(r5+0xB)) % 7 and arg(blitTileBlockToRowBuffer_802C4B6,
+      1) == 10 + u8(0x2035320 + u8(r5+0xB)) // 7 and arg(blitTileBlockToRowBuffer_802C4B6, 3) == 1 and
+      arg(blitTileBlockToRowBuffer_802C4B6, 4) == 1
+    round: 2
+  - when: u8(r5+0xB) < 42
+    then: after(u8(r5+0xB)) == u8(r5+0xB) + 1 and unchanged(u8(r5+3))
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == (1 if u8(r5+0xB) < 42 and u8(r5+0xB) % 4 == 2 else 0)
+    round: 2
+  - when: u8(r5+0xB) < 42 and u8(r5+0xB) % 4 == 2
+    then: arg(PlaySoundEffect, 0) == 0x7E
+    round: 2
+  - when: u8(r5+0xB) >= 42
+    then: after(u8(r5+3)) == 8
+    round: 2
+  - when: u8(r5+0xB) >= 42
+    then: after(u8(r5+0xB)) == 30
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -58,5 +103,11 @@ changes:
   what: rename sub_802C044 -> battle_chipSelectAnimTileStep
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Animates the chip-select screen reveal: draws one tile of a 7x6 tile block per call,
+    with a tick sound every 4th tile, until all 42 tiles are placed.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802C044

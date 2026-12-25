@@ -1,10 +1,24 @@
 name: battle_spawnRockObject_80D2430
 address: '0x080D2430'
 kind: function
-status: probable
-summary: 'Proposed name: battle_spawnRockObject_80D2430. Spawns type 3 object 0x6E (the rock) and, if
-  that succeeds, sets PanelX=r0, PanelY=r1, Element=r2, Alliance=r4, the damage word=r6 and ExtraVars=r7,
-  then sets Flags to the byte read from address r0 (the PanelX value, not the object) ORed with 0x14.'
+status: confirmed
+summary: 'Proposed name: battle_spawnRockObject_80D2430. Spawns type 3 object 0x6E and sets its PanelX=r0,
+  PanelY=r1, Element=r2, Alliance=r4, damage word=r6 and ExtraVars=r7, with the 0x14 bits set in its Flags.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a rock object with the given type
+  0x6E, places it on a panel and copies in its owner, element, alliance and extra data.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnRockObject_80D2430.
+  Spawns type 3 object 0x6E (the rock) and, if that succeeds, sets PanelX=r0, PanelY=r1, Element=r2, Alliance=r4,
+  the damage word=r6 and ExtraVars=r7, then sets Flags to the byte read from address r0 (the PanelX value,
+  not the object) ORed with 0x14.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the spawned object is
+  a rock; the setup happens only if the spawn succeeds; Flags is the byte read from address r0 (apparently
+  a bug) ORed with 0x14, beyond the 0x14 bits being set.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -38,6 +52,42 @@ evidence:
 - method: caller-analysis
   date: '2026-12-22'
   detail: The only listed caller, spawnRock_8007450, uses it to spawn a rock on a panel.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnRockObject_80D2430
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3,0) == 0x6E
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(BattleObject(result(object_spawnType3,5)).PanelX) == r0 & 0xFF
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(BattleObject(result(object_spawnType3,5)).PanelY) == r1 & 0xFF
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(BattleObject(result(object_spawnType3,5)).Element) == r2 & 0xFF
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(BattleObject(result(object_spawnType3,5)).Alliance) == r4 & 0xFF
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(u32(result(object_spawnType3,5) + 0x2c)) == r6
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(BattleObject(result(object_spawnType3,5)).ExtraWord60) == r7
+    round: 2
+  - when: result(object_spawnType3,5) != 0
+    then: after(BattleObject(result(object_spawnType3,5)).Flags) & 0x14 == 0x14
+    round: 2
 open_questions:
 - The load from [r1] looks like it was meant to read the object's Flags through r0, but the code does
   not show the intent.
@@ -64,7 +114,12 @@ changes:
   what: rename sub_80D2430 -> battle_spawnRockObject_80D2430
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Spawns a rock object with the given type
-  0x6E, places it on a panel and copies in its owner, element, alliance and extra data.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnRockObject_80D2430. Spawns type 3 object 0x6E (the rock) and,
+    if that succeeds, sets PanelX=r0, PanelY=r1, Element=r2, Alliance=r4, the damage word=r6 and ExtraVars=r7,
+    then sets Flags to the byte read from address r0 (the PanelX value, not the object) ORed with 0x14.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D2430
