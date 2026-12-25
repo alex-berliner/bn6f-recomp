@@ -1632,7 +1632,7 @@ static inline call_sprite_makeUnscalable_result_sub_80468E0 call_sprite_makeUnsc
 void clear_byte_and_make_unscalable(u8 *ptr)
 {
     *ptr = 0;
-    call_sprite_makeUnscalable_sub_80468E0((u32)(uintptr_t)ptr);
+    call_sprite_makeUnscalable_sub_80468E0((uintptr_t)ptr);
 }
 
 /* sprite_clearScaleAndMakeUnscalable_80468E0(r5 = sprite pointer) -> r0 r1 r2 r3 nz c v (from sprite_makeUnscalable) */

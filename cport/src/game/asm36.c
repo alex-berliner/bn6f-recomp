@@ -24567,18 +24567,17 @@ Next navicust_countBeastOutUses(void) {
 }
 
 /* ── navicust_testFlag ── */
-/* Flag-word table lookup used by navicust_testFlag.
- * tableOffset selects a 16-bit flag word from the table at byte_813765C.
- * maskOffset + maskBase addresses a 16-bit mask. Returns the bitwise AND
- * of the two halfwords; zero means none of the mask's bits are set. */
+/* Test the selected NaviCust flag bits against the state's flag halfword. */
 u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase) {
-    u32 flagWord = byte_813765C[tableOffset / sizeof(*byte_813765C)];
-    u32 mask = LD16((uintptr_t)maskBase + maskOffset);
+    u16 flagWord = byte_813765C[tableOffset / sizeof(*byte_813765C)];
+    const u8 *stateBytes = (const u8 *)maskBase;
+    u16 mask;
+
+    __builtin_memcpy(&mask, &stateBytes[maskOffset], sizeof(mask));
     return flagWord & mask;
 }
 
-/* navicust_testFlag(r0 = table offset, r1 = mask offset, r5 = mask base)
- * Sets Z when no bits match. Leaves r2 = byte_813765C. */
+/* Set Z when none of the selected flag bits are set. */
 Next navicust_testFlag(void) {
     u32 match = navicust_flag_match(R0, R1, G(OverworldNPCObject, R5));
     R2 = A_byte_813765C;
