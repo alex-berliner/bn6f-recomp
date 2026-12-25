@@ -2232,7 +2232,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(u32 va
 static u32 update_chip_lockout_wait_state(u32 aiData) {
     if (!call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(G(CutsceneState, aiData))) {
         /* Run the lockout chat and advance to the next AI state. */
-        aiData = (u32)(uintptr_t)call_ai_runChatScript_ai_chipLockoutWaitState(0x0C, aiData).r5;
+        aiData = (uintptr_t)call_ai_runChatScript_ai_chipLockoutWaitState(0x0C, aiData).r5;
         call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(30, G(CutsceneState, aiData));
         ST8(aiData, 0x68);
     }
@@ -2399,7 +2399,7 @@ static u32 chip_lockout_lockout_and_attack(CutsceneState *entry, Rec_chip_lockou
 
     /* Show the message whose id is stored at owner+0x10. */
     u32 message_id = owner->unk_10;
-    u32 state_ptr = (u32)(uintptr_t)call_chatbox_storeWord_8045EDC(2, message_id).r5;
+    u32 state_ptr = (uintptr_t)call_chatbox_storeWord_8045EDC(2, message_id).r5;
 
     /* Run the attack chat script, then set the attack AI data. */
     state_ptr = call_ai_runChatScript(0x11, state_ptr).r5;
@@ -3170,7 +3170,7 @@ init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_val
     call_battleObject_initAIChipQueueSlot_80468C6_result queue_init =
         call_battleObject_initAIChipQueueSlot_80468C6(BATTLE_ACTOR_SLOT_AI_QUEUE, 0, 0);
     result.queue_result = queue_init.queue_result;
-    result.kept_value = (u32)(uintptr_t)kept_value;
+    result.kept_value = (uintptr_t)kept_value;
     return result;
 }
 

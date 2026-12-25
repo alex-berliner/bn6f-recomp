@@ -150,7 +150,7 @@ static struct CutsceneJump cutscene_jump_if_flag(MapScriptState *flag_table, u32
         selector = read_map_script_halfword_MapScriptCutsceneCmd_jump_if_flag_set();
     } else {
         /* Normal case: selector is a halfword offset into the flag table. */
-        selector = LD16((u32)(uintptr_t)flag_table + selector);
+        selector = LD16((uintptr_t)flag_table + selector);
     }
 
     if (event_flag_set(selector)) {
@@ -1902,7 +1902,7 @@ static CutsceneFlagCmdResult set_event_flag_cmd(u32 script_base, u8 *script_pos)
     call_SetEventFlag(flag_id);
 
     result.flag_id = flag_id;
-    result.next_script_pos = (u32)(uintptr_t)pos + 4;
+    result.next_script_pos = (uintptr_t)pos + 4;
     return result;
 }
 
@@ -1973,14 +1973,14 @@ static clear_flag_result cutscene_clear_event_flag(CutsceneState *script_base, u
         script_ptr = half_read.value;
     } else {
         /* Table form: look up the bitfield at script_base + operand. */
-        flag_bits = LD16((u32)(uintptr_t)script_base + operand);
+        flag_bits = LD16((uintptr_t)script_base + operand);
     }
 
     call_ClearEventFlag_result cleared = call_ClearEventFlag(flag_bits);
     out.r1 = cleared.mask;
     out.r3 = cleared.address;
     out.r4 = flag_bits;
-    out.r7 = (u32)(uintptr_t)script_ptr + 4;
+    out.r7 = (uintptr_t)script_ptr + 4;
     return out;
 }
 
@@ -2759,7 +2759,7 @@ static u32 map_script_pet_effect(u32 second_arg, CutsceneState *script_base, u32
     u32 param;
 
     if (first.r4 != 0xFF) {
-        param = LD8((u32)(uintptr_t)script_base + first.r4);
+        param = LD8((uintptr_t)script_base + first.r4);
     } else {
         call_ReadMapScriptByte_result_MapScriptCutsceneCmd_do_pet_effect literal = call_ReadMapScriptByte_MapScriptCutsceneCmd_do_pet_effect(2, first.r7);
         param = literal.r4;
@@ -3154,8 +3154,8 @@ Next ReadMapScriptSignedHalfword(void) {
 MapScriptWord map_script_word_at(u32 offset, u32 script) {
     Rec_map_script_word_at_at *at = G(Rec_map_script_word_at_at, script + offset);
     u32 first_byte = at->unk_00;
-    Rec_load_gfx_anim_script *word = G(Rec_load_gfx_anim_script, first_byte | (u32)at->unk_01 << 8 | (u32)at->unk_02 << 16 | (u32)at->unk_03 << 24);
-    return (MapScriptWord){ (u32)(uintptr_t)word, first_byte };
+    Rec_load_gfx_anim_script *word = G(Rec_load_gfx_anim_script, first_byte | at->unk_01 << 8 | at->unk_02 << 16 | at->unk_03 << 24);
+    return (MapScriptWord){ (uintptr_t)word, first_byte };
 }
 
 Next ReadMapScriptWord(void) {
@@ -3591,7 +3591,7 @@ static u32 run_cutscene_camera_command(void) {
     u32 command = *script_ptr;
     /* Command bytes are already byte offsets (0x00, 0x04, ...) into the 4-byte jump table. */
     u32 handler = CutsceneCameraCommandJumptable[command / sizeof(*CutsceneCameraCommandJumptable)];
-    return call_camera_command_handler(handler, (u32)(uintptr_t)script_ptr, command, &eCutsceneCameraInfo);
+    return call_camera_command_handler(handler, (uintptr_t)script_ptr, command, &eCutsceneCameraInfo);
 }
 
 /* RunCutsceneCameraCommand: runs one command of the cutscene camera script. */
@@ -4303,7 +4303,7 @@ static u32 smooth_scroll_to_soul_weapon_cursor(u32 scriptArgA, u32 scriptArgB,
         camera->NewY = target.y;
         camera->NewZ = G(CutsceneCameraInfo, player)->CutsceneCameraBackupZ;
 
-        return start_auto_scroll(scriptArgA, scriptArgB, scriptArgC, (u32)(uintptr_t)player, returnAddr);
+        return start_auto_scroll(scriptArgA, scriptArgB, scriptArgC, (uintptr_t)player, returnAddr);
     }
 
     push_script_regs(scriptArgA, scriptArgB, initialized, scriptArgC);
@@ -5548,7 +5548,7 @@ static CutsceneWaitResult cutscene_wait_step(CutsceneState *script_base, u32 cur
     /* ReadMapScriptByte(r6 = 1, r7 = cursor) leaves the opcode pointer offset in r4
      * and the cursor it settled on in r7. */
     call_ReadMapScriptByte_result_CutsceneCmd_wait_cutscene_process scan = call_ReadMapScriptByte_CutsceneCmd_wait_cutscene_process(1, cursor);
-    u8 *opcode_ptr = G(u8, LD32((u32)(uintptr_t)script_base + scan.r4));
+    u8 *opcode_ptr = G(u8, LD32((uintptr_t)script_base + scan.r4));
     u32 opcode = *opcode_ptr;
 
     CutsceneWaitResult out;
@@ -10923,7 +10923,7 @@ Next ClearCutsceneFlag(void) {
  * number counts, and numbers from 32 up match no bit. */
 u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state) {
     u32 shift = flag_number & 0xFF;
-    u32 flag_bit = shift < 32 ? (u32)1 << shift : 0;
+    u32 flag_bit = shift < 32 ? 1 << shift : 0;
 
     return LD32(cutscene_state + oCutsceneState_CutsceneFlags) & flag_bit;
 }

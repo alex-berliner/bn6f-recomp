@@ -4338,7 +4338,7 @@ SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMe
     call_e_setEntryValue0CWrap_sub_812FFA0(offB, 1);
     sprite->JumpOffset02 = 0x28;
     sprite->JumpOffset03 = 0;
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FFA0(0x3C, (u32)(uintptr_t)entry, (u32)(uintptr_t)sprite);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FFA0(0x3C, (uintptr_t)entry, (uintptr_t)sprite);
     call_sub_8046696_sub_812FFA0(6);
     sprite->PetSlot = 0;
 

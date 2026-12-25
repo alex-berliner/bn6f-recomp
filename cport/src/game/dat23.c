@@ -196,7 +196,7 @@ u32 step_until_enemy_table_value(void) {
     call_sub_8089F70_result step = call_sub_8089F70(lookup.r5, lookup.r7);
     Rec_step_until_enemy_table_value_state *state = step.r5;                      /* address of the sequence's state block */
 
-    u32 step_count = (u32)state->unk_18 + 1;
+    u32 step_count = state->unk_18 + 1;
     state->unk_18 = step_count;
 
     if (step.r0 == target)

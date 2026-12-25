@@ -2152,15 +2152,14 @@ Next GetBattleNaviStatsSignedByte(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
-static inline u32 call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword(u32 navi_index) {
-    return navi_stats_addr(navi_index).entry_address;
+static inline const u16 *call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword(u32 navi_index) {
+    return G(u16, navi_stats_addr(navi_index).entry_address);
 }
 
-/* GetBattleNaviStatsHword: returns the halfword at (NaviStats + offset) for the given alliance.
- * r0 = alliance (bool), r1 = byte offset into the NaviStats struct. Result is zero-extended into r0. */
+/* Read the battle Navi stat selected by its byte offset. */
 u32 get_navi_stats_hword_GetBattleNaviStatsHword(u32 alliance, u32 offset) {
-    u32 navi_stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword(alliance);
-    return LD16(navi_stats + offset);
+    const u16 *stats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsHword(alliance);
+    return stats[offset >> 1];
 }
 
 /* GetBattleNaviStatsHword(r0 = alliance, r1 = offset) -> r0 */
@@ -3374,14 +3373,14 @@ static void apply_navi_flags(u32 object, Rec_apply_navi_flags_navi *navi) {
  * NaviStats byte 0x2C is zero, then apply the flags. The original's push/pop of
  * {r6,r7,lr} is not reproduced here. */
 void navi_stats_setup(BattleObject *object) {
-    u32 navi = (u32)(uintptr_t)call_GetBattleNaviStatsAddr_sub_801393A(object->Alliance).r0;
+    u32 navi = (uintptr_t)call_GetBattleNaviStatsAddr_sub_801393A(object->Alliance).r0;
     AIData *aiData = object->AIDataPtr;
 
     if (LD8(navi + 0x2C) == 0) {
         aiData->BPwrAtk = LD8(navi + 5);
         aiData->BLeftAbility = LD8(navi + 7);
     }
-    apply_navi_flags((u32)(uintptr_t)object, G(Rec_apply_navi_flags_navi, navi));
+    apply_navi_flags((uintptr_t)object, G(Rec_apply_navi_flags_navi, navi));
 }
 
 /* sub_801393A: full routine from the top. */
@@ -14781,7 +14780,7 @@ void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y,
                                                u32 required_flags, u32 forbidden_flags,
                                                u32 list_index, u32 direction)
 {
-    u32 offset_list = (u32)(uintptr_t)PanelOffsetListsPointerTable[list_index];
+    u32 offset_list = (uintptr_t)PanelOffsetListsPointerTable[list_index];
     call__GetRandomRelativePanelFiltered(panel_x, panel_y, required_flags, forbidden_flags,
                                          offset_list, direction);
 }

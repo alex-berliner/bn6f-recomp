@@ -221,7 +221,7 @@ void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32
     if ((s32)spriteData < 0)
         spriteData = fallbackSprite;
 
-    call_sprite_initialize_initGuiSprite_8002770(spriteData, (u32)(uintptr_t)sprite);
+    call_sprite_initialize_initGuiSprite_8002770(spriteData, (uintptr_t)sprite);
     sprite->SpriteFlags2 = spriteByte3;
     sprite->CurFrame = 0x80;
 }
@@ -725,7 +725,7 @@ bool decompress_listed_sprites(u32 entry) {
         ST16(SPRITE_CACHE + CACHE_IDS + slot * 2, spriteId);
         ST32(SPRITE_CACHE + CACHE_DATA_PTRS + slot * 4, dest + 4);
         ST8(SPRITE_CACHE + CACHE_COUNT, slot + 1);
-        call_SWI_LZ77UnCompReadNormalWrite8bit((u32)(uintptr_t)src, dest);
+        call_SWI_LZ77UnCompReadNormalWrite8bit((uintptr_t)src, dest);
 
         dest += size;
         ST32(SPRITE_CACHE + CACHE_NEXT_FREE, dest);
@@ -787,7 +787,7 @@ bool decompress_sprite(u32 category, u32 index) {
     ST32(LOADED_SPRITE_DATA + count * 4, dest + 4);   /* data starts after a 4-byte prefix */
     ST8(LOADED_SPRITE_COUNT, count + 1);
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress((u32)(uintptr_t)src, dest);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress((uintptr_t)src, dest);
     SPRITE_BUFFER_NEXT = dest + size;
     return true;
 }
@@ -1631,7 +1631,7 @@ FinalPaletteResult set_final_palette_sprite_setFinalPalette(ObjectHeader *object
     /* The sprite block offset lives in the high nibble; clearing the low nibble
      * gives the offset, which is then added to the object pointer. */
     res.sprite_base = object->TypeAndSpriteOffset & SPRITE_PALETTE_MASK;
-    res.sprite = G(ObjectSprite, res.sprite_base + (u32)(uintptr_t)object);
+    res.sprite = G(ObjectSprite, res.sprite_base + (uintptr_t)object);
 
     u32 attr = res.sprite->OamPalettePriority;
     attr = (attr & ~SPRITE_PALETTE_MASK) | palette_bits;

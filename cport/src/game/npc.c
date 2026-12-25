@@ -1328,13 +1328,13 @@ static void refresh_sprite_and_areas(OverworldNPCObject *npc_addr) { /* register
 static void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
     u32 action_index = npc->CurAction;
     u32 handler = off_809EAFC[action_index / sizeof(*off_809EAFC)]; /* Action handler table */
-    call_chatbox_action(handler, action_index, (u32)(uintptr_t)npc_addr);
+    call_chatbox_action(handler, action_index, (uintptr_t)npc_addr);
 
     refresh_sprite_and_areas(npc_addr);
 
     /* Record a capsule only when flag 0x40 is set in UnkFlags_60. */
     if (npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_0x40)
-        call_recordCapsule_809F922((u32)(uintptr_t)npc_addr);
+        call_recordCapsule_809F922((uintptr_t)npc_addr);
 }
 
 /* npc_inChatbox_809EADA(r5 = OverworldNPCObject) */
@@ -1604,7 +1604,7 @@ static void run_npc_secondary_script(u32 npc) {
         if (script == 0)
             return;
 
-        u32 tableOffset = (u32)LD8(script) << 2;
+        u32 tableOffset = LD8(script) << 2;
         u32 handler = LD32(A_NPCCommandsJumptable + tableOffset);
         NpcCommandResult result = run_npc_command_npc_runSecondaryScriptMaybe_809ebf8(tableOffset, script, handler);
 
@@ -4523,7 +4523,7 @@ typedef struct {
 
 /* Offset from the NPC's position to the center of its interaction areas, in 16.16 fixed point. */
 static u32 npc_center_offset(u32 npc, u32 field) {
-    return (u32)LDS8(npc + field) << 16;
+    return LDS8(npc + field) << 16;
 }
 
 /* Register this frame's interaction areas for an active overworld NPC, then clear its

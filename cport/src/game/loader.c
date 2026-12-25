@@ -584,13 +584,12 @@ Next SeasideTown_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_SeasideTown_LoadGFXAnims(u32 *gfxAnimList) {
-    load_gfx_anim_list(gfxAnimList);
+static inline void call_LoadGFXAnims_SeasideTown_LoadGFXAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
-/* Seaside Town's animated-tile script lists, one per map index (0..4).
+/* Seaside Town's animated-tile script lists (off_8059678), one per map index (0..4).
  * Each entry points to a 0xFFFFFFFF-terminated array of GFX animation scripts. */
-#define SEASIDE_GFX_ANIM_TABLE A_off_8059678
 
 /* Byte offset of a map's entry in the script-list table. */
 static u32 seaside_gfx_anim_offset(u32 map_index) {
@@ -599,8 +598,8 @@ static u32 seaside_gfx_anim_offset(u32 map_index) {
 
 /* Load the tile/palette animation scripts for the given Seaside Town map. */
 static void seaside_town_load_gfx_anims(u32 table_offset) {
-    u32 *anim_scripts = G(u32, LD32(SEASIDE_GFX_ANIM_TABLE + table_offset));
-    call_LoadGFXAnims_SeasideTown_LoadGFXAnims(anim_scripts);
+    /* the offset is always a whole number of entries */
+    call_LoadGFXAnims_SeasideTown_LoadGFXAnims(off_8059678[table_offset >> 2]);
 }
 
 /* SeasideTown_LoadGFXAnims(r1 = map index); other outputs are what LoadGFXAnims leaves.
@@ -4696,7 +4695,7 @@ static void green_area_enter_map_group(GameState *game_state) {
     game_state = call_uncompSprite_8002906_GreenArea_EnterMapGroup(off_8077D64[map_number]).r5;
 
     game_state = call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup().r5;
-    call_GreenArea_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_GreenArea_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea_EnterMapGroup();
 }
 

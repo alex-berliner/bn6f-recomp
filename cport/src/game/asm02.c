@@ -430,7 +430,7 @@ ChipSum compute_chip_count(u32 chip_id) {
         return (ChipSum){0, 0};
 
     Rec_compute_chip_count_entry *base  = G(Rec_compute_chip_count_entry, eToolkit.Unk2002230_Ptr);
-    Rec_compute_chip_count_entry *entry = G(Rec_compute_chip_count_entry, (u32)(uintptr_t)base + chip_id * 12);  /* 12 bytes per chip entry */
+    Rec_compute_chip_count_entry *entry = G(Rec_compute_chip_count_entry, (uintptr_t)base + chip_id * 12);  /* 12 bytes per chip entry */
 
     u32 b0 = entry->unk_00;
     u32 b1 = entry->unk_01;

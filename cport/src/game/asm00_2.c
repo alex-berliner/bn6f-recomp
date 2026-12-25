@@ -40,62 +40,76 @@ static inline u32 call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_80
 }
 
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg, BattleObject *battle_object);
-typedef struct { u32 damage; u32 value; u32 value2; u32 value3; } call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90;
+typedef struct {
+    u32 damage;
+    u32 saved_value;
+    u32 saved_context;
+    u32 chip_address;
+} call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90;
 /* generated wrapper: battle_chipElementWeaknessBonus_800EF34 calls its typed function chip_element_weakness_bonus directly (C values, no guest registers) */
 static inline call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(u32 chip, u32 style_arg, u32 r4, u32 battle_object, u32 r6, u32 r7) {
     ChipBonus_battle_chipElementWeaknessBonus_800EF34 result = chip_element_weakness_bonus(chip, style_arg, G(BattleObject, battle_object));
     return (call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90){ result.damage, r4, r6, r7 };
 }
 
-/* battle_getSelectedChipForUse_800ED90: 0800ED90-0800EDD0 THUMB, bn6f asm00_2.s:20
- * Returns the chip-use stats of a battle object. Actor type 2 reads the hand entry
- * for the object's alliance and adds the element weakness bonus; other actors
- * report their queued chip with zeroed r1/r2.
- * Callee-saved r5 and r7 are restored to their entry values. */
+enum {
+    HAND_DRIVEN_ACTOR_TYPE = 2,
+    HAND_CHIP_COUNT = 6,
+    HAND_HEADER_HALFWORDS = 1,
+    HAND_CHIP_STAT = HAND_CHIP_COUNT,
+    HAND_BASE_DAMAGE = HAND_CHIP_STAT + HAND_CHIP_COUNT,
+    HAND_EXTRA_DAMAGE = HAND_BASE_DAMAGE + HAND_CHIP_COUNT
+};
 
+/* Fetch the queued chip or the selected chip from the alliance's hand. */
+ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(
+    BattleObject *object, u32 saved_value, Struct2035280 *saved_state,
+    u32 saved_context, u32 saved_address) {
+    u32 actor_type =
+        call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(object->NameID);
 
-ChipSelection_battle_getSelectedChipForUse_800ED90 select_chip_for_use(BattleObject *object, u32 entry_r4, Struct2035280 *entry_r5,
-                                         u32 entry_r6, u32 entry_r7) {
-    ChipSelection_battle_getSelectedChipForUse_800ED90 out;
-    u32 name_id = object->NameID;
-    u32 actor_type = call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipForUse_800ED90(name_id);
+    if (actor_type != HAND_DRIVEN_ACTOR_TYPE) {
+        u32 chip = object->Chip;
+        u32 chips_held = object->ChipsHeld;
 
-    if (actor_type != 2) {
-        out.r0 = object->Chip;
-        out.r1 = 0;
-        out.r2 = 0;
-        out.r3 = object->ChipsHeld;
-        out.r4 = entry_r4;
-        out.r5 = entry_r5;
-        out.r6 = entry_r6;
-        out.r7 = entry_r7;
-        return out;
+        return (ChipSelection_battle_getSelectedChipForUse_800ED90){
+            chip, 0, 0, chips_held,
+            saved_value, saved_state, saved_context, saved_address
+        };
     }
 
-    /* Hand entry for this alliance: 2-byte header, then 2 bytes per count unit. */
-    {
-        u32 hand = call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(object->Alliance);
-        u32 chip_addr = hand + 2 * LD8(hand) + 2;
-        call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 bonus =
-            call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(LD16(chip_addr), 0, entry_r4,
-                                                         (uintptr_t)object, entry_r6, chip_addr);
+    /* The first byte selects a chip in the hand's parallel halfword arrays. */
+    u32 hand_address =
+        call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(object->Alliance);
+    const volatile u8 *hand_header = (const volatile u8 *)(uintptr_t)hand_address;
+    const volatile u16 *hand = (const volatile u16 *)(uintptr_t)hand_address;
+    u32 selected_index = hand_header[0];
+    const volatile u16 *selected = &hand[HAND_HEADER_HALFWORDS + selected_index];
+    u32 selected_chip = selected[0];
 
-        /* Stats read through the chip entry the callee left in r7. */
-        out.r0 = LD16(bonus.value3);
-        out.r1 = LD16(bonus.value3 + 0xC);
-        out.r2 = LD16(bonus.value3 + 0x18) + bonus.damage + LD16(bonus.value3 + 0x24);
-        out.r3 = object->ChipsHeld;
-        out.r4 = bonus.value;
-        out.r5 = entry_r5;
-        out.r6 = bonus.value2;
-        out.r7 = entry_r7;
-        return out;
-    }
+    call_battle_chipElementWeaknessBonus_800EF34_result_battle_getSelectedChipForUse_800ED90 bonus =
+        call_battle_chipElementWeaknessBonus_800EF34_battle_getSelectedChipForUse_800ED90(
+            selected_chip, 0, saved_value, (uintptr_t)object, saved_context,
+            (uintptr_t)selected);
+
+    /* Read the chip and its stats after calculating the elemental bonus. */
+    const volatile u16 *entry = (const volatile u16 *)(uintptr_t)bonus.chip_address;
+    u32 chip = entry[0];
+    u32 chip_stat = entry[HAND_CHIP_STAT];
+    u32 damage = entry[HAND_BASE_DAMAGE];
+    damage += bonus.damage;
+    damage += entry[HAND_EXTRA_DAMAGE];
+    u32 chips_held = object->ChipsHeld;
+
+    return (ChipSelection_battle_getSelectedChipForUse_800ED90){
+        chip, chip_stat, damage, chips_held,
+        bonus.saved_value, saved_state, bonus.saved_context, saved_address
+    };
 }
 
-/* Thin adapter. The comma expression writes all eight result registers in one statement. */
 Next battle_getSelectedChipForUse_800ED90(void) {
-    ChipSelection_battle_getSelectedChipForUse_800ED90 out = select_chip_for_use(G(BattleObject, R0), R4, G(Struct2035280, R5), R6, R7);
+    ChipSelection_battle_getSelectedChipForUse_800ED90 out =
+        select_chip_for_use(G(BattleObject, R0), R4, G(Struct2035280, R5), R6, R7);
     R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3,
     R4 = out.r4, R5 = (u32)(uintptr_t)out.r5, R6 = out.r6, R7 = out.r7;
     RETURN_TO_CALLER();
@@ -103,12 +117,10 @@ Next battle_getSelectedChipForUse_800ED90(void) {
 
 /* ── getBattleObjectStateInfo_800EDD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result_getBattleObjectStateInfo_800EDD0;
-/* register form: generated wrapper: unpackVerActorTyAndAIIdx_800F29C has no typed C interface yet */
-static inline call_unpackVerActorTyAndAIIdx_800F29C_result_getBattleObjectStateInfo_800EDD0 call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(unpackVerActorTyAndAIIdx_800F29C);
-    return (call_unpackVerActorTyAndAIIdx_800F29C_result_getBattleObjectStateInfo_800EDD0){ R0, R2 };
+VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
+/* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
+static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(u32 enemy_index) {
+    return unpack_ver_actor_type_and_ai_index(enemy_index).actor_type;
 }
 
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
@@ -117,17 +129,12 @@ static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
     return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7; } call_battle_chipElementWeaknessBonus_800EF34_result;
-/* register form: generated wrapper: battle_chipElementWeaknessBonus_800EF34 has no typed C interface yet */
-static inline call_battle_chipElementWeaknessBonus_800EF34_result call_battle_chipElementWeaknessBonus_800EF34(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_chipElementWeaknessBonus_800EF34);
-    return (call_battle_chipElementWeaknessBonus_800EF34_result){ R0, R1, R4, R6, R7 };
+ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg, BattleObject *battle_object);
+typedef struct { u32 damage; u32 kind; u32 value; u32 value2; u32 value3; } call_battle_chipElementWeaknessBonus_800EF34_result;
+/* generated wrapper: battle_chipElementWeaknessBonus_800EF34 calls its typed function chip_element_weakness_bonus directly (C values, no guest registers) */
+static inline call_battle_chipElementWeaknessBonus_800EF34_result call_battle_chipElementWeaknessBonus_800EF34(u32 chip, u32 style_arg, u32 r4, u32 battle_object, u32 r6, u32 r7) {
+    ChipBonus_battle_chipElementWeaknessBonus_800EF34 result = chip_element_weakness_bonus(chip, style_arg, G(BattleObject, battle_object));
+    return (call_battle_chipElementWeaknessBonus_800EF34_result){ result.damage, result.kind, r4, r6, r7 };
 }
 
 /* getBattleObjectStateInfo_800EDD0: 0800EDD0-0800EE26 THUMB, bn6f asm00_2.s:62
@@ -147,7 +154,7 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
     info.r6 = r6_in;
     info.r7 = r7_in;
 
-    u32 type = call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(object->NameID).r0;
+    u32 type = call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo_800EDD0(object->NameID);
 
     if (type != 2) {
         /* Not a chip-carrying object: report its held chip instead. */
@@ -169,12 +176,12 @@ BattleObjectStateInfo battle_object_state_info(BattleObject *object, u32 arg, u3
      * hand, slot and entry values, which the rest of the code uses. */
     call_battle_chipElementWeaknessBonus_800EF34_result bonus =
         call_battle_chipElementWeaknessBonus_800EF34(LD16(entry), arg, hand, (uintptr_t)object, slot, entry);
-    hand = bonus.r4;
-    slot = bonus.r6;
-    entry = bonus.r7;
+    hand = bonus.value;
+    slot = bonus.value2;
+    entry = bonus.value3;
 
-    info.r3 = bonus.r1;
-    info.r2 = LD16(entry + 0x18) + bonus.r0 + LD16(entry + 0x24);
+    info.r3 = bonus.kind;
+    info.r2 = LD16(entry + 0x18) + bonus.damage + LD16(entry + 0x24);
     info.r0 = LD16(entry);
     info.r1 = LD16(entry + 0xC);
 
@@ -3899,11 +3906,10 @@ static inline call_useChipRelated_80127C0_result call_useChipRelated_80127C0(u32
     return (call_useChipRelated_80127C0_result){ R0, R2, R3, G(BattleObject, R5), R6, G(AIAttackVars, R7), R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: object_setAttack2 has no typed C interface yet */
-static inline void call_object_setAttack2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack2);
+void start_attack2(u32 action, u32 object);
+/* generated wrapper: object_setAttack2 calls its typed function start_attack2 directly (C values, no guest registers) */
+static inline void call_object_setAttack2(u32 action, u32 object) {
+    start_attack2(action, object);
 }
 
 /*
@@ -8891,7 +8897,7 @@ static void spawn_related_object56_variant(u32 arg1, u32 param, u32 arg3, Battle
         call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnRelatedObject56Variant(arg1, shifted_param, arg3,
                                                        spawn_params, owner);
 
-    ST32((u32)(uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
 }
 
 /* battle_spawnRelatedObject56Variant(r1, r2 = param, r3, r5 = owner object)
@@ -8983,7 +8989,7 @@ static u32 spawn_delayed_object56(u32 r1, u32 value, u32 r3, BattleObject *owner
         call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnDelayedObject56(r1, shifted_value, r3, spawn_params, owner);
 
     /* the original stores through r5 as the spawner leaves it */
-    ST32((u32)(uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
     return spawned.r0;
 }
 
@@ -9017,7 +9023,7 @@ static void spawn_object56_into_related_object2(u32 r1, u32 layer, u32 r3, Battl
     u32 list_position = 3u + (layer << 16) + (0x0Au << 24);
     call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56IntoRelatedObject2 res =
         call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56IntoRelatedObject2(r1, 0x0Au << 24, r3, list_position, r5);
-    ST32((u32)(uintptr_t)res.r5 + oBattleObject_RelatedObject2Ptr, res.r0);
+    ST32((uintptr_t)res.r5 + oBattleObject_RelatedObject2Ptr, res.r0);
 }
 
 /* 080 10F96: r1 r2 r3 r5 in, r0-r3 r5-r7 out. r4 and lr are restored to their entry values,
@@ -9090,7 +9096,7 @@ static u32 spawn_object56_at_y_offset(u32 r1, u32 y_offset, u32 r3, BattleObject
     call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObject56AtYOffset spawned =
         call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56AtYOffset(r1, OBJECT56_PARAM_TOP, r3, params, owner);
 
-    ST32((u32)(uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
     return spawned.r0;
 }
 
@@ -9199,7 +9205,7 @@ static u32 spawn_object56_with_rom_param(u32 r1, u32 variant, u32 r3, BattleObje
         call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObject56WithRomParam(r1, 9u << 24, r3, romParam, owner);
 
     /* the owner pointer is whatever r5 holds after the spawn */
-    ST32((u32)(uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
+    ST32((uintptr_t)spawned.r5 + oBattleObject_RelatedObject2Ptr, spawned.r0);
     return spawned.r0;
 }
 
@@ -9856,7 +9862,7 @@ void store_related_object2(u32 low_arg, u32 r1, u32 high_arg, u32 r3, BattleObje
     u32 packed_arg = (high_arg << 16) + low_arg;
     call_battle_spawnObject56LinkedToOwner_80C44A8_result_battle_spawnObj56StoreRelatedObject2 spawn =
         call_battle_spawnObject56LinkedToOwner_80C44A8_battle_spawnObj56StoreRelatedObject2(r1, high_arg, r3, packed_arg, owner);
-    ST32((u32)(uintptr_t)spawn.r5 + oBattleObject_RelatedObject2Ptr, spawn.r0);
+    ST32((uintptr_t)spawn.r5 + oBattleObject_RelatedObject2Ptr, spawn.r0);
 }
 
 /* battle_spawnObj56StoreRelatedObject2: 08011344-08011352 THUMB, bn6f asm00_2.s:5646
@@ -10013,7 +10019,7 @@ static u32 spawn_related_object2_sub_8011362(u32 spawnerArg, u32 halfwordParam, 
     BattleObject *spawned = spawn_t1_object_0x47(spawnerArg, params, SPAWN_VARIANT_sub_8011362);
 
     battleObject->RelatedObject2Ptr = spawned;
-    return (u32)(uintptr_t)spawned;
+    return (uintptr_t)spawned;
 }
 
 /* Entry point: spawns the variant-10 object for the calling battle object.
@@ -11665,7 +11671,7 @@ static ChargeShotInit set_up_charge_shot(BattleObject *object, AIAttackVars *att
     }
 
     {
-        call_computeBeastDamageCap_801265A_result_megamanChargeShotBPwrAtk_init_8011A26 cap = call_computeBeastDamageCap_801265A_megamanChargeShotBPwrAtk_init_8011A26((u32)(uintptr_t)object);
+        call_computeBeastDamageCap_801265A_result_megamanChargeShotBPwrAtk_init_8011A26 cap = call_computeBeastDamageCap_801265A_megamanChargeShotBPwrAtk_init_8011A26((uintptr_t)object);
         damage = cap.r0;
         object = cap.r5;
     }

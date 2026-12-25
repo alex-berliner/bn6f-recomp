@@ -2604,7 +2604,7 @@ static TileStep lookup_tile_step(Rec_lookup_tile_step_record *record) {
     TileStep step;
 
     step.kind = record->unk_01;
-    step.next = (u32)(uintptr_t)record + (u32)step_table[step.kind];
+    step.next = (uintptr_t)record + step_table[step.kind];
     return step;
 }
 
@@ -3167,7 +3167,7 @@ void convert_panel_on_collision(CollisionData *collision, CollisionData *object)
 
     /* Change the panel to type 2, then mark the object. */
     call__object_setPanelType_result_sub_3007460 set =
-        call__object_setPanelType_sub_3007460(object->PanelX, object->PanelY, 2, (u32)(uintptr_t)object);
+        call__object_setPanelType_sub_3007460(object->PanelX, object->PanelY, 2, (uintptr_t)object);
     set.r7->unk_11 = 0x50;
 }
 

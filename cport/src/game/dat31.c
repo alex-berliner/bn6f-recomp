@@ -2927,7 +2927,7 @@ static void update_object_phase(u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6
         if (extraVars != 0)
             call_entity_resetTimerAndCounter_80E5410(extraVars);
     }
-    call_battle_objectUpdateDispatchPhase_80165C2_sub_810D118(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7,
+    call_battle_objectUpdateDispatchPhase_80165C2_sub_810D118(r2, r3, r4, (uintptr_t)r5, r6, r7,
                                                   r8, r9, r11, r12);
 }
 
@@ -3964,7 +3964,7 @@ static void update_battle_object_phase(u32 r2, u32 r3, u32 r4, BattleObject *obj
         r7 = cleared.r7;
         object->ExtraWord60 = 0;
     }
-    call_battle_objectUpdateDispatchPhase_80165C2_sub_810D590(r2, r3, r4, (u32)(uintptr_t)object, r6, r7, r8, r9, r11, r12);
+    call_battle_objectUpdateDispatchPhase_80165C2_sub_810D590(r2, r3, r4, (uintptr_t)object, r6, r7, r8, r9, r11, r12);
 }
 
 /* sub_810D590: thin adapter. The dispatcher wrapper leaves its results in the guest

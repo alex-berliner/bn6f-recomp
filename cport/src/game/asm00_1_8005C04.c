@@ -9,13 +9,15 @@
 #include "runtime.h"
 
 /* ── map_triggerEnterMapOnWarp_8005C04 ── */
-/* map_triggerEnterMapOnWarp_8005C04 — runs when the player finishes a warp:
- * tears down the old map, copies the selected warp table entry into the warp
- * work struct, saves the overworld player state on real-world <-> internet
- * crossings, picks the respawn position, and rewrites the GameState map id so
- * cbGameState_80050EC can enter the target map. */
+#define WARP_TRANSITION_EVENT_FLAG 0x171B /* Set while the warp animation plays. */
 
-#define WARP_TRANSITION_EVENT_FLAG 0x171B /* EVENT_171B: set while the warp animation plays */
+enum {
+    WARP_OBJECT_TYPE_MASK = 0x25,
+    WARP_LCD_CONTROL = 0x40,
+    MAP_GROUP_INTERNET_BIT = 0x80,
+    WARP_ENTRY_BYTES = oWarpData_Size,
+    WARP_STATE_SAME_WORLD = 2
+};
 
 u32 free_object_types(u32 type_mask);
 /* generated wrapper: FreeAllObjectsOfSpecifiedTypes calls its typed function free_object_types directly (C values, no guest registers) */
@@ -54,66 +56,61 @@ static inline void call_clear_event_flag(u32 flag) {
     story_flag_clear_from_immediate(flag >> 8, flag & 0xFF);
 }
 
-/* Values the original leaves behind in r0-r3 that no callee provides:
- * r0 = 0 (final movs), r1 = map group before the warp, r2 = previous
- * "last map group", r3 = destination Z chosen in .gotWarpInfo.
- * target_map_id is returned so the adapter can reproduce the C flag that
- * lsr r7, r6, #8 leaves behind. */
-
+/* Finish the warp and prepare the game state to enter the destination map. */
 EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     EnterMapOnWarpResult result;
-
     GameState *game_state = eToolkit.GameStatePtr;
 
-    /* the warp sequence owns this pointer until it is done */
+    /* Release the warp sequence and remove the old map's objects. */
     game_state->Ptr_20 = 0;
+    call_free_all_objects_of_specified_types(WARP_OBJECT_TYPE_MASK);
 
-    /* remove the objects belonging to the map we are leaving (type 0x25) */
-    call_free_all_objects_of_specified_types(0x25);
-
-    /* copy the selected warp table entry (index-1) over the warp work struct */
+    /* Warp table indices start at one. */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_entry = warp->WarpDataPtr
-        + (warp->WarpIndex - 1) * oWarpData_Size;
-    call_copy_words(warp_entry, (uintptr_t)warp, oWarpData_Size);
+        + (warp->WarpIndex - 1) * WARP_ENTRY_BYTES;
+    call_copy_words(warp_entry, (uintptr_t)warp, WARP_ENTRY_BYTES);
 
-    /* resolve the incoming map and turn the LCD back on for the new area */
     game_state = eToolkit.GameStatePtr;
-    call_map_lookup_map_id(game_state->MapGroup,
-                      game_state->MapNumber);
-    call_set_render_info_lcd_control(0x40);
+    call_map_lookup_map_id(game_state->MapGroup, game_state->MapNumber);
+    call_set_render_info_lcd_control(WARP_LCD_CONTROL);
 
     warp = eToolkit.Warp2011bb0_Ptr;
     game_state = eToolkit.GameStatePtr;
 
-    /* while the warp animation runs the player state was saved already,
-     * so only remember where the overworld player stood on plain warps */
+    /* Animated warps have already saved the player's return position. */
     if (!call_test_event_flag(WARP_TRANSITION_EVENT_FLAG)) {
         u32 warp_group = warp->MapGroup;
         u32 current_group = game_state->MapGroup;
-        if ((warp_group ^ current_group) & 0x80) {
-            /* real world <-> internet crossing: the state we are leaving
-             * behind is stored in the save block of the world we are in
-             * (warping to the internet saves the real-world position) */
-            Rec_trigger_enter_map_on_warp_saved *saved = G(Rec_trigger_enter_map_on_warp_saved, (uintptr_t)game_state
-                + ((warp_group & 0x80)
-                       ? oGameState_SavedRealWorldCoords_FacingDirection_MapId
-                       : oGameState_SavedInternetCoords_FacingDirection_MapId));
-            OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-            saved->unk_00 = player->X;
-            saved->unk_04 = player->Y;
-            saved->unk_08 = player->Z;
-            saved->unk_0C = player->FacingDirection;
-            saved->unk_10 = (game_state->MapNumber << 8)
-                     | game_state->MapGroup;
+
+        if ((warp_group ^ current_group) & MAP_GROUP_INTERNET_BIT) {
+            /* Save the return position in the world the player is leaving. */
+            if (warp_group & MAP_GROUP_INTERNET_BIT) {
+                OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+                game_state->SavedRealWorldX = player->X;
+                game_state->SavedRealWorldY = player->Y;
+                game_state->SavedRealWorldZ = player->Z;
+                game_state->SavedRealWorldFacingDirection = player->FacingDirection;
+                game_state->SavedRealWorldMapId =
+                    (game_state->MapNumber << 8) | game_state->MapGroup;
+            } else {
+                OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+                game_state->SavedInternetX = player->X;
+                game_state->SavedInternetY = player->Y;
+                game_state->SavedInternetZ = player->Z;
+                game_state->SavedInternetFacingDirection = player->FacingDirection;
+                game_state->SavedInternetMapId =
+                    (game_state->MapNumber << 8) | game_state->MapGroup;
+            }
         }
     }
 
     call_clear_event_flag(WARP_TRANSITION_EVENT_FLAG);
 
-    /* where the player reappears depends on the kind of crossing */
+    /* Crossings restore the destination world's saved position. */
     u32 transition_type = warp->MapGroupTransitionType;
     u32 x, y, z, facing_direction, target_map_id;
+
     if (transition_type == MAP_GROUP_TRANSITION_TYPE_INTERNET_TO_REAL_WORLD) {
         x = game_state->SavedRealWorldX;
         y = game_state->SavedRealWorldY;
@@ -127,8 +124,8 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
         facing_direction = game_state->SavedInternetFacingDirection;
         target_map_id = game_state->SavedInternetMapId;
     } else {
-        /* same-world warp: the (just copied) warp entry carries the destination */
-        warp->WarpState = 2;
+        /* Same-world warps use the destination from the selected entry. */
+        warp->WarpState = WARP_STATE_SAME_WORLD;
         x = warp->X;
         y = warp->Y;
         z = warp->Z;
@@ -144,8 +141,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     u32 target_group = target_map_id & 0xFF;
     u32 target_number = (target_map_id >> 8) & 0xFF;
 
-    /* entering a map restarts its subsystem and records where we came from;
-     * skipping the subsystem reset leaves a white screen after the warp */
+    /* Restart the map subsystem and record the map we came from. */
     game_state->SubsystemIndex = 0;
     game_state->LastMapNumber = game_state->MapNumber;
     u32 previous_group = game_state->MapGroup;
@@ -154,7 +150,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     game_state->MapGroup = target_group;
     game_state->MapNumber = target_number;
 
-    /* reset the warp animation state */
+    /* Restart encounter tracking on the new map. */
     S2001c04 *warp_state = eToolkit.S2001c04_Ptr;
     warp_state->EncounterStepAccumulator = 0;
     warp_state->LastEncounterCheckSteps = 0;
@@ -165,16 +161,13 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     return result;
 }
 
-/* map_triggerEnterMapOnWarp_8005C04() -> flags nz c v, r0-r3, preserves r4-r12/lr */
 Next map_triggerEnterMapOnWarp_8005C04(void) {
     EnterMapOnWarpResult result = trigger_enter_map_on_warp();
-    R0 = 0;                                   /* final mov r0, #0 */
-    R1 = result.old_map_group;                /* final r1: map group before the warp */
-    R2 = result.old_last_map_group;           /* final r2: previous last map group */
-    R3 = result.player_z;                     /* final r3: destination Z from .gotWarpInfo */
-    /* lsr r7, r6, #8 leaves C = bit 7 of the target map id (V=0 from the cmps) */
+    R0 = 0;
+    R1 = result.old_map_group;
+    R2 = result.old_last_map_group;
+    R3 = result.player_z;
     SET_FLAGS_CMP(0, 1 - ((result.target_map_id >> 7) & 1));
-    /* the final movs r0, #0 leaves N clear and Z set */
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5447,37 +5440,39 @@ Next loadSceneGfx_80075CA(void) {
  * Each table is a sequence of (u16 byte-offset, u16 value) pairs terminated by offset 0xFF. */
 
 typedef struct {
-    S200F3A0 *base_ptr;    /* r0: second destination region */
-    u32 table_end;   /* r1: address of the 0xFF terminator in table 2 */
-    u16 offset;      /* r2: terminator marker (always 0xFF on return) */
-    u16 value;       /* r3: last value written to the second region */
+    S200F3A0 *base_ptr;    /* second destination region */
+    u32 table_end;   /* address of the terminator in table 2 */
+    u16 offset;      /* terminator marker (always TABLE_END on return) */
+    u16 value;       /* last value written to the second region */
 } InitTablesResult;
+
+enum {
+    TABLE_END = 0xFF /* offset that terminates an (offset, value) table */
+};
 
 static InitTablesResult init_toolkit_display_tables(void) {
     InitTablesResult result;
     u16 offset;
     u16 value;
+    u32 i;
 
     /* Initialize BG control / render-info registers */
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    u32 table = A_word_800765C;
-    while ((offset = LD16(table)) != 0xFF) {
-        value = LD16(table + 2);
-        ST16((uintptr_t)render_info + offset, value);
-        table += 4;
+    u16 *render_info = (u16 *)eToolkit.RenderInfoPtr;
+    for (i = 0; (offset = word_800765C[i].unk_00) != TABLE_END; i++) {
+        value = word_800765C[i].unk_02;
+        render_info[offset / sizeof(u16)] = value;
     }
 
     /* Initialize palette / BG character-data region */
     result.base_ptr = eToolkit.Unk200f3a0_Ptr;
-    table = A_word_8007672;
-    while ((offset = LD16(table)) != 0xFF) {
-        value = LD16(table + 2);
-        ST16((u32)(uintptr_t)result.base_ptr + offset, value);
-        table += 4;
+    u16 *char_data = (u16 *)result.base_ptr;
+    for (i = 0; (offset = word_8007672[i].unk_00) != TABLE_END; i++) {
+        value = word_8007672[i].unk_02;
+        char_data[offset / sizeof(u16)] = value;
     }
 
-    result.table_end = table;
-    result.offset = 0xFF;
+    result.table_end = A_word_8007672 + i * sizeof(word_8007672[0]);
+    result.offset = TABLE_END;
     result.value = value;
     return result;
 }
@@ -5489,7 +5484,7 @@ Next battle_initDisplayTables_8007628(void) {
     R1 = result.table_end;
     R2 = result.offset;
     R3 = result.value;
-    SET_FLAGS_CMP(result.offset, 0xFF);
+    SET_FLAGS_CMP(result.offset, TABLE_END);
     RETURN_TO_CALLER();
 }
 
@@ -6145,7 +6140,7 @@ static void finish_battle_sequence(BattleState *battle_state) {
     u32 next = 5;
     jump_offset = call_eStruct200BC30_getJumpOffset00_battle_finishBattle_8007850().r0;
     if (jump_offset == 4 || jump_offset == 8) {
-        u32 ref = (u32)(uintptr_t)call_eStruct200BC30_getRef();
+        u32 ref = (uintptr_t)call_eStruct200BC30_getRef();
         u32 mode = LD8(ref + 0xE);
         if (mode == 8 || mode == 2) {
             call_eStruct200FE00_setUnk04To15h();

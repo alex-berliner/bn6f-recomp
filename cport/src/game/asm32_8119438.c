@@ -263,48 +263,45 @@ static inline void call_CopyByEightWords(u32 src, u32 dest, u32 size) {
     copy_by_eight_words_CopyByEightWords(src, dest, size, 0);
 }
 
-/* Number buffer layout: a 0xC0-byte buffer at base + 0x8C0 holds three 0x40-byte glyphs.
- * The value 0xAAAA is special-cased to always draw three digit slots. */
-#define NUM_BUF_OFFSET     0x8C0
+#define NUM_BUF_OFFSET     0x8C0  /* no struct: chip panel number buffer */
 #define NUM_BUF_SIZE       0xC0
 #define GLYPH_SIZE         0x40
 #define NUM_SPECIAL_VALUE  0xAAAA
+#define NUM_DIGIT_SLOTS    3
+#define BCD_DIGIT_MASK     0xF
 
-/* Clears the number buffer, then draws the digits of `value` right to left,
- * one glyph per nibble. Other values are BCD-converted first. The original
- * never changes r5 (it only pushes and pops it), so r5 is passed in and returned. */
-u32 draw_number_digits(u32 value, u32 base, u32 r5) {
-    u32 buf = base + NUM_BUF_OFFSET;
-    u32 dest = buf + NUM_BUF_SIZE;      /* glyphs are written from the right end, moving left */
-    u32 packed;
+/* Clear the number buffer and draw right-aligned digit glyphs. */
+u32 draw_number_digits(u32 value, u32 panel_base, u32 saved_context) {
+    u32 buffer = panel_base + NUM_BUF_OFFSET;
+    u32 dest = buffer + NUM_BUF_SIZE;
+    u32 packed_digits;
     s32 digit_count;
 
-    call_ZeroFillByEightWords_sub_8119594(buf, NUM_BUF_SIZE);
+    call_ZeroFillByEightWords_sub_8119594(buffer, NUM_BUF_SIZE);
 
     if (value == NUM_SPECIAL_VALUE) {
-        packed = value;
-        digit_count = 3;
+        /* Draw the special glyph in all three slots. */
+        packed_digits = value;
+        digit_count = NUM_DIGIT_SLOTS;
     } else {
-        /* The original passes r7 = buf + 0xC0 into the BCD helper, and the helper leaves
-         * it there, so the destination stays `dest`. */
-        packed = call_memory_bcdConvert(value);
-        digit_count = call_countHexDigits_8000C5C(packed);
+        packed_digits = call_memory_bcdConvert(value);
+        digit_count = call_countHexDigits_8000C5C(packed_digits);
     }
 
-    /* Draws one glyph per iteration; always runs at least once, as the original's loop does. */
+    /* Start with the least significant digit and work left. */
     do {
-        u32 nibble = packed & 0xF;
-        packed >>= 4;
-        u32 glyph = A_battleNumberDigitTiles_86E411C + nibble * GLYPH_SIZE;
+        u32 digit = packed_digits & BCD_DIGIT_MASK;
+        packed_digits >>= 4;
+
+        u32 glyph = A_battleNumberDigitTiles_86E411C + digit * GLYPH_SIZE;
         call_CopyByEightWords(glyph, dest, GLYPH_SIZE);
         dest -= GLYPH_SIZE;
-        digit_count--;
-    } while (digit_count > 0);
+    } while (--digit_count > 0);
 
-    return r5;
+    return saved_context;
 }
 
-/* chipPanel_drawNumberDigits_8119594(r0 = value, r1 = base) -> nothing (r5 unchanged). */
+/* chipPanel_drawNumberDigits_8119594(r0 = value, r1 = panel base) -> r5 unchanged */
 Next chipPanel_drawNumberDigits_8119594(void) {
     R5 = draw_number_digits(R0, R1, R5);
     RETURN_TO_CALLER();
@@ -2683,7 +2680,7 @@ static StateAdvanceResult stateObj_advanceToState0x10(S2008450 *obj, u32 r10, u3
     out.r11 = r11;
 
     if (obj->Param1 == 0) {
-        call_menu_drawChipDescription_result desc = call_menu_drawChipDescription((u32)(uintptr_t)obj);
+        call_menu_drawChipDescription_result desc = call_menu_drawChipDescription((uintptr_t)obj);
         obj = desc.r5;
         out.r10 = desc.r10;
         out.r11 = desc.r11;
@@ -3682,7 +3679,7 @@ static inline call_sub_811A4DC_result call_sub_811A4DC(Rec_sub_811A4DC_5 *r5) {
  * (r2, r3, r10, r11) the wrapper call leaves in the registers.
  * Returns the object pointer unchanged (the original pops r5). */
 static u32 setup_submenu_sprite(S2008450 *entry_sprite) {
-    u32 sprite = (u32)(uintptr_t)entry_sprite;
+    u32 sprite = (uintptr_t)entry_sprite;
     u32 init_slot = 0x24;
     u32 gfx_table = A_byte_20231A0;
     u32 anim;
@@ -3719,7 +3716,7 @@ static u32 setup_submenu_sprite(S2008450 *entry_sprite) {
     ST8(sprite + 8, 4);
     call_sub_811A4DC(G(Rec_sub_811A4DC_5, sprite));   /* leaves r2, r3, r10, r11 as the original does */
 
-    return (u32)(uintptr_t)entry_sprite;
+    return (uintptr_t)entry_sprite;
 }
 
 /* submenuSlotIcon_initSprite_811A434(r5 = sprite object) -> r5 unchanged, r2 r3 r10 r11 from sub_811A4DC */
@@ -4149,13 +4146,10 @@ Next sub_811A68C(void) {
 
 /* ── sub_811A6A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 toolkit, calleeValue; } call_sub_811A718_result_sub_811A6A0;
-/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
-static inline call_sub_811A718_result_sub_811A6A0 call_sub_811A718_sub_811A6A0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_811A718);
-    return (call_sub_811A718_result_sub_811A6A0){ R10, R11 };
+void render_text_bank(u16 *script, u32 entry_index, u32 bank);
+/* generated wrapper: sub_811A718 calls its typed function render_text_bank directly (C values, no guest registers) */
+static inline void call_sub_811A718_sub_811A6A0(u32 entry_index, u32 bank) {
+    render_text_bank(G(u16, A_eTextScript201BA20), entry_index, bank);
 }
 
 /* Show a chapter blurb: look up the byte for `entryIndex` in the ROM table and
@@ -5146,7 +5140,7 @@ static void call_state_handler_sub_811A978(u32 handler_addr, u32 state, u32 enti
 static void run_entity_state_handler(S2008450 *entity) {
     u32 state = entity->CurState;
     u32 handler = off_811A98C[state / sizeof(*off_811A98C)];
-    call_state_handler_sub_811A978(handler, state, (u32)(uintptr_t)entity);
+    call_state_handler_sub_811A978(handler, state, (uintptr_t)entity);
 }
 
 /* sub_811A978: runs the handler for the entity in r5 (state index at +8). */
@@ -8234,7 +8228,7 @@ static void call_state_handler_sub_811B9B4(u32 handler, u32 object) {
 /* Run the handler selected by the object's state byte. */
 static void run_state_handler_sub_811B9B4(S2008450 *object) {
     u32 handler = state_handler_address(object);
-    call_state_handler_sub_811B9B4(handler, (u32)(uintptr_t)object);
+    call_state_handler_sub_811B9B4(handler, (uintptr_t)object);
 }
 
 /* sub_811B9B4(r5 = object) -> returns to the original caller's lr */

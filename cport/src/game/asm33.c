@@ -3081,7 +3081,7 @@ static void call_subchip_handler(u32 handler_entry, u32 state_a5) {
 static void submenu_subchip_dispatch_submenu_subchip_dispatch_812407C(SubMenu *state_a5) {
     /* state->phase byte at +2 selects the handler (byte offset into the table) */
     u32 handler_entry = jt_81240A0[(state_a5->JumpOffset02) / sizeof(*jt_81240A0)];
-    call_subchip_handler(handler_entry, (u32)(uintptr_t)state_a5);
+    call_subchip_handler(handler_entry, (uintptr_t)state_a5);
 
     call_entity_runAllUpdateHandlers_80465BC();
     call_sub_812453C(call_battle_updateEStructSprites_80465F8().r5);
@@ -8189,22 +8189,26 @@ Next buildChipCatalogByType_8125994(void) {
 }
 
 /* ── packBuildChipLibraryTable_8125A6C ── */
-/* Field offsets within the ChipData struct (base returned by getChip8021DA8). */
-#define oChipData_PackType   0x15
-#define oChipData_Flags      9
-#define oChipData_Type       7
+/* Chip record (Rec_build_pack_data_chip) fields used here: unk_07 chip type, unk_09 flags, unk_15 pack type. */
+#define CHIP_COUNT               0x13F  /* chip ids 1..CHIP_COUNT are scanned */
+#define CHIP_TYPE_PACK           2      /* chip type value of a pack chip */
+#define CHIP_FLAG_LISTED         0x40   /* flags bit 6: chip is listed in the library */
 
-#define CHIP_COUNT_MAX_sub_8125A6C       0x13F
-#define PACK_DATA_BASE       A_dword_201EC20
-#define PACK_DATA_SIZE       0x578
-#define PACK_DATA_END        A_unk_201F198
+#define PACK_DATA_BASE           A_dword_201EC20
+#define PACK_DATA_SIZE           0x578
+#define PACK_DATA_WORDS          (PACK_DATA_SIZE / sizeof(u32))   /* table length in words */
 
-/* Event-flag page bases (per-chip offset = 0x1E20 + idx, etc.). */
-#define FLAG_READY_BASE      0x1E20
-#define FLAG_USED_BASE       0x2220
-#define FLAG_UNUSED_BASE     0x2020
-#define SPECIAL_FLAG_PAGE    0x17
-#define SPECIAL_FLAG_OFFSET  0x11
+/* Event-flag page bases (per-chip flag = base + chip id). */
+#define FLAG_READY_BASE          0x1E20
+#define FLAG_USED_BASE           0x2220
+#define FLAG_UNUSED_BASE         0x2020
+#define SPECIAL_FLAG_PAGE        0x17
+#define SPECIAL_FLAG_INDEX       0x11   /* flag index within SPECIAL_FLAG_PAGE */
+
+/* Readiness codes stored at slot +2. */
+#define PACK_READINESS_READY     0
+#define PACK_READINESS_USED      1      /* also used for unused chips without the special flag */
+#define PACK_READINESS_UPGRADE   2      /* unused chip with the special flag set */
 
 void zero_fill_by_word(u32 dest, u32 size);
 /* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
@@ -8232,70 +8236,66 @@ static inline bool call_event_flag_set_from_pair(u8 page, u8 offset) {
     return !((result.value & result.mask) == 0);
 }
 
-/* Build the chip-pack availability table for the chip library screen. Zero the destination buffer,
- * then scan every chip (1..0x13F). A chip qualifies if its flags byte has bit 6 set and its type field
- * equals 2. Each qualifying chip is placed into a slot determined by (PackType - 1), storing the chip
- * index (u16) and a readiness code (u8 at +2): 0 – "ready" (flag base 0x1E20) 1 – "used" (flag base
- * 0x2220) or upgrade when special flag is set 2 – "unused" + special flag EVENT_17:11 is set. After
- * filling, compact the slot array so non-zero entries move to the front with gaps removed. Returns the
- * number of accepted entries. */
+/* Build the chip-pack availability table for the chip library screen. Zero the table, then scan
+ * every chip (1..CHIP_COUNT). A chip qualifies if its flags have CHIP_FLAG_LISTED set and its type
+ * is CHIP_TYPE_PACK. Each qualifying chip goes into the slot for its pack type (pack type 1 is slot 0),
+ * recording the chip id and a readiness code. Afterwards the non-zero slots are moved to the front.
+ * Returns the number of accepted chips. */
 u32 build_pack_data(void) {
     call_zero_fill_sub_8125A6C(PACK_DATA_BASE, PACK_DATA_SIZE);
 
     u32 count = 0;
 
-    for (u32 idx = 1; idx <= CHIP_COUNT_MAX_sub_8125A6C; idx++) {
-        Rec_build_pack_data_chip *chip = call_get_chip_ptr(idx);
-        u32 slot_off = ((u32)chip->unk_15 - 1) << 2;
+    for (u32 chip_id = 1; chip_id <= CHIP_COUNT; chip_id++) {
+        Rec_build_pack_data_chip *chip = call_get_chip_ptr(chip_id);
+        u32 pack_slot = chip->unk_15 - 1;
         u32 flags = chip->unk_09;
 
-        if (!(flags & 0x40))
+        if (!(flags & CHIP_FLAG_LISTED))
+            continue;
+        if (chip->unk_07 != CHIP_TYPE_PACK)
             continue;
 
-        Rec_build_pack_data_slot_addr *slot_addr = G(Rec_build_pack_data_slot_addr, PACK_DATA_BASE + slot_off);
+        Rec_build_pack_data_slot_addr *slot_addr =
+            (Rec_build_pack_data_slot_addr *)&dword_201EC20[pack_slot];
 
-        if (chip->unk_07 != 2)
-            continue;
-
-        if (call_event_flag_set_sub_8125A6C(FLAG_READY_BASE + idx)) {
+        if (call_event_flag_set_sub_8125A6C(FLAG_READY_BASE + chip_id)) {
             count++;
-            slot_addr->unk_00 = idx;
-            slot_addr->unk_02 = 0;
-        } else if (call_event_flag_set_sub_8125A6C(FLAG_USED_BASE + idx)) {
+            slot_addr->unk_00 = chip_id;
+            slot_addr->unk_02 = PACK_READINESS_READY;
+        } else if (call_event_flag_set_sub_8125A6C(FLAG_USED_BASE + chip_id)) {
             count++;
-            slot_addr->unk_00 = idx;
-            slot_addr->unk_02 = 1;
-        } else if (call_event_flag_set_sub_8125A6C(FLAG_UNUSED_BASE + idx)) {
+            slot_addr->unk_00 = chip_id;
+            slot_addr->unk_02 = PACK_READINESS_USED;
+        } else if (call_event_flag_set_sub_8125A6C(FLAG_UNUSED_BASE + chip_id)) {
             count++;
-            slot_addr->unk_00 = idx;
-            slot_addr->unk_02 = call_event_flag_set_from_pair(SPECIAL_FLAG_PAGE, SPECIAL_FLAG_OFFSET) ? 2 : 1;
-            /* The original re-reads the stored halfword and skips advancing
-             * the write cursor only when it is zero; since idx >= 1 it is
-             * never zero, so the "add r6, #4" path is unreachable here. */
+            slot_addr->unk_00 = chip_id;
+            slot_addr->unk_02 = call_event_flag_set_from_pair(SPECIAL_FLAG_PAGE, SPECIAL_FLAG_INDEX)
+                                    ? PACK_READINESS_UPGRADE
+                                    : PACK_READINESS_USED;
         }
     }
 
-    /* Compact: for each empty slot, shift the next non-zero entry into it. */
-    for (u32 i = 0; i < CHIP_COUNT_MAX_sub_8125A6C; i++) {
-        u32 *cur = &dword_201EC20[i];
-        if (*cur != 0)
+    /* Compact: for each empty word, move the next non-zero word after it into the gap. */
+    for (u32 i = 0; i < CHIP_COUNT; i++) {
+        if (dword_201EC20[i] != 0)
             continue;
 
-        u32 *dst = cur;
-        for (u32 src = (u32)(uintptr_t)cur + 4; (s32)src < (s32)PACK_DATA_END; src += 4) {
-            u32 val = LD32(src);
+        u32 dst = i;
+        for (u32 src = i + 1; src < PACK_DATA_WORDS; src++) {
+            u32 val = dword_201EC20[src];
             if (val == 0)
                 continue;
-            *dst = val;
-            ST32(src, 0);
-            dst += 1;
+            dword_201EC20[dst] = val;
+            dword_201EC20[src] = 0;
+            dst++;
         }
     }
 
     return count;
 }
 
-/* r3 is a callee side-effect from the last TestEventFlag/…FromImmediate call. r4-r7 are preserved by
+/* r3 is a callee side-effect from the last TestEventFlag/...FromImmediate call. r4-r7 are preserved by
  * the original's push/pop (never modified here). */
 Next packBuildChipLibraryTable_8125A6C(void) {
     R0 = build_pack_data();
@@ -8649,7 +8649,7 @@ void draw_cust_folder_slots(u32 folder) {
                                           0xA, 0xB, 0x70).r7);
 
     base = G(SubMenu, call_bg_drawTileStripTileBlock2_8126404(base->FrameTimer - 0xA0 + 0x11, 4,
-                                                   A_byte_2017A00, 0xE, (u32)(uintptr_t)base).r7);
+                                                   A_byte_2017A00, 0xE, (uintptr_t)base).r7);
 
     base = call_battle_loadChipIconSprites_8126430((u16)base->ScrollX, unk_201DC20,
                                                    byte_2017A00, byte_81249A4, G(u32, 0x6006C00)).r7;
@@ -8723,7 +8723,7 @@ static inline void call_packSelectionSlots_8126494_submenu_redrawFolderScreen(u3
 
 /* Redraw the chip-folder select screen for the pending operation.
  * Returns what the last tile copy leaves behind, or `unchanged` if nothing is drawn. */
-static u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unchanged) {
+u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unchanged) {
     const u32 tileBuffer = A_byte_2017A00;
     const u32 chipList = A_dword_201E420;
     u32 mode = menu->PendingOperation;

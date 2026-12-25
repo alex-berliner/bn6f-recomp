@@ -1355,7 +1355,7 @@ static bool update_bugfrag_trader_slide(Rec_update_bugfrag_trader_screen_sub_809
     call_sprite_setPositionForIdRange3_8119854_sub_809A1B4(slide - 0x30, 0x58, 0);
     call_entity_runAllUpdateHandlers_80465BC_sub_809A1B4();
     call_battle_updateEStructSprites_80465F8_sub_809A1B4();
-    call_ow_bugfragTraderDrawScreen_sub_809A1B4(trader->unk_74, (u32)(uintptr_t)trader);
+    call_ow_bugfragTraderDrawScreen_sub_809A1B4(trader->unk_74, (uintptr_t)trader);
 
     return !call_TestEventFlagFromImmediate_sub_809A1B4(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z;
 }
@@ -4236,92 +4236,106 @@ static inline call_SpawnOverworldMapObject_result_ow_beastTransformStep call_Spa
 /* ow_beastTransformStep: 0809B054-0809B0D8 THUMB.
  * Updates the unit's beast-form state from the controller timer. On a form change, or
  * when a beast form has no pending flag, it plays the transition sound, updates the navi
- * palette, and spawns the beast map object at the object's position. */
+ * palette, and spawns the beast map object at the player's position. */
 
-/* Result of one step. flags is the value r0 holds at exit; the adapter sets N/Z from it.
- * r4 and r5 are the values the original restores with its pop. */
+enum {
+    BEAST_FORM_LATE = 2,          /* form once the timer has reached the threshold */
+    BEAST_FORM_EARLY = 3,         /* form before that */
+    BEAST_FORM_TIMER_THRESHOLD = 60,
+    BEAST_NAVI_PALETTE = 4,
+    BEAST_SPAWN_SHIFT_XY = 0x40,  /* subtracted from x, added to y */
+    BEAST_SPAWN_RAISE_LATE = 0x50,
+    BEAST_SPAWN_RAISE_EARLY = 0x40,
+
+    /* used only by this step */
+    BEAST_SOUND_LATE_TRANSITION = 0xE2,
+    BEAST_SOUND_EARLY_TRANSITION = 0xE1,
+    BEAST_MAP_OBJECT_INDEX = 0xB,
+    BEAST_MAP_OBJECT_PARAM = 0x48020000 /* last spawn word of the beast map object */
+};
+
+/* Result of one step. status is 1 if nothing changed and 0 after a transition; the
+ * adapter sets N/Z from it. The other three are the current form and two untouched
+ * values when nothing changed, or the spawn position after a transition. */
 typedef struct {
-    u32 flags;
-    u32 r1, r2, r3;
-    u32 r4, r5;
+    u32 status;
+    u32 form_or_x;
+    u32 y;
+    u32 z;
 } BeastStepResult;
 
-/* The beast controller is at owner+0x3C; its +0x18 field points to the map object. */
+/* The overworld player object the beast controller follows. */
 static OWPlayerObject *beast_object(void) {
     return eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 }
 
-/* The object's +0x24 field is 16.16 fixed point; its integer part is the timer. */
+/* The object's Z is 16.16 fixed point; its integer part is the timer. */
 static s32 beast_timer_whole(void) {
     return (s32)beast_object()->Z >> 16;
 }
 
-/* No change: r1 is the current form, r2 and r3 pass through unchanged. */
-static BeastStepResult unchanged_result(u32 form, u32 in_r2, u32 in_r3) {
-    BeastStepResult res = { .flags = 1, .r1 = form, .r2 = in_r2, .r3 = in_r3 };
+/* No change: report the current form and pass the other two values through. */
+static BeastStepResult unchanged_result(u32 form, u32 pass_y, u32 pass_z) {
+    BeastStepResult res = { .status = 1, .form_or_x = form, .y = pass_y, .z = pass_z };
     return res;
 }
 
 /* Plays the transition sound, switches the navi palette, and spawns the beast map object.
  * Positions are read before the sound call, as in the original. */
-static BeastStepResult beast_transition(u32 sound_id, u32 z_bias, bool to_beast) {
-    u32 obj = (u32)(uintptr_t)beast_object();
-    u32 x = LD16(obj + 0x1E) - 0x40;
-    u32 y = LD16(obj + 0x22) + 0x40;
-    u32 z = LD16(obj + 0x26) + z_bias;
+static BeastStepResult beast_transition(u32 sound_id, u32 z_raise, bool to_beast) {
+    OWPlayerObject *obj = beast_object();
+    u16 whole_x = obj->X >> 16;
+    u32 x = whole_x - BEAST_SPAWN_SHIFT_XY;
+    u16 whole_y = obj->Y >> 16;
+    u32 y = whole_y + BEAST_SPAWN_SHIFT_XY;
+    u16 whole_z = obj->Z >> 16;
+    u32 z = whole_z + z_raise;
 
     call_PlaySoundEffect_ow_beastTransformStep(sound_id, y);
     if (to_beast)
-        call_SetOWPlayerNaviPaletteIndex(4);
+        call_SetOWPlayerNaviPaletteIndex(BEAST_NAVI_PALETTE);
     else
         call_ZeroOWPlayerNaviPaletteIndex_ow_beastTransformStep();
 
     call_SpawnOverworldMapObject_result_ow_beastTransformStep spawn =
-        call_SpawnOverworldMapObject_ow_beastTransformStep(0xB, x << 16, y << 16, z << 16, 0x48020000);
-    BeastStepResult res = { .flags = 0, .r1 = spawn.x, .r2 = spawn.y, .r3 = spawn.z };
+        call_SpawnOverworldMapObject_ow_beastTransformStep(
+            BEAST_MAP_OBJECT_INDEX,
+            x << 16, y << 16, z << 16,
+            BEAST_MAP_OBJECT_PARAM);
+    BeastStepResult res = { .status = 0, .form_or_x = spawn.x, .y = spawn.y, .z = spawn.z };
     return res;
 }
 
-/* The state machine proper. unit = r5 (beast state block), owner = r10. */
-static BeastStepResult beast_step_core(CutsceneState *unit, u32 in_r2, u32 in_r3) {
-    /* The form becomes 2 once the timer reaches 60, otherwise 3. */
-    u32 new_form = 3;
-    if (beast_timer_whole() >= 60)
-        new_form = 2;
+/* The state machine proper. unit is the beast state block. */
+static BeastStepResult beast_transform_step(CutsceneState *unit, u32 pass_y, u32 pass_z) {
+    /* The target form depends on whether the timer has reached the threshold. */
+    u32 new_form = BEAST_FORM_EARLY;
+    if (beast_timer_whole() >= BEAST_FORM_TIMER_THRESHOLD)
+        new_form = BEAST_FORM_LATE;
     unit->Unk_07 = new_form;
 
     u32 old_form = unit->Unk_06;
-    if (old_form == 2) {
-        /* Already in beast form: stop while the pending flag is set. */
+    if (old_form == BEAST_FORM_LATE) {
+        /* Already in this beast form: stop while the pending flag is set. */
         if (unit->OWPlayerCoordSpecialTimer != 0)
-            return unchanged_result(old_form, in_r2, in_r3);
-        return beast_transition(0xE2, 0x50, true);
+            return unchanged_result(old_form, pass_y, pass_z);
+        return beast_transition(BEAST_SOUND_LATE_TRANSITION, BEAST_SPAWN_RAISE_LATE, true);
     }
 
     /* Form unchanged: nothing to do. */
     if (new_form == old_form)
-        return unchanged_result(old_form, in_r2, in_r3);
+        return unchanged_result(old_form, pass_y, pass_z);
 
-    return beast_transition(0xE1, 0x40, false);
+    return beast_transition(BEAST_SOUND_EARLY_TRANSITION, BEAST_SPAWN_RAISE_EARLY, false);
 }
 
-/* r4 and r5 come back to their entry values, as the original's pop restores them. */
-static BeastStepResult beast_transform_step(CutsceneState *unit, u32 in_r2, u32 in_r3, u32 in_r4) {
-    BeastStepResult res = beast_step_core(unit, in_r2, in_r3);
-    res.r4 = in_r4;
-    res.r5 = (uintptr_t)unit;
-    return res;
-}
-
-/* Thin adapter: r5 = unit, r10 = owner, r2/r3/r4 pass through. */
+/* Thin adapter: r5 = unit; r2/r3 pass through when nothing changes. */
 Next ow_beastTransformStep(void) {
-    BeastStepResult res = beast_transform_step(G(CutsceneState, R5), R2, R3, R4);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
-    R5 = res.r5;
-    SET_FLAGS_NZ(res.flags);
+    BeastStepResult res = beast_transform_step(G(CutsceneState, R5), R2, R3);
+    R1 = res.form_or_x;
+    R2 = res.y;
+    R3 = res.z;
+    SET_FLAGS_NZ(res.status);
     RETURN_TO_CALLER();
 }
 
@@ -5320,7 +5334,7 @@ static void reset_progress_and_pet_navi(CutsceneState *params_owner, u32 r8, u32
     call_SetCurPETNavi(params->unk_14);
 
     call_reloadCurNaviBaseStats_8120df0_result stats =
-        call_reloadCurNaviBaseStats_8120df0((u32)(uintptr_t)owner, r8, r9, r11, r12);
+        call_reloadCurNaviBaseStats_8120df0((uintptr_t)owner, r8, r9, r11, r12);
     call_resetPetNaviSetup_8033FDC(stats.r4, stats.r5, stats.r6, stats.r7,
                                    stats.r9, stats.r11, stats.r12);
 }
@@ -5540,7 +5554,7 @@ static FixedAnimFromLookupResult setFixedAnimationFromLookup(Rec_setFixedAnimati
 
     out.r3 = call.r3;
     out.r4 = r4;
-    out.r5 = (u32)(uintptr_t)player;
+    out.r5 = (uintptr_t)player;
     out.r7 = r7;
     return out;
 }

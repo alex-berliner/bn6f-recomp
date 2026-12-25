@@ -3299,7 +3299,7 @@ static inline void call_CopyBackgroundTiles_paintMapEventTileBlock_81273F0(u32 s
 u32 paint_map_event_tile_block(u32 event_object) {
     /* The flag id 0x163 is passed as its high and low bytes. */
     if (!call_TestEventFlagFromImmediate_paintMapEventTileBlock_81273F0(0x01, 0x63)) {
-        u32 row = (u32)(LDS8(event_object + 0x0D) + 2);
+        u32 row = LDS8(event_object + 0x0D) + 2;
 
         call_CopyBackgroundTiles_paintMapEventTileBlock_81273F0(row, 9, 3, A_byte_8126B10, 3, 2);
     }
@@ -4668,7 +4668,7 @@ static void run_entity_update_pipeline(u32 entity) {
 
     call_state_handler_emailMenu_runSubStateTick_8127ACC(handler_addr, state_offset);
 
-    entity = (u32)(uintptr_t)run_entity_setup_after_handler();
+    entity = (uintptr_t)run_entity_setup_after_handler();
     entity = call_fieldEntityTileAnimTick_8127F54(G(Rec_fieldEntityTileAnimTick_8127F54_entity, entity)).r5;
     entity = call_sub_8127FE4(entity).r5;
     entity = call_battle_checkSubFlags_8128280(entity).r5;
@@ -5154,51 +5154,45 @@ static inline void call_copy_bg_tiles(u32 j, u32 i, u32 block, u32 tile_ids, u32
     copy_background_tile_block(j, i, block, tile_ids, j_size, i_size);
 }
 
-/* Build the tile-descriptor table at eDecompInitRefsBuffer from the 3-entry source table,
- * then decompress scene data and blit background tiles for the current battle.
- * The flag byte at battle_state+0xD selects which tile-set variant is used. */
+enum {
+    SCENE_TILE_ENTRY_COUNT = 3,
+    SCENE_TILE_GRID_WIDTH = 30,
+    SCENE_TILE_GRID_HEIGHT = 20
+};
+
+/* Build the scene graphics copy list and load the selected background. */
 void setup_battle_scene_tiles(SubMenu *battle_state) {
-    u32 variant_flag = battle_state->YesNoCursor;
+    u8 variant_flag = battle_state->YesNoCursor;
+    const u32 *source = off_8127DB8;
+    u32 *dest = eDecompInitRefsBuffer;
 
-    /* --- build tile descriptor array (9 entries + null terminator) --- */
-    u32 dest_off = 0;
-    for (u32 src_off = 0; src_off < 0x30; src_off += 16) {
-        /* first two words: compute a descriptor via the tile helper */
-        u32 desc = call_compute_tile_descriptor(
-            off_8127DB8[src_off / sizeof(*off_8127DB8)],
-            off_8127DB8[src_off / sizeof(*off_8127DB8) + 1]);
-        eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = desc;
-        dest_off += 4;
-
-        /* next two words: copy verbatim (dest-ptr and size) */
-        eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = off_8127DB8[src_off / sizeof(*off_8127DB8) + 2];
-        dest_off += 4;
-        eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = off_8127DB8[src_off / sizeof(*off_8127DB8) + 3];
-        dest_off += 4;
+    /* Resolve each graphics key and retain its destination and size. */
+    for (u32 i = 0; i < SCENE_TILE_ENTRY_COUNT; ++i) {
+        u32 key = *source++;
+        u32 table_index = *source++;
+        *dest++ = call_compute_tile_descriptor(key, table_index);
+        *dest++ = *source++;
+        *dest++ = *source++;
     }
-    eDecompInitRefsBuffer[dest_off / sizeof(*eDecompInitRefsBuffer)] = 0; /* null-terminate the descriptor list */
+    *dest = 0;
 
-    /* --- decompress main scene data --- */
     call_decompress_data(eDecompInitRefsBuffer);
     call_decompress_data(byte_8127DF0);
 
-    /* pick the variant-specific tile-set initRefs based on flag bit 0 */
-    u32 variant_refs = ((variant_flag & 1) != 0)
-                     ? A_dword_8127D98
-                     : A_off_8127D78;
-    call_decompress_data(G(u32, variant_refs));
+    /* Load the tile set selected by the low bit of the scene flag. */
+    u32 variant_refs = (variant_flag & 1) ? A_dword_8127D98 : A_off_8127D78;
+    call_decompress_data((u32 *)(uintptr_t)variant_refs);
 
-    /* decompress the per-slot text/background pointer table into script RAM */
-    call_decompress_text_table(A_byte_8127D38, eTextScript201BA00, G(u32, A_eDecompBuffer2013A00));
+    /* Unpack the current Navi's tile grid into script RAM. */
+    call_decompress_text_table(A_byte_8127D38, eTextScript201BA00,
+                               (u32 *)eDecompBuffer2013A00);
 
-    /* blit the 30×20 tile-grid into VRAM using the selected tile-ID array */
-    u32 tile_ids = ((variant_flag & 1) != 0)
-                 ? A_eBattleSceneTileIds
-                 : A_unk_201C200;
-    call_copy_bg_tiles(0, 0, 1, tile_ids, 0x1E, 0x14);
+    /* Copy the selected tile grid to the background. */
+    u32 tile_ids = (variant_flag & 1) ? A_eBattleSceneTileIds : A_unk_201C200;
+    call_copy_bg_tiles(0, 0, 1, tile_ids, SCENE_TILE_GRID_WIDTH, SCENE_TILE_GRID_HEIGHT);
 }
 
-/* battle_setupSceneTiles_8127CB8(r4, r5 = battle_state, r6, r7, r10, lr) -> preserves r4-r7 */
+/* battle_setupSceneTiles_8127CB8(r5 = battle_state) preserves r4-r7. */
 Next battle_setupSceneTiles_8127CB8(void) {
     setup_battle_scene_tiles(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -5286,7 +5280,7 @@ SubMenu *chatbox_runVariantScript(u32 scriptIdx, u32 r4, SubMenu *chatbox) {
 
     if (flags & 1)
         return call_chatbox_runScript_803FDA4(archive, scriptIdx + 0xA, r4, chatbox).r5;
-    return G(SubMenu, call_chatbox_runScript_803FD9C(archive, scriptIdx, r4, (u32)(uintptr_t)chatbox).r5);
+    return G(SubMenu, call_chatbox_runScript_803FD9C(archive, scriptIdx, r4, (uintptr_t)chatbox).r5);
 }
 
 /* chatbox_runVariantScript_8127ED4: r0 = script index, r4 and r5 as on entry -> r5 */
@@ -5381,14 +5375,14 @@ void tick_field_tile_anim(u32 entity) {
     if (LD8(entity + TILE_ANIM_STATE) == TILE_ANIM_STATE_HIDDEN)
         return;
 
-    u32 position = 0xE0000 | ((u32)LD16(entity + TILE_ANIM_COLUMN) * 0x10 + 0x18);
+    u32 position = 0xE0000 | (LD16(entity + TILE_ANIM_COLUMN) * 0x10 + 0x18);
     u32 frame = LD8(entity + TILE_ANIM_FRAME);
     call_battleObject_queueOamFromTableRow_811FAF4_result_fieldEntityTileAnimTick_8127F54 queued =
         call_battleObject_queueOamFromTableRow_811FAF4_fieldEntityTileAnimTick_8127F54(position, 0x20003, frame,
                                                        A_byte_8127978, 0x40000000);
     entity = queued.r5;
 
-    u32 timer = (u32)LD8(entity + TILE_ANIM_TIMER) - 1;
+    u32 timer = LD8(entity + TILE_ANIM_TIMER) - 1;
     ST8(entity + TILE_ANIM_TIMER, timer);
     if (timer != 0)
         return;
@@ -8470,9 +8464,10 @@ static inline void call_sub_8046664_call_sub_8129248(void) {
     reset_entity_records();
 }
 
-/* register form: calls scene_loadAndStartCutscene_812AF18 outside this file, which has no typed C interface yet */
-static void scene_load_and_start_cutscene(void) {
-    GUEST_CALL(scene_loadAndStartCutscene_812AF18);
+u32 load_and_start_cutscene(u32 callers_r5);
+/* generated wrapper: scene_loadAndStartCutscene_812AF18 calls its typed function load_and_start_cutscene directly (C values, no guest registers) */
+static inline void call_scene_load_and_start_cutscene(void) {
+    load_and_start_cutscene(0);
 }
 
 /* register form: calls battleObject_advanceAnimTableBy0xFF_8120CC8 outside this file, which has no typed C interface yet.
@@ -8508,7 +8503,7 @@ void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *s
     render_info_ptr->BG2ScrollX = 0;
     render_info_ptr->BG3ScrollY = 0;
 
-    scene_load_and_start_cutscene();
+    call_scene_load_and_start_cutscene();
 
     state_r5->unk_01 = 4;
     state_r5->unk_02 = 0;
@@ -8940,7 +8935,7 @@ static void run_fade_pop_tick(SubMenu *record) {
         {
             u32 scriptStep = record->YesNoCursor;
             u32 popScriptId = POP_SCRIPT_TABLE[scriptStep];
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_scene_runFadePopTick_8129400(popScriptId, r4, (u32)(uintptr_t)record);
+            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_scene_runFadePopTick_8129400(popScriptId, r4, (uintptr_t)record);
         }
     }
 
@@ -9419,7 +9414,7 @@ static void menu_screens3_run(SubMenu *menu) {
 
     /* The sprite routine may change r5, so take the updated pointer from its result. */
     if (menu->JumpOffset02 != 0)
-        menu = G(SubMenu, call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch((u32)(uintptr_t)menu).r5);
+        menu = G(SubMenu, call_sprite_drawIfFlagSet_812B504_menu_screens3Dispatch((uintptr_t)menu).r5);
 
     screen_index = menu->JumpOffset02;
     call_screen_routine(off_81295B4[screen_index / sizeof(*off_81295B4)]);
@@ -10871,7 +10866,7 @@ static WaitResult wait_objects_done_then_chatbox(SubMenu *state, u32 overflow) {
 
     state->JumpOffset03 = 8;
     call_chatbox_runTableScriptFromObj_812B3FC_result script =
-        call_chatbox_runTableScriptFromObj_812B3FC(A_unk_20251A0, (u32)(uintptr_t)state);
+        call_chatbox_runTableScriptFromObj_812B3FC(A_unk_20251A0, (uintptr_t)state);
 
     /* the script runner may change r5, so use the value it returns */
     u32 flags = LD8(script.r5 + 0x1B) & ~1u;
@@ -11066,7 +11061,7 @@ void run_script_if_slots_free(SubMenu *chatbox) {
 
     chatbox->JumpOffset03 = 8;
     /* the callee may move r5; the flag below is cleared through the returned pointer */
-    chatbox = call_sub_812B3B4_chatbox_runScriptIfSlotsFree(SCRIPT_SLOTS, (u32)(uintptr_t)chatbox).r5;
+    chatbox = call_sub_812B3B4_chatbox_runScriptIfSlotsFree(SCRIPT_SLOTS, (uintptr_t)chatbox).r5;
     chatbox->MenuFlags = chatbox->MenuFlags & ~1u;
 }
 
@@ -11298,7 +11293,7 @@ static inline call_SetScreenFade_result_sub_8129BB0 call_SetScreenFade_sub_8129B
 void begin_entity_entrance(SubMenu *entity) {
     /* The original's loop counter starts at 2 and runs the body twice. */
     for (u32 pass = 0; pass < 2; pass++)
-        call_sub_812B218_sub_8129BB0((u32)(uintptr_t)entity);
+        call_sub_812B218_sub_8129BB0((uintptr_t)entity);
 
     entity->JumpOffset03 = 0x14;                              /* entity state = 0x14 */
     entity->MenuFlags = entity->MenuFlags | 0x10;      /* set status bit 0x10 */
@@ -11360,7 +11355,7 @@ FadeStartResult start_fade_when_scripts_idle(SubMenu *object, bool entryOverflow
 
     for (offset = 0; offset < SCRIPT_SLOTS_SIZE; offset += 4) {
         Rec_start_fade_when_scripts_idle_script *script = G(Rec_start_fade_when_scripts_idle_script, unk_20251A0[offset / sizeof(*unk_20251A0)] & ~SLOT_FLAG_BIT);
-        u32 busy = LD8((u32)(uintptr_t)script + 7);
+        u32 busy = LD8((uintptr_t)script + 7);
 
         if (busy != 0) {
             result.r0 = busy;
@@ -11381,7 +11376,7 @@ FadeStartResult start_fade_when_scripts_idle(SubMenu *object, bool entryOverflow
     object = call_SetScreenFade_sub_8129BDC(8, 0x10).r5;
 
     call_chatbox_runObjectScriptFromTable_812B3B4_result script =
-        call_chatbox_runObjectScriptFromTable_812B3B4(SCRIPT_SLOTS_sub_8129BDC, (u32)(uintptr_t)object);
+        call_chatbox_runObjectScriptFromTable_812B3B4(SCRIPT_SLOTS_sub_8129BDC, (uintptr_t)object);
     object = script.r5;
 
     u32 objectFlags = object->MenuFlags & ~1u;
@@ -12532,12 +12527,12 @@ Next sub_8129FE0(void) {
 
 /* ── menu_subMenu_dispatchByIndex_812A008 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_sprite_drawIfFlagSet_812B504_result_menu_subMenu_dispatchByIndex_812A008;
-/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result_menu_subMenu_dispatchByIndex_812A008 call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    return (call_sprite_drawIfFlagSet_812B504_result_menu_subMenu_dispatchByIndex_812A008){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
+/* generated wrapper: sprite_drawIfFlagSet_812B504 calls its typed function sprite_drawIfFlagSet directly (C values, no guest registers) */
+static inline void call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008(u32 menu) {
+    u32 left_r2 = 0;
+    u32 left_r3 = 0;
+    sprite_drawIfFlagSet(G(SubMenu, menu), false, false, &left_r2, &left_r3);
 }
 
 void call_boot_routine(void);
@@ -13249,7 +13244,7 @@ static u32 beast_gate_link_ready(u32 player_data, u32 r5) {
 
 /* Act on the linked players' state. Returns r5. */
 static u32 beast_gate_check_link(u32 player_data, u32 r5) {
-    s32 status = (s32)call_sub_8132538(player_data).r0;
+    s32 status = call_sub_8132538(player_data).r0;
 
     if (status <= 2) {
         ST8(r5 + 1, 0x38);
@@ -15234,7 +15229,7 @@ static u32 place_option_sprite(u32 sprite_arg, u32 option_index) {
 /* Returns the submenu pointer unchanged when the submenu is hidden (the original leaves r5 alone). */
 u32 position_option_sprite_submenu_positionOptionSprite(u8 *submenu, u32 option_offset) {
     if (submenu[27] & SUBMENU_FLAG_HIDDEN)
-        return (u32)(uintptr_t)submenu;
+        return (uintptr_t)submenu;
     return place_option_sprite(OPTION_SPRITE_ARG, submenu[option_offset]);
 }
 
@@ -16650,7 +16645,7 @@ static u32 battle_object_frame(u32 r2, u32 r3, u32 r4, SubMenu *obj, u32 r6,
 
     /* Run the frame update unless the cursor is parked. */
     if (!is_parked_cursor(obj))
-        call_battle_runFrameUpdate_sub_812B80C(FRAME_UPDATE_MODE, after.r4, (u32)(uintptr_t)obj, after.r6);
+        call_battle_runFrameUpdate_sub_812B80C(FRAME_UPDATE_MODE, after.r4, (uintptr_t)obj, after.r6);
 
     /* If the jump offset is nonzero, set up the custom cursor chip. */
     if (call_eStruct200BC30_getJumpOffset00_sub_812B80C().r0 == 0)
@@ -16780,7 +16775,7 @@ static u32 run_custom_screen_frame(u32 r2, u32 r3, u32 r4, SubMenu *r5, u32 r6,
 
     /* Frame update runs on every screen except the special one (re-read after the handler). */
     if (!is_special_screen(regs.r5))
-        call_battle_runFrameUpdate_battle_runCustomScreenFrame(0x12, regs.r4, (u32)(uintptr_t)regs.r5, regs.r6);
+        call_battle_runFrameUpdate_battle_runCustomScreenFrame(0x12, regs.r4, (uintptr_t)regs.r5, regs.r6);
 
     /* Cursor setup while the jump offset is nonzero. */
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0;
@@ -17643,7 +17638,7 @@ static LinkCheckResult check_link_connection_type(u32 r3, u32 r4, u32 r6, u32 r8
 
     if (mismatchBits != 0) {
         set_compare_flags(&out, mismatchBits, 1);
-        if ((s32)mismatchBits > 1)
+        if (mismatchBits > 1)
             return out;
         ST8(state + 0x10, 2);
         finish_with_state_fields(&out, state);
@@ -17820,7 +17815,7 @@ static ChipLibraryMergeResult merge_new_flags(SubMenu *entry, u32 savedR4, u32 s
                                               u32 r8, u32 r9, u32 r11, u32 r12) {
     ChipLibraryMergeResult out;
     out.r4 = savedR4;
-    out.r5 = (u32)(uintptr_t)entry;
+    out.r5 = (uintptr_t)entry;
     out.r6 = savedR6;
     out.r7 = savedR7;
 
@@ -17966,7 +17961,7 @@ static timer_result run_script_on_timer(SubMenu *obj, u32 r2, u32 r4) {
     }
 
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer chat =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_object_runStateScriptOnTimer(script_id, r4, (u32)(uintptr_t)obj);
+        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_object_runStateScriptOnTimer(script_id, r4, (uintptr_t)obj);
     chat.r5->unk_0C = STATE_AFTER_SCRIPT;
 
     return expired_result(chat.c, chat.v);
@@ -18066,7 +18061,7 @@ static void battle_link_check(SubMenu *battle_obj, u32 r6, u32 r7, u32 r8, u32 r
     u8 phase = battle_obj->TextParam;
     if (phase == 0x11 || phase == 0x0F) {
         if (call_eStruct200BC30_getJumpOffset00_sub_812BD60().r0 == 0) {
-            call_sub_8132614_sub_812BD60((u32)(uintptr_t)battle_obj);
+            call_sub_8132614_sub_812BD60((uintptr_t)battle_obj);
             return;
         }
         enter_phase(battle_obj, 0x18);
@@ -18420,7 +18415,7 @@ static void handle_cancel_button(SubMenu *obj, u32 r6, u32 r7, u32 r8, u32 r9,
     u32 jumpOffset = call_eStruct200BC30_getJumpOffset00_rfu_menuHandleCancelBtn().r0;
     leave_jump_offset_flags(jumpOffset);
     if (jumpOffset == 0) {
-        call_sub_8132614_rfu_menuHandleCancelBtn((u32)(uintptr_t)obj);
+        call_sub_8132614_rfu_menuHandleCancelBtn((uintptr_t)obj);
         return;
     }
     start_cancel_fade(obj, RFU_NEXT_STATE_CANCEL_B);

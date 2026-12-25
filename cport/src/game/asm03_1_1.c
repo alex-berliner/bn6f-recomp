@@ -8910,9 +8910,9 @@ Next battle_moduleInit_803A820(void) {
  * action fields at +0x1C and +0x02 of the battler struct in r5.
  * Nothing is returned; the original clobbers only r0 and the flags. */
 void battler_finish_action(Rec_battler_finish_action_battler *battler) {
-    ST8((u32)(uintptr_t)battler + 0x1E, 1);
-    ST8((u32)(uintptr_t)battler + 0x1C, 0);
-    ST8((u32)(uintptr_t)battler + 2, 0);
+    ST8((uintptr_t)battler + 0x1E, 1);
+    ST8((uintptr_t)battler + 0x1C, 0);
+    ST8((uintptr_t)battler + 2, 0);
 }
 
 /* battlerFinishAction_803A84E(r5 = battler) */
@@ -10210,7 +10210,7 @@ static SubmenuExitResult pack_result(u32 r0, bool z, bool n, bool c, bool v) {
 
 static SubmenuExitResult submenu_tryExit_impl(Rec_reset_object_state_sub_803A86A_object *menu) {
     /* Nothing to pop: return as chatbox_stackPop left it. */
-    call_chatbox_stackPop_result_submenu_tryExit pop = call_chatbox_stackPop_submenu_tryExit(0x11, 0x90, (u32)(uintptr_t)menu);
+    call_chatbox_stackPop_result_submenu_tryExit pop = call_chatbox_stackPop_submenu_tryExit(0x11, 0x90, (uintptr_t)menu);
     if (pop.z)
         return pack_result(pop.r0, pop.z, pop.n, pop.c, pop.v);
 
@@ -11755,7 +11755,7 @@ void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
 
     /* Table entry: flags = byte0 | (byte3 << 16); byte1 and byte2 are passed as-is. */
     const Rec_byte_803B574 *entry = &byte_803B574[index];
-    u32 flags = entry->unk_00 | ((u32)entry->unk_03 << 16);
+    u32 flags = entry->unk_00 | (entry->unk_03 << 16);
     u32 byte1 = entry->unk_01;
     u32 byte2 = entry->unk_02;
     u32 word_04 = entry->unk_04;
@@ -12206,8 +12206,8 @@ static inline call_chatbox_copyScriptExpandEndMarkers_result call_chatbox_copySc
  * original restores it on return. */
 sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in) {
     call_chatbox_copyScriptExpandEndMarkers_result res =
-        call_chatbox_copyScriptExpandEndMarkers(0x30, 0x50, 0x20, 0x10, (u32)(uintptr_t)r5_in);
-    sub_803BA64_result out = { res.r1, res.r2, res.r3, (u32)(uintptr_t)r5_in };
+        call_chatbox_copyScriptExpandEndMarkers(0x30, 0x50, 0x20, 0x10, (uintptr_t)r5_in);
+    sub_803BA64_result out = { res.r1, res.r2, res.r3, (uintptr_t)r5_in };
     return out;
 }
 
@@ -12734,7 +12734,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sub_803BE30 call_Queu
  * the GFX transfer for the whole block. */
 void queue_sprite_frames_and_gfx(u32 table_index) {
     const Rec_off_803BE8C *entry = &off_803BE8C[table_index];
-    u32 sprite = (u32)(uintptr_t)entry->unk_00;
+    u32 sprite = (uintptr_t)entry->unk_00;
     u32 gfx_dest = entry->unk_04;
     u32 aux = entry->unk_08;
     u32 gfx_size = entry->unk_0C;
@@ -17026,7 +17026,7 @@ TakeItemResult take_item(u32 index, u32 amount) {
 
     keyItems[index] = newCount;
 
-    TakeItemResult out = { result, (u32)(uintptr_t)keyItems };
+    TakeItemResult out = { result, (uintptr_t)keyItems };
     return out;
 }
 
@@ -17069,7 +17069,7 @@ CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex) {
     {
         u8 *keyItems = G(u8, eToolkit.KeyItemsPtr);
         out.r0 = keyItems[keyIndex];
-        out.r1 = (u32)(uintptr_t)keyItems;
+        out.r1 = (uintptr_t)keyItems;
     }
     return out;
 }
@@ -17566,7 +17566,7 @@ GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3) {
     call_encryption_zenny_8006f54();
 
     /* The game state pointer is returned as its address. */
-    return (GiveZennyResult){ status, zenny, (u32)(uintptr_t)game_state, status };
+    return (GiveZennyResult){ status, zenny, (uintptr_t)game_state, status };
 }
 
 /* GiveZenny(r0 = amount) -> r0 = status, r1-r3; r5-r7 are preserved for the caller. */
@@ -17664,7 +17664,7 @@ u32 take_zenny(u32 amount) {
     }
 
     game_state->ProtectedZenny = zenny;
-    return reencrypt_zenny(status, zenny, (u32)(uintptr_t)game_state);
+    return reencrypt_zenny(status, zenny, (uintptr_t)game_state);
 }
 
 /* TakeZenny(r0 = amount) -> r0 = result code */
@@ -19583,7 +19583,7 @@ static void call_handler_sub_803E234(u32 handler, u32 table, u32 table_offset) {
 
 /* Run the handler selected by the record's index byte. */
 static void dispatch_by_index(Rec_dispatch_by_index_record *record) {
-    u32 table_offset = (u32)record->unk_02 * 4;
+    u32 table_offset = record->unk_02 * 4;
     u32 handler = off_803E248[table_offset / sizeof(*off_803E248)];
 
     call_handler_sub_803E234(handler, A_off_803E248, table_offset);
@@ -20099,7 +20099,7 @@ static void call_state_handler_sub_803E564(u32 handler, u32 table, u32 tableOffs
 
 /* Run the handler for the object's current state (byte at +2). */
 static void run_object_state(Rec_run_object_state_object *object) {
-    u32 tableOffset = (u32)object->unk_02 * 4;
+    u32 tableOffset = object->unk_02 * 4;
     u32 handler = off_803E578[tableOffset / sizeof(*off_803E578)];
 
     call_state_handler_sub_803E564(handler, A_off_803E578, tableOffset);
@@ -24655,11 +24655,10 @@ static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_Rese
     return (call_eLinkState_ResetForNewUse_803DE88_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_803DEAC_result;
-/* register form: generated wrapper: sub_803DEAC has no typed C interface yet */
-static inline call_sub_803DEAC_result call_sub_803DEAC(void) {
-    GUEST_CALL(sub_803DEAC);
-    return (call_sub_803DEAC_result){ R4, R5, R6, R7 };
+void link_reset_and_return(void);
+/* generated wrapper: sub_803DEAC calls its typed function link_reset_and_return directly (C values, no guest registers) */
+static inline void call_sub_803DEAC(void) {
+    link_reset_and_return();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_803DCE8_result;
@@ -25016,7 +25015,7 @@ u32 write_and_verify_save(u32 keepStoredPosition, u32 r8, u32 r9, u32 r11, u32 r
                 break;
 
             u32 savedChecksum =
-                LD32((u32)(uintptr_t)eToolkit.S2001c04_Ptr + S2001C04_CHECKSUM);
+                LD32((uintptr_t)eToolkit.S2001c04_Ptr + S2001C04_CHECKSUM);
             if (call_s2001c04_ComputeChecksumOfEwramRegion_803F894().r0 == savedChecksum) {
                 call_SetEventFlagFromImmediate_save_writeAndVerifyEWRAMToSRAM_803F79E(SAVE_FAILED_FLAG_LO, SAVE_FAILED_FLAG_HI);
                 return 0;
@@ -25729,7 +25728,7 @@ static u32 backup_save_to_gamepak(u32 r8, u32 r9, u32 r11, u32 r12) {
         call_save_runCompareRoutineFromStack_814D9C4_result_save_BackupToGamePakWithRetry_803FAB4 verify =
             call_save_runCompareRoutineFromStack_814D9C4_save_BackupToGamePakWithRetry_803FAB4(
                 A_eSaveWorkBuffer, SAVE_BACKUP_GAMEPAK_ADDR, SAVE_BACKUP_SIZE,
-                (u32)attempt, r8, r9, r11, r12);
+                attempt, r8, r9, r11, r12);
 
         if (verify.r0 == 0)
             failures++;
@@ -26115,53 +26114,53 @@ Next req_runShutdownDecompJob(void) {
 }
 
 /* ── renderInfo_applyScrollDelta_803FC14 ── */
+/* Constants of the OAM scroll pass. */
+enum {
+    VERTICAL_SCROLL_STEP = 4,                              /* render-info vertical offset moves up by this each frame */
+    DECOMP_BUFFER_BYTES = 0x140,                           /* size of the OAM decomp buffer in bytes */
+    HALFWORD_BYTES = 2,
+    DECOMP_BUFFER_HALFWORDS = DECOMP_BUFFER_BYTES / HALFWORD_BYTES,
+    ROW_HEADER_HALFWORDS = 4,                              /* halfwords written with the new offset before the first delta */
+    ROW_HALFWORDS = 8,                                     /* halfwords written with each later delta-adjusted offset */
+    MAX_DELTA_CELL_INDEX = 0x14,                           /* the row loop stops once the cell counter passes this */
+};
 
 /* renderInfo_applyScrollDelta_803FC14: refresh the OAM attribute buffer for one frame. Decrements the
- * toolkit's render-info vertical offset (at offset 0x10) by 4 and stores it back, then writes that
- * offset into the decomp buffer at eDecompBuffer2013A00: first four halfwords, then loads the next
- * halfword, subtracts a per-cell delta from byte_803FC50, and writes that into the next eight
- * halfwords, repeating. Exits when either the 0x140-byte buffer is full (bge) or 0x14 cells have been
- * processed (ble). */
-static void apply_vram_offset(void) {
-    RenderInfo *render_info_ptr = eToolkit.RenderInfoPtr;
-    u32 decomp = A_eDecompBuffer2013A00;
-    u32 end = 0x140;
-    u32 offset = render_info_ptr->BG1ScrollX - 4;
-    u32 inner = 4;
-    u32 pos = 0;
+ * toolkit's render-info vertical offset by VERTICAL_SCROLL_STEP and stores it back, then writes that
+ * offset into the decomp buffer at eDecompBuffer2013A00: a run of halfwords, then the next halfword is
+ * read, adjusted by a per-cell delta from byte_803FC50, and written into the following run, repeating.
+ * Stops when the buffer is full or the cell counter passes MAX_DELTA_CELL_INDEX. */
+static void apply_scroll_delta_to_oam_rows(void) {
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    u32 offset = render_info->BG1ScrollX - VERTICAL_SCROLL_STEP;
+    u32 slot = 0;                       /* next halfword index in the decomp buffer */
+    u32 run_left = ROW_HEADER_HALFWORDS;  /* halfwords still to write in the current run */
     u32 cell = 0;
 
     /* Save the new vertical offset back into the toolkit. */
-    render_info_ptr->BG1ScrollX = offset;
+    render_info->BG1ScrollX = offset;
 
     for (;;) {
-        /* Inner loop: store `offset` into `inner` consecutive halfwords,
-         * then either loop back (bgt) or fall through to the outer step. */
+        /* Write the current offset into this run; stop when the buffer is full. */
         do {
-            ST16(decomp + pos, offset);
-            pos += 2;
-            if (pos >= end) {
-                /* Buffer full: exit via bge on `cmp pos, 0x140`. */
+            eDecompBuffer2013A00[slot] = offset;
+            slot++;
+            if (slot >= DECOMP_BUFFER_HALFWORDS)
                 return;
-            }
-            inner--;
-        } while (inner != 0);
+            run_left--;
+        } while (run_left != 0);
 
-        /* Outer step: load the next halfword, subtract this row's delta
-         * from byte_803FC50, then prepare to write it into the next 8
-         * cells. The ble on `cmp cell+1, 0x14` decides whether to loop. */
-        offset = LD16(decomp + pos) - (u32)byte_803FC50[cell];
-        inner = 8;
+        /* The next halfword is adjusted by this row's delta and starts the following run. */
+        offset = eDecompBuffer2013A00[slot] - byte_803FC50[cell];
+        run_left = ROW_HALFWORDS;
         cell++;
-        if ((s32)cell > 0x14) {
-            /* 0x14 cells processed: exit via ble failure. */
+        if (cell > MAX_DELTA_CELL_INDEX)
             return;
-        }
     }
 }
 
 Next renderInfo_applyScrollDelta_803FC14(void) {
-    apply_vram_offset();
+    apply_scroll_delta_to_oam_rows();
 
     RETURN_TO_CALLER();
 }

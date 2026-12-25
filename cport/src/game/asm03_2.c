@@ -946,7 +946,7 @@ void run_all_update_handlers(void) {
 
     for (u32 i = 0; i < UPDATE_RECORD_COUNT; i++, record += UPDATE_RECORD_SIZE) {
         if (LD8(record + UPDATE_RECORD_FLAGS) & UPDATE_RECORD_ACTIVE) {
-            u32 table_offset = (u32)LD8(record + UPDATE_RECORD_HANDLER_ID) * 4;
+            u32 table_offset = LD8(record + UPDATE_RECORD_HANDLER_ID) * 4;
             u32 handler = LD32(A_off_804646C + table_offset);
             call_update_handler(handler, table_offset, record, i);
         }
@@ -3301,7 +3301,7 @@ void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu,
     u32 attr01 = (x << 16) | attr0;
     u32 animFrame = LD16(eToolkit.CurFramePtr) & 0x1F;
     /* byte_8047268: one halfword of OAM attr2 per animation frame */
-    u32 attr2 = (u32)byte_8047268[animFrame] + (arrow << 1);
+    u32 attr2 = byte_8047268[animFrame] + (arrow << 1);
 
     call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 1);
 }
@@ -4991,129 +4991,98 @@ Next shop_copyItemTableToShopData_8048C98(void) {
 /* ── shop_addItemStockEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
-typedef struct { u32 value; u32 result; } call_CopyBytes_result;
+typedef struct {
+    u32 remainingBytes;
+    u32 lastByte;
+} call_CopyBytes_result;
+
 /* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
 static inline call_CopyBytes_result call_CopyBytes(u8 *src, u8 *dst, u32 count) {
     u8 result = copy_bytes_backward(src, dst, count);
     return (call_CopyBytes_result){ 0, result };
 }
 
-/* Add 8-byte item entries from a source array into the shop stock list
- * for a given table index.  If an entry matches an existing stock item,
- * its quantity is added (clamped to 255); otherwise it is copied into the
- * first empty slot. */
+enum {
+    STOCK_TABLE_ENTRY_SIZE = 0x10,
+    STOCK_ENTRY_SIZE = 8,
+    STOCK_ITEM_ID = 0,
+    STOCK_QUANTITY = 1,
+    STOCK_SUBTYPE_HALFWORD = 1,
+    STOCK_ITEM_FLAG = 4,
+    STOCK_QUANTITY_MAX = 255
+};
 
-#define STOCK_TABLE_ENTRY_SIZE  0x10
-#define STOCK_TABLE_COUNT_OFF   0xC
-#define STOCK_TABLE_OFFSET_OFF  0x8
-#define STOCK_ENTRY_SIZE        8
-#define STOCK_ID_OFF            0
-#define STOCK_QTY_OFF           1
-#define STOCK_SUB2_OFF          2
-#define STOCK_FLAG_OFF          4
-#define STOCK_QTY_MAX           255
-
-StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList, u32 initR2) {
-    StockAddResult res;
-    u32 r0, r1, r2, r3;
-    u32 slotCount; u8 *stockBase; u32 source, slot;
-
-    /* Locate the stock table entry for this index. */
+/* Merge matching items and place new items in the first empty stock slot. */
+StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
+                                   u32 initialRemainingBytes) {
     const Rec_dword_8046B98 *tableEntry = &dword_8046B98[tableIndex];
-    r1 = STOCK_TABLE_ENTRY_SIZE;          /* original: mov r1, #0x10 */
-    r0 = tableIndex * STOCK_TABLE_ENTRY_SIZE;
-    slotCount = tableEntry->unk_0C;
-    stockBase = G(u8, tableEntry->unk_08
-              + eToolkit.ShopDataPtr);
+    u32 slotCount = tableEntry->unk_0C;
+    /* pointer field ShopDataPtr is still u32 */
+    u8 *stockBase = (u8 *)(uintptr_t)(tableEntry->unk_08 + eToolkit.ShopDataPtr);
+    u32 processed = 0;
+    u32 slotIndex = STOCK_TABLE_ENTRY_SIZE;
+    u32 remainingBytes = initialRemainingBytes;
+    u32 lastItemValue;
 
-    source = (u32)(uintptr_t)sourceList;
-    r1 = STOCK_TABLE_ENTRY_SIZE;
-    r2 = initR2;
-    r0 = 0;
-
-    /* Outer do-while: process at most slotCount source entries. */
-    for (;;) {
-        r3 = LD8(source + STOCK_ID_OFF);
-        if (r3 == 0)
-            goto nextSource;              /* empty source entry – skip */
-
-        /* ---- Inner loop 1: search for an existing matching item ---- */
-        r1 = 0;
-        slot = (u32)(uintptr_t)stockBase;
-        for (;;) {
-            u32 existId = LD8(slot + STOCK_ID_OFF);
-            if (existId == 0)
-                goto nextSlot1;           /* empty stock slot – skip */
-
-            /* Compare item ID (byte 0) */
-            r3 = LD8(source + STOCK_ID_OFF);
-            if (r3 != existId)
-                goto nextSlot1;
-
-            /* Compare sub-identifiers (bytes 2-3) */
-            r3 = LD16(source + STOCK_SUB2_OFF);
-            if (r3 != LD16(slot + STOCK_SUB2_OFF))
-                goto nextSlot1;
-
-            /* Compare type/flag (byte 4) */
-            r3 = LD8(source + STOCK_FLAG_OFF);
-            if (r3 != LD8(slot + STOCK_FLAG_OFF))
-                goto nextSlot1;
-
-            /* Match found – add quantities with overflow clamp */
-            r3 = LD8(source + STOCK_QTY_OFF);
-            u32 newQty = LD8(slot + STOCK_QTY_OFF) + r3;
-            if (newQty > STOCK_QTY_MAX)
-                newQty = STOCK_QTY_MAX;
-            ST8(slot + STOCK_QTY_OFF, newQty);
-            goto nextSource;
-
-        nextSlot1:
-            slot += STOCK_ENTRY_SIZE;
-            r1++;
-            if (r1 < slotCount)
-                continue;
-            break;
-        }
-
-        /* ---- Inner loop 2: find an empty slot and copy the entry ---- */
-        r1 = 0;
-        slot = (u32)(uintptr_t)stockBase;
-        for (;;) {
-            u32 existId = LD8(slot + STOCK_ID_OFF);
-            if (existId == 0) {
-                /* CopyBytes(source, slot, 8); only r2/r3 survive the call */
-                call_CopyBytes_result cb = call_CopyBytes(
-                    G(u8, source), G(u8, slot), STOCK_ENTRY_SIZE);
-                r2 = cb.value;
-                r3 = cb.result;
-                goto nextSource;
-            }
-            slot += STOCK_ENTRY_SIZE;
-            r1++;
-            if (r1 < slotCount)
-                continue;
-            break;                      /* stock full – drop the entry */
-        }
-
-    nextSource:
-        source += STOCK_ENTRY_SIZE;
-        r0++;
-        if (r0 < slotCount)
+    do {
+        u8 *source = &sourceList[processed * STOCK_ENTRY_SIZE];
+        lastItemValue = source[STOCK_ITEM_ID];
+        if (lastItemValue == 0)
             continue;
-        break;
-    }
 
-    res.r1 = r1;
-    res.r2 = r2;
-    res.r3 = r3;
-    res.cmpA = r0;
-    res.cmpB = slotCount;
-    return res;
+        /* Search all occupied slots before considering an empty one. */
+        bool matched = false;
+        slotIndex = 0;
+        do {
+            u8 *slot = &stockBase[slotIndex * STOCK_ENTRY_SIZE];
+            u8 stockId = slot[STOCK_ITEM_ID];
+            if (stockId == 0)
+                continue;
+
+            lastItemValue = source[STOCK_ITEM_ID];
+            if (lastItemValue != stockId)
+                continue;
+
+            lastItemValue = ((const u16 *)source)[STOCK_SUBTYPE_HALFWORD];
+            if (lastItemValue != ((const u16 *)slot)[STOCK_SUBTYPE_HALFWORD])
+                continue;
+
+            lastItemValue = source[STOCK_ITEM_FLAG];
+            if (lastItemValue != slot[STOCK_ITEM_FLAG])
+                continue;
+
+            /* Cap the combined quantity at the shop's stock limit. */
+            lastItemValue = source[STOCK_QUANTITY];
+            u32 quantity = slot[STOCK_QUANTITY] + lastItemValue;
+            if (quantity > STOCK_QUANTITY_MAX)
+                quantity = STOCK_QUANTITY_MAX;
+            slot[STOCK_QUANTITY] = quantity;
+            matched = true;
+            break;
+        } while (++slotIndex < slotCount);
+
+        if (matched)
+            continue;
+
+        /* Drop the new item if every stock slot is occupied. */
+        slotIndex = 0;
+        do {
+            u8 *slot = &stockBase[slotIndex * STOCK_ENTRY_SIZE];
+            if (slot[STOCK_ITEM_ID] == 0) {
+                call_CopyBytes_result copy =
+                    call_CopyBytes(source, slot, STOCK_ENTRY_SIZE);
+                remainingBytes = copy.remainingBytes;
+                lastItemValue = copy.lastByte;
+                break;
+            }
+        } while (++slotIndex < slotCount);
+    } while (++processed < slotCount);
+
+    return (StockAddResult){
+        slotIndex, remainingBytes, lastItemValue, processed, slotCount
+    };
 }
 
-/* shop_addItemStockEntry(tableIndex = r0, sourceList = r1) Uses toolkit from r10; preserves r4-r7, r8,
- * r9, r12 via callee-saved. */
 Next shop_addItemStockEntry(void) {
     StockAddResult out = addItemStockEntries(R0, G(u8, R1), R2);
     R1 = out.r1;
@@ -5471,14 +5440,14 @@ InitSaveStateResult init_save_state_block(u32 entry_value) {
 
     /* Point the main state machine at the start-of-save state (0x30). */
     u8 *index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
-    ST8((u32)(uintptr_t)index_ptr, 0x30);
+    ST8(index_ptr, 0x30);
 
     /* Fill the three save-state header fields. */
     word_200A2B2 = entry_value;
     word_200A2B4 = 8;
     word_200A2B6 = 0xA;
 
-    InitSaveStateResult result = { 0xA, (u32)(uintptr_t)index_ptr };
+    InitSaveStateResult result = { 0xA, (uintptr_t)index_ptr };
     return result;
 }
 
@@ -8849,7 +8818,7 @@ static void run_battle_screen_setup(u32 state) {
 
     state = call_battle_resetEStructRecords_8046664().r5;
     state = call_copyData_8049A18().r5;
-    state = (u32)(uintptr_t)call_SetScreenFade_sub_8049770(8, 0x10).r5;
+    state = (uintptr_t)call_SetScreenFade_sub_8049770(8, 0x10).r5;
 
     /* Clear the five state flags. */
     ST8(state + 0x08, 0);
@@ -12232,7 +12201,7 @@ void chatbox_start_fade_on_idle(SubMenu *menu) {
         }
     }
 
-    call_menu_queueScrollKnob_804AA58((u32)(uintptr_t)menu);
+    call_menu_queueScrollKnob_804AA58((uintptr_t)menu);
 }
 
 /* chatbox_startFadeOnIdle(r5 = menu control block) */
@@ -13379,7 +13348,7 @@ u32 confirm_submenu_selection(SubMenu *menu) {
     /* re-read: the call above may have changed the stored selection */
     menu->FolderSlotAPrev = menu->MarkedChipList;
 
-    call_submenu_stageEntry_result_submenu_confirmSelection staged = call_submenu_stageEntry_submenu_confirmSelection((u32)(uintptr_t)menu);
+    call_submenu_stageEntry_result_submenu_confirmSelection staged = call_submenu_stageEntry_submenu_confirmSelection((uintptr_t)menu);
     call_PlaySoundEffect_submenu_confirmSelection(SOUND_MENU_SELECT, staged.r2);
     return 1;
 }
@@ -13667,7 +13636,7 @@ static u32 find_tally_entry(u32 id) {
     for (;;) {
         u32 entry_id = entry->unk_00;
         if (entry_id == 0 || entry_id == id)
-            return (u32)(uintptr_t)entry;
+            return (uintptr_t)entry;
         entry += 1;
     }
 }
@@ -14299,7 +14268,7 @@ void spawn_and_link_sprites(void) {
         if (found.z)
             continue;
 
-        u32 object = (u32)(uintptr_t)found.address;
+        u32 object = (uintptr_t)found.address;
         if (index == 0)
             link = object;
 
@@ -14946,7 +14915,7 @@ u32 pick_trader_chip_code(u32 chipId, u32 table, u8 *work) {
     u32 count = useOwned ? ownedCount : newCount;
     u32 index = call_chipTraderWeightedRandomMaybe_804BD7C(A_byte_804B06A, count);
 
-    return LD8((u32)(uintptr_t)work + list + index);
+    return LD8((uintptr_t)work + list + index);
 }
 
 /* chipTraderPickCode(r0 = chip id, r2 = code table, r5 = work buffer) -> r0 = chip id, r1 = code */
@@ -15016,7 +14985,7 @@ TraderReward draw_redraw_reward(u32 redraw_list, Rec_draw_redraw_reward_trader *
         record += REDRAW_RECORD_SIZE;
     }
 
-    trader->unk_48 = ((u32)(uintptr_t)entry - REWARD_POOL) / REWARD_ENTRY_SIZE;
+    trader->unk_48 = ((uintptr_t)entry - REWARD_POOL) / REWARD_ENTRY_SIZE;
 
     u32 roll = call_GetRNG_chipTraderGetRewardFromRedraw_804BF94().r0 & 0x3FF;
     u32 index = bios_mod(roll, trader->unk_48);

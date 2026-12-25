@@ -192,7 +192,7 @@ static void copy_chip_pack_column(u32 x, u32 tiles, u32 width) {
 /* Build and draw the chip pack list, one column at a time, then place its sprites.
  * The caller's r4-r7 are handed back unchanged. */
 SavedRegs_battle_renderChipPackScreenTilemap render_chip_pack_screen(SavedRegs_battle_renderChipPackScreenTilemap saved) {
-    u32 work = (u32)(uintptr_t)call_submenu_getWork_battle_renderChipPackScreenTilemap();
+    u32 work = (uintptr_t)call_submenu_getWork_battle_renderChipPackScreenTilemap();
 
     /* column at x = 3, 8 tiles wide */
     call_sub_8120194(LD16(work + CHIP_PACK_WORK_LIST_POS), word_2023FA0,
@@ -508,7 +508,7 @@ static inline call_setFieldsInThreeTableEntries_811980C_result_submenu_clearSele
  * 9-bit field (bits 7-15) and a 7-bit field (bits 0-6). The callee's result and
  * flags are left in place by the wrapper call. */
 void clear_selected_field_elements(void) {
-    u32 submenu_work = (u32)(uintptr_t)call_submenu_getWork_submenu_clearSelectedFieldElements();
+    u32 submenu_work = (uintptr_t)call_submenu_getWork_submenu_clearSelectedFieldElements();
     u32 cursor_row = LD16(submenu_work + 0x2A);
     u32 cursor_col = LD16(submenu_work + 0x2E);
     u32 cell_index = cursor_row + cursor_col;
@@ -768,7 +768,7 @@ static void set_row_cancel_flag(SubMenu *row) {
  * r2_in:  the caller's r2, passed to the toggle and used for the sound
  * The wrappers clobber R4-R7; the adapter restores them. */
 static void submenu_confirmOrCancel(SubMenu *row, u32 r2_in) {
-    u32 work = (u32)(uintptr_t)call_submenu_getWork_submenu_processConfirmCancelInput();
+    u32 work = (uintptr_t)call_submenu_getWork_submenu_processConfirmCancelInput();
     u32 sound_r2 = r2_in;
     u32 new_state;
 
@@ -1829,8 +1829,8 @@ static oam_submit_args read_oam_submit_args(u32 hi_bits, u32 lo_bits, u32 offset
                                             u32 offset3, Rec_unk_2037780 *struct_base) {
     oam_submit_args args;
     args.attr01 = (hi_bits << 16) | lo_bits;
-    args.attr2 = LD16((u32)(uintptr_t)struct_base + offset2);
-    args.attr3 = LD16((u32)(uintptr_t)struct_base + offset3);
+    args.attr2 = LD16((uintptr_t)struct_base + offset2);
+    args.attr3 = LD16((uintptr_t)struct_base + offset3);
     return args;
 }
 

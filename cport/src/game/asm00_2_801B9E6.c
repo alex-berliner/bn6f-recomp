@@ -3445,7 +3445,7 @@ static void draw_chip_damage(u32 frame, u32 column) {
 
         plusCell->unk_00 = TILE_PLUS;
         plusCell->unk_12 = TILE_PLUS + 1;
-        cursor = write_damage_digits((u32)(uintptr_t)plusCell + bonusDigits * 2, bonusBcd, bonusDigits);
+        cursor = write_damage_digits((uintptr_t)plusCell + bonusDigits * 2, bonusBcd, bonusDigits);
         cellCount += bonusDigits + 1;
     }
 
@@ -3795,7 +3795,7 @@ typedef struct {
 static SyncRegs sync_current_fields_and_notify(SyncRegs regs)
 {
     /* regs.r5 is the fields pointer on entry. */
-    u32 fields = (u32)(uintptr_t)regs.r5;
+    u32 fields = (uintptr_t)regs.r5;
 
     /* First pair: +7 (latest) against +8 (last notified). */
     u8 latestA = LD8(fields + 7);
@@ -3807,7 +3807,7 @@ static SyncRegs sync_current_fields_and_notify(SyncRegs regs)
     }
 
     /* The second pair is read through the r5 value the callee left behind. */
-    fields = (u32)(uintptr_t)regs.r5;
+    fields = (uintptr_t)regs.r5;
 
     /* Second pair: +9 (latest) against +10 (last notified). */
     u8 latestB = LD8(fields + 9);
@@ -7316,7 +7316,7 @@ GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key) {
     for (i = 0; i < GAUGE_ANIM_SLOT_COUNT; i++) {
         Rec_dword_20352E0 *slot = G(Rec_dword_20352E0, GAUGE_ANIM_TABLE + i * GAUGE_ANIM_SLOT_SIZE);
         in_use = slot->unk_00_u8;
-        if (in_use != 0 && (u32)(uintptr_t)slot->unk_04 == key) {
+        if (in_use != 0 && slot->unk_04 == key) {
             slot->unk_01 = param_a;
             slot->unk_02 = param_b - 8;
             res.r1 = param_b - 8;
@@ -8818,12 +8818,10 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035
     return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_dispatch_801DA48_result;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+void run_selected_routines(u32 mask);
+/* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
+static inline void call_dispatch_801DA48_battle_eStruct2035280_postEvent_801E0A0(u32 mask) {
+    run_selected_routines(mask);
 }
 
 /* Stores the two event parameters into the battle event struct, copies
@@ -10792,7 +10790,7 @@ static KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 a
     ST8(state + (A_byte_2036848 - A_byte_2036840), handlerIndex);
 
     u32 handler = off_801E944[handlerIndex];
-    call_kind_setup_handler(handler, kind, arg1, arg2, arg3, (u32)(uintptr_t)record, state);
+    call_kind_setup_handler(handler, kind, arg1, arg2, arg3, (uintptr_t)record, state);
 
     call_eStruct2035280_SetRequestBits_801BECC_battle_dispatchKindEffect_801E792(KIND_EFFECT_BUSY_BIT);
     call_dispatch_801DA48_result_battle_dispatchKindEffect_801E792 shown = call_dispatch_801DA48_battle_dispatchKindEffect_801E792(KIND_EFFECT_BUSY_BIT);
@@ -10998,7 +10996,7 @@ void adjust_object_after_render(u32 entry_code, u32 r1, u32 r2, u32 r3, u32 obje
     if (obj->unk_0C == 0)
         return;
 
-    obj->unk_02 = (u32)obj->unk_02 - 0x10;
+    obj->unk_02 = obj->unk_02 - 0x10;
 }
 
 /* chip_renderEntryAndDecrementCounter_801E8CC(r0 = entry code, r1, r2, r3, r5 = object) */
@@ -11446,7 +11444,7 @@ ChipLineSavedRegs refresh_chip_list_line(u32 entryIndex, u32 renderArg1,
 
     /* Render the line. Keep the returned r5 as the line state base,
      * since the callee's output is what the original sees afterwards. */
-    lineState = (u32)(uintptr_t)call_chip_renderListEntry_submenu_refreshChipListLine(renderArg1, renderArg2, entryIndex, 1, lineState).r5;
+    lineState = (uintptr_t)call_chip_renderListEntry_submenu_refreshChipListLine(renderArg1, renderArg2, entryIndex, 1, lineState).r5;
     ST8(lineState + 7, 0x3C);
 
     /* Request the update and dispatch it. Both take 0x10000 (1 << 16). */

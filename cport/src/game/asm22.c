@@ -463,7 +463,7 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
 void refresh_coord_history(u32 object) {
     for (int slot = COORD_HISTORY_SLOTS - 2; slot >= 0; slot--) {
         Rec_refresh_coord_history_src *src = G(Rec_refresh_coord_history_src, object + COORD_HISTORY_OFFSET + slot * COORD_SLOT_SIZE);
-        Rec_refresh_coord_history_dst *dst = G(Rec_refresh_coord_history_dst, (u32)(uintptr_t)src + COORD_SLOT_SIZE);
+        Rec_refresh_coord_history_dst *dst = G(Rec_refresh_coord_history_dst, (uintptr_t)src + COORD_SLOT_SIZE);
         u32 x = src->unk_00;
         u32 y = src->unk_04;
         u32 z = src->unk_08;

@@ -184,7 +184,7 @@ BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 in
 
     u32 mask   = 1u << 31;
     u32 bits   = LD32(active_addr);
-    u32 cursor = (u32)(uintptr_t)linked_list;
+    u32 cursor = (uintptr_t)linked_list;
 
     /* Scan the active-object bitfield from MSB to LSB for a free slot. */
     while (bits & mask) {
@@ -1407,31 +1407,31 @@ Next object_Clear3RAMBytes_800371A(void) {
 }
 
 /* ── object_800372A ── */
-/* Read the slot table's count pointer and slot byte offset (r2/r3 in the original).
- * Registers the object pointer at the slot selected by its Type nibble. */
+enum { OBJECT_TYPE_MASK = 0xF };
+
 typedef struct {
-    u32 count_ptr;
+    u8 *count_ptr;
     u32 slot_offset;
 } SlotInfo;
 
+/* Append the object to the slot list selected by its type nibble. */
 static SlotInfo register_object_in_slot(BattleObject *object) {
     u8 type = object->Type;
-    const Rec_object_PtrPairs_800374C *pair_addr = &object_PtrPairs_800374C[(type & 0xF)];
-    u32 slot_base = pair_addr->unk_00;
-    u8 *count_ptr = pair_addr->unk_04;
+    const Rec_object_PtrPairs_800374C *pair =
+        &object_PtrPairs_800374C[type & OBJECT_TYPE_MASK];
+    u32 *slots = (u32 *)(uintptr_t)pair->unk_00; /* pointer field unk_00 is still u32 */
+    u8 *count_ptr = pair->unk_04;
     u8 count = *count_ptr;
-    u32 slot_offset = count << 2;
-    ST32(slot_base + slot_offset, (u32)(uintptr_t)object);
+
+    slots[count] = (u32)(uintptr_t)object;
     *count_ptr = count + 1;
-    SlotInfo info;
-    info.count_ptr = (u32)(uintptr_t)count_ptr;
-    info.slot_offset = slot_offset;
-    return info;
+
+    return (SlotInfo){count_ptr, count << 2};
 }
 
 Next object_800372A(void) {
     SlotInfo info = register_object_in_slot(G(BattleObject, R5));
-    R2 = info.count_ptr;
+    R2 = (u32)(uintptr_t)info.count_ptr;
     R3 = info.slot_offset;
     RETURN_TO_CALLER();
 }
@@ -1952,7 +1952,7 @@ void dispatch_scenario_effect_scenario_runEffectStateJumptable_80039AA(u32 r2, u
     u32 sub  = eScenarioEffectState2000780[1];
     const Rec_jt_80038E8 *entry = &jt_80038E8[sub];
     u32 handler = entry->unk_00;
-    call_effect_handler(handler, A_eScenarioEffectState2000780, (u32)(uintptr_t)entry);
+    call_effect_handler(handler, A_eScenarioEffectState2000780, (uintptr_t)entry);
 }
 
 /* scenario_runEffectStateJumptable_80039AA: scenario-effect dispatcher.

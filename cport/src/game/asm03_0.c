@@ -1142,13 +1142,10 @@ static inline call_battle_customScreenReloadFromChipEntries_8028250_result_battl
     return (call_battle_customScreenReloadFromChipEntries_8028250_result_battle_initCustomScreen_8026840){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_CopyObjTilesToVramSlot_80281D4_result_battle_initCustomScreen_8026840;
-/* register form: generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 has no typed C interface yet */
-static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result_battle_initCustomScreen_8026840 call_sprite_CopyObjTilesToVramSlot_80281D4_battle_initCustomScreen_8026840(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sprite_CopyObjTilesToVramSlot_80281D4);
-    return (call_sprite_CopyObjTilesToVramSlot_80281D4_result_battle_initCustomScreen_8026840){ R4, R5, R6, R7 };
+call_gfx_QueueNextChunkedGfxTransfer_80281C4_result_sprite_CopyObjTilesToVramSlot_80281D4 copy_obj_tiles_to_vram_slot(u32 source, u32 slot);
+/* generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 calls its typed function copy_obj_tiles_to_vram_slot directly (C values, no guest registers) */
+static inline void call_sprite_CopyObjTilesToVramSlot_80281D4_battle_initCustomScreen_8026840(u32 source, u32 slot) {
+    copy_obj_tiles_to_vram_slot(source, slot);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6; } call_customScreen_redrawChipSlot_8029CD4_result_battle_initCustomScreen_8026840;
@@ -1553,7 +1550,7 @@ static u32 battle_object_frame_update(S20364C0 *object) {
     flagBit = object->ActorIndex;
     call_flags_clearFlagWordBit_802FE6A(flagBit);
 
-    object = G(S20364C0, call_screenFade_resetSecondSlot_80062EC((u32)(uintptr_t)object).r5);
+    object = G(S20364C0, call_screenFade_resetSecondSlot_80062EC((uintptr_t)object).r5);
 
     object = G(S20364C0, call_sound_playCrossTransformationJingle_802A3CC().r5);
 
@@ -5576,7 +5573,7 @@ void chip_use_anim_step(u32 entry_r2, S20364C0 *obj) {
     }
 
     call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreenChipUseAnimStep tick =
-        call_battleObject_chipSelectAnimTick_8029C08_battle_customScreenChipUseAnimStep((u32)(uintptr_t)obj);
+        call_battleObject_chipSelectAnimTick_8029C08_battle_customScreenChipUseAnimStep((uintptr_t)obj);
     call_sub_802899C_battle_customScreenChipUseAnimStep(tick.r5);
 }
 
@@ -6163,7 +6160,7 @@ u32 tick_tutorial_custom_screen(u32 r2) {
 
     u32 archive = TextScriptFirstBattleTutorials[mode];
     call_chatbox_runScript_result_battle_tickTutorialCustomScreen script = call_chatbox_runScript_battle_tickTutorialCustomScreen(archive, 2);
-    screen = (u32)(uintptr_t)script.r5;
+    screen = (uintptr_t)script.r5;
 
     ST8(screen + 0xD, 4);
     ST8(screen + 1, 0x34);
@@ -7135,13 +7132,13 @@ void select_chip_table_entry(S20364C0 *obj) {
         return;
 
     u16 *entry_addr = &CHIP_TABLE_BASE[(chip_id - 1)];
-    u16 *result_addr = G(u16, (u32)(uintptr_t)obj + CHIP_TABLE_RESULT_OFFSET);
+    u16 *result_addr = G(u16, (uintptr_t)obj + CHIP_TABLE_RESULT_OFFSET);
     *result_addr = *entry_addr;
 
     Rec_select_chip_table_entry_slot *slot = call_getLocOfActiveChips_8027E1C_selectChipTableEntryIntoActiveSlot9_80280A2(ACTIVE_CHIP_SLOT).r0;
     slot->unk_00 = 0;
     slot->unk_04 = 0;
-    slot->unk_08 = (u32)(uintptr_t)result_addr;
+    slot->unk_08 = (uintptr_t)result_addr;
 }
 
 /* Thin adapter. r4 is restored by the original's pop, so it is never written here. */
@@ -8280,7 +8277,7 @@ chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5,
     BattleState *battleState = G(BattleState, G(Toolkit, toolkit)->BattleStatePtr);
     u32 playerSide = battleState->PlayerSide;
     u32 effectResult = call_battle_chipEffectDispatcher_80109A4(chipId, playerSide).r0;
-    u32 chip = (u32)(uintptr_t)call_getChip8021DA8(chipId).r0;
+    u32 chip = (uintptr_t)call_getChip8021DA8(chipId).r0;
 
     /* Chip icon, only when the chip has main graphics */
     u32 mainGfx = LD32(chip + CHIP_PANEL_OFF_GFX_MAIN);
@@ -9998,8 +9995,8 @@ static inline call_battle_customScreenReloadFromChipEntries_8028250_result call_
  * reload the chip entries in mode 0. Returns the slot the final reload leaves behind. */
 S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot) {
     S20364C0 *slot = G(S20364C0, call_classifyActiveChipElements_8028E4C(selectedSlot).slot);
-    slot = G(S20364C0, call_updateCustomScreen_WhenUnselectingChip_8028EC8((u32)(uintptr_t)slot).slot);
-    slot = G(S20364C0, call_battle_updateActiveChipSlotB_state_8028F48((u32)(uintptr_t)slot).slot);
+    slot = G(S20364C0, call_updateCustomScreen_WhenUnselectingChip_8028EC8((uintptr_t)slot).slot);
+    slot = G(S20364C0, call_battle_updateActiveChipSlotB_state_8028F48((uintptr_t)slot).slot);
     call_battle_updateExtraSlotChipKeepFlag_8028F84((u8 *)slot);
 
     return call_battle_customScreenReloadFromChipEntries_8028250(0).slot;
@@ -10061,7 +10058,7 @@ void classify_active_chip_elements(S20364C0 *base) {
     remaining = base->NumChipsSelected;
 
     while (remaining != 0) {
-        Rec_classify_active_chip_elements_chipLoc *chipLoc = call_getLocOfActiveChips_8027E1C_classifyActiveChipElements_8028E4C(LD8((u32)(uintptr_t)base + slot)).r0;
+        Rec_classify_active_chip_elements_chipLoc *chipLoc = call_getLocOfActiveChips_8027E1C_classifyActiveChipElements_8028E4C(LD8((uintptr_t)base + slot)).r0;
 
         if (chipLoc->unk_00 == 0) {    /* skip chips whose flag byte is set */
             u32 chipInfo = call_getChipID_802A54E(LD16(chipLoc->unk_08)).r0;

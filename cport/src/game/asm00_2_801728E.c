@@ -2822,13 +2822,10 @@ static inline void call_SetAIDataUnk0x48Flag(u32 flag_bits, BattleObject *battle
     set_ai_data_flag_bits(flag_bits, battle_object);
 }
 
-typedef struct { u32 r1, r2; bool z, n, c, v; } call_object_setAttack0_result;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result call_object_setAttack0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* battle_ai_dispatchQueuedAttacks_8017BC0: 08017BC0-08017CC0 THUMB, bn6f asm00_2.s:20753.
@@ -4861,26 +4858,22 @@ static inline void call_ZeroFillByWord_object_createCollisionData(u32 dest, u32 
     zero_fill_by_word(dest, size);
 }
 
-#define COLLISION_DATA_SIZE        0xA8
-#define COLLISION_FIRST_SLOT_BIT   0x80000000u  /* slot 0 is the top bit of the bitfield */
-#define COLLISION_HEAD_SIZE        0x44
-#define COLLISION_TAIL_OFFSET      0x48
-#define COLLISION_TAIL_SIZE        0x60
+#define COLLISION_FIRST_SLOT_BIT 0x80000000u
+#define COLLISION_HEAD_SIZE      0x44
+#define COLLISION_TAIL_SIZE      0x60
 
-
-/* Claim a free collision data slot, clear it, mark it active and attach it
- * to the battle object. */
+/* Claim the first free collision slot and attach it to the battle object. */
 CollisionAlloc create_collision_data(BattleObject *object) {
-    u32 data = (uintptr_t)eToolkit.CollisionDataPtr;
+    CollisionData *data = eToolkit.CollisionDataPtr;
     u32 active = eActiveCollisionDataBitfield;
     u32 slot_bit = COLLISION_FIRST_SLOT_BIT;
 
+    /* Slots are tracked from the highest bit down. */
     while (active & slot_bit) {
-        data += COLLISION_DATA_SIZE;
+        data++;
         slot_bit >>= 1;
         if (slot_bit == 0) {
-            /* All 32 slots are in use: ends with C set and V clear */
-            CollisionAlloc full = { 0, 0, active, A_eActiveCollisionDataBitfield, 0, 0 };
+            CollisionAlloc full = { NULL, 0, active, A_eActiveCollisionDataBitfield, 0, 0 };
             return full;
         }
     }
@@ -4888,15 +4881,16 @@ CollisionAlloc create_collision_data(BattleObject *object) {
     active |= slot_bit;
     eActiveCollisionDataBitfield = active;
 
-    /* Clear the slot, leaving the word at 0x44 untouched */
-    call_ZeroFillByWord_object_createCollisionData(data, COLLISION_HEAD_SIZE);
-    call_ZeroFillByWord_object_createCollisionData(data + COLLISION_TAIL_OFFSET, COLLISION_TAIL_SIZE);
+    /* Clear both regions, preserving the word between them. */
+    call_ZeroFillByWord_object_createCollisionData((uintptr_t)data, COLLISION_HEAD_SIZE);
+    call_ZeroFillByWord_object_createCollisionData((uintptr_t)&data->StatusEffectObjectPtr,
+                                                  COLLISION_TAIL_SIZE);
 
-    ST8(data, 1);
-    object->CollisionDataPtr = G(CollisionData, data);
+    /* Mark the slot active. */
+    *(u8 *)data = 1;
+    object->CollisionDataPtr = data;
 
-    /* Success ends with C and V both clear */
-    CollisionAlloc created = { G(CollisionData, data), 1, active, A_eActiveCollisionDataBitfield, 0, 1 };
+    CollisionAlloc created = { data, 1, active, A_eActiveCollisionDataBitfield, 0, 1 };
     return created;
 }
 

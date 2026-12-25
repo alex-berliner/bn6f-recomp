@@ -2074,12 +2074,12 @@ static call_sub_80343B0_result init_jack_in_animation_screen(u32 state) {
     call_toolkit_applyOverlayPalette_80015FC(9);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
-    state = (u32)(uintptr_t)call_decompJackInAnimationGfx_8034314(G(Rec_jack_in_animation_gfx_obj, state));
+    state = (uintptr_t)call_decompJackInAnimationGfx_8034314(G(Rec_jack_in_animation_gfx_obj, state));
     call_SetRenderInfoLCDControl(0x1341);
 
     ST16(state + 4, 0x50);
     ST32(state + 8, 0);
-    state = (u32)(uintptr_t)call_SetScreenFade(0, 4).r5;
+    state = (uintptr_t)call_SetScreenFade(0, 4).r5;
     ST8(state + 1, 4);
 
     return call_sub_80343B0(G(Rec_update_world_map_state, state));
@@ -3370,40 +3370,34 @@ Next cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
 }
 
 /* ── cutscene_findTriggerListEntryOffset_8034E3C ── */
-/* Result of scanning a 0xFFFF-terminated list of u16 entries. */
+enum {
+    TRIGGER_ENTRY_SIZE = sizeof(u16),
+    TRIGGER_LIST_END = 0xFFFF
+};
+
 typedef struct {
-    u32 offset;          /* byte offset of the match, or just past the terminator */
-    u32 hit_terminator;  /* 1 if the 0xFFFF end marker was reached, 0 on a match */
+    u32 offset;
+    u32 hit_terminator;
 } SearchResult;
 
-/* Scan the list selected by table_index for the u16 at record+4.
- * The list is a sequence of u16 values ending with 0xFFFF. */
-static SearchResult find_list_entry(u32 table_index, GameState *record) {
-    /* Pointer table of lists, one word per index. */
-    u32 list = off_8034E64[table_index];
-    u16 wanted = record->MapId;
+/* Find the current map in the selected cutscene trigger list. */
+static SearchResult find_list_entry(const u16 *list, GameState *record) {
+    u16 map_id = record->MapId;
     u32 offset = 0;
 
     for (;;) {
-        u16 entry = LD16(list + offset);
-        if (entry == wanted) {
-            SearchResult found = { offset, 0 };
-            return found;
-        }
-        offset += 2;
-        if (entry == 0xFFFF) {
-            SearchResult end = { offset, 1 };
-            return end;
-        }
+        u16 entry = list[offset / TRIGGER_ENTRY_SIZE];
+        if (entry == map_id)
+            return (SearchResult){ offset, 0 };
+
+        offset += TRIGGER_ENTRY_SIZE;
+        if (entry == TRIGGER_LIST_END)
+            return (SearchResult){ offset, 1 };
     }
 }
 
-/* cutscene_findTriggerListEntryOffset_8034E3C(r1 = table index, r7 = record pointer) -> r0 = r2 = offset.
- * r4 is not written: the original pushes and pops it, so it returns with its
- * entry value (the terminator flag only lives in a local there).
- * Flags: the original's tst r4, r4 sets Z when no terminator was hit. */
 Next cutscene_findTriggerListEntryOffset_8034E3C(void) {
-    SearchResult result = find_list_entry(R1, G(GameState, R7));
+    SearchResult result = find_list_entry(G(u16, off_8034E64[R1]), G(GameState, R7));
     R0 = result.offset;
     R2 = result.offset;
     SET_FLAGS_NZ(result.hit_terminator);
@@ -3451,25 +3445,25 @@ static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alli
         if (entry == ENTRY_E00_GATED) {
             /* Selectable while flag E00 is not set. */
             if (call_TestEventFlagFromImmediate_sub_8034E88(FLAG_E00_HIGH, FLAG_E00_LOW))
-                return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
+                return (EntryCheckResult){ 1, (uintptr_t)byte_table, 0 };
         }
         if (entry == ENTRY_ALWAYS_OPEN)
-            return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
+            return (EntryCheckResult){ 1, (uintptr_t)byte_table, 0 };
     }
 
     /* General path: look up the required alliance byte for this entry. */
     u8 required_alliance = byte_table[(entry >> 1)];
     if (required_alliance != alliance)
-        return (EntryCheckResult){ required_alliance, (u32)(uintptr_t)byte_table, alliance };
+        return (EntryCheckResult){ required_alliance, (uintptr_t)byte_table, alliance };
 
     /* Alliance matches; entry 8 additionally requires flag 0084 to be clear. */
     if (entry == ENTRY_FLAG84_GATED) {
         if (!call_TestEventFlagFromImmediate_sub_8034E88(FLAG_0084_HIGH, FLAG_0084_LOW))
-            return (EntryCheckResult){ 0, (u32)(uintptr_t)byte_table, 0 };
-        return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
+            return (EntryCheckResult){ 0, (uintptr_t)byte_table, 0 };
+        return (EntryCheckResult){ 1, (uintptr_t)byte_table, 0 };
     }
 
-    return (EntryCheckResult){ 0, (u32)(uintptr_t)byte_table, 0 };
+    return (EntryCheckResult){ 0, (uintptr_t)byte_table, 0 };
 }
 
 /* story_checkEntryAlliance_8034E88(r0 = entry, r1 = category, r4 = alliance) -> r1 = result, r2 = table ptr */

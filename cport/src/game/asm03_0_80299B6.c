@@ -2609,7 +2609,7 @@ static u32 run_battle_state(void) {
     u32 stateOffset = battleState->JumpOffset00;
     u32 handler = off_802A898[stateOffset / sizeof(*off_802A898)];
 
-    call_battle_state_handler(stateOffset, handler, (u32)(uintptr_t)battleState);
+    call_battle_state_handler(stateOffset, handler, (uintptr_t)battleState);
     return battleState->Unk_04;
 }
 
@@ -4106,7 +4106,7 @@ Next object_setFlag80000(void) {
 BattleObject *get_enemy_sprite_by_slot(S20364C0 *object) {
     u32 slot = object->Unk_05;
 
-    return G(BattleObject, LD32((u32)(uintptr_t)object + 0x30 + slot * 4));
+    return G(BattleObject, LD32((uintptr_t)object + 0x30 + slot * 4));
 }
 
 /* battle_getEnemySpriteBySlot(r5 = object) -> r0 = sprite for its current slot */
@@ -4411,35 +4411,33 @@ static inline void call_battleObject_queueOamFromTableRow_811FAF4_sub_802B15C(u3
 #define LIST_NO_ENTRY      0xFF
 #define LIST_VISIBLE_ROWS  5
 #define LIST_ROW_HEIGHT    16
-#define oList_ScrollTop    0x24   /* first entry shown in the window */
 
 #define MARKER_PIECES      4
-#define MARKER_PIECE_SIZE  0x10
-#define oMarkerPiece_X     0x0
-#define oMarkerPiece_Y     0x4    /* y on the top row */
-#define oMarkerPiece_Oam   0x8    /* passed to the OAM queue in r4 */
+#define MARKER_OAM_PARAMS  0x10002  /* OAM queue settings shared by all marker pieces */
 
 /* Draw the four-piece marker on the visible list row holding the entry stored at
  * list[entryField]. Nothing is drawn if there is no entry or it is scrolled out of view.
- * Returns callerR4 unchanged (the original preserves r4). */
-u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 callerR4) {
-    u32 entry = LD8((u32)(uintptr_t)list + entryField);
+ * Returns preservedValue unchanged. */
+u32 draw_list_row_marker(S20364C0 *list, u32 entryField, u32 preservedValue) {
+    /* the caller picks which byte field of the list holds the entry */
+    const u8 *listBytes = (const u8 *)list;
+    u32 entry = listBytes[entryField];
     if (entry == LIST_NO_ENTRY)
-        return callerR4;
+        return preservedValue;
 
     u32 scrollTop = list->ScrollTop;
     if ((s32)entry < (s32)scrollTop || (s32)entry >= (s32)(scrollTop + LIST_VISIBLE_ROWS))
-        return callerR4;
+        return preservedValue;
 
     u32 rowY = (entry - scrollTop) * LIST_ROW_HEIGHT;
     const Rec_dword_802B1A4 *piece = dword_802B1A4;
     for (s32 i = 0; i < MARKER_PIECES; i++) {
         u32 position = (piece->unk_00 << 16) | (piece->unk_04 + rowY);
-        call_battleObject_queueOamFromTableRow_811FAF4_sub_802B15C(position, 0x10002, 0, A_dword_802A862,
+        call_battleObject_queueOamFromTableRow_811FAF4_sub_802B15C(position, MARKER_OAM_PARAMS, 0, A_dword_802A862,
                                                        piece->unk_08);
         piece += 1;
     }
-    return callerR4;
+    return preservedValue;
 }
 
 /* battle_drawListRowMarker_802B15C(r0 = entry field offset, r5 = list) */
@@ -4582,7 +4580,7 @@ static inline call_object_computeAndQueueOamEntry_811FA98_result call_object_com
 /* Queue the object's OAM entry using the fixed base settings and the object's
  * two halfword fields. Results and flags are those of the callee. */
 void queue_oam_entry_from_base(S20364C0 *object) {
-    u32 field1E = LD16((u32)(uintptr_t)object + OAM_SOURCE_FIELD_1E);
+    u32 field1E = LD16((uintptr_t)object + OAM_SOURCE_FIELD_1E);
     u32 field24 = object->ScrollTop;
 
     call_object_computeAndQueueOamEntry_811FA98(BASE_OAM_ARG0, BASE_OAM_ARG1,
@@ -5162,7 +5160,7 @@ HalfwordListResult store_halfword_list_record(u32 header_halfword, u32 header_by
     /* Copy the list, tagging each halfword with the flag bits, until the 0xFFFF terminator. */
     do {
         entry_count++;
-        value = (u32)LDS16(src) | flag_bits;
+        value = LDS16(src) | flag_bits;
         ST16(dst, value);
         src += 2;
         dst += 2;
@@ -6304,9 +6302,11 @@ static void finish_step_and_set_state4(S20364C0 *object) {
     object->StateHandledAndCustMenuStep = OBJECT_STATE_FINISHED;
 }
 
-/* objStepFinishSetState4_802BE0C(r5 = object, r10 = toolkit) */
+/* objStepFinishSetState4_802BE0C(r5 = object, r10 = toolkit). The original pushes and pops r4. */
 Next objStepFinishSetState4_802BE0C(void) {
+    u32 saved_r4 = R4;
     finish_step_and_set_state4(G(S20364C0, R5));
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -6330,10 +6330,10 @@ static inline void call_run_component_update(u32 component, u32 frame) {
     draw_timer(component, frame);
 }
 
-/* register form: calls battle_drawCounterDigitsToRow_802C6EC outside this file, which has no typed C interface yet */
-static void run_display_update(u32 id) {
-    R0 = id;
-    GUEST_CALL(battle_drawCounterDigitsToRow_802C6EC);
+void draw_value_as_tiles(u32 value, u32 entry_r4);
+/* generated wrapper: battle_drawCounterDigitsToRow_802C6EC calls its typed function draw_value_as_tiles directly (C values, no guest registers) */
+static inline void call_run_display_update(u32 id) {
+    draw_value_as_tiles(id, 0);
 }
 
 /* Advance the object's progress counter by 2.  When it reaches 3 the
@@ -6359,7 +6359,7 @@ static void tick_object(S20364C0 *obj) {
 
     if (LD8((u32)(uintptr_t)obj + 4) != 2) {  /* mode 2: no per-frame updates */
         call_run_component_update(LD32((u32)(uintptr_t)obj + 0x1c), LD8((u32)(uintptr_t)obj + 0xe));
-        run_display_update(LD8((u32)(uintptr_t)obj + 8));
+        call_run_display_update(LD8((u32)(uintptr_t)obj + 8));
     }
 
     SP += 4;                  /* the original's pop {pc} */
@@ -8013,7 +8013,7 @@ static inline void call_blitTileBlockToRowBuffer_802C4B6(u32 column, u32 row, u3
  * from a tile bank shifted 0x1000 indices further in; smaller values are
  * converted to packed BCD first and drawn digit by digit.
  */
-static void draw_value_as_tiles(u32 value, u32 entry_r4) {
+void draw_value_as_tiles(u32 value, u32 entry_r4) {
     /* register form: the scratch row must live at the guest SP because
      * blitTileBlockToRowBuffer is handed that exact stack address (r2 = sp),
      * so SP is lowered and restored around the build instead of using a
@@ -8214,7 +8214,7 @@ static u32 draw_meter_blocks(S20364C0 *object, u32 r7) {
     u32 tile_blocks = off_802C888[table_index / sizeof(*off_802C888)];
 
     call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(0xA, 4, tile_blocks, 4, 2);
-    return (u32)(uintptr_t)frame;
+    return (uintptr_t)frame;
 }
 
 /* battle_chipSelectDrawMeterBlocks_802C85C(r5 = object, r10 = toolkit) -> r7 */
@@ -9568,7 +9568,7 @@ u32 clear_impact_slot(u32 slotIndex, u32 r2) {
 
     linkedObject = G(Rec_clear_impact_slot_linkedObject, LD32(slot + 0xC));
     if (linkedObject != 0) {
-        ST8((u32)(uintptr_t)linkedObject + 5, 1);
+        ST8((uintptr_t)linkedObject + 5, 1);
         ST32(slot + 0xC, 0);
         r2 = 1;
     }

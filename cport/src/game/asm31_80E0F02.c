@@ -6457,7 +6457,7 @@ static u32 spawn_attached_object(u32 panelX, u32 panelY, u32 element, BattleObje
         object->DamageAndStaminaDamageCounterDisabler = damage;
         object->ChipIDAndZ16Save = chipId;
     }
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* sub_80E24B8(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
@@ -7116,7 +7116,7 @@ BattleObject *spawn_linked_object_battle_spawnType30Linked(u32 r1, u32 r2, u32 r
     if (result != 0) {
         u8 alliance = parent->Alliance;
         result->Alliance = alliance;
-        ST32((u32)(uintptr_t)result + oBattleObject_RelatedObject1Ptr, related);
+        ST32((uintptr_t)result + oBattleObject_RelatedObject1Ptr, related);
     }
     return result;
 }
@@ -10352,7 +10352,7 @@ static SpawnedChild spawn_child_object(u32 panelX, u32 panelY, u32 element,
     call_object_spawnType4_result_sub_80E3242 spawn =
         call_object_spawnType4_sub_80E3242(SPAWN_TYPE4_OBJECT_ID, panelY, element, spawnArg3, spawnArg4);
     BattleObject *object = spawn.r5;
-    SpawnedChild result = { (u32)(uintptr_t)object, element, (u32)(uintptr_t)parent };
+    SpawnedChild result = { (uintptr_t)object, element, (uintptr_t)parent };
 
     if (object != 0) {
         u32 allianceAndFlip;
@@ -13979,7 +13979,7 @@ u32 spawn_linked_object31(u32 r1, u32 r2, u32 r3, u32 r4, BattleObject *parent) 
     BattleObject *object = spawned.r5;
 
     object->RelatedObject1Ptr = parent;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* battle_spawnLinkedObject31(r1-r4 = spawn arguments, r5 = parent object) -> r0 = new object */
@@ -14811,7 +14811,7 @@ static SpawnedObject spawn_attack_object(u32 panelX, u32 panelY, u32 element, u3
                                          u32 spawnArg4, BattleObject *parent) {
     call_object_spawnType4_result_sub_80E4288 spawned =
         call_object_spawnType4_sub_80E4288(SPAWN_OBJECT_ID, panelY, element, spawnArg3, spawnArg4);
-    SpawnedObject result = { (u32)(uintptr_t)spawned.r5, panelX, element, (u32)(uintptr_t)parent };
+    SpawnedObject result = { (uintptr_t)spawned.r5, panelX, element, (uintptr_t)parent };
     BattleObject *object = spawned.r5;
 
     if (object != 0) {
@@ -21840,7 +21840,7 @@ SpawnPanelResult_sub_80E56D0 spawn_object_on_panel_sub_80E56D0(u32 panelX, u32 p
         call_object_spawnType4_sub_80E56D0(0x43, panelY, element, extraVars, spawnArg4);
     BattleObject *newObject = spawned.r5;
 
-    result.r0 = (u32)(uintptr_t)newObject;
+    result.r0 = (uintptr_t)newObject;
     if (newObject == 0)
         return result;
 
@@ -23445,26 +23445,20 @@ static inline u32 call_battle_getParam2RecordPtr(BattleObject *entry, BattleObje
     return get_param2_record_ptr(entry, object).record;
 }
 
-/* Number of 32-bit slots in the table that battle_getParam2RecordPtr returns. */
 #define PARAM2_RECORD_SLOT_COUNT 3
 
-/* Store value in the first empty slot of the record's 3-slot table.
- * If all three slots are in use, nothing is written. */
-void store_first_free_slot_of_3(BattleObject *record_arg, BattleObject *value) {
-    u32 slot = call_battle_getParam2RecordPtr(record_arg, value);
+/* Add the object to the first free slot in its Param2 record, if any. */
+void store_first_free_slot_of_3(BattleObject *entry, BattleObject *object) {
+    BattleObject **slots = (BattleObject **)(uintptr_t)call_battle_getParam2RecordPtr(entry, object);
 
     for (u32 i = 0; i < PARAM2_RECORD_SLOT_COUNT; i++) {
-        if (LD32(slot) == 0) {
-            ST32(slot, value);
+        if (slots[i] == NULL) {
+            slots[i] = object;
             return;
         }
-        slot += 4;
     }
 }
 
-/* storeFirstFreeSlotOf3: r0 = record argument, r5 = value to store.
- * No outputs. The original pops r4 and r6 back from its stack frame,
- * so restore them to their entry values after the callee runs. */
 Next storeFirstFreeSlotOf3(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -23486,40 +23480,33 @@ static inline call_battle_getParam2RecordPtr_result_sub_80E5BA2 call_battle_getP
     return (call_battle_getParam2RecordPtr_result_sub_80E5BA2){ result.entry, result.record };
 }
 
-/* Remove `object` from the three-slot list at `list` (slots at +0, +4, +8).
- * Later slots shift down over the gap, the last slot is cleared, and if the
- * list is now empty, the flag byte at `base` + (object's Param2 + 4) is cleared.
- * `arg0` is passed unchanged to battle_getParam2RecordPtr. */
-void release_param2_slot(BattleObject *arg0, BattleObject *object) {
-    call_battle_getParam2RecordPtr_result_sub_80E5BA2 rec =
-        call_battle_getParam2RecordPtr_sub_80E5BA2(arg0, (uintptr_t)object);
-    BattleObject *base = rec.entry;
-    u32 list = rec.record;
+enum { PARAM2_SLOT_COUNT = 3 };
 
-    /* Find the slot holding `object`. Slots are checked at offsets 0, 4 and 8. */
+/* Remove the object from its Param2 list and close the gap. */
+void release_param2_slot(BattleObject *entry, BattleObject *object) {
+    call_battle_getParam2RecordPtr_result_sub_80E5BA2 record =
+        call_battle_getParam2RecordPtr_sub_80E5BA2(entry, (uintptr_t)object);
+    BattleObject **slots = (BattleObject **)(uintptr_t)record.record;
+
     u32 slot = 0;
-    while (slot <= 8 && LD32(list + slot) != object)
-        slot += 4;
-    if (slot > 8)
-        return;                              /* not in the list: nothing to do */
-
-    /* Shift the later slots down over the removed entry. */
-    if (slot == 0)
-        ST32(list, LD32(list + 4));
-    if (slot != 8)
-        ST32(list + 4, LD32(list + 8));
-    ST32(list + 8, 0);
-
-    /* If the list is now empty, clear the flag byte for this object. */
-    if (LD32(list) != 0)
+    while (slot < PARAM2_SLOT_COUNT && slots[slot] != object)
+        ++slot;
+    if (slot == PARAM2_SLOT_COUNT)
         return;
-    u32 index = (u32)object->Param2 + 4;
-    ST8((u32)(uintptr_t)base + index, 0);
+
+    /* Move subsequent objects forward and clear the last slot. */
+    for (; slot < PARAM2_SLOT_COUNT - 1; ++slot)
+        slots[slot] = slots[slot + 1];
+    slots[PARAM2_SLOT_COUNT - 1] = NULL;
+
+    /* Release the matching flag once the list is empty. */
+    if (slots[0] != NULL)
+        return;
+    u8 *flags = (u8 *)&record.entry->Params;
+    flags[object->Param2] = 0;
 }
 
-/* battle_releaseParam2SlotForObject_80E5BA2(r0 = arg0, r5 = battle object). Outputs: none.
- * The wrapper call overwrites r4 and r6 with the callee's results, but the
- * original restores them from the stack on return, so restore them here. */
+/* battle_releaseParam2SlotForObject_80E5BA2(r0 = entry, r5 = battle object). */
 Next battle_releaseParam2SlotForObject_80E5BA2(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
@@ -25245,7 +25232,7 @@ static PanelMarkerResult panel_marker_effect(BattleObject *object) {
 
     /* Later frames: draw every marked panel. */
     u32 remaining = object->Param3;
-    u32 panelAddr = (u32)(uintptr_t)object + PANEL_LIST_OFFSET_battle_panelMarkerEffect;
+    u32 panelAddr = (uintptr_t)object + PANEL_LIST_OFFSET_battle_panelMarkerEffect;
     do {
         draw_panel_marker(LD8(panelAddr));
         panelAddr++;
@@ -27309,12 +27296,12 @@ static inline call_math_getPolarVector_result call_math_getPolarVector(u32 angle
     return (call_math_getPolarVector_result){ result.cosOut, result.negSinOut };
 }
 
-typedef struct { u32 r0, r1, r3, r5, r6; } call_object_setPanelsFromCoordinates_result;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result call_object_setPanelsFromCoordinates_battle_homingPanelBoostChip(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result){ R0, R1, R3, R5, R6 };
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
+typedef struct { u32 value; u32 value2; } call_object_setPanelsFromCoordinates_result;
+/* generated wrapper: object_setPanelsFromCoordinates calls its typed function update_object_panels directly (C values, no guest registers) */
+static inline call_object_setPanelsFromCoordinates_result call_object_setPanelsFromCoordinates_battle_homingPanelBoostChip(u32 obj) {
+    ObjectPanelUpdate result = update_object_panels(G(BattleObject, obj));
+    return (call_object_setPanelsFromCoordinates_result){ result.panel.column, result.panel.row };
 }
 
 typedef struct { BattleObject *r0; u32 r2, r4, r5, r6; } call_battle_findPlayer_result;
@@ -27388,10 +27375,10 @@ void homing_panelBoostChip(BattleObject *obj) {
     /* Check the panel we are now on against the target, X first. */
     panel = call_object_setPanelsFromCoordinates_battle_homingPanelBoostChip((u32)(uintptr_t)obj);
     cmpValue = obj->Param3;
-    arrived = (panel.r0 == cmpValue);
+    arrived = (panel.value == cmpValue);
     if (arrived) {
         cmpValue = obj->Param4;
-        arrived = (panel.r1 == cmpValue);
+        arrived = (panel.value2 == cmpValue);
     }
 
     /* Not on target yet: speed up. */
@@ -31953,7 +31940,7 @@ static u32 spawn_child_attack_object(u32 panelX, u32 panelY, u32 element, u32 sp
         child->DamageAndStaminaDamageCounterDisabler = damage;
         child->ChipIDAndZ16Save = chipId;
     }
-    return (u32)(uintptr_t)child;
+    return (uintptr_t)child;
 }
 
 /* battleObject_spawnChildAttack_80E7600(r0 = panel X, r1 = panel Y, r2 = element, r3/r4 = spawn args, r5 = parent,
@@ -46557,7 +46544,7 @@ static SpawnedObjectRegs spawn_and_init_object(u32 panel_x, u32 panel_y, u32 ele
     /* The original pushes r0-r2 and pops them into r1-r3, so entry r0 ends up
      * in r1, entry r1 in r2 and entry r2 in r3. The stores below therefore use
      * the entry values directly: panel_x, panel_y and element. */
-    SpawnedObjectRegs out = { panel_x, element, (u32)(uintptr_t)source };
+    SpawnedObjectRegs out = { panel_x, element, (uintptr_t)source };
 
     call_object_spawnType4_result_sub_80EA11C spawned =
         call_object_spawnType4_sub_80EA11C(0x8C, panel_y, element, spawn_arg3, spawn_arg4);
@@ -46579,7 +46566,7 @@ static SpawnedObjectRegs spawn_and_init_object(u32 panel_x, u32 panel_y, u32 ele
         return out;
     }
 
-    obj->ExtraWord64 = (u32)(uintptr_t)spawned.r7;
+    obj->ExtraWord64 = (uintptr_t)spawned.r7;
     *spawned.r7 = 1;   /* original bug kept: writes through r7, not RAM */
     out.ret_r1 = 1;
     return out;
@@ -48167,7 +48154,7 @@ static void run_pwr_atk_step(u32 scratch_a, u32 ai_data, AIAttackVars *obj,
                              u32 scratch_b, u32 scratch_c, u32 scratch_d,
                              u32 scratch_e, u32 scratch_f, u32 scratch_g)
 {
-    call_pwr_atk_handler((u32)(uintptr_t)obj, scratch_a, ai_data, scratch_b, scratch_c,
+    call_pwr_atk_handler((uintptr_t)obj, scratch_a, ai_data, scratch_b, scratch_c,
                          scratch_d, scratch_e, A_eToolkit, scratch_f, scratch_g);
 }
 

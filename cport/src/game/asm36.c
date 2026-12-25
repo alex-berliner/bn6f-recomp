@@ -2725,7 +2725,7 @@ static void link_frame_update(u32 arg3, u32 arg4, u32 battle, u32 arg6,
             u32 entry = lookup.r0;
 
             if (entry != LINK_NOT_FOUND && link_entries_match(entry, G(Rec_link_entries_match_linkState, linkStateAddr))) {
-                battle = (u32)(uintptr_t)call_sub_81317A8(G(Rec_reset_and_snapshot_table_obj, battle));
+                battle = (uintptr_t)call_sub_81317A8(G(Rec_reset_and_snapshot_table_obj, battle));
                 ST8(battle + 2, 0x10);
                 ST16(battle + 0x2E, 0);
             }
@@ -5937,7 +5937,10 @@ static inline void call_t3_setStateAndFadeScreen(u32 state) {
 }
 
 enum {
-    CHECKSUMMED_BYTES = 0x3C,       /* data covered by the checksum; the stored sum follows it */
+    BYTES_PER_HALFWORD = 2,
+    CHECKSUMMED_BYTES = 0x3C,                                   /* data covered by the checksum; the stored sum follows it */
+    CHECKSUMMED_HALFWORDS = CHECKSUMMED_BYTES / BYTES_PER_HALFWORD,   /* the same data counted in halfwords */
+    CHECKSUM_HALFWORD = CHECKSUMMED_HALFWORDS,                  /* index of the stored sum's low halfword */
     oTransfer_Size = 0x34,          /* bytes to receive before the data is checked */
     oTransfer_Received = 0x3C,      /* bytes received so far */
     oPacket_Data = 0x8              /* the halfword carried by this step */
@@ -5947,22 +5950,27 @@ enum {
  * has arrived, check its checksum: on a match, advance the state and fade the
  * screen; on a mismatch, switch to the dialog state for the failure. */
 void receive_transfer_halfword(Rec_receive_transfer_halfword_packet *packet, SubMenu *state) {
-    u32 buffer = A_unk_202527C;
     u32 received = state->CodeIndex;
 
-    ST16(buffer + received, packet->unk_08);
-    received += 2;
+    /* The byte offset is stored as a halfword index: the halfword store ignores
+     * the low address bit, so received / 2 names the same halfword. */
+    unk_202527C[received / BYTES_PER_HALFWORD] = packet->unk_08;
+    received += BYTES_PER_HALFWORD;
     state->CodeIndex = received;
 
     if ((s32)received < (s32)state->CodeLimit)
         return;
 
     u32 sum = 0;
-    for (u32 offset = 0; offset < CHECKSUMMED_BYTES; offset += 2)
-        sum += LD16(buffer + offset);
+    for (u32 i = 0; i < CHECKSUMMED_HALFWORDS; i++)
+        sum += unk_202527C[i];
 
-    if (LD32(buffer + CHECKSUMMED_BYTES) != sum)
-        call_npc_eventShowDialogState24_sub_8131824(buffer, state);
+    /* The stored sum is a little-endian 32-bit value across two halfwords. */
+    u32 stored_sum = (u32)unk_202527C[CHECKSUM_HALFWORD] |
+                     ((u32)unk_202527C[CHECKSUM_HALFWORD + 1] << 16);
+
+    if (stored_sum != sum)
+        call_npc_eventShowDialogState24_sub_8131824(A_unk_202527C, state);
     else
         call_t3_setStateAndFadeScreen((u32)(uintptr_t)state);
 }
@@ -15503,9 +15511,9 @@ u32 folder_AConfirmPress(SubMenu *state) {
     bool firstSlotFilled = state->MarkedChipList != 0;
     u32 slot = firstSlotFilled ? FOLDER_SLOT_B : FOLDER_SLOT_A;
     u32 newValue = (state->JumpOffset03 >> 2) + 1;
-    ST8((u32)(uintptr_t)state + slot, newValue);
+    ST8((uintptr_t)state + slot, newValue);
 
-    call_sub_8134ABC_result lookup = call_sub_8134ABC(newValue, slot, (u32)(uintptr_t)state);
+    call_sub_8134ABC_result lookup = call_sub_8134ABC(newValue, slot, (uintptr_t)state);
 
     if (!firstSlotFilled)
         return call_PlaySoundEffect(SOUND_MENU_SELECT, lookup.r2).r6;
@@ -16194,7 +16202,7 @@ u32 recount_chip_copies(u32 chip_slot) {
     u32 copies = 0;
     u32 row;
 
-    call_ZeroFillByEightWords_e_recountChipCopies((u32)(uintptr_t)table, CHIP_TABLE_CLEAR_WORDS);
+    call_ZeroFillByEightWords_e_recountChipCopies((uintptr_t)table, CHIP_TABLE_CLEAR_WORDS);
 
     /* Pass 1: tally every row from the first slot up to the chip slot (at least one row). */
     row = first;
@@ -19939,7 +19947,7 @@ u32 navicust_board_input_cancel_exit(u32 r4, u32 r5) {
 
     Rec_navicust_board_input_cancel_exit_object *object = sfx.r5;
     object->unk_02 = 0x34;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* navicust_boardInputCancelExit (0813627C): r4, r5 in; r5 out. */
@@ -19988,7 +19996,7 @@ u32 board_jack_key_item_held(u32 position) {
     Rec_board_jack_key_item_held_object *object = call_battleObject_getByIndex_813B780_navicust_hasBoardJackInKeyItem(position - 0x90).r0;
     u32 key_item = position & ~3u;
     u32 object_byte = object->unk_03;   /* byte 3 of the battle object */
-    return call_npc_checkKeyItemTrampoline_803D138(key_item, object_byte, (u32)(uintptr_t)object).r0;
+    return call_npc_checkKeyItemTrampoline_803D138(key_item, object_byte, (uintptr_t)object).r0;
 }
 
 /* navicust_hasBoardJackInKeyItem(r0 = position) -> r0; Z set when the key item is not held */
@@ -20148,8 +20156,8 @@ static inline u16 *call_beastsp_getCodeEntry(u32 index) {
 
 u32 battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
-    return battle_object_slot_address(index);
+static inline ObjectHeader *call_battleObject_getByIndex_813B780(u32 index) {
+    return G(ObjectHeader, battle_object_slot_address(index));
 }
 
 CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
@@ -20158,21 +20166,22 @@ static inline u32 call_CheckKeyItem_battleObject_hasKeyItem(u32 keyIndex) {
     return check_key_item_CheckKeyItem(keyIndex).r0;
 }
 
-/* Key-item check for the battle object in r5 (bn6f: battleObject_hasKeyItem, 08136364).
- * The object's code index is the sum of two halfwords at +0x38 and +0x3A. That index
- * resolves through beastsp_getCodeEntry to a code entry, and the entry's 16-bit ID
- * minus 0x90 selects a battle object. Byte +3 of that object plus 0x4F is the key item
- * ID to test. Returns CheckKeyItem's result (nonzero when the key item is held). */
-u32 has_key_item_for_object(SubMenu *battleObj) {
-    u32 codeIndex = (u32)battleObj->TileIndexHigh + (u32)battleObj->TileIndexLow;
+enum {
+    BEASTSP_OBJECT_CODE_BASE = 0x90,
+    BEASTSP_KEY_ITEM_BASE = 0x4F
+};
+
+/* Resolve the selected BeastSP code and check ownership of its linked key item. */
+u32 has_key_item_for_object(SubMenu *menu) {
+    u32 codeIndex = menu->TileIndexHigh + menu->TileIndexLow;
     u16 *codeEntry = call_beastsp_getCodeEntry(codeIndex);
-    u32 objectId = (u32)*codeEntry - 0x90;
-    u32 targetObject = call_battleObject_getByIndex_813B780(objectId);
-    u32 keyItemId = LD8(targetObject + 3) + 0x4F;
+    u32 objectIndex = *codeEntry - BEASTSP_OBJECT_CODE_BASE;
+    ObjectHeader *object = call_battleObject_getByIndex_813B780(objectIndex);
+    u32 keyItemId = object->ListIndex + BEASTSP_KEY_ITEM_BASE;
     return call_CheckKeyItem_battleObject_hasKeyItem(keyItemId);
 }
 
-/* battleObject_hasKeyItem(r5 = battle object) -> r0; nz from r0 */
+/* battleObject_hasKeyItem(r5 = menu) -> r0; nz from r0 */
 Next battleObject_hasKeyItem(void) {
     R0 = has_key_item_for_object(G(SubMenu, R5));
     SET_FLAGS_NZ(R0);
@@ -23228,17 +23237,21 @@ static inline bool call_chatbox_mask_eFlags2009F38_sub_81371A0(u32 flag_mask) {
     return result == 0;
 }
 
-/* Test chatbox eFlags bit 0x80; if that flag is clear (the original's bne not
- * taken), store 0x40 to the byte at dest. r0 ends as 0x40 on the store path
- * and as the mask-test result otherwise, but callers treat r0 as clobbered. */
+/* Chatbox eFlags bit that marks the chatbox as busy (0x80), and the value
+ * stored into the caller's byte when that bit is clear. */
+#define CHATBOX_EFLAG_BIT_80 0x80
+#define CHATBOX_CLEAR_STORE_VALUE 0x40
+
+/* Test chatbox eFlags bit 0x80; if that flag is clear, store 0x40 to the
+ * byte at dest. Otherwise leave the byte alone. */
 static void store_40h_if_chatbox_flag_clear(u8 *dest) {
-    bool mask =
-        call_chatbox_mask_eFlags2009F38_sub_81371A0(0x80);
-    if (mask)                     /* Z set = masked flag value was zero */
-        ST8((u32)(uintptr_t)dest, 0x40);
+    bool chatbox_flag_clear =
+        call_chatbox_mask_eFlags2009F38_sub_81371A0(CHATBOX_EFLAG_BIT_80);
+    if (chatbox_flag_clear)
+        *dest = CHATBOX_CLEAR_STORE_VALUE;
 }
 
-/* chatbox_store40IfFlag80Clear_81371A0(r5 = destination byte pointer) -> nothing (r0/nz clobbered) */
+/* chatbox_store40IfFlag80Clear_81371A0(destination byte pointer in R5) -> nothing (flags and the scratch register are clobbered) */
 Next chatbox_store40IfFlag80Clear_81371A0(void) {
     store_40h_if_chatbox_flag_clear(G(u8, R5));
     RETURN_TO_CALLER();
@@ -23470,12 +23483,19 @@ static inline u32 call_chatbox_mask_eFlags2009F38_sub_813725C(u32 flag_mask) {
     return chatbox_mask_eFlags(flag_mask);
 }
 
-/* If chatbox flag 0x80 (in eFlags2009F38) is clear, write 0x50 to the byte at r5.
- * The 0x50 looks like a textbox/screen state code stored into the caller's object. */
-static void set_state_byte_if_flag_clear(u8 *target) {
-    u32 mask = call_chatbox_mask_eFlags2009F38_sub_813725C(0x80);
-    if (mask == 0)                      /* flag not set -> bne not taken -> store runs */
-        ST8((u32)(uintptr_t)target, 0x50);
+/* Constants for the chatbox state byte. */
+enum {
+    /* chatbox flag bit in eFlags2009F38: while it is set, the state byte is left alone */
+    CHATBOX_STATE_LOCK_FLAG = 0x80,
+    /* state code stored into the caller's object byte (meaning not named yet) */
+    CHATBOX_STATE_CODE = 0x50,
+};
+
+/* If the chatbox lock flag is clear, write CHATBOX_STATE_CODE to the caller's state byte. */
+static void set_state_byte_if_flag_clear(u8 *state_byte) {
+    u32 flag_bits = call_chatbox_mask_eFlags2009F38_sub_813725C(CHATBOX_STATE_LOCK_FLAG);
+    if (flag_bits == 0)                 /* flag not set -> bne not taken -> store runs */
+        *state_byte = CHATBOX_STATE_CODE;
 }
 
 /* chatbox_setState50IfFlag80Clear_813725C(r5 = target byte address) -> nothing (r1 preserved, r0/nz clobbered) */
@@ -24680,7 +24700,7 @@ ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index) {
 
     ChipPackUpdate result;
     result.doubled_index = index << 1;
-    result.counter_addr = (u32)(uintptr_t)counter_addr;
+    result.counter_addr = (uintptr_t)counter_addr;
     return result;
 }
 
@@ -27367,7 +27387,7 @@ static void dispatch_sequence_opcodes(Rec_dispatch_sequence_opcodes_object *obje
         u32 opcode = *scriptPtr;
         u32 table = A_off_8138444;
         u32 handler = LD32(table + opcode);
-        result = call_opcode_handler(handler, table, (u32)(uintptr_t)scriptPtr);
+        result = call_opcode_handler(handler, table, (uintptr_t)scriptPtr);
     } while (result == 0);
 }
 
@@ -27441,7 +27461,7 @@ u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_fr
                      A_unk_2014000);
 
     /* The original pops r0-r7 here, restoring the entry values. */
-    restore_entry_regs(r0, r1, r2, (u32)(uintptr_t)animEntry, r4, sprite, r6, r7);
+    restore_entry_regs(r0, r1, r2, (uintptr_t)animEntry, r4, sprite, r6, r7);
 
     /* Queue the sheet's graphics upload, then copy the tileset strip. */
     call_sprite_queueSheetGfxUpload_result queued = call_sprite_queueSheetGfxUpload(sprite);
@@ -27450,7 +27470,7 @@ u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_fr
     Rec_bg_copyTilesetStrip_impl_tileset *obj = strip.r5;
 
     /* Advance the frame counter, wrapping at 16. */
-    obj->unk_0D = ((u32)obj->unk_0D + 1) & 0xF;
+    obj->unk_0D = (obj->unk_0D + 1) & 0xF;
 
     /* Point the sprite at the next animation entry. */
     obj->unk_18 = strip.r3 + 4;
@@ -27769,7 +27789,7 @@ u32 run_fade_screen_command(Rec_run_fade_screen_command_script_state *script_sta
     u32 fade_speed = cmd->unk_01;
 
     /* advance past this command before starting the fade */
-    script_state->unk_18 = (u32)(uintptr_t)cmd + 2;
+    script_state->unk_18 = (uintptr_t)cmd + 2;
     call_SetScreenFade_scriptCmdFadeScreen(0xC, fade_speed);
     return 0;
 }
@@ -27803,7 +27823,7 @@ static inline call_SetScreenFade_result_sub_8138598 call_SetScreenFade_sub_81385
 u32 script_cmd_start_fade(Rec_script_cmd_start_fade_cursor *cursor, Rec_script_cmd_start_fade_script_state *script_state) {
     u8 fade_speed = cursor->unk_01;
 
-    script_state->unk_18 = (u32)(uintptr_t)cursor + 2;
+    script_state->unk_18 = (uintptr_t)cursor + 2;
     call_SetScreenFade_sub_8138598(SCRIPT_FADE_TYPE, fade_speed);
     return 0;
 }
@@ -28162,7 +28182,7 @@ static FadeStartState scene_startFadeOnPress(u32 r4, u32 r5) {
     record->unk_01 = 0;
 
     out.r4 = 8;
-    out.r5 = (u32)(uintptr_t)record;
+    out.r5 = (uintptr_t)record;
     return out;
 }
 

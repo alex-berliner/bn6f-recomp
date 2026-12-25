@@ -620,7 +620,7 @@ static HandlerReturn dispatch_handler(u32 saved_r4, SubMenu *object, u32 saved_r
 
     out.r0 = call_handler(target, index);
     out.r4 = saved_r4;   /* entry values, as the pop restores them */
-    out.r5 = (u32)(uintptr_t)object;
+    out.r5 = (uintptr_t)object;
     out.r6 = saved_r6;
     out.r7 = saved_r7;
     out.lr = saved_lr;   /* the return address the pop jumps to */
@@ -2395,7 +2395,7 @@ static LinkWaitResult_sub_812E280 submenu_wait_for_link_records(SubMenu *menu, u
                                 false, false, carry, overflow);
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812E280();
-    call_sub_81323B0_result_sub_812E280 found = call_sub_81323B0_sub_812E280(call_get_eLinkStateUnk38_sub_812E280(), (u32)(uintptr_t)menu);
+    call_sub_81323B0_result_sub_812E280 found = call_sub_81323B0_sub_812E280(call_get_eLinkStateUnk38_sub_812E280(), (uintptr_t)menu);
     u32 records = found.r0;
     if (records == 0xFFFFFFFFu)
         return link_wait_compared_sub_812E280(records, 0xFFFFFFFFu, found.r2, found.r3,
@@ -2454,7 +2454,7 @@ static LinkWaitResult_sub_812E280 submenu_wait_for_link_records(SubMenu *menu, u
     /* fade out and build the next screen */
     call_SetScreenFade_result_sub_812E280 screenFade = call_SetScreenFade_sub_812E280(8, 0x10);
     screenFade.r5->JumpOffset03 = 4;
-    call_sub_812EE78_result_sub_812E280 firstSetup = call_sub_812EE78_sub_812E280(0, (u32)(uintptr_t)screenFade.r5);
+    call_sub_812EE78_result_sub_812E280 firstSetup = call_sub_812EE78_sub_812E280(0, (uintptr_t)screenFade.r5);
     call_sub_812EE78_sub_812E280(1, firstSetup.r5);
     call_battle_resetEStructRecords_8046664_result_sub_812E280 reset =
         call_battle_resetEStructRecords_8046664_sub_812E280();
@@ -2656,7 +2656,7 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
     }
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812E370();
-    call_sub_81323B0_result_sub_812E370 found = call_sub_81323B0_sub_812E370(call_get_eLinkStateUnk38_sub_812E370(), (u32)(uintptr_t)obj);
+    call_sub_81323B0_result_sub_812E370 found = call_sub_81323B0_sub_812E370(call_get_eLinkStateUnk38_sub_812E370(), (uintptr_t)obj);
     u32 records = found.r0;
     if (records == NO_LINK_RECORDS) {
         e = exit_regs(records, NO_LINK_RECORDS, found.r2, found.r3);
@@ -3930,7 +3930,7 @@ static LinkWaitResult_sub_812E7F4 update_link_wait_sub_812E7F4(u32 r3, u32 r4, S
 
     LinkState *link_state = call_link_getELinkStateAddress_803E8F8_sub_812E7F4();
     u32 unk38 = call_get_eLinkStateUnk38_sub_812E7F4();
-    call_sub_81323B0_result_sub_812E7F4 found = call_sub_81323B0_sub_812E7F4(unk38, (u32)(uintptr_t)menu);
+    call_sub_81323B0_result_sub_812E7F4 found = call_sub_81323B0_sub_812E7F4(unk38, (uintptr_t)menu);
     u32 records = found.r0;
 
     out.r0 = records;
@@ -4292,7 +4292,7 @@ static sub_812E910_result setup_window_selection(Rec_setup_window_selection_sour
         state->JumpOffset02 = 0x28;
         state->JumpOffset03 = 0;
         u32 stateAfterScript =
-            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E910(0x3C, (u32)(uintptr_t)source, (u32)(uintptr_t)state).r5;
+            call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E910(0x3C, (uintptr_t)source, (uintptr_t)state).r5;
         u32 stateAfterCall = call_sub_8046696(6).r5;
         (void)stateAfterScript;
         ST8(stateAfterCall + 0x14, 0);

@@ -2420,7 +2420,7 @@ void set_column_panel_states(u32 panelX, u32 rowMask, u32 state) {
         rowsLeft >>= 1;
 
         if (selected) {
-            u32 panel = (u32)(uintptr_t)call_battle_getPanelDataPtr_800C6E0(panelX, panelY);
+            u32 panel = (uintptr_t)call_battle_getPanelDataPtr_800C6E0(panelX, panelY);
             ST8(panel + PANEL_DATA_STATE, state);
             ST8(panel + PANEL_DATA_STATE_TIMER, PANEL_STATE_DURATION);
             /* the panel update's handler reads r4 (panel X), so pass r4-r7 as the original holds them */
@@ -3359,7 +3359,7 @@ highlight_result highlight_panel(u32 panel, u32 arg1) {
     call_object_getPanelDataOffset_result_object_highlightPanel data = call_object_getPanelDataOffset_object_highlightPanel(panel, arg1);
     data.r0->HighlightState = 1;
 
-    res.r0 = (u32)(uintptr_t)data.r0;
+    res.r0 = (uintptr_t)data.r0;
     res.r1 = 1;
     res.nzSource = 1;
     return res;
@@ -8276,7 +8276,7 @@ u32 find_player_by_alliance(u32 alliance) {
         return 1;
 
     BattleObject *player = call_battle_findPlayer(alliance ^ 1).r0;
-    set_flags_from_found_player((u32)(uintptr_t)player);
+    set_flags_from_found_player((uintptr_t)player);
     if (player == 0)
         return 1;
 

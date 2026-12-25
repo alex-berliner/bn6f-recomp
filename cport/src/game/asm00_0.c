@@ -543,7 +543,7 @@ static void drain_pending_requests(void) {
 
     sound_request = G(Rec_drain_pending_requests_sound_request, REQUEST_QUEUE_SOUND);
     if (sound_request != 0) {
-        prepare_sound_request((u32)(uintptr_t)sound_request);
+        prepare_sound_request((uintptr_t)sound_request);
         call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(sound_request->unk_00, sound_request->unk_04,
                            sound_request->unk_08, sound_request->unk_0C);
     } else {
@@ -746,7 +746,7 @@ static SoundResult change_bg_music(u32 newBgIndex, u32 songIndex, u32 savedR4,
         target = A_m4a_SongNumStart + 1;
     }
 
-    MusicRoutineRegs left = call_music_routine(target, newBgIndex, oldIndicator, (u32)(uintptr_t)gameState);
+    MusicRoutineRegs left = call_music_routine(target, newBgIndex, oldIndicator, (uintptr_t)gameState);
     res.r0 = left.r0;
     res.r1 = left.r1;
     res.r2 = left.r2;
@@ -1603,13 +1603,13 @@ CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
 
         if (source_word & COPY_SOURCE_COMPRESSED) {
             u32 *buffer = G(u32, LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER));
-            u32 swi_r3 = call_SWI_LZ77UnCompReadNormalWrite8bit(source, (u32)(uintptr_t)buffer).r3;
+            u32 swi_r3 = call_SWI_LZ77UnCompReadNormalWrite8bit(source, (uintptr_t)buffer).r3;
             u32 dest = LD32(entry + COPY_ENTRY_DEST);
 
             if (dest != 0) {
                 /* decompressed size is in bits 8-31 of the word at the buffer start */
                 u32 size = (*buffer >> 8) - 4;
-                copy_block((u32)(uintptr_t)buffer + 4, dest, size, &result);
+                copy_block((uintptr_t)buffer + 4, dest, size, &result);
             } else {
                 result.r1 = 0;
                 result.r3 = swi_r3;
@@ -2614,7 +2614,7 @@ void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_SetEventFlagFromImmediate_result flag =
         call_SetEventFlagFromImmediate(EVENT_1001 >> 8, EVENT_1001 & 0xFF);
 
-    Rec_init_fresh_save_saveState *saveState = G(Rec_init_fresh_save_saveState, (u32)(uintptr_t)work.r10->S2001c04_Ptr);
+    Rec_init_fresh_save_saveState *saveState = G(Rec_init_fresh_save_saveState, work.r10->S2001c04_Ptr);
     saveState->unk_18 = saveValue;
 
     call_save_writeAndVerifyEWRAMToSRAM_803F79E(

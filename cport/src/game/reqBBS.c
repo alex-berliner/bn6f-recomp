@@ -957,7 +957,7 @@ void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req) {
         ST8(req, 0x24);
         eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1F;
         ST8(req + 8, 5);
-        req = (u32)(uintptr_t)call_SetScreenFade_reqBBS_draw_813E4AC(0x10, 8).r5;
+        req = (uintptr_t)call_SetScreenFade_reqBBS_draw_813E4AC(0x10, 8).r5;
     }
 
     /* Always hand the request block to the next stage. */
@@ -1107,7 +1107,7 @@ void reqBBS_update_and_queue(u32 bbs) {
     if (active && bbs_toolkit_state_is_armed())
         bbs_arm_slot(G(ReqBBSGui, bbs));
 
-    bbs = (u32)(uintptr_t)call_reqBBS_static_813EA94(bbs).r5;
+    bbs = (uintptr_t)call_reqBBS_static_813EA94(bbs).r5;
 
     /* attr0 = 0x00E40010 (mov/lsl/orr), attr1 = 0x20002, r4 = 8, r6 = 0xC000, r7 = 0x7C */
     call_object_computeAndQueueOamEntry_811FA98_reqBBS_813E534(0x00E40010, 0x20002,
@@ -1189,7 +1189,7 @@ BbsAddResult add_bbs_message(u32 flag) {
     BbsAddResult result;
     result.writeIndex = nextSlot + 1;
     result.indexTable = BBS_WRITE_INDEX;
-    result.messageLog = (u32)(uintptr_t)boardLog;
+    result.messageLog = (uintptr_t)boardLog;
     return result;
 }
 
@@ -4198,13 +4198,13 @@ static inline void call_reqBBS_813FEB0_reqBBS_813FC8C(u32 menu) {
 static void reqBBS_refresh_idle(ReqBBSGui *state) {
     state = call_reqBBS_813F8F0_reqBBS_813FC8C(state).r5;
     state = call_reqBBS_8140588_reqBBS_813FC8C().r5;
-    call_reqBBS_81402CC_reqBBS_813FC8C((u32)(uintptr_t)state);
+    call_reqBBS_81402CC_reqBBS_813FC8C((uintptr_t)state);
 }
 
 /* Tail after the menu has been opened. */
 static void reqBBS_refresh_menu(ReqBBSGui *state) {
     state = call_reqBBS_813F8F0_reqBBS_813FC8C(state).r5;
-    call_reqBBS_813FEB0_reqBBS_813FC8C((u32)(uintptr_t)state);
+    call_reqBBS_813FEB0_reqBBS_813FC8C((uintptr_t)state);
 }
 
 /* One step of the BBS request state machine.
@@ -4224,11 +4224,11 @@ static void reqBBS_step(u32 state) {
 
     /* A reply is waiting: play its script, then go idle. */
     call_reqBBS_81408F0_result reply = call_reqBBS_81408F0(G(ReqBBSGui, state));
-    state = (u32)(uintptr_t)reply.r5;
+    state = (uintptr_t)reply.r5;
     if (reply.r0 != 0) {
         call_chatbox_runScript_result_reqBBS_813FC8C script =
             call_chatbox_runScript_reqBBS_813FC8C(A_reqBBS_eTextScript, reply.r0);
-        state = (u32)(uintptr_t)script.r5;
+        state = (uintptr_t)script.r5;
         ST8(state, 0x44);
         reqBBS_refresh_idle(G(ReqBBSGui, state));
         return;
@@ -4242,8 +4242,8 @@ static void reqBBS_step(u32 state) {
         return;
     }
 
-    state = (u32)(uintptr_t)call_chatbox_8040818_reqBBS_813FC8C().r5;
-    state = (u32)(uintptr_t)call_reqBBS_813FE54_reqBBS_813FC8C(state).r5;
+    state = (uintptr_t)call_chatbox_8040818_reqBBS_813FC8C().r5;
+    state = (uintptr_t)call_reqBBS_813FE54_reqBBS_813FC8C(state).r5;
     ST8(state, 0x14);
     eToolkit.Unk200f3a0_Ptr->Win1InsideLayers = 0x1B;
     ST8(state + 8, 6);
@@ -5044,7 +5044,7 @@ ReqBBSSelResult reqBBS_open_selection(ReqBBSGui *r5, Toolkit *r10, u32 r2) {
 
     /* Render the header text; yields the updated toolkit pointer (r10) and r11 */
     call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0 hdr =
-        call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_81403C0((u32)(uintptr_t)r5);
+        call_reqBBS_renderSelectedEntry_HeaderText_reqBBS_81403C0((uintptr_t)r5);
 
     /* Message box (toolkit_new + 0x20): mark "ready", clear active-slot bytes */
     Rec_reqBBS_open_selection_box *box = G(Rec_reqBBS_open_selection_box, hdr.r10->unk_20);
@@ -5052,7 +5052,7 @@ ReqBBSSelResult reqBBS_open_selection(ReqBBSGui *r5, Toolkit *r10, u32 r2) {
     box->unk_04 = 0x00;
     box->unk_06 = 0x00;
 
-    return (ReqBBSSelResult){ (u32)(uintptr_t)hdr.r10, hdr.r11 };
+    return (ReqBBSSelResult){ (uintptr_t)hdr.r10, hdr.r11 };
 }
 
 Next reqBBS_81403C0(void) {

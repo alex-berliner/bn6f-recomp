@@ -1546,7 +1546,7 @@ void apply_beast_sp_scenario_event_flags(void) {
     u32 entry_count = ((s32)ai_mode < 3) ? 3 : 4;
 
     for (u32 i = 0; i < entry_count; i++) {
-        Rec_apply_beast_sp_scenario_event_flags_base *base = G(Rec_apply_beast_sp_scenario_event_flags_base, (u32)(uintptr_t)table_ptr + (i << 3)); /* 8 bytes per entry */
+        Rec_apply_beast_sp_scenario_event_flags_base *base = G(Rec_apply_beast_sp_scenario_event_flags_base, (uintptr_t)table_ptr + (i << 3)); /* 8 bytes per entry */
 
         /* Set the "achieved" flag for this scenario beat. */
         u32 set_flag = base->unk_00;

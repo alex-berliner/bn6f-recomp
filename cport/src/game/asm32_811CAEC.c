@@ -5152,7 +5152,7 @@ static void write_tile_column(u8 *column, u8 value) {
 
 /* dword_2001020 holds the tile count in byte 0 and the flash tick in byte 2. */
 static u8 get_flash_tick(void) {
-    return (u8)(dword_2001020 >> FLASH_TICK_SHIFT);
+    return dword_2001020 >> FLASH_TICK_SHIFT;
 }
 
 /* Replace only byte 2 of dword_2001020 with the flash tick. */
@@ -5210,7 +5210,7 @@ void render_lattice_or_spinner(void) {
         }
     } else {
         /* Flash "0" path: advance the tick and draw from FLASH_ON_TICK on. */
-        u8 tick = (u8)(get_flash_tick() + 1);
+        u8 tick = get_flash_tick() + 1;
         set_flash_tick(tick);
 
         if ((tick & FLASH_PERIOD_MASK) >= FLASH_ON_TICK) {
@@ -7507,7 +7507,7 @@ static u32 init_object_sprite(u32 r1, u32 sprite) {
 
     call_sprite_setAnimation_sprite_initObjectSprite(0, sprite);
     /* The loader may update the sprite pointer, so later calls use the returned r5. */
-    sprite = (u32)(uintptr_t)call_sprite_loadAnimationData_sprite_initObjectSprite(sprite).r5;
+    sprite = (uintptr_t)call_sprite_loadAnimationData_sprite_initObjectSprite(sprite).r5;
     call_sprite_noShadow_sprite_initObjectSprite(sprite);
 
     call_sprite_setSubEntryPaletteBank_800304A_sprite_initObjectSprite(0xF, sprite);
@@ -7946,7 +7946,7 @@ static void init_type23_object(u32 object) {
     ST8(object, 0x23);
     call_loc_8002774_object_initType23(0x67);
     call_sprite_setAnimation_object_initType23(0, object);
-    object = (u32)(uintptr_t)call_sprite_loadAnimationData_object_initType23(object).r5;   /* may move the object pointer */
+    object = (uintptr_t)call_sprite_loadAnimationData_object_initType23(object).r5;   /* may move the object pointer */
     call_sprite_noShadow_object_initType23(object);
     call_sprite_setSubEntryPaletteBank_800304A_object_initType23(0xF, object);
     call_slotList_storeHalfwordAndClearField_800306C_object_initType23(0x250, object);
@@ -10463,7 +10463,7 @@ static CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index,
 
 /* Up/Down cursor mover: Up steps back, Down steps forward. */
 CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index) {
-    return move_cursor(keys, count, options & ~(u32)CURSOR_NO_SOUND, index,
+    return move_cursor(keys, count, options & ~CURSOR_NO_SOUND, index,
                        0x40 /* Up */, 0x80 /* Down */, index, options);
 }
 
@@ -11898,50 +11898,31 @@ static inline void call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(
     encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5);
 }
 
-/* chatbox_initFolderNameDisplayBuffer_81202FC (081202FC-08120348, THUMB)
- * Fills two rows of the display buffer with the blank tile value
- * (palette bank << 12 | 0x200), then draws the folder name via text_encodeStringToTileIndexPairs_81202B4.
- * The original's stack scratch slots become C locals. The original's pop
- * restores r4-r7 to their entry values, so the adapter saves them before
- * the call (text_encodeStringToTileIndexPairs_81202B4 receives r4 and r5 as arguments) and restores them after. */
+enum { FOLDER_NAME_TILE_BASE = 0x200 };
 
 void init_folder_name_display_buffer(u32 folderIndex, u16 *bufferBase,
-                                            u32 paletteBank, u32 rowWidth,
-                                            u32 rowStride) {
-    u32 fillTile;
-    u32 firstRow;
-    u32 secondRow;
-    u32 nameAddr;
-    s32 remaining;
-    bool more;
+                                     u32 paletteBank, u32 rowWidth,
+                                     u32 rowStride) {
+    u32 blankTile = (paletteBank << 12) | FOLDER_NAME_TILE_BASE;
+    u16 *backRow = bufferBase;
+    u16 *frontRow = bufferBase + rowStride;
+    u32 remaining = rowWidth;
 
-    fillTile = (paletteBank << 12) | 0x200;
-    firstRow = (u32)(uintptr_t)bufferBase;
-    secondRow = (u32)(uintptr_t)bufferBase + (rowStride << 1);  /* second row starts rowStride halfwords later */
-    remaining = rowWidth;
-
-    /* Fill rowWidth halfwords in each row. The loop always runs at least once,
-     * and it continues while the pre-decrement count is greater than 1 (signed). */
+    /* Fill both rows with blank tiles, always writing at least one pair. */
     do {
-        ST16(firstRow, fillTile);
-        ST16(secondRow, fillTile);
-        firstRow += 2;
-        secondRow += 2;
-        more = remaining > 1;
-        remaining--;
-    } while (more);
+        *backRow++ = blankTile;
+        *frontRow++ = blankTile;
+    } while ((s32)remaining-- > 1);
 
-    /* Folder name address: table base plus the table's stored offset for this index. */
-    nameAddr = A_TextScriptFolderNames
-             + (u32)TextScriptFolderNames[folderIndex];
-
-    call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(nameAddr, firstRow, secondRow, fillTile,
-                     rowStride - rowWidth);
+    /* Expand the folder name into the remaining slots of both rows. */
+    u32 nameAddr = A_TextScriptFolderNames + TextScriptFolderNames[folderIndex];
+    call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(
+        nameAddr, (u32)(uintptr_t)backRow, (u32)(uintptr_t)frontRow,
+        blankTile, rowStride - rowWidth);
 }
 
 /* chatbox_initFolderNameDisplayBuffer_81202FC: r0 = folder index, r1 = buffer base,
- * r2 = palette bank, r3 = row width, r4 = row stride.
- * r4-r7 are preserved: save them, run the typed code, then restore them. */
+ * r2 = palette bank, r3 = row width, r4 = row stride. */
 Next chatbox_initFolderNameDisplayBuffer_81202FC(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
     init_folder_name_display_buffer(R0, G(u16, R1), R2, R3, entryR4);
@@ -11962,35 +11943,40 @@ static inline u32 call_chatbox_getTextScriptPointerByIndex_804A24C(u32 index) {
 
 struct EncodeResult encode_string_table(const u8 *text, u16 *id_out, u16 *next_out, u32 base, s32 slot_count);
 /* generated wrapper: text_encodeStringToTileIndexPairs_81202B4 calls its typed function encode_string_table directly (C values, no guest registers) */
-static inline void call_sub_81202B4(u32 text, u32 id_out, u32 next_out, u32 base, u32 r5) {
-    encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)r5);
+static inline void call_sub_81202B4(u32 text, u32 id_out, u32 next_out, u32 base, u32 count) {
+    encode_string_table(G(u8, text), G(u16, id_out), G(u16, next_out), base, (s32)count);
 }
 
-/* chatbox_fillBlankRowsAndExpandText_8120348: writes one packed tilemap word into two parallel halfword runs,
- * then calls chatbox_getTextScriptPointerByIndex_804A24C and text_encodeStringToTileIndexPairs_81202B4.
- * chatbox_index is the text index (r0), base the first destination (r1),
- * tile the tile value (r2), start the run length (r3), count the run
- * length used for the second run offset (r4). */
+/* Tile index of the blank text-box tile; the palette goes into the bits above it. */
+enum {
+    BLANK_TILE_INDEX = 0x200,
+};
+
+/* Fills two parallel halfword runs with the blank tile word, then encodes the
+ * leftover text. chatbox_index selects the text script, base is the first
+ * destination run, tile supplies the palette, start is the length of the first
+ * run and count sets where the second run begins (count halfwords after base). */
 void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile,
-                                      s32 start, s32 count) {
-    u32 fill_value = (tile << 12) | 0x200;      /* packed tilemap word */
-    u32 first_ptr = (u32)(uintptr_t)base;
-    u32 second_ptr = (u32)(uintptr_t)base + (count << 1);  /* second run follows the first */
+                               s32 start, s32 count) {
+    u32 fill_value = (tile << 12) | BLANK_TILE_INDEX;   /* packed tilemap word */
+    u16 *first_run = base;
+    u16 *second_run = base + count;
     s32 remaining = start;
 
-    /* Write the word to both runs. The original is a do-while on the signed
-     * counter: it always runs once, then continues while the old count is > 1. */
+    /* Write the word to both runs. The loop always runs once, then continues
+     * while the old remaining count is greater than 1. */
     do {
-        ST16(first_ptr, fill_value);
-        ST16(second_ptr, fill_value);
-        first_ptr += 2;
-        second_ptr += 2;
+        *first_run = (u16)fill_value;
+        *second_run = (u16)fill_value;
+        first_run++;
+        second_run++;
     } while (remaining-- > 1);
 
     {
         u32 text =
             call_chatbox_getTextScriptPointerByIndex_804A24C(chatbox_index);
-        call_sub_81202B4(text, first_ptr, second_ptr, fill_value,
+        call_sub_81202B4(text, (u32)(uintptr_t)first_run,
+                         (u32)(uintptr_t)second_run, fill_value,
                          count - start);
     }
 }
@@ -12246,37 +12232,38 @@ static inline void call_battle_packChipIntoBattlePackEntry_8120504(u32 r0, u32 *
     write_battle_pack_entry(entry, (s32)r0, base);
 }
 
-#define CHIP_SOURCE_RECORD_SIZE 0x20
-#define CHIP_SOURCE_CHIP_HALFWORD 0x1C  /* chip id in the bits above the low 7 */
-#define CHIP_ID_SHIFT 7
-#define CHIP_DATA_BYTE_8 8
-#define PACK_ENTRY_SIZE 8
+enum {
+    CHIP_RECORD_HALFWORDS = 16,
+    CHIP_ID_HALFWORD = 14,
+    CHIP_ID_SHIFT = 7,
+    PACK_ENTRY_WORDS = 2
+};
 
-/* Build `count` 8-byte battle pack entries from consecutive 0x20-byte chip records,
- * starting at record `first_index`. A record with chip id 0 gives a zeroed entry.
- * At least one record is always processed. */
+/* Fill consecutive battle pack entries, clearing slots with no chip.
+ * Always process at least one source record. */
 void fill_chip_pack_entries(u32 first_index, u32 records, u32 *entries,
-                                   u32 pack_arg, s32 count) {
-    u32 record = first_index * CHIP_SOURCE_RECORD_SIZE + records;
-    u32 entry = (u32)(uintptr_t)entries;
-    s32 i = 0;
+                            u32 pack_arg, s32 count) {
+    const u16 *record = (const u16 *)(uintptr_t)records;
+    s32 processed = 0;
 
+    record += first_index * CHIP_RECORD_HALFWORDS;
     do {
-        u32 chip_id = LD16(record + CHIP_SOURCE_CHIP_HALFWORD) >> CHIP_ID_SHIFT;
+        u32 chip_id = record[CHIP_ID_HALFWORD] >> CHIP_ID_SHIFT;
 
         if (chip_id != 0) {
-            Rec_fill_chip_pack_entries_chip_data *chip_data = call_getChip8021DA8_battle_fillChipPackEntries_81204C4(chip_id);
+            Rec_fill_chip_pack_entries_chip_data *chip_data =
+                call_getChip8021DA8_battle_fillChipPackEntries_81204C4(chip_id);
             call_battle_packChipIntoBattlePackEntry_8120504(
-                chip_data->unk_08, G(u32, entry), pack_arg);
+                chip_data->unk_08, entries, pack_arg);
         } else {
-            ST32(entry, 0);
-            ST32(entry + 4, 0);
+            entries[0] = 0;
+            entries[1] = 0;
         }
 
-        record += CHIP_SOURCE_RECORD_SIZE;
-        entry += PACK_ENTRY_SIZE;
-        i++;
-    } while (i < count);
+        record += CHIP_RECORD_HALFWORDS;
+        entries += PACK_ENTRY_WORDS;
+        processed++;
+    } while (processed < count);
 }
 
 /* battle_fillChipPackEntries_81204C4(r0 = first record index, r1 = record array,

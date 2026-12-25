@@ -1393,7 +1393,7 @@ static u32 run_battle_phase(void) {
     u32 phase_offset = *state;    /* byte offset into the handler table */
     u32 handler = off_8008508[phase_offset / sizeof(*off_8008508)];
 
-    call_battle_phase_handler_sub_80084F0(phase_offset, handler, (u32)(uintptr_t)state);
+    call_battle_phase_handler_sub_80084F0(phase_offset, handler, (uintptr_t)state);
     return byte_203CA74;
 }
 
@@ -6166,7 +6166,7 @@ void battle_initFadeToBattleResult_logic(BattleState *battle_state, u32 r2_in) {
         }
 
         fade = call_SetScreenFade_battle_initFadeToBattleResult_80094DA(fade_style, 0x10);
-        ST8((u32)(uintptr_t)fade.r5 + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
+        ST8((uintptr_t)fade.r5 + oBattleState_SubPhaseInitFlag, BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT);
     } else {
         call_IsScreenFadeActive_result_battle_initFadeToBattleResult_80094DA screen;
         call_musicGameState_8000784_result_battle_initFadeToBattleResult_80094DA music;
@@ -12148,7 +12148,7 @@ Next battle_getSideFlagBits(void) {
  * them. Its only input is r10, the toolkit pointer, which is passed as a parameter.
  */
 void scan_alive_battle_actors(void) {
-    u32 *slot_base = G(u32, (uintptr_t)eToolkit.BattleStatePtr + oBattleState_AliveBattleActors);
+    u32 *slot_base = G(u32, eToolkit.BattleStatePtr + oBattleState_AliveBattleActors);
 
     for (s32 slot = 0; slot < 8; slot++) {
         BattleObject *actor = G(BattleObject, slot_base[slot]);
@@ -12492,21 +12492,18 @@ Next clearBattleStateUnk11Flag_800A9D6(void) {
 }
 
 /* ── battle_GetObjectByteAt14_800A9E2 ── */
-/* Battle state byte at offset 0x14 from the object's battle state.
- * Returns the byte and the battle state pointer (the original leaves it in r3). */
-
+/* Read the indexed state flags for the current battle. */
 BattleByteResult get_battle_byte_at_14(u32 index) {
     BattleByteResult result;
     result.state_ptr = eToolkit.BattleStatePtr;
-    result.value = LD8((u32)(uintptr_t)result.state_ptr + index + 0x14);
+    const u8 *state_flags = (const u8 *)&result.state_ptr->Player0StateFlags;
+    result.value = state_flags[index];
     return result;
 }
 
-/* battle_GetObjectByteAt14_800A9E2(r0 = index, r10 = object) -> r0 = byte, r3 = state pointer
- * Flags C and V come from the original's last flag-setting instruction, ADDS r0, #0x14. */
 Next battle_GetObjectByteAt14_800A9E2(void) {
     BattleByteResult res = get_battle_byte_at_14(R0);
-    SET_FLAGS_ADD(R0, 0x14);
+    SET_FLAGS_ADD(R0, oBattleState_Player0StateFlags);
     R0 = res.value;
     R3 = (u32)(uintptr_t)res.state_ptr;
     RETURN_TO_CALLER();
@@ -12740,25 +12737,25 @@ Next compactEntryWords_800AA64(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NextEntryAddress next_entry_address(u32 entry_index);
 /* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
-static inline u32 call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(u32 entry_index) {
-    return next_entry_address(entry_index).entry_address;
+static inline const u32 *call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(u32 entry_index) {
+    return G(u32, next_entry_address(entry_index).entry_address);
 }
 
-/* battle_countAliveNextEntries_800AA92 helper: counts the non-zero words in the
- * 8-word (0x20-byte) entry block that getNextEntryAddress_800AAAE returns.
- * The original passes its r0 straight through to getNextEntryAddress. */
-u32 count_alive_next_entries(u32 arg) {
-    u32 entry_block = call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(arg);
+enum { NEXT_ENTRY_SLOTS = 8 };
+
+/* Count the occupied actor slots in the selected Next entry. */
+u32 count_alive_next_entries(u32 entry_index) {
+    const u32 *slots = call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(entry_index);
     u32 alive_count = 0;
 
-    for (u32 offset = 0; offset < 0x20; offset += 4) {
-        if (LD32(entry_block + offset) != 0)
+    for (u32 slot = 0; slot < NEXT_ENTRY_SLOTS; slot++) {
+        if (slots[slot] != 0)
             alive_count++;
     }
     return alive_count;
 }
 
-/* battle_countAliveNextEntries_800AA92(r0 = arg) -> r0 = alive count */
+/* battle_countAliveNextEntries_800AA92(r0 = entry index) -> r0 = alive count */
 Next battle_countAliveNextEntries_800AA92(void) {
     R0 = count_alive_next_entries(R0);
     RETURN_TO_CALLER();

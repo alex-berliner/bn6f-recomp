@@ -49,7 +49,7 @@ void startScreen_clear_and_reset_index(void) {
 
     /* Write 0 to the main jump-table index byte, selecting the render step */
     u8 *index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
-    ST8((u32)(uintptr_t)index_ptr, 0);
+    ST8(index_ptr, 0);
 }
 
 /* startScreen_init_802F530(r10 = toolkit) -> nz = Z (result 0) */
@@ -2026,10 +2026,9 @@ static inline u32 call_GetRNGSecondary(void) {
     return advance_secondary_rng_GetRNGSecondary().new_seed;
 }
 
-/* Camera shake: table of 8-byte entries (random mask, bias), indexed by magnitude or shake index. */
+/* Camera shake: table of 8-byte entries (random mask, bias), indexed by magnitude or shake index.
+ * The adapter passes its address in; the typed code indexes it. */
 #define SHAKE_TABLE A_byte_8030284
-/* eCamera.unk_4C: when nonzero, the X shake offset is mirrored. */
-#define CAMERA_SHAKE_MIRROR_FLAG (A_eCamera + 0x4C)
 
 /* Random offset for one axis: (rng & mask) << 16, minus the entry's bias. */
 static u32 random_shake_offset(Rec_random_shake_offset_entry *entry) {
@@ -2045,7 +2044,9 @@ static u32 shake_camera_frame(Rec_camera_doShakeEffect_cam *cam, Rec_random_shak
     cam->nextX_3c = cam->X + offset_x;
     cam->ShakeOffsetX = 0;
 
-    u32 mirror = LD8(CAMERA_SHAKE_MIRROR_FLAG);
+    /* eCamera byte at 0x4C: when nonzero, the X shake offset is mirrored
+     * (the header has no named field there yet, so it is read from the padding). */
+    u32 mirror = eCamera.pad_4C[0];
     if (mirror != 0)
         cam->ShakeOffsetX = (0 - offset_x) << 1;
 
@@ -2066,14 +2067,16 @@ static bool use_duration_shake(void) {
 }
 
 /* Advance the camera shake by one frame and set the next camera position.
- * Returns the value for r4: the mirror flag after a shake, or r4_entry when the shake has ended. */
-u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, u32 r4_entry) {
+ * Returns the value for r4: the mirror flag after a shake, or value_if_idle when the shake has ended. */
+u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam,
+                         Rec_random_shake_offset_entry *shake_table,
+                         u32 value_if_idle) {
     if (use_duration_shake()) {
         u16 duration = cam->ShakeDuration;
         if (duration != 0) {
             u32 magnitude = cam->ShakeMagnitude;
             cam->ShakeDuration = duration - 1;
-            return shake_camera_frame(cam, G(Rec_random_shake_offset_entry, SHAKE_TABLE + (magnitude << 3)));
+            return shake_camera_frame(cam, &shake_table[magnitude]);
         }
     }
 
@@ -2085,17 +2088,18 @@ u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, u32 r4_entry) {
         cam->nextY_40 = cam->Y;
         cam->nextZ_44 = cam->Z;
         cam->ShakeOffsetX = 0;
-        return r4_entry;
+        return value_if_idle;
     }
 
     u32 index = cam->ShakeIndex;
     cam->ShakeFrames = frames - 1;
-    return shake_camera_frame(cam, G(Rec_random_shake_offset_entry, SHAKE_TABLE + (index << 3)));
+    return shake_camera_frame(cam, &shake_table[index]);
 }
 
 /* camera_doShakeEffect_80301e8(r5 = camera, r4 = r4 on entry) -> r4 */
 Next camera_doShakeEffect_80301e8(void) {
-    R4 = camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5), R4);
+    R4 = camera_doShakeEffect(G(Rec_camera_doShakeEffect_cam, R5),
+                              G(Rec_random_shake_offset_entry, SHAKE_TABLE), R4);
     RETURN_TO_CALLER();
 }
 
@@ -2903,7 +2907,7 @@ static CellTileIds map_cell_tile_ids_at(u32 map_state, s32 x, s32 y) {
 
     cell.tilemap = LD32(map_state + oMapTilesState200be70_TilemapPtr);
     cell.row_bytes = LD8(map_state + MAP_CELLS_WIDE) * 2;
-    cell.row_offset = (u32)y * cell.row_bytes;
+    cell.row_offset = y * cell.row_bytes;
 
     cell.second = layer_tile_id(cell.tilemap, TILEMAP_SECOND_LAYER, x, cell.row_offset);
     cell.first = layer_tile_id(cell.tilemap, TILEMAP_FIRST_LAYER, x, cell.row_offset);
@@ -3165,8 +3169,8 @@ static void draw_window_cell(u32 tile_ids0, u32 tile_ids1, u32 bg_x, u32 bg_y,
 static u32 redraw_window_cells(u32 map_state) {
     u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
     /* camera position in pixels is signed: the division by 8 keeps the sign */
-    u32 camera_cell_x = (u32)((s32)LDS16(camera + 4) >> 3);
-    u32 camera_cell_y = (u32)((s32)LDS16(camera + 6) >> 3);
+    u32 camera_cell_x = (s32)LDS16(camera + 4) >> 3;
+    u32 camera_cell_y = (s32)LDS16(camera + 6) >> 3;
 
     ST16(map_state + 4, camera_cell_x);
     ST16(map_state + 6, camera_cell_y);
@@ -4676,7 +4680,7 @@ void reset_and_project_sprite(u32 owner, u32 aux) {
     state[6] = 0;   /* dword_200F3F8 = 0 */
     state[7] = 0;   /* dword_200F3FC = 0 */
 
-    call_sprite_worldToScreenPos_80310EC_sub_8031122((u32)(uintptr_t)state, aux, owner);
+    call_sprite_worldToScreenPos_80310EC_sub_8031122((uintptr_t)state, aux, owner);
 }
 
 /* sub_8031122(r0 = owner, r5 = aux) -> r0 (left by the callee) */
@@ -4796,7 +4800,7 @@ void update_screen_offsets(Rec_scroll_accumulate_step_srcBlock *obj, u32 caller_
         ST32(state + SCREEN_OFFSET_Y, 0);
     }
 
-    call_sprite_worldToScreenPos_80310EC(state, caller_r5, (u32)(uintptr_t)obj);
+    call_sprite_worldToScreenPos_80310EC(state, caller_r5, (uintptr_t)obj);
 }
 
 /* scroll_updateObjectDelta_80311B6(r0 = object, r5 = caller value) -> r0 is left by the callee.
@@ -7405,7 +7409,7 @@ u32 check_layer_priority(u32 obj) {
 
         ST32(table + (A_dword_2013954 - A_dword_2013940), record);
 
-        u32 kind_offset = (u32)LD8(record + 3) * 4;
+        u32 kind_offset = LD8(record + 3) * 4;
         u32 handler = LD32(A_dword_8031918 + kind_offset);
         return run_zone_handler(obj, id, entry, height, handler, table, kind_offset, record);
     }

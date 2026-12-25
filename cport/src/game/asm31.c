@@ -7263,7 +7263,7 @@ static void update_object_action(u32 r4, u32 obj, u32 r7) {
     /* Something hit the object this frame: clear its collision region. */
     CollisionData *collision = G(CollisionData, G(BattleObject, self)->CollisionDataPtr);
     if (collision->FlagsFromCollision != 0)
-        call_object_clearCollisionRegion_sub_80B9C9C((u32)(uintptr_t)self);
+        call_object_clearCollisionRegion_sub_80B9C9C((uintptr_t)self);
 
     /* CurAction is a byte offset into the table of handlers. */
     u32 action = self->CurAction;
@@ -12300,7 +12300,7 @@ static void update_object_by_state(BattleObject *object) {
     u32 handler = off_80BAF68[state / sizeof(*off_80BAF68)];
 
     call_state_handler_t1_0x13_80BAF50(state, handler);
-    call_object_updateSprite_t1_0x13_80BAF50((u32)(uintptr_t)object);
+    call_object_updateSprite_t1_0x13_80BAF50((uintptr_t)object);
 }
 
 /* t1_0x13_80BAF50(r5 = battle object) */
@@ -13764,7 +13764,7 @@ PeriodicSoundWaitResult periodic_sound_wait(u32 r1, u32 r2, u32 r3, u32 r4, Batt
             call_PlaySoundEffect_result_battle_phasePeriodicSoundWait sound;
 
             self->Timer = PERIODIC_SOUND_INTERVAL;
-            effect = call_sub_80BB4CE(r2, r3, r4, (u32)(uintptr_t)self, r7, r8, r9, r11, r12);
+            effect = call_sub_80BB4CE(r2, r3, r4, (uintptr_t)self, r7, r8, r9, r11, r12);
             sound = call_PlaySoundEffect_battle_phasePeriodicSoundWait(PERIODIC_SOUND_ID, effect.r2);
             self = sound.r5;
             set_carry_overflow_battle_phasePeriodicSoundWait(&result, sound.c, sound.v);
@@ -23866,7 +23866,7 @@ static void destroy_battle_object(u32 object) {
         call_unpackVerActorTyAndAIIdx_800F29C_sub_80BD984(G(BattleObject, object)->NameID);
 
     /* the teardown hands back r5, which is used as the object from here on */
-    object = (u32)(uintptr_t)call_battle_runObjectTeardownByNameID_sub_80BD984(actor.actor_type, actor.ai_index, object).r5;
+    object = (uintptr_t)call_battle_runObjectTeardownByNameID_sub_80BD984(actor.actor_type, actor.ai_index, object).r5;
 
     u32 extra_vars = G(BattleObject, object)->ExtraWord60;
     if (extra_vars != 0)
@@ -26521,7 +26521,7 @@ static void free_object_and_clear_extra_vars(BattleObject *object) {
             call_unpackVerActorTyAndAIIdx_800F29C_object_freeAndClearExtraVars(name_id);
 
         /* The teardown routine hands back r5, which is the object from here on. */
-        object = call_battle_runObjectTeardownByNameID_object_freeAndClearExtraVars(actor.actor_type, actor.ai_index, (u32)(uintptr_t)object).r5;
+        object = call_battle_runObjectTeardownByNameID_object_freeAndClearExtraVars(actor.actor_type, actor.ai_index, (uintptr_t)object).r5;
     }
 
     u8 *extra_vars = G(u8, object->ExtraWord60);
@@ -26529,7 +26529,7 @@ static void free_object_and_clear_extra_vars(BattleObject *object) {
         *extra_vars = 0;
 
     /* The result registers and flags of this call are also this function's. */
-    call_object_freeMemory_object_freeAndClearExtraVars((u32)(uintptr_t)object);
+    call_object_freeMemory_object_freeAndClearExtraVars((uintptr_t)object);
 }
 
 /* object_freeAndClearExtraVars(r5 = battle object) */
@@ -39445,7 +39445,7 @@ RelatedSpawnResult spawn_related_object_and_refresh(u32 r1, u32 r2, u32 r3, u32 
 
     /* r5 as left by the spawn call is the object the remaining steps work on */
     BattleObject *object = call_battle_updateRelatedObjectSprite_sub_80C1094(spawn.r5).r5;
-    call_battleObject_attachToParentPosition_80C10FE((u32)(uintptr_t)object);
+    call_battleObject_attachToParentPosition_80C10FE((uintptr_t)object);
 
     call_handleRenderBlindForSpecificObjectsMaybe_80169BE_result_sub_80C1094 render =
         call_handleRenderBlindForSpecificObjectsMaybe_80169BE_sub_80C1094(object);
@@ -47306,13 +47306,13 @@ typedef struct {
  * x, y, z and params are passed on to the spawner. */
 static spawn_child_result spawn_child_object_sub_80C2F96(u32 panelX, u32 panelY, u32 element,
                                                     u32 z, u32 params, BattleObject *parent) {
-    spawn_child_result result = { 0, (u32)(uintptr_t)parent};
+    spawn_child_result result = { 0, (uintptr_t)parent};
     call_object_spawnType1_result_sub_80C2F96 spawn =
         call_object_spawnType1_sub_80C2F96(SPAWNED_OBJECT_INDEX_sub_80C2F96, panelY, element, z, params);
     BattleObject *object;
 
     object = spawn.r5;
-    result.object = (u32)(uintptr_t)object;
+    result.object = (uintptr_t)object;
     if (object == 0)
         return result;
 
@@ -53152,7 +53152,7 @@ static void call_state_handler_t1_0x56_80C4348(u32 battle_object, u32 state, u32
 static void dispatch_object_state(BattleObject *battle_object) {
     u32 state = battle_object->CurState;
     u32 handler = off_80C435C[state / sizeof(*off_80C435C)];
-    call_state_handler_t1_0x56_80C4348((u32)(uintptr_t)battle_object, state, handler);
+    call_state_handler_t1_0x56_80C4348((uintptr_t)battle_object, state, handler);
 }
 
 /* t1_0x56_80C4348(r5 = battle object, lr = return address) */
@@ -54289,8 +54289,8 @@ ChildSpawn spawn_child_object_spawn_t1_0x47_probablyGeneric_80C468C(u32 x, u32 y
     child->ExtraWord60 = y;
     child->ExtraWord64 = z;
 
-    u32 flags = ((ObjectHeader *)child)->Flags | SPAWNED_FLAG_BIT;
-    ((ObjectHeader *)child)->Flags = flags;
+    u32 flags = (child)->Flags | SPAWNED_FLAG_BIT;
+    (child)->Flags = flags;
 
     result.r1 = flags;
     result.r2 = SPAWNED_FLAG_BIT;
@@ -57089,14 +57089,10 @@ Next battleObject_initPanelMoveCollision_80C50DC(void) {
 
 /* ── object_panelSlideStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_object_panelSlideStep;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_object_panelSlideStep call_object_removeCollisionData_object_panelSlideStep(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_object_panelSlideStep){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
+/* generated wrapper: object_removeCollisionData calls its typed function remove_collision_data_object_removeCollisionData directly (C values, no guest registers) */
+static inline void call_object_removeCollisionData_object_panelSlideStep(u32 unused_r4, u32 object, u32 unused_r7) {
+    remove_collision_data_object_removeCollisionData(G(BattleObject, object));
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_object_panelSlideStep;
@@ -64824,7 +64820,7 @@ SpawnT3Result spawn_t3_then_init(u32 owner_obj, u32 spawn_a, u32 spawn_b,
     out.out_first = owner_obj;
     out.out_second = spawn_a;
     out.out_third = spawn_b;
-    out.out_init_arg = (u32)(uintptr_t)init_arg;
+    out.out_init_arg = (uintptr_t)init_arg;
     out.out_spawn_extra = spawned.spawn_extra_c;
 
     /* Zero handle means nothing was spawned, so skip the initialization. */

@@ -352,14 +352,14 @@ u32 run_object_event(OverworldMapObject *obj, Rec_apply_entry_palette_entry *ent
         obj->Param4 = 1;
         obj->Flags = phase;
         clear_entry_flags(entry);
-        apply_entry_palette((u32)(uintptr_t)obj, entry);
+        apply_entry_palette((uintptr_t)obj, entry);
     }
 
     /* Switch animation when a request is pending for the active state. */
     if ((obj->Param3 & obj->Param4) != 0) {
         obj->Param3 = obj->Param4;
         call_sprite_setAnimation_event_80A4A08(entry->unk_02, ((ObjectHeader *)obj));
-        obj = G(OverworldMapObject, call_sprite_loadAnimationData_event_80A4A08((u32)(uintptr_t)obj).r5);
+        obj = G(OverworldMapObject, call_sprite_loadAnimationData_event_80A4A08((uintptr_t)obj).r5);
     }
 
     call_sprite_update_event_80A4A08(obj);
@@ -1274,7 +1274,7 @@ static inline void call_sprite_setPriority_8002E14(u32 r0, ObjectHeader *r5) {
     set_sprite_priority_sprite_setPriority_8002E14(r0, (u32)(uintptr_t)r5);
 }
 
-typedef struct { u32 r2; } call_sub_80A5494_result;
+typedef struct { u32 update_value; } call_sub_80A5494_result;
 SpriteUpdateResult sprite_update_tail(ObjectHeader *header);
 /* generated wrapper: sprite_runUpdateTrampoline_80A5494 calls its typed function sprite_update_tail directly (C values, no guest registers) */
 static inline call_sub_80A5494_result call_sub_80A5494(ObjectHeader *r5) {
@@ -1285,21 +1285,23 @@ static inline call_sub_80A5494_result call_sub_80A5494(ObjectHeader *r5) {
 /* Results of sub_80A5448 that the adapter writes back to guest registers. */
 
 /* Sets up a battle object's sprite from its map entry pair.
- * r2 is the result of the final sprite_runUpdateTrampoline_80A5494 call. r4 and r6 come back as they went in,
- * and r5 comes back as the caller passed it, since the original pops them from the stack.
- * Callees may leave r5 changed, so later steps use the value sprite_load returned. */
-SpriteSetupResult setup_sprite_from_map(OverworldMapObject *object, u32 saved_r4, u32 saved_r6) {
-    SpriteSetupResult result;
-    u32 cur;                /* r5 as the callees leave it */
-    Rec_setup_sprite_from_map_table *table;              /* r7: map entry table */
-    Rec_setup_sprite_from_map_entry *entry;              /* r4: map entry pair */
+ * The result holds the value from the final sprite update, the two caller values handed back as they
+ * went in, and the object's address as the caller passed it. */
+SpriteSetupResult setup_sprite_from_map(OverworldMapObject *object, u32 caller_first_value, u32 caller_second_value) {
+    enum {
+        SPRITE_LOAD_FLAGS_sub_80A5448 = 0x80,
+        SPRITE_OAM_PRIORITY = 2,
+        STATE_AFTER_SPRITE_SETUP = 4
+    };
+    Rec_setup_sprite_from_map_table *table;     /* map entry table */
+    Rec_setup_sprite_from_map_entry *entry;     /* map entry pair */
     u32 anim_id;
     call_lookupMapEntryPair_80A54A4_result lookup;
-    ObjectHeader *loaded;
-    u32 anim;
+    ObjectHeader *sprite;                       /* the object as sprite_load hands it back */
+    BattleObject *fields;                       /* same object, for its parameter and state bytes */
     call_sub_80A5494_result last;
 
-    object->Flags = 3;
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
     lookup = call_lookupMapEntryPair_80A54A4((u32)(uintptr_t)object);
     table = lookup.first_entry;
     entry = lookup.second_entry;
@@ -1309,32 +1311,28 @@ SpriteSetupResult setup_sprite_from_map(OverworldMapObject *object, u32 saved_r4
     object->Y = (u32)entry->unk_02 << 16;
     object->Z = 0;
 
-    loaded = call_sprite_load_sub_80A5448(0x80, table->unk_00, table->unk_01, (ObjectHeader *)object);
-    cur = (u32)(uintptr_t)loaded;
+    sprite = call_sprite_load_sub_80A5448(SPRITE_LOAD_FLAGS_sub_80A5448, table->unk_00, table->unk_01, (ObjectHeader *)object);
+    fields = (BattleObject *)sprite;
 
     anim_id = table->unk_02;
-    ST8(cur + 5, anim_id);
-    call_sprite_setAnimation_sub_80A5448(anim_id, G(ObjectHeader, cur));
+    fields->Param2 = anim_id;
+    call_sprite_setAnimation_sub_80A5448(anim_id, sprite);
 
-    anim = call_sprite_loadAnimationData_sub_80A5448(cur);
-    cur = anim;
-    call_sprite_noShadow_sub_80A5448(G(ObjectHeader, cur));
-    call_sprite_setPriority_8002E14(2, G(ObjectHeader, cur));
+    /* The wrapper hands back the same object, so the pointer stays valid. */
+    call_sprite_loadAnimationData_sub_80A5448((u32)(uintptr_t)sprite);
+    call_sprite_noShadow_sub_80A5448(sprite);
+    call_sprite_setPriority_8002E14(SPRITE_OAM_PRIORITY, sprite);
 
-    ST8(cur + 5, table->unk_03);
-    ST8(cur + 8, 4);
+    fields->Param2 = table->unk_03;
+    fields->CurState = STATE_AFTER_SPRITE_SETUP;
 
-    last = call_sub_80A5494(G(ObjectHeader, cur));
+    last = call_sub_80A5494(sprite);
 
-    result.r2 = last.r2;
-    result.r4 = saved_r4;
-    result.r5 = (u32)(uintptr_t)object;
-    result.r6 = saved_r6;
-    return result;
+    return (SpriteSetupResult){ last.update_value, caller_first_value, (u32)(uintptr_t)object, caller_second_value };
 }
 
 /* sub_80A5448: r5 = object, returns r2 = result of sprite_runUpdateTrampoline_80A5494. r4 and r6 are passed
- * in and returned unchanged, because the wrapper calls overwrite them. */
+ * in and returned unchanged. */
 Next sub_80A5448(void) {
     SpriteSetupResult res = setup_sprite_from_map(G(OverworldMapObject, R5), R4, R6);
     R2 = res.r2;
@@ -1700,7 +1698,7 @@ void bbs_object_update(OverworldMapObject *r5, u32 object) {
     /* Check the pending BBS request if it is still wanted */
     if (bbs_request_pending(G(Rec_bbs_request_pending_object, object))) {
         call_checkBbsReqFlag_80A5744_result request =
-            call_checkBbsReqFlag_80A5744((u32)(uintptr_t)r5, object);
+            call_checkBbsReqFlag_80A5744((uintptr_t)r5, object);
         r5 = G(OverworldMapObject, request.r5);
         object = request.r6;
     }
@@ -5181,12 +5179,12 @@ enum {
 static u32 setup_scalable_object_scale(u32 object, u32 list_arg, u32 *final_object) {
     call_sprite_makeScalable_result sprite = call_sprite_makeScalable(object);
 
-    BattleObject *entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale((u32)(uintptr_t)sprite.object, list_arg);
+    BattleObject *entry = call_battleObject_getFromListPair_80A6E78_sprite_setupScalableObjectScale((uintptr_t)sprite.object, list_arg);
     u32 scale_y = entry->Param1;
     u32 scale_x = entry->Type;
 
     call_sprite_setScaleParameters_result scaled =
-        call_sprite_setScaleParameters(0, scale_x, scale_y, (u32)(uintptr_t)sprite.object);
+        call_sprite_setScaleParameters(0, scale_x, scale_y, (uintptr_t)sprite.object);
 
     /* add the follow-up state value to a word in the entry selected by the object and list argument */
     call_addToWordAt_80A6E70_sprite_setupScalableObjectScale(SCALABLE_FOLLOWUP_STATE_ADDEND, scaled.object, scaled.list_base);
@@ -5621,15 +5619,15 @@ struct AnimPtrResult set_anim_ptr_from_id(BattleObject *object, u32 slot_id) {
 
     if (slot_id == 0x24) {
         anim_index = object->Param1;
-        result.table = (u32 *)PtrTable_80A6050;
+        result.table = PtrTable_80A6050;
     } else {
         anim_index = object->Param2;
-        result.table = (u32 *)off_80A619C;
+        result.table = off_80A619C;
     }
 
     /* Each table entry is a 32-bit pointer. */
     anim_ptr = result.table[anim_index];
-    ST32((u32)(uintptr_t)object + slot_id, anim_ptr);
+    ST32((uintptr_t)object + slot_id, anim_ptr);
 
     /* Signed overflow of slot_id - 0x24, as a compare would set V. */
     diff = slot_id - 0x24;
@@ -9572,7 +9570,7 @@ static void battleObject_runAIDispatch(BattleObject *actor, const u8 *handlerTab
     u32 handler = *(const u32 *)&handlerTable[stateOffset];
 
     call_ai_handler_battleObject_runAIDispatchWithCurState_80A7D90(
-        handler, stateOffset, found.battleObject, (u32)(uintptr_t)found.actor);
+        handler, stateOffset, found.battleObject, (uintptr_t)found.actor);
 }
 
 /* Preserve the caller's saved registers across the AI handler. */
@@ -10477,7 +10475,7 @@ static inline call_sprite_setPalette_result call_sprite_setPalette_sub_80A8020(u
 OverworldMapObject *apply_form_palette(OverworldMapObject *sprite, Rec_apply_form_palette_work *work) {
     u32 formIndex = work->unk_02;                       /* ldrb r0, [r7,#2]   */
     u32 palette   = off_80A8034[formIndex];      /* ldrb r0, [r1,r0]   */
-    call_sprite_setPalette_sub_80A8020(palette, (u32)(uintptr_t)sprite);             /* bl sprite_setPalette (r0 = palette, r5 = sprite) */
+    call_sprite_setPalette_sub_80A8020(palette, (uintptr_t)sprite);             /* bl sprite_setPalette (r0 = palette, r5 = sprite) */
     return sprite;                                       /* r5 passes through unchanged */
 }
 
@@ -12605,7 +12603,7 @@ void update_rising_fade_effect(OverworldMapObject *obj) {
     u32 rise = byte_80A895C[step];
 
     if (rise != FX_END) {
-        obj->Z = (u32)(u32)obj->Z + (rise << 16);
+        obj->Z = obj->Z + (rise << 16);
 
         /* same intensity on all three 5-bit color channels (a shade of gray) */
         u32 level = byte_80A8970[(obj->Timer >> 1)];
@@ -12892,10 +12890,10 @@ static inline call_sprite_update_result_ow_stepMovingObjectAndFreeAtEnd_80A8A50 
  * its time is up, then give its sprite the priority of the layer it is on and
  * animate it (also on the frame it is freed). */
 void step_moving_object(u32 object) {
-    object = (u32)(uintptr_t)call_object_updateMovementAngle(G(OverworldMapObject, object));
+    object = (uintptr_t)call_object_updateMovementAngle(G(OverworldMapObject, object));
 
     if (LDS16(object + MOVING_OBJECT_FRAMES_LEFT) <= 0)
-        object = (u32)(uintptr_t)call_FreeOverworldMapObject_ow_stepMovingObjectAndFreeAtEnd_80A8A50(G(OverworldMapObject, object)).r5;
+        object = (uintptr_t)call_FreeOverworldMapObject_ow_stepMovingObjectAndFreeAtEnd_80A8A50(G(OverworldMapObject, object)).r5;
 
     call_applyLayerEffectToOWObject_8035694_result_ow_stepMovingObjectAndFreeAtEnd_80A8A50 layer =
         call_applyLayerEffectToOWObject_8035694_ow_stepMovingObjectAndFreeAtEnd_80A8A50(object + MOVING_OBJECT_COORDS);
@@ -12998,7 +12996,7 @@ static void call_cybercrow_state_handler(u32 handler, u32 state, u32 pos_z, u32 
  * Returns the final third position word, which the original leaves in r2. */
 static u32 update_cybercrow(OverworldMapObject *object) {
     call_ow_cybercrowGetCrowRecord_result crow = call_ow_cybercrowGetCrowRecord(object->Param1);
-    u32 record = (u32)(uintptr_t)crow.r0;
+    u32 record = (uintptr_t)crow.r0;
     Rec_update_cybercrow_obj *obj = crow.r5;
 
     u32 x = LD32(record + 8);
@@ -13967,7 +13965,7 @@ static void trigger_npc_cutscene(u32 entry_r5, u32 entry_r7) {
     if (ahead.z)
         return;
 
-    u32 npc = (u32)(uintptr_t)ahead.r5;
+    u32 npc = (uintptr_t)ahead.r5;
     if (call_checkSubEntryHiddenFlag_8002E04(npc).z) {
         run_hidden_entry_path(entry_r5, entry_r7);
         return;
@@ -14923,7 +14921,7 @@ static inline call_owMapObject_weatherTornado_isBlocked_80A90CC_result_owMapObje
  * retry until the target tile is walkable, then update the per-weather
  * direction history and bump the spawn counter. */
 void repick_direction(OverworldMapObject *tornado, u8 *weather_table) {
-    u32 r5 = (u32)(uintptr_t)tornado;
+    u32 r5 = (uintptr_t)tornado;
     u8 *r6 = weather_table;
 
     for (;;) {
@@ -15935,7 +15933,7 @@ u32 weather_step(u32 map_object, u32 object_index) {
     if (event_flag) {
         call_object_mrWeatherProximityTrigger_80A95A8_result trigger =
             call_object_mrWeatherProximityTrigger_80A95A8(map_object, object_index);
-        map_object = (u32)(uintptr_t)trigger.map_object;
+        map_object = (uintptr_t)trigger.map_object;
     }
 
     /* Refresh the draw priority from the layer the player stands on */
@@ -16483,7 +16481,7 @@ static inline call_sprite_update_result_owMapObject_weatherOrb_stepFadeOutWhenDu
  * `mapObject` is the orb's map object; `context` is passed on to the orb's checks. */
 void weather_orb_step_fade_out_when_due(OverworldMapObject *mapObject, u32 context) {
     call_owMapObject_weatherOrb_checkRingClosed_80A979C_result ring =
-        call_owMapObject_weatherOrb_checkRingClosed_80A979C((u32)(uintptr_t)mapObject, context);
+        call_owMapObject_weatherOrb_checkRingClosed_80A979C((uintptr_t)mapObject, context);
     mapObject = G(OverworldMapObject, ring.mapObject);
 
     /* Z clear when the orb is due to fade out */
@@ -16492,7 +16490,7 @@ void weather_orb_step_fade_out_when_due(OverworldMapObject *mapObject, u32 conte
         BattleObject *orb = (BattleObject *)mapObject;
         orb->CurState = WEATHER_ORB_STATE_FADING;
         call_sprite_setAnimation_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(WEATHER_ORB_ANIM_FADE_OUT, ((ObjectHeader *)mapObject));
-        mapObject = G(OverworldMapObject, call_sprite_loadAnimationData_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8((u32)(uintptr_t)mapObject).mapObject);
+        mapObject = G(OverworldMapObject, call_sprite_loadAnimationData_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8((uintptr_t)mapObject).mapObject);
         call_sprite_noShadow_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(((ObjectHeader *)mapObject));
         mapObject = G(OverworldMapObject, call_object_fadeWhiteUpdate_owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8(mapObject).mapObject);
     }
@@ -17872,7 +17870,7 @@ void ow_init_sprite(u32 r5) {
 
     /* Retrieve cutscene-adjusted position and facing */
     call_ow_applyCutsceneDirOffset_result_ow_initSpriteObject pos = call_ow_applyCutsceneDirOffset_ow_initSpriteObject(r5);
-    r5 = (u32)(uintptr_t)pos.r5;
+    r5 = (uintptr_t)pos.r5;
 
     /* Store position: current at +0xC, previous at +0x30 */
     ST32(r5 + 0xC, pos.r1);
@@ -18722,7 +18720,7 @@ static void update_sprite_keeping_step(OverworldMapObject *object, u32 step) {
 void update_approach_object(OverworldMapObject *object) {
     u32 step = 1;   /* stays 1 when the object is already at its target */
     u32 target = call_ow_getApproachTarget_ow_updateApproachObject(object->Param1);
-    u32 position = (u32)object->Z;
+    u32 position = object->Z;
 
     if (target != position) {
         if ((s32)target > (s32)position)
@@ -18734,7 +18732,7 @@ void update_approach_object(OverworldMapObject *object) {
 
     if (object->Param1 == APPROACH_KIND_FLAGGED) {
         call_SetEventFlagFromImmediate_ow_updateApproachObject(APPROACH_ARRIVED_FLAG_HI, APPROACH_ARRIVED_FLAG_LO);
-        if (((u32)(u32)object->Z >> 16) != APPROACH_FLAGGED_COORD)
+        if (((u32)object->Z >> 16) != APPROACH_FLAGGED_COORD)
             call_ClearEventFlagFromImmediate_ow_updateApproachObject(APPROACH_ARRIVED_FLAG_HI, APPROACH_ARRIVED_FLAG_LO);
     }
 
@@ -21068,7 +21066,7 @@ static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u16
 
     if (r1 != 0) {
         /* Keep copies of the arguments in the frame, as the original does. */
-        sp->unk_00 = (u32)(uintptr_t)r0;
+        sp->unk_00 = (uintptr_t)r0;
         sp->unk_04 = r1;
         sp->unk_08 = r2;
         sp->unk_0C = r3;
@@ -21841,8 +21839,18 @@ static inline call_getRandomChipBonusOfKindFromTable_result call_getRandomChipBo
 
 #define NO_DROP_VALUE 0xFFFF
 
+/* Operand values used to produce a chosen carry/overflow pair from a compare. */
+#define S32_MIN_BITS 0x80000000u
+#define S32_MAX_BITS 0x7FFFFFFFu
+#define MINUS_ONE_BITS 0xFFFFFFFFu
+
+enum {
+    GATED_ROLL_LIMIT = 8,   /* rolls below this (out of 256) must also pass the chip gate */
+    TALLY_SLOTS = 6         /* entries in the owned-chip tally */
+};
+
 typedef struct {
-    u32 value;    /* r0 on return */
+    u32 value;    /* the drop returned to the caller */
     u32 cmp_lhs;  /* CMP operands that leave the original's C and V flags */
     u32 cmp_rhs;
 } ChipDropResult;
@@ -21853,69 +21861,66 @@ static ChipDropResult chip_drop_result(u32 value, bool carry, bool overflow) {
     ChipDropResult res;
     res.value = value;
     if (carry) {
-        res.cmp_lhs = overflow ? 0x80000000u : 1u;
+        res.cmp_lhs = overflow ? S32_MIN_BITS : 1u;
         res.cmp_rhs = overflow ? 1u : 0u;
     } else {
-        res.cmp_lhs = overflow ? 0x7FFFFFFFu : 0u;
-        res.cmp_rhs = overflow ? 0xFFFFFFFFu : 1u;
+        res.cmp_lhs = overflow ? S32_MAX_BITS : 0u;
+        res.cmp_rhs = overflow ? MINUS_ONE_BITS : 1u;
     }
     return res;
 }
 
-/* frame: 0x20-byte stack scratch area. frame+0 holds the argument,
- * frame+4 is the owned-chip tally buffer filled by get_tallyOwnedChipsByAttr. */
-static ChipDropResult roll_chip_drop(u32 arg, u32 *frame) {
-    u32 tally = (u32)(uintptr_t)frame + 4;
-    *frame = arg;
+/* frame: stack scratch area. The first word holds the drop table row, and the
+ * owned-chip tally filled by get_tallyOwnedChipsByAttr starts at the second word. */
+static ChipDropResult roll_chip_drop(u32 table_row, u32 *frame) {
+    u16 *tally = (u16 *)&frame[1];
+    *frame = table_row;
 
-    /* A low roll (< 8 of 256) must also pass the sub_80AAE36 gate. */
+    /* A low roll must also pass the marked-chip gate. */
     u32 roll = call_GetPositiveSignedRNG_battle_rollRandomChipDrop() & 0xFF;
-    if (roll < 8) {
+    if (roll < GATED_ROLL_LIMIT) {
         call_sub_80AAE36_result gate = call_sub_80AAE36();
         if (gate.result == 0)
             return chip_drop_result(NO_DROP_VALUE, gate.c, gate.v);
     }
 
-    /* Pick a table category, then find a non-empty tally slot near it. */
+    /* Pick a chip category, then find a non-empty tally slot near it. */
     call_pack_sortAndReinitChipAuxData();
-    call_get_tallyOwnedChipsByAttr(tally);
-    u32 kind = call_rand_pickTable2bit(*frame);
-    u32 origin = kind * 2;              /* byte offset of the 16-bit entry */
+    call_get_tallyOwnedChipsByAttr((u32)(uintptr_t)tally);
+    s32 first_slot = call_rand_pickTable2bit(*frame);
 
-    u32 offset = origin;
-    bool searching_up = false;          /* true once the search has wrapped */
-    u32 count;
+    s32 slot = first_slot;
+    bool searching_up = false;          /* true once the search has turned around */
+    u16 owned_count;
     for (;;) {
-        count = LD16(tally + offset);
-        if (count != 0)
+        owned_count = tally[slot];
+        if (owned_count != 0)
             break;
         if (!searching_up) {
             /* Walk down toward the start of the tally. */
-            if ((s32)offset >= 2) {
-                offset -= 2;
+            if (slot > 0) {
+                slot--;
                 continue;
             }
             /* Reached the start: walk up from the original slot. */
             searching_up = true;
-            offset = origin;
+            slot = first_slot;
             continue;
         }
-        offset += 2;
-        if ((s32)offset > 10)
+        if (++slot >= TALLY_SLOTS)
             return chip_drop_result(0, false, false);   /* no owned chip in range */
     }
 
-    /* Choose one of the `count` owned chips at random and fetch its bonus. */
-    u32 index = offset >> 1;
-    u32 rng = call_GetPositiveSignedRNG_battle_rollRandomChipDrop();
-    /* BIOS Div(rng, count): the remainder selects the chip. */
-    u32 pick = (s32)rng % (s32)count;
-    call_getRandomChipBonusOfKindFromTable_result bonus =
-        call_getRandomChipBonusOfKindFromTable(index, pick);
+    /* Choose one of the owned chips in that category at random and fetch its bonus. */
+    s32 rng = call_GetPositiveSignedRNG_battle_rollRandomChipDrop();
+    /* BIOS Div: the remainder selects the chip. */
+    u32 matches_to_skip = rng % owned_count;
+    call_getRandomChipBonusOfKindFromTable_result drop =
+        call_getRandomChipBonusOfKindFromTable(slot, matches_to_skip);
 
-    /* The original packs the second result as (r1 << 9) | r0; its LSL sets C from bit 23. */
-    bool carry = ((bonus.bonus >> 23) & 1) != 0;
-    return chip_drop_result(bonus.chipId | (bonus.bonus << 9), carry, bonus.v);
+    /* The reward packs the bonus above the chip ID; the shift's carry is bit 23 of the bonus. */
+    bool carry = ((drop.bonus >> 23) & 1) != 0;
+    return chip_drop_result(drop.chipId | (drop.bonus << 9), carry, drop.v);
 }
 
 /* The original's push/pop of r4, r6, r7 is not reproduced. Those registers are

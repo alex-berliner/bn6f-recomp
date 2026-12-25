@@ -6432,7 +6432,7 @@ static ItemCommandState chatbox_item_command(u32 script, u32 chatbox, u32 r2,
     } else if (command == ITEM_COMMAND_GIVE_KEY_ITEM) {
         call_PlaySoundEffect_result_chatbox_F4_unk sound = call_PlaySoundEffect_chatbox_F4_unk(SOUND_UNK_73, r2);
         call_keyItems_RemoveFromInventoryAndGive_803CDF8_chatbox_F4_unk(
-            sound.r4->unk_02, sound.r4->unk_03, (u32)(uintptr_t)sound.r5, sound.r7, r9, r11, r12);
+            sound.r4->unk_02, sound.r4->unk_03, (uintptr_t)sound.r5, sound.r7, r9, r11, r12);
     } else {
         call_PlaySoundEffect_result_chatbox_F4_unk sound = call_PlaySoundEffect_chatbox_F4_unk(SOUND_UNK_73, r2);
         u32 item = sound.r4->unk_02;
@@ -6441,7 +6441,7 @@ static ItemCommandState chatbox_item_command(u32 script, u32 chatbox, u32 r2,
             item = sound.r5->TextParam3;
             sound.r5->TextParam1 = item - PARAM_C_TEXT_BASE + 1;
         }
-        call_GiveItem_chatbox_F4_unk(item, sound.r4->unk_03, (u32)(uintptr_t)sound.r5, sound.r7, r9, r11, r12);
+        call_GiveItem_chatbox_F4_unk(item, sound.r4->unk_03, (uintptr_t)sound.r5, sound.r7, r9, r11, r12);
     }
 
     /* The script pointer and chatbox are kept across the item calls. */
@@ -8356,7 +8356,7 @@ u32 run_chip_trader_command(u32 *cursor, Chatbox *chatbox, u32 r6, u32 r7) {
 
     if (fallback_script != NO_FALLBACK_SCRIPT) {
         /* jump to the fallback script */
-        *cursor = call_chatbox_config_80408D0_chatbox_80424E0(fallback_script, (u32)(uintptr_t)chatbox).r4;
+        *cursor = call_chatbox_config_80408D0_chatbox_80424E0(fallback_script, (uintptr_t)chatbox).r4;
     } else {
         *cursor += TRADER_COMMAND_SIZE;
     }

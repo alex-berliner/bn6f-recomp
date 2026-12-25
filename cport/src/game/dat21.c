@@ -411,7 +411,7 @@ static SoundCountdownResult tick_scenario_countdown(u32 entry_r1, u32 r2) {
      * result, so a stored 0 (which becomes 0xFF) does not count as expired. */
     u32 before = state->unk_06;
     u32 after = before - 1;
-    state->unk_06 = (u8)after;
+    state->unk_06 = after;
     if (after == 0)
         return result;   /* expired: r1 unchanged, flags from 0 */
 
@@ -2194,7 +2194,7 @@ static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(voi
 static void setup_area_objects(void) {
     Rec_setup_area_objects_area *area = G(Rec_setup_area_objects_area, areaStatePointer_8086D18);
 
-    call_ZeroFillByWord_sub_8086DF8((u32)(uintptr_t)area, AREA_STATE_SIZE_sub_8086DF8);
+    call_ZeroFillByWord_sub_8086DF8((uintptr_t)area, AREA_STATE_SIZE_sub_8086DF8);
     area->unk_04 = 0xA;
     area->unk_0D = 0xF;
     area->unk_03 = 1;

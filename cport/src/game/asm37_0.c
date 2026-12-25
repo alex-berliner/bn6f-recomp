@@ -489,7 +489,7 @@ Next req_queueAddEntry(void) {
 
 void clear_toolkit_slot(u32 slot_index) {
     Rec_clear_toolkit_slot_slot *table = G(Rec_clear_toolkit_slot_slot, eToolkit.Unk2004190_Ptr);
-    Rec_clear_toolkit_slot_slot *slot = G(Rec_clear_toolkit_slot_slot, (u32)(uintptr_t)table + slot_index * TOOLKIT_SLOT_SIZE);
+    Rec_clear_toolkit_slot_slot *slot = G(Rec_clear_toolkit_slot_slot, (uintptr_t)table + slot_index * TOOLKIT_SLOT_SIZE);
 
     slot->unk_00 = 0;
     slot->unk_03 = 0;
@@ -3933,12 +3933,12 @@ u32 process_navi_bug_slots(u32 r2) {
     }
 
     for (s32 slot = 1; slot < NAVI_BUG_CATEGORY_END; slot++) {
-        u32 level = call_getUnk200431cTableByteCapped3_813BF0C((u32)slot);
+        u32 level = call_getUnk200431cTableByteCapped3_813BF0C(slot);
         if (level == 0)
             continue;
 
         /* the table holds 4 handler pointers (levels 0-3) per category */
-        u32 offset = (level << 2) + ((u32)slot << 4);
+        u32 offset = (level << 2) + (slot << 4);
         u32 handler = LD32(A_byte_813CC18 + offset);
         r2 = 0;
         if (handler == 0)

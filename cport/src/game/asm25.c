@@ -1827,9 +1827,9 @@ static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     if (call_TestEventFlagFromImmediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF).z)    /* flag clear */
         call_ZeroFillByWord(off_808FDB8[0], BUS_STATE_SIZE);
 
-    ST32((u32)(uintptr_t)bus_state + oBusState_SpawnParam, 0xFF);
+    ST32((uintptr_t)bus_state + oBusState_SpawnParam, 0xFF);
 
-    call_ow_spawnMapObject1b_result_ow_initBus spawned = call_ow_spawnMapObject1b_ow_initBus((u32)(uintptr_t)bus_state);
+    call_ow_spawnMapObject1b_result_ow_initBus spawned = call_ow_spawnMapObject1b_ow_initBus((uintptr_t)bus_state);
     call_bbs_requestOnEventBE4_809003C_result requested = call_bbs_requestOnEventBE4_809003C();
     call_sub_809032C(spawned.r2, requested.r3, requested.r4, spawned.r6, r8, r9, r11, r12);
 
@@ -1929,7 +1929,7 @@ static void update_cutscene_weather(void) {
 
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
-        if (!call_weatherComp_layOrbTrail_809005C((u32)(uintptr_t)weather_component))
+        if (!call_weatherComp_layOrbTrail_809005C((uintptr_t)weather_component))
             weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
     }
 

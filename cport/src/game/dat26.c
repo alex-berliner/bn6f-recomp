@@ -97,7 +97,7 @@ static u32 run_player_state(u8 *playerState) {
     u32 stateOffset = *playerState;
     u32 handler = off_8092E90[stateOffset / sizeof(*off_8092E90)];
 
-    return call_player_state_handler(handler, A_off_8092E90, (u32)(uintptr_t)playerState + 0x70);
+    return call_player_state_handler(handler, A_off_8092E90, (uintptr_t)playerState + 0x70);
 }
 
 /* ow_player_dispatchStateHandler_8092E78(r5 = player state data) -> N/Z of the state handler's result */
@@ -275,7 +275,7 @@ enum { NEXT_STATE_sub_8092F64 = 0x0C };
  * Always returns 1. r1 and r2 stay as battle_initAIChipQueueSlots_8093212 leaves them. */
 static u32 reset_and_enter_state_0c(void) {
     call_e_resetStateFields();
-    u32 state_block = (u32)(uintptr_t)call_sub_8093212().r5;
+    u32 state_block = (uintptr_t)call_sub_8093212().r5;
 
     ST8(state_block, NEXT_STATE_sub_8092F64);
     return 1;
@@ -665,7 +665,7 @@ static inline call_PlaySoundEffect_result_sub_8093054 call_PlaySoundEffect_sub_8
  * player's wall collision, play a sound and advance the state byte. Always returns 1. */
 static u32 advance_state_after_countdown(CutsceneState *state, u32 r7) {
     if (!call_e_countdownExpired_sub_8093054(state)) {
-        call_sub_8093074_result step = call_sub_8093074((u32)(uintptr_t)state, r7);
+        call_sub_8093074_result step = call_sub_8093074((uintptr_t)state, r7);
         call_owPlayer_disableWallCollision_809e254();
         /* The state pointer used for the store is r5 as left by the calls. */
         call_PlaySoundEffect_result_sub_8093054 sound = call_PlaySoundEffect_sub_8093054(SOUND_8093054, step.r2);

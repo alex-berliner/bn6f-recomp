@@ -1933,7 +1933,7 @@ u32 forced_walk_step(u32 player, u32 caller_r2) {
         call_PlaySoundEffect_result_ow_playerForcedWalkStep sound;
         ST8(player + 0x5C, 6);
         sound = call_PlaySoundEffect_ow_playerForcedWalkStep(0x98, caller_r2);
-        player = (u32)(uintptr_t)sound.r5;
+        player = (uintptr_t)sound.r5;
     }
 
     if (LD16(player + 0x64) == LD16(player + 0x66))

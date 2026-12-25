@@ -179,7 +179,7 @@ typedef struct {
 } LinkMenuResult;
 
 static void link_menu_set_flags(LinkMenuResult *result, bool n, bool z, bool c, bool v) {
-    result->nzValue = n ? 0x80000000u : (u32)!z;
+    result->nzValue = n ? 0x80000000u : !z;
     if (c) {
         result->carryA = v ? 0x80000000u : 0xFFFFFFFFu;
         result->carryB = v ? 0x80000000u : 1u;
@@ -3023,7 +3023,7 @@ static u32 call_handler_at(u32 handler_addr, u32 index, u32 struct_ptr) {
 static u32 dispatch_active_handler(SubMenu *struct_ptr) {
     u32 index = struct_ptr->SubStateOffset;
     u32 handler_addr = off_812CD9C[index / sizeof(*off_812CD9C)];
-    return call_handler_at(handler_addr, index, (u32)(uintptr_t)struct_ptr);
+    return call_handler_at(handler_addr, index, (uintptr_t)struct_ptr);
 }
 
 /* sub_812CD88(r5 = struct pointer) -> r0 (handler's result); the handler's other registers pass through. */
@@ -3228,7 +3228,7 @@ static ScreenFadeOutcome start_fade_after_chatbox_check(SubMenu *status_base, u3
     call_eStruct200BC30_setByte01(restart_flag);
 
     /* Mark the status block as fading, then start the fade. */
-    ST8((u32)(uintptr_t)status_base + 0xC, 0xC);
+    ST8((uintptr_t)status_base + 0xC, 0xC);
     call_SetScreenFade_result_sub_812CDF4 fade = call_SetScreenFade_sub_812CDF4(0xC, 0x10);
 
     out.r0 = fade.r0;
@@ -4750,7 +4750,7 @@ u32 init_battle_screen(u32 r8, u32 entry_r7) {
 
     /* The screen-element call's r4..r7 are the arguments to sub_812D528. */
     call_submenu_drawScreenElement_result_sub_812D298 draw = call_submenu_drawScreenElement_sub_812D298();
-    u32 status_base = (u32)(uintptr_t)call_sub_812D528_sub_812D298(draw.r4, draw.r5, draw.r6, draw.r7).r5;
+    u32 status_base = (uintptr_t)call_sub_812D528_sub_812D298(draw.r4, draw.r5, draw.r6, draw.r7).r5;
 
     /* Advance the battle object animation table and store its two result
      * bytes into the status block. */
