@@ -1242,7 +1242,9 @@ def rewrite_results(new: dict[str, str]) -> None:
     for f in [*OUT.glob("*/result.json"), *OUT.glob("*/*.attempt*.c"),
               *OUT.glob("_idiomatic/*/result.json"), *OUT.glob("_idiomatic/*/*.attempt*.c")]:
         text = f.read_text()
-        changed = word.sub(lambda m: (m[1] or "") + new[m[2]] + (m[3] or ""), text)
+        # a function whose own name looks like a wrapper's (call_sub_3005EBA) keeps it
+        changed = word.sub(lambda m: m[0] if m[1] and (ROOT / "symbols/db" / f"{m[0]}.yaml").exists()
+                           else (m[1] or "") + new[m[2]] + (m[3] or ""), text)
         if changed != text:
             f.write_text(changed)
 
