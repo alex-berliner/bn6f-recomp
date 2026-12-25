@@ -17863,45 +17863,33 @@ Next aiAttack_advanceSequenceStep_8112E7C(void) {
 
 /* Animation frame parameters of an object's current sprite frame. */
 struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
-typedef struct { u32 frame_flags; u32 attr_byte; } call_sprite_getFrameParameters_result_sub_8112EC4;
+typedef struct { u32 frame_flags; u32 sprite_data; } call_sprite_getFrameParameters_result_sub_8112EC4;
 /* generated wrapper: sprite_getFrameParameters calls its typed function read_sprite_frame_params directly (C values, no guest registers) */
 static inline call_sprite_getFrameParameters_result_sub_8112EC4 call_sprite_getFrameParameters_sub_8112EC4(ObjectHeader *object) {
     struct sprite_frame_params_sprite_getFrameParameters result = read_sprite_frame_params(object);
     return (call_sprite_getFrameParameters_result_sub_8112EC4){ result.attr_flags, (u32)(uintptr_t)result.sprite };
 }
 
-/* Registers left by object_exitAttackState. */
-typedef struct {
-    u32 status, anim_status, scratch, anim_attributes, extra_out, attack_vars_out;
-    bool z, n, c, v;
-} call_object_exitAttackState_result_sub_8112EC4;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_sub_8112EC4 call_object_exitAttackState_sub_8112EC4(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_sub_8112EC4){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 /* Frame flag: the animation ends once its frame parameters have this bit set. */
 #define FRAME_FLAG_ANIM_STOP 0x80
 
-/* Result of one attack-AI tick: the animation status and attributes the tick leaves behind. */
+/* Result of one attack-AI tick. */
 typedef struct {
-    u32 anim_status;
+    ExitAttackResult exit_state; /* its first member carries the animation status when the attack goes on */
     u32 anim_attributes;
 } AttackTickResult;
 
 /* Advance the attack state for one object.
  * obj:                the battle object
- * extra_arg:          passed through to object_exitAttackState
  * attack_vars:        the object's AI attack variables
  * prev_anim_status/
  * prev_anim_attributes: returned unchanged on paths that do not write them */
-static AttackTickResult ai_attack_tick_sub_8112EC4(BattleObject *obj, u32 extra_arg, AIAttackVars *attack_vars,
+static AttackTickResult ai_attack_tick_sub_8112EC4(BattleObject *obj, AIAttackVars *attack_vars,
                                                    u32 prev_anim_status, u32 prev_anim_attributes) {
-    AttackTickResult out = { prev_anim_status, prev_anim_attributes };
+    u32 anim_status = prev_anim_status;
+    u32 anim_attributes = prev_anim_attributes;
 
     /* First tick of the attack: mark it started, switch the animation,
      * and load the step timer from the attack's duration. */
@@ -17916,30 +17904,31 @@ static AttackTickResult ai_attack_tick_sub_8112EC4(BattleObject *obj, u32 extra_
     if (obj->CurAnim != 0) {
         call_sprite_getFrameParameters_result_sub_8112EC4 frame =
             call_sprite_getFrameParameters_sub_8112EC4((ObjectHeader *)obj);
-        out.anim_status = FRAME_FLAG_ANIM_STOP;
-        out.anim_attributes = frame.attr_byte;
+        anim_status = FRAME_FLAG_ANIM_STOP;
+        anim_attributes = frame.sprite_data;
         if (frame.frame_flags & FRAME_FLAG_ANIM_STOP)
             obj->CurAnim = 0;
     }
 
+    AttackTickResult out = { { anim_status }, anim_attributes };
+
     /* Count the step timer down. Leave the attack state when it reaches zero
-     * or below (signed comparison, as the original's bgt). */
+     * or below (signed comparison). */
     s32 remaining = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = remaining;
     if (remaining <= 0) {
-        call_object_exitAttackState_result_sub_8112EC4 exited =
-            call_object_exitAttackState_sub_8112EC4((u32)(uintptr_t)obj, extra_arg, (u32)(uintptr_t)attack_vars);
-        out.anim_status = exited.anim_status;
-        out.anim_attributes = exited.anim_attributes;
+        out.exit_state = exit_attack_state_object_exitAttackState(obj);
+        /* Either the attributes survive the exit, or the AI data pointer replaces them. */
+        out.anim_attributes = (out.anim_attributes & out.exit_state.keep_mask) | out.exit_state.ai_data;
     }
     return out;
 }
 
 /* aiAttack_tickAnimAndExitState_8112EC4: one tick of the attack AI for the object in R5,
- * with the extra argument in R6 and the attack variables in R7; returns R1 and R3. */
+ * with the attack variables in R7; returns R1 and R3. */
 Next aiAttack_tickAnimAndExitState_8112EC4(void) {
-    AttackTickResult out = ai_attack_tick_sub_8112EC4(G(BattleObject, R5), R6, G(AIAttackVars, R7), R1, R3);
-    R1 = out.anim_status;
+    AttackTickResult out = ai_attack_tick_sub_8112EC4(G(BattleObject, R5), G(AIAttackVars, R7), R1, R3);
+    R1 = out.exit_state.r1;
     R3 = out.anim_attributes;
     RETURN_TO_CALLER();
 }
@@ -25815,46 +25804,28 @@ static inline call_sprite_getFrameParameters_result_sub_8115404 call_sprite_getF
     return (call_sprite_getFrameParameters_result_sub_8115404){ result.attr_flags, (u32)(uintptr_t)result.sprite };
 }
 
-typedef struct { u32 CollisionOut2, CollisionOut3, CollisionOut4, SavedAttackPtr, SavedAttackVarsPtr; } call_object_updateCollisionData_result_sub_8115404;
-/* register form: generated wrapper: object_updateCollisionData has no typed C interface yet */
-static inline call_object_updateCollisionData_result_sub_8115404 call_object_updateCollisionData_sub_8115404(u32 r1, u32 r2, u32 r3, u32 r5) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionData);
-    return (call_object_updateCollisionData_result_sub_8115404){ R2, R3, R4, R6, R7 };
-}
-
-typedef struct { u32 ExitOut0, AnimResult, ExitOut2, ExitOut3, SavedAttackPtr, SavedAttackVarsPtr; bool z, n, c, v; } call_object_exitAttackState_result_sub_8115404;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_sub_8115404 call_object_exitAttackState_sub_8115404(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_sub_8115404){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 update_collision_data(BattleObject *obj, u32 hit_modifier_base, u32 self_table_arg, u32 target_table_arg);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
 enum {
     FRAME_FLAG_ANIM_DONE = 0x80,        /* bit 7 of the frame parameters: animation finished */
     ANIM_PLAYING_RESULT = 0x80,         /* value handed back while an animation was playing */
-    COLLISION_HIT_MODIFIER_BASE = 1,
-    COLLISION_SELF_TABLE_ARG = 2,
-    COLLISION_TARGET_TABLE_ARG = 3
+    COLLISION_HIT_MODIFIER_BASE = 3,
+    COLLISION_SELF_TABLE_ARG = 1,
+    COLLISION_TARGET_TABLE_ARG = 2
 };
 
-/* Advance the attack animation: clear the current animation flag if finished,
- * decrement the step timer, and on expiry update collision / exit the attack state.
- * Returns the animation result value; *frame_param_out is passed in and
- * updated with the last frame/exit parameter value produced on the path taken. */
-static u32 update_attack_animation(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 anim_result_in, u32 *frame_param_out) {
+/* Advance the attack animation: clear the current animation if it has finished,
+ * decrement the step timer, and on expiry update collision and exit the attack state.
+ * Returns an exit-state result whose first member is the animation result value (or what
+ * leaving the attack state produced); *frame_param_out is passed in and updated with the
+ * last frame/exit parameter value produced on the path taken. */
+static ExitAttackResult update_attack_animation(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 anim_result_in, u32 *frame_param_out) {
     u32 anim_result = anim_result_in;
-    BattleObject *battle_obj_addr = battle_obj;
 
     /* If an animation is playing, check whether its frame has finished. */
     if (battle_obj->CurAnim != 0) {
-        call_sprite_getFrameParameters_result_sub_8115404 params = call_sprite_getFrameParameters_sub_8115404(((ObjectHeader *)battle_obj_addr));
+        call_sprite_getFrameParameters_result_sub_8115404 params = call_sprite_getFrameParameters_sub_8115404((ObjectHeader *)battle_obj);
         if (params.FrameFlags & FRAME_FLAG_ANIM_DONE)
             battle_obj->CurAnim = 0;   /* animation complete - clear it */
         anim_result = ANIM_PLAYING_RESULT;
@@ -25862,27 +25833,29 @@ static u32 update_attack_animation(BattleObject *battle_obj, AIAttackVars *attac
     }
 
     /* Decrement the AI attack step timer. */
-    s32 timer = (u32)attack_vars->StepTimer - 1;
+    s32 timer = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = timer;
 
-    /* When the timer expires (wraps below zero), update collision and leave the state. */
+    /* When the timer expires (goes below zero), update collision and leave the state. */
     if (timer < 0) {
-        call_object_updateCollisionData_result_sub_8115404 coll =
-            call_object_updateCollisionData_sub_8115404(COLLISION_HIT_MODIFIER_BASE, COLLISION_SELF_TABLE_ARG,
-                                                        COLLISION_TARGET_TABLE_ARG, (u32)(uintptr_t)battle_obj_addr);
-        call_object_exitAttackState_result_sub_8115404 exit_state =
-            call_object_exitAttackState_sub_8115404((u32)(uintptr_t)battle_obj_addr, coll.SavedAttackPtr, coll.SavedAttackVarsPtr);
-        anim_result = exit_state.AnimResult;
-        *frame_param_out = exit_state.ExitOut3;
+        update_collision_data(battle_obj, COLLISION_HIT_MODIFIER_BASE, COLLISION_SELF_TABLE_ARG,
+                              COLLISION_TARGET_TABLE_ARG);
+        ExitAttackResult exit_state = exit_attack_state_object_exitAttackState(battle_obj);
+        /* the hit modifier base stays if the exit keeps it, else the AI data pointer replaces it */
+        *frame_param_out = (COLLISION_HIT_MODIFIER_BASE & exit_state.keep_mask) | exit_state.ai_data;
+        return exit_state;
     }
 
-    return anim_result;
+    /* still in the attack: only the animation result (first member) is meaningful */
+    ExitAttackResult still_attacking = { anim_result };
+    return still_attacking;
 }
 
 /* battle_advanceAttackAnimStep_8115404(r5=battle_obj, r6, r7=attack_vars, r10, lr) -> r1, r3 */
 Next battle_advanceAttackAnimStep_8115404(void) {
     u32 frame_param = R3;
-    R1 = update_attack_animation(G(BattleObject, R5), G(AIAttackVars, R7), R1, &frame_param);
+    ExitAttackResult result = update_attack_animation(G(BattleObject, R5), G(AIAttackVars, R7), R1, &frame_param);
+    R1 = result.r1;
     R3 = frame_param;
     RETURN_TO_CALLER();
 }
@@ -34609,60 +34582,29 @@ Next loc_8118098(void) {
 }
 
 /* ── submenu_reset ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void update_submenu_entry_state(S2008450 *entry);
-/* generated wrapper: sub_8118104 calls its typed function update_submenu_entry_state directly (C values, no guest registers) */
-static inline void call_sub_8118104_submenu_reset(S2008450 *entry) {
-    update_submenu_entry_state(entry);
-}
-
-typedef struct { S2008450 *r5; u32 r10, r11; } call_submenu_renderEntryText_result_submenu_reset;
-/* register form: generated wrapper: submenu_renderEntryText has no typed C interface yet */
-static inline call_submenu_renderEntryText_result_submenu_reset call_submenu_renderEntryText_submenu_reset(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderEntryText);
-    return (call_submenu_renderEntryText_result_submenu_reset){ G(S2008450, R5), R10, R11 };
-}
-
+void submenu_render_entry_text(S2008450 *entry);
 S2008450 *submenu_applyRowSpriteParam(S2008450 *object);
-/* generated wrapper: submenu_applySpriteParamForRow calls its typed function submenu_applyRowSpriteParam directly (C values, no guest registers) */
-static inline u32 call_submenu_applySpriteParamForRow_submenu_reset(S2008450 *object) {
-    return (u32)(uintptr_t)submenu_applyRowSpriteParam(object);
-}
 
-/* Clears the submenu's byte at +0x0A and the global sSubmenu byte at +0x0C,
- * and runs the three submenu setup steps in between.
- * Returns r5, r10 and r11 as the original leaves them. */
-typedef struct {
-    u32 r5;
-    u32 r10;
-    u32 r11;
-} SubmenuResetResult;
-
-static SubmenuResetResult reset_submenu(S2008450 *submenu) {
-    SubmenuResetResult out;
-
+/* Resets the submenu: clears the entry's current phase, updates the entry's state,
+ * renders its text, applies the row's sprite parameter and then restarts the
+ * submenu's sub-state. */
+static void reset_submenu(S2008450 *submenu) {
     submenu->CurPhase = 0;
-    call_sub_8118104_submenu_reset(submenu);
-
-    /* renderEntryText also yields r10 and r11 for the caller */
-    call_submenu_renderEntryText_result_submenu_reset render = call_submenu_renderEntryText_submenu_reset((uintptr_t)submenu);
-    u32 sprite = call_submenu_applySpriteParamForRow_submenu_reset(render.r5);
-
+    update_submenu_entry_state(submenu);
+    submenu_render_entry_text(submenu);
+    submenu_applyRowSpriteParam(submenu);
     sSubmenu.SubStateOffset = 0;
-
-    out.r5 = sprite;
-    out.r10 = render.r10;
-    out.r11 = render.r11;
-    return out;
 }
 
 /* submenu_reset: r5 r10 lr -> r5 r10 r11 */
 Next submenu_reset(void) {
-    SubmenuResetResult res = reset_submenu(G(S2008450, R5));
-    R5 = res.r5;
-    R10 = res.r10;
-    R11 = res.r11;
+    u32 saved_r4 = R4, submenu = R5, saved_r6 = R6, saved_r7 = R7;
+    reset_submenu(G(S2008450, submenu));
+    R4 = saved_r4;
+    R5 = submenu;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -35047,7 +34989,7 @@ enum {
     BEAST_OUT_ROW_SPACING       = 0x14
 };
 
-static SpriteUpdateResult init_beast_out_actor(BattleObject *actor, BattleObject *source,
+SpriteUpdateResult init_beast_out_actor(BattleObject *actor, BattleObject *source,
                                                BeastOutResult_sub_81184EC *sequence_result) {
     ObjectHeader *header = (ObjectHeader *)actor;
     u32 actor_address = (uintptr_t)actor;
@@ -38106,40 +38048,41 @@ Next sprite_initBattle_8118F44(void) {
 }
 
 /* ── sprite_dispatchUpdate_8118FC0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_dispatchUpdate_8118FC0;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_sprite_dispatchUpdate_8118FC0 call_sprite_update_sprite_dispatchUpdate_8118FC0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sprite_dispatchUpdate_8118FC0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void nullsub_8118FE0_body(void);
+u32 tick_state_and_refresh_animation(BattleObject *object, ObjectHeader *object_address);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
-/* Indirect call to a dispatch target (bx rN). The target runs with the sprite
- * object in r5 and may leave a different r5, which the sprite_update call below
- * must see, so this returns r5 as the callee left it.
- * register form: the target is a code address read from a table, so there is
- * no typed function to call, and the updated r5 must be carried out of the call. */
-static u32 call_dispatch_target(u32 target, u32 sprite) {
-    R5 = sprite;
-    GUEST_CALL_ADDR(target);
-    return R5;
-}
+enum {
+    HANDLER_NONE = 0,
+    HANDLER_TICK_BATTLE_OBJECT = 1
+};
 
-/* Run the handler chosen by the sprite's dispatch index, then update the sprite.
- * The index is the byte at sprite+6 and selects a word in the handler table. */
-void update_sprite_sprite_dispatchUpdate_8118FC0(S2008450 *sprite) {
-    u32 dispatch_index = sprite->Param3;
-    u32 handler = off_8118FD8[dispatch_index];
-    u32 sprite_after_handler = call_dispatch_target(handler, (uintptr_t)sprite);
-    call_sprite_update_sprite_dispatchUpdate_8118FC0(sprite_after_handler);
+/* Run the update handler chosen by the sprite's dispatch index (byte 6).
+ * Returns the address of the object whose sprite is to be updated next:
+ * the handler may move on to a different one. */
+u32 update_sprite_sprite_dispatchUpdate_8118FC0(const S2008450 *sprite, BattleObject *object,
+                                                ObjectHeader *header, u32 object_address) {
+    switch (sprite->Param3) {
+    case HANDLER_NONE:
+        nullsub_8118FE0_body();
+        break;
+    case HANDLER_TICK_BATTLE_OBJECT:
+        object_address = tick_state_and_refresh_animation(object, header);
+        break;
+    default: /* past the end of the two-entry handler table: out of domain */
+        break;
+    }
+    return object_address;
 }
 
 /* sprite_dispatchUpdate_8118FC0(r5 = sprite) -> r2 r3 r5 r10 r11
- * The return address is saved first because the calls above overwrite LR. */
+ * The return address is saved first because the calls below overwrite LR. */
 Next sprite_dispatchUpdate_8118FC0(void) {
     u32 return_address = LR;
-    update_sprite_sprite_dispatchUpdate_8118FC0(G(S2008450, R5));
+    R5 = update_sprite_sprite_dispatchUpdate_8118FC0(G(S2008450, R5), G(BattleObject, R5), G(ObjectHeader, R5), R5);
+    SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
+    R2 = update.r2;
+    R3 = update.r3;
     LR = return_address;
     RETURN_TO_CALLER();
 }

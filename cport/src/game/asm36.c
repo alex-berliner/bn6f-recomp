@@ -27313,33 +27313,159 @@ Next game_dispatchStepThenSubstep_81383F4(void) {
 }
 
 /* ── game_dispatchSequenceOpcodes_813842C ── */
-/* Call one opcode handler through its code address, with the registers the
- * original leaves set at the call: r0 = handler, r1 = table base, r3 = script pointer.
- * Returns the handler's R0. */
-static u32 call_opcode_handler(u32 handler, u32 table, u32 scriptPtr) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = handler;
-    R1 = table;
-    R3 = scriptPtr;
-    GUEST_CALL_ADDR(handler);
-    return R0;
-}
+u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_frame_animEntry *animEntry, u32 r4, u32 sprite, u32 r6, u32 r7);
+StartBgScrollYResult start_bg_scroll_y_with_timer(Rec_start_bg_scroll_y_with_timer_command *command, Rec_bg_scroll_y_with_timer_obj *scroll);
+u32 start_script_command(Rec_start_script_command_script *script, Rec_bg_scroll_y_with_timer_obj *obj);
+u32 clear_type25_and_advance(u32 r4, Rec_clear_type25_and_advance_controller *controller, u32 r6, u32 r7);
+u32 copy_tile_band_and_advance(u32 script_pos, u32 carried_value, Rec_copy_bg_tile_band_record *work);
+u32 publish_params_and_animate(u32 forwardedAddress, Rec_sprite_advance_anim_frame_animEntry *animEntry, Rec_publish_and_advance_anim_object *object, u32 forwardedValueA, u32 forwardedValueB, u32 forwardedValueC);
+u32 publish_value_and_advance_anim(Rec_publish_and_advance_anim_object *object, u32 passthrough_a, Rec_sprite_advance_anim_frame_animEntry *anim_entry, u32 passthrough_b, u32 passthrough_c, u32 passthrough_d);
+u32 record_anim_and_advance_sprite(u32 frame_arg, Rec_sprite_advance_anim_frame_animEntry *anim_entry, Rec_publish_and_advance_anim_object *object, u32 passed_value4, u32 passed_value6, u32 passed_value7);
+u32 publish_and_advance_anim(u32 anim_data, Rec_sprite_advance_anim_frame_animEntry *anim_entry, Rec_publish_and_advance_anim_object *object, u32 carried_first, u32 carried_second, u32 carried_third);
+void stub_return_to_caller_sub_8138580(void);
+u32 run_fade_screen_command(Rec_run_fade_screen_command_script_state *script_state, Rec_run_fade_screen_command_cmd *cmd);
+u32 script_cmd_start_fade(Rec_script_cmd_start_fade_cursor *cursor, Rec_script_cmd_start_fade_script_state *script_state);
+u32 store_script_byte_arg(Rec_store_script_byte_arg_script *script, Rec_store_script_byte_arg_state *state);
+
+/* Sequence opcodes: each is a byte offset into the handler table. */
+enum {
+    OPCODE_ADVANCE_ANIM = 0x0,
+    OPCODE_START_BG_SCROLL_Y = 0x4,
+    OPCODE_LOAD_PARAM_STEP = 0x8,
+    OPCODE_CLEAR_TYPE25 = 0xC,
+    OPCODE_COPY_TILE_BAND = 0x10,
+    OPCODE_PUBLISH_PARAMS_AND_ANIMATE = 0x14,
+    OPCODE_PUBLISH_VALUE_E_AND_ANIMATE = 0x18,
+    OPCODE_PUBLISH_VALUE_10_AND_ANIMATE = 0x1C,
+    OPCODE_PUBLISH_VALUE_12_AND_ANIMATE = 0x20,
+    OPCODE_NOP = 0x24,
+    OPCODE_FADE_SCREEN = 0x28,
+    OPCODE_START_FADE_8 = 0x2C,
+    OPCODE_SET_STATE_BYTE = 0x30
+};
+
+/* Mask that keeps every bit of the value the handlers' own calls left behind. */
+#define KEEP_ALL_BITS 0xFFFFFFFF
+
+/* The scratch value the last handlers leave for the caller: either what the
+ * handlers' own calls left in place (keep_mask keeps all bits, new_value 0), or
+ * a value a handler handed back (keep_mask 0). */
+typedef struct {
+    u32 keep_mask;
+    u32 new_value;
+} SequenceScratch;
 
 /* Run sequence opcodes for the object until a handler returns nonzero.
  * The script pointer is at object+0x18; the opcode byte is already a byte offset
  * into the handler table. A handler that returns 0 means "keep going". */
-static void dispatch_sequence_opcodes(Rec_dispatch_sequence_opcodes_object *object) {
+static SequenceScratch dispatch_sequence_opcodes(Rec_dispatch_sequence_opcodes_object *object, u32 scratch_value,
+                                                 u32 carried_first, u32 carried_second, u32 carried_third) {
+    SequenceScratch scratch = { KEEP_ALL_BITS, 0 };
     u32 result;
+
     do {
-        u8 *scriptPtr = object->unk_18;
-        u32 opcode = *scriptPtr;
-        u32 table = A_off_8138444;
-        u32 handler = LD32(table + opcode);
-        result = call_opcode_handler(handler, table, (uintptr_t)scriptPtr);
+        u8 *script = object->unk_18;
+        u8 opcode = *script;
+
+        switch (opcode) {
+        case OPCODE_ADVANCE_ANIM:
+            result = sprite_advance_anim_frame(off_8138444[0], A_off_8138444, scratch_value,
+                                               (Rec_sprite_advance_anim_frame_animEntry *)script, carried_first,
+                                               (uintptr_t)object, carried_second, carried_third);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_START_BG_SCROLL_Y: {
+            StartBgScrollYResult scroll = start_bg_scroll_y_with_timer(
+                (Rec_start_bg_scroll_y_with_timer_command *)script, (Rec_bg_scroll_y_with_timer_obj *)object);
+            result = scroll.started;
+            scratch_value = scroll.step_result;
+            scratch.keep_mask = 0;
+            scratch.new_value = scroll.step_result;
+            break;
+        }
+        case OPCODE_LOAD_PARAM_STEP:
+            result = start_script_command((Rec_start_script_command_script *)script,
+                                          (Rec_bg_scroll_y_with_timer_obj *)object);
+            break;
+        case OPCODE_CLEAR_TYPE25:
+            result = clear_type25_and_advance(carried_first, (Rec_clear_type25_and_advance_controller *)object,
+                                              carried_second, carried_third);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_COPY_TILE_BAND:
+            result = copy_tile_band_and_advance((uintptr_t)script, carried_first,
+                                                (Rec_copy_bg_tile_band_record *)object);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_PUBLISH_PARAMS_AND_ANIMATE:
+            result = publish_params_and_animate(A_off_8138444, (Rec_sprite_advance_anim_frame_animEntry *)script,
+                                                (Rec_publish_and_advance_anim_object *)object, carried_first,
+                                                carried_second, carried_third);
+            scratch_value = (uintptr_t)eToolkit.Unk200a220_Ptr;
+            scratch.keep_mask = 0;
+            scratch.new_value = scratch_value;
+            break;
+        case OPCODE_PUBLISH_VALUE_E_AND_ANIMATE:
+            result = publish_value_and_advance_anim((Rec_publish_and_advance_anim_object *)object, A_off_8138444,
+                                                    (Rec_sprite_advance_anim_frame_animEntry *)script,
+                                                    carried_first, carried_second, carried_third);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_PUBLISH_VALUE_10_AND_ANIMATE:
+            result = record_anim_and_advance_sprite(A_off_8138444,
+                                                    (Rec_sprite_advance_anim_frame_animEntry *)script,
+                                                    (Rec_publish_and_advance_anim_object *)object,
+                                                    carried_first, carried_second, carried_third);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_PUBLISH_VALUE_12_AND_ANIMATE:
+            result = publish_and_advance_anim(A_off_8138444, (Rec_sprite_advance_anim_frame_animEntry *)script,
+                                              (Rec_publish_and_advance_anim_object *)object,
+                                              carried_first, carried_second, carried_third);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_NOP:
+            stub_return_to_caller_sub_8138580();
+            /* the nop hands back no result, so the sequence stops here */
+            result = 1;
+            break;
+        case OPCODE_FADE_SCREEN:
+            result = run_fade_screen_command((Rec_run_fade_screen_command_script_state *)object,
+                                             (Rec_run_fade_screen_command_cmd *)script);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_START_FADE_8:
+            result = script_cmd_start_fade((Rec_script_cmd_start_fade_cursor *)script,
+                                           (Rec_script_cmd_start_fade_script_state *)object);
+            scratch.keep_mask = KEEP_ALL_BITS;
+            scratch.new_value = 0;
+            break;
+        case OPCODE_SET_STATE_BYTE:
+            result = store_script_byte_arg((Rec_store_script_byte_arg_script *)script,
+                                           (Rec_store_script_byte_arg_state *)object);
+            break;
+        default:
+            /* opcodes past the handler table do not occur */
+            result = 1;
+            break;
+        }
     } while (result == 0);
+
+    return scratch;
 }
 
 Next game_dispatchSequenceOpcodes_813842C(void) {
-    dispatch_sequence_opcodes(G(Rec_dispatch_sequence_opcodes_object, R5));
+    u32 object = R5;
+    SequenceScratch scratch = dispatch_sequence_opcodes(G(Rec_dispatch_sequence_opcodes_object, object), R2, R4, R6, R7);
+    R2 = (R2 & scratch.keep_mask) | scratch.new_value;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

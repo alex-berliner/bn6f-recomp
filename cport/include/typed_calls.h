@@ -12952,4 +12952,12 @@ typedef struct {
     u32 row;
 } FrontPanelPick;
 
+/* battle_slideXUpdate */
+typedef struct {
+    u32 value;         /* remaining lifetime, or the destroy state */
+    u32 second_value;  /* last collision value: 0, the collision data, or the panel row check */
+    bool carry;
+    bool overflow;
+} SlideXStep;
+
 #endif

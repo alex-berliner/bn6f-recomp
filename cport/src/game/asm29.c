@@ -5598,17 +5598,22 @@ Next battle_emptyReturnZero_80A6E4A(void) {
 /* ── sprite_setAnimPtrFromId ── */
 /* sprite_setAnimPtrFromId: 080A6E50-080A6E70 THUMB, bn6f asm29.s:3548
  *
- * Stores the animation pointer for the object into the slot at object + slot id.
- * If the slot id is 0x24, the index comes from byte Param1 of the object and the
+ * Stores the animation pointer for the object into the word slot of the object
+ * that the slot id selects (the slot id is a byte offset into the object).
+ * For the first slot the index comes from byte Param1 of the object and the
  * table is PtrTable_80A6050. Otherwise the index comes from byte Param2 and the
  * table is off_80A619C.
  *
  * Final flags: C is always 0, since the index scaling shifts a byte and so carries
- * out 0. V is the signed overflow of the earlier compare of the slot id with 0x24.
- * The adapter reproduces both with ADDS of a probe value and 1: probe 0x7FFFFFFF
- * gives V=1, C=0; probe 0 gives V=0, C=0.
+ * out 0. V is the signed overflow of the compare of the slot id with the first
+ * slot. The adapter reproduces both with an add of a probe value and 1: the
+ * largest signed value gives V=1, C=0; zero gives V=0, C=0.
  */
 
+enum {
+    PARAM1_ANIM_SLOT = 0x24,            /* slot that is indexed by Param1 */
+    SIGNED_OVERFLOW_PROBE = 0x7FFFFFFF  /* adding 1 to it sets V and leaves C clear */
+};
 
 struct AnimPtrResult set_anim_ptr_from_id(BattleObject *object, u32 slot_id) {
     struct AnimPtrResult result;
@@ -5616,8 +5621,9 @@ struct AnimPtrResult set_anim_ptr_from_id(BattleObject *object, u32 slot_id) {
     u32 anim_ptr;
     u32 diff;
     u32 overflow;
+    u32 *object_words;
 
-    if (slot_id == 0x24) {
+    if (slot_id == PARAM1_ANIM_SLOT) {
         anim_index = object->Param1;
         result.table = PtrTable_80A6050;
     } else {
@@ -5627,12 +5633,13 @@ struct AnimPtrResult set_anim_ptr_from_id(BattleObject *object, u32 slot_id) {
 
     /* Each table entry is a 32-bit pointer. */
     anim_ptr = result.table[anim_index];
-    ST32((uintptr_t)object + slot_id, anim_ptr);
+    object_words = (u32 *)object;
+    object_words[slot_id / sizeof(u32)] = anim_ptr;
 
-    /* Signed overflow of slot_id - 0x24, as a compare would set V. */
-    diff = slot_id - 0x24;
-    overflow = ((slot_id ^ 0x24) & (slot_id ^ diff)) >> 31;
-    result.flag_probe = overflow ? 0x7FFFFFFF : 0;
+    /* Signed overflow of the slot id compare, as it would set V. */
+    diff = slot_id - PARAM1_ANIM_SLOT;
+    overflow = ((slot_id ^ PARAM1_ANIM_SLOT) & (slot_id ^ diff)) >> 31;
+    result.flag_probe = overflow ? SIGNED_OVERFLOW_PROBE : 0;
     return result;
 }
 

@@ -471,3 +471,4 @@ Notes
   GUEST_CALL_ADDR, and the direct call no longer set it. Suite guest-calls-0-1 on the spare: 123 of 123 routes passed. Each pair, its verdict and
   the reason: `build-claude-convert/_unwrap/guest-direct-calls-20261216.tsv`; repro of the counts:
   `cut -f5 build-claude-convert/_unwrap/guest-direct-calls-20261216.tsv | sort | uniq -c`.
+| 2026-12-25 | model tasks, round 9 (Sonnet 5.6; tools/model_tasks.py run own, call): 88 typed parts rewritten, idiomatic 7,095 to 7,183; 94 installed, 6 taken out by `settle`. ai_chargeAttackStep changed by hand (r1 on every path: a callee called directly no longer leaves it; found by retest --all, not by a route). verify 88 of 88, no entry point gone, retest --all 0 anew; the adapter's register lines were joined after the suite, a clean build gives the same ROM (sha1 7bc5b9b6) | - | - | - | - | - | mt-land-0818: 123 of 123 | this commit |

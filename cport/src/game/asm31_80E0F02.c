@@ -51091,21 +51091,20 @@ Next ai_tieredAttackStep(void) {
 }
 
 /* ── aiAttackTimerTick_80EB758 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_aiAttackTimerTick_80EB758;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_aiAttackTimerTick_80EB758 call_object_exitAttackState_aiAttackTimerTick_80EB758(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_aiAttackTimerTick_80EB758){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+
+/* keep mask of an ExitAttackResult that leaves the caller's values as they are */
+#define KEEP_CALLER_VALUES 0xFFFFFFFF
 
 /* aiAttackTimerTick_80EB758: counts down the attack's step timer. A fresh attack
  * (AttackElement == 0) starts with a 5-step timer and AttackElement set to 4. When
- * the timer drops below zero, the object leaves its attack state. */
-static void ai_attack_timer_tick(u32 r5, u32 r6, AIAttackVars *attack_vars) {
+ * the timer drops below zero, the object leaves its attack state.
+ * While the attack goes on, the result holds `incoming_value` and keeps everything
+ * else the caller had. */
+static ExitAttackResult ai_attack_timer_tick(BattleObject *battle_object, AIAttackVars *attack_vars,
+                                             u32 incoming_value) {
+    /* value passed through, no carry, keep the caller's values, nothing to merge in */
+    ExitAttackResult still_attacking = { incoming_value, 0, KEEP_CALLER_VALUES, 0, 0 };
     s32 step_timer;
 
     if (attack_vars->AttackElement == 0) {
@@ -51119,12 +51118,16 @@ static void ai_attack_timer_tick(u32 r5, u32 r6, AIAttackVars *attack_vars) {
     attack_vars->StepTimer = step_timer;
 
     if (step_timer < 0)
-        call_object_exitAttackState_aiAttackTimerTick_80EB758(r5, r6, (u32)(uintptr_t)attack_vars);
+        return exit_attack_state_object_exitAttackState(battle_object);
+
+    return still_attacking;
 }
 
 /* aiAttackTimerTick_80EB758: r5 r6 r7 -> (r1 r3 r6 r7 when the attack ends) */
 Next aiAttackTimerTick_80EB758(void) {
-    ai_attack_timer_tick(R5, R6, G(AIAttackVars, R7));
+    ExitAttackResult result = ai_attack_timer_tick(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 

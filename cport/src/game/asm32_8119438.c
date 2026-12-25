@@ -10167,7 +10167,7 @@ enum {
  * object's flags, loads the GUI sprite, configures animation, shadow, palette,
  * priority and position, then runs one frame update.
  * Returns what that frame update leaves behind. */
-static SpriteUpdateResult init_beast_out_overworld_gui(u32 fallback_sprite, BattleObject *object) {
+SpriteUpdateResult init_beast_out_overworld_gui(u32 fallback_sprite, BattleObject *object) {
     ObjectHeader *header = (ObjectHeader *)object;
     u32 object_addr = (uintptr_t)object;
 

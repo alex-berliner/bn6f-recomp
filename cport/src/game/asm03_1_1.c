@@ -8906,13 +8906,12 @@ Next battle_moduleInit_803A820(void) {
 }
 
 /* ── battlerFinishAction_803A84E ── */
-/* battlerFinishAction_803A84E: sets the finish flag (+0x1E) and clears the
- * action fields at +0x1C and +0x02 of the battler struct in r5.
- * Nothing is returned; the original clobbers only r0 and the flags. */
+/* battlerFinishAction_803A84E: marks the battler's main action as performed
+ * and resets its sub-state and state bytes. Nothing is returned. */
 void battler_finish_action(Rec_battler_finish_action_battler *battler) {
-    ST8((uintptr_t)battler + 0x1E, 1);
-    ST8((uintptr_t)battler + 0x1C, 0);
-    ST8((uintptr_t)battler + 2, 0);
+    battler->unk_1E = 1; /* finish flag: the action has been performed */
+    battler->unk_1C = 0; /* clear the action's state */
+    battler->unk_02 = 0; /* clear the sub-state */
 }
 
 /* battlerFinishAction_803A84E(r5 = battler) */

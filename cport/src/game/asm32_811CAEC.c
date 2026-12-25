@@ -4462,30 +4462,51 @@ Next e_setStructEntryActive(void) {
 }
 
 /* ── battle_dispatchWeatherCompHandler_811DF1C ── */
-/* Call a weather-compensation handler through its code address.
- * The handler receives the selector and a pointer to eWeatherCompState as
- * arguments, and leaves its results in the output registers that the caller
- * reads directly from the register state. */
-static void call_weather_handler(u32 handler, u32 selector) {
-    /* register form: r1 and r6 are argument registers consumed by the handler
-     * reached through a jump-table address; C cannot express these guest ABI args */
-    R1 = selector;
-    R6 = A_eWeatherCompState;
-    GUEST_CALL_ADDR(handler);
-}
+roster_icon_update_result battleObject_initNaviRosterEntry_body(u32 fallbackSprite, BattleObject *obj, BattleObject *rosterEntry);
+roster_icon_update_result update_roster_icon(BattleObject *sprite, BattleObject *roster_entry, BattleObject *entry);
+void clear_sprite_scale_and_make_unscalable(ObjectHeader *sprite);
 
-/* Pick the handler for the object's current state and run it.
- * The state byte is a direct byte offset into the handler table (0, 4 or 8). */
-static void dispatch_weather_comp_handler(BattleObject *obj) {
-    u32 selector = obj->CurState;
-    /* Weather handler jump table, indexed by byte offset */
-    u32 handler  = off_811DF30[selector / sizeof(*off_811DF30)];
-    call_weather_handler(handler, selector);
+/* States of the object; each value is the byte offset of its entry in the handler table. */
+enum {
+    STATE_INIT_ROSTER_ENTRY = 0,
+    STATE_UPDATE_ROSTER_ICON = 4,
+    STATE_MAKE_UNSCALABLE = 8
+};
+
+/* Run the weather-compensation handler for the object's current state.
+ * The init and update states report their two post-update values; the
+ * unscalable state does not write them. */
+static void dispatch_weather_comp_handler(BattleObject *obj, BattleObject *weather_state,
+                                          u32 *first_update_value, u32 *second_update_value) {
+    u32 state = obj->CurState;
+
+    switch (state) {
+    case STATE_INIT_ROSTER_ENTRY: {
+        /* the state value doubles as the fallback sprite */
+        roster_icon_update_result result = battleObject_initNaviRosterEntry_body(state, obj, weather_state);
+        *first_update_value = result.value2;
+        *second_update_value = result.value3;
+        break;
+    }
+    case STATE_UPDATE_ROSTER_ICON: {
+        roster_icon_update_result result = update_roster_icon(obj, weather_state, weather_state);
+        *first_update_value = result.value2;
+        *second_update_value = result.value3;
+        break;
+    }
+    case STATE_MAKE_UNSCALABLE:
+        clear_sprite_scale_and_make_unscalable((ObjectHeader *)obj);
+        break;
+    default: /* past the end of the handler table: out of domain */
+        break;
+    }
 }
 
 /* battle_dispatchWeatherCompHandler_811DF1C(r5 = battle object) -> r2,r3,r5,r10,r11 set by handler */
 Next battle_dispatchWeatherCompHandler_811DF1C(void) {
-    dispatch_weather_comp_handler(G(BattleObject, R5));
+    u32 object = R5;
+    dispatch_weather_comp_handler(G(BattleObject, R5), G(BattleObject, A_eWeatherCompState), &R2, &R3);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -4516,7 +4537,7 @@ enum {
  * `obj` is the object being initialized, `fallbackSprite` is forwarded to the
  * GUI sprite setup, and `rosterEntry` is the entry the first icon update reads.
  * Returns what that first update leaves behind. */
-static roster_icon_update_result battleObject_initNaviRosterEntry_body(u32 fallbackSprite, BattleObject *obj,
+roster_icon_update_result battleObject_initNaviRosterEntry_body(u32 fallbackSprite, BattleObject *obj,
                                                                        BattleObject *rosterEntry)
 {
     ObjectHeader *header = (ObjectHeader *)obj;
@@ -4671,7 +4692,7 @@ static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_weathe
 /* Clear the sprite's scale and make it unscalable. The original is a bare tail
  * call: it pushes lr, calls the routine, and pops straight back to the caller, so
  * the callee's results and flags reach the caller unchanged. */
-static void clear_sprite_scale_and_make_unscalable(ObjectHeader *sprite) {
+void clear_sprite_scale_and_make_unscalable(ObjectHeader *sprite) {
     call_sprite_clearScaleAndMakeUnscalable_80468E0_battle_weatherCompMakeSpriteUnscalable_811DFCC((uintptr_t)sprite);
 }
 

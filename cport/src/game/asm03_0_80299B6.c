@@ -12257,51 +12257,37 @@ static inline call_object_exitAttackState_result_sub_802D8F0 call_object_exitAtt
     return (call_object_exitAttackState_result_sub_802D8F0){ (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry), ((~((u32)(0u - result.carry) ^ (u32)result.carry) & ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >> 31) != 0 };
 }
 
-/* Operands for SET_FLAGS_CMP(lhs, rhs) that give carry c and overflow v. */
-typedef struct {
-    u32 lhs;
-    u32 rhs;
-} FlagOperands;
+enum {
+    /* AI data flag bits changed when the timed attack ends */
+    ATTACK_END_SET_FLAGS_48 = 0x4000,   /* set in the flags word at 0x48 */
+    ATTACK_END_CLEAR_FLAGS_48 = 0x1800, /* cleared in the flags word at 0x48 */
+    ATTACK_END_CLEAR_FLAGS_44 = 0x8600  /* cleared in the flags word at 0x44 */
+};
 
-static FlagOperands cmp_operands_for_cv_sub_802D8F0(bool c, bool v) {
-    if (c)
-        return v ? (FlagOperands){0x80000000u, 1u} : (FlagOperands){1u, 0u};
-    return v ? (FlagOperands){0x7FFFFFFFu, 0xFFFFFFFFu} : (FlagOperands){0u, 1u};
-}
-
-/* Counts down the attack's step timer. A new attack starts with a 0x14-step
- * timer and attack element 4. When the timer runs out, the attack ends.
- * Returns the operands whose compare sets the flags the original leaves behind. */
-static FlagOperands step_attack_timer(u32 r5, u32 r6, AIAttackVars *attack_vars) {
+/* Counts down the attack's step timer. A new attack starts with the default
+ * timeout and attack element. When the timer runs out, the attack ends. */
+static void step_attack_timer(BattleObject *object, AIAttackVars *attack_vars) {
     if (attack_vars->AttackElement == 0) {
-        attack_vars->StepTimer = 0x14;
-        attack_vars->AttackElement = 4;
+        attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
+        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
-    u32 timer = attack_vars->StepTimer;
-    attack_vars->StepTimer = timer - 1;
-
-    if (timer != 0) {
-        /* Timer still running. The original's last flag-setting op was SUBS timer, 1. */
-        return (FlagOperands){timer, 1u};
-    }
+    if (attack_vars->StepTimer-- != 0)
+        return;
 
     /* Timer expired: clear the attack state and exit the attack. */
     call_sub_801E0D0_sub_802D8F0(0);
-    call_SetAIDataUnk0x48Flag(0x4000, r5);
-    call_ClearAIDataUnk0x48Flag_sub_802D8F0(0x1800, r5);
-    call_ClearAIData_Unk_44_Flag_sub_802D8F0(0x8600, r5);
-    call_object_exitAttackState_result_sub_802D8F0 exit =
-        call_object_exitAttackState_sub_802D8F0(r5, r6, (u32)(uintptr_t)attack_vars);
-    /* The flags come from object_exitAttackState's last flag-setting instruction. */
-    return cmp_operands_for_cv_sub_802D8F0(exit.c, exit.v);
+    call_SetAIDataUnk0x48Flag(ATTACK_END_SET_FLAGS_48, (uintptr_t)object);
+    call_ClearAIDataUnk0x48Flag_sub_802D8F0(ATTACK_END_CLEAR_FLAGS_48, (uintptr_t)object);
+    call_ClearAIData_Unk_44_Flag_sub_802D8F0(ATTACK_END_CLEAR_FLAGS_44, (uintptr_t)object);
+    /* The last two arguments are unused by the exit. */
+    call_object_exitAttackState_sub_802D8F0((uintptr_t)object, 0, 0);
 }
 
 /* sub_802D8F0: 0802D8F0-0802D926 THUMB, bn6f asm03_0.s:16922
- * inputs: r5 r6 r7 lr; outputs: c v (r2 r3 r6 r7 lr from callee) */
+ * inputs: r5 r6 r7 lr; outputs: lr (the flags are clobbered) */
 Next sub_802D8F0(void) {
-    FlagOperands ops = step_attack_timer(R5, R6, G(AIAttackVars, R7));
-    SET_FLAGS_CMP(ops.lhs, ops.rhs);
+    step_attack_timer(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -12742,42 +12728,40 @@ static inline u32 call_object_exitAttackState(u32 battle_object, u32 unused_r6, 
     return r7;
 }
 
-/* Register results of the attack-state countdown. */
+enum {
+    /* AI flag bits dropped when this attack ends */
+    EXIT_CLEARED_AI_DATA_48_FLAGS = 0x6800,
+    EXIT_CLEARED_AI_DATA_44_FLAGS = 0x4008600
+};
 
 /* Counts down the attack's step timer. When the timer runs out, it clears the
- * attack's flags and leaves the attack state. Returns the register values the
- * original leaves behind: unchanged while counting, the exit routine's results
- * once it has fired. */
-static u32 countdown_and_exit_attack(BattleObject *r5, u32 r6, AIAttackVars *r7) {
-    u32 out = (u32)(uintptr_t)r7;
+ * attack's flags and leaves the attack state. Returns the address of the attack
+ * variables, as handed back by the exit routine once it has run. */
+static u32 countdown_and_exit_attack(BattleObject *battle_object, u32 exit_passthrough, AIAttackVars *attack_vars) {
+    u32 attack_vars_address = (uintptr_t)attack_vars;
     s32 timer;
 
-    /* First frame of the attack: start the 20-step wait and mark the attack as counting down (4). */
-    if (r7->AttackElement == 0) {
-        r7->StepTimer = 0x14;
-        r7->AttackElement = 4;
+    /* First frame of the attack: start the wait and mark the attack as counting down. */
+    if (attack_vars->AttackElement == 0) {
+        attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
+        attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
 
-    /* Decrement the 16-bit step timer. Keep waiting while the result is still non-negative. */
-    timer = (s32)r7->StepTimer - 1;
-    r7->StepTimer = (u16)timer;
+    /* Keep waiting while the decremented step timer is still non-negative. */
+    timer = attack_vars->StepTimer - 1;
+    attack_vars->StepTimer = timer;
     if (timer >= 0)
-        return out;
+        return attack_vars_address;
 
-    /* Timer expired: reset the attack state, clear its flags, and exit the attack. */
+    /* Timer expired: reset the byte at eStruct2035280+0x1C, clear the AI flags, and exit the attack. */
     call_sub_801E0D0_aiAttack_countdownAndExitState_802DA78(0);
-    call_ClearAIDataUnk0x48Flag(0x6800, r5);
-    call_ClearAIData_Unk_44_Flag_aiAttack_countdownAndExitState_802DA78(0x4008600, r5);
-    {
-        u32 leave = call_object_exitAttackState((u32)(uintptr_t)r5, r6, (u32)(uintptr_t)r7);
-        out = leave;
-    }
-    return out;
+    call_ClearAIDataUnk0x48Flag(EXIT_CLEARED_AI_DATA_48_FLAGS, battle_object);
+    call_ClearAIData_Unk_44_Flag_aiAttack_countdownAndExitState_802DA78(EXIT_CLEARED_AI_DATA_44_FLAGS, battle_object);
+    return call_object_exitAttackState((uintptr_t)battle_object, exit_passthrough, attack_vars_address);
 }
 
 Next aiAttack_countdownAndExitState_802DA78(void) {
-    u32 regs = countdown_and_exit_attack(G(BattleObject, R5), R6, G(AIAttackVars, R7));
-    R7 = regs;
+    R7 = countdown_and_exit_attack(G(BattleObject, R5), R6, G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 

@@ -2593,24 +2593,24 @@ Next sprite_skipTileDescriptor3_3006F70(void) {
 
 /* ── sprite_lookupTileStepOffset_3006F74 ── */
 typedef struct {
-    u32 next;   /* input pointer advanced by the step for its kind */
-    u32 kind;   /* byte 1 of the record; callers get it back in r7 */
+    u32 next;   /* address of the record advanced by the step for its kind */
+    u32 kind;   /* byte 1 of the record; handed back to the caller */
 } TileStep;
 
 /* Step past a sprite record: the step size (2 or 4 for the known kinds) is
- * looked up in byte_3006F84 using the record's second byte. */
-static TileStep lookup_tile_step(Rec_lookup_tile_step_record *record) {
-    u8 *step_table = G(u8, IWRAM_ROM(A_byte_3006F84));
+ * looked up in the step table using the record's second byte. */
+static TileStep lookup_tile_step(Rec_lookup_tile_step_record *record, const u8 *step_sizes) {
     TileStep step;
 
     step.kind = record->unk_01;
-    step.next = (uintptr_t)record + step_table[step.kind];
+    step.next = (uintptr_t)record + step_sizes[step.kind];
     return step;
 }
 
 /* sprite_lookupTileStepOffset_3006F74(r0 = record) -> r0 = next, r7 = kind */
 Next sprite_lookupTileStepOffset_3006F74(void) {
-    TileStep step = lookup_tile_step(G(Rec_lookup_tile_step_record, R0));
+    TileStep step = lookup_tile_step(G(Rec_lookup_tile_step_record, R0),
+                                     G(u8, IWRAM_ROM(A_byte_3006F84)));
     R0 = step.next;
     R7 = step.kind;
     RETURN_TO_CALLER();

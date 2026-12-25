@@ -9581,22 +9581,19 @@ static inline void call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC
     exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
-/* The byte set in the alliance's table entry when the attack ends, and its value. */
 enum {
-    ALLIANCE_ENTRY_ATTACK_END_BYTE = 0xB,
-    ALLIANCE_ENTRY_ATTACK_END_VALUE = 1
+    ALLIANCE_ENTRY_BEAST_SP_OFFSET = 0xB,    /* byte written in the alliance's table entry */
+    BEAST_SP_AI_FLAG_48_FIRST = 0x80,        /* AI flags (Unk_48) cleared before the battle flag */
+    BEAST_SP_BATTLE_FLAG = 0x20,             /* battle state flag cleared when the attack ends */
+    BEAST_SP_AI_FLAG_48_SECOND = 0x80000     /* AI flags (Unk_48) cleared after the battle flag */
 };
 
-/* Bits cleared when the attack ends. */
-#define AI_FLAGS_48_FIRST_CLEAR_MASK 0x80
-#define BATTLE_FLAGS_CLEAR_MASK_battle_aiAttackTickBeastSp_8014CC0 0x20
-#define AI_FLAGS_48_SECOND_CLEAR_MASK 0x80000
-#define AI_FLAGS_44_CLEAR_MASK 0x80008600
+#define BEAST_SP_AI_FLAGS_44 0x80008600u     /* AI flags (Unk_44) cleared when the attack ends */
 
 /* Beast SP attack tick: on first use, arms the step timer and sets the attack element.
- * Each tick counts the timer down. When it passes zero, the attack clears its AI flags,
- * updates the battle object's alliance table entry, and exits the attack state.
- * The exit argument is forwarded unchanged to object_exitAttackState. */
+ * Each tick counts the timer down. When it passes zero, the attack resets the battle object's
+ * alliance table entry, clears its AI and battle flags, and exits the attack state.
+ * exitArg is forwarded unchanged to object_exitAttackState. */
 static void battle_aiAttackTickBeastSp(BattleObject *battleObj, u32 exitArg, AIAttackVars *attackVars) {
     if (attackVars->AttackElement == 0) {
         attackVars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
@@ -9604,20 +9601,19 @@ static void battle_aiAttackTickBeastSp(BattleObject *battleObj, u32 exitArg, AIA
     }
 
     /* Count down. The stored timer is 16-bit, so it wraps to 0xFFFF after reaching zero.
-     * The attack fires only when the value just before this tick was zero. */
+     * The attack ends only when the value just before this tick was zero. */
     s32 remaining = attackVars->StepTimer - 1;
     attackVars->StepTimer = remaining;
     if (remaining >= 0)
         return;
 
-    call_setIndexedTableByte_battle_aiAttackTickBeastSp_8014CC0(
-        battleObj->Alliance, ALLIANCE_ENTRY_ATTACK_END_BYTE, ALLIANCE_ENTRY_ATTACK_END_VALUE);
-    call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(AI_FLAGS_48_FIRST_CLEAR_MASK, battleObj);
-    call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(BATTLE_FLAGS_CLEAR_MASK_battle_aiAttackTickBeastSp_8014CC0);
-    call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(AI_FLAGS_48_SECOND_CLEAR_MASK, battleObj);
-    call_ClearAIData_Unk_44_Flag_battle_aiAttackTickBeastSp_8014CC0(AI_FLAGS_44_CLEAR_MASK, battleObj);
-    call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC0(
-        (u32)(uintptr_t)battleObj, exitArg, (u32)(uintptr_t)attackVars);
+    call_setIndexedTableByte_battle_aiAttackTickBeastSp_8014CC0(battleObj->Alliance, ALLIANCE_ENTRY_BEAST_SP_OFFSET, 1);
+    call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(BEAST_SP_AI_FLAG_48_FIRST, battleObj);
+    call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(BEAST_SP_BATTLE_FLAG);
+    call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC0(BEAST_SP_AI_FLAG_48_SECOND, battleObj);
+    call_ClearAIData_Unk_44_Flag_battle_aiAttackTickBeastSp_8014CC0(BEAST_SP_AI_FLAGS_44, battleObj);
+    call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC0((uintptr_t)battleObj, exitArg,
+                                                                  (uintptr_t)attackVars);
 }
 
 /* battle_aiAttackTickBeastSp_8014CC0: r5 = battle object, r6 = exit argument, r7 = attack vars. */
@@ -10916,47 +10912,42 @@ static inline call_object_exitAttackState_result_ai_attackDelayedTrigger call_ob
 }
 
 enum {
-    DELAYED_TRIGGER_FRAMES = 0x14,  /* wait before the trigger fires */
-    DELAYED_TRIGGER_STARTED = 4     /* stored in AttackElement once the timer is set */
+    DELAYED_TRIGGER_FRAMES = 0x14,          /* wait before the trigger fires */
+    DELAYED_TRIGGER_STARTED = 4,            /* stored in AttackElement once the timer is set */
+    ALLIANCE_ENTRY_TRIGGER_OFFSET = 0xB,    /* byte set in the alliance's table entry when the trigger fires */
+    ALLIANCE_ENTRY_TRIGGER_SET = 1,
+    ATTACK_AI_FLAG48_FIRST_CLEAR = 0x80,    /* bits dropped from the AI data's 0x48 flags, one call each */
+    ATTACK_AI_FLAG48_SECOND_CLEAR = 0x80000,
+    ATTACK_BATTLE_FLAG_CLEAR = 0x20         /* bit dropped from the battle state's flags */
 };
 
+#define ATTACK_AI_FLAG44_CLEAR_MASK 0x80008600u  /* bits dropped from the AI data's 0x44 flags */
+
 /* Count down the attack's delay; when it runs out, fire the trigger and end the attack. */
-static void delayed_trigger(BattleObject *object, u32 r6, AIAttackVars *attackVars) {
+static void delayed_trigger(BattleObject *object, AIData *aiData, AIAttackVars *attackVars) {
     /* First frame: start the timer. */
     if (attackVars->AttackElement == 0) {
         attackVars->StepTimer = DELAYED_TRIGGER_FRAMES;
         attackVars->AttackElement = DELAYED_TRIGGER_STARTED;
     }
 
-    u32 timer = attackVars->StepTimer;
-    u32 remaining = timer - 1;
+    s32 remaining = attackVars->StepTimer - 1;
     attackVars->StepTimer = remaining;
 
-    if ((s32)remaining >= 0) {
+    if (remaining >= 0) {
         return;
     }
 
-    call_setIndexedTableByte_ai_attackDelayedTrigger(object->Alliance, 0xB, 1);
-    call_ClearAIDataUnk0x48Flag_ai_attackDelayedTrigger(0x80, (u32)(uintptr_t)object);
-    call_ClearAIDataUnk0x48Flag_ai_attackDelayedTrigger(0x80000, (u32)(uintptr_t)object);
-    call_battle_clearFlags_ai_attackDelayedTrigger(0x20);
-    call_ClearAIData_Unk_44_Flag_ai_attackDelayedTrigger(0x80008600, (u32)(uintptr_t)object);
-
-    call_object_exitAttackState_result_ai_attackDelayedTrigger exit = call_object_exitAttackState_ai_attackDelayedTrigger((u32)(uintptr_t)object, r6, (u32)(uintptr_t)attackVars);
-
-    if (exit.c && exit.v) {
-    } else if (exit.c) {
-    } else if (exit.v) {
-    }
-
-    if (exit.z)
-        { }
-    else if (exit.n)
-        { }
+    call_setIndexedTableByte_ai_attackDelayedTrigger(object->Alliance, ALLIANCE_ENTRY_TRIGGER_OFFSET, ALLIANCE_ENTRY_TRIGGER_SET);
+    call_ClearAIDataUnk0x48Flag_ai_attackDelayedTrigger(ATTACK_AI_FLAG48_FIRST_CLEAR, (uintptr_t)object);
+    call_ClearAIDataUnk0x48Flag_ai_attackDelayedTrigger(ATTACK_AI_FLAG48_SECOND_CLEAR, (uintptr_t)object);
+    call_battle_clearFlags_ai_attackDelayedTrigger(ATTACK_BATTLE_FLAG_CLEAR);
+    call_ClearAIData_Unk_44_Flag_ai_attackDelayedTrigger(ATTACK_AI_FLAG44_CLEAR_MASK, (uintptr_t)object);
+    call_object_exitAttackState_ai_attackDelayedTrigger((uintptr_t)object, (uintptr_t)aiData, (uintptr_t)attackVars);
 }
 
 Next ai_attackDelayedTrigger(void) {
-    delayed_trigger(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    delayed_trigger(G(BattleObject, R5), G(AIData, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -12279,56 +12270,52 @@ static inline void call_object_exitAttackState_ai_attackTimerFinishStep(u32 batt
     exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
-/* Value written to the AttackElement byte once the finishing timer has been started.
- * This step reuses that byte as its "already initialised" marker. */
 enum {
     FINISH_STEP_FRAMES = 0x14,
-    FINISH_STEP_STARTED = 4
+    /* Value written to the AttackElement byte once the finishing timer has been started.
+     * This step reuses that byte as its "already initialised" marker. */
+    FINISH_STEP_STARTED = 4,
+    /* byte set to 1 in the alliance's 16-byte table entry when the attack finishes */
+    FINISH_TABLE_BYTE_OFFSET = 0xB,
+    /* bits cleared in the AI data's flags word at 0x48 */
+    FINISH_AI_FLAG_48_LOW = 0x80,
+    FINISH_AI_FLAG_48_HIGH = 0x80000,
+    /* bit cleared in the battle state's flags */
+    FINISH_BATTLE_FLAG = 0x20
 };
 
-/* Table byte written when the attack finishes: offset of the finished marker
- * inside the per-alliance table entry, and the value stored there. */
-enum {
-    FINISH_TABLE_OFFSET = 0xB,
-    FINISH_TABLE_VALUE = 1
-};
-
-/* Flag masks cleared when the attack finishes. */
-enum {
-    AI_UNK48_CLEAR_MASK_LOW = 0x80,        /* AI flags word, first bit set cleared */
-    AI_UNK48_CLEAR_MASK_HIGH = 0x80000,    /* AI flags word, second bit set cleared */
-    BATTLE_FLAGS_CLEAR_MASK = 0x20,        /* battle state halfword flags cleared */
-    AI_UNK44_CLEAR_MASK = 0x80008600       /* AI-data Unk_44 flags cleared */
-};
+/* bits cleared in the AI data's flags word at 0x44 */
+#define FINISH_AI_FLAGS_44 0x80008600
 
 /* Final step of an AI attack: wait out a short delay, then clear the attack's state flags
  * and leave the attack state.
- *   obj         - the attacking battle object
- *   exit_param  - passed through to object_exitAttackState
- *   attack      - the object's AI attack variables */
-static void finish_attack_after_delay(BattleObject *obj, u32 exit_param, AIAttackVars *attack) {
+ *   obj     - the attacking battle object
+ *   ai_data - the object's AI data, handed on to object_exitAttackState
+ *   attack  - the object's AI attack variables */
+static void finish_attack_after_delay(BattleObject *obj, AIData *ai_data, AIAttackVars *attack) {
     /* First frame: start the delay. */
     if (attack->AttackElement == 0) {
         attack->StepTimer = FINISH_STEP_FRAMES;
         attack->AttackElement = FINISH_STEP_STARTED;
     }
 
-    s32 timeLeft = (u32)attack->StepTimer - 1;
+    s32 timeLeft = attack->StepTimer - 1;
     attack->StepTimer = timeLeft;
     if (timeLeft >= 0)
         return;
 
-    call_setIndexedTableByte_ai_attackTimerFinishStep(obj->Alliance, FINISH_TABLE_OFFSET, FINISH_TABLE_VALUE);
-    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(AI_UNK48_CLEAR_MASK_LOW, obj);
-    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(AI_UNK48_CLEAR_MASK_HIGH, obj);
-    call_battle_clearFlags_ai_attackTimerFinishStep(BATTLE_FLAGS_CLEAR_MASK);
-    call_ClearAIData_Unk_44_Flag_ai_attackTimerFinishStep(AI_UNK44_CLEAR_MASK, obj);
-    call_object_exitAttackState_ai_attackTimerFinishStep((u32)(uintptr_t)obj, exit_param, (u32)(uintptr_t)attack);
+    call_setIndexedTableByte_ai_attackTimerFinishStep(obj->Alliance, FINISH_TABLE_BYTE_OFFSET, 1);
+    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(FINISH_AI_FLAG_48_LOW, obj);
+    call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(FINISH_AI_FLAG_48_HIGH, obj);
+    call_battle_clearFlags_ai_attackTimerFinishStep(FINISH_BATTLE_FLAG);
+    call_ClearAIData_Unk_44_Flag_ai_attackTimerFinishStep(FINISH_AI_FLAGS_44, obj);
+    call_object_exitAttackState_ai_attackTimerFinishStep((uintptr_t)obj, (uintptr_t)ai_data,
+                                                         (uintptr_t)attack);
 }
 
-/* ai_attackTimerFinishStep(r5 = battle object, r6, r7 = AI attack vars) */
+/* ai_attackTimerFinishStep(r5 = battle object, r6 = AI data, r7 = AI attack vars) */
 Next ai_attackTimerFinishStep(void) {
-    finish_attack_after_delay(G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    finish_attack_after_delay(G(BattleObject, R5), G(AIData, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
