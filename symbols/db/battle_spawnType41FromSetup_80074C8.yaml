@@ -2,43 +2,41 @@ name: battle_spawnType41FromSetup_80074C8
 address: '0x080074C8'
 kind: function
 status: probable
-summary: 'Proposed name: battle_spawnType41FromSetup_80074C8. Builds r4 = 0x10000 | (byte at r6+2 << 8)
-  | byte at r6+3 from the setup record at r6 and calls sub_80E5368, which is proposed (not confirmed)
-  to spawn a type 41 battle object.'
+summary: 'Proposed name: battle_spawnType41FromSetup_80074C8. Builds r4 = 0x10000 | (byte at r6+2 << 8) | byte at
+  r6+3 from the setup record at r6 and calls sub_80E5368, which is proposed (not confirmed) to spawn a type 41 battle
+  object.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller SpawnBattleObjectUsingBattleEntityConfig_8007368 walks the per-battle entity setup
-    list and dispatches each entry to a matching handler, so this function is one of those per-entry handlers
-    and reads its id from the entry record.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80074C8|battle_spawnEntityByPackedId_80074C8'
-    bn6f | grep -v '// symdb:'
+  detail: The caller SpawnBattleObjectUsingBattleEntityConfig_8007368 walks the per-battle entity setup list and
+    dispatches each entry to a matching handler, so this function is one of those per-entry handlers and reads its
+    id from the entry record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80074C8|battle_spawnEntityByPackedId_80074C8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets r4 to 0x100, adds the byte at offset 2, shifts left 8, then adds the byte
-    at offset 3. The result is a packed id with a high marker bit, and it is passed straight to sub_80E5368
-    as the spawn argument.
+  detail: The function sets r4 to 0x100, adds the byte at offset 2, shifts left 8, then adds the byte at offset
+    3. The result is a packed id with a high marker bit, and it is passed straight to sub_80E5368 as the spawn argument.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r4,#1; lsl #8; add the byte at [r6,#2]; lsl #8; add the byte at [r6,#3]; bl sub_80E5368.
-    r0 still holds the byte at +3 at the call. SpawnBattleObjectUsingBattleEntityConfig_8007368 refers
-    to it. The type 41 spawn comes from the known meaning of sub_80E5368. The readable C notes this routine
-    is marked unreachable.'
+  detail: 'mov r4,#1; lsl #8; add the byte at [r6,#2]; lsl #8; add the byte at [r6,#3]; bl sub_80E5368. r0 still
+    holds the byte at +3 at the call. SpawnBattleObjectUsingBattleEntityConfig_8007368 refers to it. The type 41
+    spawn comes from the known meaning of sub_80E5368. The readable C notes this routine is marked unreachable.'
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code sets r4 to 1, shifts it by 8, adds the byte at r6+2, shifts by 8 again, adds the byte
-    at r6+3 and calls sub_80E5368.
+  detail: The code sets r4 to 1, shifts it by 8, adds the byte at r6+2, shifts by 8 again, adds the byte at r6+3
+    and calls sub_80E5368.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80074C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 refers to it and spawns entities from a setup
-    list through per-type handlers. The type 41 part rests only on the hypothesis entry of sub_80E5368.
+  detail: SpawnBattleObjectUsingBattleEntityConfig_8007368 refers to it and spawns entities from a setup list through
+    per-type handlers. The type 41 part rests only on the hypothesis entry of sub_80E5368.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 open_questions:
@@ -66,7 +64,11 @@ changes:
   what: rename sub_80074C8 -> battle_spawnType41FromSetup_80074C8
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Builds a 17 bit object id from the two setup
-  bytes at offsets 2 and 3 of an entity config record, then passes it to the spawn helper sub_80E5368.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Builds a 17 bit object id from the two setup bytes
+  at offsets 2 and 3 of an entity config record, then passes it to the spawn helper sub_80E5368.'
 previous_names:
 - sub_80074C8

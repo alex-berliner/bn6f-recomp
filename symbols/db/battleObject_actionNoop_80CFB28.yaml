@@ -2,13 +2,12 @@ name: battleObject_actionNoop_80CFB28
 address: '0x080CFB28'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_actionNoop_80CFB28. Empty action handler that only returns. It is
-  the ninth and last entry (index 8) of the table off_80CFA48 used by sub_80CFA18.'
+summary: 'Proposed name: battleObject_actionNoop_80CFB28. Empty action handler that only returns. It is the ninth
+  and last entry (index 8) of the table off_80CFA48 used by sub_80CFA18.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80CFB28 sits at 0x080CFB28 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80CFB28 sits at 0x080CFB28 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80CFB28::?' bn6f/asm/asm31.s
@@ -21,8 +20,7 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `push {lr}; pop {pc}`. `.word sub_80CFB28+1` is the last of the 9 words at
-    off_80CFA48.
+  detail: The whole body is `push {lr}; pop {pc}`. `.word sub_80CFB28+1` is the last of the 9 words at off_80CFA48.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -34,15 +32,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_80CFB28+1 is the last of the nine words in off_80CFA48, which sub_80CFA18 passes to the
-    action dispatcher.
+  detail: sub_80CFB28+1 is the last of the nine words in off_80CFA48, which sub_80CFA18 passes to the action dispatcher.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The context does not show whether any object ever selects this action.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -64,7 +61,11 @@ changes:
   what: rename sub_80CFB28 -> battleObject_actionNoop_80CFB28
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'
 previous_names:
 - sub_80CFB28

@@ -2,44 +2,43 @@ name: battle_t3Ce_runThreeTimedSteps_80DF218
 address: '0x080DF218'
 kind: function
 status: probable
-summary: 'Proposed name: battle_t3Ce_runThreeTimedSteps_80DF218. Timed action of type 3 object 0xCE: calls
-  sub_80DF288 with steps 0, 1 and 2, the first at once and then every Param1/3 calls, and sets the destroy
-  state when a Param1 countdown runs out (with Param1 below 3, not all three steps run).'
+summary: 'Proposed name: battle_t3Ce_runThreeTimedSteps_80DF218. Timed action of type 3 object 0xCE: calls sub_80DF288
+  with steps 0, 1 and 2, the first at once and then every Param1/3 calls, and sets the destroy state when a Param1
+  countdown runs out (with Param1 below 3, not all three steps run).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first run it sets a phase flag, loads a timer from Param1 and stores a divided value as the
-    interval. Each time the interval expires while the counter is below 3, it calls sub_80DF288 and then
-    increments the counter. When the main timer runs out it writes CUR_STATE_DESTROY.
+  detail: On first run it sets a phase flag, loads a timer from Param1 and stores a divided value as the interval.
+    Each time the interval expires while the counter is below 3, it calls sub_80DF288 and then increments the counter.
+    When the main timer runs out it writes CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It calls sub_80DF288 with the volley counter as an index, and that routine spawns three dimming
-    regions, so the object is a repeating panel attack. The only caller, sub_80DF1FC, is unnamed, so the
-    exact attack is unknown.
+  detail: It calls sub_80DF288 with the volley counter as an index, and that routine spawns three dimming regions,
+    so the object is a repeating panel attack. The only caller, sub_80DF1FC, is unnamed, so the exact attack is
+    unknown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF218|battleObject_runTimedPanelVolley_80DF218'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it is set to 4, Timer = Param1, ExtraVars = Param1 / 3 (svc 6), and
-    ExtraVars+4 and Timer2 are cleared. When Timer2 minus 1 is not above 0 and ExtraVars+4 is below 3,
-    it calls sub_80DF288(ExtraVars+4), reloads Timer2 from ExtraVars and adds 1 to the step. Timer is
-    decremented on every call. When the result is not above 0, CUR_STATE_DESTROY is written to the state
-    word.
+  detail: When PhaseInitialized is 0 it is set to 4, Timer = Param1, ExtraVars = Param1 / 3 (svc 6), and ExtraVars+4
+    and Timer2 are cleared. When Timer2 minus 1 is not above 0 and ExtraVars+4 is below 3, it calls sub_80DF288(ExtraVars+4),
+    reloads Timer2 from ExtraVars and adds 1 to the step. Timer is decremented on every call. When the result is
+    not above 0, CUR_STATE_DESTROY is written to the state word.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On first entry it sets Timer to Param1, the interval to Param1 divided by 3 (svc 6), and the
-    step index and Timer2 to 0. So the first step fires on the first call.
+  detail: On first entry it sets Timer to Param1, the interval to Param1 divided by 3 (svc 6), and the step index
+    and Timer2 to 0. So the first step fires on the first call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF218' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When Timer2 runs out and the step is below 3, it calls sub_80DF288 with the step, reloads Timer2
-    and advances the step. When Timer runs out it stores CUR_STATE_DESTROY.
+  detail: When Timer2 runs out and the step is below 3, it calls sub_80DF288 with the step, reloads Timer2 and advances
+    the step. When Timer runs out it stores CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -67,7 +66,11 @@ changes:
   what: rename sub_80DF218 -> battle_t3Ce_runThreeTimedSteps_80DF218
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs a timed attack object that fires three
-  panel volleys at set intervals, then switches itself to the destroy state.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs a timed attack object that fires three panel
+  volleys at set intervals, then switches itself to the destroy state.'
 previous_names:
 - sub_80DF218

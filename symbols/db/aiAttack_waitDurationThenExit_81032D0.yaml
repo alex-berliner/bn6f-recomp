@@ -1,0 +1,71 @@
+name: aiAttack_waitDurationThenExit_81032D0
+address: '0x081032D0'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_waitDurationThenExit_81032D0. Attack wait step: the first call (AttackElement
+  byte 0) sets that byte to 4 and copies AttackDuration into StepTimer. Later calls count the timer down,
+  and at zero or below set anim 0 and exit the attack state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_81032D0 sits at 0x081032D0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_81032D0::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end ai_attackWindup /  / thumb_local_start / sub_81032D0:
+    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from sub_8103176, ai_attackWindup, wait_then_exit_attack_sub_81032D0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81032D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'tst on AttackElement; the zero path stores #4 there and copies the halfword AttackDuration
+    to StepTimer. loc_81032E2 subtracts 1 from StepTimer and returns on bgt. Otherwise it stores 0 to
+    CurAnim and calls object_exitAttackState.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When AttackElement is 0, the code stores 4 there, copies AttackDuration to StepTimer and returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81032D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise it decrements StepTimer and returns while the result is above zero. After that it
+    sets CurAnim to 0 and calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions: []
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81032D0 -> aiAttack_waitDurationThenExit_81032D0
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'
+previous_names:
+- sub_81032D0

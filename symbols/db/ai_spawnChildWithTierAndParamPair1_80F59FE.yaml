@@ -1,0 +1,71 @@
+name: ai_spawnChildWithTierAndParamPair1_80F59FE
+address: '0x080F59FE'
+kind: function
+status: probable
+summary: 'Proposed name: ai_spawnChildWithTierAndParamPair1_80F59FE. Gets the AI difficulty tier and versioned
+  parameter pair 1, then calls the child object spawner sub_80E9A1C with the pair in r0 and r6, the tier
+  in r4 and r2 = 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls battle_getAiDifficultyTier_800FE36, then ai_getVersionedParamPair with r0
+    set to 1, then sub_80E9A1C with r2 set to 0. This is a parameter setup built from difficulty and AI
+    version.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller battleObject_runTableDrivenAiTick_80F2354 is the per-object AI tick, so this routine
+    runs as part of the AI update.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F59FE|ai_setDifficultyScaledParams_80F59FE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battle_getAiDifficultyTier_800FE36 then mov r4,r0. mov r0,#1 then bl ai_getVersionedParamPair.
+    mov r6,r0 and mov r2,#0 then bl sub_80E9A1C, which is described as spawning a child battle object
+    that copies fields from its parent.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly moves the tier to r4, calls ai_getVersionedParamPair with r0 = 1, copies the result
+    to r6, sets r2 = 0 and calls sub_80E9A1C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F59FE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: That sub_80E9A1C spawns a child object (type 4, 0x88) rests on its own description, which is
+    still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what the parameter pair or the tier control in the spawned object, or which
+  object is spawned.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F59FE -> ai_spawnChildWithTierAndParamPair1_80F59FE
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads the enemy AI difficulty tier, fetches
+  a version-dependent parameter pair for index 1, and passes them to an unnamed helper with a zero argument.'
+previous_names:
+- sub_80F59FE

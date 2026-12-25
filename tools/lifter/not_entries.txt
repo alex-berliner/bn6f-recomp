@@ -54,8 +54,8 @@ loc_80E111E   # the value is inside musicWave_81705C0+0x190; 4 bytes of battle_f
 loc_80F083E   # the value is inside byte_80562FD+0xf, byte_8056411+0xf, byte_805646D+0xf; 12 bytes of battle_attackAdjacentPanels's frame are on the stack here, so nothing outside can enter it
 loc_8100010   # the value is inside byte_80E98C0+0x8; 60 bytes of sub_80FFFBC's frame are on the stack here, so nothing outside can enter it
 loc_8100314   # the value is inside byte_8050E00+0x2c, npcscript_805D8AB+0x29, npcscript_805D91C+0x14 and 1 more; 12 bytes of ai_bossTurnThink's frame are on the stack here, so nothing outside can enter it
-loc_810080E   # the value is inside byte_8057240+0x10; 4 bytes of sub_81007E4's frame are on the stack here, so nothing outside can enter it
-loc_8102A3A   # the value is inside CompText87C4C14+0x88; 8 bytes of sub_8102A1C's frame are on the stack here, so nothing outside can enter it
+loc_810080E   # the value is inside byte_8057240+0x10; 4 bytes of aiAttack_moveToFuturePanelStep_81007E4's frame are on the stack here, so nothing outside can enter it
+loc_8102A3A   # the value is inside CompText87C4C14+0x88; 8 bytes of aiAttack_highlightPanelsAndWaitStep_8102A1C's frame are on the stack here, so nothing outside can enter it
 locret_810FC66   # the value is inside greenTownBgTileset_855B17C+0x17d4; 20 bytes of ai_syncPanelHighlight's frame are on the stack here, so nothing outside can enter it
 loc_8110036   # the value is inside compVirusBattleSprite_8252558+0xdac; 76 bytes of battle_pickRandomPanelFromOffsetList's frame are on the stack here, so nothing outside can enter it
 locret_811083E   # the value is inside byte_8079C92+0xe; 4 bytes of ai_attackDashMoveStep's frame are on the stack here, so nothing outside can enter it

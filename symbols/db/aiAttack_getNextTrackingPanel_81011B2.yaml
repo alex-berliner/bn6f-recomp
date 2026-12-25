@@ -1,0 +1,126 @@
+name: aiAttack_getNextTrackingPanel_81011B2
+address: '0x081011B2'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_getNextTrackingPanel_81011B2. Returns in r0 and r1 a panel made of TargetPanelX
+  plus the front direction and TargetPanelY moved one row toward the target object''s PanelY. r0 is set
+  to 0 if object_checkPanelParameters(0x10, 0x3800000) fails, and the panel is not stored.'
+details: 'Earlier reading by a model, judged not quite right: Moves the stored target panel one row toward
+  the target object''s row, then returns its column if the panel passes the flag test, otherwise returns
+  0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: (only if that is 1 to 3):
+  the row limit at the edges never occurred.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the stored target X and Y from the attack variables, and if the target object's byte
+    at offset 0x13 is between 1 and 3 it moves the stored Y one step toward that row. It then calls object_checkPanelParameters
+    with the same masks as sub_8101190 and returns the column or 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller ai_stepTargetedPanelAttack fires repeatedly on one chosen panel, so a helper that
+    keeps the target panel aligned with the target's row and validates it fits that use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81011B2|aiAttack_trackTargetPanelRow_81011B2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl object_getFrontDirection, then add r0, r0, r1 with r1 = TargetPanelX. ldrb r2, [TargetObjectPtr,
+    #0x13] is range checked against 1 and 3, then r1 (TargetPanelY) gets add #1 or sub #1, or stays if
+    equal. r2 and r3 are loaded from dword_81011FC (0x10) and dword_8101200 (0x3800000). After the call,
+    pop {r0,r1} and mov r0, #0 only when the result was 0. There is no store to the attack vars.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is the front direction plus TargetPanelX. r1 is TargetPanelY, adjusted by one toward the
+    byte at offset 0x13 of the target object when that byte is 1 to 3.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81011B2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r2 and r3 are loaded with 0x10 and 0x3800000 for the panel check. r0 and r1 are restored after
+    it, r0 is zeroed on failure, and there is no store to the attack variables.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81011B2
+  result: 8 predictions held on every call that met their condition (13 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 5; beastsp_r2b 1 2 3; beastsp_r6 1 2 5 6 7 10 11
+  predictions:
+  - when: out(r0) != 0
+    then: out(r0) == AIAttackVars(r7).TargetPanelX + signed(result(object_getFrontDirection,0),32)
+    round: 1
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY > AIAttackVars(r7).TargetPanelY and AIAttackVars(r7).TargetPanelY
+      < 3
+    then: out(r1) == AIAttackVars(r7).TargetPanelY + 1
+    round: 1
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY < AIAttackVars(r7).TargetPanelY and AIAttackVars(r7).TargetPanelY
+      > 1
+    then: out(r1) == AIAttackVars(r7).TargetPanelY - 1
+    round: 1
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY == AIAttackVars(r7).TargetPanelY
+    then: out(r1) == AIAttackVars(r7).TargetPanelY
+    round: 1
+  - when: '1'
+    then: arg(object_checkPanelParameters,2) == 0x10 and arg(object_checkPanelParameters,3) == 0x3800000
+    round: 1
+  - when: result(object_checkPanelParameters,0) == 0
+    then: out(r0) == 0
+    round: 1
+  - when: result(object_checkPanelParameters,0) == 0
+    then: unchanged(AIAttackVars(r7).TargetPanelX, AIAttackVars(r7).TargetPanelY)
+    round: 1
+  - when: AIAttackVars(r7).TargetPanelY in [1, 2, 3]
+    then: out(r1) in [1, 2, 3]
+    round: 1
+open_questions:
+- The meaning of the panel flag masks 0x10 and 0x3800000 is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_getNextTrackingPanel_81011B2. Returns in r0 and r1 a panel made
+    of TargetPanelX plus the front direction and TargetPanelY moved one row toward the target object''s
+    PanelY (only if that is 1 to 3). r0 is set to 0 if object_checkPanelParameters(0x10, 0x3800000) fails,
+    and the panel is not stored.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81011B2 -> aiAttack_getNextTrackingPanel_81011B2
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81011B2

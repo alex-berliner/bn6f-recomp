@@ -6843,7 +6843,7 @@ static inline call_ai_dispatchChipAttackByElement_result call_ai_dispatchChipAtt
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_80EED56_result;
-/* register form: generated wrapper: sub_80EED56 has no typed C interface yet */
+/* register form: generated wrapper: aiAttack_dispatchBurrowStep_80EED56 has no typed C interface yet */
 static inline call_sub_80EED56_result call_sub_80EED56(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -6855,7 +6855,7 @@ static inline call_sub_80EED56_result call_sub_80EED56(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_80EED56);
+    GUEST_CALL(aiAttack_dispatchBurrowStep_80EED56);
     return (call_sub_80EED56_result){ R0, R1, R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

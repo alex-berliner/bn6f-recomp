@@ -2,47 +2,44 @@ name: battleObject_initSpriteOnPanel_80D8644
 address: '0x080D8644'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_initSpriteOnPanel_80D8644. Init step (dead code): loads sprite (0x80,
-  0xC) with no shadow, sets up its animation, ORs 0x02 into the object flags, applies flip and panel-based
-  coordinates, zeroes Z, sets CurState to update and runs the action dispatcher sub_80D868E.'
+summary: 'Proposed name: battleObject_initSpriteOnPanel_80D8644. Init step (dead code): loads sprite (0x80, 0xC)
+  with no shadow, sets up its animation, ORs 0x02 into the object flags, applies flip and panel-based coordinates,
+  zeroes Z, sets CurState to update and runs the action dispatcher sub_80D868E.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t3_0x99_80D8620 is a per-frame state dispatcher that picks among state handlers.
-    This function is one of those handlers and sets the state to CUR_STATE_UPDATE, which points to a one-time
-    setup step.
+  detail: The caller t3_0x99_80D8620 is a per-frame state dispatcher that picks among state handlers. This function
+    is one of those handlers and sets the state to CUR_STATE_UPDATE, which points to a one-time setup step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8644|battleObject_initSpriteAndPlaceOnPanel_80D8644'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the sprite, loads the animation data, disables the shadow, resets the animation index,
-    updates the sprite, sets a header flag, applies the facing flip, and computes pixel coordinates from
-    the panel grid. It also clears Z.
+  detail: It loads the sprite, loads the animation data, disables the shadow, resets the animation index, updates
+    the sprite, sets a header flag, applies the facing flip, and computes pixel coordinates from the panel grid.
+    It also clears Z.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It ends by calling sub_80D868E, which the context lists as a per-frame action dispatcher. That
-    matches a handler that prepares the object and then hands off to the action phase.
+  detail: It ends by calling sub_80D868E, which the context lists as a per-frame action dispatcher. That matches
+    a handler that prepares the object and then hands off to the action phase.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: sprite_load with r0=0x80, r1=0xC, r2=0, then sprite_noShadow. CurAnim=0, CurAnimCopy=0xFF, and
-    sprite_setAnimation is called with r0 still 0xFF. ORs 2 into the object header flags, passes object_getFlip
-    to sprite_setFlip, calls object_setCoordinatesFromPanels, stores 0 to Z. Stores CUR_STATE_UPDATE to
-    the state word and calls sub_80D868E. The C comment says symbols/coverage-exclude.tsv marks it unreachable.
+  detail: sprite_load with r0=0x80, r1=0xC, r2=0, then sprite_noShadow. CurAnim=0, CurAnimCopy=0xFF, and sprite_setAnimation
+    is called with r0 still 0xFF. ORs 2 into the object header flags, passes object_getFlip to sprite_setFlip, calls
+    object_setCoordinatesFromPanels, stores 0 to Z. Stores CUR_STATE_UPDATE to the state word and calls sub_80D868E.
+    The C comment says symbols/coverage-exclude.tsv marks it unreachable.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly makes these calls in order, stores 0 to Z, stores CUR_STATE_UPDATE and then calls
-    sub_80D868E.
+  detail: The assembly makes these calls in order, stores 0 to Z, stores CUR_STATE_UPDATE and then calls sub_80D868E.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8644' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: CurAnim is set to 0 and CurAnimCopy to 0xFF. r0 still holds 0xFF at the sprite_setAnimation
-    call.
+  detail: CurAnim is set to 0 and CurAnimCopy to 0xFF. r0 still holds 0xFF at the sprite_setAnimation call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -51,8 +48,8 @@ evidence:
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Which object the sprite (0x80, 0xC) depicts is not shown. The link to the t3_0x99 dispatcher is only
-  listed as a reference.
+- Which object the sprite (0x80, 0xC) depicts is not shown. The link to the t3_0x99 dispatcher is only listed as
+  a reference.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -76,7 +73,11 @@ changes:
   what: rename sub_80D8644 -> battleObject_initSpriteOnPanel_80D8644
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Sets up a battle object''s sprite and animation,
-  sets its facing and panel position, and moves it into the update state.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a battle object''s sprite and animation, sets
+  its facing and panel position, and moves it into the update state.'
 previous_names:
 - sub_80D8644

@@ -1,0 +1,77 @@
+name: aiAttack_moveToFuturePanelStep_8107050
+address: '0x08107050'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_moveToFuturePanelStep_8107050. AI attack step: on the first call it
+  releases the reservations on the current and future panels, moves the object to the future panel with
+  animation 3, marks it as moving, starts a 13-frame timer and resets the phase counter of the ScratchVar
+  object if there is one; later calls count the timer down and then exit the attack.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The first call copies FuturePanelX and FuturePanelY into PanelX and PanelY after removing the
+    reserve on the old panel, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels.
+    It sets the currently-moving flag and a 0x0D step timer. The later branch calls object_exitAttackState
+    when the timer runs out.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8106ECE calls this step as part of the same attack sequence. Its callees are panel reservation,
+    coordinate, and collision helpers, which together describe moving the object to a new panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107050|aiAttack_moveToFuturePanelThenExit_8107050'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldrb r0, [r7,#oAIAttackVars_AttackElement]; bne loc_810709A` splits the two paths, and the
+    first path stores 4 there and 3 in CurAnim. It calls object_removePanelReserve on the old panel, copies
+    FuturePanelX/Y into PanelX/Y, calls it again, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels.
+    StepTimer is set to 0xd. `ldr r0, [r7,#oAIAttackVars_ScratchVar]` guards the call to battle_resetObjectPhaseCounter_80B8E58.
+    loc_810709A decrements the timer and calls object_exitAttackState when the result is not above 0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the byte at AttackElement is 0 it is set to 4, object_removePanelReserve is called on PanelX/Y,
+    FuturePanelX/Y is copied into PanelX/Y and released too, then coordinates and collision panels are
+    updated.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107050' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It clears flag 0x40, sets the currently-moving flag and StepTimer 13. Later calls decrement
+    StepTimer and call object_exitAttackState once it is no longer above 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what ScratchVar points to or what flag 0x40 means. The C header says the function
+  is marked unreachable.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8107050 -> aiAttack_moveToFuturePanelStep_8107050
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: On its first step, releases the current
+  panel, moves the object onto its future panel, updates its position and collision, and marks it as moving.
+  Later steps wait out a short timer, then end the attack.'
+previous_names:
+- sub_8107050

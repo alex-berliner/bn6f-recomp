@@ -76,6 +76,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Walks the attack''s tracked child object slots and
   processes each non-empty one, most likely to release or clean them up.
 

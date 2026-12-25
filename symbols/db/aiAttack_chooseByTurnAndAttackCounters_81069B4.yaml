@@ -1,0 +1,87 @@
+name: aiAttack_chooseByTurnAndAttackCounters_81069B4
+address: '0x081069B4'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_chooseByTurnAndAttackCounters_81069B4. Picks an AI attack setup. If
+  the opponent flag check is nonzero, it starts the panel target attack. Otherwise, while TurnCounter
+  is below 5 it adds 1 and sets up the random panel attack. At 5 or more it clears TurnCounter. Then,
+  if AttackCounter is below 3, it adds 1 and starts the 8106C0E attack when RNG&0xF is 15, else the panel
+  target attack. If AttackCounter is 3 or more, it clears it and toggles StepCounter, calling ai_initAttack
+  if the old value was 0, else the timed panel target attack.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchScriptStep calls this as one of three per-enemy script handlers, and it is a close
+    variant of sub_8106964 with the same turn and attack counter structure.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81069B4|ai_scriptTurnCycleToggleStep_81069B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the attack counter reaches 3 it XORs oAIState_StepCounter with 1 and branches on the old
+    value, calling ai_initAttack when the old value was zero and sub_8106CAC otherwise.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The random roll is masked to 0xF and compared against 0xF, which differs from the threshold
+    of 8 in sub_8106964.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'battle_checkOpponentPlayerFlagSet_8106A60 is followed by tst r0,r0 and bne loc_81069E8, which
+    calls aiAttack_initPanelTargetAttack_8106C34. cmp TurnCounter,#5 with bge. The lower path increments
+    it and branches to loc_8106A10, which calls aiAttack_setupRandomPanelAttack_8106BB8. cmp AttackCounter,#3,
+    then GetPositiveSignedRNG, and #0xf, cmp #0xf, bge loc_8106A04 (calls 8106C0E). Otherwise it falls
+    through into loc_81069E8. eor of StepCounter with 1 is stored, then tst on the old value: beq goes
+    to ai_initAttack, else 8106CAC is called.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly compares TurnCounter with 5 and AttackCounter with 3. It takes loc_8106A04 only
+    when RNG&0xF is at least 15, and otherwise falls through to the panel target attack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81069B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepCounter is XORed with 1, and the old value in r0 picks ai_initAttack (0) or the timed panel
+    target attack (nonzero).
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C comment says the project marks this function as unreachable dead code. This does not change
+    what the code does.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what the opponent's 0x800 flag means. The readable C header says this function
+  is marked unreachable.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81069B4 -> aiAttack_chooseByTurnAndAttackCounters_81069B4
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Advances the enemy AI turn counter and,
+  after five turns, counts attacks, flips a step flag, and rolls a random number to choose between attack
+  and fallback actions.'
+previous_names:
+- sub_81069B4

@@ -1,0 +1,69 @@
+name: aiAttack_runCurrentStep_80FF248
+address: '0x080FF248'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_runCurrentStep_80FF248. Runs the current AI attack step: uses the first
+  byte of the attack variables at r7 as a byte offset into the 10-entry handler table off_80FF25C, calls
+  that handler, then restores r7.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads the byte at AIAttackVars HitElement, indexes a 10-entry table of Thumb function pointers,
+    and calls the selected handler, which is a plain dispatch pattern.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its callees are many attack step routines (charge, burrow, dive, windup, step update), which
+    all belong to the AI attack state machine, so the function dispatches attack steps by hit element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF248|aiAttack_dispatchHitElementStep_80FF248'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1, with r1 = off_80FF25C. The value
+    is used unscaled as a byte offset. push {r7,lr} and pop {r7,pc} keep r7 across the handler call. The
+    table holds 10 code addresses, including charge, burrow, dive and windup steps.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrb r0 from r7 at oAIAttackVars_HitElement, then ldr r1 from [off_80FF25C
+    + r0], then bx r1 with lr set. r7 is pushed and popped around the call.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF248' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds 10 Thumb handlers, and the described ones are AI attack steps. The only listed
+    referrer, battle_highlightTargetColumns, is marked as a reference and does not show a direct call.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The field is named HitElement, but here it only selects the step handler.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80FF248 -> aiAttack_runCurrentStep_80FF248
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a jump
+  table and calls the matching attack step routine.'
+previous_names:
+- sub_80FF248

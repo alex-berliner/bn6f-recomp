@@ -1,0 +1,114 @@
+name: aiAttack_waitThenSetMovingFlag_8108964
+address: '0x08108964'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_waitThenSetMovingFlag_8108964. AI attack step: counts StepTimer down,
+  and when it runs out sets CurAnim to 0, clears object flag 0x40, sets an object flag through object_setFlag1,
+  sets HitElement to 0x20 and clears AttackElement.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then clears the
+  non-moving flag, sets the currently-moving flag, and arms the next hit element.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the CURRENTLY_MOVING_1
+  flag (only that object_setFlag1 is called once, not which flag).
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the timer expires, the function sets the animation to 0, clears flag bit 0x40 with object_clearFlag,
+    sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit with object_setFlag1, and writes 0x20 to oAIAttackVars_HitElement.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is referenced from the same dispatcher sub_810874A as the two warp steps, so it likely follows
+    them as the movement or resume phase of the attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108964|aiAttack_tickThenStartMoving_8108964'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: StepTimer is decremented and stored; bgt returns while the result is above 0. Stores 0 to CurAnim,
+    calls object_clearFlag(0x40), then object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT). strh
+    of 0x20 to oAIAttackVars_HitElement also writes 0 to the AttackElement byte.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepTimer is decremented and the function returns while the result is above 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108964' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On expiry it stores 0 to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with
+    the CURRENTLY_MOVING_1 bit, then stores the halfword 0x20 at HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8108964
+  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 3; beastsp_r11 1 3; scn_n_r11_ai18 1 2 3; scn_w4m_cs_ug 2
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer < 0x8000
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      BattleObject(r5).CurAnim)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: any_arg(object_clearFlag, 0, 0x40)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(object_setFlag1) == 1
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x20
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
+open_questions:
+- The meaning of flag 0x40 and the attack that uses this step are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_waitThenSetMovingFlag_8108964. AI attack step: counts StepTimer
+    down, and when it runs out sets CurAnim to 0, clears object flag 0x40, sets the CURRENTLY_MOVING_1
+    flag, sets HitElement to 0x20 and clears AttackElement.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8108964 -> aiAttack_waitThenSetMovingFlag_8108964
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8108964

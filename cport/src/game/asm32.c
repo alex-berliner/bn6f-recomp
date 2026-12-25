@@ -11732,11 +11732,11 @@ static inline call_FindBattleActorsWithNonzeroParam_ReturnCountAndSum_result_ai_
 }
 
 typedef struct { u32 r0, r1, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81116D2_result;
-/* register form: generated wrapper: sub_81116D2 has no typed C interface yet */
+/* register form: generated wrapper: ai_dispatchPanelArmAttackStep_81116D2 has no typed C interface yet */
 static inline call_sub_81116D2_result call_sub_81116D2(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_81116D2);
+    GUEST_CALL(ai_dispatchPanelArmAttackStep_81116D2);
     return (call_sub_81116D2_result){ R0, R1, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -11762,7 +11762,7 @@ static bool anchored_attack_allowed(BattleObject *obj) {
 }
 
 /* Starts the anchored attack for a battle object when allowed. Fills the attack
- * variables from the AI data's version tables and sub_81116D2's result; if that
+ * variables from the AI data's version tables and ai_dispatchPanelArmAttackStep_81116D2's result; if that
  * result is nonzero, the attack boost is packed in and the attack begins.
  * The AI script id is cleared on every path. */
 void begin_anchored_attack(AIData *ai_data, BattleObject *obj, AIAttackVars *attack_vars, AIState *ai_state) {
@@ -12345,7 +12345,7 @@ Next ai_pickMoveTargetFromClosestEnemy(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81116D2 ── */
+/* ── ai_dispatchPanelArmAttackStep_81116D2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_getFlag has no typed C interface yet */
 static inline u32 call_object_getFlag_sub_81116D2(u32 r5) {
@@ -12398,8 +12398,8 @@ static void panel_arm_attack_step(BattleObject *obj, u32 seed) {
     R7 = kept_r7;
 }
 
-/* sub_81116D2(r5 = object, r7 = seed) */
-Next sub_81116D2(void) {
+/* ai_dispatchPanelArmAttackStep_81116D2(r5 = object, r7 = seed) */
+Next ai_dispatchPanelArmAttackStep_81116D2(void) {
     panel_arm_attack_step(G(BattleObject, R5), R7);
     RETURN_TO_CALLER();
 }

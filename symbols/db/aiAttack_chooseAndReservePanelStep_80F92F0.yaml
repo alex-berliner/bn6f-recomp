@@ -1,0 +1,80 @@
+name: aiAttack_chooseAndReservePanelStep_80F92F0
+address: '0x080F92F0'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_chooseAndReservePanelStep_80F92F0. AI attack step: on first run sets
+  the phase byte to 4; if the object can move, gets a panel from the chooser callback, stores it as the
+  future panel, reserves it, sets CANNOT_SLIDE, animation 4 and timer 3 (if blocked, sets duration 0x50
+  and step 8); later runs count the timer down and then set step 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80F92D0 refers to this function alongside sub_80F9358, which commits the move, so the pair
+    looks like a reserve-then-commit move sequence in the same AI attack state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F92F0|aiAttack_reserveChosenFuturePanelStep_80F92F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function calls a panel chooser callback from an alliance-indexed table, stores the result
+    into oBattleObject_FuturePanelX and FuturePanelY, then calls object_reservePanel and sets the CANNOT_SLIDE
+    flag. On the blocked path it sets AttackDuration to 0x50 and HitElement to 8.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A later tick decrements StepTimer and, when it runs out, sets HitElement to 4, so the state
+    advances once the timer expires.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0` on AttackElement selects first run or countdown. The countdown does StepTimer
+    minus 1 and, when not positive, does `strh #4` to HitElement. `bl object_canMove; beq loc_80F933A`
+    writes 0x50 to AttackDuration and 8 to HitElement. `bx r0` calls PanelChooseCallback with r1 = byte_80F9348
+    and r2, r3 = the two words of the entry picked by Alliance. Returned r0 and r1 go to FuturePanelX
+    and FuturePanelY, then object_reservePanel and object_setFlag1 are called.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When AttackElement is 0 it stores 4 there and calls object_canMove. On success it calls PanelChooseCallback
+    with two words from byte_80F9348 picked by Alliance, writes r0 and r1 to FuturePanelX and Y, then
+    calls object_reservePanel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F92F0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then sets CANNOT_SLIDE, CurAnim 4 and StepTimer 3. The blocked path writes AttackDuration
+    0x50 and 8 to HitElement, and the later path decrements StepTimer and writes 4 to HitElement when
+    it reaches zero or less.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- Which panel the callback picks and what the table words mean are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F92F0 -> aiAttack_chooseAndReservePanelStep_80F92F0
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Picks a destination panel for the alliance,
+  reserves it for the object and starts the move; if the object cannot move it sets a fallback attack
+  duration and hit element instead'
+previous_names:
+- sub_80F92F0

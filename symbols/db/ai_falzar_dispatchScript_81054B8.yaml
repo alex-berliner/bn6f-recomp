@@ -1,0 +1,108 @@
+name: ai_falzar_dispatchScript_81054B8
+address: '0x081054B8'
+kind: function
+status: confirmed
+summary: 'Proposed name: ai_falzar_dispatchScript_81054B8. Calls ai_falzar_advanceTurnAndStartAttack_81054D8,
+  the one entry shown in table off_81054D4, with r6 = AIData+0x80 and r7 = AIData+0xA0 of the r5 object.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the Falzar AI script state handler
+  by the object''s script ID and calls it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: at byte offset AIState ScriptId
+  (the table has one entry, so selection by ScriptId is never exercised).
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Reads the script ID byte from AIState (oAIState_ScriptId) and uses it to index a pointer table
+    at off_81054D4, then branches to the selected handler with a manual call through lr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dashAttackSpawnPanelEffect is the caller, and it runs during the dash-attack AI state, so
+    this routine is the per-frame dispatcher for that state's script step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81054B8|ai_dispatchScriptStateStep_81054B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The only callee in the table is sub_81054D8, which handles the state byte and an RNG gate for
+    the attack. That matches a dispatched state handler.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 = oBattleObject_AIDataPtr, r6 = r7 + 0x80, r7 += 0xA0. ldrb r0,[r6,#oAIState_ScriptId], ldr
+    r1,[r1,r0] from off_81054D4, then mov lr,pc and bx r1. off_81054D4 has the single word ai_falzar_advanceTurnAndStartAttack_81054D8+1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It loads AIDataPtr, forms r6 and r7 at +0x80 and +0xA0, reads ScriptId as a byte, loads the
+    word from off_81054D4 at that offset and calls it with bx.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81054B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The Falzar part of the name rests only on the single table entry, a neighbour with probable
+    status. The listed referrer only refers to this function and does not show its purpose.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81054B8
+  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(ai_falzar_advanceTurnAndStartAttack_81054D8) == 1
+    round: 1
+  - when: '1'
+    then: arg(ai_falzar_advanceTurnAndStartAttack_81054D8, 6) == BattleObject(r5).AIDataPtr + 0x80
+    round: 1
+  - when: '1'
+    then: arg(ai_falzar_advanceTurnAndStartAttack_81054D8, 7) == BattleObject(r5).AIDataPtr + 0xA0
+    round: 1
+open_questions:
+- The only referrer listed is a reference from ai_dashAttackSpawnPanelEffect. The context does not show
+  how this function is reached.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_falzar_dispatchScript_81054B8. Calls the handler at byte offset AIState
+    ScriptId in table off_81054D4, with r6 = AIData+0x80 and r7 = AIData+0xA0 of the r5 object. The table
+    shown has one entry, ai_falzar_advanceTurnAndStartAttack_81054D8.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81054B8 -> ai_falzar_dispatchScript_81054B8
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81054B8

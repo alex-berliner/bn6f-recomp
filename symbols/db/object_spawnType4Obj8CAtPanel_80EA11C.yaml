@@ -1,0 +1,79 @@
+name: object_spawnType4Obj8CAtPanel_80EA11C
+address: '0x080EA11C'
+kind: function
+status: probable
+summary: 'Proposed name: object_spawnType4Obj8CAtPanel_80EA11C. Spawns type 4 object 0x8C and, if that
+  succeeds, sets PanelX and DirectionAngle from the entry r0, PanelY and MoveSubState from r1, Element
+  from r2, the damage word from r6, and alliance and parent link from the r5 object. If the new object''s
+  Param1 is nonzero it also stores r7 at ExtraVars+4 and writes byte 1 to the address in r7. Returns the
+  new object or 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls object_spawnType4 with type 0x8c, then writes the new object's position, direction, Y,
+    element and alliance fields from the registers holding the parent's values, and stores the parent
+    pointer in RelatedObject1Ptr.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: aiAttack_runTierHandlerStep_80EC39C is an attack step that runs a handler and then leaves the
+    attack state, which fits spawning an attack-related child object from a parent.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA11C|battleObject_spawnLinkedChildCopyPos_80EA11C'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'push {r0-r2,r5} and pop {r1-r3,r5} make the stored panel and element values the caller''s r0,
+    r1 and r2, not fields copied from the parent. Only AllianceAndDirectionFlip is read from the r5 object.
+    r5 itself is stored as RelatedObject1Ptr. When Param1 is not 0: str r7 to ExtraVars+4, then strb of
+    1 to [r7]. A source comment says r7 is a jump table pointer there and not RAM.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The push of r0-r2 and pop into r1-r3 shifts the entry values, so the byte stores are entry r0
+    to PanelX and DirectionAngle, r1 to PanelY and MoveSubState, and r2 to Element.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EA11C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When Param1 is nonzero, r7 is stored at ExtraVars+4 and 1 is written through r7. An assembly
+    comment says r7 is a jump table pointer and not RAM, so this looks like an original bug.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly returns the new object with mov r0, r5. The C shown does not set R0 explicitly,
+    which may be worth checking. The two listed referrers only refer to it and do not show its purpose.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The context does not show what object 0x8C is, or whether any caller passes a writable address in r7.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80EA11C -> object_spawnType4Obj8CAtPanel_80EA11C
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child object and copies
+  the parent''s position, facing, element and alliance into it, linking it back to the parent.'
+previous_names:
+- sub_80EA11C

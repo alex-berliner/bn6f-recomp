@@ -2,82 +2,80 @@ name: battleObject_spawnFromByteListEvery10Ticks_80E4220
 address: '0x080E4220'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnFromByteListEvery10Ticks_80E4220. Counts Timer down. At 0 it
-  reloads Timer to 10 and decrements Timer2. If Timer2 goes negative it sets CurPhase to 0xC, else it
-  calls sub_80CF5B2 with r0 in 0-7, r1 in 0-15, Element (r2), Z16Save (r3), 1 (r4) and the word at r5+0x2C
-  plus Z16Save (r6).'
-details: 'Earlier reading by a model, judged not quite right: Counts down a timer and, on each pulse,
-  reads the next entry of a per-object table and fires a damage effect through sub_80CF5B2, ending the
-  object after its pulse count runs out.
+summary: 'Proposed name: battleObject_spawnFromByteListEvery10Ticks_80E4220. Counts Timer down. At 0 it reloads
+  Timer to 10 and decrements Timer2. If Timer2 goes negative it sets CurPhase to 0xC, else it calls sub_80CF5B2
+  with r0 in 0-7, r1 in 0-15, Element (r2), Z16Save (r3), 1 (r4) and the word at r5+0x2C plus Z16Save (r6).'
+details: 'Earlier reading by a model, judged not quite right: Counts down a timer and, on each pulse, reads the
+  next entry of a per-object table and fires a damage effect through sub_80CF5B2, ending the object after its pulse
+  count runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: reads the next byte of a looping
-  list at r5+0x60; r0 and r1 are the low 3 bits and upper 4 bits of that byte.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: reads the next byte of a looping list
+  at r5+0x60; r0 and r1 are the low 3 bits and upper 4 bits of that byte.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements oBattleObject_Timer and reloads it with 10 each time it reaches zero,
-    then decrements Timer2. When Timer2 goes negative it sets the phase to 0xC, which looks like an end
-    state.
+  detail: The function decrements oBattleObject_Timer and reloads it with 10 each time it reaches zero, then decrements
+    Timer2. When Timer2 goes negative it sets the phase to 0xC, which looks like an end state.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each pulse indexes a table at offset 0x60 using an index that wraps against ExtraVars+0x14.
-    It unpacks a nibble and a 3-bit field, reads the object's element, and passes these with the damage
-    counter and Z16Save to sub_80CF5B2.
+  detail: Each pulse indexes a table at offset 0x60 using an index that wraps against ExtraVars+0x14. It unpacks
+    a nibble and a 3-bit field, reads the object's element, and passes these with the damage counter and Z16Save
+    to sub_80CF5B2.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller, sub_80E41CC, is unnamed, so the purpose is inferred from the timed pulse
-    pattern and the call into sub_80CF5B2 rather than from a known caller.
+  detail: The only listed caller, sub_80E41CC, is unnamed, so the purpose is inferred from the timed pulse pattern
+    and the call into sub_80CF5B2 rather than from a known caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4220|battleObject_tickTimedDamagePulse_80E4220'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`sub r0, #1` / `strh` / `bne locret_80E425E` gates on Timer, then `mov r0, #0xa` reloads it
-    and `bmi loc_80E4260` tests the decremented Timer2. The index at ExtraVars+0x18 advances and wraps
-    to 0 when it reaches the count at ExtraVars+0x14. `ldrb r0, [r1,r0]` uses the old index, and the two
-    shift sequences split the byte before `bl sub_80CF5B2`.'
+  detail: '`sub r0, #1` / `strh` / `bne locret_80E425E` gates on Timer, then `mov r0, #0xa` reloads it and `bmi
+    loc_80E4260` tests the decremented Timer2. The index at ExtraVars+0x18 advances and wraps to 0 when it reaches
+    the count at ExtraVars+0x14. `ldrb r0, [r1,r0]` uses the old index, and the two shift sequences split the byte
+    before `bl sub_80CF5B2`.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly decrements Timer, reloads it with 0xa, decrements Timer2 and on a negative result
-    stores 0xc to CurPhaseAndPhaseInitialized.
+  detail: The assembly decrements Timer, reloads it with 0xa, decrements Timer2 and on a negative result stores
+    0xc to CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4220' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The list index is at ExtraVars+0x18 and wraps to 0 at ExtraVars+0x14. The byte at r5+0x60 plus
-    the old index is split with lsr 4 and an lsl/lsr by 29, then passed to sub_80CF5B2.
+  detail: The list index is at ExtraVars+0x18 and wraps to 0 at ExtraVars+0x14. The byte at r5+0x60 plus the old
+    index is split with lsr 4 and an lsl/lsr by 29, then passed to sub_80CF5B2.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_80E41CC dispatches it as one of the phase handlers. That sub_80CF5B2 spawns a type 0x56
-    object rests on its hypothesis entry.
+  detail: sub_80E41CC dispatches it as one of the phase handlers. That sub_80CF5B2 spawns a type 0x56 object rests
+    on its hypothesis entry.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E4220
-  result: 6 predictions held on every call that met their condition (15 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (15 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 12 82 172 302; scn_dc_5 2 12 82 172; scn_x_r11_2 2 12 82 172
   predictions:
   - when: BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).Timer2)
-      and calls(sub_80CF5B2) == 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).Timer2) and
+      calls(sub_80CF5B2) == 0
     round: 1
   - when: BattleObject(r5).Timer == 1
-    then: after(BattleObject(r5).Timer) == 10 and after(BattleObject(r5).Timer2) == (BattleObject(r5).Timer2
-      - 1) & 0xFFFF
+    then: after(BattleObject(r5).Timer) == 10 and after(BattleObject(r5).Timer2) == (BattleObject(r5).Timer2 - 1)
+      & 0xFFFF
     round: 1
   - when: BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2 == 0
     then: after(BattleObject(r5).CurPhase) == 0xC and calls(sub_80CF5B2) == 0
@@ -86,15 +84,14 @@ evidence:
     then: calls(sub_80CF5B2) == 1 and arg(sub_80CF5B2,0) <= 7 and arg(sub_80CF5B2,1) <= 15
     round: 1
   - when: calls(sub_80CF5B2) == 1
-    then: arg(sub_80CF5B2,2) == BattleObject(r5).Element and arg(sub_80CF5B2,3) == BattleObject(r5).Z16Save
-      and arg(sub_80CF5B2,4) == 1
+    then: arg(sub_80CF5B2,2) == BattleObject(r5).Element and arg(sub_80CF5B2,3) == BattleObject(r5).Z16Save and
+      arg(sub_80CF5B2,4) == 1
     round: 1
   - when: calls(sub_80CF5B2) == 1
     then: arg(sub_80CF5B2,6) == (u32(r5 + 0x2c) + BattleObject(r5).Z16Save) & 0xFFFFFFFF
     round: 1
 open_questions:
-- The context does not show what the two byte fields mean to sub_80CF5B2, or who fills the list and its
-  length.
+- The context does not show what the two byte fields mean to sub_80CF5B2, or who fills the list and its length.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -115,11 +112,11 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnFromByteListEvery10Ticks_80E4220. Counts Timer down.
-    At 0 it reloads Timer to 10 and decrements Timer2. If Timer2 goes negative it sets CurPhase to 0xC,
-    else it reads the next byte of a looping list at r5+0x60 and calls sub_80CF5B2 with its low 3 bits
-    (r0), upper 4 bits (r1), Element (r2), Z16Save (r3), 1 (r4) and the damage word plus Z16Save (r6).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnFromByteListEvery10Ticks_80E4220. Counts Timer down. At 0 it reloads Timer
+    to 10 and decrements Timer2. If Timer2 goes negative it sets CurPhase to 0xC, else it reads the next byte of
+    a looping list at r5+0x60 and calls sub_80CF5B2 with its low 3 bits (r0), upper 4 bits (r1), Element (r2), Z16Save
+    (r3), 1 (r4) and the damage word plus Z16Save (r6).'
   where: recomp
   tool: tools/func_claims.py promote
 - date: '2026-12-24'
@@ -130,5 +127,9 @@ changes:
   what: rename sub_80E4220 -> battleObject_spawnFromByteListEvery10Ticks_80E4220
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E4220

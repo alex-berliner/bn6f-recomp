@@ -30485,7 +30485,7 @@ Next object_execCurActionState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E7070 ── */
+/* ── battleObject_spawnLinkedCopyOnce_80E7070 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 LinkedCopyRegs spawn_linked_copy_battle_spawnType13LinkedCopy(u32 panelX, u32 panelY, u32 element, u32 spawnZ, u32 spawnParams, BattleObject *parent, u32 damage, u8 *copyAlivePtr);
 /* generated wrapper: battle_spawnType13LinkedCopy calls its typed function spawn_linked_copy_battle_spawnType13LinkedCopy directly (C values, no guest registers) */
@@ -30522,7 +30522,7 @@ static void spawn_linked_copy_if_ready(BattleObject *obj, u32 spawnParams) {
 
 /* The spawn call's arguments overlap values this function must preserve, so they are saved on
  * entry and written back before returning. */
-Next sub_80E7070(void) {
+Next battleObject_spawnLinkedCopyOnce_80E7070(void) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     spawn_linked_copy_if_ready(G(BattleObject, R5), R4);
     R5 = saved_r5;
@@ -32373,7 +32373,7 @@ Next object_adoptSpriteFromRelated(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E7816 ── */
+/* ── battle_mirrorRelatedObjectSprite_80E7816 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_sub_80E7816;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
@@ -32532,8 +32532,8 @@ void sync_related_sprite(BattleObject *object) {
     set_state_destroy(object);
 }
 
-/* sub_80E7816: r5 = battle object. Outputs none; clobbers the scratch registers. */
-Next sub_80E7816(void) {
+/* battle_mirrorRelatedObjectSprite_80E7816: r5 = battle object. Outputs none; clobbers the scratch registers. */
+Next battle_mirrorRelatedObjectSprite_80E7816(void) {
     sync_related_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -32956,7 +32956,7 @@ Next battle_initSpriteEnterUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E79CE ── */
+/* ── battle_followInFrontOfRelatedAndRunAction_80E79CE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result_sub_80E79CE;
 /* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
@@ -33046,7 +33046,7 @@ static inline call_sprite_setAlpha_result_sub_80E79CE call_sprite_setAlpha_sub_8
     return (call_sprite_setAlpha_result_sub_80E79CE){ R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80E79CE: 080E79CE-080E7A50 (bn6f)
+/* battle_followInFrontOfRelatedAndRunAction_80E79CE: 080E79CE-080E7A50 (bn6f)
  * Syncs a battle object with its related sprite, then runs the object's action
  * handler. If the battle is over, the object is marked for destruction instead. */
 
@@ -33134,7 +33134,7 @@ void update_battle_object_sub_80E79CE(BattleObject *battleObj) {
     run_action_handler_sub_80E79CE(battleObj);
 }
 
-Next sub_80E79CE(void) {
+Next battle_followInFrontOfRelatedAndRunAction_80E79CE(void) {
     update_battle_object_sub_80E79CE(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -35734,9 +35734,9 @@ Next battle_initializeLifeObject(void) {
     return DONE;
 }
 
-/* ── sub_80E81B4 ── */
+/* ── battle_spawnType4Object6CAtPanel_80E81B4 ── */
 /*
- * sub_80E81B4: Proposed name: battleObject_spawnType6CChildAtPanel_80E81B4. Spawns a type 0x6C child object and
+ * battle_spawnType4Object6CAtPanel_80E81B4: Proposed name: battleObject_spawnType6CChildAtPanel_80E81B4. Spawns a type 0x6C child object and
  * copies the panel X and Y, element, related object pointer, alliance and two extra fields into it from the
  * caller's values.
  *
@@ -35746,7 +35746,7 @@ Next battle_initializeLifeObject(void) {
  * r0 r1 r2 r3 r4 r5 r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E81B4_typed) */
-static Next L_sub_80E81B4(void) {
+static Next L_battle_spawnType4Object6CAtPanel_80E81B4(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R5 = r5; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -35820,17 +35820,17 @@ static u32 sub_80E81B4_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32
     R6 = a6;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80E81B4);
+    run(L_battle_spawnType4Object6CAtPanel_80E81B4);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E81B4(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> r0. The other results
+ * battle_spawnType4Object6CAtPanel_80E81B4(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> r0. The other results
  * its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the guest registers as the lifted body leaves
  * them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E81B4(void) {
+Next battle_spawnType4Object6CAtPanel_80E81B4(void) {
     R0 = sub_80E81B4_typed(R0, R1, R2, R3, R4, R5, R6, R7);
     return DONE;
 }
@@ -36024,8 +36024,8 @@ L_080E821C:;
     r0 = LD16(r5 + oBattleObject_Z16Save);
     /* 080E822A: add r6, r6, r0 */
     r6 = r6 + r0;
-    /* 080E822C: bl sub_80E8396 */
-    { R2 = r2; R6 = r6; SYNC_SNAP(R4, R5) LR = (u32)0x80E8230 | 1u; CALL_LEAF(sub_80E8396, 0x80E8230); SYNC_CHECK(0x80E8230, R4, R5); r2 = R2; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x80E8230); }
+    /* 080E822C: bl battle_spawnType4Object6E_80E8396 */
+    { R2 = r2; R6 = r6; SYNC_SNAP(R4, R5) LR = (u32)0x80E8230 | 1u; CALL_LEAF(battle_spawnType4Object6E_80E8396, 0x80E8230); SYNC_CHECK(0x80E8230, R4, R5); r2 = R2; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x80E8230); }
     /* 080E8230: mov r0, #4 */
     r0 = 4;
     /* 080E8232: strb r0, [r5,#oBattleObject_PhaseInitialized] */
@@ -36083,9 +36083,9 @@ Next sub_80E821C(void) {
     return DONE;
 }
 
-/* ── sub_80E8244 ── */
+/* ── battle_spawnType4Object6DAtPanel_80E8244 ── */
 /*
- * sub_80E8244: Proposed name: battleObject_spawnType6DChildAtPanel_80E8244. Spawns a type 0x6D child object and
+ * battle_spawnType4Object6DAtPanel_80E8244: Proposed name: battleObject_spawnType6DChildAtPanel_80E8244. Spawns a type 0x6D child object and
  * copies the panel X and Y, element, related object pointer, alliance and two extra fields into it.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -36093,7 +36093,7 @@ Next sub_80E821C(void) {
  * THUMB, bn6f asm31.s:113567). Contract: inputs r0 r1 r2 r3 r4 r5 r6 r7 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E8244_typed) */
-static Next L_sub_80E8244(void) {
+static Next L_battle_spawnType4Object6DAtPanel_80E8244(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R5 = r5; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -36166,15 +36166,15 @@ static void sub_80E8244_typed(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u3
     R6 = a6;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80E8244);
+    run(L_battle_spawnType4Object6DAtPanel_80E8244);
     LR = return_address;
 }
 
 /*
- * sub_80E8244(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> nothing. The lifted
+ * battle_spawnType4Object6DAtPanel_80E8244(r0 = a0, r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> nothing. The lifted
  * body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E8244(void) {
+Next battle_spawnType4Object6DAtPanel_80E8244(void) {
     sub_80E8244_typed(R0, R1, R2, R3, R4, R5, R6, R7);
     return DONE;
 }
@@ -36544,7 +36544,7 @@ Next battle_getOpposingPlayerPos(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E8396 ── */
+/* ── battle_spawnType4Object6E_80E8396 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E8396;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -36615,8 +36615,8 @@ SpawnResult80E8396 spawn_owned_object_6e(u32 r1, u32 element, u32 r3, u32 r4,
     return result;
 }
 
-/* sub_80E8396(r1, r2 = element, r3, r4, r5 = owner, r6 = damage) -> r2, r5, c, v */
-Next sub_80E8396(void) {
+/* battle_spawnType4Object6E_80E8396(r1, r2 = element, r3, r4, r5 = owner, r6 = damage) -> r2, r5, c, v */
+Next battle_spawnType4Object6E_80E8396(void) {
     SpawnResult80E8396 result = spawn_owned_object_6e(R1, R2, R3, R4, G(BattleObject, R5), R6);
     R2 = result.r2;
     R5 = result.owner;
@@ -37454,7 +37454,7 @@ Next battleResetObjectActionState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E85A8 ── */
+/* ── battle_updateThreePanelSpawner_80E85A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5, r6; u32 *r7; bool c, v; } call_battleObject_spawnType52CopyParams_80E862E_result;
 /* register form: generated wrapper: battleObject_spawnType52CopyParams_80E862E has no typed C interface yet */
@@ -37520,7 +37520,7 @@ ColumnUpdateResult update_column_controller(BattleObject *obj) {
     return result;
 }
 
-Next sub_80E85A8(void) {
+Next battle_updateThreePanelSpawner_80E85A8(void) {
     u32 saved_r7 = R7; /* the spawn calls use r7 for the slot address */
     ColumnUpdateResult result = update_column_controller(G(BattleObject, R5));
     R7 = saved_r7;
@@ -37658,9 +37658,9 @@ Next battleObject_spawnType52CopyParams_80E862E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E863E ── */
+/* ── battle_spawnType52Param2Set2_80E863E ── */
 /*
- * sub_80E863E: Proposed name: battleObject_spawnType52AdjustedParams_80E863E. Spawns a type 0x52 child object
+ * battle_spawnType52Param2Set2_80E863E: Proposed name: battleObject_spawnType52AdjustedParams_80E863E. Spawns a type 0x52 child object
  * like the copy helper, but with its params field altered first.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -37668,7 +37668,7 @@ Next battleObject_spawnType52CopyParams_80E862E(void) {
  * THUMB, bn6f asm31.s:114209). Contract: inputs r0 r1 r5 r7 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E863E_typed) */
-static Next L_sub_80E863E(void) {
+static Next L_battle_spawnType52Param2Set2_80E863E(void) {
 #define SAVE do { R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; } while (0)
 #define LOAD do { r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
@@ -37720,15 +37720,15 @@ static void sub_80E863E_typed(u32 a0, u32 a1, u32 a5, u32 a7) {
     R5 = a5;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80E863E);
+    run(L_battle_spawnType52Param2Set2_80E863E);
     LR = return_address;
 }
 
 /*
- * sub_80E863E(r0 = a0, r1 = a1, r5 = a5, r7 = a7) -> nothing. The lifted body has set cpu.ret, so the adapter
+ * battle_spawnType52Param2Set2_80E863E(r0 = a0, r1 = a1, r5 = a5, r7 = a7) -> nothing. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_80E863E(void) {
+Next battle_spawnType52Param2Set2_80E863E(void) {
     sub_80E863E_typed(R0, R1, R5, R7);
     return DONE;
 }
@@ -39143,9 +39143,9 @@ Next object_copySpriteFromRelated(void) {
     return DONE;
 }
 
-/* ── sub_80E89BA ── */
+/* ── battleObject_mirrorRelatedObjectOrDestroy_80E89BA ── */
 /*
- * sub_80E89BA: Proposed name: battleObject_mirrorRelatedSpriteOrDestroy_80E89BA. Copies the position, palette,
+ * battleObject_mirrorRelatedObjectOrDestroy_80E89BA: Proposed name: battleObject_mirrorRelatedSpriteOrDestroy_80E89BA. Copies the position, palette,
  * flip, mosaic and alpha of a related object onto this one, or destroys this object when the battle is over or
  * its state has changed.
  *
@@ -39154,7 +39154,7 @@ Next object_copySpriteFromRelated(void) {
  * THUMB, bn6f asm31.s:114717). Contract: inputs r5 r10 lr; outputs nz c v r0 r1 r2 r3 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E89BA_typed) */
-static Next L_sub_80E89BA(void) {
+static Next L_battleObject_mirrorRelatedObjectOrDestroy_80E89BA(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r5 = R5; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r5 = R5, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -39282,23 +39282,23 @@ L_080E8A28:;
 static u32 sub_80E89BA_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80E89BA);
+    run(L_battleObject_mirrorRelatedObjectOrDestroy_80E89BA);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E89BA(r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3 r7 lr) stay in the guest
+ * battleObject_mirrorRelatedObjectOrDestroy_80E89BA(r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3 r7 lr) stay in the guest
  * registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E89BA(void) {
+Next battleObject_mirrorRelatedObjectOrDestroy_80E89BA(void) {
     R0 = sub_80E89BA_typed(R5);
     return DONE;
 }
 
-/* ── sub_80E8A2A ── */
+/* ── battleObject_spawnType74Linked_80E8A2A ── */
 /*
- * sub_80E8A2A: Proposed name: battleObject_spawnMirrorChild_80E8A2A. Spawns a type 0x74 child object linked to
+ * battleObject_spawnType74Linked_80E8A2A: Proposed name: battleObject_spawnMirrorChild_80E8A2A. Spawns a type 0x74 child object linked to
  * the current object, passing along the extra-variable pointer and copying the alliance and direction flip
  * byte.
  *
@@ -39307,7 +39307,7 @@ Next sub_80E89BA(void) {
  * THUMB, bn6f asm31.s:114773). Contract: inputs r1 r2 r3 r4 r5 r6 lr; outputs c v r1 r2 r3 r5 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E8A2A_typed) */
-static Next L_sub_80E8A2A(void) {
+static Next L_battleObject_spawnType74Linked_80E8A2A(void) {
 #define SAVE do { R0 = r0; R1 = r1; R5 = r5; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r5 = R5; r6 = R6; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r5 = R5, r6 = R6, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -39366,16 +39366,16 @@ static void sub_80E8A2A_typed(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6) {
     R5 = a5;
     R6 = a6;
     u32 return_address = LR;
-    run(L_sub_80E8A2A);
+    run(L_battleObject_spawnType74Linked_80E8A2A);
     LR = return_address;
 }
 
 /*
- * sub_80E8A2A(r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6) -> nothing. The other results its contract
+ * battleObject_spawnType74Linked_80E8A2A(r1 = a1, r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6) -> nothing. The other results its contract
  * lists (c v r1 r2 r3 r5 r7 lr) stay in the guest registers as the lifted body leaves them. The lifted body has
  * set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E8A2A(void) {
+Next battleObject_spawnType74Linked_80E8A2A(void) {
     sub_80E8A2A_typed(R1, R2, R3, R4, R5, R6);
     return DONE;
 }
@@ -39577,9 +39577,9 @@ Next sunMoonObject_80E8A60(void) {
     return DONE;
 }
 
-/* ── sub_80E8A80 ── */
+/* ── sunMoon_dispatchTimeFreezeAction_80E8A80 ── */
 /*
- * sub_80E8A80: Proposed name: sunMoon_dispatchTimeFreezeStep_80E8A80. Runs the current step of the sun/moon
+ * sunMoon_dispatchTimeFreezeAction_80E8A80: Proposed name: sunMoon_dispatchTimeFreezeStep_80E8A80. Runs the current step of the sun/moon
  * time-freeze effect by indexing a step table with the object's current action.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -39588,7 +39588,7 @@ Next sunMoonObject_80E8A60(void) {
  * lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E8A80_typed) */
-static Next L_sub_80E8A80(void) {
+static Next L_sunMoon_dispatchTimeFreezeAction_80E8A80(void) {
 #define SAVE do { R0 = r0; R1 = r1; LR = lr; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r5 = R5, lr = LR;
@@ -39638,18 +39638,18 @@ static u32 sub_80E8A80_typed(u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32
     cpu.c = flag_c;
     cpu.v = flag_v;
     u32 return_address = LR;
-    run(L_sub_80E8A80);
+    run(L_sunMoon_dispatchTimeFreezeAction_80E8A80);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E8A80(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
+ * sunMoon_dispatchTimeFreezeAction_80E8A80(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
  * flag nz = flag_nz, flag c = flag_c, flag v = flag_v) -> r0. The other results its contract lists (nz c v r1
  * r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The
  * lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E8A80(void) {
+Next sunMoon_dispatchTimeFreezeAction_80E8A80(void) {
     R0 = sub_80E8A80_typed(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12, cpu.nz, cpu.c, cpu.v);
     return DONE;
 }
@@ -39937,7 +39937,7 @@ enum {
 
 /* Run the handler for the battle object's current phase.
  * CurPhase is a byte offset into the handler table (0, 4 or 8):
- *   0: sub_80E8B64, 4: sub_80E8B70, 8: battle_waitTimerThenSetPhase4 */
+ *   0: battleObject_setTimer2To16AndPhase8_80E8B64, 4: battleObject_tickPanelEffectSpread_80E8B70, 8: battle_waitTimerThenSetPhase4 */
 static void run_current_phase_sub_80E8B44(BattleObject *object, u32 obj_addr) {
     u32 phase = object->CurPhase;
 
@@ -39962,7 +39962,7 @@ Next battleObject_dispatchTimeFreezePhase_80E8B44(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E8B64 ── */
+/* ── battleObject_setTimer2To16AndPhase8_80E8B64 ── */
 /* Switch the battle object to phase 8 with a 16-frame Timer2. The halfword write also clears the
  * phase-initialized byte, so the new phase runs its setup. */
 u32 start_timed_phase_sub_80E8B64(BattleObject *obj) {
@@ -39974,12 +39974,12 @@ u32 start_timed_phase_sub_80E8B64(BattleObject *obj) {
     return next_phase;
 }
 
-Next sub_80E8B64(void) {
+Next battleObject_setTimer2To16AndPhase8_80E8B64(void) {
     start_timed_phase_sub_80E8B64(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E8B70 ── */
+/* ── battleObject_tickPanelEffectSpread_80E8B70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 spawnKey, spawnPos, aux2, aux3, aux4, aux6, aux7; } call_battleObject_pickRandomPanelTarget_80E8C44_result;
 /* register form: generated wrapper: battleObject_pickRandomPanelTarget_80E8C44 has no typed C interface yet */
@@ -40008,7 +40008,7 @@ static inline call_sub_80E8BE2_result call_sub_80E8BE2(u32 r0, u32 r1, u32 r2, u
     return (call_sub_80E8BE2_result){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-/* sub_80E8B70: 080E8B70-080E8BB0 (THUMB)
+/* battleObject_tickPanelEffectSpread_80E8B70: 080E8B70-080E8BB0 (THUMB)
  * One frame of a battle object's panel-effect timer. A panel effect is spawned
  * when one is due, then Timer2 counts down. When the count runs out, the object
  * moves to phase 0xC. Otherwise Timer is set to 6 and the phase to 8. */
@@ -40068,7 +40068,7 @@ PanelTimerStep panel_timer_step(BattleObject *obj, u32 obj_addr) {
 /* Flags as the original leaves them: the carry is that of Timer2 - 1 (set when the
  * old Timer2 was nonzero), the overflow is clear, and the sign and zero flags come
  * from the returned phase value. */
-Next sub_80E8B70(void) {
+Next battleObject_tickPanelEffectSpread_80E8B70(void) {
     PanelTimerStep step = panel_timer_step(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
@@ -40216,12 +40216,12 @@ static inline call_GetAllianceDependentPanelParamArgs_result_battle_stepPanelEff
 }
 
 typedef struct { u32 r0, r1, r3; } call_sub_80E8D92_result;
-/* register form: generated wrapper: sub_80E8D92 has no typed C interface yet */
+/* register form: generated wrapper: battle_pickRandomFlaggedPanelFromMap_80E8D92 has no typed C interface yet */
 static inline call_sub_80E8D92_result call_sub_80E8D92(u32 r2, u32 r3, BattleObject *r5) {
     R2 = r2;
     R3 = r3;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_80E8D92);
+    GUEST_CALL(battle_pickRandomFlaggedPanelFromMap_80E8D92);
     return (call_sub_80E8D92_result){ R0, R1, R3 };
 }
 
@@ -40253,7 +40253,7 @@ void panel_effect_spread_step(BattleObject *object) {
     object->ExtraWord60 = packed;
 }
 
-/* r0, r1, r3 are left as sub_80E8D92 leaves them. */
+/* r0, r1, r3 are left as battle_pickRandomFlaggedPanelFromMap_80E8D92 leaves them. */
 Next battle_stepPanelEffectSpread(void) {
     panel_effect_spread_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
@@ -40518,7 +40518,7 @@ Next battle_markFilteredPanelFlags(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E8D92 ── */
+/* ── battle_pickRandomFlaggedPanelFromMap_80E8D92 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 /* generated wrapper: object_getPanelParameters calls its typed function find_panel_parameters directly (C values, no guest registers) */
@@ -40580,8 +40580,8 @@ PanelPick_sub_80E8D92 pick_random_panel_sub_80E8D92(u32 required_flags, u32 excl
     return (PanelPick_sub_80E8D92){picked & CANDIDATE_COL_MASK_sub_80E8D92, picked >> 4};
 }
 
-/* sub_80E8D92(r2 = required flags, r3 = excluded flags, r5 = object with the panel map) -> r0 = column, r1 = row */
-Next sub_80E8D92(void) {
+/* battle_pickRandomFlaggedPanelFromMap_80E8D92(r2 = required flags, r3 = excluded flags, r5 = object with the panel map) -> r0 = column, r1 = row */
+Next battle_pickRandomFlaggedPanelFromMap_80E8D92(void) {
     PanelPick_sub_80E8D92 pick = pick_random_panel_sub_80E8D92(R2, R3, G(BattleObject, R5));
     R0 = pick.column;
     R1 = pick.row;
@@ -40665,9 +40665,9 @@ Next t4_0x77_80E8DF0(void) {
     return DONE;
 }
 
-/* ── sub_80E8E10 ── */
+/* ── battleObject_setCurStateUpdate_80E8E10 ── */
 /*
- * sub_80E8E10: Proposed name: battleObject_setCurStateToUpdate_80E8E10. Sets the battle object's current state
+ * battleObject_setCurStateUpdate_80E8E10: Proposed name: battleObject_setCurStateToUpdate_80E8E10. Sets the battle object's current state
  * phase to the update state.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -40675,7 +40675,7 @@ Next t4_0x77_80E8DF0(void) {
  * (080E8E10-080E8E18 THUMB, bn6f asm31.s:115387). Contract: inputs r5 lr; outputs nz r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E8E10_typed) */
-static Next L_sub_80E8E10(void) {
+static Next L_battleObject_setCurStateUpdate_80E8E10(void) {
 #define SAVE do { R0 = r0; cpu.nz = nz; } while (0)
 #define LOAD do { r0 = R0; r5 = R5; lr = LR; nz = cpu.nz; } while (0)
     u32 r0 = R0, r5 = R5, lr = LR, nz = cpu.nz;
@@ -40706,23 +40706,23 @@ L_080E8E10:;
 static u32 sub_80E8E10_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80E8E10);
+    run(L_battleObject_setCurStateUpdate_80E8E10);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E8E10(r5 = a5) -> r0. The other results its contract lists (nz) stay in the guest registers as the
+ * battleObject_setCurStateUpdate_80E8E10(r5 = a5) -> r0. The other results its contract lists (nz) stay in the guest registers as the
  * lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E8E10(void) {
+Next battleObject_setCurStateUpdate_80E8E10(void) {
     R0 = sub_80E8E10_typed(R5);
     return DONE;
 }
 
-/* ── sub_80E8E18 ── */
+/* ── battleObject_dispatchCurAction_80E8E18 ── */
 /*
- * sub_80E8E18: Proposed name: battleObject_dispatchCurActionHandler_80E8E18. Looks up the handler for the
+ * battleObject_dispatchCurAction_80E8E18: Proposed name: battleObject_dispatchCurActionHandler_80E8E18. Looks up the handler for the
  * object's current action in a small jump table and calls it.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -40731,7 +40731,7 @@ Next sub_80E8E10(void) {
  * lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E8E18_typed) */
-static Next L_sub_80E8E18(void) {
+static Next L_battleObject_dispatchCurAction_80E8E18(void) {
 #define SAVE do { R0 = r0; R1 = r1; LR = lr; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r5 = R5, lr = LR;
@@ -40781,25 +40781,25 @@ static u32 sub_80E8E18_typed(u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32
     cpu.c = flag_c;
     cpu.v = flag_v;
     u32 return_address = LR;
-    run(L_sub_80E8E18);
+    run(L_battleObject_dispatchCurAction_80E8E18);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E8E18(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
+ * battleObject_dispatchCurAction_80E8E18(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
  * flag nz = flag_nz, flag c = flag_c, flag v = flag_v) -> r0. The other results its contract lists (nz c v r1
  * r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The
  * lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E8E18(void) {
+Next battleObject_dispatchCurAction_80E8E18(void) {
     R0 = sub_80E8E18_typed(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12, cpu.nz, cpu.c, cpu.v);
     return DONE;
 }
 
-/* ── sub_80E8E34 ── */
+/* ── battleObject_initThenWaitStateMachine_80E8E34 ── */
 /*
- * sub_80E8E34: Proposed name: battleObject_initOnceThenWaitStep_80E8E34. Runs one-time setup on the first
+ * battleObject_initThenWaitStateMachine_80E8E34: Proposed name: battleObject_initOnceThenWaitStep_80E8E34. Runs one-time setup on the first
  * frame, then each later frame waits for the state update to finish before moving the object to its next
  * action.
  *
@@ -40809,7 +40809,7 @@ Next sub_80E8E18(void) {
  * r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E8E34_typed) */
-static Next L_sub_80E8E34(void) {
+static Next L_battleObject_initThenWaitStateMachine_80E8E34(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -40910,17 +40910,17 @@ static u32 sub_80E8E34_typed(u32 a2, u32 a4, u32 a5, u32 a6, u32 a7) {
     R6 = a6;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80E8E34);
+    run(L_battleObject_initThenWaitStateMachine_80E8E34);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E8E34(r2 = a2, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> r0. The other results its contract lists (nz c v
+ * battleObject_initThenWaitStateMachine_80E8E34(r2 = a2, r4 = a4, r5 = a5, r6 = a6, r7 = a7) -> r0. The other results its contract lists (nz c v
  * r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The
  * lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E8E34(void) {
+Next battleObject_initThenWaitStateMachine_80E8E34(void) {
     R0 = sub_80E8E34_typed(R2, R4, R5, R6, R7);
     return DONE;
 }
@@ -41760,7 +41760,7 @@ static void call_state_handler_t4_0x7c_80E9120(u32 state, u32 handler) {
 }
 
 /* Run one frame of this time-freeze object's current state:
- * begin (object_timefreezeBegin), active (sub_80E9140) or end
+ * begin (object_timefreezeBegin), active (battle_runTimeFreezeAction_80E9140) or end
  * (object_timefreezeEnd). CurState is a byte offset into the handler table. */
 static void update_timefreeze_state(BattleObject *object) {
     u32 state = object->CurState;
@@ -41776,7 +41776,7 @@ Next t4_0x7c_80E9120(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9140 ── */
+/* ── battle_runTimeFreezeAction_80E9140 ── */
 /* Call one step of the sequence through its code address.
  * The step receives the action offset and its own address in the first two
  * argument registers; whatever it leaves in the registers and flags goes back
@@ -41788,7 +41788,7 @@ static void call_dim_screen_step_sub_80E9140(u32 action, u32 handler) { /* regis
 }
 
 /* Run the current step of the screen-dimming chip sequence: dim the screen,
- * draw the chip name, sub_80E9164, then undim.
+ * draw the chip name, battle_timeFreezeSpawnObjectInFront_80E9164, then undim.
  * CurAction is a byte offset into the handler table (0, 4, 8, 12). */
 static void run_dim_screen_action_sub_80E9140(BattleObject *object) {
     u32 action = object->CurAction;
@@ -41797,18 +41797,18 @@ static void run_dim_screen_action_sub_80E9140(BattleObject *object) {
     call_dim_screen_step_sub_80E9140(action, handler);
 }
 
-/* sub_80E9140(r5 = battle object) */
-Next sub_80E9140(void) {
+/* battle_runTimeFreezeAction_80E9140(r5 = battle object) */
+Next battle_runTimeFreezeAction_80E9140(void) {
     run_dim_screen_action_sub_80E9140(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9164 ── */
+/* ── battle_timeFreezeSpawnObjectInFront_80E9164 ── */
 FrontDirection front_direction_of(BattleObject *obj);
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
 u32 spawn_linked_sub_type32(u32 panel_x, u32 panel_y, u32 element, u32 z, u32 params, BattleObject *parent);
 
-/* sub_80E9164: 080E9164-080E91B8 THUMB, bn6f asm31.s:114507
+/* battle_timeFreezeSpawnObjectInFront_80E9164: 080E9164-080E91B8 THUMB, bn6f asm31.s:114507
  *
  * Time-freeze step of a battle object. On first entry it checks the panel in
  * front of the object: when that panel has none of the blocking flags, it
@@ -41860,7 +41860,7 @@ static void update_battle_object_phase(BattleObject *obj) {
 /* The spawn routine also takes the damage counter and the address of the second
  * ExtraVars word from the caller, so both are set up here. The entry values are
  * put back afterwards, including those the spawn routine changes. */
-Next sub_80E9164(void) {
+Next battle_timeFreezeSpawnObjectInFront_80E9164(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     BattleObject *obj = G(BattleObject, R5);
     R6 = spawn_damage_counter(obj);
@@ -42087,9 +42087,9 @@ Next snakearm_stepCurAction(void) {
     return DONE;
 }
 
-/* ── sub_80E922C ── */
+/* ── snakearm_runCurPhase_80E922C ── */
 /*
- * sub_80E922C: Proposed name: snakearm_dispatchPhaseHandler_80E922C. Jump-table dispatcher that runs the
+ * snakearm_runCurPhase_80E922C: Proposed name: snakearm_dispatchPhaseHandler_80E922C. Jump-table dispatcher that runs the
  * snake-arm handler for the object's current phase.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -42098,7 +42098,7 @@ Next snakearm_stepCurAction(void) {
  * lr; outputs nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E922C_typed) */
-static Next L_sub_80E922C(void) {
+static Next L_snakearm_runCurPhase_80E922C(void) {
 #define SAVE do { R0 = r0; R1 = r1; R4 = r4; R6 = r6; R7 = r7; LR = lr; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
@@ -42154,18 +42154,18 @@ static u32 sub_80E922C_typed(u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u32
     cpu.c = flag_c;
     cpu.v = flag_v;
     u32 return_address = LR;
-    run(L_sub_80E922C);
+    run(L_snakearm_runCurPhase_80E922C);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E922C(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
+ * snakearm_runCurPhase_80E922C(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
  * flag nz = flag_nz, flag c = flag_c, flag v = flag_v) -> r0. The other results its contract lists (nz c v r1
  * r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them. The
  * lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E922C(void) {
+Next snakearm_runCurPhase_80E922C(void) {
     R0 = sub_80E922C_typed(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12, cpu.nz, cpu.c, cpu.v);
     return DONE;
 }
@@ -42260,9 +42260,9 @@ Next battle_objectWait30FramesThenPhase4(void) {
     return DONE;
 }
 
-/* ── sub_80E9272 ── */
+/* ── snakearm_spawnOnPanelThenAwaitParam2_80E9272 ── */
 /*
- * sub_80E9272: Proposed name: battleObject_spawnChildOnPanelStep_80E9272. On its first visit, picks a spawn
+ * snakearm_spawnOnPanelThenAwaitParam2_80E9272: Proposed name: battleObject_spawnChildOnPanelStep_80E9272. On its first visit, picks a spawn
  * routine from a jump table keyed by Param3 and creates a child object at the object's panel position, then
  * moves the object to phase 8 once Param2 is zero.
  *
@@ -42272,7 +42272,7 @@ Next battle_objectWait30FramesThenPhase4(void) {
  * r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E9272_typed) */
-static Next L_sub_80E9272(void) {
+static Next L_snakearm_spawnOnPanelThenAwaitParam2_80E9272(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; LR = lr; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -42370,24 +42370,24 @@ static u32 sub_80E9272_typed(u32 a5, u32 a8, u32 a9, u32 a11, u32 a12) {
     R11 = a11;
     R12 = a12;
     u32 return_address = LR;
-    run(L_sub_80E9272);
+    run(L_snakearm_spawnOnPanelThenAwaitParam2_80E9272);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E9272(r5 = a5, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> r0. The other results its contract lists (nz
+ * snakearm_spawnOnPanelThenAwaitParam2_80E9272(r5 = a5, r8 = a8, r9 = a9, r11 = a11, r12 = a12) -> r0. The other results its contract lists (nz
  * c v r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr) stay in the guest registers as the lifted body leaves them.
  * The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E9272(void) {
+Next snakearm_spawnOnPanelThenAwaitParam2_80E9272(void) {
     R0 = sub_80E9272_typed(R5, R8, R9, R11, R12);
     return DONE;
 }
 
-/* ── sub_80E92C4 ── */
+/* ── snakearm_wait30FramesThenSetAction10_80E92C4 ── */
 /*
- * sub_80E92C4: Proposed name: battleObject_waitTimerThenAdvance_80E92C4. On its first visit, calls a
+ * snakearm_wait30FramesThenSetAction10_80E92C4: Proposed name: battleObject_waitTimerThenAdvance_80E92C4. On its first visit, calls a
  * linked-object helper and sets a 30 frame timer, then counts the timer down and sets the object's action to
  * 0x10 and clears its phase when the timer runs out.
  *
@@ -42397,7 +42397,7 @@ Next sub_80E9272(void) {
  * r4 r5 r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E92C4_typed) */
-static Next L_sub_80E92C4(void) {
+static Next L_snakearm_wait30FramesThenSetAction10_80E92C4(void) {
 #define SAVE do { R0 = r0; R1 = r1; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r5 = R5; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r5 = R5, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -42465,17 +42465,17 @@ static u32 sub_80E92C4_typed(u32 a2, u32 a3, u32 a4, u32 a5) {
     R4 = a4;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80E92C4);
+    run(L_snakearm_wait30FramesThenSetAction10_80E92C4);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80E92C4(r2 = a2, r3 = a3, r4 = a4, r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3
+ * snakearm_wait30FramesThenSetAction10_80E92C4(r2 = a2, r3 = a3, r4 = a4, r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3
  * r4 r5 r6 r7 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_80E92C4(void) {
+Next snakearm_wait30FramesThenSetAction10_80E92C4(void) {
     R0 = sub_80E92C4_typed(R2, R3, R4, R5);
     return DONE;
 }
@@ -42793,7 +42793,7 @@ Next battleObject_waitPhaseTimerThenAdvance_80E93F2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9412 ── */
+/* ── battle_objCallThenWait30SetAction0C_80E9412 ── */
 /* Prototype of the spawn call (sub_80E1332). */
 void spawn_linked_object_type2d(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4);
 
@@ -42822,14 +42822,14 @@ static void phase_step(BattleObject *obj, u32 spawn_arg2, u32 spawn_arg3, u32 sp
     }
 }
 
-Next sub_80E9412(void) {
+Next battle_objCallThenWait30SetAction0C_80E9412(void) {
     u32 return_address = LR;
     phase_step(G(BattleObject, R5), R2, R3, R4);
     LR = return_address;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E943E ── */
+/* ── battle_spawnType4Obj7F_80E943E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E943E;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -42870,9 +42870,9 @@ static u32 spawn_type4_attack(u32 panelX, u32 panelY, u32 element, u32 arg3, u32
     return (u32)(uintptr_t)object;
 }
 
-/* sub_80E943E(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
+/* battle_spawnType4Obj7F_80E943E(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
  *             r6 = damage, r7 = chip ID) -> r0 = new object or 0, Z set if none */
-Next sub_80E943E(void) {
+Next battle_spawnType4Obj7F_80E943E(void) {
     u32 panelX = R0, panelY = R1, element = R2, parent = R5, r1Out,
         object = spawn_type4_attack(panelX, panelY, element, R3, R4, G(BattleObject, parent), R6, R7, &r1Out);
     R0 = object;
@@ -43731,7 +43731,7 @@ Next ai_clearRelatedFlagAndEndAction(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E979C ── */
+/* ── battle_spawnType4Obj84_80E979C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E979C;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -43780,9 +43780,9 @@ static SpawnChildResult_sub_80E979C spawn_child_object_sub_80E979C(u32 panelX, u
     return result;
 }
 
-/* sub_80E979C(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
+/* battle_spawnType4Obj84_80E979C(r0 = panel X, r1 = panel Y, r2 = element, r5 = parent object,
  *             r6 = damage, r7 = chip ID) -> r0 = new object, flags from r0 */
-Next sub_80E979C(void) {
+Next battle_spawnType4Obj84_80E979C(void) {
     SpawnChildResult_sub_80E979C result = spawn_child_object_sub_80E979C(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = result.object;
     R3 = result.element;
@@ -44186,7 +44186,7 @@ Next battle_chargeStepObjectUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E996E ── */
+/* ── battle_spawnType4Obj87WithWord_80E996E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; BattleObject *r5; u32 r7; } call_object_spawnType4_result_sub_80E996E;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -44231,7 +44231,7 @@ SpawnInheritResult spawn_type87_inherit(u32 extraValue, BattleObject *parent,
     return out;
 }
 
-Next sub_80E996E(void) {
+Next battle_spawnType4Obj87WithWord_80E996E(void) {
     SpawnInheritResult res = spawn_type87_inherit(R0, G(BattleObject, R5), R1, R2, R3, R4);
     R2 = res.r2;
     R3 = res.r3;
@@ -44410,7 +44410,7 @@ Next object_repeatActionTimerUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9A1C ── */
+/* ── battle_spawnType4Obj88Child_80E9A1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E9A1C;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -44454,9 +44454,9 @@ SpawnChildResult_sub_80E9A1C spawn_child_object_sub_80E9A1C(u32 spawnArg1, u32 s
     return result;
 }
 
-/* sub_80E9A1C(r0, r1, r2 = element, r3, r4, r5 = parent, r6 = damage word)
+/* battle_spawnType4Obj88Child_80E9A1C(r0, r1, r2 = element, r3, r4, r5 = parent, r6 = damage word)
  * -> r0 = spawned object (flags from it), r1, r2, r3, r5 */
-Next sub_80E9A1C(void) {
+Next battle_spawnType4Obj88Child_80E9A1C(void) {
     SpawnChildResult_sub_80E9A1C result = spawn_child_object_sub_80E9A1C(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)result.object;
     R1 = result.r1;
@@ -44629,7 +44629,7 @@ Next t4_0x89_80E9AF0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9B14 ── */
+/* ── battle_initArmAttachedSprite_80E9B14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 /* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
@@ -44718,8 +44718,8 @@ static void setup_enemy_sprite(BattleObject *obj) {
     call_object_syncToRelatedArmPosition((uintptr_t)obj);
 }
 
-/* sub_80E9B14: r5 = object. Results and flags are left by the last wrapper call. */
-Next sub_80E9B14(void) {
+/* battle_initArmAttachedSprite_80E9B14: r5 = object. Results and flags are left by the last wrapper call. */
+Next battle_initArmAttachedSprite_80E9B14(void) {
     setup_enemy_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -44929,16 +44929,16 @@ Next battle_spawnLinkedType4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9C00 ── */
+/* ── setWordAt8To8_80E9C00 ── */
 /*
- * sub_80E9C00: Routine entry at the start of a routine; no meaning recorded yet.
+ * setWordAt8To8_80E9C00: Routine entry at the start of a routine; no meaning recorded yet.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
  * is typed (user, 2026-12-20). Generated by tools/dead_interface.py from the lifted unit (080E9C00-080E9C06
  * THUMB, bn6f asm31.s:117560). Contract: inputs r0 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E9C00_typed) */
-static Next L_sub_80E9C00(void) {
+static Next L_setWordAt8To8_80E9C00(void) {
 #define SAVE do { R1 = r1; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, lr = LR;
@@ -44959,14 +44959,14 @@ static Next L_sub_80E9C00(void) {
 static void sub_80E9C00_typed(u32 a0) {
     R0 = a0;
     u32 return_address = LR;
-    run(L_sub_80E9C00);
+    run(L_setWordAt8To8_80E9C00);
     LR = return_address;
 }
 
 /*
- * sub_80E9C00(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * setWordAt8To8_80E9C00(r0 = a0) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E9C00(void) {
+Next setWordAt8To8_80E9C00(void) {
     sub_80E9C00_typed(R0);
     return DONE;
 }
@@ -45722,7 +45722,7 @@ Next object_dispatchCurAction(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9E2C ── */
+/* ── object_runMatchedShakeSoundCountdown_80E9E2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_object_updateSpriteTimestop_result_sub_80E9E2C;
 /* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
@@ -45816,7 +45816,7 @@ u32 object_run_phase(BattleObject *obj) {
     return (uintptr_t)obj;
 }
 
-Next sub_80E9E2C(void) {
+Next object_runMatchedShakeSoundCountdown_80E9E2C(void) {
     R5 = object_run_phase(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -45901,7 +45901,7 @@ Next battleObject_tickTimedDimEffectSpawn_80E9EA0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9EFA ── */
+/* ── object_spawnType4Obj8BWithParent_80E9EFA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType4_result_sub_80E9EFA;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -45942,9 +45942,9 @@ u32 spawn_child_object_8b(u32 extraVar0, u32 x, u32 y, u32 z, u32 spawnParam,
     return (u32)(uintptr_t)child;
 }
 
-/* sub_80E9EFA(r0 = extra var, r1-r3 = spawn x/y/z, r4 = spawn param, r5 = parent,
+/* object_spawnType4Obj8BWithParent_80E9EFA(r0 = extra var, r1-r3 = spawn x/y/z, r4 = spawn param, r5 = parent,
  *             r6 = damage, r7 = chip ID) -> r0 = new object or 0 */
-Next sub_80E9EFA(void) {
+Next object_spawnType4Obj8BWithParent_80E9EFA(void) {
     u32 parent = R5;
     R0 = spawn_child_object_8b(R0, R1, R2, R3, R4, G(BattleObject, parent), R6, R7);
     R5 = parent; /* the spawn call leaves the new object in r5; give the caller its own back */
@@ -46397,7 +46397,7 @@ Next object_freeClearingExternalByte(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80EA11C ── */
+/* ── object_spawnType4Obj8CAtPanel_80EA11C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4; BattleObject *r5; u32 r6; u8 *r7; } call_object_spawnType4_result_sub_80EA11C;
 /* register form: generated wrapper: object_spawnType4 has no typed C interface yet */
@@ -46456,8 +46456,8 @@ static SpawnedObjectRegs spawn_and_init_object(u32 panel_x, u32 panel_y, u32 ele
     return out;
 }
 
-/* sub_80EA11C(r0 = panel x, r1 = panel y, r2 = element, r3, r4, r5 = source object) */
-Next sub_80EA11C(void) {
+/* object_spawnType4Obj8CAtPanel_80EA11C(r0 = panel x, r1 = panel y, r2 = element, r3, r4, r5 = source object) */
+Next object_spawnType4Obj8CAtPanel_80EA11C(void) {
     SpawnedObjectRegs out = spawn_and_init_object(R0, R1, R2, R3, R4, G(BattleObject, R5));
     R1 = out.ret_r1;
     R3 = out.ret_r3;
@@ -46544,9 +46544,9 @@ Next t4_0x8d_80EA14C(void) {
     return DONE;
 }
 
-/* ── sub_80EA170 ── */
+/* ── battle_initBarrierFollowerSprite_80EA170 ── */
 /*
- * sub_80EA170: Proposed name: battleObject_initFollowParentSprite_80EA170. Sets up a battle object's sprite and
+ * battle_initBarrierFollowerSprite_80EA170: Proposed name: battleObject_initFollowParentSprite_80EA170. Sets up a battle object's sprite and
  * animation, marks it no-shadow and updating, then enters the follow-parent state.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -46555,7 +46555,7 @@ Next t4_0x8d_80EA14C(void) {
  * r5 r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80EA170_typed) */
-static Next L_sub_80EA170(void) {
+static Next L_battle_initBarrierFollowerSprite_80EA170(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, lr = LR;
@@ -46613,8 +46613,8 @@ L_080EA170:;
     r0 = CUR_STATE_UPDATE;
     /* 080EA1B4: str r0, [r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized] */
     ST32(r5 + oBattleObject_CurStateActionPhaseAndPhaseInitialized, r0);
-    /* 080EA1B6: bl sub_80EA1BC */
-    {  SYNC_SNAP(R5) LR = (u32)0x80EA1BA | 1u; CALL_LEAF(sub_80EA1BC, 0x80EA1BA); SYNC_CHECK(0x80EA1BA, R5); r0 = R0; r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80EA1BA); }
+    /* 080EA1B6: bl battle_updateBarrierFollower_80EA1BC */
+    {  SYNC_SNAP(R5) LR = (u32)0x80EA1BA | 1u; CALL_LEAF(battle_updateBarrierFollower_80EA1BC, 0x80EA1BA); SYNC_CHECK(0x80EA1BA, R5); r0 = R0; r1 = R1; r2 = R2; lr = LR; RET_ASSERT(0x80EA1BA); }
     /* 080EA1BA: pop {r4,pc} */
     { u32 a = SP;
       r4 = LD32(a);
@@ -46634,24 +46634,24 @@ static u32 sub_80EA170_typed(u32 a4, u32 a5) {
     R4 = a4;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80EA170);
+    run(L_battle_initBarrierFollowerSprite_80EA170);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80EA170(r4 = a4, r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr)
+ * battle_initBarrierFollowerSprite_80EA170(r4 = a4, r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr)
  * stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_80EA170(void) {
+Next battle_initBarrierFollowerSprite_80EA170(void) {
     R0 = sub_80EA170_typed(R4, R5);
     return DONE;
 }
 
-/* ── sub_80EA1BC ── */
+/* ── battle_updateBarrierFollower_80EA1BC ── */
 /*
- * sub_80EA1BC: Proposed name: battleObject_tickFollowParentOrFree_80EA1BC. Per-frame update that follows the
+ * battle_updateBarrierFollower_80EA1BC: Proposed name: battleObject_tickFollowParentOrFree_80EA1BC. Per-frame update that follows the
  * linked parent object, refreshes the sprite and frees the object once its barrier is gone.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -46660,7 +46660,7 @@ Next sub_80EA170(void) {
  * r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80EA1BC_typed) */
-static Next L_sub_80EA1BC(void) {
+static Next L_battle_updateBarrierFollower_80EA1BC(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -46800,16 +46800,16 @@ L_080EA22A:;
 static u32 sub_80EA1BC_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80EA1BC);
+    run(L_battle_updateBarrierFollower_80EA1BC);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80EA1BC(r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the
+ * battle_updateBarrierFollower_80EA1BC(r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the
  * guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80EA1BC(void) {
+Next battle_updateBarrierFollower_80EA1BC(void) {
     R0 = sub_80EA1BC_typed(R5);
     return DONE;
 }
@@ -47351,7 +47351,7 @@ Next t4_0x90_80EA364(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80EA384 ── */
+/* ── battle_initHiddenObjectAndTick_80EA384 ── */
 EffectTickResult effect_tick(BattleObject *obj);
 
 /* Bit 1 of the object header flags: the object is drawn while it is set. */
@@ -47375,15 +47375,15 @@ void start_hidden_update_state(BattleObject *object) {
     effect_tick(object);
 }
 
-/* sub_80EA384(r5 = battle object) */
-Next sub_80EA384(void) {
+/* battle_initHiddenObjectAndTick_80EA384(r5 = battle object) */
+Next battle_initHiddenObjectAndTick_80EA384(void) {
     u32 saved_r4 = R4;
     start_hidden_update_state(G(BattleObject, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80EA3A4 ── */
+/* ── battleObject_tickDiagonalPanelEffects_80EA3A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FrontDirection front_direction_of(BattleObject *obj);
 /* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
@@ -47418,7 +47418,7 @@ static inline call_PlaySoundEffect_result_sub_80EA3A4 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80EA3A4){ (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
-/* sub_80EA3A4: one frame of a burst-effect object (object pointer in r5).
+/* battleObject_tickDiagonalPanelEffects_80EA3A4: one frame of a burst-effect object (object pointer in r5).
  * The frame timer counts down. When it expires, the object fires the next
  * burst: one effect object is spawned at a panel offset by the facing
  * direction. When the burst count runs out, the object is destroyed. */
@@ -47504,7 +47504,7 @@ EffectTickResult effect_tick(BattleObject *obj) {
 
 /* r4 is an argument register of the spawn call, so its entry value is saved here and written back, as
  * the original's pop does. */
-Next sub_80EA3A4(void) {
+Next battleObject_tickDiagonalPanelEffects_80EA3A4(void) {
     u32 saved_r4 = R4;
     EffectTickResult res = effect_tick(G(BattleObject, R5));
     R4 = saved_r4;
@@ -49582,7 +49582,7 @@ Next ai_attackStepRunDecrement_80EB1C4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80EB1F8 ── */
+/* ── aiAttack_arriveAtFuturePanelOnTimer_80EB1F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
 static inline void call_object_setCollisionRegion_sub_80EB1F8(u32 r0, u32 r5) {
@@ -49633,7 +49633,7 @@ static inline call_object_setAnimation_result_sub_80EB1F8 call_object_setAnimati
     return (call_object_setAnimation_result_sub_80EB1F8){ R1 };
 }
 
-/* sub_80EB1F8: one step of the AI attack timer.
+/* aiAttack_arriveAtFuturePanelOnTimer_80EB1F8: one step of the AI attack timer.
  * While StepTimer is above 1 the step keeps waiting. Otherwise the step
  * finishes: it moves the object to its future panel, updates collision,
  * optionally starts animation 3, and resets the timer for the next step. */
@@ -49679,8 +49679,8 @@ static AttackStepResult_sub_80EB1F8 advance_attack_step(u32 object, u32 attackVa
     return res;
 }
 
-/* sub_80EB1F8(r5 = object, r7 = attack vars) -> r0, flags */
-Next sub_80EB1F8(void) {
+/* aiAttack_arriveAtFuturePanelOnTimer_80EB1F8(r5 = object, r7 = attack vars) -> r0, flags */
+Next aiAttack_arriveAtFuturePanelOnTimer_80EB1F8(void) {
     AttackStepResult_sub_80EB1F8 res = advance_attack_step(R5, R7);
     R0 = res.r0;
     /* register form: the waiting path sets all four flags from SUBS
@@ -49697,7 +49697,7 @@ Next sub_80EB1F8(void) {
 /* ── aiAttack_dispatchDashAndDelayStep_80EB234 ── */
 /*
  * aiAttack_dispatchDashAndDelayStep_80EB234: Proposed name: aiAttack_dispatchDashAndDelayStep_80EB234.
- * Jump-table dispatcher that runs the current step of a Navi dash attack: a setup step (sub_80EB254), a dash to
+ * Jump-table dispatcher that runs the current step of a Navi dash attack: a setup step (aiAttack_setupDashToTargetPanel_80EB254), a dash to
  * the target panel (naviAi_dashToPanel), or a delay wait (ai_attackDelayStep), selected by the step byte at
  * offset 0 of the attack vars.
  *
@@ -49770,9 +49770,9 @@ Next aiAttack_dispatchDashAndDelayStep_80EB234(void) {
     return DONE;
 }
 
-/* ── sub_80EB254 ── */
+/* ── aiAttack_setupDashToTargetPanel_80EB254 ── */
 /*
- * sub_80EB254: Proposed name: aiAttack_setupDashToTargetPanel_80EB254. Starts a dash attack by reserving the
+ * aiAttack_setupDashToTargetPanel_80EB254: Proposed name: aiAttack_setupDashToTargetPanel_80EB254. Starts a dash attack by reserving the
  * target panel, setting the dash animation and velocity, then moving to the next dash step.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -49781,7 +49781,7 @@ Next aiAttack_dispatchDashAndDelayStep_80EB234(void) {
  * r5 r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80EB254_typed) */
-static Next L_sub_80EB254(void) {
+static Next L_aiAttack_setupDashToTargetPanel_80EB254(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r5 = R5; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r5 = R5, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -49927,17 +49927,17 @@ static u32 sub_80EB254_typed(u32 a5, u32 a6, u32 a7) {
     R6 = a6;
     R7 = a7;
     u32 return_address = LR;
-    run(L_sub_80EB254);
+    run(L_aiAttack_setupDashToTargetPanel_80EB254);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80EB254(r5 = a5, r6 = a6, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6
+ * aiAttack_setupDashToTargetPanel_80EB254(r5 = a5, r6 = a6, r7 = a7) -> r0. The other results its contract lists (nz c v r1 r2 r3 r4 r5 r6
  * r7 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the
  * adapter returns DONE.
  */
-Next sub_80EB254(void) {
+Next aiAttack_setupDashToTargetPanel_80EB254(void) {
     R0 = sub_80EB254_typed(R5, R6, R7);
     return DONE;
 }

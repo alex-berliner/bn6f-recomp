@@ -1,0 +1,124 @@
+name: battle_pickRandomRow2PanelBehindObject_80F8D3E
+address: '0x080F8D3E'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_pickRandomRow2PanelBehindObject_80F8D3E. Picks a random row 2 panel in
+  columns 1 to 6, at least 2 columns behind the object in r0 (by the front direction), that passes object_checkPanelParameters
+  with the masks in r2 and r3. Returns column in r0 and row in r1.'
+details: 'Earlier reading by a model, judged not quite right: Scans the panels in front of the attacker,
+  keeps the ones that pass a panel parameter test, and returns one of them picked at random, packed as
+  a panel position byte.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: returns r0 = 0 if no panel
+  qualifies.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loops over six offsets from the attacker's front direction, calls object_checkPanelParameters
+    on each panel, and stores each matching panel as a packed byte in a stack list.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When at least one panel matches, it calls GetPositiveSignedRNG and takes the modulo of the match
+    count to pick one entry. With no matches it returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from battle_aiEnemyAiActionHandler_80F8448, an enemy AI action handler, which points
+    to target panel selection for an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8D3E|aiAttack_chooseRandomQualifyingPanel_80F8D3E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It reads the byte at r0+0x12 (PanelX). For each column r4 from 1 to 6 it requires object_getFrontDirection
+    * (PanelX - r4) >= 2. object_checkPanelParameters is called with (column, 2, saved r2, saved r3).
+    Passing panels are stored on the stack as column | 0x20. GetPositiveSignedRNG modulo the count (svc
+    6 remainder) picks an entry, which is split into r0 = low 3 bits and r1 = byte >> 4. With a count
+    of 0 it returns r0 = 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop keeps a column only if front direction times (PanelX of r0 minus column) is at least
+    2 and the panel check on row 2 returns nonzero.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8D3E' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Candidates are stored as column plus row shifted left by 4. An RNG value modulo the count (svc
+    6) picks one, which is unpacked into r0 and r1. An empty list returns r0 = 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F8D3E
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: out(r1) == 2
+    round: 1
+  - when: '1'
+    then: out(r0) >= 0 and out(r0) <= 6
+    round: 1
+  - when: out(r0) != 0
+    then: (BattleObject(r0).PanelX - out(r0)) * signed(result(object_getFrontDirection, 0), 32) >= 2
+    round: 1
+  - when: out(r0) != 0
+    then: calls(object_checkPanelParameters) >= 1 and any_arg(object_checkPanelParameters, 2, r2) and
+      any_arg(object_checkPanelParameters, 3, r3)
+    round: 1
+  - when: out(r0) != 0
+    then: any_arg(object_checkPanelParameters, 0, out(r0)) and any_arg(object_checkPanelParameters, 1,
+      2)
+    round: 1
+  - when: out(r0) != 0
+    then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
+    round: 1
+open_questions:
+- What the callers use the chosen panel for is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_pickRandomRow2PanelBehindObject_80F8D3E. Picks a random row 2 panel
+    in columns 1 to 6, at least 2 columns behind the object in r0 (by r5''s front direction), that passes
+    object_checkPanelParameters with the masks in r2 and r3. Returns column in r0 and row in r1, or r0
+    = 0 if none qualifies.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F8D3E -> battle_pickRandomRow2PanelBehindObject_80F8D3E
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F8D3E

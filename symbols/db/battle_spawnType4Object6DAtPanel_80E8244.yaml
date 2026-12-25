@@ -1,0 +1,77 @@
+name: battle_spawnType4Object6DAtPanel_80E8244
+address: '0x080E8244'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType4Object6DAtPanel_80E8244. Spawns type-4 object 0x6D and, if the
+  spawn succeeds, sets its panel X, panel Y and element from the caller''s r0, r1, r2, its pointer at
+  +0x4C to the caller''s r5 (copying that object''s alliance), and its words at +0x2C and +0x30 from r6
+  and r7.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: This is the same routine as sub_80E81B4 with type 0x6D instead of 0x6C. It calls object_spawnType4
+    and stores panel X, panel Y, element, the related object pointer, alliance, and two extra fields into
+    the new object.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: No callers are listed. The name follows the parallel sibling at sub_80E81B4 and the shared object_spawnType4
+    callee.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8244|battleObject_spawnType6DChildAtPanel_80E8244'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x6d then bl object_spawnType4. mov r0, r5 then beq skips every store when the returned
+    r5 is zero. After pop {r1-r3,r5}, the caller''s r0, r1, r2 go to +0x12, +0x13 and +0x0E. These are
+    the PanelX, PanelY and Element offsets used by the twin sub_80E81B4. str r5 to +0x4C, byte at [r5,#0x16]
+    copied to +0x16, str r6 to +0x2C, str r7 to +0x30.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x6D before bl object_spawnType4, and beq skips the writes when the returned r5
+    is zero.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E8244' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The restored caller values are stored at 0x12, 0x13, 0x0E and 0x4C. The byte at 0x16 is copied
+    from the caller's r5 object, and r6 and r7 go to 0x2C and 0x30.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers are listed, and the readable C marks it as unused dead code.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- What object 0x6D is. No caller or referrer was found.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031152)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E8244 -> battle_spawnType4Object6DAtPanel_80E8244
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x6D child object and copies
+  the panel X and Y, element, related object pointer, alliance and two extra fields into it.'
+previous_names:
+- sub_80E8244

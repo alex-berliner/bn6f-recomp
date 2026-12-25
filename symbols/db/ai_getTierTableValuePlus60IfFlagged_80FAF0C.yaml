@@ -1,0 +1,69 @@
+name: ai_getTierTableValuePlus60IfFlagged_80FAF0C
+address: '0x080FAF0C'
+kind: function
+status: probable
+summary: 'Proposed name: ai_getTierTableValuePlus60IfFlagged_80FAF0C. Returns the byte for the current
+  enemy AI difficulty tier from the table at dword_80FAF2C (24, 24, 18, 18), plus 60 if the object''s
+  flags have any bit of 0xA000 set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It is a near copy of sub_80FAEE8: it calls sub_800FE28 with a different table (dword_80FAF2C),
+    then tests object_getFlag against 0xA000 and adds 0x3C when the bit is set.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80FAFF2 calls it, so it likely serves a different AI branch that uses the same tier lookup
+    and flag offset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAF0C|ai_getTierValueFlagOffsetB_80FAF0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 = dword_80FAF2C (.word 0x12121818) is passed to sub_800FE28, described as returning the
+    table byte at the enemy AI difficulty tier. The result is kept in r4. object_getFlag result is tested
+    against 0xA000. If any bit is set, add r4, #0x3c. r4 is returned in r0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table word 0x12121818 is the bytes 24, 24, 18, 18 in memory order, and it is passed to sub_800FE28,
+    which picks the byte by difficulty tier.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FAF0C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of object_getFlag is tested against 0xA000, and 0x3C is added when any of those bits
+    is set.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- What the returned value is used as, and what the two flags in 0xA000 mean.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80FAF0C -> ai_getTierTableValuePlus60IfFlagged_80FAF0C
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a second difficulty tier table
+  value and adds 0x3C to it when the object flags match mask 0xA000.'
+previous_names:
+- sub_80FAF0C

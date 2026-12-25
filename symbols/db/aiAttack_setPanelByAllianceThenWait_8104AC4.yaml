@@ -1,0 +1,75 @@
+name: aiAttack_setPanelByAllianceThenWait_8104AC4
+address: '0x08104AC4'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_setPanelByAllianceThenWait_8104AC4. AI attack step: the first call sets
+  animation 0x47, clears SubStepIndex, sets the target panel to (6,1) for alliance 0 or (1,1) for alliance
+  1 and sets a 30 tick timer. Later calls count the timer down and at 0 or below write halfword 4 at r7+0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Only sub_8104AA2 refers to this function, alongside two sibling attack-step functions with the
+    same AttackElement and StepTimer structure, so it is one phase of a multi-step AI attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AC4|aiAttack_lockTargetPanelAndWaitTick_8104AC4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the first tick it sets AttackElement to 4, sets the battle object animation to 0x47, loads
+    TargetPanelX and TargetPanelY from a table indexed by alliance, and sets StepTimer to 30. Later ticks
+    count the timer down and set HitElement to 4 when it expires.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb AttackElement; tst; bne picks the path. The first path stores 4 in that byte, 0x47 in CurAnim,
+    0 in SubStepIndex and 0x1e in StepTimer. Alliance*2 indexes dword_8104B00 = 0x01010106, which is bytes
+    6,1,1,1. These are stored to TargetPanelX and TargetPanelY. loc_8104AEE decrements StepTimer and,
+    when the result is not greater than 0, does strh 4 to oAIAttackVars_HitElement, which the lifted code
+    shows as offset 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first-call path sets the flag byte to 4, CurAnim to 0x47 and SubStepIndex to 0. It reads
+    two bytes at dword_8104B00 + Alliance*2 (bytes 06 01 01 01) into TargetPanelX and TargetPanelY, then
+    sets StepTimer to 0x1E.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104AC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Later calls decrement StepTimer and store halfword 4 at r7+0 when it is not above 0. sub_8104AA2
+    uses the byte there as its step table offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- What animation 0x47 shows is not in the context. The halfword at r7+0 appears to select the next step
+  through sub_8104AA2, but that dispatch code is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8104AC4 -> aiAttack_setPanelByAllianceThenWait_8104AC4
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Locks the attack onto a target panel picked
+  from the alliance table, plays the aim animation, and after a 30 frame wait marks the hit element as
+  ready.'
+previous_names:
+- sub_8104AC4

@@ -1,0 +1,81 @@
+name: battle_findColumn1PanelNearRow_8103B20
+address: '0x08103B20'
+kind: function
+status: probable
+summary: 'Proposed name: battle_findColumn1PanelNearRow_8103B20. Checks column 1 at the row of the object
+  in r0, then that row + 1, then that row - 1, and returns column 1 and the first passing row; if none
+  passes, returns r5''s own PanelX and PanelY.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls object_checkPanelParameters on a candidate position built from the byte at
+    offset 0x13, then on the position one step later and one step earlier. It returns early on the first
+    match.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: If no candidate passes, the routine loads oBattleObject_PanelX and oBattleObject_PanelY from
+    the object and returns them.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_81036F0 is the only caller, which suggests it is a targeting helper for an AI step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103B20|aiAttack_findPanelNearTargetOrSelf_8103B20'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 is set to 1 and then tested with ''tst r0, r0'', so ''mov r0, #6'' never runs. The Alliance
+    byte loaded into r2 is overwritten before any use. r1 comes from [r4, #0x13], then gets ''add r1,
+    #1'' and later ''sub r1, #2''. ''bne locret_8103B7A'' returns with r0 and r1 as probed when the check
+    is nonzero. The fall-through loads PanelX and PanelY from r5.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The row comes from byte +0x13 of the r0 object. The tst is on r0, which holds 1, so the mov
+    r0,#6 is never run and the column is always 1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103B20' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each bne returns when the check gives nonzero. The third probe subtracts 2 from row + 1, and
+    the fallback loads PanelX and PanelY from r5.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The comment in the readable C calls the probed value a column and says a rejected probe returns.
+    The assembly shows that it is a row and that a passing probe returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- 'The unused ''mov r0, #6'' suggests a choice by alliance was intended, but the code never makes it.
+  The meaning of the panel mask bits is not shown.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8103B20 -> battle_findColumn1PanelNearRow_8103B20
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Looks for a usable panel near a target position
+  by testing a few candidate panels, and falls back to the object''s own panel if none passes.'
+previous_names:
+- sub_8103B20

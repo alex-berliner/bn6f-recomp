@@ -2,25 +2,25 @@ name: battle_t3Ce_update_80DF1FC
 address: '0x080DF1FC'
 kind: function
 status: probable
-summary: 'Proposed name: battle_t3Ce_update_80DF1FC. Update state of type 3 object 0xCE: calls the handler
-  read from a jump table at byte offset CurAction. The only entry shown is sub_80DF218 at offset 0.'
+summary: 'Proposed name: battle_t3Ce_update_80DF1FC. Update state of type 3 object 0xCE: calls the handler read
+  from a jump table at byte offset CurAction. The only entry shown is sub_80DF218 at offset 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xce_80DF188 calls it as one of the per-state handlers, and its only callee shown is sub_80DF218,
-    which it reaches through the table indexed by the current action.
+  detail: t3_0xce_80DF188 calls it as one of the per-state handlers, and its only callee shown is sub_80DF218, which
+    it reaches through the table indexed by the current action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DF1FC|battleObject_runCurActionHandler_80DF1FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads oBattleObject_CurAction, indexes a word table at off_80DF214, and calls the entry through
-    bx. The fall-through mov of 8 into the object at offset 8 is never reached on a normal return.
+  detail: It reads oBattleObject_CurAction, indexes a word table at off_80DF214, and calls the entry through bx.
+    The fall-through mov of 8 into the object at offset 8 is never reached on a normal return.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0 from oBattleObject_CurAction, ldr r1,[off_80DF214 + r0], then bx r1. The table holds
-    the single word sub_80DF218+1. The caller t3_0xce_80DF188 lists sub_80DF1FC as the handler for CurState
-    4. The handler returns to a branch to pop {pc}, so the mov r0,#8 and strb after it are skipped.
+  detail: ldrb r0 from oBattleObject_CurAction, ldr r1,[off_80DF214 + r0], then bx r1. The table holds the single
+    word sub_80DF218+1. The caller t3_0xce_80DF188 lists sub_80DF1FC as the handler for CurState 4. The handler
+    returns to a branch to pop {pc}, so the mov r0,#8 and strb after it are skipped.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -32,8 +32,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads CurAction, reads off_80DF214 at that offset and branches to the result. The table lists
-    sub_80DF218+1. The write of 8 to offset 8 is skipped by the branch after the call.
+  detail: It loads CurAction, reads off_80DF214 at that offset and branches to the result. The table lists sub_80DF218+1.
+    The write of 8 to offset 8 is skipped by the branch after the call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -61,7 +61,11 @@ changes:
   what: rename sub_80DF1FC -> battle_t3Ce_update_80DF1FC
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Looks up the handler for the object''s current
-  action in a jump table and runs it.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up the handler for the object''s current action
+  in a jump table and runs it.'
 previous_names:
 - sub_80DF1FC

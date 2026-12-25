@@ -2,43 +2,42 @@ name: battleObject_dispatchCurActionHandler_80E1BBE
 address: '0x080E1BBE'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_dispatchCurActionHandler_80E1BBE. Dispatches the battle object''s
-  current action: it jumps to object_blinkPhase for action 0, sub_80E1C24 for action 4, or battle_stateFadeOutDestroy
-  for action 8.'
+summary: 'Proposed name: battleObject_dispatchCurActionHandler_80E1BBE. Dispatches the battle object''s current
+  action: it jumps to object_blinkPhase for action 0, sub_80E1C24 for action 4, or battle_stateFadeOutDestroy for
+  action 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Reads oBattleObject_CurAction, indexes a jump table of three handler pointers, and calls the
-    selected one with a bl-style indirect call. It has no logic of its own beyond the dispatch.
+  detail: Reads oBattleObject_CurAction, indexes a jump table of three handler pointers, and calls the selected
+    one with a bl-style indirect call. It has no logic of its own beyond the dispatch.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t4_0x13_80E1B48 is a per-state dispatcher for a battle object, so this function is
-    the action-level dispatch under it.
+  detail: The caller t4_0x13_80E1B48 is a per-state dispatcher for a battle object, so this function is the action-level
+    dispatch under it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1BBE|battleObject_dispatchCurActionHandler_80E1BBE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The three callees are a blink phase, a flash countdown, and a fade-out-and-destroy handler,
-    which fit a dispatcher for end-of-life or hit-feedback actions.
+  detail: The three callees are a blink phase, a flash countdown, and a fade-out-and-destroy handler, which fit
+    a dispatcher for end-of-life or hit-feedback actions.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads a three-entry pointer table and calls the entry chosen by oBattleObject_CurAction,
-    using the byte as a direct offset into the table. The handlers are blink, sub_80E1C24 and fade-out
-    destroy, which matches the summary.
+  detail: The code loads a three-entry pointer table and calls the entry chosen by oBattleObject_CurAction, using
+    the byte as a direct offset into the table. The handlers are blink, sub_80E1C24 and fade-out destroy, which
+    matches the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1BBE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Since the offset is used directly, the action values must be 0, 4 and 8. sub_80E1C24 sets CurAction
-    to 8 when its timer expires, and object_blinkPhase advances to action 4, which fits this layout.
+  detail: Since the offset is used directly, the action values must be 0, 4 and 8. sub_80E1C24 sets CurAction to
+    8 when its timer expires, and object_blinkPhase advances to action 4, which fits this layout.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: t4_0x13_80E1B48 is listed as a caller, and its state 1 runs an unnamed routine that is probably
-    this dispatcher.
+  detail: t4_0x13_80E1B48 is listed as a caller, and its state 1 runs an unnamed routine that is probably this dispatcher.
 open_questions:
-- The caller description says action 0 resets the object to idle, but the callee description says action
-  0 is a blink phase. The exact meaning of action 0 is unresolved.
+- The caller description says action 0 resets the object to idle, but the callee description says action 0 is a
+  blink phase. The exact meaning of action 0 is unresolved.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -59,5 +58,9 @@ changes:
   what: rename sub_80E1BBE -> battleObject_dispatchCurActionHandler_80E1BBE
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E1BBE

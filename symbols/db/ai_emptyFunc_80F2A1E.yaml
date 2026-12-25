@@ -1,0 +1,69 @@
+name: ai_emptyFunc_80F2A1E
+address: '0x080F2A1E'
+kind: function
+status: probable
+summary: 'Proposed name: ai_emptyFunc_80F2A1E. Empty function: it pushes lr and returns at once, with
+  no reads, writes or calls.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_80F2A1E sits at 0x080F2A1E in bn6f/asm/asm31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_80F2A1E::?' bn6f/asm/asm31.s
+  result: 'definition and lines around it: thumb_func_end sub_80F2A16 /  / thumb_local_start / sub_80F2A1E:
+    / push {lr} / pop {pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from battleObject_runTableDrivenAiTick_80F2354.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. The words and bytes that follow, including the handler
+    table off_80F2B14, are data. This code does not execute or call them.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only instructions are push {lr} and pop {pc}.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The 13 listed callees are .word entries in the data table off_80F2B14 after the return. This
+    function does not call them.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battleObject_runTableDrivenAiTick_80F2354 refers to it. The context does not show whether that
+    is to the code or through a table.
+open_questions:
+- The context does not show whether battleObject_runTableDrivenAiTick_80F2354 refers to this function
+  itself or to the data listed after it.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F2A1E -> ai_emptyFunc_80F2A1E
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.'
+previous_names:
+- sub_80F2A1E

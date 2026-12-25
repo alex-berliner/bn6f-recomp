@@ -2,10 +2,10 @@ name: battle_dispatchObjectPhase_80E41CC
 address: '0x080E41CC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_dispatchObjectPhase_80E41CC. Calls the handler for the r5 object''s CurPhase:
-  0 calls ai_scanTargetsAndBeginChargePhase, 4 calls sub_80E4220 and 12 calls battle_objectPhaseWait90.'
-details: 'Earlier reading by a model, judged not quite right: Runs the current phase of a time-freeze
-  object''s middle stage, covering target scanning and charge start, a 90 frame wait, and screen dimming.
+summary: 'Proposed name: battle_dispatchObjectPhase_80E41CC. Calls the handler for the r5 object''s CurPhase: 0
+  calls ai_scanTargetsAndBeginChargePhase, 4 calls sub_80E4220 and 12 calls battle_objectPhaseWait90.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current phase of a time-freeze object''s
+  middle stage, covering target scanning and charge start, a 90 frame wait, and screen dimming.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: CurPhase 8 calls object_dimScreen.
@@ -14,26 +14,26 @@ details: 'Earlier reading by a model, judged not quite right: Runs the current p
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E41A8 calls this function as the middle action stage, sitting between object_drawChipName
-    and object_undimScreen in the same dispatch table.
+  detail: sub_80E41A8 calls this function as the middle action stage, sitting between object_drawChipName and object_undimScreen
+    in the same dispatch table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41CC|battleObject_dispatchTimeFreezeHoldPhase_80E41CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function indexes a four-entry jump table by oBattleObject_CurPhase. The entries are ai_scanTargetsAndBeginChargePhase,
-    sub_80E4220, object_dimScreen and battle_objectPhaseWait90, which together make up a phase sequence
-    for the middle stage.
+    sub_80E4220, object_dimScreen and battle_objectPhaseWait90, which together make up a phase sequence for the
+    middle stage.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0 from CurPhase, ldr r1 from off_80E41E0 at that offset, then bx r1 with lr set to return
-    here. off_80E41E0 lists ai_scanTargetsAndBeginChargePhase, sub_80E4220, object_dimScreen and battle_objectPhaseWait90.
+  detail: ldrb r0 from CurPhase, ldr r1 from off_80E41E0 at that offset, then bx r1 with lr set to return here.
+    off_80E41E0 lists ai_scanTargetsAndBeginChargePhase, sub_80E4220, object_dimScreen and battle_objectPhaseWait90.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: CurPhase is loaded as a byte and used as the offset into off_80E41E0, and the loaded address
-    is called with bx.
+  detail: CurPhase is loaded as a byte and used as the offset into off_80E41E0, and the loaded address is called
+    with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E41CC' bn6f | grep -v '// symdb:'
@@ -45,12 +45,12 @@ evidence:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E41CC
-  result: 3 predictions held on every call that met their condition (7 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (7 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 3; scn_dc_5 2 3 305; scn_x_r11_2 3 304
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -84,10 +84,10 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_dispatchObjectPhase_80E41CC. Calls the handler for the r5 object''s
-    CurPhase (byte offset 0, 4, 8 or 12): ai_scanTargetsAndBeginChargePhase, sub_80E4220, object_dimScreen
-    or battle_objectPhaseWait90, in that order.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_dispatchObjectPhase_80E41CC. Calls the handler for the r5 object''s CurPhase (byte
+    offset 0, 4, 8 or 12): ai_scanTargetsAndBeginChargePhase, sub_80E4220, object_dimScreen or battle_objectPhaseWait90,
+    in that order.'
   where: recomp
   tool: tools/func_claims.py promote
 - date: '2026-12-24'
@@ -98,5 +98,9 @@ changes:
   what: rename sub_80E41CC -> battle_dispatchObjectPhase_80E41CC
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E41CC

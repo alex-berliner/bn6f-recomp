@@ -78,6 +78,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Finds the battle panels owned by the object''s alliance,
   plays a sound for its element, and spawns a dimming collision region on each matching panel.
 

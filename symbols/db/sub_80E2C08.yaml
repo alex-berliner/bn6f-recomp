@@ -86,6 +86,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Counts down a timer and, on each expiry, spawns a
   child attack on the next panel in the flip direction, then ends the phase when the panel count runs out.
 

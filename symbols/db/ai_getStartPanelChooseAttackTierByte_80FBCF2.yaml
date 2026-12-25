@@ -1,0 +1,115 @@
+name: ai_getStartPanelChooseAttackTierByte_80FBCF2
+address: '0x080FBCF2'
+kind: function
+status: confirmed
+summary: 'Proposed name: ai_getStartPanelChooseAttackTierByte_80FBCF2. Calls sub_800FE28 with the byte
+  table 20, 16, 14, 12 (dword_80FBD00) and returns in r0 the byte picked by the AI difficulty tier of
+  the object in r5.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the panel-choose attack duration
+  for ProtoMan from the difficulty tier table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the proposed name''s claim
+  that the byte is for start panel choosing.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_startPanelChooseAttack installs the panel-choosing callback, derives an attack duration,
+    and switches to attack state 9. This wrapper is one of its calls and only returns a single table byte
+    from a fixed pointer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBCF2|ai_getPanelChooseAttackDurationByTier_80FBCF2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a fixed table pointer (0xC0E1014) and tail-calls sub_800FE28, which reads
+    one byte from the AI difficulty tier table. The wrapper itself adds no logic.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80FBD00; bl sub_800FE28; pop {pc}. The word 0x0C0E1014 is the little-endian bytes
+    0x14, 0x10, 0x0E, 0x0C. sub_800FE28 gets the enemy AI difficulty tier for r5 and returns the table
+    byte at that tier in r0. The only listed caller is ai_startPanelChooseAttack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address of dword_80FBD00 into r0, calls sub_800FE28 and returns without
+    changing r0. The word 0x0C0E1014 is the bytes 20, 16, 14, 12 in little-endian order.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBCF2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The only caller,
+    ai_startPanelChooseAttack, is described as deriving an attack duration from its setup.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FBCF2
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_c111 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: out(r0) == result(sub_800FE28, 0) and out(r0) in [20, 16, 14, 12]
+    round: 1
+  - when: '1'
+    then: calls(sub_800FE28) == 1 and arg(sub_800FE28, 0) == 0x80FBD00
+    round: 1
+  - when: '1'
+    then: u8(0x80FBD00) == 20 and u8(0x80FBD01) == 16 and u8(0x80FBD02) == 14 and u8(0x80FBD03) == 12
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) == 1 and out(r0) == u8(0x80FBD00 + result(battle_getAiDifficultyTier_800FE36,
+      0))
+    round: 1
+  - when: '1'
+    then: arg(sub_800FE28, 5) == r5 and arg(battle_getAiDifficultyTier_800FE36, 5) == r5
+    round: 1
+open_questions:
+- This function does not show what the returned byte is used for. The caller's entry says an attack duration
+  is derived, but the caller's code is not in the context.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80FBCF2 -> ai_getStartPanelChooseAttackTierByte_80FBCF2
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FBCF2

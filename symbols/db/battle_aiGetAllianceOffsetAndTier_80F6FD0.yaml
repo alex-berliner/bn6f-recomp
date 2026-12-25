@@ -1,0 +1,114 @@
+name: battle_aiGetAllianceOffsetAndTier_80F6FD0
+address: '0x080F6FD0'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_aiGetAllianceOffsetAndTier_80F6FD0. Returns r0 = 0 if the object''s Alliance
+  byte (r5+0x16) is 0, else 7, and returns in r1 the byte at +0x13 of the struct passed in r0 when that
+  byte is 1 to 3. r2 keeps the input pointer.'
+details: 'Earlier reading by a model, judged not quite right: Returns a difficulty-tier based parameter
+  for the AI attack, clamping an invalid tier to zero and offsetting by a flag on the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: r1 is 0 when the byte at +0x13
+  is not 1 to 3.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_initAiAttackVars stores the enemy difficulty tier, and ai_startDifficultyAttack9 reads
+    that tier before launching attack 9. Both callers use this function in the same setup path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6FD0|battle_aiAttackGetTierIndex_80F6FD0'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_loadAiAttackParams reads per-version AI table values for an attack index, which fits
+    a lookup keyed by the difficulty tier.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte at object offset 0x13 and returns 0 when it is outside the range
+    1 to 3. It also returns 0 or 7 based on the byte at object offset 0x16.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0; ldrb r1, [r5,#0x16]; tst r1, r1; beq skips mov r0, #7. mov r2, r0; ldrb r1, [r2,#0x13];
+    values below 1 or above 3 fall to mov r1, #0. Callers such as ai_startDifficultyAttack9 and battle_initAiAttackVars
+    are described as using the enemy AI difficulty tier.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 starts at 0 and becomes 7 when the byte at r5+0x16 is non-zero.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6FD0' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The byte at r2+0x13 is returned in r1 only when it is from 1 to 3. Otherwise r1 is set to 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Reading that byte as a difficulty tier rests on the neighbour descriptions. The readable C labels
+    the same field BurstShotTimer, and the listed referrers are not shown calling this function.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F6FD0
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == (0 if BattleObject(r5).Alliance == 0 else 7)
+    round: 1
+  - when: u8(r0 + 0x13) >= 1 and u8(r0 + 0x13) <= 3
+    then: out(r1) == u8(r0 + 0x13)
+    round: 1
+  - when: '1'
+    then: out(r2) == r0
+    round: 1
+open_questions:
+- The readable C reads +0x13 through a field called BurstShotTimer, while the callers' descriptions speak
+  of a difficulty tier. The callee does not show how the two outputs are combined.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiGetAllianceOffsetAndTier_80F6FD0. Returns r0 = 0 if the object''s
+    Alliance byte (r5+0x16) is 0, else 7, and r1 = the byte at +0x13 of the struct passed in r0 if it
+    is 1 to 3, else 0. r2 keeps the input pointer.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F6FD0 -> battle_aiGetAllianceOffsetAndTier_80F6FD0
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F6FD0

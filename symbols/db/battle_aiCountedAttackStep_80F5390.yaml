@@ -1,0 +1,121 @@
+name: battle_aiCountedAttackStep_80F5390
+address: '0x080F5390'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_aiCountedAttackStep_80F5390. One frame of a timed AI attack step: the
+  first frame sets the AttackElement byte to 4, starts animation 0xC, sets counter time 6 and loads StepTimer
+  from AttackDuration. Later frames count the timer down, and when it expires AttackStepIndex goes up
+  and HitElement is set to 8 while the index is below 3, else to 0x10.'
+details: 'Earlier reading by a model, judged not quite right: Runs a timed attack step that repeats up
+  to three times, counting AttackStepIndex, then moves to the next element state.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It sets the animation to 0xC, calls object_setCounterTime with 6, and loads StepTimer from AttackDuration.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the timer ends it increments AttackStepIndex and compares it to 3. Below 3 it sets HitElement
+    to 8 to repeat the step, and at 3 it sets HitElement to 0x10 to exit the loop.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_dispatchHitElementEffect dispatches to this handler by element, and the other per-element
+    handlers follow the same timer and HitElement pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5390|ai_hitElementRepeatAttackLoopStep_80F5390'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`tst r0, r0; bne loc_80F53AC` guards the setup path, which stores 4 to AttackElement, 0xC to
+    CurAnim, calls object_setCounterTime(6) and copies AttackDuration to StepTimer. loc_80F53AC does `sub
+    r0, #1; strh; bgt`, then increments AttackStepIndex, does `cmp r0, #3` and stores 8 or 0x10 to HitElement.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'A zero AttackElement byte takes the setup path: it stores 4, sets CurAnim to 0xC, calls object_setCounterTime
+    with 6 and copies AttackDuration to StepTimer.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5390' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise StepTimer is decremented. At 0 or less, AttackStepIndex is incremented and compared
+    with 3 to choose 8 or 0x10 for the HitElement halfword.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_dispatchHitElementEffect refers to this function and dispatches on the HitElement field.
+    This suggests the written values select what runs next, but the context does not show the table.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80F5390
+  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 3 61 62 122 183
+  predictions:
+  - when: calls(object_setCounterTime) > 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: calls(object_setCounterTime) > 0
+    then: after(BattleObject(r5).CurAnim) == 0xC
+    round: 1
+  - when: calls(object_setCounterTime) > 0
+    then: arg(object_setCounterTime, 0) == 6
+    round: 1
+  - when: calls(object_setCounterTime) > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 1
+  - when: calls(object_setCounterTime) == 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).AttackStepIndex,
+      AIAttackVars(r7).HitElement)
+    round: 1
+  - when: calls(object_setCounterTime) == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackStepIndex) == (AIAttackVars(r7).AttackStepIndex + 1) & 0xFF
+    round: 1
+  - when: calls(object_setCounterTime) == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == (8 if after(AIAttackVars(r7).AttackStepIndex) < 3 else
+      0x10)
+    round: 1
+open_questions:
+- What the values 8 and 0x10 in HitElement select is not shown here. AttackElement is used here only as
+  a started flag. The function does not reset AttackStepIndex or the AttackElement byte.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F5390 -> battle_aiCountedAttackStep_80F5390
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80F5390

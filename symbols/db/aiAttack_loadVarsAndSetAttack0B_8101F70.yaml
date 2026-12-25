@@ -1,0 +1,126 @@
+name: aiAttack_loadVarsAndSetAttack0B_8101F70
+address: '0x08101F70'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_loadVarsAndSetAttack0B_8101F70. Sets up an AI attack: fills attack vars
+  at r7, calling sub_800FE28 four times and storing its first result in AttackBoost2, writes a nonzero
+  Damage, and calls object_setAttack0(0x0B).'
+details: 'Earlier reading by a model, judged not quite right: Loads the difficulty-tier attack parameters
+  into the AI attack vars, clears the init flag, and sets the object''s attack to 0xB.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: TimerOrCycles, SubStepIndex
+  and AttackStepIndex get their values from the lookup; selection by difficulty tier; Damage by AI version
+  (only nonzero is tested); ExtraDamage by AI version.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Four bytes are read through sub_800FE28 and stored into the AI attack vars fields for boost,
+    timer or cycles, sub-step index, and attack step index. Two halfwords are read through battle_aiGetVersionedTableEntry_800FE12
+    and stored as Damage and ExtraDamage.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function clears the InitFlag byte and then calls object_setAttack0 with value 0xB, which
+    sets the attack slot for this routine.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attack9Step calls this function on its first invocation to queue the attack setup, so it
+    works as the one-time init step for this attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F70|aiAttack_loadDifficultyParamsAndInit_8101F70'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Four calls to sub_800FE28 with dword_81019A4 through dword_81019B0 are each stored with strb
+    into the named fields. AttackDuration is not written here. Two calls to battle_aiGetVersionedTableEntry_800FE12
+    with byte_81019B4 and byte_81019BC are stored into Damage and ExtraDamage. It writes 0 to InitFlag,
+    then calls object_setAttack0 with 0x0B. It is called from ai_attack9Step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly and C show four sub_800FE28 byte lookups and two versioned halfword lookups stored
+    into the named fields. AttackDuration is not written here.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101F70' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then stores 0 to InitFlag and calls object_setAttack0 with 0x0B. ai_attack9Step is the known
+    caller.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8101F70
+  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 2; beastsp_r9 1; scn_l_r11_f13_2 1 2; scn_r4_boss1 1
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0x0B
+    round: 1
+  - when: '1'
+    then: calls(sub_800FE28) + calls(battle_getAiDifficultyTier_800FE36) >= 1
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).Damage) > 0
+    round: 1
+  - when: '1'
+    then: calls(sub_800FE28) == 4
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackBoost2) == (result(sub_800FE28, 0) & 0xFF)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
+open_questions:
+- Which attack action 0x0B stands for is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_loadVarsAndSetAttack0B_8101F70. Fills the AI attack vars at r7
+    with four bytes (AttackBoost2, TimerOrCycles, SubStepIndex, AttackStepIndex) by difficulty tier and
+    with Damage and ExtraDamage by AI version, then clears InitFlag and calls object_setAttack0(0x0B).;
+    taken out as wrong against the assembly: clears InitFlag'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8101F70 -> aiAttack_loadVarsAndSetAttack0B_8101F70
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8101F70

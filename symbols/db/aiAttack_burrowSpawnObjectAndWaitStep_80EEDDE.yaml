@@ -1,0 +1,79 @@
+name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE
+address: '0x080EEDDE'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE. Second burrow attack step: clears
+  bit 0x02 of the r5 object''s flags, on first entry calls sub_80E8396 (spawns type-4 object 0x6E) with
+  Damage plus AttackBoost and sets a 30 timer, then counts down and sets the step offset to 8 when the
+  timer goes below zero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is 0, the routine adds AttackBoost to Damage, calls sub_80E8396, sets StepTimer
+    to 0x1e (30) and sets AttackElement to 4. Later frames decrement StepTimer and, on underflow, set
+    HitElement to 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80EED56 dispatches to this routine as one of the chip attack steps, which fits a damage-then-wait
+    phase.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEDDE|ai_applyAttackDamageAndWaitStep_80EEDDE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb/bic #2/strb on oObjectHeader_Flags runs on every call. When AttackElement is 0: r2 = InitFlag,
+    r6 = word at Damage + halfword AttackBoost, bl sub_80E8396, then StepTimer = 0x1e and AttackElement
+    = 4. StepTimer is decremented; if the result is negative, 8 is stored at HitElement, which is the
+    offset of ai_attackStateUpdate in off_80EED68.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When AttackElement is 0, it passes InitFlag in r2 and Damage (a 32-bit load) plus AttackBoost
+    in r6 to sub_80E8396. It then sets StepTimer to 0x1E and AttackElement to 4, so the spawn happens
+    only once.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEDDE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Each call clears flag bit 0x02 and decrements StepTimer. When the result is negative it stores
+    8 in HitElement, which selects ai_attackStateUpdate in the table used by sub_80EED56.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It is the entry at offset 4 of off_80EED68, after ai_stepBurrowUndergroundAttack.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show the meaning of flag bit 0x02 or what the spawned 0x6E object looks like or
+  does in game.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80EEDDE -> aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: On its first frame applies the attack damage
+  plus boost and starts a 30-frame wait, then moves the attack to its end state when the wait runs out.'
+previous_names:
+- sub_80EEDDE

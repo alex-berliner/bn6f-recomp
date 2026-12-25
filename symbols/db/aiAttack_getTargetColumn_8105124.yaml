@@ -1,0 +1,83 @@
+name: aiAttack_getTargetColumn_8105124
+address: '0x08105124'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_getTargetColumn_8105124. Returns a column in r0: the target object''s
+  column if its panel is valid and SubStepIndex is 0. If the panel is valid and SubStepIndex and AiDifficultyTier
+  are both nonzero, it returns TargetPanelX moved one column toward the object''s column (unchanged if
+  equal). In all other cases it returns TargetPanelX.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the target panel coordinates from the AI attack vars and calls object_isValidPanel
+    on them. If the panel is invalid, it returns the stored TargetPanelX unchanged.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When SubStepIndex and AiDifficultyTier are both nonzero, it compares the stored column with
+    the target column and returns a value one step closer, using a +1 or -1 offset from the sign of the
+    difference.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8104B04, which is unnamed, so the role is inferred from the code
+    alone.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105124|aiAttack_stepTargetPanelColumn_8105124'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r1,#0x12] and ldrb r1,[r1,#0x13] on TargetObjectPtr feed object_isValidPanel. If it
+    returns 0, the code goes to loc_8105156 and loads TargetPanelX. beq locret_8105158 on SubStepIndex
+    == 0 returns the popped r0, which is the object's column. r2 = TargetPanelX. sub r0,r0,r2 sets r3
+    to +1 or -1, then add r0,r2,r3. The step starts from TargetPanelX toward the object's column.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It reads bytes +0x12 and +0x13 from TargetObjectPtr and passes them to object_isValidPanel.
+    An invalid panel branches to loc_8105156, which loads TargetPanelX.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105124' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With SubStepIndex 0, r0 still holds the object's column at return. Otherwise a nonzero tier
+    gives TargetPanelX plus or minus 1, chosen by the sign of column minus TargetPanelX.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_8104B04 is described as taking a new column from a helper during an AI attack
+    step, which is consistent with this.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what SubStepIndex stands for here, or how the caller uses the column.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8105124 -> aiAttack_getTargetColumn_8105124
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Picks the panel column an AI attack should
+  aim at, moving one column toward the current column on higher difficulty tiers and falling back to the
+  stored target column otherwise.'
+previous_names:
+- sub_8105124

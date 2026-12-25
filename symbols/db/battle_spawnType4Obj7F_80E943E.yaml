@@ -1,0 +1,126 @@
+name: battle_spawnType4Obj7F_80E943E
+address: '0x080E943E'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_spawnType4Obj7F_80E943E. Spawns type 4 object 0x7F and, if one is created,
+  sets its panel X, panel Y and element from r0, r1 and r2, RelatedObject1Ptr to the r5 object, alliance
+  and flip from that object, the damage from r6 and the chip ID from r7, and returns it.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child object and copies
+  the parent''s panel position, element, alliance flags and related pointers into it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 when no object is
+  created.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType4 with id 0x7f, and if the spawn succeeds it copies the caller's panel
+    X, panel Y and element into the new object. It also stores the caller's pointer as the related object,
+    copies the alliance and direction flip halfword, and stores r6 and r7 into the damage counter disabler
+    and chip ID fields.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_802CCAE, and it is listed as calling object_spawnType4, which
+    fits a spawn helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E943E|battleObject_spawnChildCopyingParentFields_80E943E'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x7f then bl object_spawnType4. mov r0, r5 takes the new object and sets Z, and beq
+    skips all the stores when it is 0. r0-r2 and r5 are pushed and popped into r1-r3 and r5, then stored
+    to PanelX, PanelY, Element and RelatedObject1Ptr. The AllianceAndDirectionFlip halfword is copied
+    from r5, and r6 and r7 are stored as words.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 to r2 and r5 are saved, object_spawnType4 is called with r0 = 0x7F, the new object is taken
+    from r5, and the saved values are popped into r1 to r3 and r5.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E943E' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The beq tests the object from mov r0, r5. When it is not 0, the stores fill PanelX, PanelY,
+    Element, RelatedObject1Ptr, AllianceAndDirectionFlip (copied from the parent), the damage word (r6)
+    and ChipID (r7).
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80E943E
+  result: 8 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x7F
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF) and after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(u16(out(r0) + 0x16)) == u16(r5 + 0x16)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ChipID) == (r7 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x7F
+    round: 1
+  - when: result(object_spawnType4, 5) != 0
+    then: out(r0) == result(object_spawnType4, 5)
+    round: 1
+open_questions:
+- The context does not show what type 4 object 0x7F is or who calls this function to spawn it.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnType4Obj7F_80E943E. Spawns type 4 object 0x7F and, if one
+    was created, sets its panel X, panel Y and element from r0, r1 and r2, RelatedObject1Ptr to the r5
+    object, alliance and flip from that object, the damage word from r6 and the chip ID word from r7.
+    Returns the new object or 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E943E -> battle_spawnType4Obj7F_80E943E
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80E943E

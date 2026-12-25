@@ -81,6 +81,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Flips the owner''s alliance to the opposing side,
   spawns a collision region on its panel, shakes the camera and plays a sound effect.
 

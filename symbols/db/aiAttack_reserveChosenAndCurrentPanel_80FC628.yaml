@@ -1,0 +1,145 @@
+name: aiAttack_reserveChosenAndCurrentPanel_80FC628
+address: '0x080FC628'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_reserveChosenAndCurrentPanel_80FC628. Starts an attack move: if the
+  object can move and the panel chooser returns a panel, it stores and reserves that panel as the target,
+  copies the current panel to FuturePanel and reserves it, sets an object flag1, anim 4, StepTimer 3 and
+  HitElement 4; otherwise it exits the attack state.'
+details: 'Earlier reading by a model, judged not quite right: Chooses a panel relative to the target object,
+  reserves it as the target panel and also reserves the attacker''s own current panel, then starts the
+  move step, or ends the attack if no panel is found.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: CANNOT_SLIDE (only that a
+  flag1 is set); HasMoved 1; clears HasMoved.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: ai_attackRunHitElementStep_80FC5FA runs the current step of an AI attack by looking up a handler
+    from the hit element byte, so this function is one of those per-step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC628|aiAttack_chooseTargetPanelAndReserve_80FC628'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It passes the TargetObjectPtr from the attack vars to the choose callback, stores the result
+    into TargetPanelX and TargetPanelY, then reserves that panel. It then copies the object's own PanelX
+    and PanelY into FuturePanelX and FuturePanelY and reserves that panel too.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It sets HasMoved to 1 and the hit element to 4 on success, and on failure clears HasMoved and
+    calls object_exitAttackState, the same pattern as the sibling choose-and-reserve step.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl object_canMove; beq and tst r0, r0 after bx r1; beq both reach loc_80FC66E, which stores
+    0 to HasMoved and calls object_exitAttackState. strb r0/r1 to TargetPanelX/Y then bl object_reservePanel.
+    PanelX/Y are then stored to FuturePanelX/Y and object_reservePanel is called again. object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE),
+    then CurAnim=4, StepTimer=3, HasMoved=1, strh 4 to HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both the object_canMove test and a zero r0 from PanelChooseCallback (called with TargetObjectPtr)
+    branch to loc_80FC66E, which clears HasMoved and calls object_exitAttackState.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC628' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On success, r0 and r1 are stored in TargetPanelX and TargetPanelY and reserved. PanelX and PanelY
+    are then copied to FuturePanel and reserved too.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code then sets CANNOT_SLIDE, CurAnim 4, StepTimer 3, HasMoved 1 and HitElement 4. The caller
+    picks the step handler using the HitElement byte.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FC628
+  result: 10 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_anti_r9_1 1; scn_pa_r9_2 1 2 3; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1 2 3; scn_w4b_r9_c122
+    1 3 4; scn_w4b_r9_tier 1
+  predictions:
+  - when: result(object_canMove, 0) == 0
+    then: calls(object_exitAttackState) == 1 and calls(object_reservePanel) == 0
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: calls(object_reservePanel) == 2
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: after(BattleObject(r5).FuturePanelX) == BattleObject(r5).PanelX and after(BattleObject(r5).FuturePanelY)
+      == BattleObject(r5).PanelY
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: after(BattleObject(r5).CurAnim) == 4
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: after(AIAttackVars(r7).StepTimer) == 3
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
+  - when: result(object_canMove, 0) == 0
+    then: calls(object_exitAttackState) == 1
+    round: 1
+  - when: calls(object_exitAttackState) == 0
+    then: arg(object_reservePanel, 0) == after(AIAttackVars(r7).TargetPanelX) and arg(object_reservePanel,
+      1) == after(AIAttackVars(r7).TargetPanelY)
+    round: 1
+  - when: result(object_canMove, 0) != 0 and calls(object_exitAttackState) == 1
+    then: calls(object_reservePanel) == 0 and calls(object_setFlag1) == 0
+    round: 1
+open_questions:
+- What the chosen target panel is used for later, and what the callback arguments 0x10 and 0x0F880080
+  select, are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_reserveChosenAndCurrentPanel_80FC628. Starts an attack move:
+    if the object can move and the panel chooser returns a panel, it stores and reserves that panel as
+    the target, copies the current panel to FuturePanel and reserves it, sets CANNOT_SLIDE, anim 4, StepTimer
+    3, HasMoved 1 and HitElement 4; otherwise it clears HasMoved and exits the attack state.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80FC628 -> aiAttack_reserveChosenAndCurrentPanel_80FC628
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FC628

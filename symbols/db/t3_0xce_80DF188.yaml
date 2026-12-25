@@ -58,6 +58,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle object with
   three states. It runs the handler for the current state, then advances the sprite under time-stop rules. The first
   two handlers are unnamed, and the third destroys the object.'

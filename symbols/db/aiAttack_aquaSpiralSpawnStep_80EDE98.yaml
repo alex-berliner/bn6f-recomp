@@ -1,0 +1,139 @@
+name: aiAttack_aquaSpiralSpawnStep_80EDE98
+address: '0x080EDE98'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_aquaSpiralSpawnStep_80EDE98. Attack step: first sets animation 0x12,
+  object flag(s) and a 7 tick timer. When the timer runs out, it calls sub_80D398E, plays two sounds,
+  sets the timer to 0x3C and moves the attack to step index 4.'
+details: 'Earlier reading by a model, judged not quite right: Aqua spiral attack step: plays the charge
+  animation first, then after a countdown spawns the strike effect on the panel in front and starts the
+  hit timer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Aqua Spiral; step 0; two object
+  flags; for the panel ahead.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is aquaSpiralAiAttack_80EDE7E, which dispatches to this step by hit element,
+    so the function is one of the aqua spiral attack's step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EDE98|aquaSpiralAiAttack_spawnStrikeAfterTimer_80EDE98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When AttackElement is zero it starts animation 0x12, sets the counter and flags, and sets AttackElement
+    to 4. Otherwise it counts StepTimer down and, when it expires, calls sub_80D398E on the front panel,
+    plays two sound effects, resets the timer to 0x3C and sets HitElement to 4. This is a charge-then-strike
+    pattern.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst on AttackElement splits setup from countdown. The setup path stores 7 to StepTimer and 4
+    to AttackElement, then returns. After sub 1 and a failed bge, r0 is PanelX plus object_getFrontDirection,
+    r1 is PanelY, r2 is InitFlag, r3 is 0, r4 is 0xC3C and r6 is Damage, then bl sub_80D398E. The caller
+    aquaSpiralAiAttack_80EDE7E picks the handler by the HitElement byte, and index 0 is this function.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When AttackElement is 0, it sets animation 0x12, the default counter time, flag bit 22 and CANNOT_SLIDE,
+    StepTimer 7 and AttackElement 4, then returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EDE98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Later calls decrement StepTimer. Below 0, it calls sub_80D398E with PanelX plus the front direction,
+    PanelY, Damage and 0xC3C, then plays sounds 0xF4 and 0xB8.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then stores 0x3C in StepTimer and 4 in HitElement. The caller uses HitElement to pick the
+    handler from its two entry table, so this advances the step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The Aqua Spiral identity comes from the caller, aquaSpiralAiAttack_80EDE7E.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80EDE98
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 9 10 18
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x12
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [6, 7]
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: calls(sub_80D398E) == 0
+    round: 1
+  - when: calls(sub_80D398E) > 0
+    then: calls(PlaySoundEffect) == 2
+    round: 1
+  - when: calls(sub_80D398E) > 0
+    then: after(AIAttackVars(r7).StepTimer) == 0x3C
+    round: 1
+  - when: calls(sub_80D398E) > 0
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 1
+  - when: calls(sub_80D398E) > 0
+    then: calls(object_getFrontDirection) >= 1
+    round: 1
+open_questions:
+- What 0xC3C means to the spawned type 3 object 0x76 is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-031645)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_aquaSpiralSpawnStep_80EDE98. Aqua Spiral step 0: first sets animation
+    0x12, two object flags and a 7 tick timer. When the timer runs out, it calls sub_80D398E for the panel
+    ahead, plays two sounds, sets the timer to 0x3C and moves the attack to step index 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f e0313809
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80EDE98 -> aiAttack_aquaSpiralSpawnStep_80EDE98
+  where: bn6f e130869b
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80EDE98
