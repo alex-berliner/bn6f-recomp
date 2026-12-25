@@ -4338,13 +4338,13 @@ static void check_player_advance_forward_trigger(void) {
     u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
 
     /* The trigger lookup takes the address of the player's coordinates. */
-    s32 trigger = (s32)call_checkCoordinateTrigger_8031a7a_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(player + 0x1C).r0;
+    s32 trigger = call_checkCoordinateTrigger_8031a7a_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(player + 0x1C).r0;
     if (trigger < ADVANCE_TRIGGER_FIRST || trigger > ADVANCE_TRIGGER_LAST)
         return;
 
     /* The player pointer is read again after the lookup, as in the original. */
     player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    ST16(player + 0x64, (u16)(trigger - ADVANCE_TRIGGER_FIRST));
+    ST16(player + 0x64, trigger - ADVANCE_TRIGGER_FIRST);
 
     /* The event flag id is passed as two bytes: high in r0, low in r1. */
     call_SetEventFlagFromImmediate_overworld_CheckPlayerAdvanceForwardTrigger_809E46E(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,

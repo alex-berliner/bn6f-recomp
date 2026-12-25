@@ -17467,12 +17467,12 @@ u32 check_comm_fail_counters(u32 r12_in) {
 
         if ((status_mask_a & bit) != 0 && (link_flags & bit) == 0) {
             Rec_check_comm_fail_counters_slot *slot = G(Rec_check_comm_fail_counters_slot, rfuConnectionSlots[i]);
-            slot->unk_02 = (u32)slot->unk_02 + 1;
+            slot->unk_02 = slot->unk_02 + 1;
         }
 
         if ((status_mask_b & bit) != 0 && (link_flags_high & bit) == 0) {
             Rec_check_comm_fail_counters_slot *slot = G(Rec_check_comm_fail_counters_slot, rfuConnectionSlots[i]);
-            slot[13].unk_02 = (u32)slot[13].unk_02 + 1;
+            slot[13].unk_02 = slot[13].unk_02 + 1;
         }
     }
 
@@ -17550,7 +17550,7 @@ void stwi_init(u32 owner, u32 *link_slot, u32 mode) {
         *link_slot = A_IntrSIO32;
         work = G(Rec_stwi_init_work, owner + 0xE8);
     }
-    pSTWIWork = (u32)(uintptr_t)work;
+    pSTWIWork = (uintptr_t)work;
 
     /* Set the back-pointers and clear the work struct's state fields. */
     work->unk_28 = owner;

@@ -7295,48 +7295,38 @@ Next battleRefreshTrackedObjectArmPos_801DBD4(void) {
 }
 
 /* ── battleObject_setCustomGaugeBarAnimate_801DC06 ── */
-/* Gauge-bar animation slot table at dword_20352E0: 6 slots of 8 bytes.
- * Slot layout: +0 u8 in-use flag, +1 u8 param A, +2 u8 param B, +4 u32 key. */
-#define GAUGE_ANIM_TABLE        A_dword_20352E0
-#define GAUGE_ANIM_SLOT_COUNT   6
-#define GAUGE_ANIM_SLOT_SIZE    8
-#define GAUGE_ANIM_OFF_IN_USE   0
-#define GAUGE_ANIM_OFF_PARAM_A  1
-#define GAUGE_ANIM_OFF_PARAM_B  2
-#define GAUGE_ANIM_OFF_KEY      4
+/* Custom-gauge bar animation slots: a small table searched by the battle object that owns a slot. */
+enum {
+    GAUGE_ANIM_SLOT_COUNT = 6,
+    GAUGE_ANIM_PANEL_INDEX_BIAS = 8  /* subtracted from the panel index before it is stored */
+};
 
 
-/* Find the slot in use for `key`. If found, store param A and (param B - 8)
- * into it. If not found, change nothing. */
+/* Find the slot in use for `key`. If found, store param A and the biased param B
+ * into it. If not found, change nothing.
+ * The result is filled in declaration order: the adapter's second, third and fourth
+ * outputs, then the two operands of the last compare. */
 GaugeAnimResult set_gauge_anim_for_key(u32 param_a, u32 param_b, u32 key) {
-    GaugeAnimResult res;
     u8 in_use = 0;
     u32 i;
 
     for (i = 0; i < GAUGE_ANIM_SLOT_COUNT; i++) {
-        Rec_dword_20352E0 *slot = G(Rec_dword_20352E0, GAUGE_ANIM_TABLE + i * GAUGE_ANIM_SLOT_SIZE);
-        in_use = slot->unk_00_u8;
-        if (in_use != 0 && slot->unk_04 == key) {
-            slot->unk_01 = param_a;
-            slot->unk_02 = param_b - 8;
-            res.r1 = param_b - 8;
-            res.r2 = in_use;
-            res.r3 = GAUGE_ANIM_SLOT_COUNT - i;
-            /* Last flag-setting op was SUBS r1, #8 */
-            res.flags_a = param_b;
-            res.flags_b = 8;
-            return res;
+        in_use = dword_20352E0[i].unk_00_u8;
+        if (in_use != 0 && dword_20352E0[i].unk_04 == key) {
+            u32 panel_index = param_b - GAUGE_ANIM_PANEL_INDEX_BIAS;
+            u32 slots_left = GAUGE_ANIM_SLOT_COUNT - i;
+
+            dword_20352E0[i].unk_01 = param_a;
+            dword_20352E0[i].unk_02 = panel_index;
+            /* The flags come from removing the bias from param B. */
+            return (GaugeAnimResult){ panel_index, in_use, slots_left,
+                                      param_b, GAUGE_ANIM_PANEL_INDEX_BIAS };
         }
     }
 
-    /* Not found: r1 is unchanged, r2 holds the last slot's flag, r3 ends at 0.
-     * Last flag-setting op was SUBS r3, #1 (1 - 1). */
-    res.r1 = param_b;
-    res.r2 = in_use;
-    res.r3 = 0;
-    res.flags_a = 1;
-    res.flags_b = 1;
-    return res;
+    /* Not found: param B is handed back unchanged, with the last slot's in-use flag and
+     * no slots left. The flags come from the loop count reaching zero (1 - 1). */
+    return (GaugeAnimResult){ param_b, in_use, 0, 1, 1 };
 }
 
 /* sub_801DC06(r0 = param A, r1 = param B, r5 = key) -> r1, r2, r3, C, V

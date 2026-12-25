@@ -15330,12 +15330,10 @@ static inline void call_sprite_setPalette_sprite_initBeastSp(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_sub_80A931C_result;
-/* register form: generated wrapper: boss_updateStateByStoryFlags_80A931C has no typed C interface yet */
-static inline call_sub_80A931C_result call_sub_80A931C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(boss_updateStateByStoryFlags_80A931C);
-    return (call_sub_80A931C_result){ R2, R8, R9, R10, R11, R12 };
+SavedRegs_sub_80A931C sub_80A931C_body(OverworldMapObject *obj, u32 context, u32 r4, u32 r6, u32 r7);
+/* generated wrapper: boss_updateStateByStoryFlags_80A931C calls its typed function sub_80A931C_body directly (C values, no guest registers) */
+static inline void call_sub_80A931C(u32 obj) {
+    sub_80A931C_body(G(OverworldMapObject, obj), A_eToolkit, 0, 0, 0);
 }
 
 /* Initialise the Beast Out sprite state (r5) for its owning object (r6).

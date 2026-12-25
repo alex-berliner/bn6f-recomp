@@ -534,7 +534,7 @@ NpcVisitResult register_npc_visit(u32 npcId) {
         mapGroup -= MAP_GROUP_REAL_WORLD_START;
         groupTable = G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries);
     } else {
-        groupTable = (Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries;
+        groupTable = RealWorldMysteryDataMapGroupEntries;
     }
 
     u32 *mapTable = G(u32, groupTable[mapGroup].unk_04);
@@ -557,7 +557,7 @@ NpcVisitResult register_npc_visit(u32 npcId) {
     u32 entryByte1 = LD8(entry + 1);
 
     Rec_set_record_byte_pair_record *visitInfo = call_sub_809FADE_mysteryData_registerNpcVisit(npcId);
-    u32 dataPtr = LD32(entry + 4) + (u32)visitInfo->unk_00 * 8 + 2;
+    u32 dataPtr = LD32(entry + 4) + visitInfo->unk_00 * 8 + 2;
 
     /* Resolve the map group entry (its result pointer is indexed but unused) */
     call_mysteryData_resolveMapGroupEntry_809FBF2(entryKind, G(Rec_extract_gold_output_entry_addr, LD32(entry + 8)));

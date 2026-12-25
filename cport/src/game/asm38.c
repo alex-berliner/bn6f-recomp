@@ -1767,7 +1767,7 @@ static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 wid
     render->TextSlotIndex = 0;
     render->InsertDepth = 0;
 
-    state.script = (u32)(uintptr_t)script;
+    state.script = (uintptr_t)script;
     state.tiles = buffer;
     state.running = 1;
     state.r4 = 0;

@@ -12499,7 +12499,7 @@ static inline call_eLinkState_ResetForNewUse_803DE88_result call_eLinkState_Rese
  * If the session came up (rfu returned nonzero), reset the link state and mark the
  * menu with state 4 at +2 and value 3 at +0x28. */
 static void dispatch_subMenuByIndex(SubMenu *menu) {
-    call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008((u32)(uintptr_t)menu);
+    call_sprite_drawIfFlagSet_812B504_menu_subMenu_dispatchByIndex_812A008((uintptr_t)menu);
     call_crt0_start_800027C();
 
     call_rfu_initLinkSession_result rfu = call_rfu_initLinkSession();

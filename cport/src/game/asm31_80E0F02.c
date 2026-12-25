@@ -12452,7 +12452,7 @@ static void call_state_handler_t4_0x2f_80E3AB8(u32 handler_address, u32 battle_o
 static void run_object_state_handler(BattleObject *battle_object) {
     u32 state = battle_object->CurState;
     u32 handler_address = off_80E3ACC[state / sizeof(*off_80E3ACC)];
-    call_state_handler_t4_0x2f_80E3AB8(handler_address, (u32)(uintptr_t)battle_object);
+    call_state_handler_t4_0x2f_80E3AB8(handler_address, (uintptr_t)battle_object);
 }
 
 /* t4_0x2f_80E3AB8: r5 = battle object */
@@ -19882,7 +19882,7 @@ static void invoke_state_handler(u32 handler, u32 state, u32 obj) { /* register 
 static void run_state_handler(BattleObject *obj) {
     u8 state = obj->CurState;
     u32 handler = off_80E50D8[state / sizeof(*off_80E50D8)];
-    invoke_state_handler(handler, state, (u32)(uintptr_t)obj);
+    invoke_state_handler(handler, state, (uintptr_t)obj);
 }
 
 /* t4_0x40_80E50C4: runs the handler for the current state of the object in r5.

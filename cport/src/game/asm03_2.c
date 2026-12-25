@@ -4851,8 +4851,8 @@ static inline u32 call_GetCurPETNavi_sub_8048C24(void) {
 
 ShopCheckResult check_shop_entry(u32 shop_index) {
     /* Locate the per-shop descriptor in the global table at dword_8046B98. */
-    Rec_dword_8046B98 *table_base   = (Rec_dword_8046B98 *)dword_8046B98;
-    Rec_dword_8046B98 *descriptor   = G(Rec_dword_8046B98, (u32)(uintptr_t)table_base + shop_index * SHOP_TABLE_STRIDE);
+    Rec_dword_8046B98 *table_base   = dword_8046B98;
+    Rec_dword_8046B98 *descriptor   = G(Rec_dword_8046B98, (uintptr_t)table_base + shop_index * SHOP_TABLE_STRIDE);
     u32 slot_count   = descriptor->unk_0C;
     u32 data_offset  = descriptor->unk_08;
 
@@ -16636,7 +16636,7 @@ call_battleObject_initBattleFieldTilesAndSfxTimer_804C770_result setup_backgroun
     renderInfo->BG3Control = 0x1F09;
 
     /* Update the battle state, then record setup step 4 in it at +0x10. */
-    battleState = (u32)(uintptr_t)call_sub_804C844(G(Rec_sub_804C844_impl_obj, battleState));
+    battleState = (uintptr_t)call_sub_804C844(G(Rec_sub_804C844_impl_obj, battleState));
     ST8(battleState + 0x10, 4);
 
     /* Bring up the battlefield tiles and reset the SFX timer; its register
@@ -17075,7 +17075,7 @@ static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_bac
     init_chatbox_window(chatbox_arg);
 
     state->unk_10 = 4;              /* advance to step 4 */
-    call_t3_showFullScreenBackground((u32)(uintptr_t)state);
+    call_t3_showFullScreenBackground((uintptr_t)state);
 }
 
 /* t3_setupFullScreenBattleBackground(r5 = state, r7 = chatbox argument, r10 = toolkit).
@@ -17134,7 +17134,7 @@ static FullScreenBgResult show_full_screen_background(Rec_setup_full_screen_batt
     /* x 0, y 0, screen block 3, 30x20 tiles (one full screen) */
     call_CopyBackgroundTiles_t3_showFullScreenBackground(0, 0, 3, A_FullScreenBackgroundTilemap, 30, 20);
 
-    MarkerProjResult marker = update_marker_projection(A_ow_updateMarkerProj + 1, (u32)(uintptr_t)object);
+    MarkerProjResult marker = update_marker_projection(A_ow_updateMarkerProj + 1, (uintptr_t)object);
     if (marker.zero)
         return (FullScreenBgResult){ marker.r0, 0 };
 

@@ -77220,13 +77220,10 @@ static inline call_object_getCoordinatesForPanels_result_battleObject_initStatic
     return (call_object_getCoordinatesForPanels_result_battleObject_initStaticActor_80D761C){ result.x, result.y };
 }
 
-typedef struct { u32 r0; } call_calcAngle_800117C_result_battleObject_initStaticActor_80D761C;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_battleObject_initStaticActor_80D761C call_calcAngle_800117C_battleObject_initStaticActor_80D761C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_battleObject_initStaticActor_80D761C){ R0 };
+AngleResult calc_angle(u32 first, u32 second);
+/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
+static inline u32 call_calcAngle_800117C_battleObject_initStaticActor_80D761C(u32 first, u32 second) {
+    return calc_angle(first, second).angle;
 }
 
 PolarVector polar_vector(u32 angleIndex, u32 scale);
@@ -77397,7 +77394,7 @@ void init_static_actor(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 curY = posAddr->unk_04;
     u32 dx = target.x - curX;
     u32 dy = target.y - curY;
-    u32 angle = call_calcAngle_800117C_battleObject_initStaticActor_80D761C(dy, dx).r0;
+    u32 angle = call_calcAngle_800117C_battleObject_initStaticActor_80D761C(dy, dx);
     obj->DirectionAngle = angle;
     call_math_getPolarVector_result_battleObject_initStaticActor_80D761C vel =
         call_math_getPolarVector_battleObject_initStaticActor_80D761C(angle, STATIC_ACTOR_SPEED);

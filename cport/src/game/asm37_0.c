@@ -1279,7 +1279,7 @@ void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry) {
 
         /* Match found: increment the per-kind counter */
         u32 counter_idx = LD8(ref_obj_ptr + 4);
-        counter_base[counter_idx] = (u32)counter_base[counter_idx] + 1;
+        counter_base[counter_idx] = counter_base[counter_idx] + 1;
     }
 }
 

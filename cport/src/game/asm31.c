@@ -61772,14 +61772,10 @@ Next battleObject_initTrainArrowVariant_80C60CC(void) {
 
 /* ── trainArrow_80C619C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; } call_object_removeCollisionData_result_trainArrow_80C619C;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_trainArrow_80C619C call_object_removeCollisionData_trainArrow_80C619C(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_trainArrow_80C619C){ R2, R4, R5, R6, R7 };
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
+/* generated wrapper: object_removeCollisionData calls its typed function remove_collision_data_object_removeCollisionData directly (C values, no guest registers) */
+static inline void call_object_removeCollisionData_trainArrow_80C619C(u32 unused_r4, u32 object, u32 unused_r7) {
+    remove_collision_data_object_removeCollisionData(G(BattleObject, object));
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_trainArrow_80C619C;

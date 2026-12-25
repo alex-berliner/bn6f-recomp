@@ -24573,7 +24573,7 @@ Next navicust_countBeastOutUses(void) {
  * of the two halfwords; zero means none of the mask's bits are set. */
 u32 navicust_flag_match(u32 tableOffset, u32 maskOffset, OverworldNPCObject *maskBase) {
     u32 flagWord = byte_813765C[tableOffset / sizeof(*byte_813765C)];
-    u32 mask = LD16((u32)(uintptr_t)maskBase + maskOffset);
+    u32 mask = LD16((uintptr_t)maskBase + maskOffset);
     return flagWord & mask;
 }
 

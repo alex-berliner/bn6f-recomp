@@ -12486,7 +12486,7 @@ Next clearBattleStateUnk11Flag_800A9D6(void) {
 BattleByteResult get_battle_byte_at_14(u32 index) {
     BattleByteResult result;
     result.state_ptr = eToolkit.BattleStatePtr;
-    const u8 *state_flags = (const u8 *)&result.state_ptr->Player0StateFlags;
+    const u8 *state_flags = &result.state_ptr->Player0StateFlags;
     result.value = state_flags[index];
     return result;
 }

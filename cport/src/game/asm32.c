@@ -28213,13 +28213,10 @@ static inline u32 call_object_getFlag_sub_8115F74(BattleObject *object_addr) {
     return object_read_flags(object_addr);
 }
 
-typedef struct { u32 r2; bool z, n, c, v; } call_object_setAttack0_result_sub_8115F74;
-/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
-static inline call_object_setAttack0_result_sub_8115F74 call_object_setAttack0_sub_8115F74(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack0);
-    return (call_object_setAttack0_result_sub_8115F74){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 set_attack_zero(u32 attack, u32 object);
+/* generated wrapper: object_setAttack0 calls its typed function set_attack_zero directly (C values, no guest registers) */
+static inline void call_object_setAttack0_sub_8115F74(u32 attack, u32 object) {
+    set_attack_zero(attack, object);
 }
 
 /* register form: generated wrapper: ai_sweepAttackRunStep has no typed C interface yet */
