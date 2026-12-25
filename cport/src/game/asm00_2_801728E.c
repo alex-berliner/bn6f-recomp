@@ -4020,7 +4020,7 @@ Next object_startTimedZMoveAndSetAlliance_801802C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8018076 ── */
+/* ── battle_objectStepZWithTimer_8018076 ── */
 enum {
     EFFECT_EXPIRED_Z = 0x40 << 16,   /* height the object is put at when the effect timer runs out */
     EFFECT_EXPIRED_PREVENT_ANIM = 8, /* PreventAnim value set when the effect timer runs out */
@@ -4040,8 +4040,8 @@ static u32 update_effect_height(BattleObject *object) {
     return velocity;
 }
 
-/* sub_8018076(r5 = battle object) -> r1 = Z velocity */
-Next sub_8018076(void) {
+/* battle_objectStepZWithTimer_8018076(r5 = battle object) -> r1 = Z velocity */
+Next battle_objectStepZWithTimer_8018076(void) {
     R1 = update_effect_height(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

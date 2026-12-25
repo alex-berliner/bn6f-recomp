@@ -2,17 +2,17 @@ name: stateDispatchTablePtr_812E594
 address: '0x0812E594'
 kind: data
 status: probable
-summary: 'Proposed name: stateDispatchTablePtr_812E594. Pointer cell to the handler table that sub_812E584
-  indexes by a byte state value.'
+summary: 'Proposed name: stateDispatchTablePtr_812E594. Pointer cell to the handler table that sub_812E584 indexes
+  by a byte state value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_812E584 loads this word, reads a byte at offset 0xc of the structure in r5, and uses that
-    byte to index the table at the pointed address. This is a two-level dispatch.
+  detail: sub_812E584 loads this word, reads a byte at offset 0xc of the structure in r5, and uses that byte to
+    index the table at the pointed address. This is a two-level dispatch.
   refs:
   - bn6f/data/dat34.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E594|stateDispatchTablePtr_812E594'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812E594|stateDispatchTablePtr_812E594' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat34.s; referenced from sub_812E584; line 1 is the definition'
 open_questions:
 - What the state byte at offset 0xc represents in game terms is unknown.
@@ -27,5 +27,9 @@ changes:
   what: rename off_812E594 -> stateDispatchTablePtr_812E594
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 previous_names:
 - off_812E594

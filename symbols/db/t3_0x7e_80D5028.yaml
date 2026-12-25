@@ -56,6 +56,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle object that
   also draws its blind effect and updates its sprite while logic is paused.
 

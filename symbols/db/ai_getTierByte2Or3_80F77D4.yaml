@@ -2,21 +2,21 @@ name: ai_getTierByte2Or3_80F77D4
 address: '0x080F77D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_getTierByte2Or3_80F77D4. Passes the byte table 2, 3, 3, 3 to sub_800FE28 and
-  returns the byte for the AI difficulty tier of the object in r5.'
+summary: 'Proposed name: ai_getTierByte2Or3_80F77D4. Passes the byte table 2, 3, 3, 3 to sub_800FE28 and returns
+  the byte for the AI difficulty tier of the object in r5.'
 interface: u32 sub_80F77D4(u32 r5 /* arg passed through to sub_800FE28 */); returns r0 from sub_800FE28
-details: 'Pushes lr, loads the address of dword_80F77E4 (whose contents are the single word "0x03030302",
-  i.e. bytes 02 03 03 03 in memory), calls sub_800FE28 with that pointer in r0 and the caller''s r5 preserved,
-  then pops pc and returns sub_800FE28''s r0 unchanged. The wrapper itself touches no game state besides
-  the descriptor pointer; all actual behavior lives in sub_800FE28, which is not yet analyzed, so the
-  game-level meaning of the descriptor bytes (possibly a small struct of mode/count fields) is unknown.
-  Clobbers r1, r2 and flags; keeps nothing of its own besides lr.
+details: 'Pushes lr, loads the address of dword_80F77E4 (whose contents are the single word "0x03030302", i.e. bytes
+  02 03 03 03 in memory), calls sub_800FE28 with that pointer in r0 and the caller''s r5 preserved, then pops pc
+  and returns sub_800FE28''s r0 unchanged. The wrapper itself touches no game state besides the descriptor pointer;
+  all actual behavior lives in sub_800FE28, which is not yet analyzed, so the game-level meaning of the descriptor
+  bytes (possibly a small struct of mode/count fields) is unknown. Clobbers r1, r2 and flags; keeps nothing of its
+  own besides lr.
 
-  Earlier reading by a model, judged not quite right: Thin wrapper that invokes sub_800FE28 with a fixed
-  4-byte descriptor (0x03030302) and passes its r5 argument through, returning sub_800FE28''s result.
+  Earlier reading by a model, judged not quite right: Thin wrapper that invokes sub_800FE28 with a fixed 4-byte
+  descriptor (0x03030302) and passes its r5 argument through, returning sub_800FE28''s result.
 
-  Earlier reading by a model, judged not quite right: Passes the byte table 2, 3, 3, 3 to sub_800FE28,
-  which picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
+  Earlier reading by a model, judged not quite right: Passes the byte table 2, 3, 3, 3 to sub_800FE28, which picks
+  the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -24,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80F77D4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80F77D4
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80F77D4
 
     ./wf verify --function sub_80F77D4 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,60 +53,60 @@ evidence:
   reproduce: grep -l '^080f77d4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function only loads a fixed pointer (dword_80F77E4, value 0x03030302), passes the caller's
-    r5 through, and calls sub_800FE28, then returns that result.
+  detail: The function only loads a fixed pointer (dword_80F77E4, value 0x03030302), passes the caller's r5 through,
+    and calls sub_800FE28, then returns that result.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80F78C4 is named aiAttack_startChargeAtPanel_80F78C4 and sets a charge attack duration and
-    boost, which suggests the returned value is a charge-related tuning value.
+  detail: sub_80F78C4 is named aiAttack_startChargeAtPanel_80F78C4 and sets a charge attack duration and boost,
+    which suggests the returned value is a charge-related tuning value.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4|aiAttack_lookupChargeTierByte_80F77D4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4|aiAttack_lookupChargeTierByte_80F77D4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80F77E4 (word 0x03030302, bytes 02 03 03 03), then bl sub_800FE28 and pop {pc}
-    with r0 unchanged. sub_800FE28 is described as returning the table byte at the AI difficulty tier
-    for r5. The only listed caller is sub_80F78C4.
+  detail: ldr r0, =dword_80F77E4 (word 0x03030302, bytes 02 03 03 03), then bl sub_800FE28 and pop {pc} with r0
+    unchanged. sub_800FE28 is described as returning the table byte at the AI difficulty tier for r5. The only listed
+    caller is sub_80F78C4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80F77E4, then bl sub_800FE28, then pop {pc}. The word 0x03030302 is the bytes
-    2,3,3,3 in little-endian order. The known meaning of sub_800FE28 is that it returns the byte of the
-    r0 table at the enemy AI difficulty tier of r5.
+  detail: ldr r0, =dword_80F77E4, then bl sub_800FE28, then pop {pc}. The word 0x03030302 is the bytes 2,3,3,3 in
+    little-endian order. The known meaning of sub_800FE28 is that it returns the byte of the r0 table at the enemy
+    AI difficulty tier of r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The word at dword_80F77E4 is 0x03030302, which is the bytes 2, 3, 3, 3 in little-endian order.
-    It is passed in r0 to sub_800FE28, and that result is returned unchanged.
+  detail: The word at dword_80F77E4 is 0x03030302, which is the bytes 2, 3, 3, 3 in little-endian order. It is passed
+    in r0 to sub_800FE28, and that result is returned unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The caller sub_80F78C4
-    sets up an AI attack, but the context does not show what the returned 2 or 3 controls.
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The caller sub_80F78C4 sets
+    up an AI attack, but the context does not show what the returned 2 or 3 controls.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80F77D4
-  result: 4 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r6 1 2
   predictions:
   - when: '1'
-    then: calls(sub_800FE28) == 1 and u8(arg(sub_800FE28, 0)) == 2 and u8(arg(sub_800FE28, 0) + 1) ==
-      3 and u8(arg(sub_800FE28, 0) + 2) == 3 and u8(arg(sub_800FE28, 0) + 3) == 3
+    then: calls(sub_800FE28) == 1 and u8(arg(sub_800FE28, 0)) == 2 and u8(arg(sub_800FE28, 0) + 1) == 3 and u8(arg(sub_800FE28,
+      0) + 2) == 3 and u8(arg(sub_800FE28, 0) + 3) == 3
     round: 1
   - when: '1'
     then: out(r0) == result(sub_800FE28, 0) and out(r0) in [2, 3]
@@ -164,6 +163,10 @@ changes:
   what: rename sub_80F77D4 -> ai_getTierByte2Or3_80F77D4
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

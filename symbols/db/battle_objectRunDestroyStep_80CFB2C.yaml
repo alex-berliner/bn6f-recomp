@@ -1,0 +1,179 @@
+name: battle_objectRunDestroyStep_80CFB2C
+address: '0x080CFB2C'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_objectRunDestroyStep_80CFB2C. Teardown step of a battle object: clears
+  its collision region, panel reservation and battle list entry. When ObjectFlags2 bit 0x8000 is clear,
+  it spawns three effects, plays a sound, clears header flag 0x02 and writes CUR_STATE_DESTROY to the
+  state word.'
+details: 'Earlier reading by a model, judged not quite right: Tears down a battle object when it is destroyed.
+  It frees its collision and panel reservation, unlinks it from the state list, and spawns destroy effects
+  chosen by its flags.
+
+  Earlier reading by a model, judged not quite right: Destroy step for the battle object in r5: clears
+  its collision region, panel reservation and battle-list entry, then by ObjectFlags2 spawns destroy effects
+  (with a sound if bit 0x8000 is clear) or runs a blink step, and, unless that step returns 0, clears
+  header flag 0x02 and sets the destroy state.
+
+  Earlier reading by a model, judged not quite right: Battle object destroy step: clears its collision
+  region, future panel reservation and battle list entry. If ObjectFlags2 bit 0x8000 is clear it spawns
+  two jittered effects and one type 0 effect and plays the sound at ExtraVars+4. If set, it calls battle_buildSpawnAttrsFromObject
+  (flags 0x300000) or else runs the destroy blink step, returning early while that gives 0 and spawning
+  an effect if it gives neither 0 nor 1. It then clears header flag 0x02 and sets the destroy state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: calls battle_buildSpawnAttrsFromObject
+  with r0=4 (0x8000 and any of 0x300000 set); runs the destroy blink step (other cases, with one extra
+  effect if it returns neither 0 nor 1); except while blink returns 0.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It clears the collision region, releases the panel reserved at FuturePanelX and FuturePanelY,
+    dispatches destroy events, and removes the object from the battle state list. These are standard teardown
+    steps.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Flag 0x8000 selects the effect path. Flag 0x300000 spawns a type 4 effect with spawn attributes.
+    Otherwise a blink step runs, or random-offset effect objects are spawned with a sound. Afterwards
+    it clears flag 2 and sets the state to CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80CFA18 calls it, and its callees name the destroy and effect-spawn steps that this function
+    uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB2C|battleObject_destroyAndSpawnFx_80CFB2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The first calls are object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y,
+    battle_dispatchDestroyEvents_802EF5C and clearEntryOfBattleStateBattleObjectList_800F656. With flag
+    0x8000 clear it spawns two type-4 0x38 objects at jittered coordinates and effect 2 with 0x100000
+    added to the third coordinate. It then plays the sound in ExtraVars+4. With 0x8000 set, any bit of
+    0x300000 leads to battle_buildSpawnAttrsFromObject with r0=4. Otherwise battle_objectDestroyBlinkStep
+    runs: 0 returns at once, 1 finishes, and any other value first spawns effect 0x14. loc_80CFBB6 clears
+    bit 0x02 of the header flags and stores CUR_STATE_DESTROY in the state word.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The function starts with object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y,
+    battle_dispatchDestroyEvents_802EF5C and clearEntryOfBattleStateBattleObjectList_800F656. `tst r0,
+    0x8000; beq loc_80CFB7A` leads to two battle_spawnType4Object38 calls, spawn_t1_0x0_EffectObject with
+    r4=2 and PlaySoundEffect with the halfword at ExtraVars+4. With the bit set, `tst r0, 0x300000` picks
+    battle_buildSpawnAttrsFromObject with r0=4 or battle_objectDestroyBlinkStep. Result 0 returns, 1 skips
+    to loc_80CFBB6, and any other value spawns an effect with r4=0x14.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: It first calls object_clearCollisionRegion, object_removePanelReserve on FuturePanelX/Y, battle_dispatchDestroyEvents_802EF5C
+    and clearEntryOfBattleStateBattleObjectList_800F656. With 0x8000 clear, it calls battle_spawnType4Object38
+    twice at jittered coordinates, then spawn_t1_0x0_EffectObject with Z+0x100000 and r4=2, then PlaySoundEffect
+    with the halfword at ExtraVars+4. A blink step result of 0 returns early and 1 goes straight to the
+    finish. Any other result first spawns an effect with Z+0xC0000 and r4=0x14. loc_80CFBB6 clears bit
+    2 of Flags and stores CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The first calls clear the collision region, the reservation at FuturePanelX and Y, and the battle
+    list entry, after a destroy event dispatch.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFB2C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: With bit 0x8000 clear it calls battle_spawnType4Object38 twice with jittered coordinates, spawn_t1_0x0_EffectObject
+    once, and plays the sound at ExtraVars+4.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: A blink result of 0 returns early. All other paths reach loc_80CFBB6, which clears header flag
+    0x02 and stores CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80CFB2C
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r9 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_clearCollisionRegion) >= 1 and calls(object_removePanelReserve) == 1 and calls(clearEntryOfBattleStateBattleObjectList_800F656)
+      == 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2 & 0x8000 == 0
+    then: calls(PlaySoundEffect) == 1 and calls(spawn_t1_0x0_EffectObject) >= 1 and calls(battle_spawnType4Object38)
+      >= 1 and calls(battle_buildSpawnAttrsFromObject) == 0
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2 & 0x8000 == 0
+    then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags & 0xFD
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2 & 0x8000 == 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2 & 0x8000 == 0
+    then: calls(spawn_t1_0x0_EffectObject) + calls(battle_spawnType4Object38) == 3
+    round: 2
+open_questions:
+- What ObjectFlags2 bits 0x8000 and 0x300000 mean in game terms.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_objectRunDestroyStep_80CFB2C. Teardown step of a battle object:
+    clears its collision region, panel reservation and battle list entry, then by ObjectFlags2 spawns
+    three effects and plays a sound (bit 0x8000 clear), calls battle_buildSpawnAttrsFromObject with r0=4
+    (0x8000 and any of 0x300000 set), or runs the destroy blink step (other cases, with one extra effect
+    if it returns neither 0 nor 1); when finished (at once, except while blink returns 0), clears header
+    flag 0x02 and writes CUR_STATE_DESTROY to the state word.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80CFB2C -> battle_objectRunDestroyStep_80CFB2C
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80CFB2C

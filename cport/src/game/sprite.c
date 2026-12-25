@@ -1012,16 +1012,16 @@ Next sprite_clearSlot_8002BCC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002BEA ── */
-/* sub_8002BEA: 08002BEA-08002C24 THUMB, bn6f sprite.s:942
+/* ── sprite_nullsub_8002BEA ── */
+/* sprite_nullsub_8002BEA: 08002BEA-08002C24 THUMB, bn6f sprite.s:942
  * Empty leaf routine: pushes and pops r4-r7 and lr, so every register is left
  * as it was and the call simply returns to the caller. Nothing to compute. */
 static void return_to_caller_unchanged(void) {
     /* Nothing to do: the saved registers are restored unchanged on return. */
 }
 
-/* sub_8002BEA(void) -> returns to LR, leaving r4-r7 unchanged */
-Next sub_8002BEA(void) {
+/* sprite_nullsub_8002BEA(void) -> returns to LR, leaving r4-r7 unchanged */
+Next sprite_nullsub_8002BEA(void) {
     return_to_caller_unchanged();
     RETURN_TO_CALLER();
 }
@@ -1224,7 +1224,7 @@ Next sprite_setAlpha(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002CB6 ── */
+/* ── sprite_setByte11Bits2To3To1_8002CB6 ── */
 /* Layout of an object's sprite record as this function uses it: only the flag byte is touched. */
 typedef struct {
     u8 pad_00[0x11];
@@ -1245,8 +1245,8 @@ static void set_sprite_mode_field(ObjectHeader *obj) {
     sprite->ModeFlags = (sprite->ModeFlags & ~SPRITE_MODE_FIELD_MASK) | SPRITE_MODE_FIELD_ONE;
 }
 
-/* sub_8002CB6(r5 = object) -> nothing; r5 is preserved. */
-Next sub_8002CB6(void) {
+/* sprite_setByte11Bits2To3To1_8002CB6(r5 = object) -> nothing; r5 is preserved. */
+Next sprite_setByte11Bits2To3To1_8002CB6(void) {
     set_sprite_mode_field(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
@@ -1310,8 +1310,8 @@ Next sprite_getMosaicScalingParameters(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002CF6 ── */
-/* sub_8002CF6: 08002CF6-08002D06 THUMB, bn6f sprite.s:1124 */
+/* ── sprite_getRecordByte11Bit2_8002CF6 ── */
+/* sprite_getRecordByte11Bit2_8002CF6: 08002CF6-08002D06 THUMB, bn6f sprite.s:1124 */
 
 enum {
     SPRITE_FLAG_QUERIED = 1 << 2 /* the SpriteFlags bit this function reports */
@@ -1325,8 +1325,8 @@ static u32 sprite_lookup_flag4(ObjectHeader *obj) {
     return sprite->OamModeFlags & SPRITE_FLAG_QUERIED;
 }
 
-/* sub_8002CF6(r0 = object) -> r0 */
-Next sub_8002CF6(void) {
+/* sprite_getRecordByte11Bit2_8002CF6(r0 = object) -> r0 */
+Next sprite_getRecordByte11Bit2_8002CF6(void) {
     R0 = sprite_lookup_flag4(G(ObjectHeader, R0));
     RETURN_TO_CALLER();
 }
@@ -1819,7 +1819,7 @@ Next sprite_setPriority_8002E14(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002E2A ── */
+/* ── sprite_getByte15Bits2To3_8002E2A ── */
 /* The sprite record inside an object, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x15];
@@ -1841,8 +1841,8 @@ static u32 read_sprite_subrecord_field(ObjectHeader *object) {
     return (record->unk_15 & RECORD_FIELD_MASK) >> RECORD_FIELD_SHIFT;
 }
 
-/* sub_8002E2A(r5 = object) -> r0 = field (r0, r1, r3 are clobbered) */
-Next sub_8002E2A(void) {
+/* sprite_getByte15Bits2To3_8002E2A(r5 = object) -> r0 = field (r0, r1, r3 are clobbered) */
+Next sprite_getByte15Bits2To3_8002E2A(void) {
     R0 = read_sprite_subrecord_field(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
@@ -1913,8 +1913,8 @@ Next sprite_removeShadow(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002E68 ── */
-/* sub_8002E68(r5 = object) -> r0
+/* ── sprite_getIndirectWordShr5_8002E68 ── */
+/* sprite_getIndirectWordShr5_8002E68(r5 = object) -> r0
  * Selects the sub-block from the high nibble of byte +2 of the object, follows two
  * pointers stored in it, and returns the word at the resulting address shifted right by 5.
  * Read-only: no memory is written. */
@@ -1925,8 +1925,8 @@ static u32 read_object_field_shifted(Rec_read_object_field_shifted_object *objec
     return *field_addr >> 5;
 }
 
-/* sub_8002E68: r5 = object -> r0 = shifted field value */
-Next sub_8002E68(void) {
+/* sprite_getIndirectWordShr5_8002E68: r5 = object -> r0 = shifted field value */
+Next sprite_getIndirectWordShr5_8002E68(void) {
     R0 = read_object_field_shifted(G(Rec_read_object_field_shifted_object, R5));
     RETURN_TO_CALLER();
 }
@@ -1987,7 +1987,7 @@ Next battleObject_setSpriteCurFrameFlag_8002EAC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002EBE ── */
+/* ── sprite_clearBit1At16_8002EBE ── */
 /* Block stored inside a battle or overworld object, at its sprite offset; layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x16];
@@ -2006,8 +2006,8 @@ static void clear_sprite_flag(ObjectHeader *obj) {
     sprite->Flags &= ~SPRITE_FLAG_UNKNOWN;
 }
 
-/* sub_8002EBE(r5 = object) -> nothing; flags are not set */
-Next sub_8002EBE(void) {
+/* sprite_clearBit1At16_8002EBE(r5 = object) -> nothing; flags are not set */
+Next sprite_clearBit1At16_8002EBE(void) {
     clear_sprite_flag(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }

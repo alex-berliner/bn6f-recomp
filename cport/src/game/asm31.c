@@ -17601,7 +17601,7 @@ Next battleObject_spawnChildLinked_80BC38A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BC3AE ── */
+/* ── object_setWord08To8IfNonNull_80BC3AE ── */
 /* Layout as this function uses it: offset 8 is the object's state word
  * (current state, action and phase bytes written together). */
 enum {
@@ -17621,8 +17621,8 @@ void set_object_state_if_present_sub_80BC3AE(Rec_set_object_state_if_present_sub
     word_aligned->unk_08 = LINKED_OBJECT_STATE_DESTROY;
 }
 
-/* sub_80BC3AE(r0 = object pointer, lr = return address) */
-Next sub_80BC3AE(void) {
+/* object_setWord08To8IfNonNull_80BC3AE(r0 = object pointer, lr = return address) */
+Next object_setWord08To8IfNonNull_80BC3AE(void) {
     set_object_state_if_present_sub_80BC3AE(G(Rec_set_object_state_if_present_sub_80BC3AE_object, R0));
     RETURN_TO_CALLER();
 }
@@ -23292,7 +23292,7 @@ Next battleObject_tickPanelHoldPhase_80BD834(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BD878 ── */
+/* ── battle_waitThenSetAction8_80BD878 ── */
 /* PhaseInitialized value once the wait timer is armed. The shared
  * BATTLE_OBJECT_PHASE_DESPAWN does not apply: nothing is removed here. */
 enum { PHASE_TIMER_ARMED = 4 };
@@ -23320,7 +23320,7 @@ void battle_object_phase_timer_step(BattleObject *object) {
     object->CurPhaseAndPhaseInitialized = 0;
 }
 
-Next sub_80BD878(void) {
+Next battle_waitThenSetAction8_80BD878(void) {
     battle_object_phase_timer_step(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -28696,10 +28696,10 @@ static inline call_battle_spawnExtraVarsObject_result_ai_phaseSpawnFrontPanelEle
 }
 
 typedef struct { u32 r1; } call_sub_80D8FB8_result;
-/* register form: generated wrapper: sub_80D8FB8 has no typed C interface yet */
+/* register form: generated wrapper: object_setByte5IfByte4Is2_80D8FB8 has no typed C interface yet */
 static inline call_sub_80D8FB8_result call_sub_80D8FB8(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_80D8FB8);
+    GUEST_CALL(object_setByte5IfByte4Is2_80D8FB8);
     return (call_sub_80D8FB8_result){ R1 };
 }
 
@@ -33725,15 +33725,15 @@ Next sub_80C006A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C006E ── */
-/* sub_80C006E: a bare return. The original pushes lr and pops it straight into pc,
+/* ── nullsub_80C006E ── */
+/* nullsub_80C006E: a bare return. The original pushes lr and pops it straight into pc,
  * so the net effect is returning to the caller. The stack round-trip is not reproduced. */
 void return_to_caller_only_sub_80C006E(void) {
     /* Nothing to do: the routine only returns. */
 }
 
-/* sub_80C006E(lr = return address): returns to the caller. */
-Next sub_80C006E(void) {
+/* nullsub_80C006E(lr = return address): returns to the caller. */
+Next nullsub_80C006E(void) {
     return_to_caller_only_sub_80C006E();
     RETURN_TO_CALLER();
 }
@@ -48418,7 +48418,7 @@ Next object_moveToPlayerPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C34B8 ── */
+/* ── battle_spawnType1Obj4BWithR7Byte_80C34B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType1_result_sub_80C34B8;
 /* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
@@ -48467,9 +48467,9 @@ SpawnLinkedResult_sub_80C34B8 spawn_linked_object_sub_80C34B8(u32 x, u32 y, u32 
     return result;
 }
 
-/* sub_80C34B8(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent object, r7 = active byte)
+/* battle_spawnType1Obj4BWithR7Byte_80C34B8(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent object, r7 = active byte)
  * -> r0 = spawned object; r5 is preserved */
-Next sub_80C34B8(void) {
+Next battle_spawnType1Obj4BWithR7Byte_80C34B8(void) {
     u32 parent = R5;
     SpawnLinkedResult_sub_80C34B8 result = spawn_linked_object_sub_80C34B8(R1, R2, R3, R4, G(Rec_spawn_linked_object_parent, parent));
     R0 = result.object;
@@ -50022,7 +50022,7 @@ Next object_teleportToAllyPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C3946 ── */
+/* ── battleObject_spawnType1Index4D_80C3946 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; BattleObject *r5; u32 r6, r7; } call_object_spawnType1_result_sub_80C3946;
 /* register form: generated wrapper: object_spawnType1 has no typed C interface yet */
@@ -50074,8 +50074,8 @@ Spawn80C3946Result spawn_linked_object_4d(u32 x, u32 y, u32 z, u32 params, Battl
     return result;
 }
 
-/* sub_80C3946(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent, r7 = link slot) -> r0 = object */
-Next sub_80C3946(void) {
+/* battleObject_spawnType1Index4D_80C3946(r1 = x, r2 = y, r3 = z, r4 = params, r5 = parent, r7 = link slot) -> r0 = object */
+Next battleObject_spawnType1Index4D_80C3946(void) {
     Spawn80C3946Result result = spawn_linked_object_4d(R1, R2, R3, R4, G(BattleObject, R5), R7);
     R0 = result.object;
     R1 = result.r1;

@@ -8997,7 +8997,7 @@ Next addToByteAtR6_80A7BA2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7BAA ── */
+/* ── setBitsInByteAtR6Plus1_80A7BAA ── */
 /* Record holding a flag byte; layout as this function uses it. */
 typedef struct {
     u8 unk_00;
@@ -9009,34 +9009,34 @@ static void set_record_flag_bits(SetBitsInR6Byte1Record *record, u32 bits) {
     record->Flags |= bits;
 }
 
-/* sub_80A7BAA(r0 = bits, r6 = record) -> nothing */
-Next sub_80A7BAA(void) {
+/* setBitsInByteAtR6Plus1_80A7BAA(r0 = bits, r6 = record) -> nothing */
+Next setBitsInByteAtR6Plus1_80A7BAA(void) {
     set_record_flag_bits(G(SetBitsInR6Byte1Record, R6), R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7BB2 ── */
+/* ── clearBitsInByte1OfR6_80A7BB2 ── */
 /* Clear the bits set in mask from the byte at object+1 (the original leaves r0 and r6 unchanged). */
 static void clear_byte1_bits(Rec_clear_byte1_bits_object *object, u32 mask) {
     u8 flags = object->unk_01;
     object->unk_01 = flags & ~mask;
 }
 
-/* sub_80A7BB2(r0 = bit mask, r6 = object) -> nothing */
-Next sub_80A7BB2(void) {
+/* clearBitsInByte1OfR6_80A7BB2(r0 = bit mask, r6 = object) -> nothing */
+Next clearBitsInByte1OfR6_80A7BB2(void) {
     clear_byte1_bits(G(Rec_clear_byte1_bits_object, R6), R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A7BBA ── */
+/* ── testByteAtR6Plus1_80A7BBA ── */
 /* Reads the byte at [base + 1]. The caller's r0 mask is tested against it, but
  * callers do not use the resulting flags, so only the byte itself is returned. */
 static u32 read_status_byte(Rec_read_status_byte_base *base) {
     return base->unk_01;
 }
 
-/* sub_80A7BBA(r0 = mask, r6 = base) -> r1 = byte at [r6 + 1]; flags clobbered */
-Next sub_80A7BBA(void) {
+/* testByteAtR6Plus1_80A7BBA(r0 = mask, r6 = base) -> r1 = byte at [r6 + 1]; flags clobbered */
+Next testByteAtR6Plus1_80A7BBA(void) {
     R1 = read_status_byte(G(Rec_read_status_byte_base, R6));
     RETURN_TO_CALLER();
 }
@@ -10410,8 +10410,8 @@ Next battleObject_beastSpCountdownSfxThenSetAnim_80A7FD4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A8006 ── */
-/* sub_80A8006: a bare register save/restore that returns straight to the caller.
+/* ── battleObject_noop_80A8006 ── */
+/* battleObject_noop_80A8006: a bare register save/restore that returns straight to the caller.
  * The original pushes r4-r7 and lr, then pops r4-r7 and pc. The saved values are
  * restored unchanged, so the net effect is a plain return: nothing is computed
  * and r4-r7 come back exactly as they went in. */
@@ -10419,8 +10419,8 @@ static void return_preserving_registers(void) {
     /* Nothing to do: the callee-saved registers already hold their caller's values. */
 }
 
-/* sub_80A8006(lr = return address) -> r4-r7 preserved, return to lr */
-Next sub_80A8006(void) {
+/* battleObject_noop_80A8006(lr = return address) -> r4-r7 preserved, return to lr */
+Next battleObject_noop_80A8006(void) {
     return_preserving_registers();
     RETURN_TO_CALLER();
 }
@@ -15255,7 +15255,7 @@ Next owMapObject_weatherTornado_restoreState_80A9268(void) {
  * r5 holds a battle object; the byte at offset +8 selects the current weather
  * state and indexes the handler table off_80A92CC:
  *   0: sprite_initBeastSp   1: boss_updateStateByStoryFlags_80A931C
- *   2: sub_80A9360          3: freeOverworldMapObject_trampoline_80A93D0
+ *   2: ow_sprite_refreshLayerAndPriority_80A9360          3: freeOverworldMapObject_trampoline_80A93D0
  * Before the call, r6 is loaded with the address of the shared state block
  * eWeatherCompState, and r10 is passed through to the handler untouched. */
 
@@ -15412,7 +15412,7 @@ static inline call_PlaySoundEffect_result_sub_80A931C call_PlaySoundEffect_sub_8
 }
 
 void refresh_overworld_sprite(ObjectHeader *sprite);
-/* generated wrapper: sub_80A9360 calls its typed function refresh_overworld_sprite directly (C values, no guest registers) */
+/* generated wrapper: ow_sprite_refreshLayerAndPriority_80A9360 calls its typed function refresh_overworld_sprite directly (C values, no guest registers) */
 static inline void call_sub_80A9360(u32 sprite) {
     refresh_overworld_sprite(G(ObjectHeader, sprite));
 }
@@ -15500,7 +15500,7 @@ Next boss_updateStateByStoryFlags_80A931C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9360 ── */
+/* ── ow_sprite_refreshLayerAndPriority_80A9360 ── */
 void reset_sprite_unk2c(ObjectHeader *object_state);
 u32 advance_grey_fade(OverworldMapObject *object);
 u32 apply_layer_effect_to_ow_object(u32 object);
@@ -15526,8 +15526,8 @@ void refresh_overworld_sprite(ObjectHeader *sprite) {
     refresh_layer_and_sprite(sprite);
 }
 
-/* sub_80A9360(r5 = sprite) -> r1-r3 (left by the sprite update) */
-Next sub_80A9360(void) {
+/* ow_sprite_refreshLayerAndPriority_80A9360(r5 = sprite) -> r1-r3 (left by the sprite update) */
+Next ow_sprite_refreshLayerAndPriority_80A9360(void) {
     SpriteUpdateResult update = refresh_layer_and_sprite(G(ObjectHeader, R5));
     R1 = update.r1;
     R2 = update.r2;
@@ -16790,7 +16790,7 @@ static void run_state_handler(u32 handler, u32 state) { /* register form: calls 
 }
 
 /* Story explosion object update: dispatch to the handler for its current state
- * (begin phase, sub_80A9858 or owMapObject_storyExplosionFree_80A98CC). Registers and flags are left as
+ * (begin phase, owMapObject_storyExplosionSpawnTick_80A9858 or owMapObject_storyExplosionFree_80A98CC). Registers and flags are left as
  * the handler returns them. */
 static void update_story_explosion_sub_80A9824(Rec_update_story_explosion_sub_80A9824_object *object) {
     u32 state = object->unk_08;
@@ -16832,7 +16832,7 @@ Next object_storyExplosionBeginPhase4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9858 ── */
+/* ── owMapObject_storyExplosionSpawnTick_80A9858 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_GetPositiveSignedRNG_result_sub_80A9858;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -16931,7 +16931,7 @@ EmitterResult update_explosion_emitter(Rec_story_explosion_begin_phase4_object *
     return with_flags(SOUND_HIT_BOMB_1, sound.n, sound.z, sound.c, sound.v);
 }
 
-Next sub_80A9858(void) {
+Next owMapObject_storyExplosionSpawnTick_80A9858(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     EmitterResult result = update_explosion_emitter(G(Rec_story_explosion_begin_phase4_object, R5));
     R4 = savedR4;
@@ -17026,7 +17026,7 @@ Next object_storyExplosionInit(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9908 ── */
+/* ── owMapObject_explosionEmitterTableSpawn_80A9908 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_sub_80A9908;
 /* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
@@ -17047,7 +17047,7 @@ static inline call_SpawnOverworldMapObject_result_sub_80A9908 call_SpawnOverworl
     return (call_SpawnOverworldMapObject_result_sub_80A9908){ R1, R2, R3 };
 }
 
-/* sub_80A9908: 080A9908-080A9A04 THUMB, bn6f asm29.s:9905
+/* owMapObject_explosionEmitterTableSpawn_80A9908: 080A9908-080A9A04 THUMB, bn6f asm29.s:9905
  * Emitter tick: two countdown timers on the emitter object (r5). Each time the first
  * timer runs out it reloads, spawns one object at a jittered point near the emitter,
  * and ticks the second timer. */
@@ -17115,10 +17115,10 @@ TimerTick_sub_80A9908 emitter_tick(OverworldMapObject *obj) {
     return tick_timer_sub_80A9908(obj, oEmitter_RepeatTimer, oEmitter_RepeatTimerReload);
 }
 
-/* sub_80A9908(r5 = emitter) -> r0 = new value of the last ticked timer, flags from it.
+/* owMapObject_explosionEmitterTableSpawn_80A9908(r5 = emitter) -> r0 = new value of the last ticked timer, flags from it.
  * The generated wrappers clobber r4..r8, so the entry values are saved first and written
  * back afterwards, as the original's push/pop does. */
-Next sub_80A9908(void) {
+Next owMapObject_explosionEmitterTableSpawn_80A9908(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8;
     TimerTick_sub_80A9908 last = emitter_tick(G(OverworldMapObject, R5));
     (R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7, R8 = entry_r8);
@@ -20580,7 +20580,7 @@ Next battle_checkVersionBossSpawn(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA756 ── */
+/* ── isHalfword2000B30AtLeast8_80AA756 ── */
 enum {
     COUNTER_THRESHOLD = 8 /* the counter value from which the check reports true */
 };
@@ -20606,7 +20606,7 @@ static CounterCheck check_counter_at_least_eight(void) {
     return out;
 }
 
-Next sub_80AA756(void) {
+Next isHalfword2000B30AtLeast8_80AA756(void) {
     CounterCheck check = check_counter_at_least_eight();
     R0 = check.result;
     R2 = check.count;
@@ -20952,16 +20952,16 @@ Next battle_getEnemyIconFlags_80AA824(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AA86E ── */
-/* sub_80AA86E: a no-op return stub. The original pushes r4 and lr, then pops
+/* ── nullsub_80AA86E ── */
+/* nullsub_80AA86E: a no-op return stub. The original pushes r4 and lr, then pops
  * them straight back into r4 and pc, so the only effect is a return to the
  * caller with r4 unchanged. The literal pool after the code is data, not code. */
 static void return_without_effect(void) {
     /* Nothing to do: r4 is preserved and the return is done by the adapter. */
 }
 
-/* sub_80AA86E(lr = return address) -> r4 unchanged */
-Next sub_80AA86E(void) {
+/* nullsub_80AA86E(lr = return address) -> r4 unchanged */
+Next nullsub_80AA86E(void) {
     return_without_effect();
     RETURN_TO_CALLER();
 }
@@ -21133,12 +21133,12 @@ static u32 call_get_navi_base(void) {
     return R0;
 }
 
-/* register form: calls sub_80AAB04 outside this file, which has no typed C interface yet */
+/* register form: calls battle_pickRandomTaggedTableEntry_80AAB04 outside this file, which has no typed C interface yet */
 static u32 call_apply_chip(u32 base, u32 a1, u32 a2) {
     R0 = base;
     R1 = a1;
     R2 = a2;
-    GUEST_CALL(sub_80AAB04);
+    GUEST_CALL(battle_pickRandomTaggedTableEntry_80AAB04);
     return R0;
 }
 
@@ -21200,7 +21200,7 @@ typedef struct {
 /*
  * battle_pickChipAttr_80AA910: pick a chip attribute for the active navi based on stats byte 0x26.
  *
- * Bit 0 → mode A: apply chip via sub_80AAB04.
+ * Bit 0 → mode A: apply chip via battle_pickRandomTaggedTableEntry_80AAB04.
  * Bit 1 clear → mode B: read one attribute by computed offset.
  * Bit 1 set → mode C: scan attribute table columns for valid entries (bits 15:14 == 0),
  *   then pick one at random via GetPositiveSignedRNG + SWI divide.
@@ -21494,7 +21494,7 @@ Next damage_jitter_80AAA98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80AAB04 ── */
+/* ── battle_pickRandomTaggedTableEntry_80AAB04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PositiveRngResult step_positive_rng(void);
 /* generated wrapper: GetPositiveSignedRNG calls its typed function step_positive_rng directly (C values, no guest registers) */
@@ -21502,7 +21502,7 @@ static inline u32 call_GetPositiveSignedRNG_sub_80AAB04(void) {
     return step_positive_rng().value;
 }
 
-/* Entry-scan constants for sub_80AAB04. */
+/* Entry-scan constants for battle_pickRandomTaggedTableEntry_80AAB04. */
 enum {
     TAGGED_SCAN_SLOTS      = 10, /* entries per table; the second table follows the first */
     TAGGED_KIND_SHIFT      = 14, /* top two bits of an entry hold its kind */
@@ -21544,9 +21544,9 @@ TaggedPick pick_tagged_table_entry(u16 *table, s32 level, u32 threshold_source) 
     return pick;
 }
 
-/* sub_80AAB04(r0 = table addr, r1 = level, r2 = threshold source) -> r0
+/* battle_pickRandomTaggedTableEntry_80AAB04(r0 = table addr, r1 = level, r2 = threshold source) -> r0
  * Flags: C and V come from the final ADDS of the picked index (always clear here). */
-Next sub_80AAB04(void) {
+Next battle_pickRandomTaggedTableEntry_80AAB04(void) {
     TaggedPick pick = pick_tagged_table_entry(G(u16, R0), (s32)R1, R2);
     R0 = pick.value;
     SET_FLAGS_ADD(pick.add_operand, pick.add_operand);

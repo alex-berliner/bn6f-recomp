@@ -4365,7 +4365,7 @@ static void update_object_animation(u32 obj) {
         u32 src = A_blankBattleObjectGFXTransferChunks + (0xA - cell) * TILE_ROW_SIZE;
         queue_gfx_transfer_sub_801CB38(src, VRAM_OBJ_TILE_ALT, TILE_ROW_SIZE);
     } else {
-        queue_gfx_transfer_sub_801CB38(A_dword_872D914, VRAM_OBJ_TILE_ALT, TILE_ROW_SIZE);
+        queue_gfx_transfer_sub_801CB38(A_gfxData_872D914, VRAM_OBJ_TILE_ALT, TILE_ROW_SIZE);
     }
 
     /* Transfer character/pattern row to SRAM work buffer (0x30016D0) */
@@ -4420,7 +4420,7 @@ u32 load_beast_outform_gfx(u32 form, Rec_load_beast_outform_gfx_r5 *obj) {
     if (form != obj->unk_15) {
         u32 tile_src = A_beastOutFormTiles_872D094 + gfx_index * FORM_TILE_BYTES;
         call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(tile_src, FORM_TILE_VRAM, FORM_TILE_BYTES);
-        call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(A_byte_872D014, FORM_TILE_VRAM + FORM_TILE_BYTES, FORM_SPRITE_PALETTE_BYTES);
+        call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(A_gfxData_872D014, FORM_TILE_VRAM + FORM_TILE_BYTES, FORM_SPRITE_PALETTE_BYTES);
         obj->unk_10 = ANIM_REFRESH_REQUEST;
     }
 
@@ -6145,8 +6145,8 @@ L_0801D590:;
     /* 0801D5AA: b loc_801D5BA */
     goto L_0801D5BA;
 L_0801D5AC:;
-    /* 0801D5AC: ldr r0, off_801D62C // =dword_86E958C */
-    r0 = A_dword_86E958C;
+    /* 0801D5AC: ldr r0, off_801D62C // =gfxData_86E958C */
+    r0 = A_gfxData_86E958C;
     /* 0801D5AE: push {r1} */
     { u32 a = SP - 4; SP = a;
       ST32(a, r1);
@@ -10997,7 +10997,7 @@ Next chip_renderEntryAndDecrementCounter_801E8CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E8EA ── */
+/* ── battle_storeNumberPairAndQueueTiles_801E8EA ── */
 void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display);
 
 void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
@@ -11015,19 +11015,19 @@ void prepare_and_queue_score_tiles(u32 first_number, u32 second_number, u32 tile
     call_battle_queueScoreAndTiles_801E838_sub_801E8EA(tile_list, entry);
 }
 
-Next sub_801E8EA(void) {
+Next battle_storeNumberPairAndQueueTiles_801E8EA(void) {
     prepare_and_queue_score_tiles(R1, R2, R4, G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801E8FA ── */
+/* ── digits_storeCappedPairBcd_801E8FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; } call_sub_801EAEC_result;
-/* register form: generated wrapper: sub_801EAEC has no typed C interface yet */
+/* register form: generated wrapper: digits_capPairAt9999_801EAEC has no typed C interface yet */
 static inline call_sub_801EAEC_result call_sub_801EAEC(u32 r1, u32 r2) {
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_801EAEC);
+    GUEST_CALL(digits_capPairAt9999_801EAEC);
     return (call_sub_801EAEC_result){ R1, R2, R3 };
 }
 
@@ -11050,7 +11050,7 @@ void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_e
     display->unk_0C = second_bcd.r2;
 }
 
-Next sub_801E8FA(void) {
+Next digits_storeCappedPairBcd_801E8FA(void) {
     store_bcd_fields(R1, R2, G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
@@ -11328,7 +11328,7 @@ Next selectPlayerSide_801EA5A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801EAEC ── */
+/* ── digits_capPairAt9999_801EAEC ── */
 
 /* Cap both values at 9999, leaving negative values unchanged. */
 CappedValues cap_four_digit_values(s32 first, s32 second) {
@@ -11342,7 +11342,7 @@ CappedValues cap_four_digit_values(s32 first, s32 second) {
     return (CappedValues){ first, second, limit };
 }
 
-Next sub_801EAEC(void) {
+Next digits_capPairAt9999_801EAEC(void) {
     CappedValues result = cap_four_digit_values((s32)R1, (s32)R2);
     R1 = result.first;
     R2 = result.second;
@@ -11634,8 +11634,8 @@ static Next L_battle_queueGfxRunSetupBit18_801EB9C(void) {
       ST32(a + 8, r7);
       ST32(a + 12, lr);
     }
-    /* 0801EB9E: ldr r0, off_801EBC0 // =dword_86EA92C */
-    r0 = A_dword_86EA92C;
+    /* 0801EB9E: ldr r0, off_801EBC0 // =gfxData_86EA92C */
+    r0 = A_gfxData_86EA92C;
     /* 0801EBA0: ldr r1, off_801EBC4 // =unk_3001AC0 */
     r1 = A_unk_3001AC0;
     /* 0801EBA2: mov r2, #0x20 */
@@ -11776,7 +11776,7 @@ typedef struct {
 static QueueSpriteGraphicsResult queue_sprite_graphics(void) {
     QueueSpriteGraphicsResult result;
 
-    result.transfer = queue_eight_word_transfer(A_dword_86E97CC, SPRITE_GFX_VRAM_DEST, SPRITE_GFX_SIZE);
+    result.transfer = queue_eight_word_transfer(A_gfxData_86E97CC, SPRITE_GFX_VRAM_DEST, SPRITE_GFX_SIZE);
     result.flag_bit = 1u << SPRITE_GFX_FLAG_SHIFT;
     result.flag_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(result.flag_bit);
     return result;
@@ -11862,7 +11862,7 @@ void queue_battle_hud_gfx_and_start_timer(void) {
 
     /* Queue the HUD tiles and supporting graphics data. */
     call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_battleHudGfxTiles, 0x06016D00, 0xC0);
-    call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_dword_86E9A0C, A_gfxDecompressWorkBuffer, 0x20);
+    call_QueueEightWordAlignedGFXTransfer_battle_hudQueueGfxLoadAndStartTimer(A_gfxData_86E9A0C, A_gfxDecompressWorkBuffer, 0x20);
 
     /* Activate the HUD request and start its 60-frame timer. */
     call_eStruct2035280_SetRequestBits_801BECC_battle_hudQueueGfxLoadAndStartTimer(hudRequest);
@@ -11956,8 +11956,8 @@ L_0801EC90:;
       ST32(a + 4, r5);
       ST32(a + 8, lr);
     }
-    /* 0801EC92: ldr r0, off_801ECA8 // =dword_86E9A0C */
-    r0 = A_dword_86E9A0C;
+    /* 0801EC92: ldr r0, off_801ECA8 // =gfxData_86E9A0C */
+    r0 = A_gfxData_86E9A0C;
     /* 0801EC94: ldr r1, off_801ECAC // =byte_30016D0 */
     r1 = A_byte_30016D0;
     /* 0801EC96: mov r2, #0x20 */

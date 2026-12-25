@@ -796,7 +796,7 @@ Next t4_0xc_80E11FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E121C ── */
+/* ── battle_type4Obj0CInit_80E121C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
 /* generated wrapper: unpackVerActorTyAndAIIdx_800F29C calls its typed function unpack_ver_actor_type_and_ai_index directly (C values, no guest registers) */
@@ -970,8 +970,8 @@ void navicopy_init(BattleObject *object) {
     call_sub_80E12BA((u32)(uintptr_t)object);
 }
 
-/* sub_80E121C(r5 = battle object); outputs and flags are left by the final battleObject_tickRelatedTeardownOnFrameBit80_80E12BA */
-Next sub_80E121C(void) {
+/* battle_type4Obj0CInit_80E121C(r5 = battle object); outputs and flags are left by the final battleObject_tickRelatedTeardownOnFrameBit80_80E12BA */
+Next battle_type4Obj0CInit_80E121C(void) {
     navicopy_init(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -7712,7 +7712,7 @@ static void call_freeze_handler(u32 handler, u32 action, u32 return_addr) {
 }
 
 /* Pick the handler for the object's current action (dimScreen, drawChipName,
- * the sub_80E2B2C step, undimScreen) and run it. */
+ * the battleObject_spawnOnPanelAndWaitParam2_80E2B2C step, undimScreen) and run it. */
 static void dispatch_freeze_action(BattleObject *battleObject, u32 return_addr) {
     u8 action = battleObject->CurAction;
     /* The table holds one code pointer per action; the index is the raw byte, not scaled. */
@@ -7726,7 +7726,7 @@ Next battleObject_dispatchFreezeAction_80E2B08(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E2B2C ── */
+/* ── battleObject_spawnOnPanelAndWaitParam2_80E2B2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SpawnAtPanelResult spawn_type4_at_panel(u32 panelX, u32 panelY, u32 spawnArg2, u32 relatedObject, u32 spawnArg4, BattleObject *parent);
 /* generated wrapper: battleObject_spawnType4Obj1FOnPanel_80E2ACA calls its typed function spawn_type4_at_panel directly (C values, no guest registers) */
@@ -7757,8 +7757,8 @@ static void battle_object_phase_step(u32 spawn_arg, BattleObject *object) {
     }
 }
 
-/* sub_80E2B2C(r2 = spawn argument, r5 = battle object) -> r5 (unchanged) */
-Next sub_80E2B2C(void) {
+/* battleObject_spawnOnPanelAndWaitParam2_80E2B2C(r2 = spawn argument, r5 = battle object) -> r5 (unchanged) */
+Next battleObject_spawnOnPanelAndWaitParam2_80E2B2C(void) {
     u32 saved_r4 = R4;  /* the original pushes and pops both */
     u32 saved_r5 = R5;
     battle_object_phase_step(R2, G(BattleObject, R5));
@@ -10885,14 +10885,14 @@ Next illusionObjectNoFlicker_80E3422(void) {
     return DONE;
 }
 
-/* ── sub_80E3428 ── */
+/* ── battleObject_setExtraVarsWord10_80E3428 ── */
 /* Store value into the object's ExtraVars word at offset 0x10 (the fifth word of the block). */
 void set_battle_object_extra_var_10(Rec_set_battle_object_extra_var_10_battle_object *battle_object, u32 value) {
     battle_object->ExtraVars = value;
 }
 
-/* sub_80E3428(r0 = battle object, r1 = value) -> no outputs */
-Next sub_80E3428(void) {
+/* battleObject_setExtraVarsWord10_80E3428(r0 = battle object, r1 = value) -> no outputs */
+Next battleObject_setExtraVarsWord10_80E3428(void) {
     set_battle_object_extra_var_10(G(Rec_set_battle_object_extra_var_10_battle_object, R0), R1);
     RETURN_TO_CALLER();
 }
@@ -18641,8 +18641,8 @@ L_080E4CDC:;
     {  SYNC_SNAP(R2, R4, R5) LR = (u32)0x80E4CFC | 1u; CALL_LEAF(sprite_setField0x3Bit5, 0x80E4CFC); SYNC_CHECK(0x80E4CFC, R2, R4, R5); lr = LR; RET_ASSERT(0x80E4CFC); }
     /* 080E4CFC: mov r0, #1 */
     r0 = 1;
-    /* 080E4CFE: bl sub_800302A */
-    { R0 = r0; SYNC_SNAP(R4, R5) LR = (u32)0x80E4D02 | 1u; CALL_LEAF(sub_800302A, 0x80E4D02); SYNC_CHECK(0x80E4D02, R4, R5); r2 = R2; lr = LR; RET_ASSERT(0x80E4D02); }
+    /* 080E4CFE: bl sprite_setCurFrameBits0CAndFlags2Bit40_800302A */
+    { R0 = r0; SYNC_SNAP(R4, R5) LR = (u32)0x80E4D02 | 1u; CALL_LEAF(sprite_setCurFrameBits0CAndFlags2Bit40_800302A, 0x80E4D02); SYNC_CHECK(0x80E4D02, R4, R5); r2 = R2; lr = LR; RET_ASSERT(0x80E4D02); }
     /* 080E4D02: mov r0, #0 */
     r0 = 0;
     /* 080E4D04: strb r0, [r5,#oBattleObject_CurAnim] */
@@ -23216,11 +23216,11 @@ Next battle_pickPanelAtOrNextToObject_80E5AD6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E5B5E ── */
-/* sub_80E5B5E: 080E5B5E-080E5B62 THUMB, bn6f asm31.s:107528
+/* ── copyR0ToR1_80E5B5E ── */
+/* copyR0ToR1_80E5B5E: 080E5B5E-080E5B62 THUMB, bn6f asm31.s:107528
  *
  * Two entries share this tail:
- *   sub_80E5B5E:    lsl r1, r0, #0 (copy r0 to r1, set NZ), then falls through to
+ *   copyR0ToR1_80E5B5E:    lsl r1, r0, #0 (copy r0 to r1, set NZ), then falls through to
  *   locret_80E5B60: mov pc, lr (return)
  *
  * r1 and the flags are clobbered by contract, and no output register is set,
@@ -23230,8 +23230,8 @@ Next battle_pickPanelAtOrNextToObject_80E5AD6(void) {
 static void return_to_lr_tail(void) {
 }
 
-/* Entry at 080E5B5E: sub_80E5B5E(r0 = value) -> nothing */
-Next sub_80E5B5E(void) {
+/* Entry at 080E5B5E: copyR0ToR1_80E5B5E(r0 = value) -> nothing */
+Next copyR0ToR1_80E5B5E(void) {
     return_to_lr_tail();
     RETURN_TO_CALLER();
 }
@@ -31668,7 +31668,7 @@ Next t4_0x5e_80E7568(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E7588 ── */
+/* ── battle_dispatchDimChipNamePanelAttackUndim_80E7588 ── */
 /* register form: calls a handler through its code address.
  * The handler starts with r0 = action offset and r1 = its own address. */
 static void call_dim_screen_handler_sub_80E7588(u32 action, u32 handler) {
@@ -31688,8 +31688,8 @@ static void run_dim_screen_action_sub_80E7588(BattleObject *object) {
     call_dim_screen_handler_sub_80E7588(action, handler);
 }
 
-/* sub_80E7588(r5 = battle object) */
-Next sub_80E7588(void) {
+/* battle_dispatchDimChipNamePanelAttackUndim_80E7588(r5 = battle object) */
+Next battle_dispatchDimChipNamePanelAttackUndim_80E7588(void) {
     run_dim_screen_action_sub_80E7588(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

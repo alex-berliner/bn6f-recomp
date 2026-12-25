@@ -2,26 +2,26 @@ name: battle_queueFixedAnimOamEntry3C_8126554
 address: '0x08126554'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_queueFixedAnimOamEntry3C_8126554. Queues an animated OAM entry through
-  battle_queueAnimatedOamEntry with fixed arguments (r0=0x5A, r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84,
-  r6=0x40000000, r7=dword_8124A94), passes the caller''s r5 through, and restores r4-r7.'
-interface: void sub_8126554(void) -> (r1, r2, r3, C, V from sub_8126570); reads r4, r5, r10 as inputs
-  to sub_8126570 unchanged; preserves r4-r7
-details: 'This is a pure argument-setup shim. It sets r0=0x5A (90), r1=0x20 (32), r2=0x3C (60), r3=0xC
-  (12), r4=&byte_8124A84, r6=0x40000000, r7=&dword_8124A94, and then calls sub_8126570 with r5, r10 and
-  the flags untouched from the caller. On return it restores r4-r7 with a pop (so the callee''s r4-r7
-  do not escape) while r1-r3 and the C/V flags from sub_8126570 propagate to this function''s caller,
-  matching the register contract. The fixed values look like geometry/counts (90, 32, 60, 12) paired with
-  a byte table and a dword table plus a single flag bit, suggesting some screen-space effect, window,
-  or list layout whose meaning depends entirely on sub_8126570. No game structures are touched here directly.
+summary: 'Proposed name: battle_queueFixedAnimOamEntry3C_8126554. Queues an animated OAM entry through battle_queueAnimatedOamEntry
+  with fixed arguments (r0=0x5A, r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84, r6=0x40000000, r7=dword_8124A94), passes
+  the caller''s r5 through, and restores r4-r7.'
+interface: void sub_8126554(void) -> (r1, r2, r3, C, V from sub_8126570); reads r4, r5, r10 as inputs to sub_8126570
+  unchanged; preserves r4-r7
+details: 'This is a pure argument-setup shim. It sets r0=0x5A (90), r1=0x20 (32), r2=0x3C (60), r3=0xC (12), r4=&byte_8124A84,
+  r6=0x40000000, r7=&dword_8124A94, and then calls sub_8126570 with r5, r10 and the flags untouched from the caller.
+  On return it restores r4-r7 with a pop (so the callee''s r4-r7 do not escape) while r1-r3 and the C/V flags from
+  sub_8126570 propagate to this function''s caller, matching the register contract. The fixed values look like geometry/counts
+  (90, 32, 60, 12) paired with a byte table and a dword table plus a single flag bit, suggesting some screen-space
+  effect, window, or list layout whose meaning depends entirely on sub_8126570. No game structures are touched here
+  directly.
 
-  Earlier reading by a model, judged not quite right: Thin wrapper that loads a fixed argument set (90,
-  32, 60, 12, two data-table pointers and the flag word 0x40000000) and tail-invokes sub_8126570, passing
-  its results straight back.
+  Earlier reading by a model, judged not quite right: Thin wrapper that loads a fixed argument set (90, 32, 60,
+  12, two data-table pointers and the flag word 0x40000000) and tail-invokes sub_8126570, passing its results straight
+  back.
 
-  Earlier reading by a model, judged not quite right: Calls battle_queueAnimatedOamEntry with fixed arguments
-  r0=0x5A, r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94, passing r5 through,
-  then restores r4-r7.'
+  Earlier reading by a model, judged not quite right: Calls battle_queueAnimatedOamEntry with fixed arguments r0=0x5A,
+  r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94, passing r5 through, then restores
+  r4-r7.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -29,16 +29,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c
-    sub_8126554
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_8126554
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8126554
 
     ./wf verify --function sub_8126554 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    205 out of domain (verify run convert-20261009-003921-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 205 out
+    of domain (verify run convert-20261009-003921-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -59,67 +58,66 @@ evidence:
   reproduce: grep -l '^08126554 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x3C, 0x0C and the same fixed table and flag values
-    as its sibling wrappers, then calls battle_queueAnimatedOamEntry and pops r4-r7. It differs from the
-    other two only in the third argument.
+  detail: The routine loads r0-r3 with 0x5A, 0x20, 0x3C, 0x0C and the same fixed table and flag values as its sibling
+    wrappers, then calls battle_queueAnimatedOamEntry and pops r4-r7. It differs from the other two only in the
+    third argument.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from battle_runIntro_812508C_812509C and from battle_transitionTick_8125170, which
-    drives a battle visual transition. Both are scene-level callers that would queue an overlay element
-    during a transition or intro.
+  detail: It is called from battle_runIntro_812508C_812509C and from battle_transitionTick_8125170, which drives
+    a battle visual transition. Both are scene-level callers that would queue an overlay element during a transition
+    or intro.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554|battle_queueFixedAnimOamSize60_8126554'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554|battle_queueFixedAnimOamSize60_8126554' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The assembly loads the seven constants, does ''bl battle_queueAnimatedOamEntry'', then ''pop
-    {r4-r7,pc}''. r5 is never written here. It differs from sub_8126524 only in r2: 0x3C here and 0x28
-    there. The callers are battle_runIntro_812508C_812509C and battle_transitionTick_8125170.'
+  detail: 'The assembly loads the seven constants, does ''bl battle_queueAnimatedOamEntry'', then ''pop {r4-r7,pc}''.
+    r5 is never written here. It differs from sub_8126524 only in r2: 0x3C here and 0x28 there. The callers are
+    battle_runIntro_812508C_812509C and battle_transitionTick_8125170.'
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x5a; mov r1,#0x20; mov r2,#0x3c; mov r3,#0xc; ldr r4,=byte_8124A84; ldr r6,=0x40000000;
-    ldr r7,=dword_8124A94; bl battle_queueAnimatedOamEntry. push {r4-r7,lr} and pop {r4-r7,pc} restore
-    r4-r7. The callers are battle_runIntro_812508C_812509C and battle_transitionTick_8125170.
+  detail: mov r0,#0x5a; mov r1,#0x20; mov r2,#0x3c; mov r3,#0xc; ldr r4,=byte_8124A84; ldr r6,=0x40000000; ldr r7,=dword_8124A94;
+    bl battle_queueAnimatedOamEntry. push {r4-r7,lr} and pop {r4-r7,pc} restore r4-r7. The callers are battle_runIntro_812508C_812509C
+    and battle_transitionTick_8125170.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly matches the constants one for one. It differs from sub_8126524 only in r2, which
-    is 0x3C instead of 0x28.
+  detail: The assembly matches the constants one for one. It differs from sub_8126524 only in r2, which is 0x3C
+    instead of 0x28.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee is described as queuing one sprite OAM entry, and both callers are battle intro or
-    transition routines.
+  detail: The callee is described as queuing one sprite OAM entry, and both callers are battle intro or transition
+    routines.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8126554
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2; scn_lib_r11 1 2; story2 1 2
   predictions:
   - when: '1'
-    then: calls(battle_queueAnimatedOamEntry) == 1 and arg(battle_queueAnimatedOamEntry, 0) == 0x5A and
-      arg(battle_queueAnimatedOamEntry, 1) == 0x20 and arg(battle_queueAnimatedOamEntry, 2) == 0x3C and
-      arg(battle_queueAnimatedOamEntry, 3) == 0x0C
+    then: calls(battle_queueAnimatedOamEntry) == 1 and arg(battle_queueAnimatedOamEntry, 0) == 0x5A and arg(battle_queueAnimatedOamEntry,
+      1) == 0x20 and arg(battle_queueAnimatedOamEntry, 2) == 0x3C and arg(battle_queueAnimatedOamEntry, 3) == 0x0C
     round: 1
   - when: '1'
-    then: arg(battle_queueAnimatedOamEntry, 4) == byte_8124A84 and arg(battle_queueAnimatedOamEntry, 6)
-      == 0x40000000 and arg(battle_queueAnimatedOamEntry, 7) == dword_8124A94
+    then: arg(battle_queueAnimatedOamEntry, 4) == byte_8124A84 and arg(battle_queueAnimatedOamEntry, 6) == 0x40000000
+      and arg(battle_queueAnimatedOamEntry, 7) == dword_8124A94
     round: 1
   - when: '1'
     then: arg(battle_queueAnimatedOamEntry, 5) == r5
@@ -137,8 +135,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -173,12 +171,15 @@ changes:
   what: rename sub_8126554 -> battle_queueFixedAnimOamEntry3C_8126554
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story2
 open_questions:
-- The context does not show what each fixed argument means to the callee, or which element this entry
-  draws.
+- The context does not show what each fixed argument means to the callee, or which element this entry draws.
 sources:
 - tools/wf run convert-20261009-003921
 signature:
@@ -200,8 +201,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:023d0602511c15b3

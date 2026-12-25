@@ -1,0 +1,65 @@
+name: gfxData_87E6BDC
+address: '0x087E6BDC'
+kind: data
+status: probable
+summary: 'Proposed name: gfxData_87E6BDC. Graphics data: 0x20 bytes copied to BG palette 0 of the palette
+  buffer, by entry 2 of the transfer list initRefs803CC88 of copyData_803CC60.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_87E6BDC sits at 0x087E6BDC in bn6f/data/dat38_91.s, 32 bytes up to comp_87E6BFC; 4 x .byte,
+    1 x macro /*For. Neighbours: comp_87E6980 before, comp_87E6BFC after.'
+  refs:
+  - bn6f/data/dat38_91.s
+  reproduce: grep -n -A8 -E '^byte_87E6BDC::' bn6f/data/dat38_91.s
+  result: 'definition and first lines: byte_87E6BDC:: / .byte 0x0, 0x0, 0xDE, 0x7B, 0xBF, 0x2B, 0xF1,
+    0x27, 0x2B, 0x / .byte 0xAE, 0x7F, 0xC7, 0x6A, 0x23, 0x56, 0xA4, 0x2D, 0x40,  / .byte 0x9F, 0x28,
+    0x5, 0x2E, 0x3F, 0xF, 0x0, 0x0, 0xA0, 0x32 / .byte 0xE0, 0x19'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from copyData_803CC60.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87E6BDC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/data/dat38_91.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: copyData_803CC60 passes byte_87E6BDC with the palette buffer and a size of 0x20, and the caller's
+    notes say the block is drawn as a 30 by 20 tile background from a tile ID list.
+  refs:
+  - bn6f/data/dat38_91.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The definition is 32 bytes of mostly small varied values with two zero bytes at the start and
+    near the end. It is too short to hold 600 tile IDs, so the notes on its role may be incomplete.
+  refs:
+  - bn6f/data/dat38_91.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x0803CCA0 in initRefs803CC88. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_91.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_87E6BDC
+  result: explained by the code_loads walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_87E6BDC -> gfxData_87E6BDC
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_87E6BDC

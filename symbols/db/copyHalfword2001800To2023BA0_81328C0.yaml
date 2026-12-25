@@ -2,18 +2,17 @@ name: copyHalfword2001800To2023BA0_81328C0
 address: '0x081328C0'
 kind: function
 status: probable
-summary: 'Proposed name: copyHalfword2001800To2023BA0_81328C0. Calls sub_8049D7C, which returns the halfword
-  at 0x2001800, and stores that value as a halfword at 0x2023BA0.'
+summary: 'Proposed name: copyHalfword2001800To2023BA0_81328C0. Calls sub_8049D7C, which returns the halfword at
+  0x2001800, and stores that value as a halfword at 0x2023BA0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_81328C0 sits at 0x081328C0 in bn6f/asm/asm36.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_81328C0 sits at 0x081328C0 in bn6f/asm/asm36.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm36.s
   reproduce: grep -n -B3 -A6 -E '^sub_81328C0::?' bn6f/asm/asm36.s
-  result: 'definition and lines around it: thumb_func_end sub_813281C /  / thumb_local_start / sub_81328C0:
-    / push {lr} / bl sub_8049D7C'
+  result: 'definition and lines around it: thumb_func_end sub_813281C /  / thumb_local_start / sub_81328C0: / push
+    {lr} / bl sub_8049D7C'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from initAreaScene.
@@ -21,23 +20,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl sub_8049D7C` is followed by `ldr r1, =word_2023BA0` and `strh r0, [r1]`. The only listed
-    caller is initAreaScene.'
+  detail: '`bl sub_8049D7C` is followed by `ldr r1, =word_2023BA0` and `strh r0, [r1]`. The only listed caller is
+    initAreaScene.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly is bl sub_8049D7C, then ldr r1 with word_2023BA0, then strh r0, [r1]. Nothing else
-    is done.
+  detail: The assembly is bl sub_8049D7C, then ldr r1 with word_2023BA0, then strh r0, [r1]. Nothing else is done.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81328C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee entry (probable) says it returns the halfword at 0x2001800 and writes no memory.
-    The only listed caller is initAreaScene. The context does not show what the value means.
+  detail: The callee entry (probable) says it returns the halfword at 0x2001800 and writes no memory. The only listed
+    caller is initAreaScene. The context does not show what the value means.
 open_questions:
 - The context does not show what the halfword represents or who reads 0x2023BA0.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -59,7 +57,11 @@ changes:
   what: rename sub_81328C0 -> copyHalfword2001800To2023BA0_81328C0
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.'
 previous_names:
 - sub_81328C0

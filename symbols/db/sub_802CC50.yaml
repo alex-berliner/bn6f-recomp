@@ -45,6 +45,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Counts down a frame timer in the object struct, moves
   the object by a coordinate pair (swapped for the player side) while it runs, and on expiry sets the next state
   and clears the position fields.'

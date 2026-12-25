@@ -1,0 +1,99 @@
+name: object_subtractBlockHalfwordsFromHalfword80_800EA4E
+address: '0x0800EA4E'
+kind: function
+status: probable
+summary: 'Proposed name: object_subtractBlockHalfwordsFromHalfword80_800EA4E. Clears ObjectFlags2 bits
+  0x301FE and, in the block at object+0x54, zeroes byte 0 and halfword +0x8E and subtracts halfwords +0x82
+  to +0x8A from halfword +0x80 while zeroing them. A result above 0 is stored at +0x80, otherwise +0x80
+  and +0x82 are both set to 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_clearFlag2 with mask 0x301fe, then loops over halfword slots at offsets 0x82
+    to 0x8a, subtracting each from a total read at 0x80 and zeroing it. The leftover total is written
+    back to 0x80, or both 0x80 and 0x82 are set to 1 if the total is zero or negative.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It also zeroes a byte at offset 0 and a halfword at 0x8e of the sub-struct at object+0x54. This
+    looks like a reset of several counters or pools, but the game meaning is not shown in the context.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_800EA4E and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EA4E|battleObject_clearFlagsAndResetSlots_800EA4E'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'object_clearFlag2 is called with 0x301fe, then r2 is loaded from [r5, #0x54] and strb r0, [r2,
+    r0] with r0 = 0 clears byte 0. The loop runs r3 from 0x82 up to but not including 0x8C in steps of
+    2, doing sub r1, r1, r0 and storing 0 to each halfword. strh r0, [r2, #0x8E] then stores 0. cmp r1,
+    #0 with beq and bmi: a positive r1 is stored at +0x80. Otherwise 1 is stored at +0x80 and +0x82.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r0 =0x301FE then bl object_clearFlag2. r2 is loaded from [r5,#0x54], and strb r0,[r2,r0]
+    with r0 = 0 clears byte 0. loc_800EA64 loops r3 from 0x82 up to but not including 0x8C, subtracting
+    each halfword from r1 and storing 0. Halfword +0x8E is then set to 0. beq and bmi go to loc_800EA82,
+    which stores 1 at +0x80 and +0x82. Otherwise r1 is stored at +0x80.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: It loads 0x301FE and calls object_clearFlag2, then stores 0 to byte 0 of the block at [r5+0x54].
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EA4E' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The loop runs offsets 0x82 up to but not including 0x8C, subtracting and clearing five halfwords,
+    and then +0x8E is zeroed.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The beq and bmi after cmp r1, #0 send a zero or negative result to the path that writes 1 to
+    +0x80 and +0x82. A positive result is stored at +0x80.'
+  refs:
+  - cport/src/game/object.c
+open_questions:
+- The context does not show what the block at +0x54 or the halfwords at +0x80 to +0x8E represent. No callers
+  were found.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_800EA4E -> object_subtractBlockHalfwordsFromHalfword80_800EA4E
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears a battle object''s collision flag
+  bits, then zeroes its per-slot counters and refills the first counter from the leftover total.
+
+  Earlier reading by a model, judged not quite right: Clears ObjectFlags2 bits 0x301FE and collision data
+  byte 0, subtracts halfwords +0x82 to +0x8A from halfword +0x80 while zeroing them, and zeroes +0x8E;
+  stores the result at +0x80 if it is above 0, else sets +0x80 and +0x82 to 1.'
+previous_names:
+- sub_800EA4E

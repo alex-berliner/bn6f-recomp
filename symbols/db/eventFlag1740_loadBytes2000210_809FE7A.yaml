@@ -1,0 +1,89 @@
+name: eventFlag1740_loadBytes2000210_809FE7A
+address: '0x0809FE7A'
+kind: function
+status: probable
+summary: 'Proposed name: eventFlag1740_loadBytes2000210_809FE7A. Tests event flag 0x1740. If it is set,
+  loads the bytes at 0x2000214, 0x2000215 and 0x2000212 into r1, r2 and r3. If it is clear, returns without
+  doing those loads. It writes no memory itself.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls TestEventFlagFromImmediate with EVENT_1740, and if the flag is clear it branches straight
+    to the return without touching the data.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the flag is set it loads bytes at offsets 4, 5 and 2 of byte_2000210 into r1, r2 and r3,
+    which is the same block read by sub_809FE5E.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_809FE7A and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A|ow_readParamsIfEventFlagSet_809FE7A'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: movflag EVENT_1740, then bl TestEventFlagFromImmediate, then beq locret_809FE8E skips the loads.
+    r3 = byte_2000210, then ldrb r1,[r3,#4], ldrb r2,[r3,#5] and ldrb r3,[r3,#2].
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: movflag EVENT_1740, bl TestEventFlagFromImmediate, then beq locret_809FE8E skips the loads when
+    the flag is clear. r3 = byte_2000210, then ldrb r1,[r3,#4], ldrb r2,[r3,#5] and ldrb r3,[r3,#2]. There
+    is no store before pop {r4-r7,pc}.
+  refs:
+  - cport/src/game/asm28_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: After TestEventFlagFromImmediate with EVENT_1740, 'beq' skips to the pop. Otherwise r3 points
+    to byte_2000210 and offsets 4, 5 and 2 are loaded into r1, r2 and r3.
+  refs:
+  - cport/src/game/asm28_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE7A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm28_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The pop restores only r4-r7, so the loaded values are still in r1-r3 on return. The readable
+    C drops these loads and says every caller discards them, but no callers were found here to show that.
+  refs:
+  - cport/src/game/asm28_1.c
+open_questions:
+- No callers or referrers are known, so it is not shown whether anything uses r1 to r3, or what flag 0x1740
+  and these bytes stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_809FE7A -> eventFlag1740_loadBytes2000210_809FE7A
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Tests a story event flag and, only if it
+  is set, loads three stored bytes into the return registers, otherwise leaves them unchanged.
+
+  Earlier reading by a model, judged not quite right: Tests event flag EVENT_1740 and, if it is set, returns
+  the bytes at 0x2000214, 0x2000215 and 0x2000212 in r1, r2 and r3; if it is clear, returns without loading
+  them.'
+previous_names:
+- sub_809FE7A

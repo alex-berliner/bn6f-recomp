@@ -39760,7 +39760,7 @@ Next battleObject_initSpriteAndCollision_80CF5EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80CF658 ── */
+/* ── battle_updateSlideOffObject_80CF658 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_sub_80CF658;
 /* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
@@ -39905,8 +39905,8 @@ static void update_attack_object_sub_80CF658(BattleObject *object, u32 r4, u32 r
     call_object_presentCollisionData_sub_80CF658(r1, (u32)(uintptr_t)object, r8);
 }
 
-/* sub_80CF658(r5 = object; r4, r7, r8 passed on to the collision routines) */
-Next sub_80CF658(void) {
+/* battle_updateSlideOffObject_80CF658(r5 = object; r4, r7, r8 passed on to the collision routines) */
+Next battle_updateSlideOffObject_80CF658(void) {
     update_attack_object_sub_80CF658(G(BattleObject, R5), R4, R7, R8);
     RETURN_TO_CALLER();
 }
@@ -41139,7 +41139,7 @@ Next battleObject_actionNoop_80CFB28(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80CFB2C ── */
+/* ── battle_objectRunDestroyStep_80CFB2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
 /* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
@@ -41286,8 +41286,8 @@ static u32 destroy_battle_object_sub_80CFB2C(BattleObject *self) {
     return 2;
 }
 
-/* sub_80CFB2C(r5 = object) -> r1; r4 is preserved */
-Next sub_80CFB2C(void) {
+/* battle_objectRunDestroyStep_80CFB2C(r5 = object) -> r1; r4 is preserved */
+Next battle_objectRunDestroyStep_80CFB2C(void) {
     u32 saved_r4 = R4;
     R1 = destroy_battle_object_sub_80CFB2C(G(BattleObject, R5));
     R4 = saved_r4;
@@ -52143,7 +52143,7 @@ Next battle_spawnInitializedObject6c_80D1EB8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D1EE8 ── */
+/* ── battleObject_setAction8AndResetPhase_80D1EE8 ── */
 /* Enter the delay-wait action and reset its phase and initialization flag. */
 void reset_hp_gauge_state(BattleObject *obj)
 {
@@ -52151,7 +52151,7 @@ void reset_hp_gauge_state(BattleObject *obj)
     obj->CurPhaseAndPhaseInitialized = 0;
 }
 
-Next sub_80D1EE8(void) {
+Next battleObject_setAction8AndResetPhase_80D1EE8(void) {
     reset_hp_gauge_state(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
@@ -54917,7 +54917,7 @@ Next battle_spawnType70LinkedObject(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D29B2 ── */
+/* ── object_setWord50To1_80D29B2 ── */
 /* Sets the battle object's word in the RelatedObject2Ptr slot to 1.
  * Here the slot holds a plain flag rather than the address of an object,
  * so it is written as a word. Returns the stored value. */
@@ -54929,8 +54929,8 @@ u32 arm_hit_element(BattleObject *object) {
     return flag_value;
 }
 
-/* sub_80D29B2(r0 = battle object) -> r1 */
-Next sub_80D29B2(void) {
+/* object_setWord50To1_80D29B2(r0 = battle object) -> r1 */
+Next object_setWord50To1_80D29B2(void) {
     R1 = arm_hit_element(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
@@ -56567,7 +56567,7 @@ Next battleObject_playSfxAndAdvanceWord3CTo10_80D2F70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D2FA0 ── */
+/* ── battleObject_count20ThenSetByte9To8_80D2FA0 ── */
 /* Object timer phase: when the sub-state byte is 0, start a 0x14-frame timer and move
  * the sub-state to 4. Then count the timer down. When it reaches zero, set the phase to 8
  * and clear the sub-state. Returns the new timer value, or 0 when it has just expired.
@@ -56595,7 +56595,7 @@ void advance_timer_phase(Rec_advance_timer_phase_obj *obj) {
     obj->unk_0A = 0;
 }
 
-Next sub_80D2FA0(void) {
+Next battleObject_count20ThenSetByte9To8_80D2FA0(void) {
     advance_timer_phase(G(Rec_advance_timer_phase_obj, R5));
     /* old timer value = R0 + 1 (mod 2^32); the expired path returns 0, so old = 1 */
     RETURN_TO_CALLER();
@@ -56636,7 +56636,7 @@ Next object_dispatchStateStepHandler(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D2FE0 ── */
+/* ── object_setByte10To1AndHalfATo4_80D2FE0 ── */
 /* Switches the object to animation 1 and moves it to the teardown phase, with the
  * phase marked as not yet initialized. */
 void set_object_state(BattleObject *object) {
@@ -56644,7 +56644,7 @@ void set_object_state(BattleObject *object) {
     object->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
 }
 
-Next sub_80D2FE0(void) {
+Next object_setByte10To1AndHalfATo4_80D2FE0(void) {
     set_object_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -84781,8 +84781,8 @@ Next battle_scanAttackPanels(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D8F20 ── */
-/* sub_80D8F20: per-frame timer check for a battle object (r5 = object).
+/* ── battle_objectSetListTimerAnim2Phase8_80D8F20 ── */
+/* battle_objectSetListTimerAnim2Phase8_80D8F20: per-frame timer check for a battle object (r5 = object).
  *
  * Unless the object is in a state that exempts it, its timer is reset to 5 and
  * every child object in the list at +0x60 (terminated by 0xFFFFFFFF, skipping
@@ -84832,7 +84832,7 @@ void update_object_timer_sub_80D8F20(BattleObject *obj) {
     }
 }
 
-Next sub_80D8F20(void) {
+Next battle_objectSetListTimerAnim2Phase8_80D8F20(void) {
     update_object_timer_sub_80D8F20(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -84974,7 +84974,7 @@ Next battleObject_spawnPanelElementAttack_80D8F98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D8FB8 ── */
+/* ── object_setByte5IfByte4Is2_80D8FB8 ── */
 enum {
     OBJECT_STATE_ARMED = 2   /* state byte value at which the object gets marked */
 };
@@ -84989,8 +84989,8 @@ u32 arm_object_if_ready(Rec_arm_object_if_ready_obj *obj) {
     return 1;
 }
 
-/* sub_80D8FB8(r0 = object) -> r1 */
-Next sub_80D8FB8(void) {
+/* object_setByte5IfByte4Is2_80D8FB8(r0 = object) -> r1 */
+Next object_setByte5IfByte4Is2_80D8FB8(void) {
     R1 = arm_object_if_ready(G(Rec_arm_object_if_ready_obj, R0));
     RETURN_TO_CALLER();
 }
@@ -111849,7 +111849,7 @@ static inline call_spawnIllusionObject_80E33FA_result call_spawnIllusionObject_8
 }
 
 void set_battle_object_extra_var_10(Rec_set_battle_object_extra_var_10_battle_object *battle_object, u32 value);
-/* generated wrapper: sub_80E3428 calls its typed function set_battle_object_extra_var_10 directly (C values, no guest registers) */
+/* generated wrapper: battleObject_setExtraVarsWord10_80E3428 calls its typed function set_battle_object_extra_var_10 directly (C values, no guest registers) */
 static inline void call_sub_80E3428(u32 battle_object, u32 value) {
     set_battle_object_extra_var_10(G(Rec_set_battle_object_extra_var_10_battle_object, battle_object), value);
 }

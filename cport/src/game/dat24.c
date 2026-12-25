@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_808E798 ── */
+/* ── cutscene_stepAcceleratingCounter_808E798 ── */
 /* Two bytes in eStruct200a6a0 form an accelerating counter. The step at +0xE
  * counts up by one to a maximum of 2 (it is only stored while the new value is
  * within that limit). The position at +0xD then grows by the step, but only
@@ -47,7 +47,7 @@ static CounterTick tick_counters(void) {
     return result;
 }
 
-Next sub_808E798(void) {
+Next cutscene_stepAcceleratingCounter_808E798(void) {
     CounterTick tick = tick_counters();
     R1 = tick.counter;
     R0 = 0;

@@ -647,18 +647,18 @@ Next battle_dispatchExitTransitionState_8038B9C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8038BEC ── */
+/* ── battle_exitTimerThenSetState4_8038BEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_slot_emotion_entries(u32 slot);
-/* generated wrapper: sub_8038FB4 calls its typed function init_slot_emotion_entries directly (C values, no guest registers) */
+/* generated wrapper: battle_initThreeEmotionEntriesByIndex_8038FB4 calls its typed function init_slot_emotion_entries directly (C values, no guest registers) */
 static inline void call_sub_8038FB4(u32 slot) {
     init_slot_emotion_entries(slot);
 }
 
-/* sub_8038BEC: 08038BEC-08038C10 THUMB, bn6f asm03_1_1.s:465
+/* battle_exitTimerThenSetState4_8038BEC: 08038BEC-08038C10 THUMB, bn6f asm03_1_1.s:465
  *
  * Countdown timer at [state+4]. When it reaches zero, set the state byte at
- * [state+2] to 4, reload the timer to 10, call sub_8038FB4 with the byte at
+ * [state+2] to 4, reload the timer to 10, call battle_initThreeEmotionEntriesByIndex_8038FB4 with the byte at
  * [state+6], and store 0x700 at [state+8].
  *
  * Known gap: the original returns through the pushed lr and leaves LR as the
@@ -677,8 +677,8 @@ static void tick_state_timer_sub_8038BEC(Rec_tick_state_timer_sub_8038BEC_state 
     state->unk_08 = 0x700;
 }
 
-/* sub_8038BEC(r5 = state pointer, lr = return address) */
-Next sub_8038BEC(void) {
+/* battle_exitTimerThenSetState4_8038BEC(r5 = state pointer, lr = return address) */
+Next battle_exitTimerThenSetState4_8038BEC(void) {
     u32 caller_lr = LR;             /* saved by the original's push {lr} */
     tick_state_timer_sub_8038BEC(G(Rec_tick_state_timer_sub_8038BEC_state, R5));
     LR = caller_lr;                 /* pop {pc} returns to the caller */
@@ -1041,16 +1041,16 @@ Next battle_exitStateDelayThenInitWorkArea5_8038D94(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8038DB0 ── */
+/* ── battle_tickExitCountdownToState1C_8038DB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sub_803916C_result;
-/* register form: generated wrapper: sub_803916C has no typed C interface yet */
+/* register form: generated wrapper: battle_initEmotionEntryArgs3A_6_B_803916C has no typed C interface yet */
 static inline call_sub_803916C_result call_sub_803916C(void) {
-    GUEST_CALL(sub_803916C);
+    GUEST_CALL(battle_initEmotionEntryArgs3A_6_B_803916C);
     return (call_sub_803916C_result){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Shared timer step for sub_8038DB0 and loc_8038DC8.
+/* Shared timer step for battle_tickExitCountdownToState1C_8038DB0 and loc_8038DC8.
  * The timer is the halfword at object+4 and the state byte is at object+2.
  * Each step gives r0, the pair for SET_FLAGS_CMP(cmp_a, cmp_b), and the
  * value for SET_FLAGS_NZ(flag_value), which sets only N and Z. */
@@ -1081,7 +1081,7 @@ static TimerResult result_from_callee_flags(u32 r0, bool n, bool z, bool c, bool
     return res;
 }
 
-/* sub_8038DB0 head: when the countdown ends, set the timer to 0xF and the state to 0x1C. */
+/* battle_tickExitCountdownToState1C_8038DB0 head: when the countdown ends, set the timer to 0xF and the state to 0x1C. */
 static TimerResult timer_head_step(Rec_tick_timer_object *object) {
     u32 old = tick_timer(object);
     TimerResult res;
@@ -1099,7 +1099,7 @@ static TimerResult timer_head_step(Rec_tick_timer_object *object) {
 }
 
 /* loc_8038DC8: when the countdown ends, set the timer to 0x32 and the state to 0x20,
- * then run sub_803916C, whose registers and flags are the result. */
+ * then run battle_initEmotionEntryArgs3A_6_B_803916C, whose registers and flags are the result. */
 static TimerResult timer_second_step(Rec_tick_timer_object *object) {
     u32 old = tick_timer(object);
     TimerResult res;
@@ -1116,8 +1116,8 @@ static TimerResult timer_second_step(Rec_tick_timer_object *object) {
     return result_from_callee_flags(callee.r0, callee.n, callee.z, callee.c, callee.v);
 }
 
-/* Entry sub_8038DB0: thin adapter around the head step. */
-Next sub_8038DB0(void) {
+/* Entry battle_tickExitCountdownToState1C_8038DB0: thin adapter around the head step. */
+Next battle_tickExitCountdownToState1C_8038DB0(void) {
     TimerResult res = timer_head_step(G(Rec_tick_timer_object, R5));
     R0 = res.r0;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
@@ -1623,7 +1623,7 @@ Next t3_loadBackgroundTiles(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8038FB4 ── */
+/* ── battle_initThreeEmotionEntriesByIndex_8038FB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r4, r5, r6, r7; bool z, n, c, v; } call_battle_initEmotionTableEntry_8046670_result_sub_8038FB4;
 /* register form: generated wrapper: battle_initEmotionTableEntry_8046670 has no typed C interface yet */
@@ -1655,8 +1655,8 @@ void init_slot_emotion_entries(u32 slot) {
     call_battle_initEmotionTableEntry_8046670_sub_8038FB4(EMOTION_TABLE_OWNER_ID, 2, value);
 }
 
-/* sub_8038FB4(r0 = slot) -> returns to caller; r4, r7 and lr are restored as on entry. */
-Next sub_8038FB4(void) {
+/* battle_initThreeEmotionEntriesByIndex_8038FB4(r0 = slot) -> returns to caller; r4, r7 and lr are restored as on entry. */
+Next battle_initThreeEmotionEntriesByIndex_8038FB4(void) {
     /* The callees clobber r4, r7 and lr, and the original restores them with push/pop. */
     u32 savedR4 = R4;
     u32 savedR7 = R7;
@@ -1855,7 +1855,7 @@ Next battle_setupEmotionWindowEntries(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803916C ── */
+/* ── battle_initEmotionEntryArgs3A_6_B_803916C ── */
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
 
 /* The emotion-table entry this function sets up. */
@@ -1870,8 +1870,8 @@ EmotionEntryResult init_emotion_table_entry_3A_6_B(void) {
     return init_emotion_table_entry(EMOTION_ENTRY_KIND, EMOTION_ENTRY_INDEX, EMOTION_ENTRY_FLAGS);
 }
 
-/* sub_803916C(lr) -> r0 = entry address, r1 = entry offset, r2 = flags value, nz c v */
-Next sub_803916C(void) {
+/* battle_initEmotionEntryArgs3A_6_B_803916C(lr) -> r0 = entry address, r1 = entry offset, r2 = flags value, nz c v */
+Next battle_initEmotionEntryArgs3A_6_B_803916C(void) {
     EmotionEntryResult entry = init_emotion_table_entry_3A_6_B();
     R0 = entry.entry_addr;
     R1 = entry.offset;
@@ -2377,7 +2377,7 @@ static inline void call_copyData_803B216(void) {
 }
 
 void stub_return_to_caller(void);
-/* generated wrapper: sub_803C2EC calls its typed function stub_return_to_caller directly (C values, no guest registers) */
+/* generated wrapper: nullsub_803C2EC calls its typed function stub_return_to_caller directly (C values, no guest registers) */
 static inline void call_sub_803C2EC(void) {
     stub_return_to_caller();
 }
@@ -3350,9 +3350,9 @@ Next menu_readChoiceCursorInput_803995C(void) {
 /* ── battle_dispatchSubStateStep_80399CE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; bool c, v; } call_sub_803CB78_result;
-/* register form: generated wrapper: sub_803CB78 has no typed C interface yet */
+/* register form: generated wrapper: ow_syncJackInPairTableIfByteIs7_803CB78 has no typed C interface yet */
 static inline call_sub_803CB78_result call_sub_803CB78(void) {
-    GUEST_CALL(sub_803CB78);
+    GUEST_CALL(ow_syncJackInPairTableIfByteIs7_803CB78);
     return (call_sub_803CB78_result){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3464,9 +3464,9 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0(u32 record) 
 }
 
 typedef struct { Rec_copy_init_data_obj *r5; } call_sub_803C40C_result;
-/* register form: generated wrapper: sub_803C40C has no typed C interface yet */
+/* register form: generated wrapper: battle_cacheRandomSessionToken_803C40C has no typed C interface yet */
 static inline call_sub_803C40C_result call_sub_803C40C(void) {
-    GUEST_CALL(sub_803C40C);
+    GUEST_CALL(battle_cacheRandomSessionToken_803C40C);
     return (call_sub_803C40C_result){ G(Rec_copy_init_data_obj, R5) };
 }
 
@@ -4756,7 +4756,7 @@ static inline call_rfu_testStatusFlags_result_sub_8039D66 call_rfu_testStatusFla
 }
 
 void mark_object_flagged_clear_byte2(Rec_mark_object_flagged_clear_byte2_object *object);
-/* generated wrapper: sub_803A252 calls its typed function mark_object_flagged_clear_byte2 directly (C values, no guest registers) */
+/* generated wrapper: rfu_setByte18ClearByte2_803A252 calls its typed function mark_object_flagged_clear_byte2 directly (C values, no guest registers) */
 static inline void call_sub_803A252(Rec_mark_object_flagged_clear_byte2_object *object) {
     mark_object_flagged_clear_byte2(object);
 }
@@ -5449,7 +5449,7 @@ Next battle_runBattleBootState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039EBA ── */
+/* ── battle_runMainAndSetStateOnZ_8039EBA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_main_8007800_result;
 /* register form: generated wrapper: battle_main_8007800 has no typed C interface yet */
@@ -5507,8 +5507,8 @@ static StatusStoreResult store_status_if_ready(u32 r2, u32 r4, u32 r5, u32 r6,
     return out;
 }
 
-/* sub_8039EBA: returns r0 and the N/Z flags, and restores r4-r7 as the original's pop does. */
-Next sub_8039EBA(void) {
+/* battle_runMainAndSetStateOnZ_8039EBA: returns r0 and the N/Z flags, and restores r4-r7 as the original's pop does. */
+Next battle_runMainAndSetStateOnZ_8039EBA(void) {
     StatusStoreResult res =
         store_status_if_ready(R2, R4, R5, R6, R7, R8, R9, R11, R12);
     R0 = res.r0;
@@ -5542,7 +5542,7 @@ Next sub_8039ECC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F10 ── */
+/* ── counter_addOneThenCall8039578_8039F10 ── */
 u32 advance_counters(u32 delta);
 ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry);
 
@@ -5558,8 +5558,8 @@ static ResetStateResult start_object_sequence(const Rec_start_object_sequence_ob
     return reset_state_and_set_mode(RESET_PARAM_BASE + object->unk_15, RESET_FROM_ALT_ENTRY);
 }
 
-/* sub_8039F10(r5 = object) */
-Next sub_8039F10(void) {
+/* counter_addOneThenCall8039578_8039F10(r5 = object) */
+Next counter_addOneThenCall8039578_8039F10(void) {
     u32 second_counter;
     ResetStateResult result = start_object_sequence(G(Rec_start_object_sequence_object, R5), &second_counter);
     R0 = result.r0;
@@ -5569,13 +5569,13 @@ Next sub_8039F10(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F24 ── */
+/* ── battle_bumpCounterAndCall8039578_8039F24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_sub_803C3B6_result_sub_8039F24;
-/* register form: generated wrapper: sub_803C3B6 has no typed C interface yet */
+/* register form: generated wrapper: addToCappedCounterPair2006774_803C3B6 has no typed C interface yet */
 static inline call_sub_803C3B6_result_sub_8039F24 call_sub_803C3B6_sub_8039F24(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_803C3B6);
+    GUEST_CALL(addToCappedCounterPair2006774_803C3B6);
     return (call_sub_803C3B6_result_sub_8039F24){ R2, R3 };
 }
 
@@ -5607,8 +5607,8 @@ static void run_object_tail(Rec_run_object_tail_object *object) {
     call_loc_8039578(code);
 }
 
-/* sub_8039F24(r5 = object) -> r0..r3 left by the callees, r4..r7 preserved, lr returned */
-Next sub_8039F24(void) {
+/* battle_bumpCounterAndCall8039578_8039F24(r5 = object) -> r0..r3 left by the callees, r4..r7 preserved, lr returned */
+Next battle_bumpCounterAndCall8039578_8039F24(void) {
     u32 saved_lr = LR;              /* the callees overwrite lr; the original pops it back */
     run_object_tail(G(Rec_run_object_tail_object, R5));
     LR = saved_lr;
@@ -5618,10 +5618,10 @@ Next sub_8039F24(void) {
 /* ── sub_8039F38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_sub_803C3B6_result_sub_8039F38;
-/* register form: generated wrapper: sub_803C3B6 has no typed C interface yet */
+/* register form: generated wrapper: addToCappedCounterPair2006774_803C3B6 has no typed C interface yet */
 static inline call_sub_803C3B6_result_sub_8039F38 call_sub_803C3B6_sub_8039F38(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_803C3B6);
+    GUEST_CALL(addToCappedCounterPair2006774_803C3B6);
     return (call_sub_803C3B6_result_sub_8039F38){ R2, R3 };
 }
 
@@ -5650,7 +5650,7 @@ Next sub_8039F38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F48 ── */
+/* ── battle_incCounterAndCall8039578With55_8039F48 ── */
 u32 advance_counters(u32 delta);
 ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry);
 
@@ -5667,8 +5667,8 @@ static ResetStateResult count_and_reset_state(u32 *second_counter) {
     return reset_state_and_set_mode(COUNTED_RESET_PARAM, ENTERED_AT_LOC_8039578);
 }
 
-/* sub_8039F48() -> r0-r3 as left by the callees */
-Next sub_8039F48(void) {
+/* battle_incCounterAndCall8039578With55_8039F48() -> r0-r3 as left by the callees */
+Next battle_incCounterAndCall8039578With55_8039F48(void) {
     u32 second_counter;
     ResetStateResult result = count_and_reset_state(&second_counter);
     R0 = result.r0;
@@ -5678,7 +5678,7 @@ Next sub_8039F48(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F58 ── */
+/* ── battle_callLoc8039578With56_8039F58 ── */
 ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry);
 
 enum {
@@ -5691,8 +5691,8 @@ static ResetStateResult reset_state_for_battle(void) {
     return reset_state_and_set_mode(BATTLE_RESET_PARAM, VIA_ALT_ENTRY);
 }
 
-/* sub_8039F58() -> r0, r1; r4-r7 are kept across the call, as the original does. */
-Next sub_8039F58(void) {
+/* battle_callLoc8039578With56_8039F58() -> r0, r1; r4-r7 are kept across the call, as the original does. */
+Next battle_callLoc8039578With56_8039F58(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     ResetStateResult result = reset_state_for_battle();
     R0 = result.r0, R1 = result.r1;
@@ -5703,7 +5703,7 @@ Next sub_8039F58(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F62 ── */
+/* ── battle_callResetStateAndSetMainJump_8039F62 ── */
 u32 battle_resetStateAndSetMainJump(void);
 
 enum {
@@ -5716,7 +5716,7 @@ static u32 forward_to_reset_state_and_set_main_jump(void) {
     return battle_resetStateAndSetMainJump();
 }
 
-Next sub_8039F62(void) {
+Next battle_callResetStateAndSetMainJump_8039F62(void) {
     R1 = forward_to_reset_state_and_set_main_jump();
     R0 = MAIN_JUMP_AFTER_RESET;
     RETURN_TO_CALLER();
@@ -5740,7 +5740,7 @@ Next t1_deferToState1c(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F78 ── */
+/* ── battle_linkWaitStep_8039F78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4; SubMenu *r5; u32 r6; Rec_read_u16_le_at_offset_0B_base *r7; u32 r8, r9, r10, r11, r12; bool c, v; } call_t4_dispatchWaitStep_result_sub_8039F78;
 /* register form: generated wrapper: t4_dispatchWaitStep has no typed C interface yet */
@@ -5950,10 +5950,10 @@ static void update_network_wait_step(u32 r2, u32 r4, SubMenu *r5, u32 r6, Rec_re
     call_rfu_drawConnectedPlayerEntries_sub_8039F78(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
 }
 
-/* sub_8039F78: network wait-step handler. The typed function does the work.
+/* battle_linkWaitStep_8039F78: network wait-step handler. The typed function does the work.
  * The callees leave their own register and flag values behind, as in the original,
  * except r4-r7, which the original pushes and pops, so they are restored here. */
-Next sub_8039F78(void) {
+Next battle_linkWaitStep_8039F78(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     update_network_wait_step(R2, R4, G(SubMenu, R5), R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
     R4 = entry_r4; R5 = entry_r5; R6 = entry_r6; R7 = entry_r7;
@@ -6973,7 +6973,7 @@ Next battle_stepFrame(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 TablePair get_table_addresses(void);
 typedef struct { u32 first_table; u32 second_table; } call_sub_803C458_result;
-/* generated wrapper: sub_803C458 calls its typed function get_table_addresses directly (C values, no guest registers) */
+/* generated wrapper: rfu_getByteTables_803C458 calls its typed function get_table_addresses directly (C values, no guest registers) */
 static inline call_sub_803C458_result call_sub_803C458(void) {
     TablePair result = get_table_addresses();
     return (call_sub_803C458_result){ result.first_table, result.second_table };
@@ -7086,10 +7086,10 @@ static inline call_e_clearStatusFlags_result call_e_clearStatusFlags(u32 r0) {
 }
 
 typedef struct { u32 r2; } call_sub_803C302_result;
-/* register form: generated wrapper: sub_803C302 has no typed C interface yet */
+/* register form: generated wrapper: submenu_setBitsIn200A2B0_803C302 has no typed C interface yet */
 static inline call_sub_803C302_result call_sub_803C302(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_803C302);
+    GUEST_CALL(submenu_setBitsIn200A2B0_803C302);
     return (call_sub_803C302_result){ R2 };
 }
 
@@ -7121,15 +7121,15 @@ Next submenu_setRowStyleFlag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803A252 ── */
+/* ── rfu_setByte18ClearByte2_803A252 ── */
 /* Mark an object as flagged (byte +0x18 = 1) and clear its byte at +2. */
 void mark_object_flagged_clear_byte2(Rec_mark_object_flagged_clear_byte2_object *object) {
     object->unk_18 = 1;
     object->unk_02 = 0;
 }
 
-/* sub_803A252(r5 = object) */
-Next sub_803A252(void) {
+/* rfu_setByte18ClearByte2_803A252(r5 = object) */
+Next rfu_setByte18ClearByte2_803A252(void) {
     mark_object_flagged_clear_byte2(G(Rec_mark_object_flagged_clear_byte2_object, R5));
     RETURN_TO_CALLER();
 }
@@ -8221,8 +8221,8 @@ Next menu_tickScrollListInput_803A5F4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803A690 ── */
-/* sub_803A690: scene-state dispatcher. Reads a selector byte from the state struct
+/* ── battle_runStateHandler_803A690 ── */
+/* battle_runStateHandler_803A690: scene-state dispatcher. Reads a selector byte from the state struct
  * at r5 + 1 and calls the matching handler from the table at off_803A6A4.
  * The table is indexed by the raw byte value, not by byte * 4. */
 
@@ -8237,8 +8237,8 @@ static void dispatch_scene_handler(Rec_dispatch_scene_handler_state *state) {
     call_guest_handler(handler, selector);
 }
 
-/* sub_803A690(r5 = state) -> returns to the caller with the handler's registers left as they are */
-Next sub_803A690(void) {
+/* battle_runStateHandler_803A690(r5 = state) -> returns to the caller with the handler's registers left as they are */
+Next battle_runStateHandler_803A690(void) {
     dispatch_scene_handler(G(Rec_dispatch_scene_handler_state, R5));
     RETURN_TO_CALLER();
 }
@@ -11004,7 +11004,7 @@ static inline call_submenu_readResultFlagByte_803C3E0_result call_submenu_readRe
 }
 
 void cache_random_halfword(void);
-/* generated wrapper: sub_803C40C calls its typed function cache_random_halfword directly (C values, no guest registers) */
+/* generated wrapper: battle_cacheRandomSessionToken_803C40C calls its typed function cache_random_halfword directly (C values, no guest registers) */
 static inline void call_sub_803C40C_battle_waitFadeThenInit(void) {
     cache_random_halfword();
 }
@@ -11016,7 +11016,7 @@ static inline void call_battle_copyInitTablesToWorkBuffer_803C3E8(void) {
 }
 
 void set_flag_byte_2006772(void);
-/* generated wrapper: sub_803C3D8 calls its typed function set_flag_byte_2006772 directly (C values, no guest registers) */
+/* generated wrapper: battle_setByte2006772_803C3D8 calls its typed function set_flag_byte_2006772 directly (C values, no guest registers) */
 static inline void call_sub_803C3D8(void) {
     set_flag_byte_2006772();
 }
@@ -13311,16 +13311,16 @@ Next convertByteStringToCharCodes(void) {
 /* ── sub_803C1A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; Rec_sub_803C1BC_result_r5 *r5; } call_sub_803C1BC_result;
-/* register form: generated wrapper: sub_803C1BC has no typed C interface yet */
+/* register form: generated wrapper: text_charCodesToTableIndices_803C1BC has no typed C interface yet */
 static inline call_sub_803C1BC_result call_sub_803C1BC(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    GUEST_CALL(sub_803C1BC);
+    GUEST_CALL(text_charCodesToTableIndices_803C1BC);
     return (call_sub_803C1BC_result){ R3, G(Rec_sub_803C1BC_result_r5, R5) };
 }
 
-/* sub_803C1A8 calls sub_803C1BC twice:
+/* sub_803C1A8 calls text_charCodesToTableIndices_803C1BC twice:
  *   1st call: r0, r1 as passed in, r2 = halfword at [r5 + 0x24] (r5 as on entry).
  *   2nd call: r0, r1 = the entry r2, r3 (the original code saves them on the stack and pops
  *             them back), r2 = halfword at [r5 + 0x26], where r5 is whatever the 1st call returned.
@@ -13342,7 +13342,7 @@ Next sub_803C1A8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C1BC ── */
+/* ── text_charCodesToTableIndices_803C1BC ── */
 /* Char-code lookup for the name buffer. Each table entry is 8 bytes; its 16-bit
  * character code sits at the start of the entry. A lead byte of 0xE5 or 0xE6
  * ends the string. Unknown or empty characters map to index 0x20. */
@@ -13404,8 +13404,8 @@ u32 write_char_indices(u32 dst, u32 src, s32 count) {
     return code;
 }
 
-/* sub_803C1BC(r0 = dst, r1 = src, r2 = count) -> r3 (r5 is untouched) */
-Next sub_803C1BC(void) {
+/* text_charCodesToTableIndices_803C1BC(r0 = dst, r1 = src, r2 = count) -> r3 (r5 is untouched) */
+Next text_charCodesToTableIndices_803C1BC(void) {
     R3 = write_char_indices(R0, R1, (s32)R2);
     RETURN_TO_CALLER();
 }
@@ -13562,8 +13562,8 @@ Next ow_saveJackInState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C2EC ── */
-/* sub_803C2EC: a stub that only saves and restores r4-r7 and lr, then returns.
+/* ── nullsub_803C2EC ── */
+/* nullsub_803C2EC: a stub that only saves and restores r4-r7 and lr, then returns.
  * Since the saved registers are restored unchanged, nothing needs to be done
  * beyond returning to the caller. The callers rely on r4-r7 being preserved,
  * which is guaranteed here. */
@@ -13571,8 +13571,8 @@ void stub_return_to_caller(void) {
     /* Intentionally empty: the original's push/pop pair leaves all state unchanged. */
 }
 
-/* sub_803C2EC(lr = return address) -> r4 r5 (both unchanged) */
-Next sub_803C2EC(void) {
+/* nullsub_803C2EC(lr = return address) -> r4 r5 (both unchanged) */
+Next nullsub_803C2EC(void) {
     stub_return_to_caller();
     RETURN_TO_CALLER();
 }
@@ -13600,8 +13600,8 @@ Next renderInfo_advanceField14By10(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C2FE ── */
-/* sub_803C2FE: a bare register save/restore with no body. The push {r4-r7,lr}
+/* ── nullsub_803C2FE ── */
+/* nullsub_803C2FE: a bare register save/restore with no body. The push {r4-r7,lr}
  * and pop {r4-r7,pc} cancel out: r4-r7 are unchanged and SP is back where it
  * started, so the function only returns to its caller via LR. The saved
  * copies on the stack are not reproduced. */
@@ -13609,13 +13609,13 @@ static void return_to_caller_after_saved_regs(void) {
     /* Nothing to do: the saved registers are restored unchanged. */
 }
 
-/* sub_803C2FE: push {r4-r7,lr} / pop {r4-r7,pc}. No inputs or outputs. */
-Next sub_803C2FE(void) {
+/* nullsub_803C2FE: push {r4-r7,lr} / pop {r4-r7,pc}. No inputs or outputs. */
+Next nullsub_803C2FE(void) {
     return_to_caller_after_saved_regs();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C302 ── */
+/* ── submenu_setBitsIn200A2B0_803C302 ── */
 /* Set bits in the row style flags halfword (word_200A2B0).
  * Returns the eS200A290 base address, which the original leaves in r2. */
 u32 set_status_bits(u32 bits) {
@@ -13623,8 +13623,8 @@ u32 set_status_bits(u32 bits) {
     return A_eS200A290;
 }
 
-/* sub_803C302(r0 = bits) -> r2 */
-Next sub_803C302(void) {
+/* submenu_setBitsIn200A2B0_803C302(r0 = bits) -> r2 */
+Next submenu_setBitsIn200A2B0_803C302(void) {
     R2 = set_status_bits(R0);
     RETURN_TO_CALLER();
 }
@@ -13808,7 +13808,7 @@ Next get_clampedCounterPair999(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C3B6 ── */
+/* ── addToCappedCounterPair2006774_803C3B6 ── */
 /* Clamp a counter value to the 0..999 display cap (signed compare, as the original's cmp/ble). */
 #define COUNTER_CAP 0x3E7
 
@@ -13835,21 +13835,21 @@ u32 advance_counters(u32 delta) {
     return second;
 }
 
-/* sub_803C3B6(r0 = delta) -> r2 = new second counter, r3 = counter block base */
-Next sub_803C3B6(void) {
+/* addToCappedCounterPair2006774_803C3B6(r0 = delta) -> r2 = new second counter, r3 = counter block base */
+Next addToCappedCounterPair2006774_803C3B6(void) {
     R2 = advance_counters(R0);
     R3 = A_word_2006770;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C3D8 ── */
-/* sub_803C3D8: sets the byte at 0x02006772 to 1 (a one-byte flag in the word at 0x02006770). */
+/* ── battle_setByte2006772_803C3D8 ── */
+/* battle_setByte2006772_803C3D8: sets the byte at 0x02006772 to 1 (a one-byte flag in the word at 0x02006770). */
 void set_flag_byte_2006772(void) {
     byte_2006772 = 1;
 }
 
-/* sub_803C3D8(lr = return address) -> nothing (r0 and r1 are clobbered) */
-Next sub_803C3D8(void) {
+/* battle_setByte2006772_803C3D8(lr = return address) -> nothing (r0 and r1 are clobbered) */
+Next battle_setByte2006772_803C3D8(void) {
     set_flag_byte_2006772();
     RETURN_TO_CALLER();
 }
@@ -13905,7 +13905,7 @@ Next battle_copyInitTablesToWorkBuffer_803C3E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C40C ── */
+/* ── battle_cacheRandomSessionToken_803C40C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RngStep advance_rng_GetRNG(void);
 /* generated wrapper: GetRNG calls its typed function advance_rng_GetRNG directly (C values, no guest registers) */
@@ -13919,8 +13919,8 @@ void cache_random_halfword(void) {
     word_2006770.unk_00 = random;
 }
 
-/* sub_803C40C(): no register outputs (r5 is preserved), so the adapter only runs the typed function. */
-Next sub_803C40C(void) {
+/* battle_cacheRandomSessionToken_803C40C(): no register outputs (r5 is preserved), so the adapter only runs the typed function. */
+Next battle_cacheRandomSessionToken_803C40C(void) {
     cache_random_halfword();
     RETURN_TO_CALLER();
 }
@@ -14002,7 +14002,7 @@ Next rfu_lookupSlotDataPointers_803C440(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C458 ── */
+/* ── rfu_getByteTables_803C458 ── */
 /* Addresses of the two constant byte tables used by the caller (both 0x05-filled,
  * ending in zeros). The original loads each table address from a literal pool. */
 
@@ -14013,8 +14013,8 @@ TablePair get_table_addresses(void) {
     return tables;
 }
 
-/* sub_803C458(void) -> r0 = first table address, r1 = second table address */
-Next sub_803C458(void) {
+/* rfu_getByteTables_803C458(void) -> r0 = first table address, r1 = second table address */
+Next rfu_getByteTables_803C458(void) {
     TablePair tables = get_table_addresses();
     R0 = tables.first_table;
     R1 = tables.second_table;
@@ -14079,8 +14079,8 @@ Next rfu_setStateFlag10(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C4C0 ── */
-/* The four work-buffer addresses that sub_803C4C0 leaves in r0-r3. */
+/* ── getFourRamAddresses_803C4C0 ── */
+/* The four work-buffer addresses that getFourRamAddresses_803C4C0 leaves in r0-r3. */
 typedef struct {
     u32 buf0;
     u32 buf1;
@@ -14099,8 +14099,8 @@ static WorkBufferPtrs work_buffer_pointers(void) {
     return ptrs;
 }
 
-/* sub_803C4C0(-> r0, r1, r2, r3 = work buffer pointers); returns to LR. */
-Next sub_803C4C0(void) {
+/* getFourRamAddresses_803C4C0(-> r0, r1, r2, r3 = work buffer pointers); returns to LR. */
+Next getFourRamAddresses_803C4C0(void) {
     WorkBufferPtrs ptrs = work_buffer_pointers();
     R0 = ptrs.buf0;
     R1 = ptrs.buf1;
@@ -14178,7 +14178,7 @@ Next rfu_shutdown(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C502 ── */
+/* ── rfu_testStatusFlagMask8_803C502 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
 /* generated wrapper: rfu_testStatusFlags calls its typed function test_rfu_status_flags directly (C values, no guest registers) */
@@ -14199,8 +14199,8 @@ static void rfu_test_status_flags_bit8(void) {
     call_rfu_testStatusFlags_sub_803C502(RFU_STATUS_CHECK_MASK);
 }
 
-/* sub_803C502(void) -> void */
-Next sub_803C502(void) {
+/* rfu_testStatusFlagMask8_803C502(void) -> void */
+Next rfu_testStatusFlagMask8_803C502(void) {
     rfu_test_status_flags_bit8();
     RETURN_TO_CALLER();
 }
@@ -14767,7 +14767,7 @@ Next dispatch_803C702(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C720 ── */
+/* ── rfu_setHalfwordA200AndStep1_803C720 ── */
 /* layout as this function uses it (over the padding of S200BC50) */
 typedef struct {
     u8 pad_00[2];
@@ -14790,7 +14790,7 @@ u32 initialize_state(S200BC50 *state) {
     return 0;
 }
 
-Next sub_803C720(void) {
+Next rfu_setHalfwordA200AndStep1_803C720(void) {
     R0 = initialize_state(G(S200BC50, R7));
     R1 = R0;
     RETURN_TO_CALLER();
@@ -15157,7 +15157,7 @@ Next rfu_maintainLink(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C83A ── */
+/* ── rfu_linkHandlerReturnOne_803C83A ── */
 typedef struct {
     u32 value;
     bool flag;
@@ -15167,14 +15167,14 @@ static Sub803C83AResult get_default_result(void) {
     return (Sub803C83AResult){ 1, false };
 }
 
-Next sub_803C83A(void) {
+Next rfu_linkHandlerReturnOne_803C83A(void) {
     Sub803C83AResult result = get_default_result();
     R0 = result.value;
     R1 = result.flag;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C842 ── */
+/* ── rfu_linkStepReturnZero_803C842 ── */
 typedef struct {
     u32 value;
     bool success;
@@ -15184,7 +15184,7 @@ static Sub803C842Result get_empty_result(void) {
     return (Sub803C842Result){ 0, false };
 }
 
-Next sub_803C842(void) {
+Next rfu_linkStepReturnZero_803C842(void) {
     Sub803C842Result result = get_empty_result();
     R0 = result.value;
     R1 = result.success;
@@ -15670,7 +15670,7 @@ Next rfu_endLinkSessionStep_803C9A4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C9B6 ── */
+/* ── rfu_returnZeroPair_803C9B6 ── */
 typedef struct {
     u32 value;
     bool active;
@@ -15681,7 +15681,7 @@ static StatusResult get_inactive_status(void) {
     return (StatusResult){ 0, false };
 }
 
-Next sub_803C9B6(void) {
+Next rfu_returnZeroPair_803C9B6(void) {
     StatusResult result = get_inactive_status();
     R0 = result.value;
     R1 = result.active;
@@ -16134,7 +16134,7 @@ Next chatbox_pollDismiss(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803CB78 ── */
+/* ── ow_syncJackInPairTableIfByteIs7_803CB78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 bool sync_jack_in_pair_table(void);
 typedef struct { bool c; bool v; } call_ow_syncJackInPairTableFromOverworld_result;
@@ -16173,8 +16173,8 @@ static JackInSyncFlags sync_jack_in_pairs_if_stage_matches(void) {
     return flags;
 }
 
-/* sub_803CB78(void) -> c, v */
-Next sub_803CB78(void) {
+/* ow_syncJackInPairTableIfByteIs7_803CB78(void) -> c, v */
+Next ow_syncJackInPairTableIfByteIs7_803CB78(void) {
     JackInSyncFlags flags = sync_jack_in_pairs_if_stage_matches();
 
     cpu.c = flags.carry;
@@ -16717,12 +16717,12 @@ Next tryShowCommErrorAndSetState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803CD54 ── */
+/* ── cb803CCD6_emptyHandler_803CD54 ── */
 /* Empty stub. All saved registers are restored unchanged. */
 void noop_803CD54(void) {
 }
 
-Next sub_803CD54(void) {
+Next cb803CCD6_emptyHandler_803CD54(void) {
     noop_803CD54();
     RETURN_TO_CALLER();
 }
@@ -18756,7 +18756,7 @@ Next initLinkState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803DDC0 ── */
+/* ── link_setByte0To8AndHalfwordCTo0x10_803DDC0 ── */
 /* eLinkState, layout as this function uses it: the halfword lies in a gap of LinkState. */
 typedef struct {
     u8 Unk_00;
@@ -18775,7 +18775,7 @@ static void enter_link_state_8(void) {
     ((LinkStateRecord *)&eLinkState)->unk_0C = LINK_ENTERED_STATE_UNK_0C;
 }
 
-Next sub_803DDC0(void) {
+Next link_setByte0To8AndHalfwordCTo0x10_803DDC0(void) {
     enter_link_state_8();
     RETURN_TO_CALLER();
 }
@@ -18796,7 +18796,7 @@ Next sub_803DDD4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803DDEC ── */
+/* ── link_checkState8AndHalfCBySlotMask_803DDEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 link_slot_mask_from_flags(u32 flags);
 /* generated wrapper: rfu_getLinkSlotMask calls its typed function link_slot_mask_from_flags directly (C values, no guest registers) */
@@ -18836,7 +18836,7 @@ static u32 check_link_counter(void) {
     return counter != 0;
 }
 
-Next sub_803DDEC(void) {
+Next link_checkState8AndHalfCBySlotMask_803DDEC(void) {
     u32 savedR4 = R4, savedR7 = R7;
     R0 = check_link_counter();
     R4 = savedR4;
@@ -18913,12 +18913,12 @@ Next setFlag_200A284_803DE5C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803DE68 ── */
+/* ── clearWord200A284_803DE68 ── */
 static void clear_state_200A284(void) {
     unk_200A284 = 0;
 }
 
-Next sub_803DE68(void) {
+Next clearWord200A284_803DE68(void) {
     clear_state_200A284();
     RETURN_TO_CALLER();
 }
@@ -19458,7 +19458,7 @@ Next link_copy16BytesFromPtr34_803E1AC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E1C0 ── */
+/* ── linkState_write0x62Record_803E1C0 ── */
 enum {
     LINK_ENTRY_TYPE = 0x62   /* type halfword heading the entry built from the link state */
 };
@@ -19470,7 +19470,7 @@ void init_entry_62(Rec_init_entry_62_entry *entry, LinkState *source) {
     entry->unk_00 = LINK_ENTRY_TYPE;
 }
 
-Next sub_803E1C0(void) {
+Next linkState_write0x62Record_803E1C0(void) {
     init_entry_62(G(Rec_init_entry_62_entry, R5), G(LinkState, R7));
     RETURN_TO_CALLER();
 }
@@ -19492,7 +19492,7 @@ Next linkState_write62At8_803E1D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E1E0 ── */
+/* ── linkState_countdownAndClearBuffer_803E1E0 ── */
 enum {
     LINK_STATE_COUNTDOWN_DONE = 4,  /* link state entered when the countdown expires */
     CLEARED_HALFWORDS = 8           /* length of the buffer that is zeroed each call */
@@ -19511,7 +19511,7 @@ u32 tick_countdown_and_clear(u16 *buffer, LinkState *state) {
     return index * sizeof(*buffer);
 }
 
-Next sub_803E1E0(void) {
+Next linkState_countdownAndClearBuffer_803E1E0(void) {
     R2 = tick_countdown_and_clear(G(u16, R5), G(LinkState, R7));
     RETURN_TO_CALLER();
 }
@@ -20762,7 +20762,7 @@ Next t3_debounceInputValue(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E80C ── */
+/* ── battle_writeCToR6IfInUseAndState4_803E80C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CurSubsystemResult check_cur_subsystem_in_use(void);
 typedef struct { u32 in_use_bit; bool z; } call_IsCurSubsystemInUse_result_sub_803E80C;
@@ -20794,9 +20794,9 @@ static void set_state_if_idle(u8 *dst) {
     *dst = DST_STATE_SUBSYSTEM_BUSY;
 }
 
-/* sub_803E80C(r6 = dst address) -> nothing. The original pushes and pops r0-r7,
+/* battle_writeCToR6IfInUseAndState4_803E80C(r6 = dst address) -> nothing. The original pushes and pops r0-r7,
  * so the callee's changes to r0-r2 are undone before returning. */
-Next sub_803E80C(void) {
+Next battle_writeCToR6IfInUseAndState4_803E80C(void) {
     u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2;
     set_state_if_idle(G(u8, R6));
     R0 = saved_r0;
@@ -21030,15 +21030,15 @@ Next getLinkState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E8F0 ── */
-/* sub_803E8F0: empty stub. The original saves LR, sets r0 = 0, sets flags from
+/* ── sub_returnZero_803E8F0 ── */
+/* sub_returnZero_803E8F0: empty stub. The original saves LR, sets r0 = 0, sets flags from
  * that scratch value, and returns. r0 and the flags are clobbers and the caller
  * ignores them, so the typed function has nothing to do. */
 static void stub_803E8F0_body(void) {
 }
 
-/* sub_803E8F0(lr) -> returns to caller */
-Next sub_803E8F0(void) {
+/* sub_returnZero_803E8F0(lr) -> returns to caller */
+Next sub_returnZero_803E8F0(void) {
     stub_803E8F0_body();
     RETURN_TO_CALLER();
 }
@@ -21273,7 +21273,7 @@ static inline void call_battle_resetStateForNewBattle_803F6B0(u32 battleType) {
 }
 
 u32 store_second_halfword(u16 value);
-/* generated wrapper: sub_803F50C calls its typed function store_second_halfword directly (C values, no guest registers) */
+/* generated wrapper: startScreen_set200AD06To120_803F50C calls its typed function store_second_halfword directly (C values, no guest registers) */
 static inline void call_sub_803F50C(void) {
     store_second_halfword(0x78);
 }
@@ -22573,15 +22573,15 @@ static inline void call_sub_803F118(u32 dest, u32 size) {
 }
 
 void set_byte_200AC27_flag(void);
-/* generated wrapper: sub_803EFFC calls its typed function set_byte_200AC27_flag directly (C values, no guest registers) */
+/* generated wrapper: link_setByte200AC27_803EFFC calls its typed function set_byte_200AC27_flag directly (C values, no guest registers) */
 static inline void call_sub_803EFFC(void) {
     set_byte_200AC27_flag();
 }
 
 typedef struct { u32 r0, r2, r3, r5, r7; } call_sub_803F3D8_result;
-/* register form: generated wrapper: sub_803F3D8 has no typed C interface yet */
+/* register form: generated wrapper: link_getRingState_803F3D8 has no typed C interface yet */
 static inline call_sub_803F3D8_result call_sub_803F3D8(void) {
-    GUEST_CALL(sub_803F3D8);
+    GUEST_CALL(link_getRingState_803F3D8);
     return (call_sub_803F3D8_result){ R0, R2, R3, R5, R7 };
 }
 
@@ -23196,7 +23196,7 @@ Next e_setFlagBits(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803EF54 ── */
+/* ── eStruct200BC30_getByte0D_803EF54 ── */
 /* eStruct200BC30, layout as this function uses it: only the byte at offset 0x0D is read. */
 typedef struct {
     u8 pad_00[0x0D];
@@ -23208,8 +23208,8 @@ static u8 read_eStruct200BC30_byte_0D(void) {
     return ((const Struct200BC30View *)&eStruct200BC30)->unk_0D;
 }
 
-/* sub_803EF54: returns byte_200BC3D and also leaves the address of eStruct200BC30 behind. */
-Next sub_803EF54(void) {
+/* eStruct200BC30_getByte0D_803EF54: returns byte_200BC3D and also leaves the address of eStruct200BC30 behind. */
+Next eStruct200BC30_getByte0D_803EF54(void) {
     R0 = read_eStruct200BC30_byte_0D();
     R1 = A_eStruct200BC30;
     RETURN_TO_CALLER();
@@ -23280,7 +23280,7 @@ Next linkState_setWord34_803EF84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803EF90 ── */
+/* ── sub_803EF90_clearWord200F380_803EF90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
 static inline void call_ZeroFillByWord_sub_803EF90(u32 r0, u32 r1) {
@@ -23295,8 +23295,8 @@ static void clear_unk_200F380_word(void) {
     call_ZeroFillByWord_sub_803EF90(A_unk_200F380, 4);
 }
 
-/* sub_803EF90(void): no inputs or outputs beyond lr. */
-Next sub_803EF90(void) {
+/* sub_803EF90_clearWord200F380_803EF90(void): no inputs or outputs beyond lr. */
+Next sub_803EF90_clearWord200F380_803EF90(void) {
     clear_unk_200F380_word();
     RETURN_TO_CALLER();
 }
@@ -23361,28 +23361,28 @@ Next battle_clearScratchBuffers_803EFCC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803EFFC ── */
+/* ── link_setByte200AC27_803EFFC ── */
 /* Set the byte at 0x0200AC27 to 1 (the original goes through the 0x0200AC20 base in a literal pool). */
 void set_byte_200AC27_flag(void) {
     byte_200AC27 = 1;
 }
 
-/* sub_803EFFC: no inputs or outputs; the original only clobbers r0 and r1. */
-Next sub_803EFFC(void) {
+/* link_setByte200AC27_803EFFC: no inputs or outputs; the original only clobbers r0 and r1. */
+Next link_setByte200AC27_803EFFC(void) {
     set_byte_200AC27_flag();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F004 ── */
+/* ── testByte200AC27_803F004 ── */
 /* Returns the status byte at byte_200AC27 (the byte at offset 7 from byte_200AC20).
  * Callers test it for zero. */
 static u32 read_status_byte_200AC27(void) {
     return byte_200AC27;
 }
 
-/* sub_803F004(): sets the N/Z flags from the status byte at byte_200AC27, as the original's
+/* testByte200AC27_803F004(): sets the N/Z flags from the status byte at byte_200AC27, as the original's
  * TST r0, r0 does. r0 is the byte, and r1 is left holding a scratch pointer (clobbered). */
-Next sub_803F004(void) {
+Next testByte200AC27_803F004(void) {
     R0 = read_status_byte_200AC27();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -23505,8 +23505,8 @@ Next rfu_getRecvQueueFillState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F090 ── */
-/* sub_803F090: 0803F090-0803F0A4 THUMB, bn6f asm03_1_1.s:13704.
+/* ── decByte200AC22Mod8_803F090 ── */
+/* decByte200AC22Mod8_803F090: 0803F090-0803F0A4 THUMB, bn6f asm03_1_1.s:13704.
  * Steps the 3-bit ring index at byte_200AC22 back by one, wrapping from 0 to 7. */
 enum {
     RING_INDEX_MASK = 7
@@ -23516,8 +23516,8 @@ static void step_back_ring_index(void) {
     byte_200AC22 = (byte_200AC22 - 1) & RING_INDEX_MASK;
 }
 
-/* sub_803F090: inputs lr, outputs none, clobbers nz c v r0 r1 r2, preserves r5. */
-Next sub_803F090(void) {
+/* decByte200AC22Mod8_803F090: inputs lr, outputs none, clobbers nz c v r0 r1 r2, preserves r5. */
+Next decByte200AC22Mod8_803F090(void) {
     step_back_ring_index();
     RETURN_TO_CALLER();
 }
@@ -23664,11 +23664,11 @@ Next get_eLinkDiffState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F17C ── */
+/* ── link_compareWithPreviousSlot_803F17C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 compare_record_fields(u8 *current, u8 *previous);
 typedef struct { u32 result; u32 value; } call_sub_803F1C0_result;
-/* generated wrapper: sub_803F1C0 calls its typed function compare_record_fields directly (C values, no guest registers) */
+/* generated wrapper: link_getSequenceByteFlags_803F1C0 calls its typed function compare_record_fields directly (C values, no guest registers) */
 static inline call_sub_803F1C0_result call_sub_803F1C0(u8 *previous, u32 current) {
     u32 result = compare_record_fields(G(u8, current), previous);
     return (call_sub_803F1C0_result){ result, 13 };
@@ -23686,7 +23686,7 @@ static inline call_sub_803F1C0_result call_sub_803F1C0(u8 *previous, u32 current
 /* Look at the 12-byte entries starting at base. A zero tag ends the list. A
  * 0xFE tag skips to the next entry, and if the second entry is also skipped
  * the default is returned. Otherwise compare the entries at base with the
- * slot picked from the current index byte (sub_803F1C0). */
+ * slot picked from the current index byte (link_getSequenceByteFlags_803F1C0). */
 ScanResult_sub_803F17C scan_entries_and_call(u8 *base) {
     u32 offset = 0;
 
@@ -23710,15 +23710,15 @@ ScanResult_sub_803F17C scan_entries_and_call(u8 *base) {
     return (ScanResult_sub_803F17C){ called.result, called.value };
 }
 
-/* sub_803F17C(r0 = base) -> r0 = result, r2 = scan offset or callee r2 */
-Next sub_803F17C(void) {
+/* link_compareWithPreviousSlot_803F17C(r0 = base) -> r0 = result, r2 = scan offset or callee r2 */
+Next link_compareWithPreviousSlot_803F17C(void) {
     ScanResult_sub_803F17C result = scan_entries_and_call(G(u8, R0));
     R0 = result.r0;
     R2 = result.r2;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F1C0 ── */
+/* ── link_getSequenceByteFlags_803F1C0 ── */
 /* Layout as this function uses it: a buffer holds two entries, each with a
  * counter byte. */
 typedef struct {
@@ -23758,14 +23758,14 @@ u32 compare_record_fields(u8 *old_buffer, u8 *new_buffer) {
     return flags;
 }
 
-/* sub_803F1C0(r0 = new buffer, r1 = old buffer) -> r0 = flags, r2 = 13 */
-Next sub_803F1C0(void) {
+/* link_getSequenceByteFlags_803F1C0(r0 = new buffer, r1 = old buffer) -> r0 = flags, r2 = 13 */
+Next link_getSequenceByteFlags_803F1C0(void) {
     R0 = compare_record_fields(G(u8, R1), G(u8, R0));
     R2 = 13;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F214 ── */
+/* ── compareEntryBytesWithWrap_803F214 ── */
 /* Results of comparing two ring entries' sequence bytes, and the low-byte limit under
  * which a negative difference still counts as ahead (the sequence wrapped around). */
 enum {
@@ -23799,9 +23799,9 @@ u32 compare_record_bytes(u8 *recA, Rec_compare_record_bytes_recB *recB, u32 swap
     return SEQ_BEHIND;
 }
 
-/* sub_803F214(r0 = recA, r1 = recB, r2 = swapped flag) -> r0.
+/* compareEntryBytesWithWrap_803F214(r0 = recA, r1 = recB, r2 = swapped flag) -> r0.
  * Only r0 is written; r4-r7 are restored by the original's pop and are left alone. */
-Next sub_803F214(void) {
+Next compareEntryBytesWithWrap_803F214(void) {
     R0 = compare_record_bytes(G(u8, R0), G(Rec_compare_record_bytes_recB, R1), R2);
     RETURN_TO_CALLER();
 }
@@ -23809,19 +23809,19 @@ Next sub_803F214(void) {
 /* ── rfu_stepRingEntryMatch_803F26C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 advance_entry_cursor(Rec_advance_entry_cursor_entry *entry);
-/* generated wrapper: sub_803F460 calls its typed function advance_entry_cursor directly (C values, no guest registers) */
+/* generated wrapper: ring_findSlotWithSuccessorByte_803F460 calls its typed function advance_entry_cursor directly (C values, no guest registers) */
 static inline u32 call_sub_803F460(Rec_advance_entry_cursor_entry *entry) {
     return advance_entry_cursor(entry);
 }
 
 u32 compare_record_fields(u8 *current, u8 *previous);
-/* generated wrapper: sub_803F1C0 calls its typed function compare_record_fields directly (C values, no guest registers) */
+/* generated wrapper: link_getSequenceByteFlags_803F1C0 calls its typed function compare_record_fields directly (C values, no guest registers) */
 static inline u32 call_sub_803F1C0_sub_803F26C(u8 *previous, u8 *current) {
     return compare_record_fields(current, previous);
 }
 
 u32 compare_record_bytes(u8 *recA, Rec_compare_record_bytes_recB *recB, u32 swapped);
-/* generated wrapper: sub_803F214 calls its typed function compare_record_bytes directly (C values, no guest registers) */
+/* generated wrapper: compareEntryBytesWithWrap_803F214 calls its typed function compare_record_bytes directly (C values, no guest registers) */
 static inline u32 call_sub_803F214(u8 *recA, Rec_compare_record_bytes_recB *recB, u32 swapped) {
     return compare_record_bytes(recA, recB, swapped);
 }
@@ -23918,7 +23918,7 @@ Next testAndClearWorkFlag(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ScanResult_sub_803F17C scan_entries_and_call(u8 *base);
 typedef struct { u32 value; u32 value2; } call_sub_803F17C_result;
-/* generated wrapper: sub_803F17C calls its typed function scan_entries_and_call directly (C values, no guest registers) */
+/* generated wrapper: link_compareWithPreviousSlot_803F17C calls its typed function scan_entries_and_call directly (C values, no guest registers) */
 static inline call_sub_803F17C_result call_sub_803F17C(u8 *base) {
     ScanResult_sub_803F17C result = scan_entries_and_call(base);
     return (call_sub_803F17C_result){ result.r0, result.r2 };
@@ -24020,7 +24020,7 @@ Next rfu_checkEntryPairEmpty(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F3D8 ── */
+/* ── link_getRingState_803F3D8 ── */
 /* Ring of 8 records (0x40 bytes each) at A_word_200A010. The control block at
  * A_unk_200AC30 holds an enable flag and the write and read indices. */
 #define RING_ENABLED_OFS   0x4   /* nonzero while the ring is active */
@@ -24077,7 +24077,7 @@ RingCheck check_ring_state(u32 r2_in, u32 r3_in) {
     return out;
 }
 
-Next sub_803F3D8(void) {
+Next link_getRingState_803F3D8(void) {
     RingCheck result = check_ring_state(R2, R3);
     R0 = result.state;
     R2 = result.r2;
@@ -24085,7 +24085,7 @@ Next sub_803F3D8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F460 ── */
+/* ── ring_findSlotWithSuccessorByte_803F460 ── */
 /* Advance the cursor byte at entry+5 (ring of 8 slots, 0x40 bytes each) to the next
  * slot, skipping slots whose fields 1 and 0xD both match the reference slot. The
  * reference is the slot before the one selected by byte_200AC23.
@@ -24115,7 +24115,7 @@ u32 advance_entry_cursor(Rec_advance_entry_cursor_entry *entry) {
     }
 }
 
-Next sub_803F460(void) {
+Next ring_findSlotWithSuccessorByte_803F460(void) {
     R0 = advance_entry_cursor(G(Rec_advance_entry_cursor_entry, R5));
     RETURN_TO_CALLER();
 }
@@ -24175,14 +24175,14 @@ Next setByte_200AD04_803F4EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F4F4 ── */
-/* sub_803F4F4: set the byte at 0x200AD05 (word 0x200AD04 + 1) to 1. */
+/* ── setByte200AD05_803F4F4 ── */
+/* setByte200AD05_803F4F4: set the byte at 0x200AD05 (word 0x200AD04 + 1) to 1. */
 static void set_byte_200AD05_flag(void) {
     byte_200AD05 = 1;
 }
 
-/* sub_803F4F4: no inputs or outputs beyond the return address. */
-Next sub_803F4F4(void) {
+/* setByte200AD05_803F4F4: no inputs or outputs beyond the return address. */
+Next setByte200AD05_803F4F4(void) {
     set_byte_200AD05_flag();
     RETURN_TO_CALLER();
 }
@@ -24206,7 +24206,7 @@ Next setHalfword200AD06To180_803F500(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F50C ── */
+/* ── startScreen_set200AD06To120_803F50C ── */
 /* Stores a halfword at the second half of word_200AD04 (word_200AD06) and
  * returns the table base address, which the original leaves in r1. */
 u32 store_second_halfword(u16 value) {
@@ -24214,9 +24214,9 @@ u32 store_second_halfword(u16 value) {
     return A_word_200AD04;
 }
 
-/* sub_803F50C: stores 0x78 into the second halfword of word_200AD04.
+/* startScreen_set200AD06To120_803F50C: stores 0x78 into the second halfword of word_200AD04.
  * Returns to the caller in lr. */
-Next sub_803F50C(void) {
+Next startScreen_set200AD06To120_803F50C(void) {
     R1 = store_second_halfword(0x78);
     RETURN_TO_CALLER();
 }
@@ -24529,16 +24529,16 @@ Next sub_803F62C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F644 ── */
+/* ── link_checkSlotWordsForA6C0_803F644 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; } call_sub_803F664_result;
-/* register form: generated wrapper: sub_803F664 has no typed C interface yet */
+/* register form: generated wrapper: sub_803F664_readFourHalfwords2009940_803F664 has no typed C interface yet */
 static inline call_sub_803F664_result call_sub_803F664(void) {
-    GUEST_CALL(sub_803F664);
+    GUEST_CALL(sub_803F664_readFourHalfwords2009940_803F664);
     return (call_sub_803F664_result){ R0, R1, R2, R3 };
 }
 
-/* sub_803F644: calls sub_803F664 and checks its four result registers against the
+/* link_checkSlotWordsForA6C0_803F644: calls sub_803F664_readFourHalfwords2009940_803F664 and checks its four result registers against the
  * sentinel 0xA6C0. The original stops at the first match, so the flags describe
  * the last value it compared: the sentinel itself if one matched, else r3. */
 #define RESULT_SENTINEL 0xA6C0
@@ -24551,15 +24551,15 @@ u32 last_compared_result(void) {
     return res.r3;
 }
 
-/* sub_803F644: returns to the caller with Z set if any of r0..r3 from sub_803F664
+/* link_checkSlotWordsForA6C0_803F644: returns to the caller with Z set if any of r0..r3 from sub_803F664_readFourHalfwords2009940_803F664
  * equals 0xA6C0, else with flags from comparing r3 against it. */
-Next sub_803F644(void) {
+Next link_checkSlotWordsForA6C0_803F644(void) {
     u32 last = last_compared_result();
     SET_FLAGS_CMP(last, RESULT_SENTINEL);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803F664 ── */
+/* ── sub_803F664_readFourHalfwords2009940_803F664 ── */
 /* The four consecutive link slot halfwords at 0x02009940; layout as this function uses it. */
 
 /* Returns a copy of all four link slot words, read in slot order. */
@@ -24573,8 +24573,8 @@ LinkSlotWords read_link_slot_words(void) {
     return words;
 }
 
-/* sub_803F664(void) -> r0, r1, r2, r3 */
-Next sub_803F664(void) {
+/* sub_803F664_readFourHalfwords2009940_803F664(void) -> r0, r1, r2, r3 */
+Next sub_803F664_readFourHalfwords2009940_803F664(void) {
     LinkSlotWords words = read_link_slot_words();
     R0 = words.Slot0;
     R1 = words.Slot1;

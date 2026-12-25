@@ -22,14 +22,13 @@ details: 'A four-instruction wrapper: sets r0..r3 to fixed constants 0x30/0x50/0
   values are all small even multiples).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Thin wrapper around sub_803BA84 that forwards a
-  constant (0x30, 0x50, 0x20, 0x10) argument tuple.
+  Earlier reading by a model, judged not quite right: Thin wrapper around sub_803BA84 that forwards a constant (0x30,
+  0x50, 0x20, 0x10) argument tuple.
 
-  Earlier reading by a model, judged not quite right: Calls chatbox_copyScriptExpandEndMarkers with r0=0x30,
-  r1=0x50, r2=0x20, r3=0x10 and the caller''s r5.'
+  Earlier reading by a model, judged not quite right: Calls chatbox_copyScriptExpandEndMarkers with r0=0x30, r1=0x50,
+  r2=0x20, r3=0x10 and the caller''s r5.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -45,8 +44,8 @@ evidence:
   reproduce: './wf capture --function sub_803BA64
 
     ./wf verify --function sub_803BA64 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-203740-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-203740-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -67,8 +66,8 @@ evidence:
   reproduce: grep -l '^0803ba64 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The wrapper only loads four constants into r0 to r3 and calls chatbox_copyScriptExpandEndMarkers,
-    with no other work.
+  detail: The wrapper only loads four constants into r0 to r3 and calls chatbox_copyScriptExpandEndMarkers, with
+    no other work.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -82,12 +81,12 @@ evidence:
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10497; null deterministic): return:0:
-    display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG; return:1: display_io@10498 x12, sound_io@10498
-    x2, screen@68 x60 HUNG; skip: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG. Screenshots:
-    Baseline shows the name-entry screen; in all patched runs the screen goes black (the diff is solid
-    red) and the game hangs. Verdict hypothesis: A hang gives no visible evidence for or against a thin
-    constant-argument wrapper, so the effect says nothing about the meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 10497; null deterministic): return:0: display_io@10498
+    x12, sound_io@10498 x2, screen@68 x60 HUNG; return:1: display_io@10498 x12, sound_io@10498 x2, screen@68 x60
+    HUNG; skip: display_io@10498 x12, sound_io@10498 x2, screen@68 x60 HUNG. Screenshots: Baseline shows the name-entry
+    screen; in all patched runs the screen goes black (the diff is solid red) and the game hangs. Verdict hypothesis:
+    A hang gives no visible evidence for or against a thin constant-argument wrapper, so the effect says nothing
+    about the meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_803BA64 --intervention return:0 --route menus3 --frames 120
@@ -95,45 +94,44 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: The four mov instructions load 0x30, 0x50, 0x20 and 0x10, followed by bl chatbox_copyScriptExpandEndMarkers.
-    The function does nothing else. sub_803BA28 fills 0x20 bytes at r5+0x30 and stores a count at r5+0x10,
-    which matches the values of r0, r2 and r3 here.
+    The function does nothing else. sub_803BA28 fills 0x20 bytes at r5+0x30 and stores a count at r5+0x10, which
+    matches the values of r0, r2 and r3 here.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x30; mov r1,#0x50; mov r2,#0x20; mov r3,#0x10; bl chatbox_copyScriptExpandEndMarkers.
-    The function does not write r5 before the call. push and pop of r4-r7 restore the caller's values
-    on return.
+  detail: mov r0,#0x30; mov r1,#0x50; mov r2,#0x20; mov r3,#0x10; bl chatbox_copyScriptExpandEndMarkers. The function
+    does not write r5 before the call. push and pop of r4-r7 restore the caller's values on return.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and
-    returns. It does not touch r5 before the call.
+  detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and returns.
+    It does not touch r5 before the call.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA64' bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: What the constants stand for depends on the callee, which is only probable and whose code is
-    not shown here.
+  detail: What the constants stand for depends on the callee, which is only probable and whose code is not shown
+    here.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_803BA64
-  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: battles2 1 2; menus3 1 2; scn_w4m_comm 1 2
   predictions:
   - when: '1'
-    then: calls(chatbox_copyScriptExpandEndMarkers) == 1 and arg(chatbox_copyScriptExpandEndMarkers, 0)
-      == 0x30 and arg(chatbox_copyScriptExpandEndMarkers, 1) == 0x50 and arg(chatbox_copyScriptExpandEndMarkers,
-      2) == 0x20 and arg(chatbox_copyScriptExpandEndMarkers, 3) == 0x10
+    then: calls(chatbox_copyScriptExpandEndMarkers) == 1 and arg(chatbox_copyScriptExpandEndMarkers, 0) == 0x30
+      and arg(chatbox_copyScriptExpandEndMarkers, 1) == 0x50 and arg(chatbox_copyScriptExpandEndMarkers, 2) == 0x20
+      and arg(chatbox_copyScriptExpandEndMarkers, 3) == 0x10
     round: 1
   - when: '1'
     then: arg(chatbox_copyScriptExpandEndMarkers, 5) == r5
@@ -183,6 +181,10 @@ changes:
   what: rename sub_803BA64 -> chatbox_copyScriptExpandEndMarkersSet30_803BA64
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
@@ -215,8 +217,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, ram eS200A290'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2662a3c988fa0b2e

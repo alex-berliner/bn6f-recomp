@@ -1,0 +1,95 @@
+name: stepObjWord2CWithFloor500000_8061BB6
+address: '0x08061BB6'
+kind: function
+status: probable
+summary: 'Proposed name: stepObjWord2CWithFloor500000_8061BB6. Cutscene motion step: subtracts the cutscene
+  state word +0x78 from +0x74 and adds the new +0x74 to the word at r5+0x2C. If the sum is above 0x500000
+  (signed), it subtracts 0x18000 from r5+0x24. Otherwise it sets r5+0x2C to 0x500000 and calls sub_809F904,
+  which clears byte r5+0x19.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads a speed from the cutscene state at offset 0x74, subtracts a deceleration value at offset
+    0x78, and adds the result to the position at [r5,#0x2c]. The position is compared with the fixed limit
+    0x500000.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Past the limit it subtracts 0x30000 from the secondary value at [r5,#0x24]. Otherwise it writes
+    the limit back to [r5,#0x2c] and calls sub_809F904, which clears the byte at offset 0x19.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_8061422, and it is the only place this routine is reached. The
+    sibling routine sub_8061BFE uses the same pattern with a lower limit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BB6|npc_stepDecelClampUpperPos_8061BB6'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 = [r7,#0x74] - [r7,#0x78] is stored back to +0x74, then added to [r5,#0x2C] and stored. r7
+    comes from toolkit offset 0x10. r1 = 0x50 << 0x10 = 0x500000. ble branches when the new +0x2C is at
+    or below it, so this is a lower limit. That path stores 0x500000 and calls sub_809F904. On the path
+    above the limit, 3 << 0xF = 0x18000 is subtracted from [r5,#0x24].
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: r7 is loaded from [r10,#0x10]. `sub r1, r1, r2` takes [r7,#0x78] from [r7,#0x74], stores it
+    back to +0x74, and adds it to [r5,#0x2c]. `cmp r0, r1` with r1 = 0x500000 and `ble` is a signed test.
+    The greater path does `[r5,#0x24] -= 0x18000`. The other path stores 0x500000 to [r5,#0x2c] and calls
+    sub_809F904, described as clearing byte 0x19 of the object in r5.
+  refs:
+  - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r1 is 0x50 shifted left by 16 (0x500000). The ble path stores it at r5+0x2C and calls sub_809F904,
+    so the value acts as a lower limit.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BB6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Above the limit, the code subtracts 0x18000 from r5+0x24. The toolkit+0x10 pointer is the CutsceneStatePtr
+    named in the sibling sub_8061B84.
+  refs:
+  - cport/src/game/data.c
+open_questions:
+- The context does not show what the words at object +0x24 and +0x2C or struct +0x74 and +0x78 stand for,
+  or what byte +0x19 controls.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8061BB6 -> stepObjWord2CWithFloor500000_8061BB6
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Each frame it applies a decelerating speed
+  to a position, clamps the position at an upper limit, and clears the NPC flag once the limit is reached.
+
+  Earlier reading by a model, judged not quite right: Lowers cutscene step +0x74 by +0x78 and adds it
+  to object word +0x2C. While +0x2C stays above 0x500000 it subtracts 0x18000 from word +0x24; otherwise
+  it sets +0x2C to 0x500000 and clears object byte +0x19.'
+previous_names:
+- sub_8061BB6

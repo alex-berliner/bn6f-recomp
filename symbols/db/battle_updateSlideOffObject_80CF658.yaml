@@ -1,0 +1,134 @@
+name: battle_updateSlideOffObject_80CF658
+address: '0x080CF658'
+kind: function
+status: probable
+summary: 'Proposed name: battle_updateSlideOffObject_80CF658. Per-frame step of a slide-off battle object:
+  removes collision data and spawns the collision effect, then enters the destroy state (zeroing the word
+  at ExtraVars) if RelatedObject1''s action is not 0xD, PhaseInitialized is set, the battle is over or
+  collision flags hit 0x3800000; a hit on its alliance''s bit (0x4000000 or 0x8000000) instead sets PhaseInitialized
+  to 2 or 1 and clears the collision region; otherwise it runs the slide-off update unless time is stopped
+  and presents collision data.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function removes collision data and spawns a collision effect first. It then checks the
+    related object's action byte against 0xd, tests battle-over and time-stop, and either calls a per-action
+    handler from a table followed by object_presentCollisionData, or calls object_clearCollisionRegion
+    and sets CUR_STATE_DESTROY.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is t3_0x57_80CF5C8, the per-frame state dispatcher whose destroy state
+    also clears this object. This suggests a per-frame state tick for the object's collision and hit handling.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF658|battleObject_tickCollisionHitReaction_80CF658'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: First calls object_removeCollisionData and object_spawnCollisionEffect. If RelatedObject1 CurAction
+    != 0xD, or battle_isBattleOver returns nonzero, or FlagsFromCollision has bits in 0x03800000 (tested
+    only after the alliance bit), it clears the collision region, zeroes the word at ExtraVars and sets
+    CurState to destroy. If FlagsFromCollision has the alliance bit (0x04000000 or 0x08000000), it stores
+    2 in PhaseInitialized when battle_findObjectForAlliance succeeds, else 1, then clears the region.
+    With PhaseInitialized nonzero on entry (and RelatedObject1 still in 0xD), it zeroes the ExtraVars
+    word and destroys without clearing the region. Otherwise, if battle_isTimeStop leaves Z set, it calls
+    the off_80CF6EC entry at offset CurAction (the one listed entry is battle_slideOffFieldUpdate). It
+    then calls object_presentCollisionData.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`cmp r0, #0xd; bne loc_80CF6D8` clears the region, stores 0 through ExtraVars and sets CUR_STATE_DESTROY.
+    loc_80CF6CC does the same without the region clear when PhaseInitialized is nonzero. `tst r1, r3;
+    bne loc_80CF6B0` uses off_80CF6F4[Alliance]. loc_80CF6B0 stores 2 if battle_findObjectForAlliance
+    returns nonzero, else 1, then calls object_clearCollisionRegion. The word at +8 is 0x3800000 and leads
+    to destroy. When not time stopped, the code calls the entry of off_80CF6EC indexed by CurAction. The
+    only listed entry is battle_slideOffFieldUpdate. Both paths reach object_presentCollisionData.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: loc_80CF6CC and loc_80CF6D8 do ldr r1,[ExtraVars], str 0 to [r1], then set CurState to CUR_STATE_DESTROY.
+    Only loc_80CF6D8 calls object_clearCollisionRegion first, so the PhaseInitialized path does not clear
+    it. FlagsFromCollision is tested against off_80CF6F4[Alliance] first, then against dword_80CF6FC =
+    0x3800000. At loc_80CF6B0, battle_findObjectForAlliance returning nonzero stores 2 in PhaseInitialized,
+    otherwise 1. Both paths call object_clearCollisionRegion and return. If battle_isTimeStop gives ne,
+    the handler is skipped. Otherwise the table off_80CF6EC, indexed by CurAction, holds battle_slideOffFieldUpdate.
+    object_presentCollisionData follows in both cases.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: A RelatedObject1 action other than 0xD, a zero battle_isBattleOver result tested as nonzero
+    to exit, or the 0x3800000 mask reach a path that zeroes the word at ExtraVars and writes CUR_STATE_DESTROY.
+    A set PhaseInitialized does the same without clearing the region.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF658' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The alliance indexes the table 0x4000000, 0x8000000. On a hit, battle_findObjectForAlliance
+    picks PhaseInitialized 2 (found) or 1 (not found), then the region is cleared.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only jump table entry, indexed by CurAction, is battle_slideOffFieldUpdate. It is skipped
+    during time stop, while object_presentCollisionData still runs.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The code does not show what action 0xD of RelatedObject1 is or what the collision bits mean. The listed
+  description of battle_isBattleOver says 0 means over, which reads oddly with destroying on nonzero.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80CF658 -> battle_updateSlideOffObject_80CF658
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame collision step that removes collision
+  data, spawns a hit effect, and either runs the object''s action handler, or clears the collision and
+  moves the object to destroy state.
+
+  Earlier reading by a model, judged not quite right: Collision step for a battle object tied to RelatedObject1
+  being in action 0xD: runs its slide-off-field action unless time is stopped, clears its region and marks
+  PhaseInitialized 1 or 2 on an alliance collision flag, and destroys itself on later frames or when its
+  conditions fail.
+
+  Earlier reading by a model, judged not quite right: Battle object step: removes collision data and spawns
+  the collision effect. It destroys the object (zeroing the word at ExtraVars) if RelatedObject1''s action
+  is not 0xD, PhaseInitialized is already nonzero, battle_isBattleOver returns nonzero, or FlagsFromCollision
+  hits 0x3800000. A hit on the alliance''s mask (0x4000000 or 0x8000000) instead sets PhaseInitialized
+  to 2 or 1 (battle_findObjectForAlliance found or not) and clears the collision region. Otherwise it
+  runs battle_slideOffFieldUpdate unless time is stopped, then presents collision data.'
+previous_names:
+- sub_80CF658

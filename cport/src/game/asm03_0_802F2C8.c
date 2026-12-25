@@ -7222,7 +7222,7 @@ Next battle_calcDistPanelBetween_8031852(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8031874 ── */
+/* ── ow_zModifierCalcFromRelPos_8031874 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
@@ -7309,8 +7309,8 @@ static ScaledMidpoint calc_scaled_midpoint(u32 source, Rec_calc_rel_pos_to_targe
     return out;
 }
 
-/* sub_8031874(r0 = position source, r5 = target record) -> r0, r1, r2, r3, flags */
-Next sub_8031874(void) {
+/* ow_zModifierCalcFromRelPos_8031874(r0 = position source, r5 = target record) -> r0, r1, r2, r3, flags */
+Next ow_zModifierCalcFromRelPos_8031874(void) {
     ScaledMidpoint res = calc_scaled_midpoint(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = res.midpoint;
     R2 = res.scaled_field;

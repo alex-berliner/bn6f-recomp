@@ -5626,7 +5626,7 @@ typedef struct Rec_story_explosion_begin_phase4_object {
 } Rec_story_explosion_begin_phase4_object;
 _Static_assert(sizeof(Rec_story_explosion_begin_phase4_object) == 44, "Rec_story_explosion_begin_phase4_object");
 
-/* 0x00000000 Rec_set_object_state_if_present_object: one record, 12 bytes, what these parameters point to: sub_80BC3AE:set_object_state_if_present(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80BC3AE) */
+/* 0x00000000 Rec_set_object_state_if_present_object: one record, 12 bytes, what these parameters point to: object_setWord08To8IfNonNull_80BC3AE:set_object_state_if_present(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80BC3AE) */
 typedef struct Rec_set_object_state_if_present_object {
     u8 pad_00[8];   /* 0x00 */
     u32 unk_08;   /* 0x08 */
@@ -7762,7 +7762,7 @@ typedef struct Rec_reset_object_from_stats_aiData {
 } Rec_reset_object_from_stats_aiData;
 _Static_assert(sizeof(Rec_reset_object_from_stats_aiData) == 84, "Rec_reset_object_from_stats_aiData");
 
-/* 0x00000000 Rec_tick_timer_object: one record, 6 bytes, what these parameters point to: sub_8038DB0:tick_timer(object), timer_head_step(object), timer_second_step(object); field names are offsets, not meanings (python3 tools/param_types.py show loc_8038DC8) */
+/* 0x00000000 Rec_tick_timer_object: one record, 6 bytes, what these parameters point to: battle_tickExitCountdownToState1C_8038DB0:tick_timer(object), timer_head_step(object), timer_second_step(object); field names are offsets, not meanings (python3 tools/param_types.py show loc_8038DC8) */
 typedef struct Rec_tick_timer_object {
     u8 pad_00[2];   /* 0x00 */
     u8 unk_02;   /* 0x02 */
@@ -9513,7 +9513,7 @@ typedef struct Rec_set_object_state_object {
 } Rec_set_object_state_object;
 _Static_assert(sizeof(Rec_set_object_state_object) == 18, "Rec_set_object_state_object");
 
-/* 0x00000000 Rec_set_panel_choose_callback_attackVars: one record, 60 bytes, what these parameters point to: set_panel_choose_callback(attackVars), sub_810D61E:start_ai_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show set_panel_choose_callback) */
+/* 0x00000000 Rec_set_panel_choose_callback_attackVars: one record, 60 bytes, what these parameters point to: set_panel_choose_callback(attackVars), battle_aiSetAttackByCounter_810D61E:start_ai_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show set_panel_choose_callback) */
 typedef struct Rec_set_panel_choose_callback_attackVars {
     u8 pad_00[3];   /* 0x00 */
     u8 AiDifficultyTier;   /* 0x03 */
@@ -9969,7 +9969,7 @@ typedef struct Rec_update_joypads_and_check_cross_net_state {
 } Rec_update_joypads_and_check_cross_net_state;
 _Static_assert(sizeof(Rec_update_joypads_and_check_cross_net_state) == 12, "Rec_update_joypads_and_check_cross_net_state");
 
-/* 0x00000000 Rec_tick_countdown_obj: one record, 10 bytes, what these parameters point to: sub_8008B10:tick_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008B10) */
+/* 0x00000000 Rec_tick_countdown_obj: one record, 10 bytes, what these parameters point to: battle_wait30CallsThenSetState8_8008B10:tick_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_wait30CallsThenSetState8_8008B10) */
 typedef struct Rec_tick_countdown_obj {
     u8 pad_00[2];   /* 0x00 */
     union {
@@ -9984,7 +9984,7 @@ typedef struct Rec_tick_countdown_obj {
 } Rec_tick_countdown_obj;
 _Static_assert(sizeof(Rec_tick_countdown_obj) == 10, "Rec_tick_countdown_obj");
 
-/* 0x00000000 Rec_tick_state_timer_obj: one record, 10 bytes, what these parameters point to: sub_8008CAC:tick_state_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008CAC) */
+/* 0x00000000 Rec_tick_state_timer_obj: one record, 10 bytes, what these parameters point to: battle_effectWait30ThenSetType8_8008CAC:tick_state_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_effectWait30ThenSetType8_8008CAC) */
 typedef struct Rec_tick_state_timer_obj {
     u8 pad_00[2];   /* 0x00 */
     union {
@@ -10014,7 +10014,7 @@ typedef struct Rec_timer_step_record {
 } Rec_timer_step_record;
 _Static_assert(sizeof(Rec_timer_step_record) == 10, "Rec_timer_step_record");
 
-/* 0x00000000 Rec_update_effect_height_object: one record, 76 bytes, what these parameters point to: update_effect_height(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8018076) */
+/* 0x00000000 Rec_update_effect_height_object: one record, 76 bytes, what these parameters point to: update_effect_height(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectStepZWithTimer_8018076) */
 typedef struct Rec_update_effect_height_object {
     u8 pad_00[24];   /* 0x00 */
     u8 PreventAnim;   /* 0x18 */
@@ -10026,14 +10026,14 @@ typedef struct Rec_update_effect_height_object {
 } Rec_update_effect_height_object;
 _Static_assert(sizeof(Rec_update_effect_height_object) == 76, "Rec_update_effect_height_object");
 
-/* 0x00000000 Rec_dispatch_state_handler_obj: one record, 3 bytes, what these parameters point to: sub_802CBF2:dispatch_state_handler(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_802CBF2) */
+/* 0x00000000 Rec_dispatch_state_handler_obj: one record, 3 bytes, what these parameters point to: battle_dispatchByStateByte2_802CBF2:dispatch_state_handler(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchByStateByte2_802CBF2) */
 typedef struct Rec_dispatch_state_handler_obj {
     u8 pad_00[2];   /* 0x00 */
     u8 unk_02;   /* 0x02 */
 } Rec_dispatch_state_handler_obj;
 _Static_assert(sizeof(Rec_dispatch_state_handler_obj) == 3, "Rec_dispatch_state_handler_obj");
 
-/* 0x00000000 Rec_tick_state_timer_sub_8038BEC_state: one record, 12 bytes, what these parameters point to: tick_state_timer_sub_8038BEC(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_8038BEC) */
+/* 0x00000000 Rec_tick_state_timer_sub_8038BEC_state: one record, 12 bytes, what these parameters point to: tick_state_timer_sub_8038BEC(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_exitTimerThenSetState4_8038BEC) */
 typedef struct Rec_tick_state_timer_sub_8038BEC_state {
     u8 pad_00[2];   /* 0x00 */
     u8 unk_02;   /* 0x02 */
@@ -10100,7 +10100,7 @@ typedef struct Rec_update_state_self {
 } Rec_update_state_self;
 _Static_assert(sizeof(Rec_update_state_self) == 4, "Rec_update_state_self");
 
-/* 0x00000000 Rec_tick_countdown_and_clear_state: one record, 88 bytes, what these parameters point to: tick_countdown_and_clear(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_803E1E0) */
+/* 0x00000000 Rec_tick_countdown_and_clear_state: one record, 88 bytes, what these parameters point to: tick_countdown_and_clear(state); field names are offsets, not meanings (python3 tools/param_types.py show linkState_countdownAndClearBuffer_803E1E0) */
 typedef struct Rec_tick_countdown_and_clear_state {
     u8 unk_00;   /* 0x00 */
     u8 pad_01[83];   /* 0x01 */
@@ -10158,7 +10158,7 @@ typedef struct Rec_update_selection_from_code_obj {
 } Rec_update_selection_from_code_obj;
 _Static_assert(sizeof(Rec_update_selection_from_code_obj) == 66, "Rec_update_selection_from_code_obj");
 
-/* 0x00000000 Rec_write_chat_tag_base: one record, 92 bytes, what these parameters point to: write_chat_tag(base); field names are offsets, not meanings (python3 tools/param_types.py show sub_8042FC2) */
+/* 0x00000000 Rec_write_chat_tag_base: one record, 92 bytes, what these parameters point to: write_chat_tag(base); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_writeConstWordsAtR5Plus54_8042FC2) */
 typedef struct Rec_write_chat_tag_base {
     u8 pad_00[84];   /* 0x00 */
     u32 unk_54;   /* 0x54 */
@@ -10180,7 +10180,7 @@ typedef struct Rec_run_object_handler_object_2 {
 } Rec_run_object_handler_object_2;
 _Static_assert(sizeof(Rec_run_object_handler_object_2) == 17, "Rec_run_object_handler_object_2");
 
-/* 0x00000000 Rec_update_state_if_idle_object: one record, 20 bytes, what these parameters point to: update_state_if_idle(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_80896C4) */
+/* 0x00000000 Rec_update_state_if_idle_object: one record, 20 bytes, what these parameters point to: update_state_if_idle(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_setState0CIfByte13Zero_80896C4) */
 typedef struct Rec_update_state_if_idle_object {
     u8 unk_00;   /* 0x00 */
     u8 pad_01[18];   /* 0x01 */
@@ -10196,7 +10196,7 @@ typedef struct Rec_update_drain_phase_object {
 } Rec_update_drain_phase_object;
 _Static_assert(sizeof(Rec_update_drain_phase_object) == 12, "Rec_update_drain_phase_object");
 
-/* 0x00000000 Rec_update_object_level_from_table_object: one record, 7 bytes, what these parameters point to: update_object_level_from_table(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_809C870) */
+/* 0x00000000 Rec_update_object_level_from_table_object: one record, 7 bytes, what these parameters point to: update_object_level_from_table(object); field names are offsets, not meanings (python3 tools/param_types.py show setByte6FromByte5Table_809C870) */
 typedef struct Rec_update_object_level_from_table_object {
     u8 pad_00[5];   /* 0x00 */
     u8 unk_05;   /* 0x05 */
@@ -10204,7 +10204,7 @@ typedef struct Rec_update_object_level_from_table_object {
 } Rec_update_object_level_from_table_object;
 _Static_assert(sizeof(Rec_update_object_level_from_table_object) == 7, "Rec_update_object_level_from_table_object");
 
-/* 0x00000000 Rec_update_chatbox_mask_state_obj: one record, 21 bytes, what these parameters point to: update_chatbox_mask_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_809D8CC) */
+/* 0x00000000 Rec_update_chatbox_mask_state_obj: one record, 21 bytes, what these parameters point to: update_chatbox_mask_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show ow_player_clearBytes9ToBWhenEventFlag80Clear_809D8CC) */
 typedef struct Rec_update_chatbox_mask_state_obj {
     u8 pad_00[9];   /* 0x00 */
     u8 unk_09;   /* 0x09 */
@@ -10247,7 +10247,7 @@ typedef struct Rec_update_phase_timer_obj {
 } Rec_update_phase_timer_obj;
 _Static_assert(sizeof(Rec_update_phase_timer_obj) == 34, "Rec_update_phase_timer_obj");
 
-/* 0x00000000 Rec_spawn_linked_object_parent: one record, 23 bytes, what these parameters point to: sub_80C34B8:spawn_linked_object(parent); field names are offsets, not meanings (python3 tools/param_types.py show sub_80C34B8:spawn_linked_object) */
+/* 0x00000000 Rec_spawn_linked_object_parent: one record, 23 bytes, what these parameters point to: battle_spawnType1Obj4BWithR7Byte_80C34B8:spawn_linked_object(parent); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawnType1Obj4BWithR7Byte_80C34B8:spawn_linked_object) */
 typedef struct Rec_spawn_linked_object_parent {
     u8 pad_00[22];   /* 0x00 */
     u8 Alliance;   /* 0x16 */
@@ -10387,7 +10387,7 @@ typedef struct Rec_ai_attack_step_vars {
 } Rec_ai_attack_step_vars;
 _Static_assert(sizeof(Rec_ai_attack_step_vars) == 24, "Rec_ai_attack_step_vars");
 
-/* 0x00000000 Rec_tick_attack_step_timer_attackVars: one record, 18 bytes, what these parameters point to: sub_810CB14:tick_attack_step_timer(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show sub_810CB14) */
+/* 0x00000000 Rec_tick_attack_step_timer_attackVars: one record, 18 bytes, what these parameters point to: battle_tickStepTimerSetHitElement10_810CB14:tick_attack_step_timer(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show battle_tickStepTimerSetHitElement10_810CB14) */
 typedef struct Rec_tick_attack_step_timer_attackVars {
     u16 HitElement;   /* 0x00 */
     u8 pad_02[14];   /* 0x02 */
@@ -10426,7 +10426,7 @@ typedef struct Rec_countdown_tick_obj {
 } Rec_countdown_tick_obj;
 _Static_assert(sizeof(Rec_countdown_tick_obj) == 13, "Rec_countdown_tick_obj");
 
-/* 0x00000000 Rec_tick_countdown_obj_2: one record, 19 bytes, what these parameters point to: sub_811CF94:tick_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811CF94) */
+/* 0x00000000 Rec_tick_countdown_obj_2: one record, 19 bytes, what these parameters point to: object_countDownByte12ThenSetByte8To8_811CF94:tick_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_countDownByte12ThenSetByte8To8_811CF94) */
 typedef struct Rec_tick_countdown_obj_2 {
     u8 pad_00[8];   /* 0x00 */
     u8 unk_08;   /* 0x08 */

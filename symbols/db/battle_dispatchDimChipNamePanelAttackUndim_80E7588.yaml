@@ -1,0 +1,105 @@
+name: battle_dispatchDimChipNamePanelAttackUndim_80E7588
+address: '0x080E7588'
+kind: function
+status: probable
+summary: 'Proposed name: battle_dispatchDimChipNamePanelAttackUndim_80E7588. Runs the step picked by the
+  battle object''s CurAction byte offset: 0 dims the screen, 4 draws the chip name, 8 runs the panel attack
+  phase if a foe is adjacent, 0xC undims the screen.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'Its caller t4_0x5e_80E7568 is described as running a time-freeze sequence: start the freeze,
+    run a middle step, then end the freeze. The dispatch table here maps onto those steps.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7588|battleObject_dispatchTimeFreezeStep_80E7588'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Indexes a four-entry jump table by oBattleObject_CurAction and calls each entry through a register
+    branch, returning after one step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The first entry is object_dimScreen, which fades to dark, and the last is object_undimScreen,
+    which ends the fade, matching the start and end of a freeze.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0 from CurAction; ldr r1, [r1,r0] from off_80E759C; bx r1 with lr set to return here.
+    off_80E759C holds the four handler addresses in that order. There is no bounds check.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0 reads CurAction, ldr r1, [r1,r0] loads from off_80E759C, and bx r1 calls it with lr
+    set to return. off_80E759C lists the four handlers in that order. The only referrer is t4_0x5e_80E7568.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r0, [r5, #oBattleObject_CurAction]; ldr r1, [off_80E759C, r0]; bx r1, with lr set so it
+    returns here. off_80E759C holds the four handler addresses in this order. The handler starts with
+    r0 = the action offset and r1 = its own address. t4_0x5e_80E7568 refers to this function.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly loads CurAction from r5, uses it unscaled as an offset into off_80E759C, and calls
+    that address. The table holds the four named handlers in this order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7588' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer, t4_0x5e_80E7568, is described as running a step of a time freeze sequence.
+    This agrees with the dim, chip name, attack and undim order.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+open_questions:
+- The code does no bounds check on CurAction. Which chip or effect uses this sequence is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80E7588 -> battle_dispatchDimChipNamePanelAttackUndim_80E7588
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the current step of a time-freeze sequence
+  by calling the matching screen dim, chip-name, panel attack or screen undim routine for the object''s
+  action state.
+
+  Earlier reading by a model, judged not quite right: Calls the handler selected by CurAction (byte offset
+  0, 4, 8, 0xC) from a table: object_dimScreen, object_drawChipName, battle_runPhasePanelAttackIfFoeAdjacent
+  or object_undimScreen.
+
+  Earlier reading by a model, judged not quite right: Calls the handler picked by CurAction (byte offset
+  0, 4, 8 or 0xC): object_dimScreen, object_drawChipName, battle_runPhasePanelAttackIfFoeAdjacent or object_undimScreen.'
+previous_names:
+- sub_80E7588

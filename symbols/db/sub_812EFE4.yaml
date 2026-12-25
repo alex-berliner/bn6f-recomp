@@ -49,6 +49,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Gets entry 6 of the struct array at eStructArr2008450
   and returns if its first byte is nonzero. Otherwise it reads the byte at r1+1 and calls the empty routine sub_812EFD4
   unless that byte is 0x1E.'

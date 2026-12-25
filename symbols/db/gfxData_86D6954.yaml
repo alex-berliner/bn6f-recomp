@@ -1,0 +1,79 @@
+name: gfxData_86D6954
+address: '0x086D6954'
+kind: data
+status: confirmed
+summary: 'Proposed name: gfxData_86D6954. Graphics data: 0x20 bytes copied to BG VRAM 0x06008C00, by entry
+  4 of the transfer list byte_8128F38 of init_loadEventGfxData.'
+details: 'Earlier reading by a model, not checked: Uniform 32-byte fill pattern written into BG tile block
+  2 as a repeated tile entry for the eReader scene background.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: e_renderBgTilemapLayers reads this label as a source with a size of 0x20 and writes to a BG
+    block address, the same way it handles the other tilemap source.
+  refs:
+  - bn6f/data/dat38_74.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86D6954|eReaderBgFillPattern_86D6954'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_74.s; referenced from e_renderBgTilemapLayers;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: All eight words are 0x66666666, a single repeated value, which suggests a uniform fill rather
+    than varied tilemap data.
+  refs:
+  - bn6f/data/dat38_74.s
+  reproduce: grep -n -A8 -E '^(dword_86D6954|eReaderBgFillPattern_86D6954)::' bn6f/data/dat38_74.s
+  result: 'definition and first lines: dword_86D6954:: / .word 0x66666666, 0x66666666, 0x66666666, 0x66666666,
+    0x6666 / .word 0x66666666, 0x66666666, 0x66666666 / /*For debugging purposes, connect comment at any
+    range!*/'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x08128F68 in byte_8128F38. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_74.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86D6954
+  result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_w4m_bc replayed with every value traced back to the ROM byte it
+    came from: all 0x20 bytes copied to BG VRAM 0x06008C00.'
+  refs:
+  - bn6f/data/dat38_74.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_w4m_bc && python3 tools/confirm_data.py check --route
+    scn_w4m_bc dword_86D6954
+  result: 'confirmed by the rule for: graphics source'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_86D6954 -> gfxData_86D6954
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_86D6954

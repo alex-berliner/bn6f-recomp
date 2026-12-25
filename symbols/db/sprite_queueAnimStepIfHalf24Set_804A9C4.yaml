@@ -1,0 +1,86 @@
+name: sprite_queueAnimStepIfHalf24Set_804A9C4
+address: '0x0804A9C4'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_queueAnimStepIfHalf24Set_804A9C4. If the halfword at [r5+0x24] is nonzero,
+  calls battleObject_queueAnimatedOamStep_804A9F0 with r0=-16, r1=0x20, r2=0, r3=0x12, r4=byte_804A2A4
+  and r6=0; otherwise does nothing.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the halfword at [r5+0x24] and returns early if it is zero. Otherwise it sets
+    up fixed arguments (x offset 0xE0 minus 0x F0, y 0x20, size fields 0x12) and calls sub_804A9F0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee sub_804A9F0 is already proposed as battleObject_queueAnimatedOamStep_804A9F0, which
+    queues the OAM entry for the object's current animation frame. This wrapper adds the activity guard
+    around that call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9C4|battleObject_queueAnimOamIfActive_804A9C4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r0, [r5,#0x24]; tst r0, r0; beq locret_804A9E2 skips the call when the halfword is zero.
+    r0 is 0xE0 minus (0x1e << 3 = 0xF0), which is -16. r1, r2, r3, r4 and r6 are then loaded before the
+    bl to battleObject_queueAnimatedOamStep_804A9F0.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrh r0,[r5,#0x24]; tst r0,r0; beq skips straight to pop {r4-r7,pc}. r0 is 0xE0 - (0x1E << 3)
+    = -16. r1, r2, r3 are set to 0x20, 0, 0x12, r4 to byte_804A2A4 and r6 to 0 before the bl. The callee's
+    entry says it queues the OAM entry for the current animation frame, then counts down the frame timer
+    and advances.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: ldrh r0,[r5,#0x24] with tst and beq skips the call when the halfword is zero.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9C4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r0 is 0xE0 minus (0x1E shifted left by 3), which is -16. The other registers are loaded with
+    the listed constants before the bl, and the C matches.
+  refs:
+  - cport/src/game/asm03_2.c
+open_questions:
+- No caller is found, so the kind of object in r5 and the purpose of the halfword at +0x24 are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_804A9C4 -> sprite_queueAnimStepIfHalf24Set_804A9C4
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Queues the current animation frame OAM entry
+  for a battle object, but only when its active flag at +0x24 is set.
+
+  Earlier reading by a model, judged not quite right: If the halfword at [r5+0x24] is nonzero, calls battleObject_queueAnimatedOamStep_804A9F0
+  with r0=-16, r1=0x20, r2=0, r3=0x12, r4=byte_804A2A4 and r6=0; otherwise does nothing.'
+previous_names:
+- sub_804A9C4

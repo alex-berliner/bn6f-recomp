@@ -1532,7 +1532,7 @@ Next screenFade_enterSub80062DAWithZero_80062D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80062D6 ── */
+/* ── screenFade_clearSecondSlot_80062D6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r5; } call_screenFade_StopAndFreePalettes_8006330_result;
 /* register form: generated wrapper: screenFade_StopAndFreePalettes_8006330 has no typed C interface yet */
@@ -1554,15 +1554,15 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 #define SCREEN_FADE_BLOCK_BYTES 0x20
 
 /* Stops the screen fade at the given offset, then clears the 0x20-byte fade block
- * at eScreenFade + offset. Shared by sub_80062D6 and loc_80062DA. */
+ * at eScreenFade + offset. Shared by screenFade_clearSecondSlot_80062D6 and loc_80062DA. */
 void clear_screen_fade_block(u32 offset) {
     u32 block = A_eScreenFade + offset;
     call_screenFade_StopAndFreePalettes_8006330(offset);
     call_ZeroFillByWord(block, SCREEN_FADE_BLOCK_BYTES);
 }
 
-/* sub_80062D6: starts at offset 0x20 and returns to the caller with r5 restored. */
-Next sub_80062D6(void) {
+/* screenFade_clearSecondSlot_80062D6: starts at offset 0x20 and returns to the caller with r5 restored. */
+Next screenFade_clearSecondSlot_80062D6(void) {
     clear_screen_fade_block(0x20);
     RETURN_TO_CALLER();
 }
@@ -1583,15 +1583,15 @@ static inline u32 call_sub_80062D0(u32 r5) {
 }
 
 typedef struct { u32 reset_status, slot; } call_sub_80062D6_result;
-/* register form: generated wrapper: sub_80062D6 has no typed C interface yet */
+/* register form: generated wrapper: screenFade_clearSecondSlot_80062D6 has no typed C interface yet */
 static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80062D6);
+    GUEST_CALL(screenFade_clearSecondSlot_80062D6);
     return (call_sub_80062D6_result){ R2, R5 };
 }
 
 /* screenFade_resetSecondSlot_80062EC: run the shared step on the slot (screenFade_enterSub80062DAWithZero_80062D0), then reset
- * the second screen-fade slot (sub_80062D6). Returns the reset status and slot that sub_80062D6
+ * the second screen-fade slot (screenFade_clearSecondSlot_80062D6). Returns the reset status and slot that screenFade_clearSecondSlot_80062D6
  * leaves behind. */
 
 sub_80062EC_result run_sub_80062EC(u32 slot) {
@@ -2464,7 +2464,7 @@ Next loc_80068F2(void) {
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
-/* ── sub_8006910 ── */
+/* ── sys_setByte20081B0To80_8006910 ── */
 /* Value written to the flag byte to mark the subsystem as busy. */
 enum { BUSY_FLAG_SET = 0x80 };
 
@@ -2476,8 +2476,8 @@ u32 set_busy_flag_byte(u32 *flag_address) {
     return BUSY_FLAG_SET;
 }
 
-/* sub_8006910() -> r0 = 0x80, r1 = &byte_20081B0 (flags N/Z from r0) */
-Next sub_8006910(void) {
+/* sys_setByte20081B0To80_8006910() -> r0 = 0x80, r1 = &byte_20081B0 (flags N/Z from r0) */
+Next sys_setByte20081B0To80_8006910(void) {
     u32 address = 0;
     R0 = set_busy_flag_byte(&address);
     R1 = address;
@@ -2687,16 +2687,16 @@ Next ow_updateMarkerProj(void) {
 }
 
 /* ── sys_setByte20081B0To80SavingRegs_8006A5C ── */
-/* register form: sub_8006910 may overwrite r4-r7, and the original saves and
+/* register form: sys_setByte20081B0To80_8006910 may overwrite r4-r7, and the original saves and
  * restores them around the call, so they must be held here. r0, r1 and the N/Z
- * flags are left exactly as sub_8006910 returns them. */
+ * flags are left exactly as sys_setByte20081B0To80_8006910 returns them. */
 static void call_8006910_preserving_r4_r7(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
 
-    GUEST_CALL_ADDR(A_sub_8006910 + 1);
+    GUEST_CALL_ADDR(A_sys_setByte20081B0To80_8006910 + 1);
 
     R4 = saved_r4;
     R5 = saved_r5;
@@ -2704,12 +2704,12 @@ static void call_8006910_preserving_r4_r7(void) {
     R7 = saved_r7;
 }
 
-/* Run sub_8006910 on behalf of callers that need r4-r7 to survive it. */
+/* Run sys_setByte20081B0To80_8006910 on behalf of callers that need r4-r7 to survive it. */
 static void run_8006910_saving_registers(void) {
     call_8006910_preserving_r4_r7();
 }
 
-/* sys_setByte20081B0To80SavingRegs_8006A5C() -> r0, r1, nz as left by sub_8006910 */
+/* sys_setByte20081B0To80SavingRegs_8006A5C() -> r0, r1, nz as left by sys_setByte20081B0To80_8006910 */
 Next sys_setByte20081B0To80SavingRegs_8006A5C(void) {
     run_8006910_saving_registers();
     RETURN_TO_CALLER();
@@ -7480,7 +7480,7 @@ static inline call_battle_snapshotPlayerHP_800FAE0_result call_battle_snapshotPl
 }
 
 void scan_alive_battle_actors(void);
-/* generated wrapper: sub_800A86E calls its typed function scan_alive_battle_actors directly (C values, no guest registers) */
+/* generated wrapper: battle_scanAliveActorsNoWrite_800A86E calls its typed function scan_alive_battle_actors directly (C values, no guest registers) */
 static inline void call_sub_800A86E(void) {
     scan_alive_battle_actors();
 }

@@ -1,0 +1,91 @@
+name: battle_virusHoverBobHandler_810D5F6
+address: '0x0810D5F6'
+kind: function
+status: probable
+summary: 'Proposed name: battle_virusHoverBobHandler_810D5F6. If PhaseInitialized is 0 and ExtraVars is
+  nonzero, calls object_clearAiAttackInvulnerables; always calls battle_hoverBobObjectUpdate, then calls
+  sub_810D4BA if CurAction is not 7 and ExtraVars is nonzero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_810D5F6 sits at 0x0810D5F6 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_810D5F6::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: thumb_func_end battle_objThinkCustom /  / thumb_local_start
+    / sub_810D5F6:: / push {lr} / ldrb r0, [r5,#oBattleObject_PhaseInitialized]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_810D554, locret_810D61C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D5F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first block branches to loc_810D608 if PhaseInitialized is nonzero or ExtraVars is 0. Otherwise
+    it calls object_clearAiAttackInvulnerables. After bl battle_hoverBobObjectUpdate, CurAction equal
+    to 7 or ExtraVars equal to 0 returns. Otherwise it calls sub_810D4BA.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'Both the bne on PhaseInitialized and the beq on ExtraVars jump to loc_810D608, so they skip
+    only the invulnerability clear. After bl battle_hoverBobObjectUpdate, cmp CurAction, #7 with beq and
+    cmp ExtraVars, #0 with beq guard bl sub_810D4BA. off_810D554, described as a table of virus AI handler
+    routines, refers to this routine.'
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The two branches to loc_810D608 require both PhaseInitialized == 0 and ExtraVars != 0 for the
+    clear call. battle_hoverBobObjectUpdate is then called on every path.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D5F6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: After the update, CurAction == 7 or ExtraVars == 0 returns early. Otherwise sub_810D4BA is called.
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The virus part of the name rests only on the referring table off_810D554, whose status is hypothesis.
+  refs:
+  - cport/src/game/dat31.c
+open_questions:
+- The context does not show what sub_810D4BA does, what action 7 means, or which virus uses this handler.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_810D5F6 -> battle_virusHoverBobHandler_810D5F6
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: If PhaseInitialized is 0 and ExtraVars is
+  nonzero, clears AI attack invulnerabilities; runs battle_hoverBobObjectUpdate, then calls sub_810D4BA
+  if CurAction is not 7 and ExtraVars is nonzero.'
+previous_names:
+- sub_810D5F6

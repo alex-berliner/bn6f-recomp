@@ -1,0 +1,93 @@
+name: npc_applyDecreasingStepToField2C_8073EFC
+address: '0x08073EFC'
+kind: function
+status: probable
+summary: 'Proposed name: npc_applyDecreasingStepToField2C_8073EFC. Lowers the speed word at +0x74 of the
+  struct at toolkit +0x10 by the word at +0x78 and adds the new speed to the word at r5+0x2C. Once the
+  new speed is zero or less (signed), it calls sub_809F904, which clears the byte at r5+0x19.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function subtracts the field at offset 0x78 from the counter at offset 0x74 and stores the
+    result back. It then adds that value to the position at offset 0x2c of the object in r5.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the counter is zero or negative, the function calls sub_809F904, which clears a byte field
+    of the current NPC object. This is the finishing branch of the step.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8072BA4 is listed as a caller and resets fields of a work struct. The caller link is weak,
+    so the exact role of the counter is unconfirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EFC|npc_stepPositionByCounter_8073EFC'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r7,[r10,#0x10] via r7; r1 = [r7+0x74] - [r7+0x78]; str r1,[r7,#0x74]. r0 = [r5+0x2C] + r1
+    is stored back to [r5+0x2C] before the compare, so it is added on every call, including the last.
+    cmp r1,#0 then ble loc_8073F16, which calls sub_809F904. That callee is described as clearing byte
+    0x19 of the object in r5.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r7,[r7,#0x10] with r7 = r10. Then r1 = [r7,#0x74] - [r7,#0x78] is stored to [r7,#0x74],
+    and r0 = [r5,#0x2c] + r1 is stored to [r5,#0x2c]. cmp r1,#0 and ble lead to bl sub_809F904, whose
+    entry says it clears the byte at r5+0x19.
+  refs:
+  - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly does r1 = [r7+0x74] - [r7+0x78], stores r1 back to +0x74, adds r1 to [r5+0x2C]
+    and stores the sum.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EFC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The cmp and ble test r1, the new speed, not the object value. Only that path calls sub_809F904,
+    whose probable meaning is clearing the byte at r5+0x19.
+  refs:
+  - cport/src/game/data.c
+open_questions:
+- The context does not show what the field at +0x2C or the two toolkit words represent. The npc prefix
+  rests only on the callee's proposed name.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8073EFC -> npc_applyDecreasingStepToField2C_8073EFC
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Subtracts a per-step amount from a counter,
+  moves the object position by the remaining value, and clears the NPC byte field once the counter is
+  used up.
+
+  Earlier reading by a model, judged not quite right: Subtracts the word at +0x78 from the word at +0x74
+  in the struct at toolkit +0x10, adds the new value to the word at r5+0x2C, and calls sub_809F904 (clears
+  the byte at r5+0x19) when the new value is zero or less.'
+previous_names:
+- sub_8073EFC

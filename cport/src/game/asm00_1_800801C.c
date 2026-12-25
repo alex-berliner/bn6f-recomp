@@ -256,9 +256,9 @@ static inline call_battle_checkNaviFreeze_800A1D0_result call_battle_checkNaviFr
 }
 
 typedef struct { u32 r0, r2, r3, r4; bool z, n; } call_sub_800A244_result;
-/* register form: generated wrapper: sub_800A244 has no typed C interface yet */
+/* register form: generated wrapper: battle_getGatedIndexMask_800A244 has no typed C interface yet */
 static inline call_sub_800A244_result call_sub_800A244(void) {
-    GUEST_CALL(sub_800A244);
+    GUEST_CALL(battle_getGatedIndexMask_800A244);
     return (call_sub_800A244_result){ R0, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
@@ -1994,7 +1994,7 @@ Next battle_winnerAnnounceState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80086F8 ── */
+/* ── e_count30CallsThenWrite8At2_80086F8 ── */
 enum {
     TIMER_CYCLE_FRAMES  = 30, /* calls in one countdown cycle */
     PHASE_IDLE          = 0,  /* no cycle running: the next step starts one */
@@ -2033,8 +2033,8 @@ TimerStepResult step_timer(Rec_step_timer_obj *obj_addr) {
     return (TimerStepResult){ TIMER_EXPIRED_STATE_sub_80086F8, TIMER_EXPIRED_STATE_sub_80086F8, 0 };
 }
 
-/* sub_80086F8(r5 = object) -> r0, flags nz c v */
-Next sub_80086F8(void) {
+/* e_count30CallsThenWrite8At2_80086F8(r5 = object) -> r0, flags nz c v */
+Next e_count30CallsThenWrite8At2_80086F8(void) {
     TimerStepResult res = step_timer(G(Rec_step_timer_obj, R5));
     R0 = res.r0;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
@@ -3179,7 +3179,7 @@ Next battle_tickPreBattleInit_8008AA0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008B10 ── */
+/* ── battle_wait30CallsThenSetState8_8008B10 ── */
 enum {
     WAIT_PHASE_START = 0,        /* a new countdown has to be set up */
     WAIT_PHASE_RUNNING = 4,
@@ -3215,7 +3215,7 @@ static void tick_countdown(S2008450 *obj) {
     }
 }
 
-Next sub_8008B10(void) {
+Next battle_wait30CallsThenSetState8_8008B10(void) {
     tick_countdown(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
@@ -3703,8 +3703,8 @@ Next battle_stepCrossNetBattleStart(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008CAC ── */
-/* Timer state used by sub_8008CAC: a 30-frame countdown that restarts whenever
+/* ── battle_effectWait30ThenSetType8_8008CAC ── */
+/* Timer state used by battle_effectWait30ThenSetType8_8008CAC: a 30-frame countdown that restarts whenever
  * the object's phase byte is 0. When the countdown runs out, the object moves on
  * to its next state (which also clears the phase byte). */
 enum {
@@ -3734,7 +3734,7 @@ void tick_state_timer_sub_8008CAC(Rec_tick_state_timer_obj *obj) {
     obj->unk_02 = TIMER_NEXT_STATE;
 }
 
-Next sub_8008CAC(void) {
+Next battle_effectWait30ThenSetType8_8008CAC(void) {
     tick_state_timer_sub_8008CAC(G(Rec_tick_state_timer_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -4894,7 +4894,7 @@ Next battle_startEffect54ThenWaitCrossNetCheckZero_800907C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80090AC ── */
+/* ── battle_waitThirtyFramesThenSetState8_80090AC ── */
 /* Timer offsets within the object at r5 (names are descriptive, not from the original source). */
 #define TIMER_PHASE_OFFSET   0x03   /* byte: phase; 0 means "start the timer" */
 #define TIMER_NEXT_OFFSET    0x02   /* halfword: next state, set to 8 on expiry */
@@ -4929,7 +4929,7 @@ u32 step_phase_timer(Rec_step_phase_timer_obj *obj) {
     return step;
 }
 
-Next sub_80090AC(void) {
+Next battle_waitThirtyFramesThenSetState8_80090AC(void) {
     u32 step = step_phase_timer(G(Rec_step_phase_timer_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -10372,7 +10372,7 @@ Next battle_isCustGaugeFull_800A21C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A244 ── */
+/* ── battle_getGatedIndexMask_800A244 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 is_battle_flag_0x40_set(void);
 /* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
@@ -10403,10 +10403,10 @@ static inline call_getEntryPtr_2036120_1D0_802E070_result_sub_800A244 call_getEn
 }
 
 typedef struct { u32 r0, r2, r4; } call_sub_800A29A_result;
-/* register form: generated wrapper: sub_800A29A has no typed C interface yet */
+/* register form: generated wrapper: battle_getIndexBitIfHalf28AndFlags300_800A29A has no typed C interface yet */
 static inline call_sub_800A29A_result call_sub_800A29A(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_800A29A);
+    GUEST_CALL(battle_getIndexBitIfHalf28AndFlags300_800A29A);
     return (call_sub_800A29A_result){ R0, R2, R4 };
 }
 
@@ -10427,8 +10427,8 @@ static u32 entry_status_byte(u32 entry_index) {
 
 /* Returns the active-battle flag bits, or 0 when the battle is not in a state
  * where they apply (flag 0x40 not exactly 1, time stopped, battle over, or
- * either entry busy). Otherwise returns sub_800A29A(0), OR'd with
- * sub_800A29A(1) when the battle-effects bit 0x8 is set. */
+ * either entry busy). Otherwise returns battle_getIndexBitIfHalf28AndFlags300_800A29A(0), OR'd with
+ * battle_getIndexBitIfHalf28AndFlags300_800A29A(1) when the battle-effects bit 0x8 is set. */
 u32 active_battle_flags(void) {
     u32 status0;
     u32 status1;
@@ -10452,14 +10452,14 @@ u32 active_battle_flags(void) {
     return flags;
 }
 
-/* sub_800A244(r10 = toolkit) -> r0 = flags, nz from r0 */
-Next sub_800A244(void) {
+/* battle_getGatedIndexMask_800A244(r10 = toolkit) -> r0 = flags, nz from r0 */
+Next battle_getGatedIndexMask_800A244(void) {
     R0 = active_battle_flags();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A29A ── */
+/* ── battle_getIndexBitIfHalf28AndFlags300_800A29A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { Rec_check_entry_bit_entry *r0; } call_getEntryPtr_2036120_1D0_802E070_result_sub_800A29A;
 /* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
@@ -10496,9 +10496,9 @@ EntryBitResult check_entry_bit(u32 index) {
     return out;
 }
 
-/* sub_800A29A(r0 = index) -> r0 = bit or 0; r2 = 0x300 when the flag table was read,
+/* battle_getIndexBitIfHalf28AndFlags300_800A29A(r0 = index) -> r0 = bit or 0; r2 = 0x300 when the flag table was read,
  * otherwise the callee's leftover r2; r4 is restored to its entry value. */
-Next sub_800A29A(void) {
+Next battle_getIndexBitIfHalf28AndFlags300_800A29A(void) {
     u32 saved_r4 = R4;
     EntryBitResult res = check_entry_bit(R0);
     R0 = res.bit;
@@ -12126,8 +12126,8 @@ Next battle_getSideFlagBits(void) {
     return DONE;
 }
 
-/* ── sub_800A86E ── */
-/* sub_800A86E: 0800A86E-0800A892 THUMB, bn6f asm00_1.s:17389
+/* ── battle_scanAliveActorsNoWrite_800A86E ── */
+/* battle_scanAliveActorsNoWrite_800A86E: 0800A86E-0800A892 THUMB, bn6f asm00_1.s:17389
  *
  * Walks the eight alive-actor slots of the battle state. For each slot that holds
  * an actor whose AI data has a subordinate slot other than 0xFF, the original loads
@@ -12151,8 +12151,8 @@ void scan_alive_battle_actors(void) {
     }
 }
 
-/* sub_800A86E(r10 = toolkit) -> nothing; r4 and r7 are restored by the original's pop */
-Next sub_800A86E(void) {
+/* battle_scanAliveActorsNoWrite_800A86E(r10 = toolkit) -> nothing; r4 and r7 are restored by the original's pop */
+Next battle_scanAliveActorsNoWrite_800A86E(void) {
     scan_alive_battle_actors();
     RETURN_TO_CALLER();
 }
@@ -12834,7 +12834,7 @@ Next battle_endBattleEscaped(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800AAE8 ── */
+/* ── battle_setPendingBattleEndAction1_800AAE8 ── */
 /* Mark the battle as ending: sets the pending battle-end action to 1 in the
  * current battle state (reached through the toolkit). */
 void request_battle_end(void) {
@@ -12842,8 +12842,8 @@ void request_battle_end(void) {
     battle_state->EscapeRequested = 1;
 }
 
-/* sub_800AAE8: no inputs, no outputs, no flags. */
-Next sub_800AAE8(void) {
+/* battle_setPendingBattleEndAction1_800AAE8: no inputs, no outputs, no flags. */
+Next battle_setPendingBattleEndAction1_800AAE8(void) {
     request_battle_end();
     RETURN_TO_CALLER();
 }

@@ -2,37 +2,34 @@ name: gfxData_86A10D0
 address: '0x086A10D0'
 kind: data
 status: probable
-summary: 'Proposed name: gfxData_86A10D0. 0x320 bytes that sub_804C348 copies to BG VRAM 0x0600CA00 with
-  QueueEightWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: Block of 4bpp tile graphics (mostly zero with repeated
-  0x55 pixel bytes), 0x320 bytes, copied into background VRAM at 0x600CA00.'
+summary: 'Proposed name: gfxData_86A10D0. 0x320 bytes that sub_804C348 copies to BG VRAM 0x0600CA00 with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Block of 4bpp tile graphics (mostly zero with repeated 0x55 pixel
+  bytes), 0x320 bytes, copied into background VRAM at 0x600CA00.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_804C348 loads the address of byte_86A10D0 with destination 0x600CA00 and length 0x320, which
-    is a VRAM tile block copy.
+  detail: sub_804C348 loads the address of byte_86A10D0 with destination 0x600CA00 and length 0x320, which is a
+    VRAM tile block copy.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A10D0|battleBgTileGfxA_86A10D0' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from sub_804C348;
-    line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86A10D0|battleBgTileGfxA_86A10D0' bn6f | grep -v
+    '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s; referenced from sub_804C348; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The ~800 bytes are mostly 0x0 and 0x55 values, which look like 4bpp tile pixel data rather than
-    a map or table.
+  detail: The ~800 bytes are mostly 0x0 and 0x55 values, which look like 4bpp tile pixel data rather than a map
+    or table.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86A10D0|battleBgTileGfxA_86A10D0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86A10D0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x10, 0x0 / .byte 0x20, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0, 0x20, 0x0,
-    0'
+  result: 'definition and first lines: byte_86A10D0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x10, 0x0 / .byte 0x20, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0, 0x20, 0x0, 0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, sub_804C348 read it. Role: graphics source. The walk of the
-    code_loads format gets here from the pointer at 0x0804C3A0 in off_804C3A0. It is the only pointer
-    to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, sub_804C348 read it. Role: graphics source. The walk of the code_loads
+    format gets here from the pointer at 0x0804C3A0 in off_804C3A0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
@@ -55,9 +52,13 @@ changes:
   what: rename byte_86A10D0 -> gfxData_86A10D0
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 open_questions:
-- Which battle screen or background uses these tiles, and whether this is a tileset or a set of sprite
-  tiles, is not shown in the context.
+- Which battle screen or background uses these tiles, and whether this is a tileset or a set of sprite tiles, is
+  not shown in the context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
 previous_names:

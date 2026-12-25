@@ -689,7 +689,7 @@ Next camera_followOverworldPlayer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── byte_8099E2C ── */
+/* ── owPlayer_setFixedAnimationFromFacing_8099E2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -712,8 +712,8 @@ static u32 fix_ow_player_animation_to_facing(void) {
     return 0;
 }
 
-/* byte_8099E2C() -> r0 = 0; N/Z from r0, other outputs as the animation setter leaves them */
-Next byte_8099E2C(void) {
+/* owPlayer_setFixedAnimationFromFacing_8099E2C() -> r0 = 0; N/Z from r0, other outputs as the animation setter leaves them */
+Next owPlayer_setFixedAnimationFromFacing_8099E2C(void) {
     R0 = fix_ow_player_animation_to_facing();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1617,7 +1617,7 @@ Next loadTwoCompressedAssets(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A334 ── */
+/* ── ow_loadBugFragTraderGfx_809A334 ── */
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 /* Load the bug-fragment trader's graphics. The init table at initRefs_809A344
@@ -1628,9 +1628,9 @@ CopyListResult load_bug_frag_trader_graphics(u32 first_scratch, u32 second_scrat
     return process_copy_list(A_initRefs_809A344, first_scratch, second_scratch);
 }
 
-/* sub_809A334(): no arguments. The copy loop's leftover values and the C and V
+/* ow_loadBugFragTraderGfx_809A334(): no arguments. The copy loop's leftover values and the C and V
  * flags of its last addition are handed on to the caller. */
-Next sub_809A334(void) {
+Next ow_loadBugFragTraderGfx_809A334(void) {
     CopyListResult result = load_bug_frag_trader_graphics(R1, R3);
     R1 = result.r1;
     R3 = result.r3;
@@ -1696,7 +1696,7 @@ Next ow_bugfragTraderDrawScreen(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A3BC ── */
+/* ── loadGfxAndSetWord74_809A3BC ── */
 CopyListResult load_bug_frag_trader_graphics(u32 first_scratch, u32 second_scratch);
 
 /* Cutscene state, layout as this function uses it: the word at 0x74 falls in a gap of CutsceneState. */
@@ -1717,9 +1717,9 @@ static CopyListResult load_bug_frag_trader_and_init(CutsceneState *cutscene, u32
     return load;
 }
 
-/* sub_809A3BC: r5 = cutscene state -> r0 = 0, r1/r3 as left by the graphics load.
+/* loadGfxAndSetWord74_809A3BC: r5 = cutscene state -> r0 = 0, r1/r3 as left by the graphics load.
  * Flags: nz from r0, c and v from the load's last addition. */
-Next sub_809A3BC(void) {
+Next loadGfxAndSetWord74_809A3BC(void) {
     CopyListResult load = load_bug_frag_trader_and_init(G(CutsceneState, R5), R1, R3);
     R0 = 0;
     R1 = load.r1;
@@ -2105,7 +2105,7 @@ Next mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A520 ── */
+/* ── menu_tickBugFragTraderStep_809A520 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_menu_drawTraderTilesAndText_809A80C_result_sub_809A520;
 /* register form: generated wrapper: menu_drawTraderTilesAndText_809A80C has no typed C interface yet */
@@ -2364,7 +2364,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
     return 0;
 }
 
-Next sub_809A520(void) {
+Next menu_tickBugFragTraderStep_809A520(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     R0 = update_bugfrag_trader_sub_809A520(R5, &R1);
     R4 = saved4;
@@ -5609,8 +5609,8 @@ Next loadWorkByteFromStepTable_809C830(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809C870 ── */
-/* sub_809C870: 0809C870-0809C890 THUMB
+/* ── setByte6FromByte5Table_809C870 ── */
+/* setByte6FromByte5Table_809C870: 0809C870-0809C890 THUMB
  * Copies a lookup-table byte into the object's second byte field.
  * The table is indexed by the object's first byte at +5 and stores the result at +6. */
 static void update_object_level_from_table(Rec_update_object_level_from_table_object *object) {
@@ -5619,8 +5619,8 @@ static void update_object_level_from_table(Rec_update_object_level_from_table_ob
     object->unk_06 = table_value;
 }
 
-/* sub_809C870(r5 = object) -> nothing (r0 is clobbered and set to 0 by the original) */
-Next sub_809C870(void) {
+/* setByte6FromByte5Table_809C870(r5 = object) -> nothing (r0 is clobbered and set to 0 by the original) */
+Next setByte6FromByte5Table_809C870(void) {
     update_object_level_from_table(G(Rec_update_object_level_from_table_object, R5));
     RETURN_TO_CALLER();
 }
@@ -6778,9 +6778,9 @@ static inline call_battle_getLinkStateCode_803F560_result call_battle_getLinkSta
 }
 
 typedef struct { u32 r1, r2, r3, r4; bool z, n; } call_sub_803F644_result;
-/* register form: generated wrapper: sub_803F644 has no typed C interface yet */
+/* register form: generated wrapper: link_checkSlotWordsForA6C0_803F644 has no typed C interface yet */
 static inline call_sub_803F644_result call_sub_803F644(void) {
-    GUEST_CALL(sub_803F644);
+    GUEST_CALL(link_checkSlotWordsForA6C0_803F644);
     return (call_sub_803F644_result){ R1, R2, R3, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 

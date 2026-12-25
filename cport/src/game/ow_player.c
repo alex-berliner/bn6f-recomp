@@ -1751,7 +1751,7 @@ Next ow_player_updateCollisionAndPos_809D800(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809D8CC ── */
+/* ── ow_player_clearBytes9ToBWhenEventFlag80Clear_809D8CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -1787,8 +1787,8 @@ static void update_chatbox_mask_state(OWPlayerObject *obj) {
     obj->LockedSubAction = 0;
 }
 
-/* sub_809D8CC(r5 = object) */
-Next sub_809D8CC(void) {
+/* ow_player_clearBytes9ToBWhenEventFlag80Clear_809D8CC(r5 = object) */
+Next ow_player_clearBytes9ToBWhenEventFlag80Clear_809D8CC(void) {
     update_chatbox_mask_state(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
@@ -2702,7 +2702,7 @@ Next loc_809DF3A(void) {
     RETURN_POP_FRAME(0);
 }
 
-/* ── sub_809DF44 ── */
+/* ── ow_player_getScaledWordPair_809DF44 ── */
 /* One 8-byte entry per direction in the table at off_809DF9C: a pair of
  * 32-bit step components (x, y). Returns that step multiplied by scale. */
 typedef struct {
@@ -2718,8 +2718,8 @@ static StepVector scaled_direction_step(u32 direction, u32 scale) {
     return step;
 }
 
-/* sub_809DF44(r0 = direction, r1 = scale) -> r0 = step x, r1 = step y */
-Next sub_809DF44(void) {
+/* ow_player_getScaledWordPair_809DF44(r0 = direction, r1 = scale) -> r0 = step x, r1 = step y */
+Next ow_player_getScaledWordPair_809DF44(void) {
     StepVector step = scaled_direction_step(R0, R1);
     R0 = step.x;
     R1 = step.y;
@@ -2929,7 +2929,7 @@ Next spawnOWPlayerObjectForEnterMap_809e064(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809E08A ── */
+/* ── ow_player_freePlayerObject_809E08A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void free_ow_player_object(u32 object);
 /* generated wrapper: FreeOWPlayerObject calls its typed function free_ow_player_object directly (C values, no guest registers) */
@@ -2945,10 +2945,10 @@ static void free_overworld_player_object(void) {
     call_FreeOWPlayerObject_sub_809E08A(player_object);
 }
 
-/* sub_809E08A(r10 = toolkit) -> no results.
+/* ow_player_freePlayerObject_809E08A(r10 = toolkit) -> no results.
  * The call passes the player object in r5, which the original restores from the stack
  * before returning, so r5 is saved on entry and written back here. */
-Next sub_809E08A(void) {
+Next ow_player_freePlayerObject_809E08A(void) {
     u32 saved_r5 = R5;
     free_overworld_player_object();
     R5 = saved_r5;
@@ -3859,15 +3859,15 @@ Next SetOWPlayerNaviPaletteIndex(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809E304 ── */
-/* Shared body of sub_809E304 and its entry loc_809E306: store the low byte of
+/* ── ow_clearByte2000AA3_809E304 ── */
+/* Shared body of ow_clearByte2000AA3_809E304 and its entry loc_809E306: store the low byte of
  * `value` at byte 3 of eStruct2000aa0 (byte_2000AA3). */
 void store_struct2000aa0_byte3(u8 value) {
     eStruct2000aa0.OWPlayerNaviInternetFlag = value;
 }
 
-/* sub_809E304: the head sets r0 = 0, then falls into the shared store. */
-Next sub_809E304(void) {
+/* ow_clearByte2000AA3_809E304: the head sets r0 = 0, then falls into the shared store. */
+Next ow_clearByte2000AA3_809E304(void) {
     store_struct2000aa0_byte3(0);
     RETURN_TO_CALLER();
 }
@@ -3878,14 +3878,14 @@ Next loc_809E306(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809E30C ── */
+/* ── ow_getStruct2000aa0Byte3_809E30C ── */
 /* Reads the byte at 0x02000AA3 (eStruct2000aa0 + 3). */
 static u8 read_struct2000aa0_byte3(void) {
     return eStruct2000aa0.OWPlayerNaviInternetFlag;
 }
 
-/* sub_809E30C: returns the byte in r0. r3 is scratch and is left clobbered, as in the original. */
-Next sub_809E30C(void) {
+/* ow_getStruct2000aa0Byte3_809E30C: returns the byte in r0. r3 is scratch and is left clobbered, as in the original. */
+Next ow_getStruct2000aa0Byte3_809E30C(void) {
     R0 = read_struct2000aa0_byte3();
     RETURN_TO_CALLER();
 }
@@ -4582,7 +4582,7 @@ Next ow_player_setupOverworldSprite_809E4F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809E520 ── */
+/* ── ow_getCurPETNaviMinus5IfAbove6_809E520 ── */
 enum {
     LAST_UNSHIFTED_PET_NAVI = 6,   /* highest PET navi value used directly as an index */
     UPPER_PET_NAVI_INDEX_SHIFT = 5 /* amount higher values are moved down by */
@@ -4598,8 +4598,8 @@ static u32 current_pet_navi_index(void) {
     return navi - UPPER_PET_NAVI_INDEX_SHIFT;
 }
 
-/* sub_809E520(-) -> r0 */
-Next sub_809E520(void) {
+/* ow_getCurPETNaviMinus5IfAbove6_809E520(-) -> r0 */
+Next ow_getCurPETNaviMinus5IfAbove6_809E520(void) {
     R0 = current_pet_navi_index();
     RETURN_TO_CALLER();
 }

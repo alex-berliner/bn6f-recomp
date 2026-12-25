@@ -1,0 +1,87 @@
+name: battle_spawnCollisionRegionWithArgShl8_810D476
+address: '0x0810D476'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnCollisionRegionWithArgShl8_810D476. Calls object_spawnCollisionRegion
+  with r0=1, r1=1, r2=the r5 object''s Element, r3 passed through, r4=0x2D00FF00+(0x85-Alliance), r6=0
+  and r7=the input r0 shifted left by 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_810D476 sits at 0x0810D476 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat31.s
+  reproduce: grep -n -B3 -A6 -E '^sub_810D476::?' bn6f/data/dat31.s
+  result: 'definition and lines around it: thumb_func_end sub_810D466 /  / thumb_local_start / sub_810D476::
+    / push {r4,r6,r7,lr} / lsl r7, r0, #8'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 4 reference lines name it, from sub_810D414, loc_810D43C, sub_810D444, dword_810D494.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D476' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl r7, r0, #8 builds r7 from the argument. r4 is loaded with 0x2D00FF00, then 0x85 minus oBattleObject_Alliance
+    is added to it. mov r6, #0, ldrb r2, [r5,#oBattleObject_Element], mov r0, #1 and mov r1, #1 come right
+    before bl object_spawnCollisionRegion.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'lsl r7, r0, #8 comes first. r4 is loaded with 0x2D00FF00 and then gets 0x85 minus oBattleObject_Alliance
+    added. r2 is loaded from oBattleObject_Element, r6, r0 and r1 are set to 0, 1 and 1, and r3 is not
+    written before the bl.'
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly does lsl r7,r0,#8, adds (0x85 - Alliance) to 0x2D00FF00 in r4, clears r6, loads
+    Element into r2, sets r0 and r1 to 1 and calls object_spawnCollisionRegion. r3 is never written.
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D476' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The callers sub_810D414 and sub_810D444 are described as only setting r0 (0x23 and 0x33) before
+    calling it, so r0 is a per-caller argument.
+  refs:
+  - cport/src/game/dat31.c
+open_questions:
+- The context does not show what object_spawnCollisionRegion does with r0, r1, r4, r6 or r7, so the role
+  of the input value is unknown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_810D476 -> battle_spawnCollisionRegionWithArgShl8_810D476
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Calls object_spawnCollisionRegion with r0=1,
+  r1=1, r2=the Element of the object in r5, r4=0x2D00FF00+(0x85-Alliance), r6=0 and r7=the input r0 shifted
+  left by 8.'
+previous_names:
+- sub_810D476

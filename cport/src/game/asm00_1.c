@@ -5409,8 +5409,8 @@ static void call_owplayer_init(void) { GUEST_CALL(owPlayer_setS2000aa0_param0x0t
 /* register form: calls SetDefaultOWPlayerNaviColorShader outside this file, which has no typed C interface yet */
 static void call_owplayer_shader(void) { GUEST_CALL(SetDefaultOWPlayerNaviColorShader); }
 
-/* register form: calls sub_809E304 outside this file, which has no typed C interface yet */
-static void call_sub_809E304(void) { GUEST_CALL(sub_809E304); }
+/* register form: calls ow_clearByte2000AA3_809E304 outside this file, which has no typed C interface yet */
+static void call_sub_809E304(void) { GUEST_CALL(ow_clearByte2000AA3_809E304); }
 
 /* register form: calls ZeroOWPlayerNaviPaletteIndex outside this file, which has no typed C interface yet */
 static void call_owplayer_palette_idx(void) { GUEST_CALL(ZeroOWPlayerNaviPaletteIndex); }

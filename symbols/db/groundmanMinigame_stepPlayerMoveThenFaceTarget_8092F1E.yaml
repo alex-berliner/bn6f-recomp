@@ -1,0 +1,143 @@
+name: groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E
+address: '0x08092F1E'
+kind: function
+status: probable
+summary: 'Proposed name: groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E. GroundMan minigame step:
+  shifts the overworld player by the offsets in the block at r7 and ticks the countdown at r5+0x18. On
+  expiry it snaps the player to the map position of its current grid cell, faces it toward the cell in
+  the word at [r7], sets the fixed animation for that facing and writes 8 to the byte at [r5]. Always
+  returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_8092F1E sits at 0x08092F1E in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8092F1E::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: thumb_func_end sub_8092EC4 /  / thumb_local_start / sub_8092F1E::
+    / push {r4-r7,lr} / bl sub_8093258'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_8092E90, byte_8092F5C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl sub_8093258; bl e_countdownExpired; beq loc_8092F54` skips the rest while the countdown
+    has not expired. The current grid index is converted to map coordinates and written to the player.
+    groundmanMinigameGridDirBetween takes that index and `ldr r1, [r7]`, and its result goes to SetOWPlayerFacingDirection.
+    `ldrb r0, [r1,r0]` reads byte_8092F5C (FF 29 FF 2A FF 2B FF 2C) by facing direction and passes it
+    to the fixed animation select. Then 8 is stored at [r5].'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl sub_8093258 runs before bl e_countdownExpired, and beq loc_8092F54 skips the rest while the
+    countdown has not expired. groundmanMinigameGetPlayerGridIndex feeds ConvertGroundmanMinigameGridCoordsToMapCoords
+    and the coordinate setter. groundmanMinigameGridDirBetween with r1 = [r7] feeds SetOWPlayerFacingDirection.
+    byte_8092F5C[GetOWPlayerFacingDirection()] is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
+    then 8 is stored at [r5] and r0 = 1 is returned.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The routine calls sub_8093258 every frame, and only when e_countdownExpired reports expiry does
+    it run the snap path with grid index conversion and coordinate write.
+  refs:
+  - cport/src/game/dat26.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The snap path computes a direction with groundmanMinigameGridDirBetween, sets the facing with
+    SetOWPlayerFacingDirection, looks up an animation byte from a table by facing, and writes state 8
+    to [r5]. It returns 1 on the non-expired path.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callees are all Groundman minigame grid, countdown, or overworld player helpers, which fits
+    a Groundman minigame movement step.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E|groundmanMinigame_tickPlayerMoveAndFace_8092F1E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: bl sub_8093258 applies the offsets at r7 to the player position. bl e_countdownExpired then
+    beq loc_8092F54 skips the rest while the countdown has not expired. groundmanMinigameGetPlayerGridIndex,
+    then ConvertGroundmanMinigameGridCoordsToMapCoords, then the player coordinate setter. GridDirBetween
+    takes the current cell and ldr r1,[r7], and its result goes to SetOWPlayerFacingDirection. The facing
+    indexes byte_8092F5C for the fixed animation id, then strb 8 to [r5]. loc_8092F54 does mov r0,#1 and
+    is reached on both paths.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'sub_8093258 runs first on every call, then e_countdownExpired, and beq skips the rest straight
+    to mov r0, #1. The C wrapper shows the branch is taken when the countdown result is 0, so the body
+    runs on expiry.'
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The body converts the current grid index to map coordinates and writes them to the player. It
+    then passes the grid index and ldr r1, [r7] to groundmanMinigameGridDirBetween and sets that facing.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The facing read back indexes byte_8092F5C to pick the fixed animation, and then 8 is stored
+    with strb at [r5].
+  refs:
+  - cport/src/game/dat26.c
+open_questions:
+- What value 8 of the byte at [r5] leads to is not shown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2dc0e7d0
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8092F1E -> groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: shifts the overworld
+  player by the offsets at r7; once the countdown expires, snaps the player to its grid cell, faces it
+  toward the cell saved at [r7], picks an animation by facing direction and sets [r5] to 8. Always returns
+  1.
+
+  Earlier reading by a model, judged not quite right: GroundMan minigame step: shifts the overworld player
+  by the offsets at r7 each call. When the countdown expires, it snaps the player to the current grid
+  cell, faces the player toward the cell in the word at [r7], sets the fixed animation for that facing
+  and sets the state byte at r5 to 8. Returns 1.'
+previous_names:
+- sub_8092F1E

@@ -1,0 +1,222 @@
+name: battle_scanAliveActorsNoWrite_800A86E
+address: '0x0800A86E'
+kind: function
+status: probable
+summary: 'Proposed name: battle_scanAliveActorsNoWrite_800A86E. Walks the 8 alive battle actor slots,
+  loads each present actor''s AISubordinateSlot byte, and also its HP when that byte is not 0xFF. It writes
+  no memory.'
+interface: 'in: r10 = toolkit (battle state read via oToolkit_BattleStatePtr), r2 = fallback AI-data pointer
+  (kept if no slot is occupied); out: r0 = oAIData_Unk_0e of the last occupied slot''s actor, r1 = its
+  HP (skipped when unk_0e == 0xFF), r2 = AI-data pointer of last occupied slot (or incoming r2), r3 =
+  raw contents of the last slot (0 if empty); c/v set by the final cmp r4, #8 (equal, so Z set per the
+  C note, c/v reflect 8 vs 8); r4, r7 preserved'
+details: 'Reads the toolkit''s battle-state pointer at oToolkit_BattleStatePtr, adds oBattleState_AliveBattleActors,
+  and walks the 8 four-byte slots of the alive-actor array. For each non-null actor pointer it loads the
+  actor''s AI-data pointer (oBattleObject_AIDataPtr), reads the byte at oAIData_Unk_0e, and, unless that
+  byte is 0xFF (an "unset/invalid" marker), also reads the actor''s HP halfword at oBattleObject_HP. No
+  memory is written, no branches are taken on the values, and the loop counter r4 always ends at 8, so
+  the function is side-effect-free apart from its register outputs; it looks like a scan or per-actor
+  update whose body was reduced to reads (possibly a stubbed-out routine), or a probe whose result was
+  meant to be consumed via registers/flags by a specific caller.
+
+  Earlier reading by a model, judged not quite right: Iterates the battle state''s 8 "alive battle actor"
+  slots, reading each occupied actor''s AI-data unk_0e byte and HP, but writes nothing back , an apparent
+  leftover/stub whose only visible effect is the last slot''s values left in registers.
+
+  Earlier reading by a model, judged not quite right: Loops over the battle state''s 8 alive-actor slots
+  and, for each actor present, reads its AI subordinate slot byte and, if that is not 0xFF, its HP; it
+  writes no memory and only leaves the loaded values in scratch registers.
+
+  Earlier reading by a model, judged not quite right: Walks the 8 alive-actor slots of the battle state,
+  loading each present actor''s AI subordinate slot byte and, if that is not 0xFF, its HP; it writes no
+  memory and only leaves loaded values in scratch registers.'
+evidence:
+- method: readable-c
+  date: '2026-10-08'
+  detail: Written by hyper/glm-5.3-flash through the convert workflow (11 attempt(s), run convert-20261008-231241);
+    reviewed by Claude before the commit.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
+    sub_800A86E
+- method: difftest
+  date: '2026-10-08'
+  detail: Readable vs lifted on the original's captured calls and on random inputs.
+  reproduce: './wf capture --function sub_800A86E
+
+    ./wf verify --function sub_800A86E --snapshots build-snapshots'
+  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261008-231241-verify-11)'
+- method: cpu-oracle
+  date: '2026-10-08'
+  detail: The original (mGBA, real BIOS) and the readable version from the same real states.
+  reproduce: './wf capture --function sub_800A86E
+
+    ./wf verify --function sub_800A86E --snapshots build-snapshots'
+  result: 20 compared, 0 differed, 4 out of domain (verify run convert-20261008-231241-verify-11)
+- method: lockstep
+  date: '2026-10-08'
+  detail: Palette, VRAM and OAM identical to the original at every checkpoint.
+  reproduce: './wf capture --function sub_800A86E
+
+    ./wf verify --function sub_800A86E --snapshots build-snapshots'
+  result: 8/8 routes identical (verify run convert-20261008-231241-verify-11)
+- method: coverage
+  date: '2026-10-08'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, menus2, story2.'
+  reproduce: grep -l '^0800a86e ' tools/traces/coverage/*.prof
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: It is called from battle_state_tick_8007CA0, the per-frame battle tick that handles Navi bookkeeping,
+    so it runs as part of the regular battle update.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A86E|battle_scanAliveActorSlots_800A86E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: assembly-reading
+  date: '2026-12-09'
+  detail: It loads the alive-actor array from the battle state, reads each non-null actor's AI data byte
+    and HP halfword, and performs no stores to memory.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11701; null deterministic):
+    return:0: display_io@11702 x1188, sound_io@11702 x198; return:1: display_io@11702 x1188, sound_io@11702
+    x198; skip: display_io@11702 x1200, sound_io@11702 x200. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io register anchors differ (x1188 and x198), with no screen change, so the
+    packet says nothing about the proposed slot scan.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_800A86E --intervention skip --route scn_battles1_virus --frames
+    120
+  result: 'skip: display_io@11702 x1200, sound_io@11702 x200'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 = toolkit BattleStatePtr + oBattleState_AliveBattleActors. r4 counts 0 to 7 and r7 steps
+    by 4. For a non-null slot it does ldrb oAIData_AISubordinateSlot, compares with 0xFF, then ldrh oBattleObject_HP
+    into r1. There is no store besides the push, and r4 and r7 are popped.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 = BattleStatePtr + oBattleState_AliveBattleActors. The loop steps 4 bytes while r4 < 8 and
+    skips null pointers. ldrb r0 from oAIData_AISubordinateSlot, cmp #0xff, else ldrh r1 from oBattleObject_HP.
+    There is no store in the loop, and pop restores only r4 and r7.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r7 = BattleStatePtr + oBattleState_AliveBattleActors. The loop steps r7 by 4 while r4 < 8 and
+    skips a slot whose pointer is 0. ldr r2, [r3,#AIDataPtr]; ldrb r0, [r2,#AISubordinateSlot]; cmp r0,
+    #0xff; beq skip; ldrh r1, [r3,#HP]. The function has no store apart from the push of r4, r7 and lr,
+    and it calls nothing. loc_800A878 and loc_800A888 are labels inside its own loop.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly loops r4 from 0 to 7 over AliveBattleActors, skips null pointers, reads AIData
+    AISubordinateSlot and conditionally loads HP into r1. It has no store other than the stack push.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A86E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only listed caller is battle_state_tick_8007CA0. The C comment says no caller reads r1,
+    so the scan shows no visible effect.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+changes:
+- date: '2026-10-08'
+  what: readable C replacement in cport/src/game/leaves_farm_2.c
+  where: recomp bed029a
+  tool: tools/wf convert (hyper/glm-5.3-flash)
+- date: '2026-10-08'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 3d824122
+  tool: tools/symdoc.py
+- date: '2026-10-10'
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  where: recomp 6836d6c
+  tool: tools/layout.py
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_800A86E -> battle_scanAliveActorsNoWrite_800A86E
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+readable_c: cport/src/game/asm00_1_800801C.c
+coverage:
+- battle
+- battles1
+- battlesweep
+- chips
+- fuzz
+- menus2
+- story2
+open_questions:
+- The context does not show whether the caller battle_state_tick_8007CA0 reads any of the leftover registers,
+  or what the scan was meant to do.
+sources:
+- tools/wf run convert-20261008-231241
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
+signature:
+  c: void sub_800A86E(void)
+  params: []
+  ret:
+    reg: none
+    type: void
+  globals:
+  - toolkit
+  confidence: confident
+  decided_by: mechanical
+  evidence:
+  - 'contract (lifter, refined): may read nothing; result none'
+  - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
+  derived: '2026-10-12'
+stamp:
+  rom: rom:b3daae903c78d3df
+  range: 0x0800A86E-0x0800A892
+  contract: r10 lr -> r4 r7; clobbers nz c v r0 r1 r2 r3
+  callees: {}
+  headers: 96d502e13b8e
+  lifter: 70c8d832ffcf
+  prompt: legacy
+  model: hyper/glm-5.3-flash
+  run: convert-20261008-231241
+  body: 9f8290b39afe9436
+  installed: bed029a
+  stamped: '2026-10-12'
+previous_names:
+- sub_800A86E

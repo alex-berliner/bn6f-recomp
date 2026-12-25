@@ -1,0 +1,86 @@
+name: cb803CCD6_emptyHandler_803CD54
+address: '0x0803CD54'
+kind: function
+status: probable
+summary: 'Proposed name: cb803CCD6_emptyHandler_803CD54. Empty function: it pushes r4-r7 and lr, then
+  pops them straight back and returns. cb_803CCD6 refers to it as one of its handlers.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_803CD54 sits at 0x0803CD54 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm03_1_1.s
+  reproduce: grep -n -B3 -A6 -E '^sub_803CD54::?' bn6f/asm/asm03_1_1.s
+  result: 'definition and lines around it: thumb_func_end tryShowCommErrorAndSetState /  / thumb_local_start
+    / sub_803CD54: / push {r4-r7,lr} / pop {r4-r7,pc}'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 2 reference lines name it, from cb_803CCD6.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CD54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. There are no reads, writes or
+    calls. cb_803CCD6 reads a state byte, jumps to one of three handlers, and names sub_803CD54 as the
+    third.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. The only referrer is cb_803CCD6,
+    which jumps to one of three handlers based on a state byte.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The body is only push {r4-r7,lr} and pop {r4-r7,pc}, with no memory access or calls.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CD54' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: cb_803CCD6 (probable) is described as jumping to one of three handlers by a state byte, the
+    third being sub_803CD54.
+  refs:
+  - cport/src/game/asm03_1_1.c
+open_questions:
+- The context does not show why this handler is empty.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803CD54 -> cb803CCD6_emptyHandler_803CD54
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Does nothing: pushes r4-r7 and lr, then pops them
+  straight back and returns; cb_803CCD6 refers to it as its third handler.'
+previous_names:
+- sub_803CD54

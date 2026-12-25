@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_8061408 ── */
+/* ── cutscene_setWords74And78ClearObjByte19_8061408 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result;
@@ -40,14 +40,14 @@ static u32 start_cutscene_and_clear_npc_byte(OverworldNPCObject *npc) {
     return call_sub_809F904_sub_8061408(npc).result;
 }
 
-/* sub_8061408(r5 = NPC) -> r0 = callee's result; N and Z from it, C and V clear. */
-Next sub_8061408(void) {
+/* cutscene_setWords74And78ClearObjByte19_8061408(r5 = NPC) -> r0 = callee's result; N and Z from it, C and V clear. */
+Next cutscene_setWords74And78ClearObjByte19_8061408(void) {
     R0 = start_cutscene_and_clear_npc_byte(G(OverworldNPCObject, R5));
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8061422 ── */
+/* ── npc_stepCutsceneMotionFloorZero_8061422 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061422;
@@ -110,8 +110,8 @@ static DecelerateResult step_decelerating_z(OverworldNPCObject *object) {
     return result;
 }
 
-/* sub_8061422(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
-Next sub_8061422(void) {
+/* npc_stepCutsceneMotionFloorZero_8061422(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
+Next npc_stepCutsceneMotionFloorZero_8061422(void) {
     DecelerateResult result = step_decelerating_z(G(OverworldNPCObject, R5));
     R0 = result.value;
     R1 = result.speed;
@@ -150,7 +150,7 @@ Next sub_8061B6C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8061B84 ── */
+/* ── npc_stepCutsceneMotionFloorNeg20_8061B84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061B84;
@@ -232,8 +232,8 @@ static CutsceneStepResult cutscene_scroll_actor(OverworldNPCObject *actor) {
     return res;
 }
 
-/* sub_8061B84(r5 = actor) -> r0, r1, r2; NZCV as the original leaves them */
-Next sub_8061B84(void) {
+/* npc_stepCutsceneMotionFloorNeg20_8061B84(r5 = actor) -> r0, r1, r2; NZCV as the original leaves them */
+Next npc_stepCutsceneMotionFloorNeg20_8061B84(void) {
     CutsceneStepResult res = cutscene_scroll_actor(G(OverworldNPCObject, R5));
     R0 = res.value;
     R1 = res.operand;
@@ -243,7 +243,7 @@ Next sub_8061B84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8061BB6 ── */
+/* ── stepObjWord2CWithFloor500000_8061BB6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061BB6;
@@ -316,8 +316,8 @@ static SlideResult update_decelerating_slide(OverworldNPCObject *object) {
     return result;
 }
 
-/* sub_8061BB6(r5 = object) -> r0, r1, r2, flags */
-Next sub_8061BB6(void) {
+/* stepObjWord2CWithFloor500000_8061BB6(r5 = object) -> r0, r1, r2, flags */
+Next stepObjWord2CWithFloor500000_8061BB6(void) {
     SlideResult result = update_decelerating_slide(G(OverworldNPCObject, R5));
     R0 = result.value;
     R1 = result.step_or_stop;
@@ -327,7 +327,7 @@ Next sub_8061BB6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8061BE6 ── */
+/* ── cutscene_setWords74And78ThenClearByte19_8061BE6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8061BE6;
 /* register form: generated wrapper: sub_809F904 has no typed C interface yet */
@@ -346,8 +346,8 @@ static call_sub_809F904_result_sub_8061BE6 reset_cutscene_fields_and_call(u32 r5
     return call_sub_809F904_sub_8061BE6(r5);
 }
 
-/* sub_8061BE6(r5 = arg) -> r0, flags from sub_809F904 */
-Next sub_8061BE6(void) {
+/* cutscene_setWords74And78ThenClearByte19_8061BE6(r5 = arg) -> r0, flags from sub_809F904 */
+Next cutscene_setWords74And78ThenClearByte19_8061BE6(void) {
     /* Flags come from the callee's result; this adapter sets NZ from its r0,
      * and the carry flag is whatever sub_809F904 leaves (not exposed by its wrapper). */
     call_sub_809F904_result_sub_8061BE6 res = reset_cutscene_fields_and_call(R5);
@@ -356,7 +356,7 @@ Next sub_8061BE6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8061BFE ── */
+/* ── npc_stepWord2CWithSpeedToLowerLimit_8061BFE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061BFE;
@@ -413,8 +413,8 @@ static SlideResult_sub_8061BFE step_decelerating_offset_sub_8061BFE(OverworldNPC
     return result;
 }
 
-/* sub_8061BFE(r5 = object) -> r0, r1 = limit, r2 = speed step, nz, c, v */
-Next sub_8061BFE(void) {
+/* npc_stepWord2CWithSpeedToLowerLimit_8061BFE(r5 = object) -> r0, r1 = limit, r2 = speed step, nz, c, v */
+Next npc_stepWord2CWithSpeedToLowerLimit_8061BFE(void) {
     SlideResult_sub_8061BFE result = step_decelerating_offset_sub_8061BFE(G(OverworldNPCObject, R5));
     R0 = result.value;
     R1 = OFFSET_LIMIT;
@@ -424,7 +424,7 @@ Next sub_8061BFE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80652A0 ── */
+/* ── cutscene_setWords74And78AndClearObjByte19_80652A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_80652A0;
 /* register form: generated wrapper: sub_809F904 has no typed C interface yet */
@@ -444,13 +444,13 @@ static u32 set_cutscene_params_and_run(u32 arg) {
     return call_sub_809F904_sub_80652A0(arg).r0;
 }
 
-/* sub_80652A0(r5) -> r0 (nz/c as left by sub_809F904) */
-Next sub_80652A0(void) {
+/* cutscene_setWords74And78AndClearObjByte19_80652A0(r5) -> r0 (nz/c as left by sub_809F904) */
+Next cutscene_setWords74And78AndClearObjByte19_80652A0(void) {
     R0 = set_cutscene_params_and_run(R5);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80652B8 ── */
+/* ── npc_stepZVelocityUntilFloor_80652B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_80652B8;
@@ -522,8 +522,8 @@ static FallResult update_falling_object(OverworldNPCObject *object) {
     return result;
 }
 
-/* sub_80652B8(r5 = object) -> r0, r1, r2, nz, c, v */
-Next sub_80652B8(void) {
+/* npc_stepZVelocityUntilFloor_80652B8(r5 = object) -> r0, r1, r2, nz, c, v */
+Next npc_stepZVelocityUntilFloor_80652B8(void) {
     FallResult result = update_falling_object(G(OverworldNPCObject, R5));
     R0 = result.xOrLandingValue;
     R1 = result.stepOrFloor;
@@ -817,7 +817,7 @@ Next sub_8073EE4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8073EFC ── */
+/* ── npc_applyDecreasingStepToField2C_8073EFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8073EFC;
 /* register form: generated wrapper: sub_809F904 has no typed C interface yet */
@@ -865,8 +865,8 @@ static DecelStepResult step_decelerating_value(u32 object) {
     return result;
 }
 
-/* sub_8073EFC(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
-Next sub_8073EFC(void) {
+/* npc_applyDecreasingStepToField2C_8073EFC(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
+Next npc_applyDecreasingStepToField2C_8073EFC(void) {
     /* C and V of `cmp speed, #0` are the same for any speed; set them first so
      * that sub_809F904 can still overwrite them when it is called. */
     SET_FLAGS_CMP(0, 0);

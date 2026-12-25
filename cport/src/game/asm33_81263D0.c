@@ -9426,13 +9426,13 @@ static inline call_loadEntryPairTable_812B1DC_result call_loadEntryPairTable_812
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_812B2C4_result;
-/* register form: generated wrapper: sub_812B2C4 has no typed C interface yet */
+/* register form: generated wrapper: battle_tickAnimFrameQueueOam_812B2C4 has no typed C interface yet */
 static inline call_sub_812B2C4_result call_sub_812B2C4(u32 r0, u32 r4, u32 r5, u32 r6) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     R6 = r6;
-    GUEST_CALL(sub_812B2C4);
+    GUEST_CALL(battle_tickAnimFrameQueueOam_812B2C4);
     return (call_sub_812B2C4_result){ R2, R3, R4, R5, R6, R7 };
 }
 
@@ -15183,7 +15183,7 @@ Next loc_812B2AC(void) {
     RETURN_POP_FRAME(1u << 4 | 1u << 6);
 }
 
-/* ── sub_812B2C4 ── */
+/* ── battle_tickAnimFrameQueueOam_812B2C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4;
 /* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
@@ -15256,9 +15256,9 @@ void queue_object_oam_frame(u8 *obj, u32 table_index) {
 static void leave_anim_step(void) {
 }
 
-/* Entry sub_812B2C4: the queue call leaves r4 and r6 changed, and the original
+/* Entry battle_tickAnimFrameQueueOam_812B2C4: the queue call leaves r4 and r6 changed, and the original
  * restores them from its push, so put back the values from entry. */
-Next sub_812B2C4(void) {
+Next battle_tickAnimFrameQueueOam_812B2C4(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
     queue_object_oam_frame(G(u8, R5), R0);

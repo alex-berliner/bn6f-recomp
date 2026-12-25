@@ -1,0 +1,87 @@
+name: addToCappedCounterPair2006774_803C3B6
+address: '0x0803C3B6'
+kind: function
+status: probable
+summary: 'Proposed name: addToCappedCounterPair2006774_803C3B6. Adds 1 to the halfword at 0x2006774 and
+  r0 to the halfword at 0x2006776, caps each sum at 999 before storing it, and leaves the new second value
+  in r2 and 0x2006770 in r3.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function increments the halfword at offset +4 by 1 and adds r0 to the halfword at offset
+    +6 of the same block at word_2006770. Both results are clamped to the constant 0x3E7 (999) with a
+    compare and move.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Four unnamed functions in the sub_8039F10 to sub_8039F48 range call it, so it is a small shared
+    helper for updating a pair of running totals. The callers themselves are not described, so the specific
+    counter meaning is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3B6|battle_bumpCappedCounterPair_803C3B6'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r3 = 0x2006770 and r1 = 0x3E7. The halfword at +4 gets add r2, #1, is replaced by r1 if greater,
+    and is stored back. The halfword at +6 gets add r2, r2, r0 and goes through the same compare and store.
+    There is no lower bound check.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrh r2,[r3,#4]; add r2,#1; cmp r2,r1; ble; mov r2,r1; strh r2,[r3,#4], with r3 = 0x2006770
+    and r1 = 0x3E7. The same sequence at offset 6 uses add r2,r2,r0. The callers shown pass 1 (sub_8039F10)
+    or 0 (sub_8039F24, sub_8039F38, sub_8039F48) in r0.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r3 is word_2006770. The halfword at offset 4 gets plus 1 and the halfword at offset 6 gets plus
+    r0. Each is compared with 0x3E7 (signed ble) and clamped before the store.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3B6' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: At return r2 holds the second result and r3 still holds the base. The listed callers pass 0
+    or 1 as r0, which fits an amount added to the second counter. What the counters count is not shown.
+  refs:
+  - cport/src/game/asm03_1_1.c
+open_questions:
+- The context does not show what the two counters count.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803C3B6 -> addToCappedCounterPair2006774_803C3B6
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Adds one to one 16-bit counter and adds
+  the given amount to a second one, capping both at 999.
+
+  Earlier reading by a model, judged not quite right: Adds 1 to the halfword at 0x2006774 and adds r0
+  to the halfword at 0x2006776, limiting each result to at most 999 before storing it.'
+previous_names:
+- sub_803C3B6

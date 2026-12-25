@@ -1,0 +1,83 @@
+name: sub_zeroIfAbove0x139_802E1B4
+address: '0x0802E1B4'
+kind: function
+status: probable
+summary: 'Proposed name: sub_zeroIfAbove0x139_802E1B4. Returns r0 unchanged if it is at most 0x139 (313)
+  in a signed compare, otherwise returns 0. It also leaves 0x139 in r2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function compares r0 against the constant 0x139 (313) and returns r0 if it is less than
+    or equal, otherwise it zeroes r0. This is a range check that maps out-of-range values to 0.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller sub_802E558 is proposed as battle_checkChipEntryCanFire, which checks whether
+    a selected chip entry is valid. That fits a validity filter on the chip index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E1B4|battle_validateChipIdOrZero_802E1B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r2,=0x139; cmp r0,r2; ble to return; otherwise mov r0,#0. The only listed caller is sub_802E558,
+    whose current entry, still a hypothesis, describes it as checking a chip entry.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldr r2, =0x139; cmp r0, r2; ble returns with r0 untouched. Otherwise mov r0, #0. ble is a signed
+    compare, so negative values also pass through unchanged.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The code loads 0x139 into r2, compares r0 with it, and uses ble to skip the mov r0, #0. Negative
+    values therefore pass through.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802E1B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The known meaning of sub_802E558 says it uses this function to turn chip id values above 313
+    into an invalid result. The function itself is a general threshold filter.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The function itself does not show what the value is. The caller's proposed name suggests a chip ID,
+  but that is only a hypothesis.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_802E1B4 -> sub_zeroIfAbove0x139_802E1B4
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Returns the chip id unchanged if it is 313
+  or lower, otherwise returns 0 as an invalid result.
+
+  Earlier reading by a model, judged not quite right: Returns r0 unchanged if it is at most 0x139 (313)
+  in a signed compare, otherwise returns 0.'
+previous_names:
+- sub_802E1B4

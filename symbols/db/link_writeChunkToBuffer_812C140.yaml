@@ -2,58 +2,57 @@ name: link_writeChunkToBuffer_812C140
 address: '0x0812C140'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_writeChunkToBuffer_812C140. Gets a buffer pointer from sub_803EF7C, stores
-  0x8888 plus the halfword at r5+0x2E at buffer+2, and copies 8 bytes from unk_2034400 plus the word at
-  r5+0x40 to buffer+4.'
-details: 'Earlier reading by a model, judged not quite right: Writes a camera end-state packet header
-  and copies an 8-word block of end-camera data into the destination.'
+summary: 'Proposed name: link_writeChunkToBuffer_812C140. Gets a buffer pointer from sub_803EF7C, stores 0x8888
+  plus the halfword at r5+0x2E at buffer+2, and copies 8 bytes from unk_2034400 plus the word at r5+0x40 to buffer+4.'
+details: 'Earlier reading by a model, judged not quite right: Writes a camera end-state packet header and copies
+  an 8-word block of end-camera data into the destination.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Gets a pointer from sub_803EF7C, stores 0x8888 plus the halfword at r5+0x2e into it, then calls
-    CopyWords with 8 words from the camera buffer at offset r5+0x40.
+  detail: Gets a pointer from sub_803EF7C, stores 0x8888 plus the halfword at r5+0x2e into it, then calls CopyWords
+    with 8 words from the camera buffer at offset r5+0x40.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the third entry in the dispatch table of sub_812C0CC, so it is a later step in the same
-    end-state sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C140|camera_writeEndStatePacket_812C140'
-    bn6f | grep -v '// symdb:'
+  detail: It is the third entry in the dispatch table of sub_812C0CC, so it is a later step in the same end-state
+    sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C140|camera_writeEndStatePacket_812C140' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_803EF7C returns the destination base in r0. strh r2, [r0,#2] stores 0x8888 + [r5,#0x2e].
-    CopyWords gets r0 = unk_2034400 + [r5,#0x40], r1 = buffer+4 and r2 = 8. CopyWords takes a byte count,
-    so this is 8 bytes (two words).
+  detail: bl sub_803EF7C returns the destination base in r0. strh r2, [r0,#2] stores 0x8888 + [r5,#0x2e]. CopyWords
+    gets r0 = unk_2034400 + [r5,#0x40], r1 = buffer+4 and r2 = 8. CopyWords takes a byte count, so this is 8 bytes
+    (two words).
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores r2 = 0x8888 + [r5+0x2E] with strh at r0+2, then calls CopyWords with source
-    unk_2034400 + [r5+0x40], destination r0+4 and size 8.
+  detail: The assembly stores r2 = 0x8888 + [r5+0x2E] with strh at r0+2, then calls CopyWords with source unk_2034400
+    + [r5+0x40], destination r0+4 and size 8.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C140' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: CopyWords is confirmed to take a byte count, so 8 means 8 bytes. The comment in the readable
-    C that says 8 words is wrong.
+  detail: CopyWords is confirmed to take a byte count, so 8 means 8 bytes. The comment in the readable C that says
+    8 words is wrong.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803EF7C is described as returning the word at eLinkState+0x34, used as a buffer address.
-    This gives the link prefix some support.
+  detail: sub_803EF7C is described as returning the word at eLinkState+0x34, used as a buffer address. This gives
+    the link prefix some support.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_812C140
-  result: 3 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_compare.a 0 1 2 3 4 5 6 7; link_compare.b 0
   predictions:
   - when: '1'
@@ -99,5 +98,9 @@ changes:
   what: rename sub_812C140 -> link_writeChunkToBuffer_812C140
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 previous_names:
 - sub_812C140

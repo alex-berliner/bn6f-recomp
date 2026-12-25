@@ -2494,7 +2494,7 @@ Next countMatchingRun_800C84A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800C878 ── */
+/* ── battle_setPanelEntriesByMaskAndUpdatePanels_800C878 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 panel_data_ptr(u32 column, u32 row);
 /* generated wrapper: battle_getPanelDataPtr_800C6E0 calls its typed function panel_data_ptr directly (C values, no guest registers) */
@@ -2559,10 +2559,10 @@ static void update_panel_grid(u32 mask, u32 value) {
     }
 }
 
-/* sub_800C878(r0 = slot mask, r1 = value)
+/* battle_setPanelEntriesByMaskAndUpdatePanels_800C878(r0 = slot mask, r1 = value)
  * The callees clobber r4-r7, but the original pushes and pops them, so save
  * the entry values here and restore them before returning. */
-Next sub_800C878(void) {
+Next battle_setPanelEntriesByMaskAndUpdatePanels_800C878(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     update_panel_grid(R0, R1);
     R4 = saved_r4;
@@ -6853,8 +6853,8 @@ Next battle_dispatchObjectContactHandler_800E498(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800E4C0 ── */
-/* Results of sub_800E4C0: all three result registers are cleared to zero. */
+/* ── battle_contactHandlerReturnZeros_800E4C0 ── */
+/* Results of battle_contactHandlerReturnZeros_800E4C0: all three result registers are cleared to zero. */
 typedef struct {
     u32 r0;
     u32 r1;
@@ -6867,8 +6867,8 @@ static ClearedResults clear_result_registers(void) {
     return results;
 }
 
-/* sub_800E4C0: outputs r0 = 0, r1 = 0, r2 = 0, flags from r0 */
-Next sub_800E4C0(void) {
+/* battle_contactHandlerReturnZeros_800E4C0: outputs r0 = 0, r1 = 0, r2 = 0, flags from r0 */
+Next battle_contactHandlerReturnZeros_800E4C0(void) {
     ClearedResults results = clear_result_registers();
     R0 = results.r0;
     R1 = results.r1;
@@ -7860,7 +7860,7 @@ Next battle_clearCollisionQueue(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EA4E ── */
+/* ── object_subtractBlockHalfwordsFromHalfword80_800EA4E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 /* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
@@ -7901,8 +7901,8 @@ static void clear_object_state(BattleObject *object) {
     collision->PanelDamage1 = 1;
 }
 
-/* sub_800EA4E: clears the collision damage state of a battle object. No outputs. */
-Next sub_800EA4E(void) {
+/* object_subtractBlockHalfwordsFromHalfword80_800EA4E: clears the collision damage state of a battle object. No outputs. */
+Next object_subtractBlockHalfwordsFromHalfword80_800EA4E(void) {
     clear_object_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -8049,8 +8049,8 @@ Next battle_recoverFromHit(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EAF6 ── */
-/* sub_800EAF6: push {r4,r6,r7,lr} / pop {r4,r6,r7,pc}.
+/* ── nullsub_800EAF6 ── */
+/* nullsub_800EAF6: push {r4,r6,r7,lr} / pop {r4,r6,r7,pc}.
  * The pushed values are popped back unchanged, so r4, r6, r7 and SP end
  * as they started, and control returns to the caller through LR.
  * The stack slots written by the push are scratch below SP and are not
@@ -8059,8 +8059,8 @@ static void return_to_caller_unchanged_sub_800EAF6(void) {
     /* Nothing to do: the register save and restore cancel out. */
 }
 
-/* sub_800EAF6 (THUMB, 0800EAF6): inputs lr, outputs none, preserved r4 r6 r7. */
-Next sub_800EAF6(void) {
+/* nullsub_800EAF6 (THUMB, 0800EAF6): inputs lr, outputs none, preserved r4 r6 r7. */
+Next nullsub_800EAF6(void) {
     return_to_caller_unchanged_sub_800EAF6();
     RETURN_TO_CALLER();
 }
@@ -8117,7 +8117,7 @@ Next object_clearInvulnerableTime(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EB18 ── */
+/* ── object_setHalf22AndFlag4000_800EB18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 /* generated wrapper: object_setFlag1 calls its typed function object_set_flag1 directly (C values, no guest registers) */
@@ -8125,7 +8125,7 @@ static inline void call_object_setFlag1_sub_800EB18(u32 flagBits, u32 object) {
     object_set_flag1(flagBits, G(BattleObject, object));
 }
 
-/* sub_800EB18: stores the low halfword of its argument into the sub-struct
+/* object_setHalf22AndFlag4000_800EB18: stores the low halfword of its argument into the sub-struct
  * pointed to by object+0x54, then sets flag 0x4000 on the object. */
 #define OBJ_SUBSTRUCT_PTR_OFF   0x54
 #define SUBSTRUCT_VALUE_OFF     0x22
@@ -8137,8 +8137,8 @@ static void store_value_and_set_flag(u32 value, BattleObject *object) {
     call_object_setFlag1_sub_800EB18(OBJECT_FLAG_SET_4000, (u32)(uintptr_t)object);
 }
 
-/* sub_800EB18(r0 = value, r5 = object) -> - */
-Next sub_800EB18(void) {
+/* object_setHalf22AndFlag4000_800EB18(r0 = value, r5 = object) -> - */
+Next object_setHalf22AndFlag4000_800EB18(void) {
     store_value_and_set_flag(R0, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -8546,7 +8546,7 @@ Next selectVirusOrNaviNamesAndWhich_800EC56(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EC66 ── */
+/* ── battle_findZeroWordAt94Or98_800EC66 ── */
 /* The two words at battle state +0x94 and +0x98, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x94];
@@ -8563,8 +8563,8 @@ static bool battle_state_slot_pair_set(void) {
     return pair->unk_98 != 0;
 }
 
-/* sub_800EC66(r10 = toolkit, lr = return) -> no outputs */
-Next sub_800EC66(void) {
+/* battle_findZeroWordAt94Or98_800EC66(r10 = toolkit, lr = return) -> no outputs */
+Next battle_findZeroWordAt94Or98_800EC66(void) {
     (void)battle_state_slot_pair_set();
     RETURN_TO_CALLER();
 }

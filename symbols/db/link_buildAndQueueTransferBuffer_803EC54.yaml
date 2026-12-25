@@ -2,55 +2,53 @@ name: link_buildAndQueueTransferBuffer_803EC54
 address: '0x0803EC54'
 kind: function
 status: probable
-summary: 'Proposed name: link_buildAndQueueTransferBuffer_803EC54. Stores the link diff state at r5+9
-  and, unless it is 2, calls sub_803F118 (which reads a ring slot) and sub_803EFFC. Then, based on ring
-  backlog and receive queue checks, it stamps 0xFC and a new count into the sub_803EF7C buffer and queues
-  0x10 bytes, queues the buffer unchanged, or queues nothing. Returns 8 (diff state 2) or 2, with bit
-  0x10 set on the unchanged and nothing paths.'
+summary: 'Proposed name: link_buildAndQueueTransferBuffer_803EC54. Stores the link diff state at r5+9 and, unless
+  it is 2, calls sub_803F118 (which reads a ring slot) and sub_803EFFC. Then, based on ring backlog and receive
+  queue checks, it stamps 0xFC and a new count into the sub_803EF7C buffer and queues 0x10 bytes, queues the buffer
+  unchanged, or queues nothing. Returns 8 (diff state 2) or 2, with bit 0x10 set on the unchanged and nothing paths.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: eStruct200BC30_runStep calls this routine as a step of the link sequence and treats its return
-    value as the step result.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EC54|link_buildAndQueueSendPacket_803EC54'
-    bn6f | grep -v '// symdb:'
+  detail: eStruct200BC30_runStep calls this routine as a step of the link sequence and treats its return value as
+    the step result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EC54|link_buildAndQueueSendPacket_803EC54' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls get_eLinkDiffState and stores the result in byte 9. Depending on that state it may
-    call get_eLinkStateUnk24, get_eLinkStateUnk38 and sub_803F118 before continuing.
+  detail: It calls get_eLinkDiffState and stores the result in byte 9. Depending on that state it may call get_eLinkStateUnk24,
+    get_eLinkStateUnk38 and sub_803F118 before continuing.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It obtains a packet from sub_803EF7C, increments either the byte at +7 or +8 of the link struct
-    and writes that value into the packet at +1, then writes the marker 0xFC into the packet at +0. It
-    finishes by copying a 0x10-byte block with copyIntoRingSlot, which looks like building and queueing
-    an outgoing packet.
+  detail: It obtains a packet from sub_803EF7C, increments either the byte at +7 or +8 of the link struct and writes
+    that value into the packet at +1, then writes the marker 0xFC into the packet at +0. It finishes by copying
+    a 0x10-byte block with copyIntoRingSlot, which looks like building and queueing an outgoing packet.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 starts at 8 and becomes 2 when get_eLinkDiffState returns r1 other than 2. That path calls
-    sub_803F118 with the eLinkState words +0x38 and +0x24, then sub_803EFFC. When sub_803F3D8 returns
-    2, bit 0x10 is set and the buffer is queued unchanged if eStruct200BC30_getJumpOffset00 is 4 and r2
-    is nonzero, or if it is not 4 and r2 is zero. Otherwise rfu_getRecvQueueFillState decides. An r1 value
-    other than 0 or 2, or r1 = 0 with r5+9 equal to 1, sets 0x10 and returns without queuing. On the build
-    path, r5+7 (if sub_813D91C returns 0) or r5+8 (otherwise) is incremented and stored at buffer+1. 0xFC
-    is stored at buffer+0, then copyIntoRingSlot is called with r1 = 0x10.
+  detail: r7 starts at 8 and becomes 2 when get_eLinkDiffState returns r1 other than 2. That path calls sub_803F118
+    with the eLinkState words +0x38 and +0x24, then sub_803EFFC. When sub_803F3D8 returns 2, bit 0x10 is set and
+    the buffer is queued unchanged if eStruct200BC30_getJumpOffset00 is 4 and r2 is nonzero, or if it is not 4 and
+    r2 is zero. Otherwise rfu_getRecvQueueFillState decides. An r1 value other than 0 or 2, or r1 = 0 with r5+9
+    equal to 1, sets 0x10 and returns without queuing. On the build path, r5+7 (if sub_813D91C returns 0) or r5+8
+    (otherwise) is incremented and stored at buffer+1. 0xFC is stored at buffer+0, then copyIntoRingSlot is called
+    with r1 = 0x10.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r7 starts at 8 and becomes 2 when the diff state is not 2. That same path calls sub_803F118
-    with the eLinkState words at 0x38 and 0x24, then sub_803EFFC.
+  detail: r7 starts at 8 and becomes 2 when the diff state is not 2. That same path calls sub_803F118 with the eLinkState
+    words at 0x38 and 0x24, then sub_803EFFC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EC54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The new packet path increments r5+7 or r5+8 (chosen by sub_813D91C), writes that count to buffer
-    byte 1 and 0xFC to byte 0, then calls copyIntoRingSlot with 0x10.
+  detail: The new packet path increments r5+7 or r5+8 (chosen by sub_813D91C), writes that count to buffer byte
+    1 and 0xFC to byte 0, then calls copyIntoRingSlot with 0x10.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The sub_803F3D8 result 2 path jumps straight to copyIntoRingSlot with 0x10 set. Two receive
-    queue paths set 0x10 and return without queueing.
+  detail: The sub_803F3D8 result 2 path jumps straight to copyIntoRingSlot with 0x10 set. Two receive queue paths
+    set 0x10 and return without queueing.
 open_questions:
-- What r5 points to is set by the caller and not shown. The meaning of the return bits and of the 0x10
-  argument is not shown.
+- What r5 points to is set by the caller and not shown. The meaning of the return bits and of the 0x10 argument
+  is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -74,8 +72,11 @@ changes:
   what: rename sub_803EC54 -> link_buildAndQueueTransferBuffer_803EC54
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Works out the link difference state and
-  builds the next outgoing packet, with a sequence number and a marker byte, then queues it in the send
-  ring.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Works out the link difference state and builds the
+  next outgoing packet, with a sequence number and a marker byte, then queues it in the send ring.'
 previous_names:
 - sub_803EC54

@@ -1,0 +1,82 @@
+name: ai_clearScriptId_80F2A16
+address: '0x080F2A16'
+kind: function
+status: probable
+summary: 'Proposed name: ai_clearScriptId_80F2A16. Stores 0 in the ScriptId byte of the AI state at r6
+  and returns 0 in r0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores zero into the oAIState_ScriptId field of the AI state object in r6 and returns.
+    It does nothing else.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is ai_runScriptStepAttack, which dispatches one AI attack script step,
+    so this is probably the end-of-script reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A16|ai_clearActiveScriptId_80F2A16'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0 then strb r0, [r6,#oAIState_ScriptId]. There are no other reads, writes or calls.
+    ai_runScriptStepAttack refers to this function.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: mov r0,#0 followed by strb r0,[r6,#oAIState_ScriptId] is the only memory write apart from the
+    push of lr. r0 still holds 0 at pop {pc}. ai_runScriptStepAttack refers to this routine.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly moves 0 into r0, stores it with strb at r6 + oAIState_ScriptId and returns. The
+    C does the same and sets the flags from the 0 result.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2A16' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: ai_runScriptStepAttack refers to this function. The context does not show how it uses it or
+    what a script id of 0 causes.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what a ScriptId of 0 causes, or how ai_runScriptStepAttack uses this reference.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F2A16 -> ai_clearScriptId_80F2A16
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears the active AI script ID so the AI
+  state stops running its current script.
+
+  Earlier reading by a model, judged not quite right: Stores 0 in the ScriptId byte of the AI state pointed
+  to by r6.'
+previous_names:
+- sub_80F2A16

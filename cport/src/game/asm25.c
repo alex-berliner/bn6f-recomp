@@ -83,13 +83,13 @@ static inline call_SetEventFlagFromImmediate_result_weatherComp_putPlayerBack_80
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_808FA8C_result;
-/* register form: generated wrapper: sub_808FA8C has no typed C interface yet */
+/* register form: generated wrapper: ow_player_loadPlacementFromTable2_808FA8C has no typed C interface yet */
 static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_808FA8C);
+    GUEST_CALL(ow_player_loadPlacementFromTable2_808FA8C);
     return (call_sub_808FA8C_result){ R4, R5, R6, R7 };
 }
 
@@ -556,7 +556,7 @@ static inline void call_owPlayer_setInteractionLocked_809e230(void) {
 }
 
 void store_struct2000aa0_byte3(u8 value);
-/* generated wrapper: sub_809E304 calls its typed function store_struct2000aa0_byte3 directly (C values, no guest registers) */
+/* generated wrapper: ow_clearByte2000AA3_809E304 calls its typed function store_struct2000aa0_byte3 directly (C values, no guest registers) */
 static inline void call_sub_809E304(void) {
     store_struct2000aa0_byte3(0);
 }
@@ -909,7 +909,7 @@ Next ow_player_loadPlacementFromTable1_808FA84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_808FA8C ── */
+/* ── ow_player_loadPlacementFromTable2_808FA8C ── */
 /* Copies one record from a per-map frame table into the player's display fields.
  * table_select picks the table: 0 uses the 8-byte-stride table, 1 the first 6-byte-stride
  * table, anything else the second 6-byte-stride table. The row comes from the current map
@@ -952,8 +952,8 @@ void load_player_frame_data(u32 table_select) {
     player->unk_10 = record->unk_05;
 }
 
-/* sub_808FA8C: the head sets table selector 2, then falls into the shared body. */
-Next sub_808FA8C(void) {
+/* ow_player_loadPlacementFromTable2_808FA8C: the head sets table selector 2, then falls into the shared body. */
+Next ow_player_loadPlacementFromTable2_808FA8C(void) {
     load_player_frame_data(2);
     RETURN_TO_CALLER();
 }

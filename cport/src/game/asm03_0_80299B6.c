@@ -407,9 +407,9 @@ Next returnZero_8029B16(void) {
  * state and 1 is returned; otherwise 0.
  */
 
-/* register form: calls sub_8029B86 outside this file, which has no typed C interface yet */
+/* register form: calls battleTutorial_first_getStepTextValue_8029B86 outside this file, which has no typed C interface yet */
 static u32 step0_script_index(void) {
-    GUEST_CALL(sub_8029B86);
+    GUEST_CALL(battleTutorial_first_getStepTextValue_8029B86);
     return R0;
 }
 
@@ -485,8 +485,8 @@ Next battleTutorial_first_checkTextStep_8029B1C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029B86 ── */
-/* Scaled slot value for the record at r5 (sub_8029B86, shared with loc_8029BA8).
+/* ── battleTutorial_first_getStepTextValue_8029B86 ── */
+/* Scaled slot value for the record at r5 (battleTutorial_first_getStepTextValue_8029B86, shared with loc_8029BA8).
  * selector = record[8]; valid only when 1..2. state = record[0x47 + selector] must be 0 or 2,
  * then the value is selector * 5 + 5. Otherwise 0. force_zero is the loc_8029BA8 entry,
  * which returns 0 without reading memory. */
@@ -508,8 +508,8 @@ u32 scaled_slot_value(u8 *record, bool force_zero) {
     return selector * 5 + 5;
 }
 
-/* sub_8029B86(r5 = record) -> r0 */
-Next sub_8029B86(void) {
+/* battleTutorial_first_getStepTextValue_8029B86(r5 = record) -> r0 */
+Next battleTutorial_first_getStepTextValue_8029B86(void) {
     R0 = scaled_slot_value(G(u8, R5), false);
     RETURN_TO_CALLER();
 }
@@ -9035,7 +9035,7 @@ Next battle_updatePhaseState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CBA4 ── */
+/* ── battle_setR5WordTo4_802CBA4 ── */
 /* Layout of the state word: the low byte is the state, the three bytes above it are cleared.
  * The state value is a byte offset into a table of words, so 4 selects its second entry. */
 enum { STATE_SECOND_ENTRY_STEPS_CLEARED = 4 };
@@ -9045,8 +9045,8 @@ static void store_four_at(u32 *state_word) {
     *state_word = STATE_SECOND_ENTRY_STEPS_CLEARED;
 }
 
-/* sub_802CBA4(r5 = target address, lr = return) */
-Next sub_802CBA4(void) {
+/* battle_setR5WordTo4_802CBA4(r5 = target address, lr = return) */
+Next battle_setR5WordTo4_802CBA4(void) {
     store_four_at(G(u32, R5));
     RETURN_TO_CALLER();
 }
@@ -9122,8 +9122,8 @@ Next battle_spawnKindEffect40AtObjectPos(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CBF2 ── */
-/* Jump-table dispatch (bn6f sub_802CBF2, 0802CBF2-0802CC10).
+/* ── battle_dispatchByStateByte2_802CBF2 ── */
+/* Jump-table dispatch (bn6f battle_dispatchByStateByte2_802CBF2, 0802CBF2-0802CC10).
  * The object's state byte is a byte offset into a table of three handlers:
  * start the timer, roll the random digit pair, then show the pair. */
 
@@ -9158,13 +9158,13 @@ u32 dispatch_state_handler_sub_802CBF2(Rec_dispatch_state_handler_obj *obj, u32 
     return carried_value;
 }
 
-/* sub_802CBF2(r5 = object, r4 = carried value) -> r4 */
-Next sub_802CBF2(void) {
+/* battle_dispatchByStateByte2_802CBF2(r5 = object, r4 = carried value) -> r4 */
+Next battle_dispatchByStateByte2_802CBF2(void) {
     R4 = dispatch_state_handler_sub_802CBF2(G(Rec_dispatch_state_handler_obj, R5), R5, R4);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CC10 ── */
+/* ── battle_setByte5To60AndState4_802CC10 ── */
 /* Timer and state values, going by the function's proposed name (digits: set timer and state). */
 enum {
     DIGITS_TIMER_FRAMES = 60,
@@ -9177,8 +9177,8 @@ void set_object_fields(Rec_set_object_fields_obj *obj) {
     obj->unk_02 = DIGITS_STATE_AFTER_SET;
 }
 
-/* sub_802CC10(r5 = object) */
-Next sub_802CC10(void) {
+/* battle_setByte5To60AndState4_802CC10(r5 = object) */
+Next battle_setByte5To60AndState4_802CC10(void) {
     set_object_fields(G(Rec_set_object_fields_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -13727,8 +13727,8 @@ Next battle_decrementByte18AtPtr58_802DD62(void) {
     return DONE;
 }
 
-/* ── sub_802DD70 ── */
-/* sub_802DD70(r0 = row, r1 = column) -> r0
+/* ── battle_getU16FromTable802DD88_802DD70 ── */
+/* battle_getU16FromTable802DD88_802DD70(r0 = row, r1 = column) -> r0
  * Reads one u16 from a table of 7-entry rows (14 bytes per row).
  * The original preserves r4 (push/pop), so the adapter leaves R4 untouched. */
 enum {
@@ -13741,7 +13741,7 @@ static u32 lookup_row_entry(u32 row, u32 column) {
     return byte_802DD88[offset / sizeof(*byte_802DD88)];  /* zero-extended, like ldrh */
 }
 
-Next sub_802DD70(void) {
+Next battle_getU16FromTable802DD88_802DD70(void) {
     R0 = lookup_row_entry(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -15050,8 +15050,8 @@ Next battle_updateCustGaugeFromAI_802E156(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802E1B4 ── */
-/* sub_802E1B4: 0802E1B4-0802E1BE THUMB, bn6f asm03_0.s:18107
+/* ── sub_zeroIfAbove0x139_802E1B4 ── */
+/* sub_zeroIfAbove0x139_802E1B4: 0802E1B4-0802E1BE THUMB, bn6f asm03_0.s:18107
  * Passes r0 through if it is at most 0x139 as a signed value; otherwise returns 0.
  * r2 always ends up holding the threshold 0x139. */
 #define THRESHOLD_139 0x139
@@ -15062,8 +15062,8 @@ u32 zero_if_above_threshold(u32 value) {
     return 0;
 }
 
-/* sub_802E1B4(r0 = value) -> r0 = clamped value, r2 = 0x139 */
-Next sub_802E1B4(void) {
+/* sub_zeroIfAbove0x139_802E1B4(r0 = value) -> r0 = clamped value, r2 = 0x139 */
+Next sub_zeroIfAbove0x139_802E1B4(void) {
     R0 = zero_if_above_threshold(R0);
     R2 = THRESHOLD_139;
     RETURN_TO_CALLER();
@@ -15330,7 +15330,7 @@ static inline bool call_battle_isTimeStop(void) {
 }
 
 u32 compute_scaled_value(Rec_commit_network_chip_entry *obj);
-/* generated wrapper: sub_802E69C calls its typed function compute_scaled_value directly (C values, no guest registers) */
+/* generated wrapper: battle_getChipUseDelay_802E69C calls its typed function compute_scaled_value directly (C values, no guest registers) */
 static inline u32 call_sub_802E69C(u32 obj) {
     return compute_scaled_value(G(Rec_commit_network_chip_entry, obj));
 }
@@ -16076,15 +16076,15 @@ static inline void call_getEntryPtr_2036120_1D0_802E070_sub_802E558(u32 index) {
 }
 
 typedef struct { u32 r0, r2; } call_sub_802E1B4_result;
-/* register form: generated wrapper: sub_802E1B4 has no typed C interface yet */
+/* register form: generated wrapper: sub_zeroIfAbove0x139_802E1B4 has no typed C interface yet */
 static inline call_sub_802E1B4_result call_sub_802E1B4(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_802E1B4);
+    GUEST_CALL(sub_zeroIfAbove0x139_802E1B4);
     return (call_sub_802E1B4_result){ R0, R2 };
 }
 
 /* battle_getValidChipIdAtR7_802E558: r0 = selector. Looks up the entry at r7 and returns 0, or the
- * non-zero result of sub_802E1B4 when the entry's word at +0x2C is not 0xFFFF
+ * non-zero result of sub_zeroIfAbove0x139_802E1B4 when the entry's word at +0x2C is not 0xFFFF
  * and that call succeeds. Returns r1 = 0x4C on the fall-through path, else 0.
  * The original restores r6 and r7 on return, so the adapter puts r7 back. */
 
@@ -16107,7 +16107,7 @@ static EntryProbeResult probe_entry_inner(u32 selector, u32 entry_r7) {
     Rec_probe_entry_entry *entry = get_entry_pointer(selector);
     u32 word = entry->unk_2C;
 
-    /* 0xFFFF marks an unused entry; otherwise ask sub_802E1B4 about it. */
+    /* 0xFFFF marks an unused entry; otherwise ask sub_zeroIfAbove0x139_802E1B4 about it. */
     if (word != 0xFFFF) {
         call_sub_802E1B4_result check = call_sub_802E1B4(word);
         if (check.r0 != 0) {
@@ -16469,7 +16469,7 @@ Next battle_recordMoveHeadEntryToSlot_802E674(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802E69C ── */
+/* ── battle_getChipUseDelay_802E69C ── */
 enum {
     USE_DELAY_TABLE_ENTRIES = 3,  /* (threshold, delay) pairs before the fallback delay */
     SLOW_USE_DELAY_FACTOR = 2,    /* multiplier applied to the delay when the halfword at +0x3A is set */
@@ -16505,8 +16505,8 @@ u32 compute_scaled_value(Rec_commit_network_chip_entry *obj) {
     return delay;
 }
 
-/* sub_802E69C(r7 = object) -> r0 */
-Next sub_802E69C(void) {
+/* battle_getChipUseDelay_802E69C(r7 = object) -> r0 */
+Next battle_getChipUseDelay_802E69C(void) {
     R0 = compute_scaled_value(G(Rec_commit_network_chip_entry, R7));
     RETURN_TO_CALLER();
 }

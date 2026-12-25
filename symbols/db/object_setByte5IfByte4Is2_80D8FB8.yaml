@@ -1,0 +1,83 @@
+name: object_setByte5IfByte4Is2_80D8FB8
+address: '0x080D8FB8'
+kind: function
+status: probable
+summary: 'Proposed name: object_setByte5IfByte4Is2_80D8FB8. If the byte at r0+4 equals 2, stores 1 in
+  the byte at r0+5 and leaves r1 as 1. Otherwise it writes no memory and leaves r1 as the byte read from
+  r0+4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_phaseSpawnFrontPanelElement is the only known caller, so this small helper likely checks
+    a state before the spawn phase continues.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8FB8|battleObject_setFlagIfKindTwo_80D8FB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function reads the byte at offset 4 of the object in r0, and if it equals 2 it writes 1
+    to the byte at offset 5, otherwise it does nothing.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r0,#4]; cmp r1,#2; bne to return; otherwise strb of 1 to [r0,#5]. Its one listed caller
+    is ai_phaseSpawnFrontPanelElement.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r1, [r0,#4]; cmp r1, #2; bne locret_80D8FC2 skips the store for any other value. mov r1,
+    #1; strb r1, [r0,#5] is the only memory write. r0 is not changed.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly loads the byte at r0+4 into r1, compares it with 2, and only on a match moves 1
+    into r1 and stores it at r0+5. The C does the same.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D8FB8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The C comment calling state 2 "armed" is an interpretation. Neither the code nor the listed
+    caller's description shows what the two bytes mean.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show which structure r0 points to, or what the bytes at +4 and +5 stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D8FB8 -> object_setByte5IfByte4Is2_80D8FB8
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets a flag byte on a battle object when
+  its byte at offset 4 equals 2
+
+  Earlier reading by a model, judged not quite right: Sets byte +5 of the structure passed in r0 to 1
+  if its byte +4 equals 2; otherwise does nothing.'
+previous_names:
+- sub_80D8FB8

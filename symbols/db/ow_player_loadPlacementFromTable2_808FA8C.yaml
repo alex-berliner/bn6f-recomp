@@ -1,0 +1,126 @@
+name: ow_player_loadPlacementFromTable2_808FA8C
+address: '0x0808FA8C'
+kind: function
+status: confirmed
+summary: 'Proposed name: ow_player_loadPlacementFromTable2_808FA8C. Reads the 6-byte record at index player
+  byte +0xE from table set off_808FB08 (row 3 if map group is 0x85, else game state byte +5) and copies
+  it to player state halfwords +0x12 and +0x14 and bytes +0xF and +0x10.'
+details: 'Earlier reading by a model, judged not quite right: Sets the overworld player''s position, animation
+  and facing from a pose table chosen by map group and a selector index.
+
+  Earlier reading by a model, judged not quite right: Picks entry [state byte +0xE] from table set 2 (off_808FB08,
+  6-byte entries, chosen by game state byte +5, or index 3 when the map group is 0x85) and copies it into
+  the 0x2000310 state block: halfwords to +0x12 and +0x14, bytes to +0xF and +0x10.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: weatherComp_putPlayerBack_808F810 puts MegaMan back at the player's +0x12 and +0x14 position
+    with animation at +0xF and facing at +0x10, which are exactly the fields this function writes.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA8C|ow_player_setRestPoseFromTable_808FA8C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm25.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads owPlayerStatePtr, reads the map group from the game state, and picks one of three pointer
+    tables by the argument in r0. It then indexes the table by the player byte at +0xE and copies two
+    halfwords and two bytes into the player state fields.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #2 falls into loc_808FA90. r0 is neither 0 nor 1, so it loads off_808FAE4, which points
+    to off_808FB08, and multiplies the selector by 6. The table index is ldrb [GameState,#5]. The map
+    group byte is only compared with 0x85, which forces index 3. It writes strh to [r5,#0x12] and [r5,#0x14],
+    and strb to [r5,#0xf] and [r5,#0x10]. The caller weatherComp_putPlayerBack_808F810 uses these fields
+    as MegaMan''s position, animation and facing.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #2 selects off_808FB08 in the shared body, with a stride of 6 (mov r1, #6; mul r1,
+    r6), where r6 is the byte at +0xE of the player state pointer. ldrh/strh copy record +0 and +2 to
+    +0x12 and +0x14. ldrb/strb copy record +4 and +5 to +0xF and +0x10. The caller weatherComp_putPlayerBack_808F810
+    is described as using +0x12/+0x14 as position, +0xF as animation and +0x10 as facing.'
+  refs:
+  - cport/src/game/asm25.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: It sets r0 to 2 and falls into the shared body, which picks off_808FB08 with a stride of 6.
+    The row is 3 for map group 0x85, else game state byte +5, and the column is player byte +0xE.
+  refs:
+  - cport/src/game/asm25.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA8C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm25.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The body stores two halfwords to +0x12 and +0x14 and two bytes to +0xF and +0x10 through owPlayerStatePtr.
+  refs:
+  - cport/src/game/asm25.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The caller weatherComp_putPlayerBack_808F810 is described as using +0x12 and +0x14 as position,
+    +0xF as animation and +0x10 as facing. This supports the word placement in the name.
+  refs:
+  - cport/src/game/asm25.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_808FA8C
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: GameState.MapGroup != 0x85
+    then: after(u16(r5 + 0x12)) == u16(u32(off_808FB08 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe))
+      and after(u16(r5 + 0x14)) == u16(u32(off_808FB08 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) +
+      2)
+    round: 1
+  - when: GameState.MapGroup != 0x85
+    then: after(u8(r5 + 0xf)) == u8(u32(off_808FB08 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 4)
+      and after(u8(r5 + 0x10)) == u8(u32(off_808FB08 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 5)
+    round: 1
+  - when: GameState.MapGroup == 0x85
+    then: after(u16(r5 + 0x12)) == u16(u32(off_808FB08 + 12) + 6 * u8(r5 + 0xe)) and after(u8(r5 + 0x10))
+      == u8(u32(off_808FB08 + 12) + 6 * u8(r5 + 0xe) + 5)
+    round: 1
+open_questions:
+- The code does not show what game state byte +5 or player byte +0xE stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_808FA8C -> ow_player_loadPlacementFromTable2_808FA8C
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_808FA8C

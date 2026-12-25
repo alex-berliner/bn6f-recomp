@@ -1,0 +1,86 @@
+name: ow_clearByte2000AA3_809E304
+address: '0x0809E304'
+kind: function
+status: probable
+summary: 'Proposed name: ow_clearByte2000AA3_809E304. Writes 0 to byte +3 of eStruct2000aa0 (0x02000AA3).
+  It is called during new game data setup and in the bus ride seating sequence.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_seatPlayerForBusRide seats the player for the bus ride, and this function clears a byte in
+    the same overworld struct. That fits a seated flag being cleared.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304|ow_clearBusSeatedFlag_809E304'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: initNewGameData_8004DF0 resets all save-dependent state for a new save, so clearing this byte
+    there fits a reset of the same flag.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function writes zero to the byte at offset 0x3 of eStruct2000aa0 and returns. It has no
+    other logic.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0, then strb r0, [r3,#0x3] with r3 = eStruct2000aa0, then return. It is called by
+    initNewGameData_8004DF0 and ow_seatPlayerForBusRide. loc_809E306 is the fall-through label that does
+    the store with whatever is in r0.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: mov r0,#0 falls into loc_809E306, which does strb r0,[eStruct2000aa0,#3] and returns. The known
+    callers are initNewGameData_8004DF0 and ow_seatPlayerForBusRide.
+  refs:
+  - cport/src/game/ow_player.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code sets r0 to 0 and falls into loc_809E306, which stores r0 as a byte at eStruct2000aa0
+    + 3.
+  refs:
+  - cport/src/game/ow_player.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E304' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The callers list shows initNewGameData_8004DF0 (confirmed) and ow_seatPlayerForBusRide (probable).
+    The context does not show what the byte stands for.
+  refs:
+  - cport/src/game/ow_player.c
+open_questions:
+- The code here does not show what the byte at 0x02000AA3 controls.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_809E304 -> ow_clearByte2000AA3_809E304
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears the seated or riding flag byte in
+  the overworld state struct, used when boarding a bus and when a new save resets game state.
+
+  Earlier reading by a model, judged not quite right: Writes 0 to the byte at eStruct2000aa0+3 (0x02000AA3).'
+previous_names:
+- sub_809E304

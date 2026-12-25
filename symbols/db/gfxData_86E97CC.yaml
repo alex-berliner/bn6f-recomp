@@ -1,0 +1,67 @@
+name: gfxData_86E97CC
+address: '0x086E97CC'
+kind: data
+status: probable
+summary: 'Proposed name: gfxData_86E97CC. 0x100 bytes that sub_801EBDE copies to OBJ VRAM 0x06017800 with
+  QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: 256 bytes of battle sprite tile graphics copied into
+  VRAM at 0x6017800.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: sub_801EBDE pushes this address as the source, VRAM 0x6017800 as the destination, and a 0x100
+    byte size, so it is a fixed 256 byte graphics block loaded into VRAM.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E97CC|battleSpriteGfxTiles_86E97CC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from sub_801EBDE;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The data is 4bpp tile pixel rows built from 0x2, 0x9, 0xB and 0xE nibbles, which fits sprite
+    or object artwork.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86E97CC|battleSpriteGfxTiles_86E97CC)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86E97CC:: / .word 0x22222200, 0xBBBB9200, 0x99999200, 0x99999200,
+    0x9999 / .word 0x999E2200, 0x9E222200, 0x22220000, 0x22222222, 0x99BB / .word 0xEE999999, 0xEE999999,
+    0xEE999999, 0x99999999, 0x9999 / .word 0x9999999E, 0x22222222, 0xBBBBBB99, 0x999999EE, 0x9999'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, sub_801EBDE read it. Role: graphics source. The walk of the
+    code_loads format gets here from the pointer at 0x0801EBF4 in off_801EBF4. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86E97CC
+  result: explained by the code_loads walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_86E97CC -> gfxData_86E97CC
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+open_questions:
+- Which entity the tiles belong to. The caller does not show whether they are player-side or another sprite
+  set.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_86E97CC

@@ -990,7 +990,7 @@ Next chatbox_setTextParamsFromBcdByte_809FE5E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FE7A ── */
+/* ── eventFlag1740_loadBytes2000210_809FE7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
@@ -1014,8 +1014,8 @@ static void check_event_1740_config(void) {
      * here. Those values are discarded, so no further work is needed. */
 }
 
-/* sub_809FE7A: no register outputs; clobbers r0-r3 and flags. */
-Next sub_809FE7A(void) {
+/* eventFlag1740_loadBytes2000210_809FE7A: no register outputs; clobbers r0-r3 and flags. */
+Next eventFlag1740_loadBytes2000210_809FE7A(void) {
     check_event_1740_config();
     RETURN_TO_CALLER();
 }

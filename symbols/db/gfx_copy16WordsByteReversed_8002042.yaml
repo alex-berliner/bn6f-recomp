@@ -1,0 +1,90 @@
+name: gfx_copy16WordsByteReversed_8002042
+address: '0x08002042'
+kind: function
+status: probable
+summary: 'Proposed name: gfx_copy16WordsByteReversed_8002042. Copies 16 words (64 bytes) from r4 to r5,
+  reversing the 4 bytes inside each word and keeping each word at the same offset.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Processes 16 words and reverses the four bytes of each word using the 0xFF00FF00 mask and a
+    rotate by 16. That reverses four 8-bit pixels per word, a horizontal flip of 8bpp data.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: buildGFXAnimFrame_8001CFC decodes an animation frame into a per-tile scratch buffer and queues
+    one aligned copy, so this pass is one of its per-tile transforms.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002042|gfx_mirror8bppTileRowsHoriz_8002042'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Each word has the bytes in each halfword swapped using 0xFF00FF00 and its complement, then is
+    rotated by 16, which reverses its 4 bytes. Offsets 0 through 0x3c are each loaded from r4 and stored
+    at the same offset of r5, so no words trade places.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: Each word is split with masks 0xFF00FF00 and 0x00FF00FF, shifted by 8 in opposite directions,
+    ORed and rotated by 16, which reverses its bytes. Each ldr from [r4,#n] is paired with a str to [r5,#n],
+    for n from 0 to 0x3c. buildGFXAnimFrame_8001CFC refers to this function.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Each word is split with 0xFF00FF00 and its complement, the bytes are swapped within each halfword,
+    then ror 16 swaps the halfwords. The result is a full byte reversal.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002042' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Sixteen loads at offsets 0 to 0x3c are each stored to the same offset in r5. No words are reordered.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer builds animation frames in a per-tile scratch buffer. The code alone does
+    not show which pixel format the 64 bytes hold.
+  refs:
+  - cport/src/game/asm00_0.c
+open_questions:
+- The context does not show how the caller uses the reversed block, for example whether it is part of
+  a tile flip.
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8002042 -> gfx_copy16WordsByteReversed_8002042
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Mirrors 8bpp tile rows left to right by
+  reversing the byte order of each word across sixteen words
+
+  Earlier reading by a model, judged not quite right: Copies 16 words (64 bytes) from r4 to r5, reversing
+  the byte order inside each word and keeping each word at the same offset.'
+previous_names:
+- sub_8002042

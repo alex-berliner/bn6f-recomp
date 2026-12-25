@@ -9503,7 +9503,7 @@ Next chatbox_setChoiceCursorGeometry(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80428B8 ── */
+/* ── chatbox_advanceR4By2Return1_80428B8 ── */
 enum {
     SKIPPED_BYTES = 2 /* how far the read pointer moves past the skipped data */
 };
@@ -9513,9 +9513,9 @@ u32 advance_read_pointer(u32 ptr) {
     return ptr + SKIPPED_BYTES;
 }
 
-/* sub_80428B8(r4 = read pointer) -> r4 = pointer + 2, r0 = 1.
+/* chatbox_advanceR4By2Return1_80428B8(r4 = read pointer) -> r4 = pointer + 2, r0 = 1.
  * The ADDS on r4 sets C and V; the following MOV sets only N and Z. */
-Next sub_80428B8(void) {
+Next chatbox_advanceR4By2Return1_80428B8(void) {
     u32 old_ptr = R4;
     R4 = advance_read_pointer(old_ptr);
     SET_FLAGS_ADD(old_ptr, SKIPPED_BYTES);
@@ -9579,7 +9579,7 @@ Next chatbox_initFromScriptEntry_80428C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80428E4 ── */
+/* ── chatbox_addR4By2Return1_80428E4 ── */
 enum {
     SKIPPED_SCRIPT_BYTES = 2    /* bytes the chatbox steps over */
 };
@@ -9589,9 +9589,9 @@ u32 skip_script_bytes(u32 position) {
     return position + SKIPPED_SCRIPT_BYTES;
 }
 
-/* sub_80428E4(r4 = pointer) -> r0 = 1, r4 = pointer + 2.
+/* chatbox_addR4By2Return1_80428E4(r4 = pointer) -> r0 = 1, r4 = pointer + 2.
  * Flags: C and V come from the ADDS on r4; N and Z come from the final MOVS r0, #1. */
-Next sub_80428E4(void) {
+Next chatbox_addR4By2Return1_80428E4(void) {
     u32 old_position = R4;
     R4 = skip_script_bytes(old_position);
     SET_FLAGS_ADD(old_position, SKIPPED_SCRIPT_BYTES);
@@ -10460,7 +10460,7 @@ Next chatbox_FE_numberinput(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8042D58 ── */
+/* ── chatbox_clearByteAt4CByIndex_8042D58 ── */
 enum {
     FLAG_RECORD_SIZE = 3 /* bytes in the record that names which byte to clear */
 };
@@ -10473,8 +10473,8 @@ static u32 clear_chatbox_entry_flag(Rec_clear_chatbox_entry_flag_entry *entry, C
     return (uintptr_t)entry + FLAG_RECORD_SIZE;
 }
 
-/* sub_8042D58(r4 = entry, r5 = chatbox) -> r0 = 1, r4 advanced past the record */
-Next sub_8042D58(void) {
+/* chatbox_clearByteAt4CByIndex_8042D58(r4 = entry, r5 = chatbox) -> r0 = 1, r4 advanced past the record */
+Next chatbox_clearByteAt4CByIndex_8042D58(void) {
     R4 = clear_chatbox_entry_flag(G(Rec_clear_chatbox_entry_flag_entry, R4), G(Chatbox, R5));
     R0 = 1;
     RETURN_TO_CALLER();
@@ -10787,7 +10787,7 @@ Next sub_8042F88(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8042FC2 ── */
+/* ── chatbox_writeConstWordsAtR5Plus54_8042FC2 ── */
 /* Two 32-bit words that the chatbox code stores into a record at
  * offsets 0x54 and 0x58. */
 #define CHAT_TAG_WORD_LO 0x67625E6Fu
@@ -10799,8 +10799,8 @@ static void write_chat_tag(Rec_write_chat_tag_base *base) {
     base->unk_58 = CHAT_TAG_WORD_HI;
 }
 
-/* sub_8042FC2(r5 = record base) -> no outputs; r0 is clobbered */
-Next sub_8042FC2(void) {
+/* chatbox_writeConstWordsAtR5Plus54_8042FC2(r5 = record base) -> no outputs; r0 is clobbered */
+Next chatbox_writeConstWordsAtR5Plus54_8042FC2(void) {
     write_chat_tag(G(Rec_write_chat_tag_base, R5));
     RETURN_TO_CALLER();
 }
@@ -12657,8 +12657,8 @@ Next chatbox_setTextParams_8045EFC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8045F0C ── */
-/* The four chatbox words at offsets 0x4C..0x58, which sub_8045F0C returns in r0..r3. */
+/* ── chatbox_getWords4CTo58_8045F0C ── */
+/* The four chatbox words at offsets 0x4C..0x58, which chatbox_getWords4CTo58_8045F0C returns in r0..r3. */
 typedef struct {
     u32 word_4C;
     u32 word_50;
@@ -12677,8 +12677,8 @@ static ChatboxWords read_chatbox_words(void) {
     return words;
 }
 
-/* sub_8045F0C(void) -> r0..r3 = chatbox words 0x4C..0x58 (no flags) */
-Next sub_8045F0C(void) {
+/* chatbox_getWords4CTo58_8045F0C(void) -> r0..r3 = chatbox words 0x4C..0x58 (no flags) */
+Next chatbox_getWords4CTo58_8045F0C(void) {
     ChatboxWords words = read_chatbox_words();
     R0 = words.word_4C;
     R1 = words.word_50;

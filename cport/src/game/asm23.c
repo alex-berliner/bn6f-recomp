@@ -66,7 +66,7 @@ Next dispatch_8089140(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8089160 ── */
+/* ── submenu_callThreeWithZeroSetState4_8089160 ── */
 Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
 PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value);
@@ -78,7 +78,7 @@ enum {
     STATE_AFTER_MENU_SETUP = 4  /* state stored once the setup is done */
 };
 
-/* sub_8089160: 08089160-0808917C THUMB, bn6f asm23.s:453
+/* submenu_callThreeWithZeroSetState4_8089160: 08089160-0808917C THUMB, bn6f asm23.s:453
  *
  * Runs the camera and PET effect setup for the menu, loads the selected
  * entry's graphics, and advances the state byte at the start of the block.
@@ -98,7 +98,7 @@ static MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 pos
     return gfx;
 }
 
-Next sub_8089160(void) {
+Next submenu_callThreeWithZeroSetState4_8089160(void) {
     MenuEntryGfxResult result = setup_pet_effect_menu(G(CutsceneState, R5), R1, R3);
     R0 = 1;
     R1 = result.loaded.r1;
@@ -651,7 +651,7 @@ Next ow_stateAllocMapObjectsIfByte13Zero_80896B0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80896C4 ── */
+/* ── battleObject_setState0CIfByte13Zero_80896C4 ── */
 /* The first byte of the cutscene state (padding in CutsceneState); layout as this function uses it. */
 typedef struct {
     u8 State;
@@ -670,8 +670,8 @@ static u32 update_state_if_idle(CutsceneState *cutscene) {
     return 1;
 }
 
-/* sub_80896C4: r5 = cutscene state; returns r0 = 1 and sets N/Z from it (MOV r0, #1). */
-Next sub_80896C4(void) {
+/* battleObject_setState0CIfByte13Zero_80896C4: r5 = cutscene state; returns r0 = 1 and sets N/Z from it (MOV r0, #1). */
+Next battleObject_setState0CIfByte13Zero_80896C4(void) {
     R0 = update_state_if_idle(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

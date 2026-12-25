@@ -4726,7 +4726,7 @@ Next battle_setBlind(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8013F14 ── */
+/* ── battle_setStatusEffectTimer600_8013F14 ── */
 /* Set the status effect timer of a battle object's collision data to 0x258.
  * Returns the collision data pointer (the original leaves it in r1). */
 #define STATUS_EFFECT_TIMER_INIT 0x258
@@ -4737,7 +4737,7 @@ u32 init_status_effect_timer(BattleObject *battleObject) {
     return (uintptr_t)collisionData;
 }
 
-Next sub_8013F14(void) {
+Next battle_setStatusEffectTimer600_8013F14(void) {
     R1 = init_status_effect_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -15648,7 +15648,7 @@ enum {
     SPAWN_PHASE_RESET = 8
 };
 
-/* Code address (Thumb bit set) of the flash step's handler, sub_8016520. */
+/* Code address (Thumb bit set) of the flash step's handler, object_spawnAnimFlashStep_8016520. */
 enum {
     FLASH_STEP_HANDLER_ADDRESS = 0x08016521
 };
@@ -15800,7 +15800,7 @@ Next battle_initBurrowedPhase(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8016520 ── */
+/* ── object_spawnAnimFlashStep_8016520 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { ObjectHeader *r0; u32 r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_sub_8016520;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
@@ -15911,8 +15911,8 @@ u32 update_object_timers(BattleObject *obj) {
     return clear_color_shader(obj);
 }
 
-/* sub_8016520(r5 = object) -> r0; c and v are left by the last callee, as in the original. */
-Next sub_8016520(void) {
+/* object_spawnAnimFlashStep_8016520(r5 = object) -> r0; c and v are left by the last callee, as in the original. */
+Next object_spawnAnimFlashStep_8016520(void) {
     R0 = update_object_timers(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

@@ -1,0 +1,86 @@
+name: gfxData_872DE14
+address: '0x0872DE14'
+kind: data
+status: confirmed
+summary: 'Proposed name: gfxData_872DE14. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
+  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_872DE14 sits at 0x0872DE14 in bn6f/data/dat38_86.s, 384 bytes up to byte_872DF94; 3 x
+    .byte. Neighbours: byte_872DC94 before, byte_872DF94 (Proposed name: battlePwrAtkEffectTiles_872DF94.
+    Tile graphics frame in) after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^dword_872DE14::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: dword_872DE14:: / .word 0x11111100, 0xB8622100, 0x58222100, 0x56222100,
+    0x8562 / .word 0x8B556100, 0x888B5100, 0x88888100, 0x11111111, 0x888B / .word 0x888B885A, 0x68B485A8,
+    0x26448225, 0x22222658, 0x6B59 / .word 0xAAA64888, 0x11111111, 0xA6666B26, 0x6666532A, 0x6685'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872DE14' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 24 bytes are mostly 0x22, 0x11, 0x12, 0x1 and 0x0, the same nibble pattern as pixel rows.
+    Zero bytes act as transparent or empty pixels.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label beside byte_872DC94 and dword_872E094
+    in a .word pointer list, so it is grouped with the other graphics blocks.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801CD18 in off_801CD08. It is the
+    only pointer to it in the ROM. The 128 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_872DE14
+  result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_nc_1 replayed with every value traced back to the ROM byte it
+    came from: all 0x100 bytes copied to OBJ VRAM 0x06017680.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_nc_1 && python3 tools/confirm_data.py check --route scn_nc_1
+    dword_872DE14
+  result: 'confirmed by the rule for: graphics source'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_872DE14 -> gfxData_872DE14
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- dword_872DE14

@@ -86,6 +86,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Takes one copy of the chip packed in r5+0x2A and gives
   one of the chip packed in r5+0x2C (each skipped if the id is 0), then adds folder chips to the pack, runs script
   0x3D, plays a sound and sets r5+0xC to 8.

@@ -404,7 +404,7 @@ Next musicGameState_8000784(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80007A0 ── */
+/* ── sound_queueCall814E9F0_80007A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 /* generated wrapper: sound_8000808 calls its typed function sound_queue_push directly (C values, no guest registers) */
@@ -418,9 +418,9 @@ static void start_sound_with_callback(u32 sound_data, u32 sound_arg) {
     call_sound_8000808_sub_80007A0(sound_data, A_eToolkit, sound_arg, A_sub_814E9F0 + 1);
 }
 
-/* sub_80007A0(r0 = sound data, r2 = sound argument) -> nothing.
+/* sound_queueCall814E9F0_80007A0(r0 = sound data, r2 = sound argument) -> nothing.
  * The original pushes and pops r1 and r3, so their entry values are restored after the call. */
-Next sub_80007A0(void) {
+Next sound_queueCall814E9F0_80007A0(void) {
     u32 entry_r1 = R1;
     u32 entry_r3 = R3;
     start_sound_with_callback(R0, R2);
@@ -2718,7 +2718,7 @@ Next reqBBS_addMissingMessagesForFlagRange(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001002 ── */
+/* ── reqBBS_addMissingMessagesForFlags17A0_8001002 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void add_missing_messages_for_flag_range(u32 first_flag, s32 count);
 /* generated wrapper: reqBBS_addMissingMessagesForFlagRange calls its typed function add_missing_messages_for_flag_range directly (C values, no guest registers) */
@@ -2736,9 +2736,9 @@ static void add_missing_bbs_messages(void) {
                                                BBS_MISSING_MSG_COUNT);
 }
 
-/* sub_8001002(r10 = A_eToolkit) -> none. Saved r4-r7 and lr are restored by the
+/* reqBBS_addMissingMessagesForFlags17A0_8001002(r10 = A_eToolkit) -> none. Saved r4-r7 and lr are restored by the
  * wrapper's return, so nothing else is needed here. */
-Next sub_8001002(void) {
+Next reqBBS_addMissingMessagesForFlags17A0_8001002(void) {
     add_missing_bbs_messages();
     RETURN_TO_CALLER();
 }
@@ -5087,14 +5087,14 @@ Next zeroFill_e20094C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001B0C ── */
+/* ── getWordFromTable8001AB8_8001B0C ── */
 /* Table lookup: returns the word-sized entry at `index` in the table at off_8001AB8. */
 static u32 lookup_table_entry(u32 index) {
     return off_8001AB8[index];
 }
 
-/* sub_8001B0C(r0 = index) -> r0 = table[index] */
-Next sub_8001B0C(void) {
+/* getWordFromTable8001AB8_8001B0C(r0 = index) -> r0 = table[index] */
+Next getWordFromTable8001AB8_8001B0C(void) {
     R0 = lookup_table_entry(R0);
     RETURN_TO_CALLER();
 }
@@ -5549,7 +5549,7 @@ Next sub_8001D86(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001EAE ── */
+/* ── gfx_copyTileVFlip_8001EAE ── */
 enum {
     TILE_ROWS_sub_8001EAE = 8 /* an 8x8 4bpp tile is eight words, one per pixel row */
 };
@@ -5562,12 +5562,12 @@ void copy_words_reversed(u32 *src, u32 *dst) {
     }
 }
 
-Next sub_8001EAE(void) {
+Next gfx_copyTileVFlip_8001EAE(void) {
     copy_words_reversed(G(u32, R4), G(u32, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001ED0 ── */
+/* ── gfx_rotateTile4bpp180_8001ED0 ── */
 #define TILE_ROWS        8
 #define HIGH_BYTES_MASK  0xFF00FF00u
 #define HIGH_PIXELS_MASK 0xF0F0F0F0u
@@ -5597,10 +5597,10 @@ RotateTileResult rotate_tile_180(u32 *src, u32 *dest) {
     return result;
 }
 
-/* sub_8001ED0(r4 = source tile, r5 = destination tile) -> r0, r2, r3, r8, r9, nz, c */
+/* gfx_rotateTile4bpp180_8001ED0(r4 = source tile, r5 = destination tile) -> r0, r2, r3, r8, r9, nz, c */
 /* register form: C must be cleared while V stays untouched, and SET_FLAGS_CMP and
  * SET_FLAGS_ADD both overwrite V, so C is written on its own. */
-Next sub_8001ED0(void) {
+Next gfx_rotateTile4bpp180_8001ED0(void) {
     RotateTileResult result = rotate_tile_180(G(u32, R4), G(u32, R5));
     R2 = result.lastHighPixels;
     R3 = result.lastLowPixels;
@@ -5628,7 +5628,7 @@ Next copyStruct_64bytes_8002000(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002042 ── */
+/* ── gfx_copy16WordsByteReversed_8002042 ── */
 enum {
     BLOCK_WORDS = 16,               /* one block is 64 bytes */
     WORD_BYTE1_MASK = 0x0000FF00,
@@ -5653,13 +5653,13 @@ u32 byte_reverse_block(u32 *src, u32 *dst) {
     return out;
 }
 
-Next sub_8002042(void) {
+Next gfx_copy16WordsByteReversed_8002042(void) {
     u32 result = byte_reverse_block(G(u32, R4), G(u32, R5));
     R1 = BLOCK_WORDS;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800218C ── */
+/* ── gfx_copyTwoTilesFlippedVertically_800218C ── */
 /* Layout as this function uses it: two 4bpp 8x8 tiles, one word per pixel row. */
 enum {
     FLIP_TILE_COUNT = 2,
@@ -5679,7 +5679,7 @@ void copy_reversed_halves(const FlipTilePair *src, FlipTilePair *dst) {
     }
 }
 
-Next sub_800218C(void) {
+Next gfx_copyTwoTilesFlippedVertically_800218C(void) {
     copy_reversed_halves(G(FlipTilePair, R4), G(FlipTilePair, R5));
     RETURN_TO_CALLER();
 }

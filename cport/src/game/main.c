@@ -390,7 +390,7 @@ static inline void call_screenFade_resetSecondSlot_80062EC(u32 slot) {
 }
 
 u32 set_busy_flag_byte(u32 *flag_address);
-/* generated wrapper: sub_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
+/* generated wrapper: sys_setByte20081B0To80_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
 static inline void call_sub_8006910(void) {
     u32 address = 0;
     set_busy_flag_byte(&address);

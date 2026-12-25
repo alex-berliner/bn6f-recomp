@@ -2964,7 +2964,7 @@ Next battleObject_setCollisionFlag40000_800F898(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800F8B0 ── */
+/* ── battleObject_setFlag8000AndAllianceFlag2_800F8B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; BattleObject *r5; bool c; } call_battleObject_setCollisionFlag8000_800F884_result_sub_800F8B0;
 /* register form: generated wrapper: battleObject_setCollisionFlag8000_800F884 has no typed C interface yet */
@@ -3007,8 +3007,8 @@ u32 flag_target_for_alliance(u32 target, Rec_flag_target_for_alliance_caller_obj
     return (u32)(uintptr_t)caller_object;
 }
 
-/* sub_800F8B0(r0 = target object, r5 = caller object) */
-Next sub_800F8B0(void) {
+/* battleObject_setFlag8000AndAllianceFlag2_800F8B0(r0 = target object, r5 = caller object) */
+Next battleObject_setFlag8000AndAllianceFlag2_800F8B0(void) {
     u32 caller_object = R5;
     R5 = R0; /* the target is the current object while it is being flagged */
     R5 = flag_target_for_alliance(R0, G(Rec_flag_target_for_alliance_caller_object, caller_object));
@@ -7736,13 +7736,13 @@ static inline u32 call_getBattleHandAddr_8010018_battle_processChipRangeInHand(u
 }
 
 call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *r7);
-/* generated wrapper: sub_801092C calls its typed function sweep_slots directly (C values, no guest registers) */
+/* generated wrapper: battle_shiftHandSlotsDown_801092C calls its typed function sweep_slots directly (C values, no guest registers) */
 static inline void call_sub_801092C(u32 start, u32 r7) {
     sweep_slots(start, G(AIAttackVars, r7));
 }
 
 /* Walk the battle hand's chip-range list. Each entry is a halfword at list + 2 + 2*index,
- * terminated by 0xFFFF. An entry in the 0x190..0x19A range is handed to sub_801092C, which
+ * terminated by 0xFFFF. An entry in the 0x190..0x19A range is handed to battle_shiftHandSlotsDown_801092C, which
  * handles it and leaves the same index in place (the loop re-reads it). Other entries
  * advance the index. The list head is the first byte at the hand address. */
 void process_chip_range_in_hand(u32 hand_arg) {
@@ -7775,18 +7775,18 @@ Next battle_processChipRangeInHand(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801092C ── */
+/* ── battle_shiftHandSlotsDown_801092C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_8010940 has no typed C interface yet */
+/* register form: generated wrapper: copyParallelArrayEntry_8010940 has no typed C interface yet */
 static inline call_sub_8010940_result call_sub_8010940(u32 r0, u32 r1, AIAttackVars *r7) {
     R0 = r0;
     R1 = r1;
     R7 = (u32)(uintptr_t)r7;
-    GUEST_CALL(sub_8010940);
+    GUEST_CALL(copyParallelArrayEntry_8010940);
     return (call_sub_8010940_result){ R4, R5 };
 }
 
-/* Calls sub_8010940 for each index from `start` up to 4 (inclusive), passing
+/* Calls copyParallelArrayEntry_8010940 for each index from `start` up to 4 (inclusive), passing
  * index and index+1 each time. The loop body always runs at least once.
  * Returns the outputs (r4, r5) of the last call. */
 call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *r7) {
@@ -7801,15 +7801,15 @@ call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *r7) {
     return last;
 }
 
-/* sub_801092C(r0 = start index, r7 = context) -> r4, r5 */
-Next sub_801092C(void) {
+/* battle_shiftHandSlotsDown_801092C(r0 = start index, r7 = context) -> r4, r5 */
+Next battle_shiftHandSlotsDown_801092C(void) {
     call_sub_8010940_result res = sweep_slots(R0, G(AIAttackVars, R7));
     R4 = res.r4;
     R5 = res.r5;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010940 ── */
+/* ── copyParallelArrayEntry_8010940 ── */
 enum {
     HAND_SLOT_COUNT = 6    /* entries in each array: the gap from one array to the next */
 };
@@ -7841,8 +7841,8 @@ void copy_slot_fields(HandSlotArrays *hand, u32 dst, u32 src) {
     hand->unk_44[dst] = hand->unk_44[src];
 }
 
-/* sub_8010940: copies the slot state; r4, r5, r6 and LR are restored by the original. */
-Next sub_8010940(void) {
+/* copyParallelArrayEntry_8010940: copies the slot state; r4, r5, r6 and LR are restored by the original. */
+Next copyParallelArrayEntry_8010940(void) {
     copy_slot_fields(G(HandSlotArrays, R7), R0, R1);
     RETURN_TO_CALLER();
 }
@@ -14042,7 +14042,7 @@ Next ai_setupBeastOutAttack(void) {
     return DONE;
 }
 
-/* ── sub_80120A6 ── */
+/* ── battle_initBPwrAtkVarsTier3_80120A6 ── */
 /* Starting values of the tier-3 B+Power attack setup. */
 enum {
     BPOWER_ATK_DIFFICULTY_TIER = 3,
@@ -14064,8 +14064,8 @@ static u32 init_ai_attack_vars_sub_80120A6(AIAttackVars *vars) {
     return BPOWER_ATK_INIT_RESULT;
 }
 
-/* sub_80120A6(r7 = attack vars block) -> r0 = setup result */
-Next sub_80120A6(void) {
+/* battle_initBPwrAtkVarsTier3_80120A6(r7 = attack vars block) -> r0 = setup result */
+Next battle_initBPwrAtkVarsTier3_80120A6(void) {
     R0 = init_ai_attack_vars_sub_80120A6(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }

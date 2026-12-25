@@ -1,0 +1,100 @@
+name: battle_spawnType1Obj4BWithR7Byte_80C34B8
+address: '0x080C34B8'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnType1Obj4BWithR7Byte_80C34B8. Spawns type 1 object 0x4B with r1 to
+  r4 as x, y, z and params. On success it copies the Alliance of the r5 object to the new object, stores
+  r7 in the new object''s RelatedObject1Ptr, writes 1 to the byte at r7 and sets bit 0x10 in the new object''s
+  header flags. Returns the new object or 0 in r0 and keeps r5.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType1 with object index 0x4b. On success it copies the alliance byte from
+    the current object to the new object.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It stores r7 into the new object's RelatedObject1Ptr and writes 1 to the byte at r7. It also
+    sets bit 0x10 in the new object's header flags.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_80E9074, which has no description, so the calling context that
+    supplies r7 is not known.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C34B8|battleObject_spawnAlliedLinkedChild_80C34B8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = 0x4B goes to object_spawnType1. The new pointer is moved from r5 to r0, the caller's r5
+    is restored, and a zero result branches to the return. ldrb/strb copies oBattleObject_Alliance from
+    r5 to the child. str r7 sets RelatedObject1Ptr, strb writes 1 to [r7], and 0x10 is ORed into oObjectHeader_Flags.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #0x4b then bl object_spawnType1. mov r0, r5 and pop {r5} return the new object and
+    restore the caller''s r5, and beq skips all writes when it is 0. ldrb/strb of oBattleObject_Alliance
+    from r5 to r0, str r7 to oBattleObject_RelatedObject1Ptr, strb #1 to [r7], and orr #0x10 into oObjectHeader_Flags
+    of r0. The caller entry for sub_80E9074 says it passes r7 = the address object+5 and the Params word
+    in r4.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r0 is set to 0x4B before bl object_spawnType1. r5 is saved around the call, the new object is
+    moved to r0, and beq skips the setup when it is 0.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C34B8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly does the Alliance copy, the str of r7, the strb of 1 to [r7] and the orr of 0x10
+    into the header flags of r0.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The caller sub_80E9074 passes r4 = Params and r7 = object+5, which agrees with r7 being the
+    address of a byte.
+  refs:
+  - cport/src/game/asm31.c
+open_questions:
+- The context does not show what object 0x4B is, what the byte at r7 means or what header flag bit 0x10
+  does.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80C34B8 -> battle_spawnType1Obj4BWithR7Byte_80C34B8
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 1 child object that inherits
+  this object''s alliance, links back to a pointer passed in r7, and sets a flag on that linked object.
+
+  Earlier reading by a model, judged not quite right: Spawns type 1 object 0x4B; if that succeeds, copies
+  the caller''s Alliance to it, stores r7 as its RelatedObject1Ptr, writes 1 to the byte at r7 and sets
+  bit 0x10 in the new object''s header flags.'
+previous_names:
+- sub_80C34B8

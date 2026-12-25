@@ -1,0 +1,96 @@
+name: ring_findSlotWithSuccessorByte_803F460
+address: '0x0803F460'
+kind: function
+status: probable
+summary: 'Proposed name: ring_findSlotWithSuccessorByte_803F460. Searches the 8-slot ring of 0x40-byte
+  entries at word_200A010 from index r5[5] for a slot whose byte +1 or +0xD is one more (mod 256) than
+  the same byte of byte_200BC70 entry (byte_200AC23 minus 1)&7. Returns 0 with r5[5] at the match, or
+  1 when the next index equals r5[3].'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function steps a 3-bit index (and 7 mask) over eight slots, with each slot at a 0x40 stride
+    in word_200A010 and byte_200BC70. It compares a byte at offset 1 and offset 0xd against the previous
+    slot plus one, and returns 0 on a match or 1 once the ring is exhausted.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_803F26C, which has no description here, so the exact role of the
+    scan is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F460|battle_scanSlotRingForMatch_803F460'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r6 = word_200A010 + r5[5]*0x40. r7 = byte_200BC70 + (((byte_200AC23 - 1) & 7) * 0x40). ldrb
+    [r7,#1] and [r7,#0xd] each get add 1 and and 0xff, then are compared with the same offset in r6. Either
+    beq goes to mov r0,#0. With no match, r0 = (r5[5]+1)&7. If it equals r5[3] the function returns 1
+    without storing it. Otherwise it is stored to r5[5] and the loop repeats.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: r6 = word_200A010 + r5[5]*0x40, and r7 = byte_200BC70 + ((byte_200AC23-1)&7)*0x40. Two compares
+    of r6[1] and r6[0xD] against (r7 byte + 1) & 0xFF each branch to loc_803F4B0, which returns 0. With
+    no match, the next index is (r5[5]+1)&7. If it equals r5[3] the function returns 1 without storing
+    it; otherwise it is stored in r5[5] and the loop repeats.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Either compare of byte +1 or byte +0xD against the reference byte plus 1 branches to the return
+    of 0.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F460' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Otherwise the index steps mod 8. It returns 1 if the new index equals r5[3], without storing
+    it. Else it stores it in r5[5] and loops.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The header comment in the readable C says it skips matching slots and stops on a differing one.
+    That is the reverse of the assembly and of the C body, so the comment should be fixed.
+  refs:
+  - cport/src/game/asm03_1_1.c
+open_questions:
+- The context does not show what bytes +1 and +0xD of an entry hold, or what the two tables are for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_803F460 -> ring_findSlotWithSuccessorByte_803F460
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Walks a ring of eight slots, comparing entries
+  in two parallel tables, and reports whether a matching or free slot was found.
+
+  Earlier reading by a model, judged not quite right: Walks 0x40-byte slots of the 8-slot ring at word_200A010
+  from index r5[5] for one whose byte +1 or +0xD is one more (mod 256) than that byte in slot (byte_200AC23-1)&7
+  of byte_200BC70; returns 0 on a match, or 1 when the next index equals r5[3].'
+previous_names:
+- sub_803F460

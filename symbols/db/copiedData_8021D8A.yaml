@@ -2,14 +2,13 @@ name: copiedData_8021D8A
 address: '0x08021D8A'
 kind: data
 status: probable
-summary: 'Proposed name: copiedData_8021D8A. Source address (not word aligned) that sub_8021D36 passes
-  to CopyWords for 8 bytes; the BIOS copy drops the low two bits, so the bytes come from 0x08021D88 and
-  go to 0x020007D4.'
+summary: 'Proposed name: copiedData_8021D8A. Source address (not word aligned) that sub_8021D36 passes to CopyWords
+  for 8 bytes; the BIOS copy drops the low two bits, so the bytes come from 0x08021D88 and go to 0x020007D4.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'byte_8021D8A sits at 0x08021D8A in bn6f/data/textscript/TextScriptJap8021D88.s, 10 bytes up
-    to off_8021D94; 1 x .string, 1 x .balign. Neighbours: text_8021D88 before, off_8021D94 after.'
+  detail: 'byte_8021D8A sits at 0x08021D8A in bn6f/data/textscript/TextScriptJap8021D88.s, 10 bytes up to off_8021D94;
+    1 x .string, 1 x .balign. Neighbours: text_8021D88 before, off_8021D94 after.'
   refs:
   - bn6f/data/textscript/TextScriptJap8021D88.s
   reproduce: grep -n -A8 -E '^byte_8021D8A::?' bn6f/data/textscript/TextScriptJap8021D88.s
@@ -21,8 +20,8 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm02.s, bn6f/data/textscript/TextScriptJap8021D88.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CopyWords, sub_8021D36 read it. Role: copied data. The walk of the code_loads format gets here
-    from the pointer at 0x08021D84 in off_8021D84. It is the only pointer to it in the ROM.'
+  detail: 'CopyWords, sub_8021D36 read it. Role: copied data. The walk of the code_loads format gets here from the
+    pointer at 0x08021D84 in off_8021D84. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/textscript/TextScriptJap8021D88.s
   - tools/data_walk.py
@@ -30,9 +29,8 @@ evidence:
   result: explained by the code_loads walk
 - method: runtime
   date: '2026-12-23'
-  detail: 'Refutes the earlier meaning (8 bytes from the label to byte_20007D6): in the replay of the
-    original game the copy reads the two words at 0x08021D88 and 0x08021D8C and writes them from 0x020007D4
-    on.'
+  detail: 'Refutes the earlier meaning (8 bytes from the label to byte_20007D6): in the replay of the original game
+    the copy reads the two words at 0x08021D88 and 0x08021D8C and writes them from 0x020007D4 on.'
   refs:
   - tools/data_flow.py
   - tools/confirm_data.py
@@ -63,6 +61,10 @@ changes:
   what: rename byte_8021D8A -> copiedData_8021D8A
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

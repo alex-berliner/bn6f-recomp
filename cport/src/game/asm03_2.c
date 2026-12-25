@@ -5742,9 +5742,9 @@ Next battle_resetVideoAndScene(void) {
 /* ── rfu_dispatchSceneState_8049080 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_803CB78_result_sub_8049080;
-/* register form: generated wrapper: sub_803CB78 has no typed C interface yet */
+/* register form: generated wrapper: ow_syncJackInPairTableIfByteIs7_803CB78 has no typed C interface yet */
 static inline call_sub_803CB78_result_sub_8049080 call_sub_803CB78_sub_8049080(void) {
-    GUEST_CALL(sub_803CB78);
+    GUEST_CALL(ow_syncJackInPairTableIfByteIs7_803CB78);
     return (call_sub_803CB78_result_sub_8049080){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -5760,8 +5760,8 @@ static u32 run_scene_handler(u32 handler_addr, u32 table_offset) {
 }
 
 /* Runs the scene handler selected by the byte at state+1, then refreshes the
- * scene via sub_803CB78. The table offset is a raw byte, not scaled by 4,
- * exactly as the original indexes it. The results of sub_803CB78 are left in
+ * scene via ow_syncJackInPairTableIfByteIs7_803CB78. The table offset is a raw byte, not scaled by 4,
+ * exactly as the original indexes it. The results of ow_syncJackInPairTableIfByteIs7_803CB78 are left in
  * r0-r3 and the flags by its call, so nothing is returned here. */
 static void run_selected_scene_handler(Rec_run_selected_scene_handler_state *state) {
     u32 table_offset = state->unk_01;
@@ -5770,7 +5770,7 @@ static void run_selected_scene_handler(Rec_run_selected_scene_handler_state *sta
     call_sub_803CB78_sub_8049080();
 }
 
-/* rfu_dispatchSceneState_8049080(r5 = state) -> r0-r3, flags from sub_803CB78; LR restored on return */
+/* rfu_dispatchSceneState_8049080(r5 = state) -> r0-r3, flags from ow_syncJackInPairTableIfByteIs7_803CB78; LR restored on return */
 Next rfu_dispatchSceneState_8049080(void) {
     u32 return_lr = LR;
     run_selected_scene_handler(G(Rec_run_selected_scene_handler_state, R5));
@@ -7543,7 +7543,7 @@ Next rfu_refreshConnectedPlayerDisplay_80494CA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80494D6 ── */
+/* ── sub_80494D6_callSub81291D8_80494D6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_81291D8_result;
 /* register form: generated wrapper: sub_81291D8 has no typed C interface yet */
@@ -7561,7 +7561,7 @@ static inline call_sub_81291D8_result call_sub_81291D8(u32 r2, u32 r3, u32 r4, u
     return (call_sub_81291D8_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80494D6: a pass-through to sub_81291D8. The original saves r4-r7 and lr, calls
+/* sub_80494D6_callSub81291D8_80494D6: a pass-through to sub_81291D8. The original saves r4-r7 and lr, calls
  * sub_81291D8, then restores them and returns. The callee leaves its results in
  * r0-r3, r8-r12 and the flags, and it does not touch r4-r7, so nothing needs copying here. */
 static void forward_to_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7,
@@ -7570,8 +7570,8 @@ static void forward_to_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7,
     call_sub_81291D8(r2, r3, r4, r6, r7, r8, r9, r11, r12);
 }
 
-/* sub_80494D6: passes its arguments straight through to sub_81291D8 and returns. */
-Next sub_80494D6(void) {
+/* sub_80494D6_callSub81291D8_80494D6: passes its arguments straight through to sub_81291D8 and returns. */
+Next sub_80494D6_callSub81291D8_80494D6(void) {
     forward_to_sub_81291D8(R2, R3, R4, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
@@ -12961,7 +12961,7 @@ Next sprite_stepAnimatedOam804A29C_804A9A0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804A9C4 ── */
+/* ── sprite_queueAnimStepIfHalf24Set_804A9C4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void queue_animated_oam(SubMenu *obj, u32 high, u32 base, u32 variantOffset, u32 animOffset, u32 arg3, u32 arg4);
 /* generated wrapper: battleObject_queueAnimatedOamStep_804A9F0 calls its typed function queue_animated_oam directly (C values, no guest registers) */
@@ -12985,8 +12985,8 @@ static void queue_oam_step_if_active(SubMenu *menu) {
                                                    OAM_STEP_ANIM_OFFSET, A_byte_804A2A4, menu, 0);
 }
 
-/* sub_804A9C4(r5 = submenu) -> - (r4 and r6 are preserved, as the original pushes and pops them) */
-Next sub_804A9C4(void) {
+/* sprite_queueAnimStepIfHalf24Set_804A9C4(r5 = submenu) -> - (r4 and r6 are preserved, as the original pushes and pops them) */
+Next sprite_queueAnimStepIfHalf24Set_804A9C4(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     queue_oam_step_if_active(G(SubMenu, R5));
@@ -16307,7 +16307,7 @@ Next drawFullscreenBackgroundTiles(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C624 ── */
+/* ── bg_updateSineOffsetAndCounter_804C624 ── */
 /* Sine-driven offset and drift step for an animated object.
  * obj (r4): object whose wave offset (+0x18) and counter (+0x1A) are updated.
  * other (r5): object whose tracked value (+0x14) follows obj's +0x16 each frame. */
@@ -16335,12 +16335,12 @@ u32 sine_drift_step(Rec_sine_drift_step_obj *obj, Rec_sine_drift_step_other *oth
     return s;
 }
 
-Next sub_804C624(void) {
+Next bg_updateSineOffsetAndCounter_804C624(void) {
     u32 step = sine_drift_step(G(Rec_sine_drift_step_obj, R4), G(Rec_sine_drift_step_other, R5));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C658 ── */
+/* ── bg_stepHalfwords18And1ABy12_804C658 ── */
 enum {
     FIELD_STEP = 12, /* amount each of the two fields moves per call */
 };
@@ -16352,21 +16352,21 @@ void shift_object_fields(Rec_shift_object_fields_obj *obj) {
     obj->unk_18 += FIELD_STEP;
 }
 
-Next sub_804C658(void) {
+Next bg_stepHalfwords18And1ABy12_804C658(void) {
     shift_object_fields(G(Rec_shift_object_fields_obj, R4));
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C668 ── */
-/* sub_804C668: a push {r4-r7,lr} immediately followed by pop {r4-r7,pc}.
+/* ── bg_emptyHook804C668 ── */
+/* bg_emptyHook804C668: a push {r4-r7,lr} immediately followed by pop {r4-r7,pc}.
  * The saved registers are restored unchanged and control returns to the caller,
  * so there is no work to do beyond the return itself. */
 void return_to_saved_context(void) {
     /* Nothing to do: r4-r7 keep their values and the caller's LR is the return address. */
 }
 
-/* sub_804C668(lr) -> returns to caller; r4-r7 preserved */
-Next sub_804C668(void) {
+/* bg_emptyHook804C668(lr) -> returns to caller; r4-r7 preserved */
+Next bg_emptyHook804C668(void) {
     return_to_saved_context();
     RETURN_TO_CALLER();
 }

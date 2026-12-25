@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_80924D0 ── */
+/* ── scene_resetAllStateAndReturnZero_80924D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: scene_resetAllStateForNewScene_8005D88 has no typed C interface yet */
 static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80924D0(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
@@ -28,8 +28,8 @@ static u32 reset_scene_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u3
     return 0;
 }
 
-/* sub_80924D0: resets scene state; r0 = 0 on return. */
-Next sub_80924D0(void) {
+/* scene_resetAllStateAndReturnZero_80924D0: resets scene state; r0 = 0 on return. */
+Next scene_resetAllStateAndReturnZero_80924D0(void) {
     R0 = reset_scene_for_new_scene(R4, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }

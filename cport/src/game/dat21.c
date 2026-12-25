@@ -203,7 +203,7 @@ Next cutsceneObject_setTableEntry3_8082D38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80834DC ── */
+/* ── scene_resetForNewSceneAndReturn0_80834DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: scene_resetAllStateForNewScene_8005D88 has no typed C interface yet */
 static inline void call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
@@ -222,9 +222,9 @@ static void reset_for_new_scene(u32 r4, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12
     call_scene_resetAllStateForNewScene_8005D88_sub_80834DC(r4, r6, r7, r9, r11, r12);
 }
 
-/* sub_80834DC: 080834DC-080834E6 THUMB, bn6f dat21.s:3434.
+/* scene_resetForNewSceneAndReturn0_80834DC: 080834DC-080834E6 THUMB, bn6f dat21.s:3434.
  * Calls scene_resetAllStateForNewScene_8005D88 and returns to the caller. */
-Next sub_80834DC(void) {
+Next scene_resetForNewSceneAndReturn0_80834DC(void) {
     reset_for_new_scene(R4, R6, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
@@ -272,7 +272,7 @@ Next sub_8083C3C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8083C6C ── */
+/* ── scenario_setFlagFromReqBbsResult_8083C6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8083C6C;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
@@ -357,8 +357,8 @@ static void register_new_request(void) {
     call_SetEventFlagFromImmediate_sub_8083C6C(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C);
 }
 
-/* sub_8083C6C(r10 = toolkit); the output registers are left as the callees set them */
-Next sub_8083C6C(void) {
+/* scenario_setFlagFromReqBbsResult_8083C6C(r10 = toolkit); the output registers are left as the callees set them */
+Next scenario_setFlagFromReqBbsResult_8083C6C(void) {
     register_new_request();
     RETURN_TO_CALLER();
 }
@@ -379,7 +379,7 @@ Next cutsceneNavi_setScenarioState5A_8083D34(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8083D44 ── */
+/* ── scenario_tickCountdown_8083D44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8083D44;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
@@ -390,7 +390,7 @@ static inline call_PlaySoundEffect_result_sub_8083D44 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_8083D44){ R1, R2, R3, R4, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_8083D44: tick the scenario countdowns and play the tick sound on every
+/* scenario_tickCountdown_8083D44: tick the scenario countdowns and play the tick sound on every
  * 16th count. Returns r1 and the value the N/Z flags are set from. */
 typedef struct {
     u32 r1;
@@ -433,7 +433,7 @@ static SoundCountdownResult tick_scenario_countdown(u32 entry_r1, u32 r2) {
     return result;
 }
 
-Next sub_8083D44(void) {
+Next scenario_tickCountdown_8083D44(void) {
     u32 entry_r1 = R1;
     R1 = 0xF;   /* the original's `mov r1, #0xf` before the sound call */
     SoundCountdownResult r = tick_scenario_countdown(entry_r1, R2);
@@ -1996,7 +1996,7 @@ Next cutscene_checkStateBytes5And7_8086D9C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086DBC ── */
+/* ── sub_8086DBC_consumeAreaState2_8086DBC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg);
 typedef struct { bool c; bool v; } call_sound_queueSfxWithVolume_result_sub_8086DBC;
@@ -2053,8 +2053,8 @@ static AreaPhaseResult consume_pending_area_phase(Rec_consume_pending_area_phase
     return result;
 }
 
-/* sub_8086DBC(r1 passthrough, r2 = sound argument) -> r0, r1, flags */
-Next sub_8086DBC(void) {
+/* sub_8086DBC_consumeAreaState2_8086DBC(r1 passthrough, r2 = sound argument) -> r0, r1, flags */
+Next sub_8086DBC_consumeAreaState2_8086DBC(void) {
     AreaPhaseResult result = consume_pending_area_phase(
         G(Rec_consume_pending_area_phase_areaState, areaStatePointer_8086D18), R1, R2);
     R0 = result.stillWaiting;
@@ -2065,7 +2065,7 @@ Next sub_8086DBC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086DE8 ── */
+/* ── setRandomByte04From2fTo31_8086DE8 ── */
 DivideResult_reqBBS_81409D0 random_byte_divide(u32 divisor_raw);
 
 enum {
@@ -2081,8 +2081,8 @@ static DivideResult_reqBBS_81409D0 store_random_byte(Rec_store_bbs_request_resul
     return roll;
 }
 
-/* sub_8086DE8(r5 = target object) -> r0 = 0 */
-Next sub_8086DE8(void) {
+/* setRandomByte04From2fTo31_8086DE8(r5 = target object) -> r0 = 0 */
+Next setRandomByte04From2fTo31_8086DE8(void) {
     DivideResult_reqBBS_81409D0 roll = store_random_byte(G(Rec_store_bbs_request_result_target, R5));
     R1 = roll.remainder;
     R3 = roll.abs_quotient;
@@ -2120,9 +2120,9 @@ static inline call_battle_spawnType6MapObject_8086ED8_result call_battle_spawnTy
 }
 
 typedef struct { u32 r2, r4, r5, r7; } call_sub_8086EEC_result;
-/* register form: generated wrapper: sub_8086EEC has no typed C interface yet */
+/* register form: generated wrapper: overworld_spawnIndexedMapObjects7_8086EEC has no typed C interface yet */
 static inline call_sub_8086EEC_result call_sub_8086EEC(void) {
-    GUEST_CALL(sub_8086EEC);
+    GUEST_CALL(overworld_spawnIndexedMapObjects7_8086EEC);
     return (call_sub_8086EEC_result){ R2, R4, R5, R7 };
 }
 
@@ -2378,7 +2378,7 @@ Next battle_spawnType6MapObject_8086ED8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086EEC ── */
+/* ── overworld_spawnIndexedMapObjects7_8086EEC ── */
 MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
 enum {
@@ -2404,8 +2404,8 @@ void spawn_indexed_map_objects(void) {
     }
 }
 
-/* sub_8086EEC() */
-Next sub_8086EEC(void) {
+/* overworld_spawnIndexedMapObjects7_8086EEC() */
+Next overworld_spawnIndexedMapObjects7_8086EEC(void) {
     /* The original hands these back unchanged.
      * r2 is left as the y argument of the last spawn. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;

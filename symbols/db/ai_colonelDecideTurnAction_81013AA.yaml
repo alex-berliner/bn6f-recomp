@@ -1,0 +1,89 @@
+name: ai_colonelDecideTurnAction_81013AA
+address: '0x081013AA'
+kind: function
+previous_names:
+- sub_81013AA
+status: confirmed
+summary: 'Proposed name: ai_colonelDecideTurnAction_81013AA. Colonel AI step that checks whether the target''s
+  HP is at or below a threshold, then picks the next action and sets up one Colonel attack; some paths
+  roll GetPositiveSignedRNG once to choose.'
+details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: ai_colonelDecideTurnAction_81013AA.
+  Colonel AI step: state guards (cmp 2 / 3 / 1) then GetPositiveSignedRNG & 1 plus 1 (a 1-or-2 pick).
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-10-13'
+  detail: Body lines checked.
+  reproduce: awk 'index($0,"sub_81013AA:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
+  result: bl GetPositiveSignedRNG / mov r1,#1 / and r0,r1 / add r0,#1 at body lines 47-50
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_callStateStepHandler dispatches to this handler from the AI script table, so it is a per-step
+    AI state handler for the Colonel.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81013AA|ai_colonelDecideTurnAction_81013AA'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It branches on the HP-threshold helper, the AttackCounter, TurnCounter and StepCounter fields,
+    and starts different attack setups (ai_initColonelPanelAttack, ai_colonelQueueRandomPanelAttack, ai_initColonelAttack)
+    depending on those counters.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81013AA
+  result: 4 predictions held on every call that met their condition (24 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 5 8; beastsp_r4 1 2; beastsp_r5 1 2 3 5 6 7 9 11 12; beastsp_r6 1 2 3 4 5
+    6 10
+  predictions:
+  - when: '1'
+    then: calls(ai_colonelTargetHpAtOrBelowThreshold) >= 1
+    round: 2
+  - when: '1'
+    then: calls(ai_colonelInitPanelAttack) + calls(ai_initColonelAttack) + calls(ai_colonelQueueRandomPanelAttack)
+      + calls(ai_initColonelPanelAttack) + calls(aiAttack_initColonelVarsAndTarget_810168C) == 1
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) <= 1
+    round: 2
+  - when: '1'
+    then: changed(BattleObject(r5).CurAction)
+    round: 2
+refs:
+- docs/vidsync/BN6F_SYMBOLS.md (section 7)
+related: []
+open_questions: []
+sources:
+- vidsync docs/vidsync/BN6F_SYMBOLS.md
+changes:
+- date: '2026-10-13'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c60545b6
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_colonelDecideTurnAction_81013AA. Colonel AI step: state guards (cmp
+    2 / 3 / 1) then GetPositiveSignedRNG & 1 plus 1 (a 1-or-2 pick).'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81013AA -> ai_colonelDecideTurnAction_81013AA
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py

@@ -208,7 +208,7 @@ Next sprite_getUnk0x2c(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002FBE ── */
+/* ── sprite_setBitFromTopAt2C_8002FBE ── */
 /* The object's sprite block starts at the offset given by the high nibble of
  * its SpriteOffset byte. */
 #define SPRITE_BLOCK_OFFSET_MASK 0xF0
@@ -227,13 +227,13 @@ static void set_bit_in_sub_object(ObjectHeader *obj, u32 shift) {
     sprite->unk_2C |= bit;
 }
 
-/* sub_8002FBE(r0 = bit index, r5 = object) */
-Next sub_8002FBE(void) {
+/* sprite_setBitFromTopAt2C_8002FBE(r0 = bit index, r5 = object) */
+Next sprite_setBitFromTopAt2C_8002FBE(void) {
     set_bit_in_sub_object(G(ObjectHeader, R5), R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002FD4 ── */
+/* ── sprite_clearBitInWord2C_8002FD4 ── */
 /* SPRITE_OFFSET_MASK_sub_8002FD4: the high nibble of the object's SpriteOffset byte is the
  * byte offset from the object to its sprite block.
  * SPRITE_FLAG_COUNT: number of bits in the sprite block's flag word.
@@ -257,8 +257,8 @@ static void clear_sub_block_flag(ObjectHeader *obj, u32 flag_index) {
     sprite->unk_2C &= ~mask;
 }
 
-/* sub_8002FD4(r0 = bit index, r5 = object) -> no results */
-Next sub_8002FD4(void) {
+/* sprite_clearBitInWord2C_8002FD4(r0 = bit index, r5 = object) -> no results */
+Next sprite_clearBitInWord2C_8002FD4(void) {
     clear_sub_block_flag(G(ObjectHeader, R5), R0);
     RETURN_TO_CALLER();
 }
@@ -282,7 +282,7 @@ Next object_writeSubstructField30_8002FEC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002FF8 ── */
+/* ── sprite_clearWordAt34ByByte2HighNibble_8002FF8 ── */
 enum {
     SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8 = 0xF0, /* high nibble of SpriteOffset: byte offset of the sprite block in the object */
 };
@@ -296,8 +296,8 @@ static void clear_sprite_subslot_field(ObjectHeader *object) {
     sprite_block->unk_34 = 0;
 }
 
-/* sub_8002FF8(r5 = object) -> nothing; clears the sprite block word, leaves r5 unchanged */
-Next sub_8002FF8(void) {
+/* sprite_clearWordAt34ByByte2HighNibble_8002FF8(r5 = object) -> nothing; clears the sprite block word, leaves r5 unchanged */
+Next sprite_clearWordAt34ByByte2HighNibble_8002FF8(void) {
     clear_sprite_subslot_field(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
@@ -345,7 +345,7 @@ Next sub_8003018(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800302A ── */
+/* ── sprite_setCurFrameBits0CAndFlags2Bit40_800302A ── */
 enum {
     CUR_FRAME_FIELD_SHIFT = 2,
     CUR_FRAME_FIELD_MASK = 0x0C,          /* bits 2-3 of CurFrame's low byte */
@@ -363,8 +363,8 @@ static void set_object_sprite_state(u32 field, ObjectHeader *object) {
     sprite->SpriteFlags2 |= SPRITE_FLAGS2_FRAME_FIELD_SET;
 }
 
-/* sub_800302A(r0 = field, r5 = object) -> nothing (r0-r3 clobbered) */
-Next sub_800302A(void) {
+/* sprite_setCurFrameBits0CAndFlags2Bit40_800302A(r0 = field, r5 = object) -> nothing (r0-r3 clobbered) */
+Next sprite_setCurFrameBits0CAndFlags2Bit40_800302A(void) {
     set_object_sprite_state(R0, G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }

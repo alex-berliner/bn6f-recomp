@@ -1578,7 +1578,7 @@ Next object_runFrameUpdate_8026A6C(void) {
  * custMenu_runStateMachineThenSetState14_8026DB0, battle_endChipSelectionBeginTurn_8026DC4, chatbox_stateMaybeFinishText_8026E4C,
  * battle_updateObjectByKind_8026E98, battle_runTutorialDialog_8026FC0, battleObject_chipSelectStateTick, customScreen_runShuffleFrameStep_80271F8,
  * chatbox_dispatchStateHandler_802728C, battleObject_dispatchModeHandler_80273A4, chatbox_resetTextStateIfHidden_80273EC,
- * customScreen_chipSelectTick_8027406, sub_802753E, battleObject_chipSelectUpdate, battleObjectStep, battleObject_chipSelectAnimTick_802770C,
+ * customScreen_chipSelectTick_8027406, custMenu_setByte1To4_802753E, battleObject_chipSelectUpdate, battleObjectStep, battleObject_chipSelectAnimTick_802770C,
  * battle_customScreen_playOpenAnimStep_8027834, battle_customScreenChipUseAnimStep, battle_customScreen_refreshSlotStrip_802794A, battleObject_chipSelectTick, battleObject_tickPhaseDispatch_8027A58) outside
  * this file; they have no typed C interface yet */
 static void run_state_handler(u32 state_offset, S20364C0 *self) {
@@ -1607,7 +1607,7 @@ static void run_state_handler(u32 state_offset, S20364C0 *self) {
     case 0x30: GUEST_CALL(battleObject_dispatchModeHandler_80273A4); break;
     case 0x34: GUEST_CALL(chatbox_resetTextStateIfHidden_80273EC); break;
     case 0x38: GUEST_CALL(customScreen_chipSelectTick_8027406); break;
-    case 0x3C: GUEST_CALL(sub_802753E); break;
+    case 0x3C: GUEST_CALL(custMenu_setByte1To4_802753E); break;
     case 0x40: GUEST_CALL(battleObject_chipSelectUpdate); break;
     case 0x44: GUEST_CALL(battleObjectStep); break;
     case 0x48: GUEST_CALL(battleObject_chipSelectAnimTick_802770C); break;
@@ -4405,7 +4405,7 @@ Next customScreen_confirmChipSelection(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802753E ── */
+/* ── custMenu_setByte1To4_802753E ── */
 enum {
     CUST_MENU_NEXT_STATE = 4  /* custom menu state this function switches to */
 };
@@ -4417,7 +4417,7 @@ void reset_object_display_fields(S20364C0 *object) {
     object->StateHandledAndCustMenuStep = 0;
 }
 
-Next sub_802753E(void) {
+Next custMenu_setByte1To4_802753E(void) {
     reset_object_display_fields(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
@@ -4473,7 +4473,7 @@ Next battleObject_chipSelectUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8027574 ── */
+/* ── battle_chipSelectClearWord40SetHalf2To4_8027574 ── */
 enum {
     /* Stored as a halfword: the handled state in the low byte, menu step 0 in the high byte. */
     CHIP_SELECT_NEXT_STATE_sub_8027574 = 4
@@ -4486,8 +4486,8 @@ void clear_obj_word_and_set_halfword(S20364C0 *obj) {
     obj->StateHandledAndCustMenuStep = CHIP_SELECT_NEXT_STATE_sub_8027574;
 }
 
-/* sub_8027574(r5 = object pointer) */
-Next sub_8027574(void) {
+/* battle_chipSelectClearWord40SetHalf2To4_8027574(r5 = object pointer) */
+Next battle_chipSelectClearWord40SetHalf2To4_8027574(void) {
     clear_obj_word_and_set_halfword(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
@@ -8726,7 +8726,7 @@ void load_chip_use_gfx(void) {
     call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_chipPreviewTilesBase_8733E74,
                                           CHIP_PREVIEW_VRAM,
                                           CHIP_PREVIEW_TILES_SIZE);
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_dword_87343D4,
+    call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_gfxData_87343D4,
                                           A_unk_3001AA0,
                                           CHIP_PREVIEW_PAL_SIZE);
     call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastout_loadChipUseGfx();
@@ -9006,7 +9006,7 @@ Next customMenu_getPairCoordParams_8028938(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8028968 ── */
+/* ── battle_custMenuGetConstantsAndTable_8028968 ── */
 /* Parameters handed out for the battle custom menu, together with the byte
  * table that goes with them. Nothing is read or written. */
 
@@ -9024,8 +9024,8 @@ Sub8028968Result sub_8028968_values(void) {
     return params;
 }
 
-/* sub_8028968(lr = return address) -> r0, r1, r6 */
-Next sub_8028968(void) {
+/* battle_custMenuGetConstantsAndTable_8028968(lr = return address) -> r0, r1, r6 */
+Next battle_custMenuGetConstantsAndTable_8028968(void) {
     Sub8028968Result res = sub_8028968_values();
     R0 = res.r0;
     R1 = res.r1;

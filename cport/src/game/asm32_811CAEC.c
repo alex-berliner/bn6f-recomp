@@ -1110,7 +1110,7 @@ Next sprite_fadeColorStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811CF94 ── */
+/* ── object_countDownByte12ThenSetByte8To8_811CF94 ── */
 enum {
     /* State entered when the countdown runs out. The shared names for 8 belong to
      * battle objects and overworld NPCs, not to this struct. */
@@ -1125,7 +1125,7 @@ static void tick_countdown(S2008450 *obj) {
     }
 }
 
-Next sub_811CF94(void) {
+Next object_countDownByte12ThenSetByte8To8_811CF94(void) {
     tick_countdown(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
@@ -1476,13 +1476,13 @@ Next battleObject_tickTimerThenSwitchAnim_811D080(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D0A8 ── */
-/* sub_811D0A8: push {lr} / pop {pc}. The function does nothing but return to its
+/* ── object_behaviorNoop_811D0A8 ── */
+/* object_behaviorNoop_811D0A8: push {lr} / pop {pc}. The function does nothing but return to its
  * caller, so the typed body is empty. The saved-LR push/pop is not reproduced. */
 void return_immediately_sub_811D0A8(void) {
 }
 
-Next sub_811D0A8(void) {
+Next object_behaviorNoop_811D0A8(void) {
     return_immediately_sub_811D0A8();
     RETURN_TO_CALLER();
 }

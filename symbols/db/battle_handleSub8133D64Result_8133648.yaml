@@ -67,6 +67,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Handles the outcome of a jack-in attempt. It sets
   the next state, shows a refusal message on failure, or on success plays a sound, moves the table row, and runs
   a text script.'

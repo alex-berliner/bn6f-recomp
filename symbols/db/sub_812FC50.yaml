@@ -101,6 +101,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: If the low 15 bits of r5+0x2C are nonzero, replaces
   a 30-entry chip list: takes the old chips if isFolderSlotInUse_81377EC(0x22) finds a slot (else uses a new one),
   copies in 0x3C bytes from a RAM buffer and gives those chips. In all cases it then plays a sound, runs script

@@ -1789,7 +1789,7 @@ static void call_sub_80342DC(u32 stepByte, u32 gameState, u32 mapGroup)
     GUEST_CALL(jackIn_setR5ByteTo4_80342DC);
 }
 
-/* register form: calls sub_80342E4 outside this file, which has no typed C interface yet */
+/* register form: calls jackIn_setR5ByteTo8_80342E4 outside this file, which has no typed C interface yet */
 static void call_sub_80342E4(u32 stepByte, u32 gameState, u32 mapGroup)
 {
     R0 = LD32(A_off_80341E8 + stepByte);
@@ -1797,7 +1797,7 @@ static void call_sub_80342E4(u32 stepByte, u32 gameState, u32 mapGroup)
     R2 = gameState;
     R5 = A_byte_2011A40;
     SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(sub_80342E4);
+    GUEST_CALL(jackIn_setR5ByteTo8_80342E4);
 }
 
 /* register form: calls map_beginEnterMapOnWarpStep4_80342EC outside this file, which has no typed C interface yet */
@@ -1944,7 +1944,7 @@ static inline void call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(vo
 }
 
 u32 set_busy_flag_byte(u32 *flag_address);
-/* generated wrapper: sub_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
+/* generated wrapper: sys_setByte20081B0To80_8006910 calls its typed function set_busy_flag_byte directly (C values, no guest registers) */
 static inline void call_sub_8006910(void) {
     u32 address = 0;
     set_busy_flag_byte(&address);
@@ -2195,15 +2195,15 @@ Next jackIn_setR5ByteTo4_80342DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80342E4 ── */
+/* ── jackIn_setR5ByteTo8_80342E4 ── */
 /* Store 8 into the byte at addr. Called with the target address in r5.
  * The original also clobbers r0 and the flags; callers do not use them. */
 void store_byte_eight_sub_80342E4(S20364C0 *addr) {
     addr->JumpOffset00 = 8;
 }
 
-/* sub_80342E4(r5 = byte address) -> nothing (clobbers r0 and flags) */
-Next sub_80342E4(void) {
+/* jackIn_setR5ByteTo8_80342E4(r5 = byte address) -> nothing (clobbers r0 and flags) */
+Next jackIn_setR5ByteTo8_80342E4(void) {
     store_byte_eight_sub_80342E4(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }

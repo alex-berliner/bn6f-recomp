@@ -2329,7 +2329,7 @@ static inline call_battle_statusListReleaseSlot_801DD34_result_battle_throwObjec
 }
 
 void request_battle_end(void);
-/* generated wrapper: sub_800AAE8 calls its typed function request_battle_end directly (C values, no guest registers) */
+/* generated wrapper: battle_setPendingBattleEndAction1_800AAE8 calls its typed function request_battle_end directly (C values, no guest registers) */
 static inline void call_sub_800AAE8(void) {
     request_battle_end();
 }
@@ -3744,8 +3744,8 @@ Next ai_branchScriptOnActorsWithNonzeroParam(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810EAA2 ── */
-/* sub_810EAA2: 0810EAA2-0810EAA6 THUMB, bn6f asm32.s:2275
+/* ── ai_sweepStateNoOp_810EAA2 ── */
+/* ai_sweepStateNoOp_810EAA2: 0810EAA2-0810EAA6 THUMB, bn6f asm32.s:2275
  * Bare epilogue: pop {r4-r7,pc}. The saved r4-r7 are the values they already
  * hold, so nothing needs restoring. Control returns to the caller through lr. */
 void epilogue_return_to_caller(void) {
@@ -3753,7 +3753,7 @@ void epilogue_return_to_caller(void) {
      * return address is taken from lr by the adapter. */
 }
 
-Next sub_810EAA2(void) {
+Next ai_sweepStateNoOp_810EAA2(void) {
     epilogue_return_to_caller();
     RETURN_TO_CALLER();
 }
@@ -16650,7 +16650,7 @@ Next battle_checkAnyHitFlag(void) {
 /* ── battle_objectCleanupExtraAllocsAndDispatch ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void reset_hp_gauge_state(BattleObject *obj);
-/* generated wrapper: sub_80D1EE8 calls its typed function reset_hp_gauge_state directly (C values, no guest registers) */
+/* generated wrapper: battleObject_setAction8AndResetPhase_80D1EE8 calls its typed function reset_hp_gauge_state directly (C values, no guest registers) */
 static inline void call_sub_80D1EE8(BattleObject *obj) {
     reset_hp_gauge_state(obj);
 }
@@ -16676,7 +16676,7 @@ static inline call_battle_objectUpdateDispatchPhase_80165C2_result_battle_object
  * extra allocations (ExtraVars +8, +0xC, +0x10) that are non-null, then always
  * run the phase dispatcher. */
 
-/* Frees one extra allocation through sub_80D1EE8, skipping null pointers. */
+/* Frees one extra allocation through battleObject_setAction8AndResetPhase_80D1EE8, skipping null pointers. */
 static void free_extra_alloc_if_set(BattleObject *alloc) {
     if (alloc != 0)
         call_sub_80D1EE8(alloc);
@@ -16693,7 +16693,7 @@ static void battle_objectCleanupExtraAllocs(BattleObject *object) {
 
 /* Passes the entry values of r2-r12 (except r10, which stays as on entry) to the
  * dispatcher. Assumes the cleanup calls leave r2-r4, r6-r9, r11 and r12 unchanged;
- * if sub_80D1EE8 is found to clobber any of them, this needs revisiting. */
+ * if battleObject_setAction8AndResetPhase_80D1EE8 is found to clobber any of them, this needs revisiting. */
 static void battle_objectCleanupAndDispatch(u32 r2, u32 r3, u32 r4, BattleObject *r5, u32 r6,
                                             u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     battle_objectCleanupExtraAllocs(r5);
@@ -32064,7 +32064,7 @@ static u32 dispatch_via_table(S2008450 *context, u32 caller_lr) {
     u32 idx    = LD8((u32)(uintptr_t)context + 8);
     u32 target = LD32(A_off_81176A4 + idx);
 
-    /* register form: callee (sub_81176B0/C0/C8) reads guest stack relative to SP,
+    /* register form: callee (battleObject_setState4AndRunTripleSound_81176B0/C0/C8) reads guest stack relative to SP,
      * so we must reproduce the original's push {lr}/pop {pc} to match layout. */
     SP -= 4;
     ST32(SP, caller_lr);
@@ -32082,7 +32082,7 @@ Next battleObject_dispatchStateHandler_8117690(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81176B0 ── */
+/* ── battleObject_setState4AndRunTripleSound_81176B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 DispatchOut2, DispatchOut3, Object, Toolkit, DispatchOut11; } call_battleObject_runTripleSoundDispatch_81176C0_result;
 /* register form: generated wrapper: battleObject_runTripleSoundDispatch_81176C0 has no typed C interface yet */
@@ -32103,8 +32103,8 @@ static void start_object_triple_sound(BattleObject *object) {
     call_battleObject_runTripleSoundDispatch_81176C0((u32)object);
 }
 
-/* sub_81176B0(object = battle object) -> outputs set by the dispatch call */
-Next sub_81176B0(void) {
+/* battleObject_setState4AndRunTripleSound_81176B0(object = battle object) -> outputs set by the dispatch call */
+Next battleObject_setState4AndRunTripleSound_81176B0(void) {
     start_object_triple_sound(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

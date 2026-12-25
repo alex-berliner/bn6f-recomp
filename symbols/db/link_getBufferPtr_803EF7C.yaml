@@ -2,24 +2,24 @@ name: link_getBufferPtr_803EF7C
 address: '0x0803EF7C'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_getBufferPtr_803EF7C. Returns the 32-bit word at eLinkState+0x34 without
-  changing memory.'
+summary: 'Proposed name: link_getBufferPtr_803EF7C. Returns the 32-bit word at eLinkState+0x34 without changing
+  memory.'
 interface: uint32 sub_803EF7C(void)
-details: 'Trivial getter: loads the pointer off_803EF8C (the eLinkState label, which sits directly before
-  the eCamera struct in RAM at 0x20099d0), then reads the word at +0x34 (i.e. eCamera.unk_84) and returns
-  it in r0. The readable C names this field eCameraEnd, suggesting callers compare the camera''s current
-  position against this end value to detect when a camera scroll/pan has finished. Tail-returns via ''mov
-  pc, lr''; touches no other state and clobbers nothing but r0.
+details: 'Trivial getter: loads the pointer off_803EF8C (the eLinkState label, which sits directly before the eCamera
+  struct in RAM at 0x20099d0), then reads the word at +0x34 (i.e. eCamera.unk_84) and returns it in r0. The readable
+  C names this field eCameraEnd, suggesting callers compare the camera''s current position against this end value
+  to detect when a camera scroll/pan has finished. Tail-returns via ''mov pc, lr''; touches no other state and clobbers
+  nothing but r0.
 
-  Earlier reading by a model, judged not quite right: Returns a single 32-bit field at offset 0x34 into
-  the eCamera area (labeled eCamera.unk_84), apparently the camera''s "end" value.
+  Earlier reading by a model, judged not quite right: Returns a single 32-bit field at offset 0x34 into the eCamera
+  area (labeled eCamera.unk_84), apparently the camera''s "end" value.
 
-  Earlier reading by a model, judged not quite right: Returns the word at eLinkState+0x34, which callers
-  use as the address of a buffer.
+  Earlier reading by a model, judged not quite right: Returns the word at eLinkState+0x34, which callers use as
+  the address of a buffer.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: which callers use as the address
-  of a buffer.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: which callers use as the address of
+  a buffer.
 
   '
 evidence:
@@ -29,16 +29,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_803EF7C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803EF7C
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803EF7C
 
     ./wf verify --function sub_803EF7C --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -59,37 +58,37 @@ evidence:
   reproduce: grep -l '^0803ef7c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-15'
-  detail: rfu_queueMarkedBlockToRing_803ECFC writes a marker halfword into the structure this function
-    returns and then copies a 16-byte block from it. sub_803EF60 zero-fills the 0x100-byte buffer it returns.
-    Both treat the result as a data buffer, not as a camera position.
+  detail: rfu_queueMarkedBlockToRing_803ECFC writes a marker halfword into the structure this function returns and
+    then copies a 16-byte block from it. sub_803EF60 zero-fills the 0x100-byte buffer it returns. Both treat the
+    result as a data buffer, not as a camera position.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C|link_getTransferBufferPtr_803EF7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C|link_getTransferBufferPtr_803EF7C' bn6f |
+    grep -v '// symdb:'
   result: '14 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the eLinkState pointer and returns the word at offset 0x34. camera_init stores
-    a config pointer there, so the field holds a pointer, not a scroll end value.
+  detail: The function loads the eLinkState pointer and returns the word at offset 0x34. camera_init stores a config
+    pointer there, so the field holds a pointer, not a scroll end value.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r0, =eLinkState` then `ldr r0, [r0,#0x34]` and `mov pc, lr`. It reads one word and writes
-    no memory. The sub_803EF60 entry says it zero-fills 0x100 bytes at the returned address. The rfu_queueMarkedBlockToRing_803ECFC
+  detail: '`ldr r0, =eLinkState` then `ldr r0, [r0,#0x34]` and `mov pc, lr`. It reads one word and writes no memory.
+    The sub_803EF60 entry says it zero-fills 0x100 bytes at the returned address. The rfu_queueMarkedBlockToRing_803ECFC
     entry says it writes 0xFE into the returned structure and copies 16 bytes from it.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =eLinkState; ldr r0, [r0,#0x34]; mov pc, lr. sub_803EF60 zero-fills 0x100 bytes at the
-    returned value, and sub_812C140 writes data at offset 2 from it.
+  detail: ldr r0, =eLinkState; ldr r0, [r0,#0x34]; mov pc, lr. sub_803EF60 zero-fills 0x100 bytes at the returned
+    value, and sub_812C140 writes data at offset 2 from it.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of eLinkState, reads the word at offset 0x34 into r0 and returns.
-    It has no other effect.
+  detail: The assembly loads the address of eLinkState, reads the word at offset 0x34 into r0 and returns. It has
+    no other effect.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C' bn6f | grep -v '// symdb:'
@@ -102,18 +101,18 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The eCamera.unk_84 note in the assembly is only the same RAM address seen from another symbol.
-    It does not show that the value is a camera end position, as the older details suggest.
+  detail: The eCamera.unk_84 note in the assembly is only the same RAM address seen from another symbol. It does
+    not show that the value is a camera end position, as the older details suggest.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_803EF7C
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -135,8 +134,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-15'
@@ -160,9 +159,9 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: link_getBufferPtr_803EF7C. Returns the 32-bit word at eLinkState+0x34,
-    which callers use as the address of a buffer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: link_getBufferPtr_803EF7C. Returns the 32-bit word at eLinkState+0x34, which callers use
+    as the address of a buffer.'
   where: recomp
   tool: tools/func_claims.py promote
 - date: '2026-12-24'
@@ -173,6 +172,10 @@ changes:
   what: rename sub_803EF7C -> link_getBufferPtr_803EF7C
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -201,8 +204,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 ram dword_200B1B0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:9351c7cd49e0fe89

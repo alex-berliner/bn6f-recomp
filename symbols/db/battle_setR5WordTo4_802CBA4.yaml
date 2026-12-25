@@ -1,0 +1,84 @@
+name: battle_setR5WordTo4_802CBA4
+address: '0x0802CBA4'
+kind: function
+status: probable
+summary: 'Proposed name: battle_setR5WordTo4_802CBA4. Stores the word 4 at the address in r5, so the byte
+  at +0 becomes 4 and the bytes at +1 to +3 become 0. It leaves r0 = 4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battle_updatePhaseState runs one tick of the battle sub-state machine and returns busy or advance
+    flags. This function is its only listed callee and writes a fixed state value through r5, which fits
+    a state transition to a done or advance state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBA4|battle_markPhaseSubStateAdvanced_802CBA4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function only loads the constant 4 and stores it at [r5]. It has no branches and no other
+    side effects.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #4 then str r0, [r5] is a 32-bit store of 4 at offset 0. It is the only write, and
+    there are no calls. battle_updatePhaseState refers to this function. sub_802CBAC, which has the same
+    referrer, reads the byte at r5+1 as a state index.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #4 then str r0, [r5] is a 32-bit store, followed by pop {pc}. battle_updatePhaseState,
+    which runs the battle sub-state machine, refers to this function.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The body is only mov r0, #4 and str r0, [r5]. A 32-bit little-endian store of 4 sets byte 0
+    to 4 and clears the next three bytes.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBA4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: battle_updatePhaseState refers to it. The context does not show what the value 4 means there,
+    and the name does not claim it.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The context does not show what address r5 holds or what state value 4 stands for.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_802CBA4 -> battle_setR5WordTo4_802CBA4
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets the battle sub-state value to 4, which
+  moves the phase script on to its next step.
+
+  Earlier reading by a model, judged not quite right: Stores the word 4 at [r5], which sets the byte at
+  +0 to 4 and clears the bytes at +1, +2 and +3.'
+previous_names:
+- sub_802CBA4

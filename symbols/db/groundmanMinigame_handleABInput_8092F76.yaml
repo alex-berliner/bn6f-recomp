@@ -1,0 +1,113 @@
+name: groundmanMinigame_handleABInput_8092F76
+address: '0x08092F76'
+kind: function
+status: probable
+summary: 'Proposed name: groundmanMinigame_handleABInput_8092F76. GroundMan minigame input step: on a
+  new B press it clears minigame entries 3 and 4, plays the exit submenu sound, sets the countdown to
+  0xA and stores 0x10 at [r5]. Else on a new A press it sets the countdown to 0x1E, plays sound 0x182
+  and stores 0x14 at [r5]. Otherwise it calls e_bounceValue. Always returns 1.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_8092F76 sits at 0x08092F76 in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat26.s
+  reproduce: grep -n -B3 -A6 -E '^sub_8092F76::?' bn6f/data/dat26.s
+  result: 'definition and lines around it: thumb_func_end sub_8092F64 /  / thumb_local_start / sub_8092F76::
+    / push {r4-r7,lr} / mov r4, r10'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_8092E90, loc_8092FBA.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F76' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r4,[r4,#4] and ldrh r4,[r4,#2] load the value. tst with 2 comes first and branches to loc_8092F8C,
+    then tst with 1 branches to loc_8092FA2, else it goes to loc_8092FB6. loc_8092F8C and loc_8092FA2
+    make the calls and do strb r0,[r5] with 0x10 or 0x14. The second sound ID is 0x83 + 0xFF = 0x182.
+    All paths reach loc_8092FBA, which does mov r0,#1 and returns.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r4,[r10,#4] then ldrh r4,[r4,#2]; tst with 2 branches to loc_8092F8C first, then tst with
+    1 branches to loc_8092FA2, else loc_8092FB6 calls e_bounceValue. loc_8092F8C calls battle_clearGroundmanMinigameEntries3and4,
+    plays SOUND_EXIT_SUBMENU, calls sub_80931FA(0xA) and does strb 0x10 to [r5]. loc_8092FA2 calls sub_80931FA(0x1E),
+    plays 0x83+0xFF = 0x182 and stores 0x14 to [r5]. sub_80931FA stores r0 at r5+0x18, the countdown.
+    All paths reach mov r0,#1.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldr r4, [r10,#4]; ldrh r4, [r4,#2]. The readable C names this the joypad''s pressed buttons.
+    Mask 2 (B) is tested first, then mask 1 (A). The B path calls battle_clearGroundmanMinigameEntries3and4,
+    PlaySoundEffect(SOUND_EXIT_SUBMENU) and sub_80931FA(0xa), then strb 0x10 to [r5]. The A path calls
+    sub_80931FA(0x1e), which the C calls setMinigameCountdown, then PlaySoundEffect(0x182), then strb
+    0x14 to [r5]. The other path calls e_bounceValue, and all paths end with mov r0, #1.'
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The halfword at +2 of the joypad struct (pointer at r10+4) is tested with 2 (B) first and then
+    with 1 (A). The C names it the newly pressed buttons.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F76' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The B path calls battle_clearGroundmanMinigameEntries3and4, PlaySoundEffect with SOUND_EXIT_SUBMENU
+    and sub_80931FA(0xA), which the C shows sets the minigame countdown, then stores 0x10.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The A path sets the countdown to 0x1E, plays 0x83+0xFF = 0x182 and stores 0x14. The fallthrough
+    calls e_bounceValue, and all paths end with r0 = 1.
+  refs:
+  - cport/src/game/dat26.c
+open_questions:
+- The context does not show what states 0x10 and 0x14 lead to, or what e_bounceValue changes here.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8092F76 -> groundmanMinigame_handleABInput_8092F76
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Tests the halfword at +2 of the struct at
+  [r10+4]. If bit 0x2 is set, it clears Groundman minigame entries 3 and 4, plays SOUND_EXIT_SUBMENU,
+  calls sub_80931FA(0xA) and stores 0x10 to [r5]. Else if bit 0x1 is set, it calls sub_80931FA(0x1E),
+  plays sound 0x182 and stores 0x14 to [r5]. Otherwise it calls e_bounceValue. It always returns 1.
+
+  Earlier reading by a model, judged not quite right: GroundMan minigame step on the halfword at +2 of
+  the struct at [r10+4]: bit 0x2 clears minigame entries 3 and 4, plays SOUND_EXIT_SUBMENU, sets the countdown
+  to 0xA and state [r5] to 0x10; else bit 0x1 sets the countdown to 0x1E, plays sound 0x182 and sets state
+  0x14; else calls e_bounceValue; always returns 1.'
+previous_names:
+- sub_8092F76

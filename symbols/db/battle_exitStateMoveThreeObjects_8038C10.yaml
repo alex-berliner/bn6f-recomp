@@ -68,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 364f9d25
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Per-frame step that slides three objects by 0x80 and,
   when the timer ends, switches to the next stage and loads a GFX animation.'
 previous_names:

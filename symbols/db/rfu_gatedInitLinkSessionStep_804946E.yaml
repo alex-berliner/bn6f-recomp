@@ -72,6 +72,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Starts a wireless link session when the chatbox flag
   allows it, shows the success or failure network message, then redraws the connected player list.'
 previous_names:

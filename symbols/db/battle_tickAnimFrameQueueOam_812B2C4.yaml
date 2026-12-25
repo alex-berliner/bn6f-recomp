@@ -1,0 +1,136 @@
+name: battle_tickAnimFrameQueueOam_812B2C4
+address: '0x0812B2C4'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_tickAnimFrameQueueOam_812B2C4. Animated-sprite step for the record at
+  r5: unless bit 0 of the byte at r5+0x1B is set, it queues the current frame (r5+0x17) for drawing, using
+  a value built from the record byte at offset r0, then counts down the frame timer at r5+0x18. When the
+  timer reaches zero it takes the next frame and its duration from the animation table at 0x8129180; r4
+  and r6 are preserved.'
+interface: (r0 = offset/id selecting a byte in the entity record r5, r5 = entity/anim-state record) ->
+  void; r4, r6 preserved, r0-r3 clobbered
+details: 'r5 is an animation-state record: [r5+0x17] is the current animation row index, [r5+0x18] a frame-delay
+  countdown, and bit0 of [r5+0x1b] an enable/pause flag that skips the whole routine. The byte [r5+r0]
+  selects a 19-tile (0x13) slot, giving tile base 0x80000 | (byte*0x13 + 0x1D). It then calls battleObject_queueOamFromTableRow
+  with r2 = current frame index [r5+0x17], r3 = tile/attribute table byte_8129178, r1 = 0x20004 and r4
+  = 0x40000000 as packed OAM attribute words, queuing exactly one sprite. After queueing it decrements
+  [r5+0x18]; when it reaches 0 it calls battleObject_advanceAnimTableBy0xFF on the frame-index table dword_8129180
+  and stores the returned row index into [r5+0x17] and the returned frame delay into [r5+0x18]. Effectively
+  this renders one frame of a looping animation and steps the animation table on a timer.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_tickAnimFrameQueueOam_812B2C4.
+  Per-frame animated-sprite step: queues one OAM entry for the entity''s current animation frame and advances
+  to the next frame when the frame timer expires.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-10-18'
+  detail: tst [r5+0x1b], bit0; bne skip — enable/pause gate for the whole update; orr r0, (byte*0x13+0x1D)
+    with 0x80000, r2=[r5+0x17], r3=byte_8129178 before bl battleObject_queueOamFromTableRow_811FAF4; sub
+    [r5+0x18] decrement; on zero, bl battleObject_advanceAnimTableBy0xFF_8120CC8 with r1=dword_8129180;
+    strb r0,[r5+0x17] / strb r1,[r5+0x18] store next frame index and next frame delay; Called every frame
+    from battle_runFrameUpdate before the entity update handlers and again by menu_runScreens3Step_81295D8
+  refs:
+  - bn6f/asm/asm33.s:16731
+  - 0x0812B25C battle_runFrameUpdate
+  - 0x081295D8 menu_runScreens3Step_81295D8
+  - 0x08120CC8 battleObject_advanceAnimTableBy0xFF_8120CC8
+  - 0x0811FAF4 battleObject_queueOamFromTableRow_811FAF4
+  reproduce: python3 tools/asmcat.py 0x0812B2C4
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py
+    style-fix (the run''s proposal broke the naming style)'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The routine returns early if bit 0 of byte 0x1B is set. Otherwise it builds an attribute word
+    and calls battleObject_queueOamFromTableRow_811FAF4, then decrements the frame timer at 0x18 and,
+    at zero, calls battleObject_advanceAnimTableBy0xFF_8120CC8 to store the next frame and timer.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_runFrameUpdate calls it once per frame during the battle scene update, and menu_runScreens3Step
+    also calls it, which fits a generic per-frame animation tick.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B2C4|battle_tickAnimFrameQueueOam_812B2C4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_812B2C4
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: menus3 1 2 6 12 185; scn_w4m_comm 1 2 6 12 331
+  predictions:
+  - when: u8(r5 + 0x1b) & 1 == 0
+    then: calls(battleObject_queueOamFromTableRow_811FAF4) == 1
+    round: 2
+  - when: u8(r5 + 0x1b) & 1 == 1
+    then: calls(battleObject_queueOamFromTableRow_811FAF4) == 0 and stores() == 0
+    round: 2
+  - when: u8(r5 + 0x1b) & 1 == 0
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == (0x80000 | (u8(r5 + r0) * 0x13 + 0x1d))
+      and arg(battleObject_queueOamFromTableRow_811FAF4, 1) == 0x20004
+    round: 2
+  - when: u8(r5 + 0x1b) & 1 == 0
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 2) == u8(r5 + 0x17) and arg(battleObject_queueOamFromTableRow_811FAF4,
+      3) == 0x8129178
+    round: 2
+  - when: u8(r5 + 0x1b) & 1 == 0 and u8(r5 + 0x18) != 1
+    then: after(u8(r5 + 0x18)) == (u8(r5 + 0x18) - 1) % 256 and unchanged(u8(r5 + 0x17)) and calls(battleObject_advanceAnimTableBy0xFF_8120CC8)
+      == 0
+    round: 2
+  - when: u8(r5 + 0x1b) & 1 == 0 and u8(r5 + 0x18) == 1
+    then: calls(battleObject_advanceAnimTableBy0xFF_8120CC8) == 1 and arg(battleObject_advanceAnimTableBy0xFF_8120CC8,
+      1) == 0x8129180
+    round: 2
+  - when: u8(r5 + 0x1b) & 1 == 0 and u8(r5 + 0x18) == 1
+    then: after(u8(r5 + 0x17)) == (result(battleObject_advanceAnimTableBy0xFF_8120CC8, 0) & 0xff) and
+      after(u8(r5 + 0x18)) == (result(battleObject_advanceAnimTableBy0xFF_8120CC8, 1) & 0xff)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r6) == r6
+    round: 2
+coverage:
+- menus3
+open_questions:
+- 'Exact meaning of [r5+r0]: callers pass the command/message id, so it is likely a per-message animation-id
+  field, but the r5 record layout is unconfirmed'
+- Semantics of the packed words 0x20004 and 0x40000000 passed to the OAM queueing callee (which attribute
+  bits they set)
+sources:
+- wf investigate investigate-20261018-182231
+changes:
+- date: '2026-10-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 960a2fd2
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_tickAnimFrameQueueOam_812B2C4. Per-frame animated-sprite step:
+    queues one OAM entry for the entity''s current animation frame and advances to the next frame when
+    the frame timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812B2C4 -> battle_tickAnimFrameQueueOam_812B2C4
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812B2C4

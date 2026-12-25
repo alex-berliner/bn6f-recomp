@@ -1,0 +1,147 @@
+name: scenario_setFlagFromReqBbsResult_8083C6C
+address: '0x08083C6C'
+kind: function
+previous_names:
+- sub_8083C6C
+status: probable
+summary: 'Proposed name: scenario_setFlagFromReqBbsResult_8083C6C. If EVENT_4E9 is clear and reqBBS_81409E4
+  returns 0x60 to 0x68, stores the result minus 0x60 at byte +4 of the scenario state block. If that index''s
+  event flag (table chosen by GameState byte +5: 0, 1 or other) is clear, sets that flag and EVENT_4E9.'
+interface: (r0 = unused, r1 = 0x40, r2 = 0, r3 = pointer/word 0x02001d25) -> r0 = 0, NZ+C+ flags cleared
+  ; no other caller-visible state
+details: 'Behaviour inferred from captured-call snapshots (r0=0, r1=0x40, r2=0, r3=0x02001d25 fixed across
+
+  all 40 captures) plus the direct callees listed. The block reads/writes a few event/story flags
+
+  using SetEventFlag / SetEventFlagFromImmediate / TestEventFlag / TestEventFlagFromImmediate
+
+  (r10 is the toolkit, so flag IDs live in the EventFlags block) and ultimately tail/forward-calls
+
+  reqBBS_81409E4 (which polls the OW player''s NPC script-array for a coord-touch trigger such as
+
+  an on-touch BBS). The "snap_story7_*" capture names and the r1=0x40 story-tag word are the only
+
+  hints at the story-7 chapter context.
+
+  Because assembly was not produced (sub_8083C6C not found in bn6f/asm), the exact flag IDs,
+
+  branch order and r4/r5 usage shown in the in/out contract cannot be re-checked. The contract''s
+
+  `out` includes many caller-saved regs that are clobbered by the BBS helper, consistent with this
+
+  being a thin wrapper that sets up r4/r5/r10/lr for reqBBS_81409E4.
+
+  Return value is 0 with Z+C clear at exit (flags "-ZC-" / "----" at entry means NZ+C are *set*
+
+  on exit of the captured snapshot frame, while a different snapshot shows "-ZC-"; treat as
+
+  probable not certain).
+
+  Earlier reading by a model, judged not quite right: Handles a "story 7" on-touch BBS by clearing/storing
+  event flags and then running the player NPC script-array trigger via reqBBS_81409E4.
+
+  Earlier reading by a model, judged not quite right: If EVENT_4E9 is clear, calls reqBBS_81409E4, and
+  for a result of 0x60 to 0x68 stores result-0x60 at byte +4 of the scenario state block, looks up an
+  event flag in one of three tables chosen by byte +5 of the structure at r10+0x3c (0, 1 or other), and
+  if that flag is clear sets it and EVENT_4E9.'
+evidence:
+- method: assembly-reading
+  date: '2026-10-14'
+  detail: "- All 40 captured entries share r0=0, r1=0x40, r2=0, r3=0x02001d25, sp=03007dac, lr=08035e88,\n\
+    \  strongly suggesting a single, deterministic wrapper around an event-flag + BBS pair.\n- Callee\
+    \ set contains exactly the four SetEventFlag*/TestEventFlag* helpers plus the BBS\n  trigger reqBBS_81409E4,\
+    \ which matches a \"check/set a story flag, then fire an on-touch BBS\".\n- Capture filenames `snap_story7_*.bin`\
+    \ and r1=0x40 (a likely story/chapter tag) point at a\n  story-7 specific touch BBS, fitting the `reqBBS_81409E4`\
+    \ summary \"overworld player NPC\n  script-array ... on-touch BBS\".\n- Contract in lists r4/r5/r10/lr,\
+    \ matching reqBBS_81409E4's \"in=['r10','lr']\" plus saved\n  scratch; contract out lists all caller-saved\
+    \ regs and lr, matching the BBS helper's out."
+  refs:
+  - bn6f/data/dat21.s
+  reproduce: 'python3 tools/asmcat.py 0x08083C6C
+
+    '
+  result: the body read as described above
+  note: 'Proposed name (pending rename): owMapObject_runBBSStory7Touch_8083C6C
+
+    '
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on story7 (first executed at game frame 363; null deterministic): return:0: display_io@365
+    x984, sound_io@365 x164; return:1: display_io@365 x984, sound_io@365 x164; skip: display_io@365 x864,
+    sound_io@365 x144. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ and no screen change is recorded, so the effects say nothing about an on-touch event
+    handler.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-150947 (spare)
+  reproduce: ./wf intervene --function sub_8083C6C --intervention return:0 --route story7 --frames 120
+  result: 'return:0: display_io@365 x984, sound_io@365 x164'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'TestEventFlagFromImmediate on EVENT_4E9 exits if set. r4 is byte_8083CD4, byte_8083CE0 or byte_8083CF2
+    according to ldrb [[r10+0x3c],#5]. After the 0x60 to 0x68 range check: strb r0,[r5,#4], ldrh r1,[r4,r0*2],
+    TestEventFlag, then SetEventFlag on that id and SetEventFlagFromImmediate on EVENT_4E9.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: '`movflag EVENT_4E9; bl TestEventFlagFromImmediate; bne loc_8083CC0` exits when EVENT_4E9 is
+    already set. The byte at +5 of the pointer at r10+0x3c picks byte_8083CD4 (0), byte_8083CE0 (1) or
+    byte_8083CF2 (other). After `bl reqBBS_81409E4`, results outside 0x60 to 0x68 exit. Otherwise `sub
+    r0, #0x60; strb r0, [r5, #4]` stores the index, and the halfword at table + index*2 is the flag. `bl
+    TestEventFlag; bne loc_8083CC0` skips when the flag is set. Otherwise SetEventFlag sets it and SetEventFlagFromImmediate
+    sets EVENT_4E9.'
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The bne after TestEventFlagFromImmediate on EVENT_4E9 exits early when the flag is set. GameState
+    byte +5 then selects byte_8083CD4, byte_8083CE0 or byte_8083CF2.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083C6C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: After the range check on the reqBBS_81409E4 result, the code stores the index at [r5+4] and
+    loads a halfword flag id from the table. It calls SetEventFlag and then sets EVENT_4E9 only if TestEventFlag
+    finds that flag clear.
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The context does not show what reqBBS_81409E4 does. The older note about coord-touch triggers
+    is not supported here.
+  refs:
+  - cport/src/game/dat21.c
+open_questions:
+- What reqBBS_81409E4 returns in game terms, and what the flags and EVENT_4E9 stand for, is not shown.
+sources:
+- discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
+- tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
+changes:
+- date: '2026-10-14'
+  what: doc comment (symdb block) at the definition
+  where: bn6f ae9cb8d5
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8083C6C -> scenario_setFlagFromReqBbsResult_8083C6C
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py

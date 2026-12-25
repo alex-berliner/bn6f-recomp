@@ -172,7 +172,7 @@ Next groundmanMinigame_startCenterOnCell_8092EC4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8092F1E ── */
+/* ── groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E ── */
 enum {
     STEP_STATE_PLAYER_FACED = 8,     /* value of the state's first byte once the player is placed and turned */
     FIXED_ANIMATION_EVENT_FLAG = 0x1719, /* event flag raised by the fixed animation setter */
@@ -240,8 +240,8 @@ static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
     return (PlayerStepLeftovers){ flag_mask, toward_goal.dx_hi, flag_byte_addr };
 }
 
-/* sub_8092F1E(r5 = state addr, r7 = step params, goal cell first) -> r0 = 1, r1-r3 = callee leftovers */
-Next sub_8092F1E(void) {
+/* groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E(r5 = state addr, r7 = step params, goal cell first) -> r0 = 1, r1-r3 = callee leftovers */
+Next groundmanMinigame_stepPlayerMoveThenFaceTarget_8092F1E(void) {
     u32 state_addr = R5, params_addr = R7;
     PlayerStepLeftovers left = face_player_toward_goal(G(CutsceneState, state_addr),
         G(Rec_offset_ow_player_coords_params, params_addr), G(u32, params_addr));
@@ -289,7 +289,7 @@ Next sub_8092F64(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8092F76 ── */
+/* ── groundmanMinigame_handleABInput_8092F76 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5, r7; } call_battle_clearGroundmanMinigameEntries3and4_result;
 /* register form: generated wrapper: battle_clearGroundmanMinigameEntries3and4 has no typed C interface yet */
@@ -352,8 +352,8 @@ static u32 handle_confirm_cancel_input(u32 r2, Rec_handle_confirm_cancel_input_s
     return 1;
 }
 
-/* sub_8092F76(r2, r5 = state byte pointer) -> r0 = 1; r1-r3 as left by the callees */
-Next sub_8092F76(void) {
+/* groundmanMinigame_handleABInput_8092F76(r2, r5 = state byte pointer) -> r0 = 1; r1-r3 as left by the callees */
+Next groundmanMinigame_handleABInput_8092F76(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R0 = handle_confirm_cancel_input(R2, G(Rec_handle_confirm_cancel_input_state, R5));
     R4 = saved_r4;
@@ -363,7 +363,7 @@ Next sub_8092F76(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8092FBE ── */
+/* ── sub8092_setByte8UnlessCountdownZ_8092FBE ── */
 /* layout as this function uses it: a byte in a gap of CutsceneState */
 typedef struct {
     u8 pad_00[8];
@@ -388,8 +388,8 @@ static LongPauseResult tick_long_pause(CutsceneState *cutscene) {
     return (LongPauseResult){ 0, step.before };
 }
 
-/* sub_8092FBE(r5 = cutscene state) -> r0 = 1 while the countdown is running, else 0 */
-Next sub_8092FBE(void) {
+/* sub8092_setByte8UnlessCountdownZ_8092FBE(r5 = cutscene state) -> r0 = 1 while the countdown is running, else 0 */
+Next sub8092_setByte8UnlessCountdownZ_8092FBE(void) {
     LongPauseResult pause = tick_long_pause(G(CutsceneState, R5));
     R0 = pause.stillWaiting;
     SET_FLAGS_CMP(pause.timerBefore, 1);

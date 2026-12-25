@@ -2,8 +2,8 @@ name: storeHalfwordFromTableByByte13_8132358
 address: '0x08132358'
 kind: function
 status: confirmed
-summary: 'Proposed name: storeHalfwordFromTableByByte13_8132358. Uses the byte at r5+0x13 as an index
-  into the halfword table {0x20, 0x21} and stores the entry as a halfword at r2+0xA.'
+summary: 'Proposed name: storeHalfwordFromTableByByte13_8132358. Uses the byte at r5+0x13 as an index into the halfword
+  table {0x20, 0x21} and stores the entry as a halfword at r2+0xA.'
 interface: 'void sub_8132358(u32 out_struct /*r2*/, u32 in_struct /*r5*/);
 
   '
@@ -26,14 +26,13 @@ details: 'Reads a byte at R5+0x13, shifts it left by 1 to use as an index into
   refresh, not the main per-frame update.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Looks up a halfword from a 2-entry table indexed
-  by a field at r5+0x13 and stores it at r2+0xA.
+  Earlier reading by a model, judged not quite right: Looks up a halfword from a 2-entry table indexed by a field
+  at r5+0x13 and stores it at r2+0xA.
 
-  Earlier reading by a model, judged not quite right: Uses the byte at r5+0x13 to index the halfword table
-  {0x20, 0x21} and stores the selected halfword at r2+0xA.
+  Earlier reading by a model, judged not quite right: Uses the byte at r5+0x13 to index the halfword table {0x20,
+  0x21} and stores the selected halfword at r2+0xA.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: unchecked index.
@@ -54,8 +53,8 @@ evidence:
   reproduce: './wf capture --function sub_8132358
 
     ./wf verify --function sub_8132358 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    257 out of domain (verify run convert-20261011-205830-verify-2)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 257 out of
+    domain (verify run convert-20261011-205830-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -76,15 +75,15 @@ evidence:
   reproduce: grep -l '^08132358 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132368 (0x0020, 0x0021),
-    and stores the result at r2+0xA. It is a pure table lookup with no other effects.
+  detail: Reads the byte at r5+0x13, doubles it to index the halfword table at byte_8132368 (0x0020, 0x0021), and
+    stores the result at r2+0xA. It is a pure table lookup with no other effects.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8132310 is a dispatcher that forwards r2 and r5 to a handler chosen by a state byte, so
-    this routine is one of the small per-state helpers it can reach. The dispatcher reads its selector
-    at +0x12, not +0x13, so the link is only structural.
+  detail: sub_8132310 is a dispatcher that forwards r2 and r5 to a handler chosen by a state byte, so this routine
+    is one of the small per-state helpers it can reach. The dispatcher reads its selector at +0x12, not +0x13, so
+    the link is only structural.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132358|battleObject_mapFlagToHalfwordField_8132358'
@@ -92,51 +91,49 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9532; null deterministic): return:0:
-    no difference; return:1: no difference; skip: display_io@9533 x984, sound_io@9533 x164. Screenshots:
-    no screenshots Verdict hypothesis: Return:0 and return:1 show no difference at all, and skip changes
-    only display_io and sound_io, so nothing visible supports the table-lookup meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 9532; null deterministic): return:0: no difference;
+    return:1: no difference; skip: display_io@9533 x984, sound_io@9533 x164. Screenshots: no screenshots Verdict
+    hypothesis: Return:0 and return:1 show no difference at all, and skip changes only display_io and sound_io,
+    so nothing visible supports the table-lookup meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8132358 --intervention skip --route menus3 --frames 120
   result: 'skip: display_io@9533 x984, sound_io@9533 x164'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5,#0x13], lsl r0, r0, #1 and ldrh r0, [r1,r0] read a u16 from byte_8132368, whose
-    bytes are 0x20, 0x0, 0x21, 0x0. strh r0, [r2,#0xa] is the only store. There is no bounds check on
-    the index.'
+  detail: 'ldrb r0, [r5,#0x13], lsl r0, r0, #1 and ldrh r0, [r1,r0] read a u16 from byte_8132368, whose bytes are
+    0x20, 0x0, 0x21, 0x0. strh r0, [r2,#0xa] is the only store. There is no bounds check on the index.'
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#0x13]; lsl r0,r0,#1; ldrh r0,[r1,r0]; strh r0,[r2,#0xa], with r1 = byte_8132368.
-    The table bytes 20 00 21 00 are the halfwords 0x0020 and 0x0021. No compare or mask limits the index.
-    The only listed referrer is sub_8132310, described as a dispatcher on the byte at object+0x12 that
-    forwards r2 and r5.
+  detail: ldrb r0,[r5,#0x13]; lsl r0,r0,#1; ldrh r0,[r1,r0]; strh r0,[r2,#0xa], with r1 = byte_8132368. The table
+    bytes 20 00 21 00 are the halfwords 0x0020 and 0x0021. No compare or mask limits the index. The only listed
+    referrer is sub_8132310, described as a dispatcher on the byte at object+0x12 that forwards r2 and r5.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the byte at r5+0x13, doubles it, loads a halfword from byte_8132368 and stores
-    it at r2+0xA. The table holds 0x0020 and 0x0021.
+  detail: The assembly loads the byte at r5+0x13, doubles it, loads a halfword from byte_8132368 and stores it at
+    r2+0xA. The table holds 0x0020 and 0x0021.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132358' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_8132310 refers to this function and forwards r2 and r5. Nothing in the context names the
-    byte or the destination field, whatever the struct names in the C suggest.
+  detail: sub_8132310 refers to this function and forwards r2 and r5. Nothing in the context names the byte or the
+    destination field, whatever the struct names in the C suggest.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8132358
-  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2
   predictions:
   - when: u8(r5+0x13) == 0
@@ -178,9 +175,9 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: storeHalfwordFromTableByByte13_8132358. Uses the byte at r5+0x13 as an
-    unchecked index into the halfword table {0x20, 0x21} and stores the entry as a halfword at r2+0xA.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: storeHalfwordFromTableByByte13_8132358. Uses the byte at r5+0x13 as an unchecked index into
+    the halfword table {0x20, 0x21} and stores the entry as a halfword at r2+0xA.'
   where: recomp
   tool: tools/func_claims.py promote
 - date: '2026-12-25'
@@ -191,12 +188,16 @@ changes:
   what: rename sub_8132358 -> storeHalfwordFromTableByByte13_8132358
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
-- The context does not show what the objects in r5 and r2 are, or what the values 0x20 and 0x21 stand
-  for. The readable C calls r5+0x13 PanelY, but the assembly does not show that this is a panel row.
+- The context does not show what the objects in r5 and r2 are, or what the values 0x20 and 0x21 stand for. The readable
+  C calls r5+0x13 PanelY, but the assembly does not show that this is a panel row.
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
@@ -221,8 +222,8 @@ signature:
   - 'r2: captures: 2 calls, ram eLinkState'
   - 'r5: captures: 2 calls, struct sSubmenu'
   - 'model minimax/MiniMax-M3: Upper and lower bounds agree on r2 and r5; nothing to drop.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:9e2af253aac72a9f

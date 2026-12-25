@@ -1,0 +1,99 @@
+name: submenu_callThreeWithZeroSetState4_8089160
+address: '0x08089160'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_callThreeWithZeroSetState4_8089160. Calls camera_writeUnk03_14_80301b2,
+  doPETEffect_8033fc0 and submenu_loadSelectedEntryGfx, each with r0=0, then stores 4 in the byte at r5+0
+  and returns 1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: dispatch_8089140 calls this through a jump table keyed on the state byte at offset 0 of the
+    object in r5, so this is one numbered state handler.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160|menu_resetPetViewAndAdvance_8089160'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls three reset-style routines with argument 0 and then writes 4 into the state byte at
+    [r5]. This is a reset followed by a state change.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Three calls, each preceded by mov r0, #0: camera_writeUnk03_14_80301b2, doPETEffect_8033fc0,
+    submenu_loadSelectedEntryGfx. mov r0, #4; strb r0, [r5]; then mov r0, #1 and return. dispatch_8089140
+    uses the byte at r5+0 as a byte offset into off_8089154.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Each of the three bl instructions is preceded by mov r0, #0. mov r0, #4 / strb r0, [r5] sets
+    the byte that dispatch_8089140 uses as its handler table offset. Then mov r0, #1 is returned.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'Each of the three bl instructions is preceded by mov r0, #0. Then mov r0, #4 and strb r0, [r5]
+    store the byte, and mov r0, #1 sets the return value. dispatch_8089140 refers to this function. It
+    picks a handler from off_8089154 using the byte offset held at r5+0, so the stored 4 selects the table
+    entry at offset 4 on a later dispatch with the same r5.'
+  refs:
+  - cport/src/game/asm23.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly sets r0=0 before each of the three calls, then does mov r0,#4, strb r0,[r5] and
+    mov r0,#1.
+  refs:
+  - cport/src/game/asm23.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089160' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: dispatch_8089140 picks its handler from the byte at r5+0, so storing 4 there advances that state.
+  refs:
+  - cport/src/game/asm23.c
+open_questions:
+- The context does not show what the value 0 means to each of the three callees. It also does not show
+  which handler sits at offset 4 of off_8089154.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8089160 -> submenu_callThreeWithZeroSetState4_8089160
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Resets the camera, the PET effect and the
+  selected menu entry graphics to zero, then sets the state byte to 4 and returns 1 to move the state
+  machine on.
+
+  Earlier reading by a model, judged not quite right: State handler: passes 0 to camera_writeUnk03_14_80301b2,
+  doPETEffect_8033fc0 and submenu_loadSelectedEntryGfx, sets the state byte at r5+0 to 4 and returns 1.
+
+  Earlier reading by a model, judged not quite right: State handler: calls camera_writeUnk03_14_80301b2,
+  doPETEffect_8033fc0 and submenu_loadSelectedEntryGfx, each with r0 = 0, then stores 4 in the state byte
+  at r5+0 and returns 1.'
+previous_names:
+- sub_8089160

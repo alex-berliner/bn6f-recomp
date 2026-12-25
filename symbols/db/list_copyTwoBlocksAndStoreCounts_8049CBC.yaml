@@ -2,32 +2,30 @@ name: list_copyTwoBlocksAndStoreCounts_8049CBC
 address: '0x08049CBC'
 kind: function
 status: confirmed
-summary: 'Proposed name: list_copyTwoBlocksAndStoreCounts_8049CBC. Copies 0x20 bytes from 0x2001808 to
-  r5+0x30 and from 0x2001828 to r5+0x90, then calls list_countEntriesToEndMarker_803C132 for (0x10, 0x30),
-  storing the result at r5+0x10, and calls it again for (0x11, 0x90).'
+summary: 'Proposed name: list_copyTwoBlocksAndStoreCounts_8049CBC. Copies 0x20 bytes from 0x2001808 to r5+0x30 and
+  from 0x2001828 to r5+0x90, then calls list_countEntriesToEndMarker_803C132 for (0x10, 0x30), storing the result
+  at r5+0x10, and calls it again for (0x11, 0x90).'
 interface: 'void sub_8049CBC(struct * r5 /* slot to fill */);
 
   // clobbers r0, lr; preserves r4-r7, r5; flags NZ affected, CV readable
 
   '
-details: "- base pointer is the global word_2001800 (held in r7), a pointer/slot table used as a\n  source\
-  \ for per-frame/per-sprite charset or palette data.\n- Copies two 0x20-byte source blocks from offsets\
-  \ +0x08 and +0x28 of that table into\n  destination offsets +0x30 and +0x90 of the r5 struct (likely\
-  \ a charset tile pointer and a\n  palette pointer, given typical Battle Network sprite layout).\n- Calls\
-  \ sub_803C132 with r0 = 0x10, r1 = 0x30 and stores the returned byte at r5+0x10;\n  similarly r0 = 0x11,\
-  \ r1 = 0x90 -> r5+0x11. sub_803C132 is elsewhere documented as\n  a palette/color mapper (Pallet-/palette-index\
-  \ lookup), so these two bytes are probably\n  chosen palette indices rather than direct tile indices.\n\
-  - The function never reads r5, only writes to it; r5 is preserved by the call convention\n  so the caller's\
-  \ struct lives across the call.\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798,\
-  \ register-form C allowed; tools/abi/retype_queue.tsv).\nEarlier reading by a model, judged not quite\
-  \ right: Loads a small block of data (two 0x20-byte chunks + two palette-mapped bytes) from the global\
-  \ ROM table at 0x02001800 into a caller-provided structure in r5, mapping two indices through sub_803C132\
-  \ to select which 0x10/0x11 byte gets stored.\nEarlier reading by a model, judged not quite right: Copies\
-  \ 0x20 bytes from word_2001800+0x08 to r5+0x30 and 0x20 bytes from word_2001800+0x28 to r5+0x90. It\
-  \ then stores the result of list_countEntriesToEndMarker_803C132(0x10, 0x30) at byte r5+0x10, and of\
-  \ the same call with (0x11, 0x90) at byte r5+0x11.\n\nRead from the code, not shown by the recorded\
-  \ calls tested on 2026-12-24: stores the second count result at r5+0x11 (only a weak upper bound was\
-  \ checked).\n"
+details: "- base pointer is the global word_2001800 (held in r7), a pointer/slot table used as a\n  source for per-frame/per-sprite\
+  \ charset or palette data.\n- Copies two 0x20-byte source blocks from offsets +0x08 and +0x28 of that table into\n\
+  \  destination offsets +0x30 and +0x90 of the r5 struct (likely a charset tile pointer and a\n  palette pointer,\
+  \ given typical Battle Network sprite layout).\n- Calls sub_803C132 with r0 = 0x10, r1 = 0x30 and stores the returned\
+  \ byte at r5+0x10;\n  similarly r0 = 0x11, r1 = 0x90 -> r5+0x11. sub_803C132 is elsewhere documented as\n  a palette/color\
+  \ mapper (Pallet-/palette-index lookup), so these two bytes are probably\n  chosen palette indices rather than\
+  \ direct tile indices.\n- The function never reads r5, only writes to it; r5 is preserved by the call convention\n\
+  \  so the caller's struct lives across the call.\n\nRegister form, old prompt; queued for retype (the farm's prompt\
+  \ 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\nEarlier reading by a model, judged not\
+  \ quite right: Loads a small block of data (two 0x20-byte chunks + two palette-mapped bytes) from the global ROM\
+  \ table at 0x02001800 into a caller-provided structure in r5, mapping two indices through sub_803C132 to select\
+  \ which 0x10/0x11 byte gets stored.\nEarlier reading by a model, judged not quite right: Copies 0x20 bytes from\
+  \ word_2001800+0x08 to r5+0x30 and 0x20 bytes from word_2001800+0x28 to r5+0x90. It then stores the result of\
+  \ list_countEntriesToEndMarker_803C132(0x10, 0x30) at byte r5+0x10, and of the same call with (0x11, 0x90) at\
+  \ byte r5+0x11.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24: stores the second\
+  \ count result at r5+0x11 (only a weak upper bound was checked).\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -35,16 +33,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
-    inbox_farm_old_4.c sub_8049CBC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
+    sub_8049CBC
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8049CBC
 
     ./wf verify --function sub_8049CBC --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-053933-verify-3)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out of
+    domain (verify run convert-20261011-053933-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -65,8 +63,8 @@ evidence:
   reproduce: grep -l '^08049cbc ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers battle_beginSetup and init_battleModule are battle setup routines, which suggests
-    it prepares battle block data during setup.
+  detail: Its callers battle_beginSetup and init_battleModule are battle setup routines, which suggests it prepares
+    battle block data during setup.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049CBC|battle_copySharedBufferIntoBlock_8049CBC'
@@ -74,18 +72,18 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls CopyBytes twice to move 0x20-byte blocks from word_2001800 offsets 0x08 and 0x28 into
-    the struct at offsets 0x30 and 0x90, then stores the sub_803C132 results at offsets 0x10 and 0x11.
+  detail: It calls CopyBytes twice to move 0x20-byte blocks from word_2001800 offsets 0x08 and 0x28 into the struct
+    at offsets 0x30 and 0x90, then stores the sub_803C132 results at offsets 0x10 and 0x11.
   refs:
   - cport/src/game/asm03_2.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10495; null deterministic): return:0:
-    display_io@10497 x24, sound_io@10497 x4, screen@68 x59 HUNG; return:1: display_io@10497 x24, sound_io@10497
-    x4, screen@68 x59 HUNG; skip: display_io@10496 x36, sound_io@10496 x6, screen@68 x59 HUNG. Screenshots:
-    Baseline shows the name-entry screen; in all patched runs the screen goes black (the diff is solid
-    red) and the game hangs. Verdict hypothesis: A hang gives no visible evidence for or against a block-copy
-    into a struct, so the effect says nothing about the meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 10495; null deterministic): return:0: display_io@10497
+    x24, sound_io@10497 x4, screen@68 x59 HUNG; return:1: display_io@10497 x24, sound_io@10497 x4, screen@68 x59
+    HUNG; skip: display_io@10496 x36, sound_io@10496 x6, screen@68 x59 HUNG. Screenshots: Baseline shows the name-entry
+    screen; in all patched runs the screen goes black (the diff is solid red) and the game hangs. Verdict hypothesis:
+    A hang gives no visible evidence for or against a block-copy into a struct, so the effect says nothing about
+    the meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8049CBC --intervention skip --route menus3 --frames 120
@@ -94,39 +92,38 @@ evidence:
   date: '2026-12-22'
   detail: 'r7 holds the address word_2001800. Two `bl CopyBytes` calls use source r7+8 and r7+0x28, destination
     r5+0x30 and r5+0x90, and count 0x20. `mov r0, #0x10; mov r1, #0x30; bl list_countEntriesToEndMarker_803C132;
-    strb r0, [r5,#0x10]`. `mov r0, #0x11; mov r1, #0x90; bl list_countEntriesToEndMarker_803C132; strb
-    r0, [r5,#0x11]`.'
+    strb r0, [r5,#0x10]`. `mov r0, #0x11; mov r1, #0x90; bl list_countEntriesToEndMarker_803C132; strb r0, [r5,#0x11]`.'
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 holds the address word_2001800 itself. The two CopyBytes calls use r7+8 to r5+0x30 and r7+0x28
-    to r5+0x90, each with r2 = 0x20. After list_countEntriesToEndMarker_803C132 with (r0, r1) = (0x10,
-    0x30), strb r0 to [r5,#0x10]. After the call with (0x11, 0x90), strb r0 to [r5,#0x11].
+  detail: r7 holds the address word_2001800 itself. The two CopyBytes calls use r7+8 to r5+0x30 and r7+0x28 to r5+0x90,
+    each with r2 = 0x20. After list_countEntriesToEndMarker_803C132 with (r0, r1) = (0x10, 0x30), strb r0 to [r5,#0x10].
+    After the call with (0x11, 0x90), strb r0 to [r5,#0x11].
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Two CopyBytes calls use sources word_2001800+0x08 and +0x28, destinations r5+0x30 and r5+0x90,
-    and a length of 0x20.
+  detail: Two CopyBytes calls use sources word_2001800+0x08 and +0x28, destinations r5+0x30 and r5+0x90, and a length
+    of 0x20.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049CBC' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each count call is followed by a strb of r0, to r5+0x10 and then r5+0x11. The second argument
-    of each call matches the offset of a copied block.
+  detail: Each count call is followed by a strb of r0, to r5+0x10 and then r5+0x11. The second argument of each
+    call matches the offset of a copied block.
   refs:
   - cport/src/game/asm03_2.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8049CBC
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2; scn_w4m_comm 1 2
   predictions:
   - when: '1'
@@ -136,8 +133,7 @@ evidence:
     then: after(u32(r5 + 0x90)) == u32(0x2001828) and after(u32(r5 + 0xac)) == u32(0x2001844)
     round: 1
   - when: '1'
-    then: calls(list_countEntriesToEndMarker_803C132) == 2 and arg(list_countEntriesToEndMarker_803C132,
-      0) == 0x10
+    then: calls(list_countEntriesToEndMarker_803C132) == 2 and arg(list_countEntriesToEndMarker_803C132, 0) == 0x10
     round: 1
   - when: '1'
     then: after(u8(r5 + 0x10)) == result(list_countEntriesToEndMarker_803C132, 0) & 0xff
@@ -188,10 +184,10 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: list_copyTwoBlocksAndStoreCounts_8049CBC. Copies 0x20 bytes from 0x2001808
-    to r5+0x30 and from 0x2001828 to r5+0x90, then stores the list_countEntriesToEndMarker_803C132 results
-    for (0x10, 0x30) at r5+0x10 and for (0x11, 0x90) at r5+0x11.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: list_copyTwoBlocksAndStoreCounts_8049CBC. Copies 0x20 bytes from 0x2001808 to r5+0x30 and
+    from 0x2001828 to r5+0x90, then stores the list_countEntriesToEndMarker_803C132 results for (0x10, 0x30) at
+    r5+0x10 and for (0x11, 0x90) at r5+0x11.'
   where: recomp
   tool: tools/func_claims.py promote
 - date: '2026-12-24'
@@ -202,12 +198,16 @@ changes:
   what: rename sub_8049CBC -> list_copyTwoBlocksAndStoreCounts_8049CBC
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3
 open_questions:
-- What the two 0x20-byte blocks hold is not shown. The callee's code is not given, so how it uses r0 and
-  r1 is not confirmed.
+- What the two 0x20-byte blocks hold is not shown. The callee's code is not given, so how it uses r0 and r1 is not
+  confirmed.
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c
@@ -231,10 +231,10 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, ram eS200A290'
-  - 'model minimax/MiniMax-M3: Only r5 is read first; r0/r1/r2 are built inside the function before each
-    callee call.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r5 is read first; r0/r1/r2 are built inside the function before each callee
+    call.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:50e786a718c7a40e

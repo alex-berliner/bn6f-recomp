@@ -2,45 +2,44 @@ name: battle_chipSelectMarkSlotAndStartFade_802759E
 address: '0x0802759E'
 kind: function
 status: probable
-summary: 'Proposed name: battle_chipSelectMarkSlotAndStartFade_802759E. If IsScreenFadeActive returns
-  0, calls SetScreenFade(0, 0x20), copies halfword +0x38 to +0x3A, sets that bit in the halfword at 0x20349AE,
-  calls sub_802A0C8 with the value, plays sound 0x92 and sets halfword +2 to 0xC. Otherwise it does nothing.'
+summary: 'Proposed name: battle_chipSelectMarkSlotAndStartFade_802759E. If IsScreenFadeActive returns 0, calls SetScreenFade(0,
+  0x20), copies halfword +0x38 to +0x3A, sets that bit in the halfword at 0x20349AE, calls sub_802A0C8 with the
+  value, plays sound 0x92 and sets halfword +2 to 0xC. Otherwise it does nothing.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_chipSelectUpdate is a per-frame state machine for the chip-select object and dispatches
-    this as one of its state handlers, so this is a chip-select state step.
+  detail: battleObject_chipSelectUpdate is a per-frame state machine for the chip-select object and dispatches this
+    as one of its state handlers, so this is a chip-select state step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802759E|battleObject_confirmChipSelectFade_802759E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early if IsScreenFadeActive is nonzero, then calls SetScreenFade with a fade id of
-    0. It copies the slot index from r5+0x38 to r5+0x3a, sets the matching bit in a halfword at dword_20349A0+0xe,
-    plays sound effect 0x92, and writes state 0xC to r5+2.
+  detail: It returns early if IsScreenFadeActive is nonzero, then calls SetScreenFade with a fade id of 0. It copies
+    the slot index from r5+0x38 to r5+0x3a, sets the matching bit in a halfword at dword_20349A0+0xe, plays sound
+    effect 0x92, and writes state 0xC to r5+2.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl IsScreenFadeActive; cmp r0, #0; bne locret_80275D2 skips everything when r0 is nonzero.
-    ldrh r0, [r5,#0x38]; strh r0, [r5,#0x3a]; lsl r1, r0 with r1 = 1; orr into the halfword at dword_20349A0
-    + 0xE. Then bl sub_802A0C8 with the +0x3A value, PlaySoundEffect with 0x92, and strh of 0xC to [r5,#2].
-    The referrer is battleObject_chipSelectUpdate.'
+  detail: 'bl IsScreenFadeActive; cmp r0, #0; bne locret_80275D2 skips everything when r0 is nonzero. ldrh r0, [r5,#0x38];
+    strh r0, [r5,#0x3a]; lsl r1, r0 with r1 = 1; orr into the halfword at dword_20349A0 + 0xE. Then bl sub_802A0C8
+    with the +0x3A value, PlaySoundEffect with 0x92, and strh of 0xC to [r5,#2]. The referrer is battleObject_chipSelectUpdate.'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero result from IsScreenFadeActive branches straight to the return. Otherwise r0=0 and
-    r1=0x20 are passed to SetScreenFade.
+  detail: A nonzero result from IsScreenFadeActive branches straight to the return. Otherwise r0=0 and r1=0x20 are
+    passed to SetScreenFade.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802759E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The value at +0x38 is stored to +0x3A, used as a shift count for a bit ORed into dword_20349A0+0xE,
-    and passed to sub_802A0C8. Then sound 0x92 plays and 0xC is stored at +2.
+  detail: The value at +0x38 is stored to +0x3A, used as a shift count for a bit ORed into dword_20349A0+0xE, and
+    passed to sub_802A0C8. Then sound 0x92 plays and 0xC is stored at +2.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battleObject_chipSelectUpdate refers to it. Reading the bit number as a chip slot is an inference
-    from that context.
+  detail: battleObject_chipSelectUpdate refers to it. Reading the bit number as a chip slot is an inference from
+    that context.
 open_questions:
-- The context does not show that +0x38 is a chip slot index, what the bitmask at 0x20349AE is used for,
-  or what sub_802A0C8 does with the value for certain.
+- The context does not show that +0x38 is a chip slot index, what the bitmask at 0x20349AE is used for, or what
+  sub_802A0C8 does with the value for certain.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -64,8 +63,12 @@ changes:
   what: rename sub_802759E -> battle_chipSelectMarkSlotAndStartFade_802759E
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Confirms a chip selection once the screen
-  fade is idle: starts a fade out, marks the chosen slot in the selection bitmask, plays the select sound
-  and moves the object to its next state.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Confirms a chip selection once the screen fade is
+  idle: starts a fade out, marks the chosen slot in the selection bitmask, plays the select sound and moves the
+  object to its next state.'
 previous_names:
 - sub_802759E

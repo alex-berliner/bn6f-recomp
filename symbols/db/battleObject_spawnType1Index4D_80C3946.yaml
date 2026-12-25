@@ -1,0 +1,95 @@
+name: battleObject_spawnType1Index4D_80C3946
+address: '0x080C3946'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_spawnType1Index4D_80C3946. Spawns a type 1 battle object of index
+  0x4D. On success it copies r5''s Alliance to it, stores r7 in its RelatedObject1Ptr, writes 1 to the
+  byte at r7, sets header flag 0x10 and returns it in r0. It returns 0 on failure.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called from sub_80E9074, which is still unnamed, so the calling context gives little help.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3946|battleObject_spawnRelatedChildObject_80C3946'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_spawnType1 with object index 0x4D. On success it copies the Alliance byte from
+    the current object, stores r7 into RelatedObject1Ptr of the new object, sets the byte at r7 to 1,
+    and ORs 0x10 into the new object's header flags.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x4d then bl object_spawnType1. push {r5} / mov r0, r5 / pop {r5} puts the new object
+    in r0 and restores the caller''s r5, and beq skips the setup. ldrb/strb of oBattleObject_Alliance
+    from r5 to r0, str r7 to oBattleObject_RelatedObject1Ptr, mov r1, #1 / strb r1, [r7], then orr of
+    0x10 into oObjectHeader_Flags.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: mov r0,#0x4d then bl object_spawnType1, with r1-r4 passed through. The result comes back in
+    r5 and is moved to r0 before the caller's r5 is popped. beq skips the writes when the spawned pointer
+    is 0. Otherwise it does strb Alliance, str r7 to RelatedObject1Ptr, strb 1 to [r7], and ORs 0x10 into
+    oObjectHeader_Flags. The referrer sub_80E9074 is described as calling its spawn routines with r4 =
+    the Params word and r7 = the address object+5.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r0 is set to 0x4D before object_spawnType1. The result is moved from r5 to r0, r5 is restored
+    to the caller's object, and a zero result branches straight to the return.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3946' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: On success the code does ldrb and strb of Alliance, str r7 to RelatedObject1Ptr, strb 1 to [r7],
+    and ORs 0x10 into the header flags.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The entry for sub_80E9074, itself only a hypothesis, says it calls this as a spawn routine with
+    r4 = Params and r7 = object+5. That fits r7 being a slot that gets marked as occupied.
+  refs:
+  - cport/src/game/asm31.c
+open_questions:
+- The context does not show what object index 0x4D is or what reads the byte set at r7.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80C3946 -> battleObject_spawnType1Index4D_80C3946
+  where: bn6f 0d4a41e3
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type-1 child battle object tied
+  to the current object, copies the alliance over, links it to the object in r7, and flags it.
+
+  Earlier reading by a model, judged not quite right: Spawns a type 1 battle object with index 0x4D and,
+  if that succeeds, copies r5''s Alliance byte to it, stores r7 in its RelatedObject1Ptr, writes byte
+  1 at r7, sets bit 0x10 in its header flags and leaves it in r0.'
+previous_names:
+- sub_80C3946
