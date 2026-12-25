@@ -4997,13 +4997,9 @@ TimedLifeResult run_timed_life(BattleObject *object, bool overflow) {
     return result;
 }
 
-/* object_runTimedLife(r5 = battle object) -> r0, r1, flags */
 Next object_runTimedLife(void) {
     TimedLifeResult result = run_timed_life(G(BattleObject, R5), OVERFLOW_FLAG());
-    R0 = result.timerOrState;
     R1 = result.tableOrCollisionAddress;
-    SET_FLAGS_ADD(result.carryAddend1, result.carryAddend2);
-    SET_FLAGS_NZ(result.zeroSignValue);
     RETURN_TO_CALLER();
 }
 
@@ -16272,14 +16268,10 @@ Next battleObject_initPanelBreakBounce_80CA568(void) {
 
 /* ── battleObject_updatePanelBreakBounce_80CA61A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result call_object_removeCollisionData(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
+/* generated wrapper: object_removeCollisionData calls its typed function remove_collision_data_object_removeCollisionData directly (C values, no guest registers) */
+static inline void call_object_removeCollisionData(u32 unused_r4, u32 object, u32 unused_r7) {
+    remove_collision_data_object_removeCollisionData(G(BattleObject, object));
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result;
@@ -70248,11 +70240,7 @@ static inline void call_object_setPanelsFromCoordinates_object_copyPositionFromR
  * which battle panel it is on to match. */
 /* register form: the original calls object_setPanelsFromCoordinates with the copied Z still
  * live in r3, which is an output of this function; the wrapper only passes r5. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 void copy_position_from_related_object(BattleObject *object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)object;
     BattleObject *related = G(BattleObject, LD32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr));
     u32 x = LD32((u32)(uintptr_t)related + oBattleObject_X);
     u32 y = LD32((u32)(uintptr_t)related + oBattleObject_YFraction);
@@ -70264,7 +70252,6 @@ void copy_position_from_related_object(BattleObject *object) {
 
     R3 = z;
     call_object_setPanelsFromCoordinates_object_copyPositionFromRelatedObject((u32)(uintptr_t)object);
-    R5 = kept_r5;
 }
 
 /* object_copyPositionFromRelatedObject(r5 = battle object); r1-r3 are left as the panel update leaves them */
@@ -107124,14 +107111,10 @@ Next battleObject_initSpriteAndCollision_80DD970(void) {
 
 /* ── sub_80DDA08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_removeCollisionData_result_sub_80DDA08;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_sub_80DDA08 call_object_removeCollisionData_sub_80DDA08(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_sub_80DDA08){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
+/* generated wrapper: object_removeCollisionData calls its typed function remove_collision_data_object_removeCollisionData directly (C values, no guest registers) */
+static inline void call_object_removeCollisionData_sub_80DDA08(u32 unused_r4, u32 object, u32 unused_r7) {
+    remove_collision_data_object_removeCollisionData(G(BattleObject, object));
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_object_spawnCollisionEffect_result_sub_80DDA08;
@@ -110985,7 +110968,6 @@ Next sub_80DE544(void) {
     u32 panel_result;
     VerticalMoveResult result = move_object_vertically(G(BattleObject, R5), R7, R4, &panel_result);
     R1 = result.r1;
-    R2 = panel_result;
     R4 = result.r4;
     RETURN_TO_CALLER();
 }
@@ -112533,13 +112515,10 @@ static inline call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_result_snakearmRel
     return (call_spawnSnakearmRelatedObject_t1_0x1c_80BC998_result_snakearmRelated_action0x4_80DEB94){ R0, R1, R2, R3, R7 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_snakearmRelated_action0x4_80DEB94;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_snakearmRelated_action0x4_80DEB94 call_PlaySoundEffect_snakearmRelated_action0x4_80DEB94(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_snakearmRelated_action0x4_80DEB94){ R3, R4, R5, R6, R7, R10 };
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect_snakearmRelated_action0x4_80DEB94(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
 }
 
 typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_snakearmRelated_action0x4_80DEB94;
@@ -112550,12 +112529,10 @@ static inline call_object_setPanelsFromCoordinates_result_snakearmRelated_action
     return (call_object_setPanelsFromCoordinates_result_snakearmRelated_action0x4_80DEB94){ R5, R6 };
 }
 
-typedef struct { u32 r5; } call_snakearmRelated_80DED58_result;
-/* register form: generated wrapper: snakearmRelated_80DED58 has no typed C interface yet */
-static inline call_snakearmRelated_80DED58_result call_snakearmRelated_80DED58(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(snakearmRelated_80DED58);
-    return (call_snakearmRelated_80DED58_result){ R5 };
+void update_collision_on_panel_change(BattleObject *object);
+/* generated wrapper: snakearmRelated_80DED58 calls its typed function update_collision_on_panel_change directly (C values, no guest registers) */
+static inline void call_snakearmRelated_80DED58(u32 object) {
+    update_collision_on_panel_change(G(BattleObject, object));
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_object_updateCollisionPanels_result_snakearmRelated_action0x4_80DEB94;

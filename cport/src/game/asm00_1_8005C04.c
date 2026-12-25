@@ -3340,7 +3340,6 @@ NavicustByteCheck navicust_check_byte(u32 index) {
 /* encryption_navicustMaybe_8006e50(index) -> index or 1, N/Z from flag_result */
 Next encryption_navicustMaybe_8006e50(void) {
     NavicustByteCheck check = navicust_check_byte(R0);
-    R0 = check.value;
     SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }

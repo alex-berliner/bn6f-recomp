@@ -7495,7 +7495,10 @@ typedef struct {
 /* object_exitAttackState_801171C */
 typedef struct {
     u32 r1;    /* AI data pointer, or what object_clearFlag left in r1 */
-    u32 carry; /* C flag on return */
+    u32 carry; /* C flag on return: 0 when the attack's flags were cleared */
+    u32 keep_mask;    /* all ones when r2 and r3 keep what they held (the flags stay), else 0 */
+    u32 object_flags; /* the object flags for r2, or 0 */
+    u32 ai_data;      /* the AI data pointer for r3, or 0 */
 } ExitAttackResult;
 
 /* object_fadeSpriteToWhiteStep */

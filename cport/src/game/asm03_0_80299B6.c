@@ -12249,14 +12249,12 @@ static inline void call_ClearAIData_Unk_44_Flag_sub_802D8F0(u32 mask, u32 battle
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, G(BattleObject, battle_object));
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_sub_802D8F0;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_sub_802D8F0 call_object_exitAttackState_sub_802D8F0(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_sub_802D8F0){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+typedef struct { bool c; bool v; } call_object_exitAttackState_result_sub_802D8F0;
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline call_object_exitAttackState_result_sub_802D8F0 call_object_exitAttackState_sub_802D8F0(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
+    return (call_object_exitAttackState_result_sub_802D8F0){ (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry), ((~((u32)(0u - result.carry) ^ (u32)result.carry) & ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >> 31) != 0 };
 }
 
 /* Operands for SET_FLAGS_CMP(lhs, rhs) that give carry c and overflow v. */
@@ -12737,14 +12735,11 @@ static inline void call_ClearAIData_Unk_44_Flag_aiAttack_countdownAndExitState_8
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, battle_object);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result call_object_exitAttackState(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline u32 call_object_exitAttackState(u32 battle_object, u32 unused_r6, u32 r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
+    return r7;
 }
 
 /* Register results of the attack-state countdown. */
@@ -12774,8 +12769,8 @@ static u32 countdown_and_exit_attack(BattleObject *r5, u32 r6, AIAttackVars *r7)
     call_ClearAIDataUnk0x48Flag(0x6800, r5);
     call_ClearAIData_Unk_44_Flag_aiAttack_countdownAndExitState_802DA78(0x4008600, r5);
     {
-        call_object_exitAttackState_result leave = call_object_exitAttackState((u32)(uintptr_t)r5, r6, (u32)(uintptr_t)r7);
-        out = leave.r7;
+        u32 leave = call_object_exitAttackState((u32)(uintptr_t)r5, r6, (u32)(uintptr_t)r7);
+        out = leave;
     }
     return out;
 }

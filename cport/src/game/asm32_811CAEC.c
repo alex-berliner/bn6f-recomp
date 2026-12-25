@@ -967,7 +967,6 @@ enum {
 };
 
 
-/* Pick two addends whose ADDS produces the wanted carry and overflow flags. */
 static void set_add_operands(AnimSoundResult *result, bool carry, bool overflow) {
     if (carry && overflow) {
         result->carryOverflowA = 0x80000000u;
@@ -1019,7 +1018,7 @@ AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2) {
 
         /* some kinds have a second sound */
         u32 secondSound = byte_811CF32[tableOffset / sizeof(*byte_811CF32)];
-        r1 = NO_SOUND;  /* PlaySoundEffect keeps r1, so this is also its final value */
+        r1 = NO_SOUND;
         r2 = 0xFF00;
         carry = secondSound >= NO_SOUND;
         if (secondSound != NO_SOUND) {
@@ -1043,11 +1042,7 @@ AnimSoundResult tick_anim_sound(ObjectHeader *object, u32 r1, u32 r2) {
 /* object_tickAnimSound(r5 = object) */
 Next object_tickAnimSound(void) {
     AnimSoundResult result = tick_anim_sound(G(ObjectHeader, R5), R1, R2);
-    R0 = result.r0;
-    R1 = result.r1;
     R2 = result.r2;
-    SET_FLAGS_ADD(result.carryOverflowA, result.carryOverflowB);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1291,7 +1286,6 @@ FlagOperands_object_advanceOnTimerExpired advance_on_timer_expired(S2008450 *obj
 /* object_advanceOnTimerExpired(r5 = object, r2 = passed on to PlaySoundEffect) */
 Next object_advanceOnTimerExpired(void) {
     FlagOperands_object_advanceOnTimerExpired flags = advance_on_timer_expired(G(S2008450, R5), R2, &R0, &R1);
-    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1373,10 +1367,6 @@ static inline call_sprite_noShadow_result_object_animCycleTimerStep call_sprite_
 #define CYCLE_RELOAD_FRAMES   0xF
 #define CYCLE_PHASE_DONE      0x10
 
-/* r0 for the adapter, plus the operands of the CMP the adapter uses to set C and V.
- * N and Z are then set from r0 by SET_FLAGS_NZ. */
-
-/* Chooses CMP operands whose result has the requested carry and overflow flags. */
 static void set_cmp_for_carry_overflow(CycleStepResult *res, bool carry, bool overflow) {
     if (carry) {
         res->cmp_lhs = overflow ? 0x80000000u : 1u;
@@ -1394,7 +1384,7 @@ CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj) {
 
     ST16((u32)(uintptr_t)obj + OBJ_CYCLE_TIMER, (u16)remaining);
 
-    /* Timer still running: flags are those of timer - 1, i.e. CMP timer, 1. */
+    /* Timer still running: flags are those of timer - 1, i.e. */
     if (remaining != 0) {
         res.r0 = remaining;
         res.cmp_lhs = timer;
@@ -1410,7 +1400,6 @@ CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj) {
     ST16((u32)(uintptr_t)obj + OBJ_CYCLE_TIMER, CYCLE_RELOAD_FRAMES);
     ST8((u32)(uintptr_t)obj + OBJ_CYCLE_PHASE, CYCLE_PHASE_DONE);
 
-    /* MOVS r0, #0x10 leaves C and V as sprite_noShadow left them, so reproduce them. */
     res.r0 = CYCLE_PHASE_DONE;
     set_cmp_for_carry_overflow(&res, shadow.c, shadow.v);
     return res;
@@ -1418,9 +1407,6 @@ CycleStepResult object_anim_cycle_timer_step(ObjectHeader *obj) {
 
 Next object_animCycleTimerStep(void) {
     CycleStepResult res = object_anim_cycle_timer_step(G(ObjectHeader, R5));
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
-    R0 = res.r0;
-    SET_FLAGS_NZ(res.r0);
     RETURN_TO_CALLER();
 }
 
@@ -8341,12 +8327,11 @@ static inline call_replaySpriteFrames_811F24C_result call_replaySpriteFrames_811
     return (call_replaySpriteFrames_811F24C_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58;
-/* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
-static inline call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58 call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_updateCursorPulsate_811F0C8);
-    return (call_battle_updateCursorPulsate_811F0C8_result_startScreen_naviSelectTick_811ED58){ R5, R7 };
+void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
+/* generated wrapper: battle_updateCursorPulsate_811F0C8 calls its typed function update_cursor_pulse directly (C values, no guest registers) */
+static inline u32 call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(u32 cursor) {
+    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), G(Rec_sub_811F0C8_impl_table, off_811F0F8));
+    return cursor;
 }
 
 void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr);
@@ -8401,7 +8386,7 @@ static void navi_select_tick(u32 state) {
     }
 
     /* Per-frame work runs whether or not the intro just started. */
-    state = call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(state).r5;
+    state = call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(state);
     call_petCommSaveInit_811F11C(G(Rec_pet_comm_save_init_state_addr, state));
     state = call_CopyBackgroundTiles_PET_811EF70_startScreen_naviSelectTick_811ED58(state);
 
@@ -8736,12 +8721,11 @@ static inline void call_GetCurPETNavi_pet_initNavCustMenuSubscreen_811EED0(void)
     read_cur_pet_navi();
 }
 
-typedef struct { u32 r5, r7; } call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0;
-/* register form: generated wrapper: battle_updateCursorPulsate_811F0C8 has no typed C interface yet */
-static inline call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0 call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_updateCursorPulsate_811F0C8);
-    return (call_battle_updateCursorPulsate_811F0C8_result_pet_initNavCustMenuSubscreen_811EED0){ R5, R7 };
+void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
+/* generated wrapper: battle_updateCursorPulsate_811F0C8 calls its typed function update_cursor_pulse directly (C values, no guest registers) */
+static inline u32 call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(u32 cursor) {
+    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), G(Rec_sub_811F0C8_impl_table, off_811F0F8));
+    return cursor;
 }
 
 void pet_comm_save_init(Rec_pet_comm_save_init_state_addr *state_addr);
@@ -8781,7 +8765,7 @@ static void init_nav_cust_menu_subscreen(void) {
 
     ST8(menu + 1, 8);
 
-    menu = call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(menu).r5;
+    menu = call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(menu);
     call_petCommSaveInit_811F11C_pet_initNavCustMenuSubscreen_811EED0(G(Rec_pet_comm_save_init_state_addr, menu));
     call_CopyBackgroundTiles_PET_811EF70_pet_initNavCustMenuSubscreen_811EED0(menu);
 }

@@ -44406,8 +44406,6 @@ RepeatTimerResult repeat_action_timer_update(BattleObject *object, u32 attack_ar
 /* object_repeatActionTimerUpdate(r5 = battle object, r8) */
 Next object_repeatActionTimerUpdate(void) {
     RepeatTimerResult result = repeat_action_timer_update(G(BattleObject, R5), R8);
-    R0 = result.r0;
-    R1 = result.r1;
     R5 = result.r5;
     RETURN_TO_CALLER();
 }

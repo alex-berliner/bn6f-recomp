@@ -11330,15 +11330,11 @@ FadeStartResult start_fade_when_scripts_idle(SubMenu *object, bool entryOverflow
     return result;
 }
 
-/* sub_8129BDC(r5 = object) -> r0, r1, flags; the caller's r4 is kept */
 Next sub_8129BDC(void) {
     u32 callerR4 = R4;
     FadeStartResult result = start_fade_when_scripts_idle(G(SubMenu, R5), OVERFLOW_FLAG());
-    R0 = result.r0;
-    R1 = result.r1;
     R4 = callerR4;
     SET_FLAGS_ADD(result.addLhs, result.addRhs);
-    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
 

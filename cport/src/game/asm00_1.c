@@ -6915,11 +6915,10 @@ static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_menuUp
     init_frame_palette_group_record();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_8005462;
-/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
-static inline call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_8005462 call_npc_drawSprites_800467C_pet_menuUpdateAndHandleExit_8005462(void) {
-    GUEST_CALL(npc_drawSprites_800467C);
-    return (call_npc_drawSprites_800467C_result_pet_menuUpdateAndHandleExit_8005462){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void draw_npc_sprites(void);
+/* generated wrapper: npc_drawSprites_800467C calls its typed function draw_npc_sprites directly (C values, no guest registers) */
+static inline void call_npc_drawSprites_800467C_pet_menuUpdateAndHandleExit_8005462(void) {
+    draw_npc_sprites();
 }
 
 void finalize_battle_sprite_group_queue(void);

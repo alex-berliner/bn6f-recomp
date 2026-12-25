@@ -6983,7 +6983,6 @@ Next battle_state4WaitLinkReady(void) {
 #define SUBPHASE_STARTED   4
 #define NEXT_BATTLE_PHASE  8
 
-/* Operands of an addition that sets C and V to the wanted values. */
 #define FLAG_ADD_TOP_BIT       0x80000000u   /* only the sign bit set */
 #define FLAG_ADD_ALL_BITS      0xFFFFFFFFu   /* all bits set: adding 1 carries out */
 #define FLAG_ADD_ALL_BUT_TOP   0x7FFFFFFFu   /* largest positive s32: adding 1 overflows */
@@ -7010,8 +7009,7 @@ static PhaseWaitResult phase_wait_result(u32 value, bool carry, bool overflow) {
     return result;
 }
 
-/* Battle phase: wait 10 frames, then switch to battle phase 8.
- * carry/overflow are the incoming flags, which the setup frame leaves alone. */
+/* Battle phase: wait 10 frames, then switch to battle phase 8. */
 PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool overflow) {
     u32 timer;
 
@@ -7035,12 +7033,8 @@ PhaseWaitResult wait_then_set_phase8(BattleState *battleState, bool carry, bool 
     return phase_wait_result(0, false, false);
 }
 
-/* battle_phaseWait10framesThenSetPhase8(r5 = battle state) -> r0, nz, c, v */
 Next battle_phaseWait10framesThenSetPhase8(void) {
     PhaseWaitResult result = wait_then_set_phase8(G(BattleState, R5), CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = result.lastValue;
-    SET_FLAGS_ADD(result.flagAddLhs, result.flagAddRhs);
-    SET_FLAGS_NZ(result.lastValue);
     RETURN_TO_CALLER();
 }
 

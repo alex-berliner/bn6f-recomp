@@ -1121,7 +1121,6 @@ Next chatbox_emitTextGridOAM_804021C(void) {
     R1 = saved_r12;
     R2 = GRID_OAM_LAYER;
     R3 = GRID_OAM_ORDER;
-    SET_FLAGS_CMP(GRID_ROWS, GRID_ROWS);
     RETURN_TO_CALLER();
 }
 

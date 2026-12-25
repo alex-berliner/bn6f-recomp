@@ -2713,14 +2713,11 @@ static inline void call_battle_resetObjectPhaseCounter_80B8E58(u32 battle_object
     reset_battle_object_phase(G(BattleObject, battle_object), 0);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_clearTempAttack;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_clearTempAttack call_object_exitAttackState_ai_clearTempAttack(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_clearTempAttack){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline u32 call_object_exitAttackState_ai_clearTempAttack(u32 battle_object, u32 r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
+    return r6;
 }
 
 /* Clears the AI's temp-attack link on this battle object, then exits its attack state.
@@ -2733,8 +2730,8 @@ u32 clear_temp_attack(BattleObject *battle_object, u32 exit_arg6, u32 exit_arg7)
     u32 temp_attack_object = (uintptr_t)ai_data->TempAttackObjectPtr;
     call_battle_resetObjectPhaseCounter_80B8E58(temp_attack_object);
 
-    call_object_exitAttackState_result_ai_clearTempAttack exit = call_object_exitAttackState_ai_clearTempAttack((uintptr_t)battle_object, exit_arg6, exit_arg7);
-    return exit.r6;
+    u32 exit = call_object_exitAttackState_ai_clearTempAttack((uintptr_t)battle_object, exit_arg6, exit_arg7);
+    return exit;
 }
 
 /* ai_clearTempAttack(r5 = battle object, r6, r7) -> r6 */
@@ -10723,9 +10720,6 @@ static inline void call_PlaySoundEffect_dollThunderAttack_update_80EE110(u32 sou
  * attack fires and the charge phase begins. The charge phase counts down the
  * charge and, when it runs out, sets the hit element. */
 
-/* The value left in r0, plus the two operands whose CMP (SET_FLAGS_CMP)
- * leaves the same N/Z/C/V flags the original leaves behind. */
-
 /* Fire the doll thunder: spawn its attack object, then play the sound. */
 static void doll_thunder_fire(BattleObject *battleObj, AIAttackVars *attackVars) {
     AIData *aiData = battleObj->AIDataPtr;
@@ -10758,13 +10752,11 @@ static DollThunderResult doll_thunder_charge(AIAttackVars *attackVars) {
     attackVars->ChargeCycles = chargeLeft;
 
     if (chargeLeft > 0) {
-        /* SUBS charge, 1 left these flags. */
         return (DollThunderResult){ chargeLeft, charge, 1 };
     }
 
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_NEXT_STEP;
-    /* MOVS r0, #8 clears N and Z and sets V = 0, but keeps C from the SUBS
-     * (C = charge != 0). Pick compare operands that give exactly that. */
+    /* Pick compare operands that give exactly that. */
     if (charge != 0)
         return (DollThunderResult){ 8, 2, 1 };          /* N=0 Z=0 C=1 V=0 */
     return (DollThunderResult){ 8, 0, 0x80000001u };    /* N=0 Z=0 C=0 V=0 */
@@ -10787,8 +10779,6 @@ DollThunderResult doll_thunder_update(BattleObject *battleObj, AIAttackVars *att
 
 Next dollThunderAttack_update_80EE110(void) {
     DollThunderResult res = doll_thunder_update(G(BattleObject, R5), G(AIAttackVars, R7));
-    R0 = res.value;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
 
@@ -79459,7 +79449,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
  * Returns the exit routine's result if the attack was exited, else a result
  * carrying the passed-in value unchanged. */
 static ExitAttackResult tick_attack_timer_battle_aiTickAttackTimer_80FE1FE(BattleObject *object, AIAttackVars *attackVars, u32 unchangedValue) {
-    ExitAttackResult notExited = { unchangedValue, 0 };
+    ExitAttackResult notExited = { .r1 = unchangedValue, .keep_mask = 0xFFFFFFFF };
 
     if (attackVars->AttackElement == 0) {
         attackVars->AttackElement = ATTACK_STATE_TIMING;
@@ -79477,7 +79467,9 @@ static ExitAttackResult tick_attack_timer_battle_aiTickAttackTimer_80FE1FE(Battl
 
 /* Adapter: the attack vars are passed in the last argument register */
 Next battle_aiTickAttackTimer_80FE1FE(void) {
-    R1 = tick_attack_timer_battle_aiTickAttackTimer_80FE1FE(G(BattleObject, R5), G(AIAttackVars, R7), R1).r1;
+    ExitAttackResult result = tick_attack_timer_battle_aiTickAttackTimer_80FE1FE(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -111224,7 +111216,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
  * While waiting, the result only carries exit_leftover through unchanged; on the
  * frame the attack state is left, it is what the exit routine hands back. */
 static ExitAttackResult attack_step_wait_cur_anim_14(BattleObject *obj, AIAttackVars *vars, u32 exit_leftover) {
-    ExitAttackResult result = { exit_leftover, 0 };
+    ExitAttackResult result = { .r1 = exit_leftover, .keep_mask = 0xFFFFFFFF };
 
     if (vars->AttackElement == 0) {
         /* first frame: start the animation and load the countdown */
@@ -111244,7 +111236,9 @@ static ExitAttackResult attack_step_wait_cur_anim_14(BattleObject *obj, AIAttack
 /* ai_attackStepWaitCurAnim14(battle object, attack vars)
  * The result registers are only ever what object_exitAttackState leaves behind. */
 Next ai_attackStepWaitCurAnim14(void) {
-    R1 = attack_step_wait_cur_anim_14(G(BattleObject, R5), G(AIAttackVars, R7), R1).r1;
+    ExitAttackResult result = attack_step_wait_cur_anim_14(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -111804,7 +111798,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
  * is what leaving the attack state hands back. */
 static ExitAttackResult wait_then_exit_attack_sub_8105C72(BattleObject *obj, AIAttackVars *vars,
                                                           u32 ai_data) {
-    ExitAttackResult still_holding = { ai_data };
+    ExitAttackResult still_holding = { .r1 = ai_data, .keep_mask = 0xFFFFFFFF };
 
     if (vars->AttackElement == 0) {
         /* first frame: mark the timer as started and load the hold time */
@@ -111825,7 +111819,9 @@ static ExitAttackResult wait_then_exit_attack_sub_8105C72(BattleObject *obj, AIA
 /* aiAttack_holdTimerThenExitAttack_8105C72(r5 = battle object, r7 = AI attack vars)
  * The result registers are left as object_exitAttackState sets them, or unchanged. */
 Next aiAttack_holdTimerThenExitAttack_8105C72(void) {
-    R1 = wait_then_exit_attack_sub_8105C72(G(BattleObject, R5), G(AIAttackVars, R7), R1).r1;
+    ExitAttackResult result = wait_then_exit_attack_sub_8105C72(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -112260,7 +112256,7 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
  * running, the result carries the passed-in value unchanged. */
 static ExitAttackResult attack_step_duration_anim20_exit(BattleObject *battleObj, AIAttackVars *attackVars,
                                                          u32 callerValue) {
-    ExitAttackResult stillRunning = { callerValue, 0 };
+    ExitAttackResult stillRunning = { .r1 = callerValue, .keep_mask = 0xFFFFFFFF };
     s32 stepTimer;
 
     if (attackVars->AttackElement == 0) {
@@ -112282,7 +112278,9 @@ static ExitAttackResult attack_step_duration_anim20_exit(BattleObject *battleObj
 
 /* ai_attackStepDurationAnim20Exit: takes the battle object and its attack vars. */
 Next ai_attackStepDurationAnim20Exit(void) {
-    R1 = attack_step_duration_anim20_exit(G(BattleObject, R5), G(AIAttackVars, R7), R1).r1;
+    ExitAttackResult result = attack_step_duration_anim20_exit(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -112645,7 +112643,7 @@ enum {
  * The result carries the passed-through value unchanged unless the attack ends,
  * in which case it is the exit routine's result. */
 static ExitAttackResult ai_attack_wait_then_exit(BattleObject *battle_object, AIAttackVars *attack_vars, u32 passthrough) {
-    ExitAttackResult still_waiting = { passthrough, 0 };
+    ExitAttackResult still_waiting = { .r1 = passthrough, .keep_mask = 0xFFFFFFFF };
 
     if (attack_vars->AttackElement == 0) {
         /* First frame: mark the wait as started and load the timer from the duration */
@@ -112668,7 +112666,9 @@ static ExitAttackResult ai_attack_wait_then_exit(BattleObject *battle_object, AI
 /* aiAttack_waitDurationThenExit_8105FC2(r5 = battle object, r7 = attack vars,
  * r1 = passed-through value) -> r1; r3 stays as it was, or as the exit routine leaves it */
 Next aiAttack_waitDurationThenExit_8105FC2(void) {
-    R1 = ai_attack_wait_then_exit(G(BattleObject, R5), G(AIAttackVars, R7), R1).r1;
+    ExitAttackResult result = ai_attack_wait_then_exit(G(BattleObject, R5), G(AIAttackVars, R7), R1);
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -113230,7 +113230,7 @@ enum {
  * Returns the exit routine's result once the attack ends; until then, the leftover
  * value passed in is handed back unchanged. */
 ExitAttackResult update_attack_wind_down(BattleObject *object, u32 leftoverValue, AIAttackVars *attackVars) {
-    ExitAttackResult stillHolding = { leftoverValue, 0 };
+    ExitAttackResult stillHolding = { .r1 = leftoverValue, .keep_mask = 0xFFFFFFFF };
 
     if (attackVars->AttackElement == 0) {
         /* first frame: start the countdown */
@@ -113250,7 +113250,9 @@ ExitAttackResult update_attack_wind_down(BattleObject *object, u32 leftoverValue
 
 /* aiAttack_holdForDurationThenExit_81061B2(battle object, AI attack vars) */
 Next aiAttack_holdForDurationThenExit_81061B2(void) {
-    R1 = update_attack_wind_down(G(BattleObject, R5), R1, G(AIAttackVars, R7)).r1;
+    ExitAttackResult result = update_attack_wind_down(G(BattleObject, R5), R1, G(AIAttackVars, R7));
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 

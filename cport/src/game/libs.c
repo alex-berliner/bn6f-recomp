@@ -21451,7 +21451,6 @@ Next sub_814E0B4(void) {
     ScriptPointerCheck check = read_and_validate_script_byte(G(u8, R2), R2, OVERFLOW_FLAG());
     R3 = check.script;
     SET_FLAGS_CMP(check.cmpLhs, check.cmpRhs);
-    SET_FLAGS_NZ(check.region);
     RETURN_TO_CALLER();
 }
 

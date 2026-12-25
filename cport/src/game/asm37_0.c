@@ -3783,10 +3783,7 @@ static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
  * amount added; flags from the addition */
 Next navicust_NCP_HPPlus300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300();
-    R0 = update.bonusAddr;
-    R1 = update.oldBonus + NCP_HP_PLUS_300_BONUS;
     R2 = NCP_HP_PLUS_300_BONUS;
-    SET_FLAGS_ADD(update.oldBonus, NCP_HP_PLUS_300_BONUS);
     RETURN_TO_CALLER();
 }
 
@@ -3841,10 +3838,7 @@ static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
 /* navicust_NCP_HPPlus500 -> stats block, new bonus, the 500 bonus constant, flags from the old bonus + 500 */
 Next navicust_NCP_HPPlus500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500();
-    R0 = result.statsAddr;
-    R1 = result.newBonus;
     R2 = NCP_HPPLUS500_BONUS;
-    SET_FLAGS_ADD(result.oldBonus, NCP_HPPLUS500_BONUS);
     RETURN_TO_CALLER();
 }
 

@@ -9575,14 +9575,10 @@ static inline void call_ClearAIData_Unk_44_Flag_battle_aiAttackTickBeastSp_8014C
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, battle_object);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_battle_aiAttackTickBeastSp_8014CC0;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_battle_aiAttackTickBeastSp_8014CC0 call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC0(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_battle_aiAttackTickBeastSp_8014CC0){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline void call_object_exitAttackState_battle_aiAttackTickBeastSp_8014CC0(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
 /* Beast SP attack tick: on first use, arms the step timer and sets the attack element to 4.
@@ -10260,14 +10256,10 @@ static inline void call_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_o
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, battle_object);
 }
 
-typedef struct { u32 out_a, out_b, out_c, out_d, out_e, out_f; bool z, n, c, v; } call_object_exitAttackState_result;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result call_object_exitAttackState(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline void call_object_exitAttackState(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
 /* Exit the AI's attack state for one object.
@@ -10905,14 +10897,12 @@ static inline void call_ClearAIData_Unk_44_Flag_ai_attackDelayedTrigger(u32 mask
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, G(BattleObject, battle_object));
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackDelayedTrigger;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_attackDelayedTrigger call_object_exitAttackState_ai_attackDelayedTrigger(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_attackDelayedTrigger){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+typedef struct { bool z; bool n; bool c; bool v; } call_object_exitAttackState_result_ai_attackDelayedTrigger;
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline call_object_exitAttackState_result_ai_attackDelayedTrigger call_object_exitAttackState_ai_attackDelayedTrigger(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
+    return (call_object_exitAttackState_result_ai_attackDelayedTrigger){ (u32)(0u - result.carry) + (u32)result.carry == 0, (s32)((u32)(0u - result.carry) + (u32)result.carry) < 0, (u32)(0u - result.carry) + (u32)result.carry < (u32)(0u - result.carry), ((~((u32)(0u - result.carry) ^ (u32)result.carry) & ((u32)(0u - result.carry) ^ ((u32)(0u - result.carry) + (u32)result.carry))) >> 31) != 0 };
 }
 
 enum {
@@ -11641,14 +11631,10 @@ static inline void call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(u32 mask, 
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, battle_object);
 }
 
-typedef struct { u32 exitStatus, exitInfo1, exitAux, exitInfo3, exitInfo6, exitInfo7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackStateTimeout;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_attackStateTimeout call_object_exitAttackState_ai_attackStateTimeout(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_attackStateTimeout){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline void call_object_exitAttackState_ai_attackStateTimeout(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
 /* battle_clearFlags as a typed function: clears the given bits in the battle state's flag field. */
@@ -12277,14 +12263,10 @@ static inline void call_ClearAIData_Unk_44_Flag_ai_attackTimerFinishStep(u32 mas
     clear_ai_data_flags_ClearAIData_Unk_44_Flag(mask, battle_object);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackTimerFinishStep;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_attackTimerFinishStep call_object_exitAttackState_ai_attackTimerFinishStep(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_attackTimerFinishStep){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline void call_object_exitAttackState_ai_attackTimerFinishStep(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
 /* Value written to the AttackElement byte once the finishing timer has been started.
@@ -12584,14 +12566,10 @@ static inline void call_ClearAIDataUnk0x48Flag_ai_attackEmergeAtTargetPanel(u32 
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, G(BattleObject, battle_object));
 }
 
-typedef struct { u32 scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackEmergeAtTargetPanel;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_attackEmergeAtTargetPanel call_object_exitAttackState_ai_attackEmergeAtTargetPanel(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_attackEmergeAtTargetPanel){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
+/* generated wrapper: object_exitAttackState calls its typed function exit_attack_state_object_exitAttackState directly (C values, no guest registers) */
+static inline void call_object_exitAttackState_ai_attackEmergeAtTargetPanel(u32 battle_object, u32 unused_r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState(G(BattleObject, battle_object));
 }
 
 /* AttackElement doubles as this attack's phase byte once it has started. */

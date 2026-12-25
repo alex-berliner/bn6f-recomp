@@ -6998,7 +6998,6 @@ static u32 handle_chatbox_flag_action(u32 *flag_address) {
 /* chatbox_flagResolve_8125254() -> r0, r3 */
 Next chatbox_flagResolve_8125254(void) {
     R0 = handle_chatbox_flag_action(&R3);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

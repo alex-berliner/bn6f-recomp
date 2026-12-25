@@ -230,11 +230,10 @@ static inline call_scene_renderFolderNameGfx_8130208_result_t4_sceneInit call_sc
     return (call_scene_renderFolderNameGfx_8130208_result_t4_sceneInit){ R4, R5, R6, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_object_queueChoiceOam_result;
-/* register form: generated wrapper: object_queueChoiceOam has no typed C interface yet */
-static inline call_object_queueChoiceOam_result call_object_queueChoiceOam(void) {
-    GUEST_CALL(object_queueChoiceOam);
-    return (call_object_queueChoiceOam_result){ R4, R5, R6, R7 };
+choice_oam_regs queue_choice_oam(u32 saved_first, u32 saved_second, u32 saved_third, u32 saved_fourth);
+/* generated wrapper: object_queueChoiceOam calls its typed function queue_choice_oam directly (C values, no guest registers) */
+static inline void call_object_queueChoiceOam(void) {
+    queue_choice_oam(0, 0, 0, 0);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool v; } call_t4_drawPlayerBox_result;

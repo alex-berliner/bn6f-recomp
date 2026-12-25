@@ -4423,7 +4423,9 @@ static ExitAttackResult tick_attack_step(BattleObject *battleObject, AIAttackVar
  * r1 is unchanged on the two early-return paths and set by the exit routine
  * on the last path. */
 Next aiAttack_tickStepTimer_810EE3E(void) {
-    R1 = tick_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), (ExitAttackResult){ R1, 0 }).r1;
+    ExitAttackResult result = tick_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), (ExitAttackResult){ .r1 = R1, .keep_mask = 0xFFFFFFFF });
+    R1 = result.r1;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -10219,12 +10221,11 @@ static inline call_object_updateCollisionPanels_result_ai_lungeAttackUpdate call
     return (call_object_updateCollisionPanels_result_ai_lungeAttackUpdate){ R0, R1, R2, R3, R4, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r5, r6; } call_object_setPanelsFromCoordinates_result_ai_lungeAttackUpdate;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_ai_lungeAttackUpdate call_object_setPanelsFromCoordinates_ai_lungeAttackUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_ai_lungeAttackUpdate){ R5, R6 };
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
+/* generated wrapper: object_setPanelsFromCoordinates calls its typed function update_object_panels directly (C values, no guest registers) */
+static inline u32 call_object_setPanelsFromCoordinates_ai_lungeAttackUpdate(u32 obj) {
+    update_object_panels(G(BattleObject, obj));
+    return obj;
 }
 
 typedef struct { u32 r5, r7; } call_spawn_effectAtPanel_result_ai_lungeAttackUpdate;
@@ -10358,8 +10359,8 @@ static u32 lunge_attack_update(u32 r4, BattleObject *entry_object, AIAttackVars 
     }
 
     /* Common tail: rebuild the panel positions from the coordinates and refresh collision. */
-    call_object_setPanelsFromCoordinates_result_ai_lungeAttackUpdate panels = call_object_setPanelsFromCoordinates_ai_lungeAttackUpdate(object);
-    object = panels.r5;
+    u32 panels = call_object_setPanelsFromCoordinates_ai_lungeAttackUpdate(object);
+    object = panels;
     call_object_updateCollisionPanels_ai_lungeAttackUpdate(object);
 
     return (u32)(uintptr_t)entry_object;
@@ -12764,14 +12765,10 @@ static inline void call_object_clearFlag_object_startFlinchState(u32 clear_mask,
     clear_object_flags(clear_mask, G(BattleObject, object));
 }
 
-typedef struct { u32 r2, r3, r6, r7; } call_object_exitAttackState_801171C_result_object_startFlinchState;
-/* register form: generated wrapper: object_exitAttackState_801171C has no typed C interface yet */
-static inline call_object_exitAttackState_801171C_result_object_startFlinchState call_object_exitAttackState_801171C_object_startFlinchState(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState_801171C);
-    return (call_object_exitAttackState_801171C_result_object_startFlinchState){ R2, R3, R6, R7 };
+ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object);
+/* generated wrapper: object_exitAttackState_801171C calls its typed function exit_attack_state_object_exitAttackState_801171C directly (C values, no guest registers) */
+static inline void call_object_exitAttackState_801171C_object_startFlinchState(u32 object, u32 unused_r6, u32 unused_r7) {
+    exit_attack_state_object_exitAttackState_801171C(G(BattleObject, object));
 }
 
 /* Constants from object_startFlinchState. */
@@ -32254,7 +32251,6 @@ Next battle_playObjectTripleSound_81176D0(void) {
     R2 = SPRITE_OAM_LAYER;
     R3 = SPRITE_OAM_ORDER;
     R4 = saved4, R5 = object, R6 = saved6, R7 = saved7;
-    SET_FLAGS_CMP(SPRITE_COUNT_SHOWN, SPRITE_COUNT_SHOWN);
     RETURN_TO_CALLER();
 }
 

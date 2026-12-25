@@ -8244,7 +8244,6 @@ static inline call_battle_findPlayer_result_battle_getHalfMaxHPofTarget call_bat
 #define HALF_MAX_HP_CAP 999 /* 0x3E7 */
 
 
-/* Chooses an ADDS operand pair whose carry-out and overflow equal the given flags. */
 static void set_carry_overflow_battle_getHalfMaxHPofTarget(HalfMaxHPResult *res, bool carry, bool overflow) {
     if (overflow) {
         res->add_a = carry ? 0x80000000u : 0x7FFFFFFFu;
@@ -8293,7 +8292,7 @@ HalfMaxHPResult half_max_hp_of_target(u32 alliance) {
         res.r2 = found.r2;
         res.r3_keep = 0xFFFFFFFFu;
         if (found.r0 == 0) {
-            /* No object: return 0. Only N and Z change (from TST); C and V stay. */
+            /* No object: return 0. */
             res.r0 = 0;
             res.nz_value = 0;
             set_carry_overflow_battle_getHalfMaxHPofTarget(&res, found.c, found.v);
@@ -8304,7 +8303,7 @@ HalfMaxHPResult half_max_hp_of_target(u32 alliance) {
         max_hp = max_hp_of_alive_opponents(&res);
     }
 
-    /* Common tail: halve, then cap at 999. Flags are from CMP, or from ADDS on the cap path. */
+    /* Common tail: halve, then cap at 999. */
     halved = max_hp >> 1;
     res.r1 = HALF_MAX_HP_CAP;
     if (halved <= HALF_MAX_HP_CAP) {
@@ -8319,15 +8318,10 @@ HalfMaxHPResult half_max_hp_of_target(u32 alliance) {
     return res;
 }
 
-/* Thin adapter: r1 = alliance; r0 = halved max HP. */
 Next battle_getHalfMaxHPofTarget(void) {
     HalfMaxHPResult res = half_max_hp_of_target(R1);
     R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
     R3 = (R3 & res.r3_keep) | (res.r3 & ~res.r3_keep);
-    SET_FLAGS_ADD(res.add_a, res.add_b);
-    SET_FLAGS_NZ(res.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -8636,13 +8630,11 @@ static ActorChipInfo get_fixed_chip_use_info(BattleObject *object) {
     return get_actor_chip_info(QUERIED_CHIP_ID, object);
 }
 
-/* sub_8010D98(r5 = battle object) -> r0-r3 = the chip use parameters */
 Next sub_8010D98(void) {
     ActorChipInfo info = get_fixed_chip_use_info(G(BattleObject, R5));
     R0 = info.r0;
     R1 = info.r1;
     R2 = info.r2;
-    R3 = info.r3;
     RETURN_TO_CALLER();
 }
 
@@ -8730,14 +8722,12 @@ static ActorChipInfo get_fixed_chip_use_params(BattleObject *object) {
     return get_actor_chip_info(USE_PARAMS_CHIP_ID, object);
 }
 
-/* sub_8010DC0(r5 = battle object) -> r0-r3 = chip use parameters */
 Next sub_8010DC0(void) {
     u32 return_address = LR;      /* saved by the original's push {lr} */
     ActorChipInfo info = get_fixed_chip_use_params(G(BattleObject, R5));
     R0 = info.r0;
     R1 = info.r1;
     R2 = info.r2;
-    R3 = info.r3;
     LR = return_address;          /* the original's pop {pc} */
     RETURN_TO_CALLER();
 }
@@ -11238,58 +11228,35 @@ Next aiAttack_startAttack(void) {
 }
 
 /* ── object_exitAttackState ── */
-/* register form: no generated wrapper covers this call. The teardown takes the
- * battle object in r5 (still holding this function's own argument) and leaves
- * its results in r0-r3 and the flags, which pass straight on to our caller. */
-static void run_attack_teardown(void) {
-    GUEST_CALL(object_exitAttackState_801171C);
-}
+ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object);
 
 /* Return a battle object to animation 0, then tear down its current AI attack. */
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void exit_attack_state(BattleObject *battle_object) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)battle_object;
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object) {
     battle_object->CurAnim = 0;
-    run_attack_teardown();
-    R5 = kept_r5;
+    return exit_attack_state_object_exitAttackState_801171C(battle_object);
 }
 
-/* object_exitAttackState(r5 = battle object) */
+/* object_exitAttackState(r5 = battle object) -> r0-r3, nz, c, v */
 Next object_exitAttackState(void) {
-    exit_attack_state(G(BattleObject, R5));
+    ExitAttackResult result = exit_attack_state_object_exitAttackState(G(BattleObject, R5));
+    R0 = 0;
+    R1 = result.r1;
+    R2 = (R2 & result.keep_mask) | result.object_flags;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
+    SET_FLAGS_ADD(0u - result.carry, result.carry);
     RETURN_TO_CALLER();
 }
 
 /* ── object_exitAttackState_801171C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ClearAIData_Unk_44_Flag has no typed C interface yet */
-static inline void call_ClearAIData_Unk_44_Flag_object_exitAttackState_801171C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(ClearAIData_Unk_44_Flag);
-}
-
-typedef struct { u32 r3; } call_battleObject_clearPwrAtkState_8012EA8_result;
-/* register form: generated wrapper: battleObject_clearPwrAtkState_8012EA8 has no typed C interface yet */
-static inline call_battleObject_clearPwrAtkState_8012EA8_result call_battleObject_clearPwrAtkState_8012EA8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_clearPwrAtkState_8012EA8);
-    return (call_battleObject_clearPwrAtkState_8012EA8_result){ R3 };
-}
-
-typedef struct { u32 r1, r2; } call_object_clearFlag_result_object_exitAttackState_801171C;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result_object_exitAttackState_801171C call_object_clearFlag_object_exitAttackState_801171C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result_object_exitAttackState_801171C){ R1, R2 };
-}
+ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
+u32 clear_pwr_atk_state_and_flags(BattleObject *battle_object);
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
 
 /* Offset of the attack variables inside the AI data block. */
 #define AI_DATA_ATTACK_VARS 0xA0
+
+/* AI flags that belong to the attack that ends (the literal at dword_8011760). */
+#define ATTACK_AI_FLAGS 0x1000003F
 
 
 /* Leave a battle object's attack state: drop invincibility, apply the chip delay,
@@ -11297,7 +11264,7 @@ static inline call_object_clearFlag_result_object_exitAttackState_801171C call_o
 ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object) {
     AIData *aiData = object->AIDataPtr;
     AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + AI_DATA_ATTACK_VARS);
-    ExitAttackResult result = { (uintptr_t)aiData, 1 };
+    ExitAttackResult result = { .r1 = (uintptr_t)aiData, .carry = 1, .keep_mask = 0xFFFFFFFF };
 
     attackVars->IsInvincible = 0;
 
@@ -11309,10 +11276,13 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
             aiData->BLeftCooldownTimer = attackVars->ChipUseDelay;
         aiData->QueuedAttackBoost = 0;
 
-        call_ClearAIData_Unk_44_Flag_object_exitAttackState_801171C(0x1000003F, (uintptr_t)object);
-        call_battleObject_clearPwrAtkState_8012EA8((uintptr_t)object);
-        result.r1 = call_object_clearFlag_object_exitAttackState_801171C(1u << 22, (uintptr_t)object).r1;
+        clear_ai_data_flags_ClearAIData_Unk_44_Flag(ATTACK_AI_FLAGS, object);
+        result.ai_data = clear_pwr_atk_state_and_flags(object);
+        ObjectFlagsResult cleared = clear_object_flags(OBJECT_FLAGS_USING_ACTION, object);
+        result.r1 = cleared.collision_data;
+        result.object_flags = cleared.flags;
         result.carry = 0;
+        result.keep_mask = 0;
     }
 
     object->CurAction = CUR_ACTION_DELAY_WAIT;
@@ -11320,13 +11290,14 @@ ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *
     return result;
 }
 
-/* object_exitAttackState_801171C(r5 = battle object) -> r0, r1, nz, c, v */
+/* object_exitAttackState_801171C(r5 = battle object) -> r0-r3, nz, c, v */
 Next object_exitAttackState_801171C(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState_801171C(G(BattleObject, R5));
     R0 = 0;
     R1 = result.r1;
-    /* result is zero, V clear, C = result.carry */
-    SET_FLAGS_ADD((0u - result.carry), (result.carry));
+    R2 = (R2 & result.keep_mask) | result.object_flags;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
+    SET_FLAGS_ADD(0u - result.carry, result.carry);
     RETURN_TO_CALLER();
 }
 
@@ -11335,7 +11306,9 @@ Next loc_801171E(void) {
     ExitAttackResult result = exit_attack_state_object_exitAttackState_801171C(G(BattleObject, R5));
     R0 = 0;
     R1 = result.r1;
-    SET_FLAGS_ADD((0u - result.carry), (result.carry));
+    R2 = (R2 & result.keep_mask) | result.object_flags;
+    R3 = (R3 & result.keep_mask) | result.ai_data;
+    SET_FLAGS_ADD(0u - result.carry, result.carry);
     RETURN_POP_FRAME(1u << 6 | 1u << 7);
 }
 
