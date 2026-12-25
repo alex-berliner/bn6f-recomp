@@ -13491,67 +13491,18 @@ Next sub_80A8BBC(void) {
 }
 
 /* ── ow_cybercrowOrbitAndHoverStep_80A8C08 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool z, n; } call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8C08;
-/* register form: generated wrapper: ow_cybercrowIsUpdateBlocked_80A8DF0 has no typed C interface yet */
-static inline call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8C08 call_ow_cybercrowIsUpdateBlocked_80A8DF0_sub_80A8C08(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ow_cybercrowIsUpdateBlocked_80A8DF0);
-    return (call_ow_cybercrowIsUpdateBlocked_80A8DF0_result_sub_80A8C08){ R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 cybercrow_update_blocked_head(void);
 AngleResult calc_angle(u32 first, u32 second);
-/* generated wrapper: calcAngle_800117C calls its typed function calc_angle directly (C values, no guest registers) */
-static inline u32 call_calcAngle_800117C_sub_80A8C08(u32 first, u32 second) {
-    return calc_angle(first, second).angle;
-}
-
 OWPlayerCoords read_ow_player_coords(void);
-/* generated wrapper: ReadOWPlayerObjectCoords calls its typed function read_ow_player_coords directly (C values, no guest registers) */
-static inline u32 call_ReadOWPlayerObjectCoords_sub_80A8C08(void) {
-    return read_ow_player_coords().z;
-}
-
 SubEntryAttr read_sub_entry_attr(ObjectHeader *obj);
-/* generated wrapper: checkSubEntryHiddenFlag_8002E04 calls its typed function read_sub_entry_attr directly (C values, no guest registers) */
-static inline bool call_checkSubEntryHiddenFlag_8002E04_sub_80A8C08(u32 obj) {
-    SubEntryAttr result = read_sub_entry_attr(G(ObjectHeader, obj));
-    return result.hidden == 0;
-}
-
-typedef struct { u32 r5; } call_FreeOverworldMapObject_result_sub_80A8C08;
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
-/* generated wrapper: FreeOverworldMapObject calls its typed function free_overworld_map_object_FreeOverworldMapObject directly (C values, no guest registers) */
-static inline call_FreeOverworldMapObject_result_sub_80A8C08 call_FreeOverworldMapObject_sub_80A8C08(OverworldMapObject *r5) {
-    free_overworld_map_object_FreeOverworldMapObject((u32)(uintptr_t)r5);
-    return (call_FreeOverworldMapObject_result_sub_80A8C08){ ((u32)(uintptr_t)r5) };
-}
-
 void refresh_object_sprite_priority(OverworldMapObject *object);
-/* generated wrapper: ow_refreshObjectSpritePriority calls its typed function refresh_object_sprite_priority directly (C values, no guest registers) */
-static inline void call_ow_refreshObjectSpritePriority_sub_80A8C08(OverworldMapObject *object) {
-    refresh_object_sprite_priority(object);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_sub_80A8C08;
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline call_sprite_update_result_sub_80A8C08 call_sprite_update_sub_80A8C08(OverworldMapObject *r5) {
-    SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)r5)));
-    return (call_sprite_update_result_sub_80A8C08){ result.r0, result.r1, result.r2, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
-}
 
-/* Overworld object position fields (16.16 fixed point) */
-#define CROW_X_sub_80A8C08 0x0C
-#define CROW_Y_sub_80A8C08 0x10
-#define CROW_Z_sub_80A8C08 0x14
-#define PLAYER_OBJECT_X 0x1C
-#define PLAYER_OBJECT_Y 0x20
-
-#define CROW_HOVER_HEIGHT 0x140000  /* height kept above the player */
+enum {
+    CROW_FLEE_SPEED = 0x80,         /* scale applied to the heading's cosine/sine */
+    CROW_HOVER_HEIGHT = 0x140000    /* height kept above the player (16.16 fixed point) */
+};
 
 /* Fly the cybercrow directly away from the overworld player. */
 static void cybercrow_flee_from_player(OverworldMapObject *crow) {
@@ -13559,37 +13510,38 @@ static void cybercrow_flee_from_player(OverworldMapObject *crow) {
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
 
     /* heading from the player to the crow */
-    u32 dy = (u32)(u32)crow->Y - player->Y;
-    u32 dx = (u32)(u32)crow->X - player->X;
-    u32 angle = call_calcAngle_800117C_sub_80A8C08(dy, dx) & 0xFF;
+    u32 dy = crow->Y - player->Y;
+    u32 dx = crow->X - player->X;
+    u32 angle = calc_angle(dy, dx).angle & 0xFF;
 
     s32 cosine = math_cosTable[angle];
     s32 sine = (s16)math_sinTable[angle];
-    u32 stepX = (cosine * 0x80) << 5;
-    u32 stepY = (sine * 0x80) << 5;
+    u32 stepX = (cosine * CROW_FLEE_SPEED) << 5;
+    u32 stepY = (sine * CROW_FLEE_SPEED) << 5;
 
-    crow->X = (u32)(u32)crow->X + stepX;
-    crow->Y = (u32)(u32)crow->Y + stepY;
+    crow->X += stepX;
+    crow->Y += stepY;
 }
 
 /* Per-frame update of a fleeing cybercrow. Unless updates are blocked, move it, and free the
- * object (clearing its active byte) when its hidden-flag check returns Z set. The sprite is
+ * object (clearing its active byte) when its hidden-flag check finds the flag clear. The sprite is
  * animated either way. */
-void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *activeFlagAddr_addr) {
-    u8 *activeFlagAddr = activeFlagAddr_addr;
-    if (call_ow_cybercrowIsUpdateBlocked_80A8DF0_sub_80A8C08(r4, (u32)(uintptr_t)crow, r6, (u32)(uintptr_t)activeFlagAddr_addr).z) {
+void update_cybercrow_sub_80A8C08(u32 unused_first, OverworldMapObject *crow, u32 unused_third, u8 *activeFlagAddr_addr) {
+    (void)unused_first;
+    (void)unused_third;
+
+    if (cybercrow_update_blocked_head() == 0) {
         cybercrow_flee_from_player(crow);
 
-        u32 playerZ = call_ReadOWPlayerObjectCoords_sub_80A8C08();
-        crow->Z = CROW_HOVER_HEIGHT + playerZ;
+        crow->Z = CROW_HOVER_HEIGHT + read_ow_player_coords().z;
 
-        if (call_checkSubEntryHiddenFlag_8002E04_sub_80A8C08((u32)(uintptr_t)crow)) {
-            *activeFlagAddr = 0;
-            call_FreeOverworldMapObject_sub_80A8C08(crow);
+        if (read_sub_entry_attr((ObjectHeader *)crow).hidden == 0) {
+            *activeFlagAddr_addr = 0;
+            free_overworld_map_object_FreeOverworldMapObject((uintptr_t)crow);
         }
-        call_ow_refreshObjectSpritePriority_sub_80A8C08(crow);
+        refresh_object_sprite_priority(crow);
     }
-    call_sprite_update_sub_80A8C08(crow);
+    sprite_update_frame((ObjectHeader *)crow);
 }
 
 /* ow_cybercrowOrbitAndHoverStep_80A8C08(r5 = crow object, r7 = its active byte, r10 = toolkit) */

@@ -2366,50 +2366,26 @@ Next GetSoulWeaponCursorCameraCoords(void) {
 }
 
 /* ── getSoulWeaponCursorDir8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 camera_x;   /* camera-relative x, 16.16 fixed point */
-    u32 camera_y;   /* camera-relative y, 16.16 fixed point */
-    u32 spare_a, spare_b, spare_c, spare_d, spare_e;   /* other outputs the wrapper returns; not used here */
-} call_GetSoulWeaponCursorCameraCoords_result;
-/* register form: generated wrapper: GetSoulWeaponCursorCameraCoords has no typed C interface yet */
-static inline call_GetSoulWeaponCursorCameraCoords_result call_GetSoulWeaponCursorCameraCoords(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetSoulWeaponCursorCameraCoords);
-    return (call_GetSoulWeaponCursorCameraCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
-}
-
-typedef struct {
-    u32 angle;      /* direction of the vector, 0..255 over a full turn */
-    u32 spare;      /* second output of the wrapper; not used here */
-} call_calcAngle_800117C_result;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result){ R0, R2 };
-}
+CursorCameraPos soul_weapon_cursor_camera_pos(u32 packed_tiles);
+AngleResult calc_angle(u32 first, u32 second);
 
 enum {
     ANGLE_SECTOR_SHIFT = 4,                        /* angle units per sector: 1 << 4 = 16 */
     ANGLE_SECTOR_COUNT = 16,                       /* sectors per full turn */
-    ANGLE_SECTOR_BIAS = 1 << ANGLE_SECTOR_SHIFT,   /* the original adds one whole sector before dividing */
+    ANGLE_SECTOR_BIAS = 1 << ANGLE_SECTOR_SHIFT,   /* one whole sector is added before dividing */
     DIRECTION_COUNT = 8,                           /* directions the sixteen sectors fold into */
 };
 
 /* Direction (0-7) from the cursor's camera position toward the other cursor point.
- * Matches the original: angle = calcAngle(x2 - x1, y1 - y2), then
+ * angle = calc_angle(x2 - x1, y1 - y2), then
  * ((angle + one sector) >> 4 & 15) >> 1, minus 1, & 7 (u32 wrap-around is intended). */
 u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry) {
-    call_GetSoulWeaponCursorCameraCoords_result from =
-        call_GetSoulWeaponCursorCameraCoords(cursor_entry);
-    call_GetSoulWeaponCursorCameraCoords_result to =
-        call_GetSoulWeaponCursorCameraCoords(target_entry);
+    CursorCameraPos from = soul_weapon_cursor_camera_pos(cursor_entry);
+    CursorCameraPos to = soul_weapon_cursor_camera_pos(target_entry);
 
-    u32 dx = to.camera_x - from.camera_x;
-    u32 dy = from.camera_y - to.camera_y;
-    u32 angle = call_calcAngle_800117C(dx, dy).angle;
+    u32 dx = to.x - from.x;
+    u32 dy = from.y - to.y;
+    u32 angle = calc_angle(dx, dy).angle;
 
     /* Pick the 1/16-turn sector, then fold 16 sectors into 8 directions. */
     u32 sector = ((angle + ANGLE_SECTOR_BIAS) >> ANGLE_SECTOR_SHIFT) & (ANGLE_SECTOR_COUNT - 1);
@@ -2418,7 +2394,7 @@ u32 soul_weapon_cursor_dir8(u32 cursor_entry, u32 target_entry) {
 
 /* getSoulWeaponCursorDir8(r0 = cursor, r1 = target) -> r0 (r5 unchanged) */
 Next getSoulWeaponCursorDir8(void) {
-    /* The original pops r5 back to its entry value; a callee wrapper may have changed it. */
+    /* The original pops r5 back to its entry value; a callee may have changed it. */
     u32 saved_r5 = R5;
     R0 = soul_weapon_cursor_dir8(R0, R1);
     R5 = saved_r5;
@@ -4804,52 +4780,35 @@ Next sub_8143406(void) {
 }
 
 /* ── sub_814343A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: ByteFill has no typed C interface yet */
-static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ByteFill);
+void fill_bytes_down(u8 *buffer, u32 count, u8 value);
+weighted_pick pick_weighted_index(u8 *table, s32 count);
+
+enum {
+    COOLDOWN_CHOICES = 3,        /* entries in the cooldown table */
+    WEIGHT_BUFFER_BYTES = 0x10,  /* size of the temporary weight table */
+    EQUAL_WEIGHT = 0x20          /* same weight for every choice */
+};
+
+/* Pick one of the Cybercrow spawn cooldowns with equal weights and store it.
+ * Returns the weighted pick. */
+static weighted_pick pick_cybercrow_spawn_cooldown(void) {
+    u8 weights[WEIGHT_BUFFER_BYTES];
+
+    fill_bytes_down(weights, WEIGHT_BUFFER_BYTES, EQUAL_WEIGHT);
+    weighted_pick pick = pick_weighted_index(weights, COOLDOWN_CHOICES);
+    /* Cybercrow spawn cooldown */
+    dword_200101C.unk_00 = byte_8143464[pick.index];
+    return pick;
 }
 
-typedef struct { u32 index, scratch_cursor, draw_count, table_pos; } call_pickWeightedIndex_8000E3A_result;
-/* register form: generated wrapper: pickWeightedIndex_8000E3A has no typed C interface yet */
-static inline call_pickWeightedIndex_8000E3A_result call_pickWeightedIndex_8000E3A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pickWeightedIndex_8000E3A);
-    return (call_pickWeightedIndex_8000E3A_result){ R0, R2, R3, R5 };
-}
-
-/* Scratch buffer size, fill byte, and number of weighted choices. */
-#define SCRATCH_BYTES  0x10
-#define SCRATCH_FILL   0x20
-#define PICK_CHOICES   3
-
-/* Fill a scratch buffer, pick a weighted index using it, and set the Cybercrow spawn cooldown to the
- * table entry at that index. */
-static void fill_pick_and_store(u32 scratch) {
-    call_ByteFill(scratch, SCRATCH_BYTES, SCRATCH_FILL);
-    call_pickWeightedIndex_8000E3A_result pick =
-        call_pickWeightedIndex_8000E3A(scratch, PICK_CHOICES);
-    /* Cooldown value table */
-    u32 cooldown = byte_8143464[pick.index];
-    /* Cybercrow spawn cooldown word */
-    dword_200101C.unk_00 = cooldown;
-}
-
-/* register form: the scratch buffer lives on the stack, so its guest address (SP)
- * is passed to the callee and the stack is restored afterwards. r5 is saved on entry
- * and restored on return, as the original's pop does. */
 Next sub_814343A(void) {
     u32 entry_r5 = R5;
-    SP -= SCRATCH_BYTES;
-    fill_pick_and_store(SP);
-    SP += SCRATCH_BYTES;
+    weighted_pick pick = pick_cybercrow_spawn_cooldown();
     R5 = entry_r5;
     R0 = 0;
     R1 = A_byte_8143464;
+    R2 = pick.index;
+    R3 = pick.last_weight;
     RETURN_TO_CALLER();
 }
 
@@ -6195,23 +6154,8 @@ Next groundmanMinigameGetPlayerGridIndex(void) {
 }
 
 /* ── groundmanMinigameGridDirBetween ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 map_x, map_y, aux_a, aux_b, aux_c, aux_d, aux_e; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_ConvertGroundmanMinigameGridCoordsToMapCoords(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 angle, aux; } call_calcAngle_800117C_result_groundmanMinigameGridDirBetween;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result_groundmanMinigameGridDirBetween call_calcAngle_800117C_groundmanMinigameGridDirBetween(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result_groundmanMinigameGridDirBetween){ R0, R2 };
-}
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+AngleResult calc_angle(u32 first, u32 second);
 
 /* Angle arithmetic: the angle is a byte over a full turn, so one sixteenth
  * of a turn is 16 units. The bias rounds to the nearest sixteenth. */
@@ -6221,30 +6165,36 @@ enum {
     DIRECTION_MASK = 7,
 };
 
+typedef struct {
+    u32 direction; /* 0..7 */
+    u32 dx_hi;     /* sign-extended high halfword of the x offset, from the angle calculation */
+} GroundmanGridDirection;
+
 /* groundmanMinigameGridDirBetween: 08143EB0-08143EDC THUMB
  * Direction index (0..7) from one groundman minigame grid cell to another.
  * Both cells are converted to map coordinates, the offset between them is
  * turned into an angle, and the angle is quantized to one of eight directions. */
-u32 groundman_grid_dir_between(u32 from_cell, u32 to_cell) {
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result from =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords(from_cell);
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result to =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords(to_cell);
+GroundmanGridDirection groundman_grid_dir_between(u32 from_cell, u32 to_cell) {
+    MapCoords from = convert_groundman_grid_to_map(from_cell);
+    MapCoords to = convert_groundman_grid_to_map(to_cell);
 
     /* Offset from the first cell to the second, in map units (y axis is flipped). */
-    u32 dx = to.map_x - from.map_x;
-    u32 dy = from.map_y - to.map_y;
-    u32 angle = call_calcAngle_800117C_groundmanMinigameGridDirBetween(dx, dy).angle;
+    u32 dx = to.x - from.x;
+    u32 dy = from.y - to.y;
+    AngleResult heading = calc_angle(dx, dy);
 
     /* Round the angle to the nearest 16th of a turn, then pick one of 8 sectors. */
-    u32 sector = ((angle + ANGLE_ROUNDING_BIAS) >> 4) & SIXTEENTH_TURN_MASK;
+    u32 sector = ((heading.angle + ANGLE_ROUNDING_BIAS) >> 4) & SIXTEENTH_TURN_MASK;
     sector = (sector >> 1) - 1;
-    return sector & DIRECTION_MASK;
+
+    return (GroundmanGridDirection){ sector & DIRECTION_MASK, heading.first_hi };
 }
 
-/* Thin adapter: r0 = from cell, r1 = to cell -> r0 = direction. */
+/* Thin adapter: r0 = from cell, r1 = to cell -> r0 = direction, r2 = high halfword of the x offset. */
 Next groundmanMinigameGridDirBetween(void) {
-    R0 = groundman_grid_dir_between(R0, R1);
+    GroundmanGridDirection result = groundman_grid_dir_between(R0, R1);
+    R0 = result.direction;
+    R2 = result.dx_hi;
     RETURN_TO_CALLER();
 }
 
@@ -6662,6 +6612,21 @@ Next sub_8144010(void) {
 }
 
 /* ── battle_initMultiEnemyAIAndTick ── */
+SavedRegs_battleObject_updateSpriteGfxForAll_8046854 battleObject_updateSpriteGfxForAll(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 caller);
+u32 build_gauge_tiles(u32 saved_r5);
+
+enum {
+    /* actors given an AI chip-queue slot, and the slot each one gets */
+    FIRST_ENEMY_ACTOR = 0xE,
+    SECOND_ENEMY_ACTOR = 0xC,
+    THIRD_ENEMY_ACTOR = 0xD,
+    FIRST_ENEMY_SLOT = 0,
+    SECOND_ENEMY_SLOT = 1,
+    THIRD_ENEMY_SLOT = 2,
+    GAUGE_AI_SLOT = 3,       /* the gauge is built while this AI slot is active */
+    COUNTDOWN_SUBSYSTEM = 4  /* game subsystem in which the countdown ticks */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 groundman_minigame_skip_result(void);
 /* generated wrapper: get_groundmanMinigameSkipCondition calls its typed function groundman_minigame_skip_result directly (C values, no guest registers) */
@@ -6688,25 +6653,11 @@ static inline void call_battle_callAIDispatch_8046818_battle_initMultiEnemyAIAnd
     run_ai_dispatch();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result_battle_initMultiEnemyAIAndTick;
-/* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
-static inline call_battleObject_updateSpriteGfxForAll_8046854_result_battle_initMultiEnemyAIAndTick call_battleObject_updateSpriteGfxForAll_8046854_battle_initMultiEnemyAIAndTick(void) {
-    GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
-    return (call_battleObject_updateSpriteGfxForAll_8046854_result_battle_initMultiEnemyAIAndTick){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 u8 test_entity_state_flag(u32 entity_index);
 /* generated wrapper: battle_testEntityStateFlag calls its typed function test_entity_state_flag directly (C values, no guest registers) */
 static inline bool call_battle_testEntityStateFlag(u32 entity_index) {
     u8 result = test_entity_state_flag(entity_index);
     return result == 0;
-}
-
-typedef struct { u32 r5; } call_sprite_buildGaugeTiles_result;
-/* register form: generated wrapper: sprite_buildGaugeTiles has no typed C interface yet */
-static inline call_sprite_buildGaugeTiles_result call_sprite_buildGaugeTiles(void) {
-    GUEST_CALL(sprite_buildGaugeTiles);
-    return (call_sprite_buildGaugeTiles_result){ R5 };
 }
 
 u32 screen_fade_active_flag(void);
@@ -6732,39 +6683,44 @@ static inline void call_sub_8143F1C(void) {
  * If the skip condition is clear, consume the pending init flag (byte_2001013) and
  * queue the three enemy AI chip slots. Then run the AI dispatch and sprite updates,
  * and decrement the countdown while the screen is not fading and the game is in
- * subsystem 4. The sub_8143F1C tail call always runs last. */
-static void run_multi_enemy_ai_tick(void) {
-    bool skip = call_get_groundmanMinigameSkipCondition();
-    if (skip) {
+ * the countdown subsystem. The sub_8143F1C call always runs last.
+ * The sprite update is given the values held while this function runs. */
+static void run_multi_enemy_ai_tick(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 held) {
+    bool run_tick = call_get_groundmanMinigameSkipCondition();
+    if (run_tick) {
 
         /* byte_2001013: pending init flag, consumed once. */
         if (eStruct2001010.Unk_03 != 0) {
             eStruct2001010.Unk_03 = 0;
             call_initWorkArea5_80468BA_battle_initMultiEnemyAIAndTick();
-            call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(0xE, 0, 0);
-            call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(0xC, 1, 0);
-            call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(0xD, 2, 0);
+            call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(FIRST_ENEMY_ACTOR, FIRST_ENEMY_SLOT, 0);
+            call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(SECOND_ENEMY_ACTOR, SECOND_ENEMY_SLOT, 0);
+            call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(THIRD_ENEMY_ACTOR, THIRD_ENEMY_SLOT, 0);
         }
 
         call_battle_callAIDispatch_8046818_battle_initMultiEnemyAIAndTick();
-        call_battleObject_updateSpriteGfxForAll_8046854_battle_initMultiEnemyAIAndTick();
+        battleObject_updateSpriteGfxForAll(held);
 
-        if (!call_battle_testEntityStateFlag(3))
-            call_sprite_buildGaugeTiles();
+        if (!call_battle_testEntityStateFlag(GAUGE_AI_SLOT))
+            build_gauge_tiles(A_eStruct2001010);
 
         if (!call_IsScreenFadeActive()) {
             GameState *game_state = eToolkit.GameStatePtr;
-            if (game_state->SubsystemIndex == 4)
-                call_e_decrementCountdown(G(BattleObject, A_eStruct2001010));
+            if (game_state->SubsystemIndex == COUNTDOWN_SUBSYSTEM)
+                call_e_decrementCountdown((BattleObject *)&eStruct2001010);
         }
     }
     call_sub_8143F1C();
 }
 
-/* Thin adapter: no arguments, no results. The original's r0 = 0 is clobbered,
- * and the output registers are left by the wrappers. */
+/* Thin adapter: the sprite update sees the address of eStruct2001010 in the second
+ * held value. The caller's saved values are restored afterwards. */
 Next battle_initMultiEnemyAIAndTick(void) {
-    run_multi_enemy_ai_tick();
+    u32 kept4 = R4, kept5 = R5, kept6 = R6, kept7 = R7;
+    u32 kept8 = R8, kept9 = R9, kept12 = R12;
+    run_multi_enemy_ai_tick((SavedRegs_battleObject_updateSpriteGfxForAll_8046854){ kept4, A_eStruct2001010, kept6, kept7, kept8, kept9, kept12 });
+    R4 = kept4, R5 = kept5, R6 = kept6, R7 = kept7;
+    R8 = kept8, R9 = kept9, R12 = kept12;
     RETURN_TO_CALLER();
 }
 

@@ -67,54 +67,44 @@ Next dispatch_8089140(void) {
 }
 
 /* ── sub_8089160 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
-}
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+MenuEntryGfxResult load_menu_entry_gfx(u32 entry_index, u32 loader_value);
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_doPETEffect_8033fc0_result;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result){ R3, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_submenu_loadSelectedEntryGfx_result;
-/* register form: generated wrapper: submenu_loadSelectedEntryGfx has no typed C interface yet */
-static inline call_submenu_loadSelectedEntryGfx_result call_submenu_loadSelectedEntryGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(submenu_loadSelectedEntryGfx);
-    return (call_submenu_loadSelectedEntryGfx_result){ R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CAMERA_NO_SHAKE = 0,        /* shake effect index given to the camera */
+    PET_EFFECT_INDEX = 0,       /* PET effect queued for the menu */
+    FIRST_MENU_ENTRY = 0,       /* entry whose graphics are loaded */
+    STATE_AFTER_MENU_SETUP = 4  /* state stored once the setup is done */
+};
 
 /* sub_8089160: 08089160-0808917C THUMB, bn6f asm23.s:453
  *
  * Runs the camera and PET effect setup for the menu, loads the selected
- * entry's graphics, and sets the byte at the pointer returned in r5 to 4.
- * Returns 1, as the original leaves r0. */
-static u32 setup_pet_effect_menu(u32 r1_in) {
-    call_camera_writeUnk03_14_80301b2_result camera =
-        call_camera_writeUnk03_14_80301b2(0, r1_in);
+ * entry's graphics, and advances the state byte at the start of the block.
+ * Returns what the graphics load left behind. */
+static MenuEntryGfxResult setup_pet_effect_menu(CutsceneState *cutscene, u32 position_source,
+                                                u32 loader_value) {
+    Camera *camera = set_camera_shake_and_source(CAMERA_NO_SHAKE, position_source);
 
-    /* The PET effect takes the camera's r2 result as its second argument. */
-    call_doPETEffect_8033fc0(0, camera.r2);
+    /* The PET effect takes the camera's address as its sound argument. */
+    do_pet_effect(PET_EFFECT_INDEX, (u32)camera);
 
-    /* The entry graphics call returns the menu state pointer in r5. */
-    call_submenu_loadSelectedEntryGfx_result gfx = call_submenu_loadSelectedEntryGfx(0);
-    *gfx.r5 = 4;
+    MenuEntryGfxResult gfx = load_menu_entry_gfx(FIRST_MENU_ENTRY, loader_value);
 
-    return 1;
+    /* The state byte lies in the header struct's leading padding. */
+    *(u8 *)cutscene = STATE_AFTER_MENU_SETUP;
+
+    return gfx;
 }
 
 Next sub_8089160(void) {
-    R0 = setup_pet_effect_menu(R1);
+    MenuEntryGfxResult result = setup_pet_effect_menu(G(CutsceneState, R5), R1, R3);
+    R0 = 1;
+    R1 = result.loaded.r1;
+    R2 = result.sound_param;
+    R3 = result.loaded.r3;
+    SET_FLAGS_ADD(result.sound_flags.lhs, result.sound_flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -260,34 +250,31 @@ Next sub_808917C(void) {
 }
 
 /* ── sub_8089234 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_camera_targetPlayer_result;
-/* register form: generated wrapper: camera_targetPlayer has no typed C interface yet */
-static inline call_camera_targetPlayer_result call_camera_targetPlayer(void) {
-    GUEST_CALL(camera_targetPlayer);
-    return (call_camera_targetPlayer_result){ R2 };
-}
+u32 camera_follow_player(void);
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_doPETEffect_8033fc0_result_sub_8089234;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_sub_8089234 call_doPETEffect_8033fc0_sub_8089234(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_sub_8089234){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+typedef struct {
+    u32 status;
+    u32 camera_value;
+    bool carry;
+    bool overflow;
+} TargetPlayerPetEffectResult;
 
-/* Target the player with the camera, then trigger the PET effect with
- * r0 = 1 and the camera's r2 result. Returns 0 (the original's final
- * `mov r0, #0`). */
-static u32 target_player_and_play_pet_effect(void) {
-    call_camera_targetPlayer_result camera = call_camera_targetPlayer();
-    call_doPETEffect_8033fc0_sub_8089234(1, camera.r2);
-    return 0;
+/* Make the overworld camera follow the player, then queue PET effect 1, handing it
+ * the value the camera call produced. The state handler's status is always 0. */
+static TargetPlayerPetEffectResult target_player_and_play_pet_effect(void) {
+    u32 camera_value = camera_follow_player();
+    PetEffectFlags flags = do_pet_effect(1, camera_value);
+    return (TargetPlayerPetEffectResult){ 0, camera_value, flags.carry, flags.overflow };
 }
 
 Next sub_8089234(void) {
-    R0 = target_player_and_play_pet_effect();
+    TargetPlayerPetEffectResult result = target_player_and_play_pet_effect();
+    R0 = result.status;
+    R1 = 0;
+    R2 = result.camera_value;
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

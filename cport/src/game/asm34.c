@@ -1671,34 +1671,11 @@ Next sub_812D934(void) {
 }
 
 /* ── sub_812D954 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_call_sub_3005EBA_result;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result){ R6, R7 };
-}
-
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_sub_812D954;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_812D954 call_CopyBackgroundTiles_sub_812D954(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sub_812D954){ R2, R3 };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
 
 enum {
+    STRIP_COUNT      = 2,   /* byte_812D9E0 holds every strip's home x, then every strip's home y */
     STRIP_TILE_BLOCK = 2,   /* which 32x32 tile block the strip lives in */
     STRIP_WIDTH      = 8,   /* in tiles */
     STRIP_HEIGHT     = 2,
@@ -1707,33 +1684,33 @@ enum {
 
 /* Redraw one of the 8x2 background tile strips: clear its home rectangle,
  * then copy its tile map. Strips other than the first are copied shifted
- * horizontally by the slide value at state + 0x30. */
-void draw_tile_strip_sub_812D954(u32 strip, SubMenu *state) {
-    u32 offset = strip * 4;
-    u32 tile_ids = off_812D9D4[offset / sizeof(*off_812D9D4)];
-    u32 home_x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
+ * horizontally by the menu's page scroll value.
+ * Returns the tile source pointer as the copy leaves it. */
+static u32 draw_tile_strip_sub_812D954(u32 strip, SubMenu *state) {
+    u32 tile_ids = off_812D9D4[strip];
+    u32 home_x = byte_812D9E0[strip];
     u32 draw_x = home_x;
     u32 y;
 
-    if (offset != 0)
-        draw_x = home_x + (STRIP_SLIDE_BASE - (u32)state->PageScroll);
+    if (strip != 0)
+        draw_x = home_x + (STRIP_SLIDE_BASE - state->PageScroll);
 
-    y = byte_812D9E0[offset / sizeof(*byte_812D9E0) + 2];
+    y = byte_812D9E0[strip + STRIP_COUNT];
 
     /* fill the home rectangle with tile 0 */
-    call_call_sub_3005EBA(home_x, y, STRIP_TILE_BLOCK, 0,
-                          STRIP_WIDTH, STRIP_HEIGHT);
+    fill_background_rect(home_x, y, STRIP_TILE_BLOCK, 0,
+                         STRIP_WIDTH, STRIP_HEIGHT);
 
     /* copy the strip's tiles at the (possibly slid) position */
-    call_CopyBackgroundTiles_sub_812D954(draw_x, y, STRIP_TILE_BLOCK, tile_ids,
-                             STRIP_WIDTH, STRIP_HEIGHT);
+    return copy_background_tile_block(draw_x, y, STRIP_TILE_BLOCK, tile_ids,
+                                      STRIP_WIDTH, STRIP_HEIGHT).tile_ptr;
 }
 
-/* sub_812D954(r0 = strip index, r5 = state); r3 is left as CopyBackgroundTiles leaves it */
+/* sub_812D954(r0 = strip index, r5 = state) -> r3 = tile source pointer after the copy */
 Next sub_812D954(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    draw_tile_strip_sub_812D954(R0, G(SubMenu, saved_r5));
+    R3 = draw_tile_strip_sub_812D954(R0, G(SubMenu, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -1750,14 +1727,9 @@ enum {
     CHIP_PACK_REGION_HEIGHT = 2
 };
 
-typedef struct {
-    u32 bottom;         /* first row below the filled region */
-    u32 tile;
-    u32 fill_result;
-} ChipPackScrollResult;
 
 /* Update the selected 8-by-2 region of the chip pack screen. */
-static ChipPackScrollResult scroll_chip_pack_screen(u32 region) {
+ChipPackScrollResult scroll_chip_pack_screen(u32 region) {
     u32 column = byte_812D9E0[region];
     u32 row = byte_812D9E0[CHIP_PACK_REGION_COUNT + region];
     ChipPackScrollResult result;

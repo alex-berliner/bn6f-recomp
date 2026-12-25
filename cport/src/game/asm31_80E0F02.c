@@ -242,107 +242,53 @@ Next t4_0x9_80E0FA0(void) {
 }
 
 /* ── object_spawnInitSpriteState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline ObjectHeader *call_sprite_load_object_spawnInitSpriteState(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-    return object;
-}
-
 ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
-/* generated wrapper: sprite_hasShadow calls its typed function set_sprite_shadow_flags directly (C values, no guest registers) */
-static inline void call_sprite_hasShadow(ObjectHeader *object) {
-    set_sprite_shadow_flags(object);
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_object_spawnInitSpriteState(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_object_spawnInitSpriteState(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-    return object;
-}
-
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline u32 call_sprite_update_object_spawnInitSpriteState(u32 header) {
-    sprite_update_frame(G(ObjectHeader, header));
-    return header;
-}
-
 SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
-/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
-static inline void call_sprite_setPriority_8002E14(u32 priority, u32 object) {
-    set_sprite_priority_sprite_setPriority_8002E14(priority, object);
-}
-
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip_object_spawnInitSpriteState(BattleObject *obj) {
-    return read_object_flip(obj).flipped;
-}
-
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
-/* generated wrapper: sprite_setFlip calls its typed function set_sprite_flip_sprite_setFlip directly (C values, no guest registers) */
-static inline void call_sprite_setFlip_object_spawnInitSpriteState(u32 flipMode, u32 object) {
-    set_sprite_flip_sprite_setFlip(flipMode, object);
-}
-
-typedef struct { u32 object, unused_1, unused_2, unused_3, unused_4, unused_5; } call_object_actionStateUpdate_result;
-/* register form: generated wrapper: object_actionStateUpdate has no typed C interface yet */
-static inline call_object_actionStateUpdate_result call_object_actionStateUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_actionStateUpdate);
-    return (call_object_actionStateUpdate_result){ R5, R8, R9, R10, R11, R12 };
-}
+void update_action_state(BattleObject *object);
 
 /* Bits 0 and 1 of a battle object's Flags, set on spawn. */
 enum { SPAWN_INIT_FLAG_BITS = (1 << 0) | (1 << 1) };
 
-/* sprite_load arguments: spawn position X, spawn position Y, and sprite ID for the object's sprite. */
-enum { SPAWN_SPRITE_X = 0x80, SPAWN_SPRITE_Y = 0x10, SPAWN_SPRITE_ID = 5 };
+/* sprite_load arguments for the spawned object's sprite: load flags, sprite category and index in it. */
+enum { SPAWN_SPRITE_LOAD_FLAGS_object_spawnInitSpriteState = 0x80, SPAWN_SPRITE_CATEGORY_object_spawnInitSpriteState = 0x10, SPAWN_SPRITE_INDEX_object_spawnInitSpriteState = 5 };
 
 /* First-frame setup of a spawned battle object: load its sprite, start animation 1,
  * set priority and facing, then switch the object to its update state and run it once.
- * Returns the object address to use afterwards (the update state's result).
- * The sprite and action routines take guest addresses, so the address is kept in
- * object_address and converted to a struct pointer for each field access. */
-u32 spawn_init_sprite_state(BattleObject *object_address) {
-    ObjectHeader *header = (ObjectHeader *)(uintptr_t)object_address;
+ * Returns the object's address. */
+u32 spawn_init_sprite_state(BattleObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
     header->Flags |= SPAWN_INIT_FLAG_BITS;
 
-    /* Each sprite routine hands back the object address to use from then on. */
-    object_address = (BattleObject *)call_sprite_load_object_spawnInitSpriteState(SPAWN_SPRITE_X, SPAWN_SPRITE_Y, SPAWN_SPRITE_ID, ((ObjectHeader *)object_address));
-    call_sprite_hasShadow(((ObjectHeader *)object_address));
+    load_object_sprite_sprite_load(SPAWN_SPRITE_LOAD_FLAGS_object_spawnInitSpriteState, SPAWN_SPRITE_CATEGORY_object_spawnInitSpriteState, SPAWN_SPRITE_INDEX_object_spawnInitSpriteState, header);
+    set_sprite_shadow_flags(header);
 
-    BattleObject *object = (BattleObject *)(uintptr_t)object_address;
     object->CurAnim = 1;
-    call_sprite_setAnimation_object_spawnInitSpriteState(1, ((ObjectHeader *)object_address));
-    object_address = G(BattleObject, call_sprite_loadAnimationData_object_spawnInitSpriteState((uintptr_t)object_address));
-    object_address = G(BattleObject, call_sprite_update_object_spawnInitSpriteState((uintptr_t)object_address));
+    set_sprite_animation_sprite_setAnimation(header, 1);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    sprite_update_frame(header);
 
-    object = (BattleObject *)(uintptr_t)object_address;
-    call_sprite_setPriority_8002E14(object->DirectionAngle, (uintptr_t)object_address);
+    set_sprite_priority_sprite_setPriority_8002E14(object->DirectionAngle, (uintptr_t)object);
     object->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
 
     /* Mirror the sprite to match the object's facing. */
-    u32 facing_flip = call_object_getFlip_object_spawnInitSpriteState(object_address);
-    call_sprite_setFlip_object_spawnInitSpriteState(facing_flip, (uintptr_t)object_address);
+    u32 facing_flip = read_object_flip(object).flipped;
+    set_sprite_flip_sprite_setFlip(facing_flip, (uintptr_t)object);
 
     /* Writes the state, action, phase and phase-initialized bytes together. */
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    return call_object_actionStateUpdate((uintptr_t)object_address).object;
+    update_action_state(object);
+    return (uintptr_t)object;
 }
 
-/* object_spawnInitSpriteState(r5 = battle object) -> r5 */
+/* object_spawnInitSpriteState(r5 = battle object) */
 Next object_spawnInitSpriteState(void) {
-    R5 = spawn_init_sprite_state(G(BattleObject, R5));
+    spawn_init_sprite_state(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3210,50 +3156,47 @@ Next battle_notifySpawnerIfPresent_80E1A86(void) {
 }
 
 /* ── t4_0x12_80E1A90 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result call_object_updateSpritePaused(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 setup_object_sprite_battleObject_initSpriteOnActionEnter_80E1AB4(BattleObject *object);
+void destroy_object_if_battle_over(BattleObject *obj);
+void clear_extra_owner_and_free(BattleObject *object);
+PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record, u32 entry_last_value, bool carry, bool overflow);
+
+/* CurState values: byte offsets into the handler table (off_80E1AA8) */
+enum {
+    STATE_INIT_SPRITE = 0,
+    STATE_WAIT_BATTLE_OVER = 4,
+    STATE_FREE_t4_0x12_80E1A90 = 8
+};
 
 /* t4_0x12_80E1A90: 080E1A90-080E1AB4 THUMB, bn6f asm31.s:94457
  *
- * Runs the state handler for the object's current state (table at
- * off_80E1AA8, indexed by the raw CurState byte, not scaled), then runs
- * object_updateSpritePaused on the object.
- *
- * inputs:  r5 (object), r10, lr
- * outputs: r5 r8 r9 r10 r11 r12
+ * Runs the handler for the object's current state, then steps the object's
+ * sprite as a paused (time-stop immune) one.
  */
+static void update_object_for_state(BattleObject *obj) {
+    switch (obj->CurState) {
+    case STATE_INIT_SPRITE:
+        setup_object_sprite_battleObject_initSpriteOnActionEnter_80E1AB4(obj);
+        break;
+    case STATE_WAIT_BATTLE_OVER:
+        destroy_object_if_battle_over(obj);
+        break;
+    case STATE_FREE_t4_0x12_80E1A90:
+        clear_extra_owner_and_free(obj);
+        break;
+    default: /* past the table: out of domain */
+        break;
+    }
 
-/* register form: the handler is a code address read from a table, so it is
- * called with mov lr, pc; bx rN. The handler may change r5, so the object
- * pointer it leaves behind is returned through obj_after. */
-static void call_state_handler(u32 handler, u8 cur_state, u32 obj, u32 *obj_after) {
-    R0 = cur_state;
-    R1 = handler;
-    R5 = obj;
-    GUEST_CALL_ADDR(handler);
-    *obj_after = R5;
+    /* the other inputs only shape the step's leftover results, which are unused here */
+    step_paused_sprite(obj, 0, 0, false, false);
 }
 
-/* Runs the state handler, then updates the sprite. Returns the object pointer
- * in r5 as the final sprite update leaves it. */
-static u32 update_object_for_state(BattleObject *obj) {
-    u8 cur_state = obj->CurState;
-    u32 handler = off_80E1AA8[cur_state / sizeof(*off_80E1AA8)];
-    u32 obj_after_handler = (uintptr_t)obj;
-
-    call_state_handler(handler, cur_state, (uintptr_t)obj, &obj_after_handler);
-    return call_object_updateSpritePaused(obj_after_handler).r5;
-}
-
-/* Thin adapter: r5 in, r5 out. */
+/* Thin adapter: the object is kept across the update. */
 Next t4_0x12_80E1A90(void) {
-    R5 = update_object_for_state(G(BattleObject, R5));
+    u32 object = R5;
+    update_object_for_state(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -5516,70 +5459,50 @@ Next sub_80E2068(void) {
 u32 init_lobbed_projectile(BattleObject *obj);
 void battle_drift_update(BattleObject *object);
 UnscalableResult release_battle_object_memory(BattleObject *obj);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpritePaused_result_t4_0x19_80E2080;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_t4_0x19_80E2080 call_object_updateSpritePaused_t4_0x19_80E2080(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_t4_0x19_80E2080){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* the sprite updates */
+PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record, u32 entry_last_value, bool carry, bool overflow);
+TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_updateSpriteTimestop_result_t4_0x19_80E2080;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t4_0x19_80E2080 call_object_updateSpriteTimestop_t4_0x19_80E2080(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t4_0x19_80E2080){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Param2 value of a projectile whose sprite is animated with the timestop update. */
-#define LOBBED_PROJECTILE_TIMESTOP 2
-
-/* register form: the sprite update can leave C/V untouched, so the original's
- * `cmp Param2, #2` (with Param2 in r0) must be in place before it is called */
-static void compare_param2_before_sprite_update(u32 param2) {
-    R0 = param2;
-    SET_FLAGS_CMP(param2, LOBBED_PROJECTILE_TIMESTOP);
-}
-
-/* Selectors of off_80E20A4 (a byte offset; the ROM words, in order: 0x080e20b1, 0x080e213d, 0x08003459). */
 enum {
-    RUN_OBJECT_INIT_LOBBED_PROJECTILE = 0,
-    RUN_BATTLE_DRIFT_UPDATE = 4,
-    RUN_OBJECT_FREE_MEMORY_OFF_80E20A4 = 8,
+    /* Selectors of the state handler table (byte offsets of its pointers). */
+    STATE_INIT_t4_0x19_80E2080 = 0,
+    STATE_DRIFT = 4,
+    STATE_FREE_t4_0x19_80E2080 = 8,
+
+    /* Param2 value of a projectile whose sprite is animated with the timestop update. */
+    LOBBED_PROJECTILE_TIMESTOP = 2,
 };
 
 /* Type-4 object 0x19 (lobbed projectile): run the current state's handler
  * (init, drift, free), then advance its sprite. */
-static void update_lobbed_projectile(BattleObject *object) {
-    /* CurState is a byte offset into the table of handler pointers */
-    u32 state = object->CurState;
-    switch (state) {
-    case RUN_OBJECT_INIT_LOBBED_PROJECTILE:
+static void update_lobbed_projectile(BattleObject *object, u32 palette_record, u32 last_value) {
+    switch (object->CurState) {
+    case STATE_INIT_t4_0x19_80E2080:
         init_lobbed_projectile(object);
         break;
-    case RUN_BATTLE_DRIFT_UPDATE:
+    case STATE_DRIFT:
         battle_drift_update(object);
         break;
-    case RUN_OBJECT_FREE_MEMORY_OFF_80E20A4:
+    case STATE_FREE_t4_0x19_80E2080:
         release_battle_object_memory(object);
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf72cb510) */
+    default:   /* out of domain: not an entry of the handler table */
         break;
     }
 
     u32 param2 = object->Param2;
-    compare_param2_before_sprite_update(param2);
-
-    if (param2 == LOBBED_PROJECTILE_TIMESTOP)
-        call_object_updateSpriteTimestop_t4_0x19_80E2080((u32)(uintptr_t)object);
-    else
-        call_object_updateSpritePaused_t4_0x19_80E2080((u32)(uintptr_t)object);
+    if (param2 == LOBBED_PROJECTILE_TIMESTOP) {
+        update_sprite_timestop_object_updateSpriteTimestop((ObjectHeader *)object, (ObjectHeader *)object, object);
+    } else {
+        /* carry and overflow are those of comparing Param2 with the timestop value */
+        step_paused_sprite(object, palette_record, last_value, param2 >= LOBBED_PROJECTILE_TIMESTOP, false);
+    }
 }
 
 Next t4_0x19_80E2080(void) {
-    update_lobbed_projectile(G(BattleObject, R5));
+    u32 object = R5;
+    update_lobbed_projectile(G(BattleObject, R5), R2, R3);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -9531,45 +9454,25 @@ Next t4_0x24_80E2F56(void) {
 }
 
 /* ── battle_shuffleParamByteArray ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Values the shuffle leaves in registers; the caller does not use them. */
-typedef struct {
-    u32 rng_seed, swap_count, swap_index, swap_target, swap_byte, swap_other_byte, list_index;
-} call_ShuffleByteList_PrimaryRNG_result;
-/* register form: generated wrapper: ShuffleByteList_PrimaryRNG has no typed C interface yet */
-static inline call_ShuffleByteList_PrimaryRNG_result call_ShuffleByteList_PrimaryRNG(u32 list_addr, u32 swap_count_in, u32 swap_count_copy) {
-    R0 = list_addr;
-    R1 = swap_count_in;
-    R2 = swap_count_copy;
-    GUEST_CALL(ShuffleByteList_PrimaryRNG);
-    return (call_ShuffleByteList_PrimaryRNG_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+ShuffleState shuffle_byte_list_ShuffleByteList_PrimaryRNG(u8 *list, u32 modulus, u32 count);
+void run_repeating_panel_effect(BattleObject *obj);
 
-typedef struct { u32 object_addr, toolkit_addr; } call_battle_runRepeatingPanelEffect_result;
-/* register form: generated wrapper: battle_runRepeatingPanelEffect has no typed C interface yet */
-static inline call_battle_runRepeatingPanelEffect_result call_battle_runRepeatingPanelEffect(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(battle_runRepeatingPanelEffect);
-    return (call_battle_runRepeatingPanelEffect_result){ R5, R10 };
-}
+/* Shuffle the object's byte list (Param2 entries, kept in its extra variables) with the
+ * primary RNG, move the object to its update state, then run the repeating panel effect
+ * right away. */
+void shuffle_param_byte_array(BattleObject *object) {
+    u32 length = object->Param2;
+    u8 *list = (object)->ExtraVars;
 
-/* Offset of the byte list inside the battle object. */
-enum { SHUFFLE_LIST_OFFSET = 0x60 };
-
-/* Shuffle the object's byte list (Param2 entries) with the primary RNG, move the
- * object to its update state, then run the repeating panel effect right away.
- * object is the battle object at object_addr. */
-void shuffle_param_byte_array(BattleObject *object, u32 object_addr) {
-    u32 count = object->Param2;
-
-    call_ShuffleByteList_PrimaryRNG(object_addr + SHUFFLE_LIST_OFFSET, count, count);
+    /* as many random swaps as there are entries */
+    shuffle_byte_list_ShuffleByteList_PrimaryRNG(list, length, length);
     object->CurState = CUR_STATE_UPDATE;
-    call_battle_runRepeatingPanelEffect(object_addr);
+    run_repeating_panel_effect(object);
 }
 
 /* battle_shuffleParamByteArray(r5 = battle object) */
 Next battle_shuffleParamByteArray(void) {
-    shuffle_param_byte_array(G(BattleObject, R5), R5);
+    shuffle_param_byte_array(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11997,19 +11900,8 @@ static inline void call_object_setCoordinatesFromPanels_sprite_reinitObjectDefau
 }
 
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline BattleObject *call_sprite_load_sprite_reinitObjectDefaults(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-    return G(BattleObject, (u32)(uintptr_t)object);
-}
 
-typedef struct { u32 r1, r2, r4; BattleObject *r5; } call_sprite_loadAnimationData_result_sprite_reinitObjectDefaults;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sprite_reinitObjectDefaults call_sprite_loadAnimationData_sprite_reinitObjectDefaults(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sprite_reinitObjectDefaults){ R1, R2, R4, G(BattleObject, R5) };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -12041,30 +11933,37 @@ static inline void call_sprite_setFlip_sprite_reinitObjectDefaults(u32 flipMode,
     set_sprite_flip_sprite_setFlip(flipMode, object);
 }
 
-/* Reset an object to its default sprite state: zero Z, load its sprite and
- * animation data, hide the shadow, set the drawn flag, clear the animation
- * indices, then reset palette and flip. Returns the object pointer, which
- * the sprite calls may update. */
+/* Arguments of the sprite load that picks an object's default sprite. */
+enum {
+    DEFAULT_SPRITE_LOAD_FLAGS = 0x80,
+    DEFAULT_SPRITE_CATEGORY = 0x10,
+    DEFAULT_SPRITE_INDEX = 0x1F
+};
+
+/* Reset an object to its default sprite state: place it on its panel, zero Z,
+ * load its sprite and animation data, hide the shadow, mark it visible, clear
+ * the animation indices, then reset palette and flip and return it to the
+ * state-update processing. Returns the object's address. */
 u32 reinit_object_defaults(BattleObject *object) {
     u32 flip;
 
     call_object_setCoordinatesFromPanels_sprite_reinitObjectDefaults(object);
     object->Z16 = 0;
 
-    object = call_sprite_load_sprite_reinitObjectDefaults(0x80, 0x10, 0x1F, ((ObjectHeader *)object));
-    object = call_sprite_loadAnimationData_sprite_reinitObjectDefaults((uintptr_t)object).r5;
-    call_sprite_noShadow_sprite_reinitObjectDefaults(((ObjectHeader *)object));
+    load_object_sprite_sprite_load(DEFAULT_SPRITE_LOAD_FLAGS, DEFAULT_SPRITE_CATEGORY, DEFAULT_SPRITE_INDEX,
+                                   (ObjectHeader *)object);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    call_sprite_noShadow_sprite_reinitObjectDefaults((ObjectHeader *)object);
 
-    /* Set bit 1 of the object header flags (the offset comes from the disassembly). */
-    (object)->Flags = (object)->Flags | OBJECT_FLAG_VISIBLE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Reset the current animation index and its copy. */
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
-    call_sprite_setAnimation_sprite_reinitObjectDefaults(0, ((ObjectHeader *)object));
-    object = call_sprite_loadAnimationData_sprite_reinitObjectDefaults((uintptr_t)object).r5;
+    call_sprite_setAnimation_sprite_reinitObjectDefaults(0, (ObjectHeader *)object);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
 
-    call_sprite_setPalette_sprite_reinitObjectDefaults(0, ((ObjectHeader *)object));
+    call_sprite_setPalette_sprite_reinitObjectDefaults(0, (ObjectHeader *)object);
     flip = call_object_getFlip_sprite_reinitObjectDefaults(object);
     call_sprite_setFlip_sprite_reinitObjectDefaults(flip, (uintptr_t)object);
 
@@ -18336,46 +18235,36 @@ Next sub_80E4B88(void) {
 }
 
 /* ── battle_dispatchObjectSubHandler ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_battle_isTimeStop_result_battle_dispatchObjectSubHandler;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
-static inline call_battle_isTimeStop_result_battle_dispatchObjectSubHandler call_battle_isTimeStop_battle_dispatchObjectSubHandler(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_battle_dispatchObjectSubHandler){ R0, R1 };
-}
+u32 battle_time_stop_flag(void);
+void start_beep_countdown(BattleObject *battleObject);
+BeepStepResult battleObject_tickBeepCountdownStep(BattleObject *obj);
 
-#define OBJECT_SUB_STATE 0xA  /* byte offset into the jump table (already a multiple of 4) */
+/* The phase is a byte offset into the two-entry handler table. */
+enum {
+    PHASE_START_BEEP_COUNTDOWN = 0,
+    PHASE_TICK_BEEP_COUNTDOWN = 4
+};
 
-/* register form: the N/Z flags are an output that must hold `tst r0, r0` of the time-stop
- * result only when no handler runs; otherwise the handler's own flags must survive, so the
- * adapter cannot set them after the fact. */
-static void set_time_stop_flags(u32 timeStopped) {
-    SET_FLAGS_NZ(timeStopped);
-}
-
-/* register form: calls a handler through its code address, with r0/r1 as the original has them. */
-static void call_sub_handler(u32 subState, u32 handler) {
-    R0 = subState;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* Run the object's current sub-state handler, unless battle time is stopped. */
-static void dispatch_object_sub_handler(Rec_dispatch_object_sub_handler_object *object) {
-    u32 timeStopped = call_battle_isTimeStop_battle_dispatchObjectSubHandler().r0;
-    u32 subState;
-
-    set_time_stop_flags(timeStopped);
-    if (timeStopped != 0)
+/* Run the handler for the object's current phase, unless battle time is stopped. */
+static void dispatch_object_sub_handler(BattleObject *obj) {
+    if (battle_time_stop_flag() != 0)
         return;
 
-    subState = object->unk_0A;
-    call_sub_handler(subState, off_80E4BB8[subState / sizeof(*off_80E4BB8)]);
+    switch (obj->CurPhase) {
+    case PHASE_START_BEEP_COUNTDOWN:
+        start_beep_countdown(obj);
+        break;
+    case PHASE_TICK_BEEP_COUNTDOWN:
+        battleObject_tickBeepCountdownStep(obj);
+        break;
+    default: /* past the table: out of domain */
+        break;
+    }
 }
 
 /* battle_dispatchObjectSubHandler(r5 = battle object) */
 Next battle_dispatchObjectSubHandler(void) {
-    dispatch_object_sub_handler(G(Rec_dispatch_object_sub_handler_object, R5));
+    dispatch_object_sub_handler(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -21230,49 +21119,47 @@ Next battle_clearDropEntryById(void) {
 }
 
 /* ── t4_0x42_80E5470 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, object; bool z, n, c, v; } call_object_updateSprite_result_t4_0x42_80E5470;
-/* register form: generated wrapper: object_updateSprite has no typed C interface yet */
-static inline call_object_updateSprite_result_t4_0x42_80E5470 call_object_updateSprite_t4_0x42_80E5470(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSprite);
-    return (call_object_updateSprite_result_t4_0x42_80E5470){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+struct updateSprite_out update_object_sprite_object_updateSprite(BattleObject *obj);
+u32 init_panel_mover(BattleObject *object);
+void run_battle_action_handler(BattleObject *object);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
 
 /* t4_0x42_80E5470 -- per-tick update for a type-0x42 battle object.
  *
- * The object carries a state byte; a small table maps it to a state
- * handler that runs first (the state-specific behaviour), and afterwards the
- * shared object_updateSprite runs on the same object. The handlers keep the
- * object pointer unchanged across the dispatch.
+ * The object's state selects a handler that runs first (the state-specific
+ * behaviour), and afterwards the shared sprite update runs on the same object.
  */
 
-/* Looks up the state handler for `cur_state` in the handler table (the state
- * value is used directly as a byte offset into the table) and calls it with
- * the current state and the object. Only the first result comes back; the
- * handlers preserve the object pointer. */
-static u32 call_state_handler_t4_0x42_80E5470(u32 cur_state, u32 object) { /* register form: calls through a guest code address read from a table with no struct */
-    u32 handler = LD32(A_off_80E5488 + cur_state); /* no struct: state handler table */
-    R0 = cur_state;
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-    return R0;
+/* Object states: byte offsets into the state handler table. */
+enum {
+    STATE_INIT_PANEL_MOVER = 0,
+    STATE_RUN_ACTION = 4,
+    STATE_FREE_t4_0x42_80E5470 = 8
+};
+
+/* Run this object's state handler, then its sprite update. */
+static void t4_0x42_tick(BattleObject *object) {
+    switch (object->CurState) {
+    case STATE_INIT_PANEL_MOVER:
+        init_panel_mover(object);
+        break;
+    case STATE_RUN_ACTION:
+        run_battle_action_handler(object);
+        break;
+    case STATE_FREE_t4_0x42_80E5470:
+        release_battle_object_memory(object);
+        break;
+    default: /* past the end of the handler table: not a valid state */
+        break;
+    }
+    update_object_sprite_object_updateSprite(object);
 }
 
-/* Run this object's state handler, then its sprite update. Returns the
- * object address as object_updateSprite leaves it. */
-static u32 t4_0x42_tick(BattleObject *object) {
-    u32 object_addr = (uintptr_t)object;
-    u32 cur_state = object->CurState;
-
-    call_state_handler_t4_0x42_80E5470(cur_state, object_addr);
-    return call_object_updateSprite_t4_0x42_80E5470(object_addr).object;
-}
-
-/* The object is passed in; the context (eToolkit) is global.
- * Outputs: the object address from the tick; the other outputs are whatever the callees left. */
+/* The object is passed in and handed back to the caller unchanged. */
 Next t4_0x42_80E5470(void) {
-    R5 = t4_0x42_tick(G(BattleObject, R5));
+    u32 object = R5;
+    t4_0x42_tick(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -23142,42 +23029,27 @@ Next t4_0x46_80E59E8(void) {
 }
 
 /* ── battle_objPickRandomTargetAndStartTimer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r4, r6, r7; bool c, v; } call_battle_pickRandomOpposingActor_result;
-/* register form: generated wrapper: battle_pickRandomOpposingActor has no typed C interface yet */
-static inline call_battle_pickRandomOpposingActor_result call_battle_pickRandomOpposingActor(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomOpposingActor);
-    return (call_battle_pickRandomOpposingActor_result){ R0, R2, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80E5A22_result;
-/* register form: generated wrapper: sub_80E5A22 has no typed C interface yet */
-static inline call_sub_80E5A22_result call_sub_80E5A22(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80E5A22);
-    return (call_sub_80E5A22_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 pick_random_opposing_actor(u32 object);
+void battle_object_tick_sub_80E5A22(u32 obj);
 
 /* Pick a random opposing actor as this object's target and store it in ExtraVars.
  * Copy Param2 into Timer2, clear Timer, and switch to the update state.
- * Then run the follow-up routine sub_80E5A22, whose results (r0-r7 and flags)
- * are left in place as this function's results. */
+ * Then run the object's first update tick right away. */
 void battle_startRandomTargetTimer(Rec_battle_startRandomTargetTimer_battleObj *battleObj) {
-    u32 target = call_battle_pickRandomOpposingActor((u32)(uintptr_t)battleObj).r0;
-    battleObj->ExtraVars = target;
+    battleObj->ExtraVars = pick_random_opposing_actor((uintptr_t)battleObj);
 
-    u8 timerValue = battleObj->Param2;
-    battleObj->Timer2 = timerValue;
+    battleObj->Timer2 = battleObj->Param2;
     battleObj->Timer = 0;
     battleObj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_sub_80E5A22((u32)(uintptr_t)battleObj);
+    battle_object_tick_sub_80E5A22((uintptr_t)battleObj);
 }
 
-/* battle_objPickRandomTargetAndStartTimer: r5 = battle object -> (registers from sub_80E5A22) */
+/* battle_objPickRandomTargetAndStartTimer: r5 = battle object, which is kept across the call */
 Next battle_objPickRandomTargetAndStartTimer(void) {
+    u32 object = R5;
     battle_startRandomTargetTimer(G(Rec_battle_startRandomTargetTimer_battleObj, R5));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -23919,101 +23791,53 @@ Next t4_0x48_80E5C2C(void) {
 }
 
 /* ── battle_initSpriteFromParams ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline ObjectHeader *call_sprite_load_battle_initSpriteFromParams(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-    return object;
-}
-
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline u32 call_sprite_loadAnimationData_battle_initSpriteFromParams(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-    return object;
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battle_initSpriteFromParams(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battle_initSpriteFromParams(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
-static inline u32 call_sprite_update_battle_initSpriteFromParams(u32 header) {
-    sprite_update_frame(G(ObjectHeader, header));
-    return header;
-}
-
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip_battle_initSpriteFromParams(BattleObject *obj) {
-    return read_object_flip(obj).flipped;
-}
-
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
-/* generated wrapper: sprite_setFlip calls its typed function set_sprite_flip_sprite_setFlip directly (C values, no guest registers) */
-static inline u32 call_sprite_setFlip_battle_initSpriteFromParams(u32 flipMode, u32 object) {
-    return set_sprite_flip_sprite_setFlip(flipMode, object).flip;
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_battle_initSpriteFromParams(u32 palette, ObjectHeader *header) {
-    set_sprite_palette(palette, header);
-}
+ObjectUpdate update_object_sub_80E5CA0(BattleObject *object_addr, u32 sfx_arg, u32 saved_r4, u32 saved_r6);
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_sub_80E5CA0_result;
-/* register form: generated wrapper: sub_80E5CA0 has no typed C interface yet */
-static inline call_sub_80E5CA0_result call_sub_80E5CA0(u32 r2, BattleObject *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_80E5CA0);
-    return (call_sub_80E5CA0_result){ R0, R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SPRITE_LOAD_FLAGS = 0x80,   /* load mode this object type passes to the sprite loader */
+    INITIAL_ANIMATION = 0,
+    UNUSED_SAVED_VALUE = 0      /* the follow update only saves and restores these */
+};
 
-/* Set up a battle object's sprite from its Param1/Param2 and mark it ready for
- * updates. The last callee (sub_80E5CA0) leaves the final register and flag state,
- * so this function does not need to return anything. */
+/* Set up a battle object's sprite from its Param1/Param2, mark it ready for
+ * updates and run its first follow update. */
 void init_sprite_from_params(BattleObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
+
     /* Param1 indexes a table of 2-byte entries that drive the sprite load. */
     const Rec_dword_80E5C28 *entry = &dword_80E5C28[object->Param1];
-    u8 load_arg1 = entry->unk_00;
-    u8 load_arg2 = entry->unk_01;
+    u8 sprite_category = entry->unk_00;
+    u8 sprite_index = entry->unk_01;
 
-    /* Each wrapper returns r5 as the callee left it, so thread it forward. */
-    object = (BattleObject *)call_sprite_load_battle_initSpriteFromParams(0x80, load_arg1, load_arg2, ((ObjectHeader *)object));
-    object = G(BattleObject, call_sprite_loadAnimationData_battle_initSpriteFromParams((u32)(uintptr_t)object));
-    call_sprite_noShadow_battle_initSpriteFromParams(((ObjectHeader *)object));
+    load_object_sprite_sprite_load(SPRITE_LOAD_FLAGS, sprite_category, sprite_index, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
-    /* Start on animation 0. */
-    object->CurAnimAndCurAnimCopy = 0;
-    call_sprite_setAnimation_battle_initSpriteFromParams(0, ((ObjectHeader *)object));
-    object = G(BattleObject, call_sprite_loadAnimationData_battle_initSpriteFromParams((u32)(uintptr_t)object));
-    object = G(BattleObject, call_sprite_update_battle_initSpriteFromParams((u32)(uintptr_t)object));
+    /* Start on the first animation. */
+    object->CurAnimAndCurAnimCopy = INITIAL_ANIMATION;
+    set_sprite_animation_sprite_setAnimation(header, INITIAL_ANIMATION);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    sprite_update_frame(header);
 
     /* Apply the object's flip and palette. */
-    {
-        u32 flip = call_object_getFlip_battle_initSpriteFromParams(object);
-        u32 flip_r2 = call_sprite_setFlip_battle_initSpriteFromParams(flip, (u32)(uintptr_t)object);
-        call_sprite_setPalette_battle_initSpriteFromParams(object->Param2, ((ObjectHeader *)object));
+    u32 flipped = read_object_flip(object).flipped;
+    u32 sprite_flip = set_sprite_flip_sprite_setFlip(flipped, (uintptr_t)object).flip;
+    set_sprite_palette(object->Param2, header);
 
-        /* Reset the timer and set the "initialized" bit (0x02) in the object flags. */
-        object->Timer2 = 0;
-        ((ObjectHeader *)object)->Flags = ((ObjectHeader *)object)->Flags | OBJECT_FLAG_VISIBLE;
-        object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
+    /* Reset the timer, show the object and enter the update state. */
+    object->Timer2 = 0;
+    header->Flags |= OBJECT_FLAG_VISIBLE;
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-        /* Final call; its flags and registers are the function's result. */
-        call_sub_80E5CA0(flip_r2, object);
-    }
+    update_object_sub_80E5CA0(object, sprite_flip, UNUSED_SAVED_VALUE, UNUSED_SAVED_VALUE);
 }
 
 /* battle_initSpriteFromParams (080E5C4C): thin adapter. */
@@ -32533,47 +32357,44 @@ Next sub_80E7774(void) {
 }
 
 /* ── t4_0x61_80E7788 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 animation, frame, sprite, animationState, spriteState, object;
-    bool z, n, c, v;
-} call_object_updateSpritePaused_result_t4_0x61_80E7788;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_t4_0x61_80E7788 call_object_updateSpritePaused_t4_0x61_80E7788(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_t4_0x61_80E7788){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 adopt_sprite_from_related(BattleObject *obj);
+void sync_related_sprite(BattleObject *object);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
+PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record, u32 entry_last_value, bool carry, bool overflow);
+TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj);
 
-typedef struct {
-    u32 animation, frame, sprite, animationState, spriteState, object;
-    bool z, n, c, v;
-} call_object_updateSpriteTimestop_result_t4_0x61_80E7788;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t4_0x61_80E7788 call_object_updateSpriteTimestop_t4_0x61_80E7788(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t4_0x61_80E7788){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* CurState values: byte offsets into the state handler table */
+enum {
+    STATE_ADOPT_SPRITE = 0,
+    STATE_MIRROR_RELATED = 4,
+    STATE_FREE_t4_0x61_80E7788 = 8
+};
 
-/* Register form: the state handler takes the object in r5 and may leave a
- * different object pointer in r5, which the caller continues with. */
-static BattleObject *call_state_handler_t4_0x61_80E7788(u32 handler, u32 object) {
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-    return G(BattleObject, R5);
-}
-
-/* Run the current state, then update the returned object's sprite. */
+/* Run the current state, then update the object's sprite: by the paused rules
+ * when Param1 is 0, else by the time stop rules. */
 static void battle_object_state_tick(BattleObject *object) {
-    u32 handler = off_80E77AC[object->CurState / sizeof(*off_80E77AC)];
+    switch (object->CurState) {
+    case STATE_ADOPT_SPRITE:
+        adopt_sprite_from_related(object);
+        break;
+    case STATE_MIRROR_RELATED:
+        sync_related_sprite(object);
+        break;
+    case STATE_FREE_t4_0x61_80E7788:
+        release_battle_object_memory(object);
+        break;
+    default: /* past the state table: out of domain */
+        break;
+    }
 
-    object = (BattleObject *)(uintptr_t)call_state_handler_t4_0x61_80E7788(handler, (uintptr_t)object);
+    if (object->Param1 == 0) {
+        /* the leftover values and flags passed here only reach results nobody reads */
+        step_paused_sprite(object, 0, 0, false, false);
+    } else {
+        ObjectHeader *header = (ObjectHeader *)object;
 
-    if (object->Param1 == 0)
-        call_object_updateSpritePaused_t4_0x61_80E7788((uintptr_t)object);
-    else
-        call_object_updateSpriteTimestop_t4_0x61_80E7788((uintptr_t)object);
+        update_sprite_timestop_object_updateSpriteTimestop(header, header, object);
+    }
 }
 
 /* t4_0x61_80E7788(r5 = object) */
@@ -32966,80 +32787,43 @@ Next t4_0x62_80E78BC(void) {
 }
 
 /* ── battleObject_setupTimedSpriteState_80E78E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_coordinates_from_panels(BattleObject *battleObject_addr);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_battleObject_setupTimedSpriteState_80E78E0(BattleObject *battleObject_addr) {
-    set_coordinates_from_panels(battleObject_addr);
-}
-
-typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_setupTimedSpriteState_80E78E0;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battleObject_setupTimedSpriteState_80E78E0 call_sprite_load_battleObject_setupTimedSpriteState_80E78E0(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battleObject_setupTimedSpriteState_80E78E0){ R4, R5 };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_battleObject_setupTimedSpriteState_80E78E0(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battleObject_setupTimedSpriteState_80E78E0(u32 object) {
-    set_sprite_no_shadow(G(ObjectHeader, object));
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_setupTimedSpriteState_80E78E0(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_battleObject_setupTimedSpriteState_80E78E0(u32 palette, u32 header) {
-    set_sprite_palette(palette, G(ObjectHeader, header));
-}
-
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip_battleObject_setupTimedSpriteState_80E78E0(u32 obj) {
-    return read_object_flip(G(BattleObject, obj)).flipped;
-}
-
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
-/* generated wrapper: sprite_setFlip calls its typed function set_sprite_flip_sprite_setFlip directly (C values, no guest registers) */
-static inline void call_sprite_setFlip_battleObject_setupTimedSpriteState_80E78E0(u32 flipMode, u32 object) {
-    set_sprite_flip_sprite_setFlip(flipMode, object);
-}
+
+/* Which sprite the timed object loads. */
+enum {
+    TIMED_SPRITE_LOAD_FLAGS = 0x80,
+    TIMED_SPRITE_CATEGORY = 0x10,
+    TIMED_SPRITE_INDEX = 0x50
+};
 
 /* battleObject_setupTimedSpriteState_80E78E0: sets up a timed sprite state for a battle object. */
 void setup_timed_sprite_state(BattleObject *object) {
-    call_object_setCoordinatesFromPanels_battleObject_setupTimedSpriteState_80E78E0(object);
+    ObjectHeader *header = (ObjectHeader *)object;
+
+    set_coordinates_from_panels(object);
     object->Z16 = 0;
 
-    call_sprite_load_battleObject_setupTimedSpriteState_80E78E0(0x80, 0x10, 0x50, object);
-    call_sprite_loadAnimationData_battleObject_setupTimedSpriteState_80E78E0((uintptr_t)object);
-    call_sprite_noShadow_battleObject_setupTimedSpriteState_80E78E0((uintptr_t)object);
+    load_object_sprite_sprite_load(TIMED_SPRITE_LOAD_FLAGS, TIMED_SPRITE_CATEGORY, TIMED_SPRITE_INDEX, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
-    /* Set bit 1 of the object flags. */
-    object->Flags = object->Flags | OBJECT_FLAG_VISIBLE;
+    object->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Start on animation 0. */
     object->CurAnim = 0;
     object->CurAnimCopy = 0;
-    call_sprite_setAnimation_battleObject_setupTimedSpriteState_80E78E0(0, (uintptr_t)object);
-    call_sprite_loadAnimationData_battleObject_setupTimedSpriteState_80E78E0((uintptr_t)object);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
 
-    call_sprite_setPalette_battleObject_setupTimedSpriteState_80E78E0(0, (uintptr_t)object);
-    call_sprite_setFlip_battleObject_setupTimedSpriteState_80E78E0(call_object_getFlip_battleObject_setupTimedSpriteState_80E78E0((uintptr_t)object), (uintptr_t)object);
+    set_sprite_palette(0, header);
+    set_sprite_flip_sprite_setFlip(read_object_flip(object).flipped, (uintptr_t)object);
 
     /* Timer comes from the object's first parameter byte. */
     object->Timer = object->Param1;
@@ -33170,57 +32954,49 @@ Next battle_spawnSweepPanelObject_80E7942(void) {
 }
 
 /* ── t4_0x63_80E795C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 result, scratch1, scratch2, scratch3, scratch4, object;
-    bool z, n, c, v;
-} call_object_updateSpritePaused_result_t4_0x63_80E795C;
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_t4_0x63_80E795C call_object_updateSpritePaused_t4_0x63_80E795C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_t4_0x63_80E795C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record, u32 entry_last_value, bool carry, bool overflow);
+TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj);
+u32 battle_init_sprite_enter_update(BattleObject *object);
+void update_battle_object_sub_80E79CE(BattleObject *battleObj);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-typedef struct {
-    u32 result, scratch1, scratch2, scratch3, scratch4, object;
-    bool z, n, c, v;
-} call_object_updateSpriteTimestop_result_t4_0x63_80E795C;
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t4_0x63_80E795C call_object_updateSpriteTimestop_t4_0x63_80E795C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t4_0x63_80E795C){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* CurState values: byte offsets into the state handler table */
+enum {
+    FOLLOWER_STATE_INIT = 0,
+    FOLLOWER_STATE_UPDATE = 4,
+    FOLLOWER_STATE_FREE = 8
+};
 
-/* Calls the handler for the object's current state. The handler table is
- * indexed by the raw CurState byte, as the original does. Returns r5 as the
- * handler left it, since the handler may change the object pointer. */
-/* register form: the handler is called through its code address (mov lr, pc; bx rN)
- * and takes the object in r5 and the state index in r0. */
-static BattleObject *run_state_handler_t4_0x63_80E795C(u32 object, u32 cur_state) {
-    u32 handler = LD32(A_off_80E7980 + cur_state);
-    R0 = cur_state;
-    R5 = object;
-    GUEST_CALL_ADDR(handler);
-    return G(BattleObject, R5);
-}
-
-/* Run the current state, then step the resulting object's sprite.
+/* Run the object's current state, then step its sprite.
  * Param1 selects whether time stop can freeze the animation. */
-static u32 update_sprite_for_object(BattleObject *object) {
-    u8 cur_state = object->CurState;
-    BattleObject *object_addr = run_state_handler_t4_0x63_80E795C((uintptr_t)object, cur_state);
-    BattleObject *after_handler = (BattleObject *)(uintptr_t)object_addr;
+static void run_state_and_update_sprite_t4_0x63_80E795C(BattleObject *object) {
+    switch (object->CurState) {
+    case FOLLOWER_STATE_INIT:
+        battle_init_sprite_enter_update(object);
+        break;
+    case FOLLOWER_STATE_UPDATE:
+        update_battle_object_sub_80E79CE(object);
+        break;
+    case FOLLOWER_STATE_FREE:
+        release_battle_object_memory(object);
+        break;
+    default:
+        break; /* no handler: outside the state table */
+    }
 
-    if (after_handler->Param1 != 0)
-        return call_object_updateSpriteTimestop_t4_0x63_80E795C((u32)(uintptr_t)object_addr).object;
-    return call_object_updateSpritePaused_t4_0x63_80E795C((u32)(uintptr_t)object_addr).object;
+    if (object->Param1 != 0) {
+        update_sprite_timestop_object_updateSpriteTimestop((ObjectHeader *)object, (ObjectHeader *)object, object);
+    } else {
+        /* the zero arguments only feed leftover values that no caller reads */
+        step_paused_sprite(object, 0, 0, false, false);
+    }
 }
 
 /* t4_0x63_80E795C(r5 = object) -> r5 */
 Next t4_0x63_80E795C(void) {
-    R5 = update_sprite_for_object(G(BattleObject, R5));
+    u32 object = R5;
+    run_state_and_update_sprite_t4_0x63_80E795C(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -33233,19 +33009,8 @@ static inline void call_battle_spawnInFrontOfRelated(BattleObject *obj) {
 }
 
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline BattleObject *call_sprite_load_battle_initSpriteEnterUpdate(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-    return G(BattleObject, (u32)(uintptr_t)object);
-}
 
-typedef struct { u32 r1, r2, r4; BattleObject *r5; } call_sprite_loadAnimationData_result_battle_initSpriteEnterUpdate;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battle_initSpriteEnterUpdate call_sprite_loadAnimationData_battle_initSpriteEnterUpdate(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battle_initSpriteEnterUpdate){ R1, R2, R4, G(BattleObject, R5) };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -33277,27 +33042,33 @@ static inline void call_sprite_setFlip_battle_initSpriteEnterUpdate(u32 flipMode
     set_sprite_flip_sprite_setFlip(flipMode, object);
 }
 
+/* The sprite resource loaded for the enter animation */
+enum {
+    ENTER_SPRITE_LOAD_FLAGS = 0x80,
+    ENTER_SPRITE_CATEGORY = 0xC,
+    ENTER_SPRITE_INDEX = 0x1B
+};
+
 /* battle_initSpriteEnterUpdate (080E798C): build the sprite for a battle object's
- * enter animation, switch it to animation 2, and put the object into the update
- * state. Takes the object pointer and returns it, since the sprite calls may
- * hand back a changed r5. */
+ * enter animation, switch it to the settle animation, and put the object into the
+ * update state. Returns the object. */
 u32 battle_init_sprite_enter_update(BattleObject *object) {
     call_battle_spawnInFrontOfRelated(object);
 
-    /* Load the sprite from graphics entry 0x80, with arguments 0xC and 0x1B */
-    object = call_sprite_load_battle_initSpriteEnterUpdate(0x80, 0xC, 0x1B, ((ObjectHeader *)object));
-    object = call_sprite_loadAnimationData_battle_initSpriteEnterUpdate((uintptr_t)object).r5;
-    call_sprite_noShadow_battle_initSpriteEnterUpdate(((ObjectHeader *)object));
+    load_object_sprite_sprite_load(ENTER_SPRITE_LOAD_FLAGS, ENTER_SPRITE_CATEGORY, ENTER_SPRITE_INDEX,
+                                   (ObjectHeader *)object);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    call_sprite_noShadow_battle_initSpriteEnterUpdate((ObjectHeader *)object);
 
-    /* Set bit 1 of the object's flags and start animation 2 */
-    (object)->Flags = (object)->Flags | OBJECT_FLAG_VISIBLE;
+    /* Show the object and start the settle animation */
+    object->Flags |= OBJECT_FLAG_VISIBLE;
     object->CurAnim = CUR_ANIM_SETTLE;
     object->CurAnimCopy = BATTLE_OBJ_ANIM_VARIANT_SPAWN;
-    call_sprite_setAnimation_battle_initSpriteEnterUpdate(2, ((ObjectHeader *)object));
+    call_sprite_setAnimation_battle_initSpriteEnterUpdate(CUR_ANIM_SETTLE, (ObjectHeader *)object);
 
     /* Reload the animation data, use palette 0, and apply the object's flip */
-    object = call_sprite_loadAnimationData_battle_initSpriteEnterUpdate((uintptr_t)object).r5;
-    call_sprite_setPalette_battle_initSpriteEnterUpdate(0, ((ObjectHeader *)object));
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)object);
+    call_sprite_setPalette_battle_initSpriteEnterUpdate(0, (ObjectHeader *)object);
     u32 flip = call_object_getFlip_battle_initSpriteEnterUpdate(object);
     call_sprite_setFlip_battle_initSpriteEnterUpdate(flip, (uintptr_t)object);
 
@@ -33646,156 +33417,105 @@ Next battle_spawnInFrontOfRelated(void) {
 }
 
 /* ── t4_0x64_80E7ACC ── */
-typedef struct {
-    u32 spriteResult, animationResult, spriteData, animationData, spriteSlot, object;
-    bool z, n, c, v;
-} call_object_updateSpritePaused_result_t4_0x64_80E7ACC;
+void init_sprite_from_related(BattleObject *obj);
+AppearanceSyncResult sync_appearance_from_related(BattleObject *obj);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
+PausedSpriteResult step_paused_sprite(BattleObject *obj, u32 entry_palette_record, u32 entry_last_value, bool carry, bool overflow);
+TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj);
 
-/* register form: generated wrapper: object_updateSpritePaused has no typed C interface yet */
-static inline call_object_updateSpritePaused_result_t4_0x64_80E7ACC call_object_updateSpritePaused_t4_0x64_80E7ACC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpritePaused);
-    return (call_object_updateSpritePaused_result_t4_0x64_80E7ACC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 spriteResult, animationResult, spriteData, animationData, spriteSlot, object;
-    bool z, n, c, v;
-} call_object_updateSpriteTimestop_result_t4_0x64_80E7ACC;
-
-/* register form: generated wrapper: object_updateSpriteTimestop has no typed C interface yet */
-static inline call_object_updateSpriteTimestop_result_t4_0x64_80E7ACC call_object_updateSpriteTimestop_t4_0x64_80E7ACC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateSpriteTimestop);
-    return (call_object_updateSpriteTimestop_result_t4_0x64_80E7ACC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: the handler is reached through a code address (mov lr, pc; bx rN),
- * so it is called with GUEST_CALL_ADDR. It gets the state index in r0, its own address in r1
- * and the object in r5.
- * r5 is read back afterwards, since the original reads Param1 from r5 after the call. */
-static BattleObject *run_state_handler_t4_0x64_80E7ACC(u32 handler_addr, u32 state, u32 object) {
-    R0 = state;
-    R1 = handler_addr;
-    R5 = object;
-    GUEST_CALL_ADDR(handler_addr);
-    return G(BattleObject, R5);
-}
-
-/* register form: the sprite update routines can pass the entry C and V flags through to our
- * caller, so the flags of the original's `cmp Param1, #0` must be live when they are called. */
-static void compare_param1_t4_0x64_80E7ACC(u32 param1) {
-    SET_FLAGS_CMP(param1, 0);
-}
+/* CurState is a byte offset into the clone's handler table. */
+enum {
+    STATE_INIT_t4_0x64_80E7ACC = 0,
+    STATE_SYNC_APPEARANCE = 4,
+    STATE_FREE_t4_0x64_80E7ACC = 8,
+};
 
 /* Run the visual clone's state handler, then advance its sprite animation. */
-static void run_state_and_update_sprite(BattleObject *clone) {
-    /* CurState holds a byte offset into the handler table. */
-    u8 state = clone->CurState;
-    u32 handler = off_80E7AF0[state / sizeof(*off_80E7AF0)];
-
-    clone = (BattleObject *)(uintptr_t)run_state_handler_t4_0x64_80E7ACC(
-        handler, state, (uintptr_t)clone);
+static void run_state_and_update_sprite(BattleObject *clone, u32 palette_record, u32 last_value) {
+    switch (clone->CurState) {
+    case STATE_INIT_t4_0x64_80E7ACC:
+        init_sprite_from_related(clone);
+        break;
+    case STATE_SYNC_APPEARANCE:
+        sync_appearance_from_related(clone);
+        break;
+    case STATE_FREE_t4_0x64_80E7ACC: {
+        UnscalableResult released = release_battle_object_memory(clone);
+        palette_record = released.pass_or_after;
+        last_value = released.offset_or_mask;
+        break;
+    }
+    default:
+        /* past the end of the handler table: out of domain */
+        break;
+    }
 
     /* Param1 selects whether time stop freezes the clone's animation. */
-    u8 param1 = clone->Param1;
-    compare_param1_t4_0x64_80E7ACC(param1);
-    if (param1 != 0)
-        call_object_updateSpriteTimestop_t4_0x64_80E7ACC((uintptr_t)clone);
-    else
-        call_object_updateSpritePaused_t4_0x64_80E7ACC((uintptr_t)clone);
+    if (clone->Param1 != 0) {
+        update_sprite_timestop_object_updateSpriteTimestop((ObjectHeader *)clone, (ObjectHeader *)clone, clone);
+    } else {
+        /* carry set and overflow clear, as comparing Param1 with 0 leaves them */
+        step_paused_sprite(clone, palette_record, last_value, true, false);
+    }
 }
 
 Next t4_0x64_80E7ACC(void) {
-    run_state_and_update_sprite(G(BattleObject, R5));
+    run_state_and_update_sprite(G(BattleObject, R5), R2, R3);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_initSpriteFromRelated ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initSpriteFromRelated;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battle_initSpriteFromRelated call_sprite_load_battle_initSpriteFromRelated(u32 r0, u32 r1, u32 r2, BattleObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battle_initSpriteFromRelated){ R4, R5 };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
-/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
-static inline void call_sprite_loadAnimationData_battle_initSpriteFromRelated(u32 object) {
-    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
-}
-
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battle_initSpriteFromRelated(u32 object) {
-    set_sprite_no_shadow(G(ObjectHeader, object));
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battle_initSpriteFromRelated(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_battle_initSpriteFromRelated(u32 palette, u32 header) {
-    set_sprite_palette(palette, G(ObjectHeader, header));
-}
-
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip_battle_initSpriteFromRelated(u32 obj) {
-    return read_object_flip(G(BattleObject, obj)).flipped;
-}
-
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
-/* generated wrapper: sprite_setFlip calls its typed function set_sprite_flip_sprite_setFlip directly (C values, no guest registers) */
-static inline void call_sprite_setFlip_battle_initSpriteFromRelated(u32 flipMode, u32 object) {
-    set_sprite_flip_sprite_setFlip(flipMode, object);
-}
 
-/* battle_initSpriteFromRelated (080E7AFC): r5 = battle object. Copies the related object's 12-byte
- * block at +0x34 into this object, loads the sprite and its animation data, sets the animation from
- * Param2 and applies the palette and flip. Then it starts the update state with a 0x13-frame timer. */
+enum {
+    SPAWNED_SPRITE_LOAD_FLAGS = 0x80,
+    SPAWNED_SPRITE_CATEGORY = 0x10,
+    SPAWNED_SPRITE_INDEX = 0x53,
+    UPDATE_START_TIMER_FRAMES = 0x13
+};
+
+/* Set up the visuals of a spawned battle object. Copies the related object's 12-byte position
+ * block into this object, loads the sprite and its animation data, sets the animation from
+ * Param2 and applies the palette and flip. Then it starts the update state with its timer. */
 void init_sprite_from_related(BattleObject *obj) {
     BattleObject *related = obj->RelatedObject1Ptr;
-    Rec_init_sprite_from_related_src *src = G(Rec_init_sprite_from_related_src, (uintptr_t)related + 0x34);
-    Rec_init_sprite_from_related_dst *dst = G(Rec_init_sprite_from_related_dst, (uintptr_t)obj + 0x34);
+    Rec_init_sprite_from_related_src *src = (Rec_init_sprite_from_related_src *)&related->X;
+    Rec_init_sprite_from_related_dst *dst = (Rec_init_sprite_from_related_dst *)&obj->X;
 
-    /* Read all three words before writing, as the original's ldmia/stmia pair does. */
-    u32 w0 = src->unk_00;
-    u32 w1 = src->unk_04;
-    u32 w2 = src->unk_08;
-    dst->unk_00 = w0;
-    dst->unk_04 = w1;
-    dst->unk_08 = w2;
+    /* Read all three words before writing any of them. */
+    u32 word0 = src->unk_00;
+    u32 word1 = src->unk_04;
+    u32 word2 = src->unk_08;
+    dst->unk_00 = word0;
+    dst->unk_04 = word1;
+    dst->unk_08 = word2;
 
-    call_sprite_load_battle_initSpriteFromRelated(0x80, 0x10, 0x53, obj);
-    call_sprite_loadAnimationData_battle_initSpriteFromRelated((uintptr_t)obj);
-    call_sprite_noShadow_battle_initSpriteFromRelated((uintptr_t)obj);
+    ObjectHeader *header = (ObjectHeader *)obj;
+    load_object_sprite_sprite_load(SPAWNED_SPRITE_LOAD_FLAGS, SPAWNED_SPRITE_CATEGORY,
+                                   SPAWNED_SPRITE_INDEX, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
-    /* Mark the object's header flags with bit 1. */
-    u8 flags = obj->Flags;
-    obj->Flags = flags | 2;
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
     /* Start with the animation index from Param2. */
     u8 animation = obj->Param2;
     obj->CurAnim = animation;
     obj->CurAnimCopy = animation;
-    call_sprite_setAnimation_battle_initSpriteFromRelated(animation, (uintptr_t)obj);
-    call_sprite_loadAnimationData_battle_initSpriteFromRelated((uintptr_t)obj);
+    set_sprite_animation_sprite_setAnimation(header, animation);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
 
-    call_sprite_setPalette_battle_initSpriteFromRelated(0, (uintptr_t)obj);
-    u32 flip = call_object_getFlip_battle_initSpriteFromRelated((uintptr_t)obj);
-    call_sprite_setFlip_battle_initSpriteFromRelated(flip, (uintptr_t)obj);
+    set_sprite_palette(0, header);
+    u32 flip = read_object_flip(obj).flipped;
+    set_sprite_flip_sprite_setFlip(flip, (uintptr_t)obj);
 
-    obj->Timer = 0x13;
+    obj->Timer = UPDATE_START_TIMER_FRAMES;
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
 
@@ -38681,105 +38401,65 @@ Next t4_0x72_80E8794(void) {
 }
 
 /* ── battleObject_initLinkedSpriteState_80E87B8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
-/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
-static inline BattleObject *call_sprite_load_battleObject_initLinkedSpriteState_80E87B8(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
-    load_object_sprite_sprite_load(flags2, category, index, object);
-    return G(BattleObject, (u32)(uintptr_t)object);
-}
-
-typedef struct { u32 r1, r2, r4; BattleObject *r5; } call_sprite_loadAnimationData_result_battleObject_initLinkedSpriteState_80E87B8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initLinkedSpriteState_80E87B8 call_sprite_loadAnimationData_battleObject_initLinkedSpriteState_80E87B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initLinkedSpriteState_80E87B8){ R1, R2, R4, G(BattleObject, R5) };
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline void call_sprite_noShadow_battleObject_initLinkedSpriteState_80E87B8(ObjectHeader *object) {
-    set_sprite_no_shadow(object);
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_initLinkedSpriteState_80E87B8(u32 animationIndex, ObjectHeader *object) {
-    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
-static inline void call_sprite_setPalette_battleObject_initLinkedSpriteState_80E87B8(u32 palette, ObjectHeader *header) {
-    set_sprite_palette(palette, header);
-}
-
 ObjectFlip read_object_flip(BattleObject *obj);
-/* generated wrapper: object_getFlip calls its typed function read_object_flip directly (C values, no guest registers) */
-static inline u32 call_object_getFlip_battleObject_initLinkedSpriteState_80E87B8(BattleObject *obj) {
-    return read_object_flip(obj).flipped;
-}
-
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
-/* generated wrapper: sprite_setFlip calls its typed function set_sprite_flip_sprite_setFlip directly (C values, no guest registers) */
-static inline void call_sprite_setFlip_battleObject_initLinkedSpriteState_80E87B8(u32 flipMode, u32 object) {
-    set_sprite_flip_sprite_setFlip(flipMode, object);
+
+enum {
+    LINKED_SPRITE_LOAD_FLAGS = 0x80,
+    LINKED_SPRITE_CATEGORY = 0x10,
+    LINKED_SPRITE_INDEX = 0x59
+};
+
+/* Take over the related object's position.
+ * All three coordinates are read before any is written. */
+static void copy_related_position(BattleObject *obj) {
+    BattleObject *related = obj->RelatedObject1Ptr;
+    u32 x = related->XCoord;
+    u32 y = related->YCoord;
+    u32 z = related->ZCoord;
+    obj->XCoord = x;
+    obj->YCoord = y;
+    obj->ZCoord = z;
 }
 
-/* Copy the 12-byte block at the related object's +0x34 into this object's +0x34.
- * All three words are read before any is written, as the original's ldmia/stmia pair does. */
-static void copy_related_transform_block(BattleObject *obj) {
-    Rec_copy_related_transform_block_src *src = G(Rec_copy_related_transform_block_src, (uintptr_t)obj->RelatedObject1Ptr + 0x34);
-    u32 word0 = src->unk_00;
-    u32 word1 = src->unk_04;
-    u32 word2 = src->unk_08;
-    obj->XCoord = word0;
-    obj->YCoord = word1;
-    obj->ZCoord = word2;
-}
+/* Set up the linked sprite of a battle object and move the object to the update state. */
+static void init_linked_sprite_state(BattleObject *obj) {
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-/* Set up the linked sprite of a battle object and start it in the update state.
- * Returns the object pointer, which the callees may change (sprite_load and
- * sprite_loadAnimationData return r5). */
-static u32 init_linked_sprite_state(BattleObject *obj) {
-    copy_related_transform_block(obj);
+    copy_related_position(obj);
 
-    /* sprite_load(0x80, 0x10, 0x59) */
-    obj = call_sprite_load_battleObject_initLinkedSpriteState_80E87B8(0x80, 0x10, 0x59, ((ObjectHeader *)obj));
-    obj = call_sprite_loadAnimationData_battleObject_initLinkedSpriteState_80E87B8((u32)(uintptr_t)obj).r5;
-    call_sprite_noShadow_battleObject_initLinkedSpriteState_80E87B8(((ObjectHeader *)obj));
+    load_object_sprite_sprite_load(LINKED_SPRITE_LOAD_FLAGS, LINKED_SPRITE_CATEGORY, LINKED_SPRITE_INDEX, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
 
-    /* Mark the object's flags with bit 1 (value 2). */
-    {
-        u8 *flags_addr = &obj->Flags;
-        *flags_addr = *flags_addr | 2;
-    }
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
-    /* Copy the initial animation from Param1 into both animation fields. */
-    {
-        u8 anim = obj->Param1;
-        obj->CurAnim = anim;
-        obj->CurAnimCopy = anim;
-        call_sprite_setAnimation_battleObject_initLinkedSpriteState_80E87B8(anim, ((ObjectHeader *)obj));
-    }
+    /* The initial animation comes from Param1. */
+    u8 anim = obj->Param1;
+    obj->CurAnim = anim;
+    obj->CurAnimCopy = anim;
+    set_sprite_animation_sprite_setAnimation(header, anim);
 
-    obj = call_sprite_loadAnimationData_battleObject_initLinkedSpriteState_80E87B8((u32)(uintptr_t)obj).r5;
-    call_sprite_setPalette_battleObject_initLinkedSpriteState_80E87B8(0, ((ObjectHeader *)obj));
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_palette(0, header);
 
-    /* Apply the object's current flip to the sprite. */
-    {
-        u32 flip = call_object_getFlip_battleObject_initLinkedSpriteState_80E87B8(obj);
-        call_sprite_setFlip_battleObject_initLinkedSpriteState_80E87B8(flip, (u32)(uintptr_t)obj);
-    }
+    /* Apply the object's current facing to the sprite. */
+    u32 flip = read_object_flip(obj).flipped;
+    set_sprite_flip_sprite_setFlip(flip, (uintptr_t)obj);
 
     obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
-    return (u32)(uintptr_t)obj;
 }
 
 /* battleObject_initLinkedSpriteState_80E87B8: r5 -> r5 */
 Next battleObject_initLinkedSpriteState_80E87B8(void) {
-    R5 = init_linked_sprite_state(G(BattleObject, R5));
+    u32 object = R5;
+    init_linked_sprite_state(G(BattleObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

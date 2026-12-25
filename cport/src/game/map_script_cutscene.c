@@ -2637,51 +2637,30 @@ Next MapScriptCutsceneCmd_load_gfx_anims(void) {
 }
 
 /* ── MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim ── */
-/* Note: LoadGFXAnimsForMapGroup and LoadBGAnimForMapGroup have no typed C interface yet, so
- * their calls still go through the register-form wrappers below. The wrappers cannot be
- * removed without losing the guest registers the callees leave behind (the contract lists
- * them as outputs). Only the value the adapter needs is returned through a typed result. */
-
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 unk_1, unk_2, unk_4, unk_5, unk_7, unk_8, unk_9, unk_10, unk_11, unk_12; } call_LoadGFXAnimsForMapGroup_result;
-/* register form: generated wrapper: LoadGFXAnimsForMapGroup has no typed C interface yet */
-static inline call_LoadGFXAnimsForMapGroup_result call_LoadGFXAnimsForMapGroup(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(LoadGFXAnimsForMapGroup);
-    return (call_LoadGFXAnimsForMapGroup_result){ R1, R2, R4, R5, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 unk_1, unk_2, bg_anim_result, unk_4, unk_5, script_ptr, unk_8, unk_9, unk_10, unk_11, unk_12; } call_LoadBGAnimForMapGroup_result;
-/* register form: generated wrapper: LoadBGAnimForMapGroup has no typed C interface yet */
-static inline call_LoadBGAnimForMapGroup_result call_LoadBGAnimForMapGroup(void) {
-    GUEST_CALL(LoadBGAnimForMapGroup);
-    return (call_LoadBGAnimForMapGroup_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
-}
+void load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(u32 map_group, u32 map_number);
+u32 load_bg_anim_for_map_group(void);
 
 /* Result of the cutscene command: the script cursor after the command, and the value
- * LoadBGAnimForMapGroup returned alongside it. */
+ * the background animation loader returned. */
 typedef struct { u32 next_script_ptr; u32 bg_anim_result; } cutscene_cmd_result;
 
 /* Cutscene command: load the current map's GFX animations and background animation.
  * The command has no arguments, so the script cursor only advances past the command byte. */
-static cutscene_cmd_result load_map_gfx_anims_bg_anim(void) {
-    GameState *game_state_addr = eToolkit.GameStatePtr;
-    u8 map_group = game_state_addr->MapGroup;
-    u8 map_number = game_state_addr->MapNumber;
+static cutscene_cmd_result load_map_gfx_anims_bg_anim(u32 script_ptr) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
-    call_LoadGFXAnimsForMapGroup(map_group, map_number);
-    call_LoadBGAnimForMapGroup_result bg = call_LoadBGAnimForMapGroup();
+    load_gfx_anims_for_map_group_LoadGFXAnimsForMapGroup(game_state->MapGroup, game_state->MapNumber);
+    u32 bg_anim_result = load_bg_anim_for_map_group();
 
-    return (cutscene_cmd_result){ bg.script_ptr + 1, bg.bg_anim_result };
+    return (cutscene_cmd_result){ script_ptr + 1, bg_anim_result };
 }
 
-/* MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(r7 = script pointer, r10 = toolkit) -> r7 */
+/* MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(r7 = script pointer) -> r7 */
 Next MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim(void) {
-    cutscene_cmd_result cmd = load_map_gfx_anims_bg_anim();
+    cutscene_cmd_result cmd = load_map_gfx_anims_bg_anim(R7);
     R7 = cmd.next_script_ptr;
     R3 = cmd.bg_anim_result;
-    SET_FLAGS_NZ(1);    /* the command returns 1 in r0: continue the script */
+    SET_FLAGS_NZ(1);    /* the command returns 1: continue the script */
     RETURN_TO_CALLER();
 }
 

@@ -26,7 +26,7 @@ enum {
  * in the Beast Out map group and by a fixed entry everywhere else.
  * The count is also stored in the map-object state, then the objects are
  * spawned at the origin with object IDs 0..count-1. */
-static void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState) {
+void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex;
     u32 count;

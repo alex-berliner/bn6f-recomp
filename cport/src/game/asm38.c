@@ -3505,29 +3505,13 @@ Next object_linkCollisionData(void) {
 }
 
 /* ── object_checkCollisionFlagsAndLinkPair ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7; } call_battle_processCollisionHit_result;
-/* register form: generated wrapper: battle_processCollisionHit has no typed C interface yet */
-static inline call_battle_processCollisionHit_result call_battle_processCollisionHit(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_processCollisionHit);
-    return (call_battle_processCollisionHit_result){ R3, R5, R6, R7 };
-}
-
-typedef struct { u32 r3; } call_sub_3007692_result;
-/* register form: generated wrapper: sub_3007692 has no typed C interface yet */
-static inline call_sub_3007692_result call_sub_3007692(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_3007692);
-    return (call_sub_3007692_result){ R3 };
-}
+u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, CollisionData *other);
+u32 collide_heat_on_grass(CollisionData *self, CollisionData *other);
 
 /* If the attacker's target-type flags overlap the other object's self-type flags,
  * process the hit and then link the two collision structs as a pair.
- * Returns the value the original leaves in r3: the other object's self-type flags
- * when they don't collide, else what the pair-linking routine leaves there. */
+ * Returns the other object's self-type flags when they don't collide, else the
+ * result of the pair-linking routine. */
 u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *otherCollision) {
     u32 targetFlags = collision->TargetCollisionTypeFlags;
     u32 otherSelfFlags = otherCollision->SelfCollisionTypeFlags;
@@ -3535,13 +3519,19 @@ u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *other
     if ((targetFlags & otherSelfFlags) == 0)
         return otherSelfFlags;
 
-    call_battle_processCollisionHit((uintptr_t)collision, (uintptr_t)otherCollision);
-    return call_sub_3007692((uintptr_t)collision, (uintptr_t)otherCollision).r3;
+    process_collision_hit_battle_processCollisionHit(collision, otherCollision);
+    return collide_heat_on_grass(collision, otherCollision);
 }
 
 /* object_checkCollisionFlagsAndLinkPair(r0 = collision data, r1 = other collision data) -> r3 */
 Next object_checkCollisionFlagsAndLinkPair(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
     R3 = check_collision_and_link_pair(G(CollisionData, R0), G(CollisionData, R1));
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

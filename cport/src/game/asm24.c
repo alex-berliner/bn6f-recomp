@@ -926,80 +926,63 @@ Next spawnOverworldMapObjects_808CBA0(void) {
 
 /* ── overworld_leaveArea_808CBD8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 pos_y, spawn_param, scratch; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R2, R4, R6 };
-}
-
 void set_event_flag_e17_b0_f7(void);
 /* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
 static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-typedef struct { u32 scratch; } call_gameState_setUnk09_8001172_result;
-/* register form: generated wrapper: gameState_setUnk09_8001172 has no typed C interface yet */
-static inline call_gameState_setUnk09_8001172_result call_gameState_setUnk09_8001172_sub_808CBD8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(gameState_setUnk09_8001172);
-    return (call_gameState_setUnk09_8001172_result){ R3 };
-}
-
-typedef struct { u32 scratch, toolkit; bool carry, overflow; } call_sound_8000672_result;
-/* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
-static inline call_sound_8000672_result call_sound_8000672(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_8000672_result){ R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+u32 set_jack_out_lock_state(u8 lock_state);
+SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2);
 
 /* What the area departure uses, named by their role here. */
 enum {
-    DEPARTURE_MAP_OBJECT_ID = 0x11,        /* overworld map object spawned on leaving */
-    DEPARTURE_GAME_STATE_UNK09 = 3,        /* game state mode while leaving */
+    DEPARTURE_MAP_OBJECT_INDEX = 0x11,     /* overworld map object spawned on leaving */
+    DEPARTURE_JACK_OUT_LOCK_STATE = 3,     /* jack-out lock state while leaving */
     DEPARTURE_SOUND_TABLE_INDEX = 0x1F,    /* sound table entry to dispatch */
     DEPARTURE_SOUND_ARG = 0x13B            /* value handed to that entry */
 };
 
-/* Leaving an area: spawn the departure map object, set the BBS flag, switch
- * the game state mode, and play the departure sound unless the current map
- * group is the excluded one. Always returns 0. *last_r1 receives the value the
- * original leaves in r1: the map group, or the sound argument if it played. */
-u32 leave_area_event(u32 spawn_param, u32 *last_r1) {
-    call_SpawnOverworldMapObject_result spawn =
-        call_SpawnOverworldMapObject(DEPARTURE_MAP_OBJECT_ID, 0, 0, 0, spawn_param);
+/* What leaving an area hands back to its caller. */
+typedef struct {
+    u32 status;                  /* always 0 */
+    u32 map_group_or_sound_arg;  /* the map group, or the sound argument if it played */
+    u32 spawn_y;                 /* Y position the departure object was spawned at */
+    u32 lock_result_or_toolkit;  /* lock setter's result, or the toolkit address if the sound played */
+} LeaveAreaResult;
+
+/* Leaving an area: spawn the departure map object, set the BBS flag, set the
+ * jack-out lock state, and play the departure sound unless the current map
+ * group is the excluded one. */
+LeaveAreaResult leave_area_event(u32 object_id, bool overflow) {
+    LeaveAreaResult result = { 0 };
+
+    spawn_overworld_map_object(DEPARTURE_MAP_OBJECT_INDEX, 0, result.spawn_y, 0, object_id, overflow);
 
     call_reqBBS_setFlag_e17b0f7_8140A00();
-    call_gameState_setUnk09_8001172_sub_808CBD8(DEPARTURE_GAME_STATE_UNK09);
+    result.lock_result_or_toolkit = set_jack_out_lock_state(DEPARTURE_JACK_OUT_LOCK_STATE);
 
     u32 map_group = eToolkit.GameStatePtr->MapGroup;
-    *last_r1 = map_group;
+    result.map_group_or_sound_arg = map_group;
     if (map_group != MAP_GROUP_OVERWORLD) {
-        call_sound_8000672(DEPARTURE_SOUND_TABLE_INDEX, DEPARTURE_SOUND_ARG, spawn.pos_y);
-        *last_r1 = DEPARTURE_SOUND_ARG;
+        sound_8000672_impl(DEPARTURE_SOUND_TABLE_INDEX, DEPARTURE_SOUND_ARG, result.spawn_y);
+        result.map_group_or_sound_arg = DEPARTURE_SOUND_ARG;
+        result.lock_result_or_toolkit = A_eToolkit;
     }
 
-    return 0;
+    return result;
 }
 
-/* overworld_leaveArea_808CBD8(r4 = passed to SpawnOverworldMapObject, r10 = toolkit) -> r0=0, r1, nz.
- * Preserved: r4 r5 r6 r7 r10. Outputs from callees: r2 (Spawn), r3 (gameState/sound). */
+/* overworld_leaveArea_808CBD8(r4 = object id for the spawned map object) -> r0=0, r1, r2, r3, nz.
+ * Preserved: r4 r5 r6 r7 r10. */
 Next overworld_leaveArea_808CBD8(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    u32 last_r1;
-    u32 r0val = leave_area_event(saved_r4, &last_r1);
-    R1 = last_r1;
-    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
-    SET_FLAGS_NZ(r0val);
+    LeaveAreaResult result = leave_area_event(R4, OVERFLOW_FLAG());
+    R0 = result.status;
+    R1 = result.map_group_or_sound_arg;
+    R2 = result.spawn_y;
+    R3 = result.lock_result_or_toolkit;
+    SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
 }
 

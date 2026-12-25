@@ -7837,157 +7837,154 @@ Next textWindow_openDialog_802C5B0(void) {
 }
 
 /* ── submenu_drawCounterPanel_802C5E6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result_sub_802C5E6;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result_sub_802C5E6 call_memory_bcdConvert_sub_802C5E6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result_sub_802C5E6){ R0, R2, R3, R4, R7 };
-}
-
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
 /* generated wrapper: countHexDigits_8000C5C calls its typed function count_hex_digits_countHexDigits_8000C5C directly (C values, no guest registers) */
 static inline u32 call_countHexDigits_8000C5C_sub_802C5E6(u32 value) {
     return count_hex_digits_countHexDigits_8000C5C(value);
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_802C5E6;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_sub_802C5E6 call_renderTextGfx_8045F8C_sub_802C5E6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_sub_802C5E6){ R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
 
-typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6 call_blitTileBlockToRowBuffer_802C4B6_sub_802C5E6(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C5E6){ R2, R6, R7 };
-}
+enum {
+    ZERO_VALUE_DIGIT_COUNT = 4,     /* digit count used to place the number when the value is zero */
+    LABEL_TEXT_ENTRY = 6,           /* text entry drawn for a nonzero value */
+    NUMBER_TEXT_ENTRY_submenu_drawCounterPanel_802C5E6 = 1,          /* text entry drawn for the number */
+    LABEL_VRAM_DEST = 0x600BC40,
+    NUMBER_VRAM_DEST = 0x600BA80,
+    LABEL_WIDTH = 3,
+    NUMBER_RIGHT_COLUMN = 10,       /* the number's width is this minus its digit count */
+    TEXT_LINES_submenu_drawCounterPanel_802C5E6 = 1,
+    TEXT_PALETTE_OFFSET_submenu_drawCounterPanel_802C5E6 = 8,
+    PANEL_COLUMN_submenu_drawCounterPanel_802C5E6 = 2,
+    PANEL_ROW_submenu_drawCounterPanel_802C5E6 = 12,
+    PANEL_WIDTH_submenu_drawCounterPanel_802C5E6 = 10,
+    PANEL_HEIGHT_submenu_drawCounterPanel_802C5E6 = 2
+};
 
-/* Draws the counter panel for a value. Zero shows four digits; otherwise the
- * value is converted to decimal, stored in the toolkit, and drawn first.
- * The second panel is then drawn right-aligned by digit count.
- * Returns r5_in unchanged: the original restores r5 from its stack save. */
-u32 draw_counter_panel(u32 value, u32 r5_in) {
+typedef struct {
+    u32 blit_result;                /* what the tile block copy returned */
+    u32 renderer_left_first;        /* values the number's text rendering left behind */
+    u32 renderer_left_second;
+} CounterPanelResult;
+
+/* Draws the counter panel for a value. A nonzero value is stored in the
+ * toolkit's buffer and gets its label drawn first; zero counts as four digits.
+ * The number is then drawn with a width based on its digit count, followed by
+ * the panel's tile block. */
+CounterPanelResult draw_counter_panel(u32 value, u16 *text_archive) {
     u32 digit_count;
 
     if (value == 0) {
-        digit_count = 4;
+        digit_count = ZERO_VALUE_DIGIT_COUNT;
     } else {
-        u32 bcd_value = call_memory_bcdConvert_sub_802C5E6(value).r0;
+        /* The two extra conversion inputs only pass through to unused results. */
+        u32 bcd_value = bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
         digit_count = call_countHexDigits_8000C5C_sub_802C5E6(bcd_value);
 
         /* Store the raw value in the toolkit's buffer, then draw the label. */
         S200A220 *buffer = eToolkit.Unk200a220_Ptr;
         buffer->Unk_08 = value;
-        call_renderTextGfx_8045F8C_sub_802C5E6(A_TextScript8736D74, 6, A_unk_20354E0,
-                                   0x600BC40, 3, 1, A_dword_86B7AE0, 8);
+        render_text_entry(text_archive, LABEL_TEXT_ENTRY, A_unk_20354E0, LABEL_VRAM_DEST,
+                          LABEL_WIDTH, TEXT_LINES_submenu_drawCounterPanel_802C5E6, A_dword_86B7AE0, TEXT_PALETTE_OFFSET_submenu_drawCounterPanel_802C5E6);
     }
 
-    /* Draw the number, right-aligned: column = 10 - digit count. */
-    call_renderTextGfx_8045F8C_sub_802C5E6(A_TextScript8736D74, 1, A_unk_2035320,
-                               0x600BA80, 0xA - digit_count, 1, A_dword_86B7AE0, 8);
+    /* Draw the number, right-aligned by digit count. */
+    RenderedText number = render_text_entry(text_archive, NUMBER_TEXT_ENTRY_submenu_drawCounterPanel_802C5E6, A_unk_2035320, NUMBER_VRAM_DEST,
+                                            NUMBER_RIGHT_COLUMN - digit_count, TEXT_LINES_submenu_drawCounterPanel_802C5E6,
+                                            A_dword_86B7AE0, TEXT_PALETTE_OFFSET_submenu_drawCounterPanel_802C5E6);
 
     /* Blit the tile block to the row buffer. */
-    call_blitTileBlockToRowBuffer_802C4B6_sub_802C5E6(2, 0xC, A_byte_802C6C4, 0xA, 2);
-
-    return r5_in;
+    CounterPanelResult result;
+    result.blit_result = copy_tile_block_rows(PANEL_COLUMN_submenu_drawCounterPanel_802C5E6, PANEL_ROW_submenu_drawCounterPanel_802C5E6, A_byte_802C6C4,
+                                              PANEL_WIDTH_submenu_drawCounterPanel_802C5E6, PANEL_HEIGHT_submenu_drawCounterPanel_802C5E6);
+    result.renderer_left_first = number.left_r6;
+    result.renderer_left_second = number.left_r7;
+    return result;
 }
 
-/* submenu_drawCounterPanel_802C5E6: draws the counter panel for r0, using toolkit pointer r10. */
+/* submenu_drawCounterPanel_802C5E6: draws the counter panel for r0; r5 is kept. */
 Next submenu_drawCounterPanel_802C5E6(void) {
-    R5 = draw_counter_panel(R0, R5);
+    u32 saved = R5;
+    CounterPanelResult panel = draw_counter_panel(R0, G(u16, A_TextScript8736D74));
+    R2 = panel.blit_result;
+    R5 = saved;
+    R6 = panel.renderer_left_first;
+    R7 = panel.renderer_left_second;
     RETURN_TO_CALLER();
 }
 
 /* ── submenu_drawNumberPanel_802C646 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r7; } call_memory_bcdConvert_result_sub_802C646;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result_sub_802C646 call_memory_bcdConvert_sub_802C646(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result_sub_802C646){ R0, R2, R3, R4, R7 };
-}
-
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
-/* generated wrapper: countHexDigits_8000C5C calls its typed function count_hex_digits_countHexDigits_8000C5C directly (C values, no guest registers) */
-static inline u32 call_countHexDigits_8000C5C_sub_802C646(u32 value) {
-    return count_hex_digits_countHexDigits_8000C5C(value);
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
 
-typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_sub_802C646;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_sub_802C646 call_renderTextGfx_8045F8C_sub_802C646(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_sub_802C646){ R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+enum {
+    ZERO_VALUE_DIGITS = 4,          /* layout width used when the value is zero */
 
-typedef struct { u32 r2, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646;
-/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
-static inline call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646 call_blitTileBlockToRowBuffer_802C4B6_sub_802C646(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
-    return (call_blitTileBlockToRowBuffer_802C4B6_result_sub_802C646){ R2, R6, R7 };
-}
+    NUMBER_TEXT_ENTRY = 6,          /* script entry that prints the number */
+    NUMBER_TEXT_WIDTH = 3,
+    NUMBER_TEXT_VRAM = 0x600BC40,
+
+    LABEL_TEXT_FIRST_ENTRY = 6,     /* the label's script entry is this plus the digit count */
+    LABEL_TEXT_MAX_WIDTH = 10,      /* the label's width is this minus the digit count */
+    LABEL_TEXT_VRAM = 0x600BA80,
+
+    TEXT_LINES = 1,
+    TEXT_PALETTE_OFFSET = 8,
+
+    PANEL_COLUMN = 2,
+    PANEL_ROW = 12,
+    PANEL_WIDTH = 10,
+    PANEL_HEIGHT = 2
+};
+
+/* What the panel drawing leaves behind for the caller */
+typedef struct {
+    RenderedText label_text;        /* result of the label render */
+    u32 blit_result;                /* result of the tile block blit */
+} NumberPanel;
 
 /* Draw a number with its label into VRAM, then blit the 10x2 tile block under it.
- * A zero value renders no new number text and is laid out as 4 digits wide.
- * Returns the caller's r5, which the original saves around the drawing calls. */
-u32 draw_number_panel(u32 value, u32 caller_r5) {
-    u32 digits = 4;
+ * A zero value renders no new number text and is laid out as 4 digits wide. */
+static NumberPanel draw_number_panel(u16 *text_script, u32 value) {
+    NumberPanel panel;
+    u32 digits = ZERO_VALUE_DIGITS;
 
     if (value != 0) {
-        u32 bcd = call_memory_bcdConvert_sub_802C646(value).r0;
-        digits = call_countHexDigits_8000C5C_sub_802C646(bcd);
+        u32 packed_digits = bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
+        digits = count_hex_digits_countHexDigits_8000C5C(packed_digits);
 
         /* the number the text script prints */
         S200A220 *text_state = eToolkit.Unk200a220_Ptr;
         text_state->Unk_08 = value;
 
-        call_renderTextGfx_8045F8C_sub_802C646(A_TextScript8736D74, 6, A_unk_20354E0, 0x600BC40,
-                                   3, 1, A_dword_86B7AE0, 8);
+        render_text_entry(text_script, NUMBER_TEXT_ENTRY, A_unk_20354E0, NUMBER_TEXT_VRAM,
+                          NUMBER_TEXT_WIDTH, TEXT_LINES, A_dword_86B7AE0, TEXT_PALETTE_OFFSET);
     }
 
     /* the script entry and width depend on how many digits there are */
-    call_renderTextGfx_8045F8C_sub_802C646(A_TextScript8736D74, digits + 6, A_unk_2035320, 0x600BA80,
-                               10 - digits, 1, A_dword_86B7AE0, 8);
+    panel.label_text = render_text_entry(text_script, digits + LABEL_TEXT_FIRST_ENTRY, A_unk_2035320,
+                                         LABEL_TEXT_VRAM, LABEL_TEXT_MAX_WIDTH - digits, TEXT_LINES,
+                                         A_dword_86B7AE0, TEXT_PALETTE_OFFSET);
 
-    call_blitTileBlockToRowBuffer_802C4B6_sub_802C646(2, 0xC, A_byte_802C6C4, 0xA, 2);
+    panel.blit_result = copy_tile_block_rows(PANEL_COLUMN, PANEL_ROW, A_byte_802C6C4,
+                                             PANEL_WIDTH, PANEL_HEIGHT);
 
-    return caller_r5;
+    return panel;
 }
 
 /* submenu_drawNumberPanel_802C646(r0 = number to show, r10 = toolkit) */
 Next submenu_drawNumberPanel_802C646(void) {
-    R5 = draw_number_panel(R0, R5);
+    u32 saved_r5 = R5;
+    NumberPanel panel = draw_number_panel(G(u16, A_TextScript8736D74), R0);
+    R2 = panel.blit_result;
+    R5 = saved_r5;
+    R6 = panel.label_text.left_r6;
+    R7 = panel.label_text.left_r7;
     RETURN_TO_CALLER();
 }
 

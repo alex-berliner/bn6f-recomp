@@ -9,51 +9,42 @@
 #include "runtime.h"
 
 /* ── sub_8089E28 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r7; } call_ow_restorePlayerSpriteAfterBeastOut_result_sub_8089E28;
-/* register form: generated wrapper: ow_restorePlayerSpriteAfterBeastOut has no typed C interface yet */
-static inline call_ow_restorePlayerSpriteAfterBeastOut_result_sub_8089E28 call_ow_restorePlayerSpriteAfterBeastOut_sub_8089E28(void) {
-    GUEST_CALL(ow_restorePlayerSpriteAfterBeastOut);
-    return (call_ow_restorePlayerSpriteAfterBeastOut_result_sub_8089E28){ R2, R7 };
-}
-
+void ow_restore_player_sprite_after_beast_out(void);
 void reset_struct2000aa0_state(void);
-/* generated wrapper: resetStruct2000aa0State_809E3B2 calls its typed function reset_struct2000aa0_state directly (C values, no guest registers) */
-static inline void call_resetStruct2000aa0State_809E3B2_sub_8089E28(void) {
+BbsClearResult bbs_clear_request_flag(void);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+
+/* the event flag cleared at the end of the teardown (EVENT_701), as its two bytes */
+enum {
+    TEARDOWN_EVENT_FLAG_HIGH = 7,
+    TEARDOWN_EVENT_FLAG_LOW = 1
+};
+
+typedef struct {
+    u32 value;        /* the function's return value, always 0 */
+    u32 flag_mask;    /* the cleared event flag's bit in its byte */
+    u32 flag_address; /* the address of that byte */
+} BeastOutTeardown;
+
+/* Finish the Beast Out teardown: restore the player sprite, reset the state at
+ * 0x2000AA0, clear the BBS request flag, then clear EVENT_701. */
+static BeastOutTeardown finish_beast_out(void) {
+    ow_restore_player_sprite_after_beast_out();
     reset_struct2000aa0_state();
+    bbs_clear_request_flag();
+    EventFlagByte flag = story_flag_clear_from_immediate(TEARDOWN_EVENT_FLAG_HIGH, TEARDOWN_EVENT_FLAG_LOW);
+    return (BeastOutTeardown){ 0, flag.mask, flag.address };
 }
 
-typedef struct { u32 r4, r5; } call_reqBBS_clearFlag_8140A0C_result_sub_8089E28;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result_sub_8089E28 call_reqBBS_clearFlag_8140A0C_sub_8089E28(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result_sub_8089E28){ R4, R5 };
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Finish the Beast Out teardown: restore the player sprite, reset the per-battle
- * state, clear the request flag, then clear EVENT_701 (movflag: r0 = 7, r1 = 1).
- * Returns 0, matching the original's final "mov r0, #0". */
-static u32 finish_beast_out(void) {
-    call_ow_restorePlayerSpriteAfterBeastOut_sub_8089E28();
-    call_resetStruct2000aa0State_809E3B2_sub_8089E28();
-    call_reqBBS_clearFlag_8140A0C_sub_8089E28();
-    call_ClearEventFlagFromImmediate(7, 1);
-    return 0;
-}
-
-/* sub_8089E28(r10) -> r0 = 0, flags N/Z set from r0 (C and V are left by the last callee) */
+/* sub_8089E28(r10) -> r0 = 0, r1/r3 as left by the flag clear; Z set, N, C and V clear */
 Next sub_8089E28(void) {
-    R0 = finish_beast_out();
-    SET_FLAGS_NZ(R0);
+    u32 object = R5;
+    BeastOutTeardown result = finish_beast_out();
+    R5 = object;
+    R0 = result.value;
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
+    SET_FLAGS_ADD(R0, 0); /* the result is 0: Z set; the flag clear leaves C and V clear */
     RETURN_TO_CALLER();
 }
 

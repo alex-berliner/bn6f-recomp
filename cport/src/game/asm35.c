@@ -967,15 +967,10 @@ enum {
     FILL_HEIGHT = 2
 };
 
-typedef struct {
-    u32 bottom;      /* row just past the filled rectangle */
-    u32 fill_result;
-    u32 tile;
-} TableRectFill;
 
 /* Fill a background rectangle whose column and row are picked from byte_812EEBC
  * by index; the size, background and tile are fixed. */
-static TableRectFill draw_table_pair(u32 index) {
+TableRectFill draw_table_pair(u32 index) {
     u32 column = byte_812EEBC[index];
     u32 row = byte_812EEBC[index + ROW_TABLE_START];
     u32 fill_result = fill_background_rect(column, row, FILL_BACKGROUND, FILL_TILE, FILL_WIDTH, FILL_HEIGHT);

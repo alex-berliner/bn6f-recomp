@@ -2971,50 +2971,46 @@ Next HomePages_UnkFunction_806c4b0(void) {
 }
 
 /* ── homePages_loadGfxAnimAndSetFlag16F1_806C4F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Working values LoadGFXAnim leaves behind; the caller does not read them. */
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+
+enum {
+    /* The caller mode and step that skip the whole load. */
+    SKIP_LOAD_MODE = 1,
+    SKIP_LOAD_STEP = 2,
+    /* Event flag 0x16F1, as its two bytes. */
+    EVENT_16F1_GROUP = 0x16,
+    EVENT_16F1_INDEX = 0xF1
+};
+
+/* The values the caller finds after the call. */
 typedef struct {
-    u32 load_status, source_cursor, tile_count, vram_offset, palette_index,
-        anim_entry, frame_counter, toolkit, dest_addr, scratch;
-} call_LoadGFXAnim_result;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+    u32 step_or_flag_mask;
+    u32 carried_value;
+    u32 spare_or_flag_address;
+} HomePageLoadResult;
 
-/* Working values SetEventFlagFromImmediate leaves behind; the caller does not read them. */
-typedef struct { u32 flag_index, flag_addr; bool c, v; } call_SetEventFlagFromImmediate_result_sub_806C4F8;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_806C4F8 call_SetEventFlagFromImmediate_sub_806C4F8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_806C4F8){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define EVENT_16F1_GROUP 0x16
-#define EVENT_16F1_INDEX 0xF1
-
-/* The caller mode and step that skip the whole load. */
-#define SKIP_LOAD_MODE 1
-#define SKIP_LOAD_STEP 2
-
-/* Load the GFX animation script at off_806C1C4 and set event flag 0x16F1,
- * unless the caller passes (SKIP_LOAD_MODE, SKIP_LOAD_STEP), in which case nothing happens.
- * The values the callees leave behind are not used here; the wrappers keep them as the original does. */
-void load_anim_and_set_flag_16F1(u32 mode, u32 step) {
+/* Load the home page GFX animation script and set event flag 0x16F1,
+ * unless the caller passes (SKIP_LOAD_MODE, SKIP_LOAD_STEP), in which case nothing happens
+ * and the values passed in come back unchanged. */
+static HomePageLoadResult load_anim_and_set_flag_16F1(u32 mode, u32 step, u32 skipped_value,
+                                                      u32 spare_value, u32 loaded_value,
+                                                      Rec_load_gfx_anim_script *script) {
     if (mode == SKIP_LOAD_MODE && step == SKIP_LOAD_STEP)
-        return;
+        return (HomePageLoadResult){ step, skipped_value, spare_value };
 
-    call_LoadGFXAnim(A_off_806C1C4);
-    call_SetEventFlagFromImmediate_sub_806C4F8(EVENT_16F1_GROUP, EVENT_16F1_INDEX);
+    load_gfx_anim(script);
+    EventFlagByte flag = story_flag_set_from_immediate(EVENT_16F1_GROUP, EVENT_16F1_INDEX);
+    return (HomePageLoadResult){ flag.mask, loaded_value, flag.address };
 }
 
 /* homePages_loadGfxAnimAndSetFlag16F1_806C4F8(mode, step) */
 Next homePages_loadGfxAnimAndSetFlag16F1_806C4F8(void) {
-    load_anim_and_set_flag_16F1(R0, R1);
+    HomePageLoadResult result = load_anim_and_set_flag_16F1(
+        R0, R1, R2, R3, R9, G(Rec_load_gfx_anim_script, A_off_806C1C4));
+    R1 = result.step_or_flag_mask;
+    R2 = result.carried_value;
+    R3 = result.spare_or_flag_address;
     RETURN_TO_CALLER();
 }
 

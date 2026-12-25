@@ -12729,4 +12729,91 @@ typedef struct {
 /* zeroFill_8003AB2 */
 typedef struct { bool carry, overflow; } InitStruct2001010Flags;
 
+/* ai_attackDelayedElementInit */
+typedef struct {
+    u32 value;       /* remaining frames, or the next attack step once expired */
+    SpawnResult_spawn_t1_0x5_tempAttackObject_80B8E30 spawn; /* what the spawn left, else the incoming x and y */
+    u32 spawnParams; /* spawn parameters if spawned this frame, else the incoming value */
+    u32 flagsLhs;    /* operands of the addition that yields the final condition flags */
+    u32 flagsRhs;
+} DelayedElementInitResult;
+
+/* ai_stepQuakeAttack */
+typedef struct {
+    u32 stepValue;    /* advanced step timer, capped at QUAKE_HIT_STEP */
+    u32 soundMask;
+    u32 soundParam;
+    u32 spawnParams;
+    u32 timer;        /* advanced step timer, uncapped */
+    u32 nzValue;      /* value that decides the N and Z flags */
+} QuakeStepOutcome;
+
+/* battleObject_turnAroundPhaseTick_80BEC84 */
+typedef struct {
+    u32 lastValue;   /* decremented timer, or the next phase once it has run out */
+    u32 flagBits;    /* object flag set on the first frame, else the value passed in */
+    u32 flipBits;    /* sprite flip bits set on the first frame, else the value passed in */
+    u32 sprite;      /* sprite data flipped on the first frame, else the value passed in */
+    u32 timerBefore; /* timer value before this frame's decrement */
+} TurnAroundTickResult;
+
+/* battle_objectPhaseWait10ThenAction8 */
+typedef struct {
+    u32 cmpLeft;
+    u32 cmpRight;
+} PhaseWaitResult_battle_objectPhaseWait10ThenAction8;
+
+/* battle_phaseTimerDispatch */
+typedef struct {
+    u32 r0;
+    u32 flagValue;
+    u32 addA, addB;
+} PhaseTimerResult_battle_phaseTimerDispatch;
+
+/* battle_scrollChipPackScreen */
+typedef struct {
+    u32 bottom;         /* first row below the filled region */
+    u32 tile;
+    u32 fill_result;
+} ChipPackScrollResult;
+
+/* chatbox_waitStepQueueCursorOam */
+typedef struct { u32 layer; u32 order; } CursorOamQueuePosition;
+
+/* object_setPanelsFromCoordinates */
+typedef struct {
+    u32 z;                                          /* the object's Z position */
+    PanelPosition_convertXYToPanelXY_800E258 panel; /* the panel it is over */
+} ObjectPanelUpdate;
+
+/* rfu_pollLinkLossState */
+typedef struct {
+    ConnCallbackResult callback; /* what the connection callback left, or the state record address */
+    u32 flagValue;               /* value the final zero/negative flags describe */
+} LinkLossCheck;
+
+/* sprite_drawIfFlagSet_812B504 */
+typedef struct { bool carry, overflow; } SpriteDrawFlags;
+
+/* startScreen_queueFourCornerArrows_811F1B8 */
+typedef struct {
+    u32 attr01;
+    u32 attr2;
+} CornerArrowOam;
+
+/* sub_812EE78 */
+typedef struct {
+    u32 bottom;      /* row just past the filled rectangle */
+    u32 fill_result;
+    u32 tile;
+} TableRectFill;
+
+/* sub_8132A50 */
+typedef struct {
+    u32 next_x;
+    u32 last_attr2;
+    u32 layer;
+    u32 order;
+} OamPairResult_sub_8132A50;
+
 #endif

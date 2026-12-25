@@ -1933,60 +1933,59 @@ Next chatbox_maskFlags_3e(void) {
 }
 
 /* ── chatbox_ED_select_8040944 ── */
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has no typed C interface yet */
-static void queue_eight_word_aligned_gfx_transfer(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-/* register form: calls sprite_queueOamEntryThunk_802FE28 outside this file, which has no typed C interface yet */
-static void call_sub_802FE28(u32 a1, u32 a2, u32 not_used, u32 a4) {
-    R0 = a1;
-    R1 = a2;
-    R2 = not_used;
-    R3 = a4;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-}
+enum {
+    ED_SELECT_TILE_VRAM = 0x6017F80,    /* OBJ VRAM slot of the cursor tiles */
+    ED_SELECT_TILE_BYTES = 0x80,        /* size of one animation frame's tiles */
+    ED_SELECT_FRAME_END = 0xFF,         /* end marker of the frame table */
+    ED_SELECT_FRAME_RESTART = 1,        /* table index the animation wraps to */
+    ED_SELECT_X_BACKSTEP = 6,           /* cursor sits this far left of the text position */
+    ED_SELECT_LINE_HEIGHT = 0xE,        /* pixels per chatbox text line */
+    ED_SELECT_Y_RAISE = 1,
+    ED_SELECT_OAM_SIZE = 0x40000000,    /* OAM size bits within attr0/attr1 */
+    ED_SELECT_OAM_ATTR2 = 0xE3FC,       /* tile number and palette of the cursor */
+    ED_SELECT_OAM_LAYER = 0,
+    ED_SELECT_OAM_ORDER = 4             /* list position in the OAM queue */
+};
 
-/* Drives one frame of the chatbox ED-select animation: streams a tile row into VRAM,
- * advances the frame index (wrapping to 1 at end), and queues the OAM DMA. */
-void chatbox_ed_select_load_frame(Chatbox *chatbox) {
-    u32 src_idx = chatbox->SelectCursorFrame;
-    u32 src = ((u32)dword_80409B2.unk_00[src_idx] << 7) + A_chatboxEdSelectTileGFX_86A48C0;
-    queue_eight_word_aligned_gfx_transfer(src, 0x6017F80u, 0x80u);
+/* The sprite queue arguments the function leaves behind for its caller. */
+typedef struct {
+    u32 attr2;
+    u32 layer;
+    u32 order;
+} EdSelectOamArgs;
 
-    u32 row_index = chatbox->Unk_94;
-    u32 x_origin = chatbox->TileBufferOffset + row_index - 6;
-    u32 y_origin = (u32)chatbox->PrintLine * 0xEu
-                 + (u32)chatbox->CursorY - 1u;
+/* Drives one frame of the chatbox ED-select animation: streams the frame's tiles into VRAM,
+ * advances the frame index (wrapping to 1 at the end) and queues the cursor sprite. */
+static EdSelectOamArgs chatbox_ed_select_load_frame(Chatbox *chatbox) {
+    u32 tiles = (dword_80409B2.unk_00[chatbox->SelectCursorFrame] << 7) + A_chatboxEdSelectTileGFX_86A48C0;
+    queue_eight_word_transfer(tiles, ED_SELECT_TILE_VRAM, ED_SELECT_TILE_BYTES);
 
-    /* Advance the frame counter; if the next table entry is 0xFF, wrap to slot 1
-     * and pull the tile id from slot 0. Otherwise use the looked-up tile id. */
-    u32 frame = chatbox->SelectCursorFrame;
-    u32 next_frame = frame + 1u;
-    u32 frame_to_store = next_frame;
-    u32 tile_id;
-    if (dword_80409B2.unk_00[next_frame] == 0xFFu) {
-        frame_to_store = 1u;
-        tile_id = dword_80409B2.unk_00_u16;
-    } else {
-        tile_id = dword_80409B2.unk_00[next_frame];
+    u32 column_offset = chatbox->Unk_94;
+    u32 x = chatbox->TileBufferOffset + column_offset - ED_SELECT_X_BACKSTEP;
+    u32 y = chatbox->PrintLine * ED_SELECT_LINE_HEIGHT + chatbox->CursorY - ED_SELECT_Y_RAISE;
+
+    /* Advance the frame counter, wrapping when the next table entry is the end marker. */
+    u32 next_frame = chatbox->SelectCursorFrame + 1;
+    if (dword_80409B2.unk_00[next_frame] == ED_SELECT_FRAME_END) {
+        next_frame = ED_SELECT_FRAME_RESTART;
+        (void)dword_80409B2.unk_00_u16;    /* read by the game, value unused */
     }
-    chatbox->SelectCursorFrame = frame_to_store;
+    chatbox->SelectCursorFrame = next_frame;
 
-    /* Build OAM attr0 (y in bits 16..23) and attr1 (tile id in bits 0..11 + affine bit
-     * merged in via the 0x40000000 OR on attr0 to set the affine flag). */
-    u32 attr01 = (x_origin << 16) | y_origin;
-    attr01 |= 0x40000000u;
-    u16 attr2 = 0xE3FCu | (0u << 10);
-    call_sub_802FE28(attr01, attr2, 0u, 4u);
-    (void)tile_id;
+    u32 attr01 = (x << 16) | y | ED_SELECT_OAM_SIZE;
+    EdSelectOamArgs args = { ED_SELECT_OAM_ATTR2, ED_SELECT_OAM_LAYER, ED_SELECT_OAM_ORDER };
+    queue_sprite_oam_entry(attr01, args.attr2, args.layer, args.order);
+    return args;
 }
 
 Next chatbox_ED_select_8040944(void) {
-    chatbox_ed_select_load_frame(G(Chatbox, R5));
+    EdSelectOamArgs args = chatbox_ed_select_load_frame(G(Chatbox, R5));
+    R1 = args.attr2;
+    R2 = args.layer;
+    R3 = args.order;
     RETURN_TO_CALLER();
 }
 
@@ -2015,49 +2014,38 @@ Next chatbox_80409C8(void) {
 }
 
 /* ── chatbox_80409E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r7; } call_QueueEightWordAlignedGFXTransfer_result_chatbox_80409E0;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_80409E0 call_QueueEightWordAlignedGFXTransfer_chatbox_80409E0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_80409E0){ R5, R7 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_chatbox_80409E0;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_chatbox_80409E0 call_sprite_queueOamEntryThunk_802FE28_chatbox_80409E0(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_chatbox_80409E0){ R0, R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* chatbox_80409E0: animate the choice cursor and place its two OAM sprites.
  * Upload the cursor tile for the current blink frame, place the two cursor sprites
- * from the cursor's text column and row, then advance the blink frame. */
+ * from the cursor's text position and line, then advance the blink frame. */
 
-#define CHATBOX_CHOICE_COUNT      0x80        /* byte at chatbox+0x80: number of choices (last index = count - 1) */
-#define CURSOR_TILE_VRAM_DEST     0x6017F80   /* VRAM destination of the 0x80-byte cursor tile */
+#define CURSOR_TILE_VRAM_DEST     0x6017F80   /* VRAM destination of the cursor tile */
 #define CURSOR_TILE_SIZE          0x80
 #define CURSOR_ANIM_END           0xFF        /* blink table terminator: restart the cycle at frame 1 */
 #define CURSOR_OAM_FLAGS          0x8000      /* OR'd into attr0/1 of both cursor sprites */
-#define CURSOR_OAM_ATTR2_TOP      0xE3FC
-/* The literal word at 08040A98: low half 0xE3FE is the attribute; the high half is
- * the bytes that follow the function in ROM. Kept so the register value matches. */
-#define CURSOR_OAM_ATTR2_BOTTOM   0xB550E3FEu
-#define CURSOR_ROW_TOP            8
-#define CURSOR_ROW_LAST_CHOICE    0x12
+#define CURSOR_OAM_ATTR2_LEFT     0xE3FC
+/* The literal word of the second sprite: low half 0xE3FE is the attribute; the high half is
+ * the bytes that follow the function in ROM. Kept whole, as the game passes it. */
+#define CURSOR_OAM_ATTR2_RIGHT    0xB550E3FEu
+
+enum {
+    CURSOR_X_MARGIN = 4,                  /* added to the text position to get the cursor X */
+    CURSOR_LAST_CHOICE_X_SHIFT = 7,       /* extra X when the last choice is highlighted */
+    CURSOR_LINE_HEIGHT = 14,              /* Y step per printed line */
+    CURSOR_Y_RAISE = 2,
+    CURSOR_RIGHT_X_OFFSET = 8,            /* second sprite, relative to the first */
+    CURSOR_RIGHT_X_OFFSET_LAST = 0x12,    /* same, on the last choice */
+    CURSOR_OAM_LAYER = 0,
+    CURSOR_OAM_ORDER = 1,
+    CURSOR_WRAP_COMPARE = 0x100           /* compares against the terminator like the wrap path's flags */
+};
 
 typedef struct {
-    u32 r1;          /* blink value of the frame now showing (0 after the wrap) */
-    u32 r2;          /* new SelectCursorFrame value, not yet truncated to a byte */
-    u32 r3;          /* always the blink table address */
-    u32 cmpOperand;  /* flags are those of CMP(cmpOperand, 0xFF) */
+    u32 blink_value;    /* blink value of the frame now showing (0 after the wrap) */
+    u32 next_frame;     /* new SelectCursorFrame value, not yet truncated to a byte */
+    u32 compare_value;  /* flags are those of comparing this with CURSOR_ANIM_END */
 } ChatboxCursorResult;
 
 static u32 last_choice_index(Chatbox *chatbox) {
@@ -2068,69 +2056,63 @@ static ChatboxCursorResult update_choice_cursor(Chatbox *chatbox) {
     ChatboxCursorResult res;
     u32 frame = chatbox->SelectCursorFrame;
     u32 animValue = byte_8040A80.unk_00[frame];
-    u32 tileBufferPos;
-    u32 boxRowPos;
+    u32 cursorX;
+    u32 cursorY;
     u32 packedPos;
+    u32 rightOffset;
     u32 nextFrame;
     u32 next;
 
     /* Upload the cursor tile for the current blink frame. */
-    call_QueueEightWordAlignedGFXTransfer_chatbox_80409E0(A_chatboxTileGraphics_86A4A40 + (animValue << 7),
-                                          CURSOR_TILE_VRAM_DEST, CURSOR_TILE_SIZE);
+    queue_eight_word_transfer(A_chatboxTileGraphics_86A4A40 + (animValue << 7),
+                              CURSOR_TILE_VRAM_DEST, CURSOR_TILE_SIZE);
 
-    /* Column: text position + 4, plus 7 when the cursor is on the last choice. */
-    tileBufferPos = chatbox->TileBufferOffset
-                  + chatbox->TextScriptCharIdx + 4;
+    /* X: text position plus a margin, shifted further on the last choice. */
+    cursorX = chatbox->TileBufferOffset
+            + chatbox->TextScriptCharIdx + CURSOR_X_MARGIN;
     if (chatbox->ChoiceCursorPos == last_choice_index(chatbox))
-        tileBufferPos += 7;
+        cursorX += CURSOR_LAST_CHOICE_X_SHIFT;
 
-    /* Row: box row * 14 + cursor Y - 2, packed into the low half-word. */
-    boxRowPos = chatbox->PrintLine * 14
-              + (u32)chatbox->CursorY - 2;
-    packedPos = (tileBufferPos << 16) | boxRowPos;
+    /* Y: printed line and cursor Y. X goes in the high half-word. */
+    cursorY = chatbox->PrintLine * CURSOR_LINE_HEIGHT
+            + chatbox->CursorY - CURSOR_Y_RAISE;
+    packedPos = (cursorX << 16) | cursorY;
 
-    /* Sprite 1: the cursor at the packed position. */
-    call_sprite_queueOamEntryThunk_802FE28_chatbox_80409E0(packedPos | CURSOR_OAM_FLAGS,
-                                           CURSOR_OAM_ATTR2_TOP, 0, 1);
+    /* First sprite: the cursor at the packed position. */
+    queue_sprite_oam_entry(packedPos | CURSOR_OAM_FLAGS,
+                           CURSOR_OAM_ATTR2_LEFT, CURSOR_OAM_LAYER, CURSOR_OAM_ORDER);
 
-    /* Sprite 2: one row lower-offset when on the last choice.
-     * The fourth-argument "notUsed" (r2) is 0, as the first call left it. */
-    {
-        u32 rowOffset = CURSOR_ROW_TOP;
-        if (chatbox->ChoiceCursorPos == last_choice_index(chatbox))
-            rowOffset = CURSOR_ROW_LAST_CHOICE;
-        call_sprite_queueOamEntryThunk_802FE28_chatbox_80409E0(
-            (packedPos + (rowOffset << 16)) | CURSOR_OAM_FLAGS,
-            CURSOR_OAM_ATTR2_BOTTOM, 0, 1);
-    }
+    /* Second sprite: to the right of the first, farther out on the last choice. */
+    rightOffset = CURSOR_RIGHT_X_OFFSET;
+    if (chatbox->ChoiceCursorPos == last_choice_index(chatbox))
+        rightOffset = CURSOR_RIGHT_X_OFFSET_LAST;
+    queue_sprite_oam_entry((packedPos + (rightOffset << 16)) | CURSOR_OAM_FLAGS,
+                           CURSOR_OAM_ATTR2_RIGHT, CURSOR_OAM_LAYER, CURSOR_OAM_ORDER);
 
-    /* Advance the blink frame (re-read after the sprite calls). The 0xFF table
-     * entry ends the cycle: restart at frame 1 and report the halfword at the table start (0).
-     * On that path the last flag setter is MOVS #1 after CMP 0xFF,0xFF, which gives
-     * N=0, Z=0, C=1, V=0; CMP(0x100, 0xFF) produces the same flags. */
+    /* Advance the blink frame (re-read after the sprite calls). The terminator
+     * entry ends the cycle: restart at frame 1 and report the halfword at the table start. */
     nextFrame = chatbox->SelectCursorFrame + 1;
     next = byte_8040A80.unk_00[nextFrame];
-    res.cmpOperand = next;
+    res.compare_value = next;
     if (next == CURSOR_ANIM_END) {
         nextFrame = 1;
         next = byte_8040A80.unk_00_u16;
-        res.cmpOperand = 0x100;
+        res.compare_value = CURSOR_WRAP_COMPARE;
     }
     chatbox->SelectCursorFrame = nextFrame;
 
-    res.r1 = next;
-    res.r2 = nextFrame;
-    res.r3 = A_byte_8040A80;
+    res.blink_value = next;
+    res.next_frame = nextFrame;
     return res;
 }
 
 /* chatbox_80409E0(r5 = chatbox) -> r1, r2, r3, flags */
 Next chatbox_80409E0(void) {
     ChatboxCursorResult res = update_choice_cursor(G(Chatbox, R5));
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    SET_FLAGS_CMP(res.cmpOperand, 0xFF);
+    R1 = res.blink_value;
+    R2 = res.next_frame;
+    R3 = A_byte_8040A80;
+    SET_FLAGS_CMP(res.compare_value, CURSOR_ANIM_END);
     RETURN_TO_CALLER();
 }
 
@@ -10512,12 +10494,7 @@ static inline void call_chatbox_setflags_3e_chatbox_8042D68(u32 bits, Chatbox *c
     chatbox_set_flags(bits, chatbox);
 }
 
-typedef struct { u32 r2, r4; Chatbox *r5; } call_chatbox_8040DBC_result_chatbox_8042D68;
-/* register form: generated wrapper: chatbox_8040DBC has no typed C interface yet */
-static inline call_chatbox_8040DBC_result_chatbox_8042D68 call_chatbox_8040DBC_chatbox_8042D68(void) {
-    GUEST_CALL(chatbox_8040DBC);
-    return (call_chatbox_8040DBC_result_chatbox_8042D68){ R2, R4, G(Chatbox, R5) };
-}
+ChatboxCallerRegs clear_chatbox_rows(ChatboxCallerRegs saved);
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 /* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
@@ -10543,73 +10520,65 @@ static inline void call_chatbox_set_eFlags2009F38_chatbox_8042D68(u32 bits) {
     chatbox_or_eFlags2009F38(bits);
 }
 
-#define CHATBOX_PHASE              0x04  /* u8: 1 while the box waits for input */
-#define CHATBOX_WAIT_TIMER         0x0C  /* u16: frames left before input is read */
-#define CHATBOX_CURSOR             0x13  /* u8: selection state; CHATBOX_CURSOR_DONE once Start was used */
-#define CHATBOX_KEYS               0x26  /* u16: buttons pressed this frame */
-#define CHATBOX_SFX_START          0x6C  /* u16: sound ID played when Start is pressed */
-#define CHATBOX_SFX_CONFIRM        0x6E  /* u16: sound ID played when A confirms */
-#define CHATBOX_EXIT_STATE         0x78  /* u32: exit state written when the box closes */
+enum {
+    CHATBOX_PHASE_INPUT       = 1,    /* CommandState while the box waits for input */
+    CHATBOX_CURSOR_DONE       = 8,    /* ChoiceCursorPos once Start was used */
+    CHATBOX_EXIT_STATE_CLOSED = 4,    /* exit state written when the box closes */
+    CHATBOX_KEY_A             = 0x1,  /* joypad button masks */
+    CHATBOX_KEY_START         = 0x8,
+    CHATBOX_EFLAGS_LOW_BITS   = 7,    /* event flag bits cleared before the selection is stored */
+    CHATBOX_EFLAGS_CONFIRMED  = 0x20  /* event flag set when A closes the box */
+};
 
-#define CHATBOX_PHASE_INPUT        1
-#define CHATBOX_CURSOR_DONE        8
-#define CHATBOX_EXIT_STATE_CLOSED  4
-#define CHATBOX_KEY_A              0x1   /* key masks tested with tst */
-#define CHATBOX_KEY_START          0x8
-
-/* One frame of the chatbox script. `chatbox` is the box pointer on entry (r5);
- * `sfx_arg_r2` is r2 on entry, which the sound calls take as their second argument. */
-static void chatbox_tick(Chatbox *chatbox, u32 sfx_arg_r2) {
+/* One frame of the chatbox script. `sound_param` is handed on as the second argument of the sound calls. */
+static void chatbox_tick(Chatbox *chatbox, u32 sound_param) {
     call_chatbox_setflags_3e_chatbox_8042D68(FLAGS_3E_UNK_0001, chatbox);
 
-    /* The helper returns the box pointer in r5 (it may differ from the entry value).
-     * Its r2 is not used: the sound calls take the entry r2 that was passed in. */
-    call_chatbox_8040DBC_result_chatbox_8042D68 helper = call_chatbox_8040DBC_chatbox_8042D68();
-    Chatbox *box = helper.r5;
+    /* Blank the text buffer rows. The callee only hands the saved values back, and only the box matters here. */
+    clear_chatbox_rows((ChatboxCallerRegs){ .saved_f = chatbox });
 
     /* Wait for the timer to run out before reading any input. */
-    u16 wait = box->WaitTimer;
-    if (wait > 0) {
-        box->WaitTimer = wait - 1;
+    u16 wait = chatbox->WaitTimer;
+    if (wait != 0) {
+        chatbox->WaitTimer = wait - 1;
         return;
     }
 
     /* First frame of the input phase: reset the cursor and show the input flags. */
-    if (box->CommandState != CHATBOX_PHASE_INPUT) {
-        box->ChoiceCursorPos = 0;
-        box->CommandState = CHATBOX_PHASE_INPUT;
-        call_chatbox_setflags_3e_chatbox_8042D68(FLAGS_3E_UNK_0010, box);
+    if (chatbox->CommandState != CHATBOX_PHASE_INPUT) {
+        chatbox->ChoiceCursorPos = 0;
+        chatbox->CommandState = CHATBOX_PHASE_INPUT;
+        call_chatbox_setflags_3e_chatbox_8042D68(FLAGS_3E_UNK_0010, chatbox);
         return;
     }
 
-    u16 keys = box->JoypadPressed;
+    u16 keys = chatbox->JoypadPressed;
 
     if (keys & CHATBOX_KEY_A) {
         /* A confirms, but only after Start has already been used. */
-        if (box->ChoiceCursorPos != CHATBOX_CURSOR_DONE)
+        if (chatbox->ChoiceCursorPos != CHATBOX_CURSOR_DONE)
             return;
-        call_PlaySoundEffect_chatbox_8042D68(box->Unk_6E, sfx_arg_r2);
-        call_chatbox_clearFlags_3e_chatbox_8042D68(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, box);
-        call_chatbox_clear_eFlags2009F38_chatbox_8042D68(7);
-        call_chatbox_set_eFlags2009F38_chatbox_8042D68(box->ChoiceCursorPos);
-        box->CommandState = 0;
-        box->WaitTimer = 0;
-        box->PrintDelay = CHATBOX_EXIT_STATE_CLOSED;
-        call_chatbox_set_eFlags2009F38_chatbox_8042D68(0x20);
-        /* The original also advances r4 by 2 here; r4 is a clobbered register, so it is not reproduced. */
+        call_PlaySoundEffect_chatbox_8042D68(chatbox->Unk_6E, sound_param);
+        call_chatbox_clearFlags_3e_chatbox_8042D68(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+        call_chatbox_clear_eFlags2009F38_chatbox_8042D68(CHATBOX_EFLAGS_LOW_BITS);
+        call_chatbox_set_eFlags2009F38_chatbox_8042D68(chatbox->ChoiceCursorPos);
+        chatbox->CommandState = 0;
+        chatbox->WaitTimer = 0;
+        chatbox->PrintDelay = CHATBOX_EXIT_STATE_CLOSED;
+        call_chatbox_set_eFlags2009F38_chatbox_8042D68(CHATBOX_EFLAGS_CONFIRMED);
         return;
     }
 
     /* Start plays the advance sound once and marks the cursor done. */
     if (!(keys & CHATBOX_KEY_START))
         return;
-    if (box->ChoiceCursorPos == CHATBOX_CURSOR_DONE)
+    if (chatbox->ChoiceCursorPos == CHATBOX_CURSOR_DONE)
         return;
-    call_PlaySoundEffect_chatbox_8042D68(box->CursorSoundId, sfx_arg_r2);
-    box->ChoiceCursorPos = CHATBOX_CURSOR_DONE;
+    call_PlaySoundEffect_chatbox_8042D68(chatbox->CursorSoundId, sound_param);
+    chatbox->ChoiceCursorPos = CHATBOX_CURSOR_DONE;
 }
 
-/* chatbox_8042D68: no outputs; r0 (the original's return value 0) is clobbered. */
+/* chatbox_8042D68: no outputs; the original's return value 0 is not used. */
 Next chatbox_8042D68(void) {
     chatbox_tick(G(Chatbox, R5), R2);
     RETURN_TO_CALLER();

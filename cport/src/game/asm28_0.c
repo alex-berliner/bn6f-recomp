@@ -2074,86 +2074,57 @@ Next sub_809A4B8(void) {
 }
 
 /* ── mysteryData_clearFlagsAndInitEffects_809A4EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result_mysteryData_clearFlagsAndInitEffects_809A4EC;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result_mysteryData_clearFlagsAndInitEffects_809A4EC call_ClearEventFlagFromImmediate_mysteryData_clearFlagsAndInitEffects_809A4EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result_mysteryData_clearFlagsAndInitEffects_809A4EC){ R3 };
-}
+enum {
+    MYSTERY_DATA_FIRST_EVENT_FLAG = 0x00F5,
+    MYSTERY_DATA_SECOND_EVENT_FLAG = 0x1725,
+    MYSTERY_DATA_PET_EFFECT = 1     /* PET effect index queued for this setup step */
+};
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; bool v; } call_doPETEffect_8033fc0_result_mysteryData_clearFlagsAndInitEffects_809A4EC;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_mysteryData_clearFlagsAndInitEffects_809A4EC call_doPETEffect_8033fc0_mysteryData_clearFlagsAndInitEffects_809A4EC(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_mysteryData_clearFlagsAndInitEffects_809A4EC){ R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
-}
-
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 void copy_init_data_blocks(void);
-/* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
-static inline void call_copyMemory_8001850_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    copy_init_data_blocks();
-}
-
 void load_map_gfx(void);
-/* generated wrapper: gfxTransfer_8033978 calls its typed function load_map_gfx directly (C values, no guest registers) */
-static inline void call_gfxTransfer_8033978_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    load_map_gfx();
-}
-
 void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    init_effect_state();
-}
-
 void init_struct_2001010(void);
-/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
-static inline void call_zeroFill_8003AB2_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    init_struct_2001010();
-}
-
 void clear_effect_active_flag(void);
-/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
-static inline void call_scenario_ClearEffectActiveFlag_800399A_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
+u32 ack_new_flag_byte(void);
+
+typedef struct {
+    u32 status;             /* always 0 */
+    u32 ack_result;         /* left by acknowledging the new-flag byte */
+    PetEffectFlags effect;  /* carry and overflow left by the PET effect */
+} MysteryDataSetupResult;
+
+/* Clear two event flags, run the PET effect setup, reload graphics, reset the
+ * effect state, and acknowledge the new-flag byte. */
+static MysteryDataSetupResult mysteryData_clearFlagsAndInitEffects(u32 sound_arg) {
+    MysteryDataSetupResult result;
+
+    story_flag_clear_from_immediate(MYSTERY_DATA_FIRST_EVENT_FLAG >> 8,
+                                    MYSTERY_DATA_FIRST_EVENT_FLAG & 0xFF);
+    story_flag_clear_from_immediate(MYSTERY_DATA_SECOND_EVENT_FLAG >> 8,
+                                    MYSTERY_DATA_SECOND_EVENT_FLAG & 0xFF);
+
+    result.effect = do_pet_effect(MYSTERY_DATA_PET_EFFECT, sound_arg);
+    copy_init_data_blocks();
+    load_map_gfx();
+    init_effect_state();
+    init_struct_2001010();
     clear_effect_active_flag();
+    result.ack_result = ack_new_flag_byte();
+
+    result.status = 0;
+    return result;
 }
 
-typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result_mysteryData_clearFlagsAndInitEffects_809A4EC;
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
-static inline call_event_ackNewFlagByte_8003AEA_result_mysteryData_clearFlagsAndInitEffects_809A4EC call_event_ackNewFlagByte_8003AEA_mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    GUEST_CALL(event_ackNewFlagByte_8003AEA);
-    return (call_event_ackNewFlagByte_8003AEA_result_mysteryData_clearFlagsAndInitEffects_809A4EC){ R1 };
-}
-
-/* Clear two event flags, run the PET effect setup, reset the effect state, and
- * acknowledge the new-flag byte. The original ends with r0 = 0. r2 is passed
- * through to doPETEffect_8033fc0 unchanged. */
-static u32 mysteryData_clearFlagsAndInitEffects(u32 r2) {
-    /* movflag EVENT_F5 */
-    call_ClearEventFlagFromImmediate_mysteryData_clearFlagsAndInitEffects_809A4EC(0x00, 0xF5);
-    /* movflag EVENT_1725 */
-    call_ClearEventFlagFromImmediate_mysteryData_clearFlagsAndInitEffects_809A4EC(0x17, 0x25);
-
-    call_doPETEffect_8033fc0_mysteryData_clearFlagsAndInitEffects_809A4EC(1, r2);
-    call_copyMemory_8001850_mysteryData_clearFlagsAndInitEffects_809A4EC();
-    call_gfxTransfer_8033978_mysteryData_clearFlagsAndInitEffects_809A4EC();
-    call_scenario_initEffectState_8003962_mysteryData_clearFlagsAndInitEffects_809A4EC();
-    call_zeroFill_8003AB2_mysteryData_clearFlagsAndInitEffects_809A4EC();
-    call_scenario_ClearEffectActiveFlag_800399A_mysteryData_clearFlagsAndInitEffects_809A4EC();
-    call_event_ackNewFlagByte_8003AEA_mysteryData_clearFlagsAndInitEffects_809A4EC();
-
-    return 0;
-}
-
-/* mysteryData_clearFlagsAndInitEffects_809A4EC: r2 -> r0 */
+/* mysteryData_clearFlagsAndInitEffects_809A4EC: r2 -> r0, r1, nz, c, v */
 Next mysteryData_clearFlagsAndInitEffects_809A4EC(void) {
-    R0 = mysteryData_clearFlagsAndInitEffects(R2);
+    MysteryDataSetupResult result = mysteryData_clearFlagsAndInitEffects(R2);
+    R0 = result.status;
+    R1 = result.ack_result;
     SET_FLAGS_NZ(R0);
+    cpu.c = result.effect.carry;
+    cpu.v = result.effect.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -2930,58 +2901,54 @@ Next npc_chipTraderStep(void) {
 }
 
 /* ── menu_drawTraderTilesAndText_809A80C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_menu_drawTraderTilesAndText_809A80C;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_menu_drawTraderTilesAndText_809A80C call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_menu_drawTraderTilesAndText_809A80C){ R6, R7 };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A80C;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A80C call_renderTextGfx_8045F8C_menu_drawTraderTilesAndText_809A80C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A80C){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    TRADER_TILE_BLOCK = 0,          /* background tile block both rectangles go into */
 
-/* Draws the two background tile blocks and the trader text.
- * First copies the source record's word at +0x70 into the toolkit's
- * Unk200a220 buffer at +8. */
-void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *source_ptr) {
+    TRADER_PANEL_ROW = 0,
+    TRADER_PANEL_WIDTH = 9,
+    TRADER_PANEL_HEIGHT = 5,
+
+    TRADER_INSET_COLUMN_OFFSET = 2, /* from the large panel's left edge */
+    TRADER_INSET_ROW = 2,
+    TRADER_INSET_WIDTH = 6,
+    TRADER_INSET_HEIGHT = 2,
+
+    TRADER_TEXT_ENTRY = 6,          /* entry of the chip trader text archive */
+    TRADER_TEXT_VRAM = 0x600D400,
+    TRADER_TEXT_WIDTH = 6,
+    TRADER_TEXT_LINES = 1,
+    TRADER_TEXT_PALETTE_OFFSET = 4
+};
+
+/* Redraws the chip trader menu: stores the trader object's word into the
+ * toolkit's Unk200a220 buffer, draws the two background tile rectangles and
+ * renders the trader text. */
+static void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader,
+                                       u16 *trader_text_archive) {
     S200A220 *buffer = eToolkit.Unk200a220_Ptr;
-    buffer->Unk_08 = source_ptr->unk_70;
+    buffer->Unk_08 = trader->unk_70;
 
-    /* Large block: 9x5 tiles at the given column, row 0. */
-    call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(tile_column, 0, 0, A_tileIds86C5790, 9, 5);
+    /* Large panel at the given column. */
+    copy_background_tile_block(tile_column, TRADER_PANEL_ROW, TRADER_TILE_BLOCK, A_tileIds86C5790,
+                               TRADER_PANEL_WIDTH, TRADER_PANEL_HEIGHT);
 
-    /* Small block: 6x2 tiles, two columns right of the first, row 2. */
-    call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(tile_column + 2, 2, 0, A_tileIds8099E78, 6, 2);
+    /* Small inset over it. */
+    copy_background_tile_block(tile_column + TRADER_INSET_COLUMN_OFFSET, TRADER_INSET_ROW, TRADER_TILE_BLOCK,
+                               A_tileIds8099E78, TRADER_INSET_WIDTH, TRADER_INSET_HEIGHT);
 
-    /* Render the trader's text into the 0x600D400 tile area. */
-    call_renderTextGfx_8045F8C_menu_drawTraderTilesAndText_809A80C(A_eTextScript2033404, 6, A_unk_200EF40, 0x600D400,
-                               6, 1, A_textFontGlyphTiles_86A5D60, 4);
+    render_text_entry(trader_text_archive, TRADER_TEXT_ENTRY, A_unk_200EF40, TRADER_TEXT_VRAM,
+                      TRADER_TEXT_WIDTH, TRADER_TEXT_LINES, A_textFontGlyphTiles_86A5D60,
+                      TRADER_TEXT_PALETTE_OFFSET);
 }
 
 Next menu_drawTraderTilesAndText_809A80C(void) {
-    /* The callee wrappers overwrite r4-r7 with their own arguments.
-     * The original pushes and pops them, so put the entry values back. */
+    /* The original pushes and pops r4-r7, while the code run by the callees
+     * can change them, so put the entry values back. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_trader_tiles_and_text(R0, G(Rec_chip_trader_menu_step_traderObj, R5));
+    draw_trader_tiles_and_text(R0, G(Rec_chip_trader_menu_step_traderObj, R5), G(u16, A_eTextScript2033404));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -3172,16 +3139,9 @@ Next battle_setupSceneOnEventF5_809A950(void) {
 }
 
 /* ── battle_scriptStepSlideSpriteTriple ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple call_sprite_setPositionForIdRange3_8119854_battle_scriptStepSlideSpriteTriple(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_battle_scriptStepSlideSpriteTriple){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
+EStructLastValues update_estruct_sprites(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
 void run_all_update_handlers(void);
 /* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
@@ -3189,34 +3149,25 @@ static inline void call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSli
     run_all_update_handlers();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple call_battle_updateEStructSprites_80465F8_battle_scriptStepSlideSpriteTriple(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_battle_scriptStepSlideSpriteTriple){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_scriptStepSlideSpriteTriple;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battle_scriptStepSlideSpriteTriple call_TestEventFlagFromImmediate_battle_scriptStepSlideSpriteTriple(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battle_scriptStepSlideSpriteTriple){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 enum {
-    SLIDE_STEP = 0x10,          /* progress added per call */
-    SLIDE_END = 0x60,           /* progress at which the slide stops */
-    SLIDE_X_ORIGIN = 0x30,      /* sprite X is progress minus this */
+    SLIDE_STEP = 0x10,              /* progress added per call */
+    SLIDE_END = 0x60,               /* progress at which the slide stops */
+    SLIDE_X_ORIGIN = 0x30,          /* sprite X is progress minus this */
     SLIDE_SPRITE_Y = 0x58,
+    SLIDE_FIRST_SPRITE_ID = 0,      /* first of the three sprites that slide */
+    SLIDE_DONE_EVENT_FLAG = 0xF5,   /* event flag that ends the script step */
 };
+
+typedef struct {
+    u32 done;           /* 1 once the event flag is set, else 0 */
+    u32 flagMask;       /* the flag's bit, as the flag test leaves it */
+    u32 flagAddress;    /* address of the flag's byte, as the flag test leaves it */
+} SlideStepResult;
 
 /* Slide three sprites one step further in from the left, then update entities and sprites.
  * `step` is the script step's state: +4 slide progress, +5 and +6 values taken from the
- * chatbox on a step that would overshoot the end.
- * Returns 1 once event flag 0xF5 is set, else 0. */
-static u32 step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step) {
+ * chatbox on a step that would overshoot the end. */
+static SlideStepResult step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step) {
     s32 progress = (u32)step->unk_04 + SLIDE_STEP;
 
     if (progress > SLIDE_END) {
@@ -3227,130 +3178,102 @@ static u32 step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step) {
     }
     step->unk_04 = progress;
 
-    call_sprite_setPositionForIdRange3_8119854_battle_scriptStepSlideSpriteTriple(progress - SLIDE_X_ORIGIN, SLIDE_SPRITE_Y, 0);
+    /* the last argument is only handed back by the callee and is not used here */
+    setPositionForIdRange3(progress - SLIDE_X_ORIGIN, SLIDE_SPRITE_Y, SLIDE_FIRST_SPRITE_ID, 0);
     call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSlideSpriteTriple();
-    call_battle_updateEStructSprites_80465F8_battle_scriptStepSlideSpriteTriple();
+    update_estruct_sprites();
 
-    /* TestEventFlagFromImmediate: Z clear when the flag is set */
-    return call_TestEventFlagFromImmediate_battle_scriptStepSlideSpriteTriple(0, 0xF5).z ? 0 : 1;
+    EventFlagByte flag = story_flag_test_from_immediate(SLIDE_DONE_EVENT_FLAG >> 8,
+                                                        SLIDE_DONE_EVENT_FLAG & 0xFF);
+    SlideStepResult result;
+    result.done = (flag.value & flag.mask) != 0;
+    result.flagMask = flag.mask;
+    result.flagAddress = flag.address;
+    return result;
 }
 
 /* battle_scriptStepSlideSpriteTriple(r5 = script step state, r10 = toolkit)
  * -> nz (Z clear when flag 0xF5 is set) */
 Next battle_scriptStepSlideSpriteTriple(void) {
-    R0 = step_slide_sprite_triple(G(Rec_step_slide_sprite_triple_step, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    SlideStepResult result = step_slide_sprite_triple(G(Rec_step_slide_sprite_triple_step, R5));
+    R0 = result.done, R1 = result.flagMask, R3 = result.flagAddress;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_809A9CC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC call_sprite_setPositionForIdRange3_8119854_sub_809A9CC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result_sub_809A9CC){ R2, R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
 void run_all_update_handlers(void);
-/* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
-static inline void call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC(void) {
-    run_all_update_handlers();
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_updateEStructSprites_80465F8_result_sub_809A9CC;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_sub_809A9CC call_battle_updateEStructSprites_80465F8_sub_809A9CC(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_sub_809A9CC){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+EStructLastValues update_estruct_sprites(void);
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_809A9CC(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
 
-/* Per-frame step of a sliding sprite group. The byte at state+4 counts down by 0x10
- * per frame to 0, and the group's x position follows it, ending at -0x30.
+enum {
+    SLIDE_SPEED = 0x10,               /* drop of the slide offset per frame */
+    SLIDE_X_OFFSET = 0x30,            /* the group comes to rest this far left of x = 0 */
+    SPRITE_GROUP_Y = 0x58,
+    SLIDE_SIGNAL_CHATBOX_FLAG = 0x80  /* chatbox event flag reported to the caller */
+};
+
+/* Per-frame step of a sliding sprite group. The slide offset counts down to 0
+ * and the group's x position follows it, ending at -SLIDE_X_OFFSET.
  * Battle entities and sprites keep updating meanwhile.
- * Returns 1 if chatbox flag 0x80 is set, else 0. */
-static u32 update_sliding_sprites(CutsceneState *state) {
-    s32 slide = (u32)state->CutsceneParam32 - 0x10;
+ * Returns 1 if the signal chatbox flag is set, else 0. */
+static u32 update_sliding_sprites(CutsceneState *state, u32 preserved_value,
+                                  EStructLastValues *sprite_values) {
+    s32 slide = state->CutsceneParam32 - SLIDE_SPEED;
     if (slide < 0)
         slide = 0;
     state->CutsceneParam32 = slide;
 
-    call_sprite_setPositionForIdRange3_8119854_sub_809A9CC(slide - 0x30, 0x58, 0);
-    call_entity_runAllUpdateHandlers_80465BC_sub_809A9CC();
-    call_battle_updateEStructSprites_80465F8_sub_809A9CC();
+    setPositionForIdRange3(slide - SLIDE_X_OFFSET, SPRITE_GROUP_Y, 0, preserved_value);
+    run_all_update_handlers();
+    *sprite_values = update_estruct_sprites();
 
-    if (call_chatbox_mask_eFlags2009F38_sub_809A9CC(0x80))
+    if (chatbox_mask_eFlags(SLIDE_SIGNAL_CHATBOX_FLAG) == 0)
         return 0;
     return 1;
 }
 
 /* sub_809A9CC(r5 = state) -> nz */
 Next sub_809A9CC(void) {
-    R0 = update_sliding_sprites(G(CutsceneState, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    EStructLastValues sprite_values;
+    R0 = update_sliding_sprites(G(CutsceneState, R5), R5, &sprite_values);
+    R1 = sprite_values.r1;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── scenario_resetEffectsAndStartPetEffect_809AA04 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962_sub_809AA04(void) {
-    init_effect_state();
-}
-
-typedef struct { u32 leftover, scratch1, scratch2, scratch3, scratch4, scratch5; bool carry, overflow; } call_zeroFill_8003AB2_result;
-/* register form: generated wrapper: zeroFill_8003AB2 has no typed C interface yet */
-static inline call_zeroFill_8003AB2_result call_zeroFill_8003AB2_sub_809AA04(void) {
-    GUEST_CALL(zeroFill_8003AB2);
-    return (call_zeroFill_8003AB2_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+InitStruct2001010Flags init_work_area(bool carry, bool overflow);
 void clear_effect_active_flag(void);
-/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
-static inline void call_scenario_ClearEffectActiveFlag_800399A_sub_809AA04(void) {
-    clear_effect_active_flag();
-}
+u32 ack_new_flag_byte(void);
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
-static inline void call_event_ackNewFlagByte_8003AEA_sub_809AA04(void) {
-    GUEST_CALL(event_ackNewFlagByte_8003AEA);
-}
-
-typedef struct { u32 first, second, third, toolkit; bool carry, overflow; } call_doPETEffect_8033fc0_result_sub_809AA04;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_sub_809AA04 call_doPETEffect_8033fc0_sub_809AA04(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_sub_809AA04){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    PET_EFFECT_AFTER_RESET = 1, /* PET effect started once the scripted-effect state is reset */
+};
 
 /* Reset the scripted-effect (cutscene) state: initialise the effect state, clear its
- * buffer, active flag and new-flag byte, then run PET effect 1. */
-static void reset_effect_state_and_start_pet_effect(void) {
-    call_scenario_initEffectState_8003962_sub_809AA04();
-    call_zeroFill_8003AB2_result fill = call_zeroFill_8003AB2_sub_809AA04();
-    call_scenario_ClearEffectActiveFlag_800399A_sub_809AA04();
-    call_event_ackNewFlagByte_8003AEA_sub_809AA04();
-    /* the buffer clear's leftover value is passed on to the effect start */
-    call_doPETEffect_8033fc0_sub_809AA04(1, fill.leftover);
+ * work area, active flag and new-flag byte, then run the PET effect.
+ * Returns 0, the value the effect start leaves behind. */
+static u32 reset_effect_state_and_start_pet_effect(u32 sound_arg, bool carry, bool overflow) {
+    init_effect_state();
+    init_work_area(carry, overflow);
+    clear_effect_active_flag();
+    ack_new_flag_byte();
+    do_pet_effect(PET_EFFECT_AFTER_RESET, sound_arg);
+    return 0;
 }
 
 /* scenario_resetEffectsAndStartPetEffect_809AA04() -> Z set (the original ends with r0 = 0); the callee-saved registers are kept for the caller */
 Next scenario_resetEffectsAndStartPetEffect_809AA04(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    reset_effect_state_and_start_pet_effect();
+    R1 = reset_effect_state_and_start_pet_effect(R2, CARRY_FLAG(), OVERFLOW_FLAG());
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -3881,70 +3804,64 @@ Next battle_resetObjectAndPlaceSprite_809ACA4(void) {
 }
 
 /* ── chatbox_animateWindowOpen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6; bool v; } call_sprite_setPositionForIdRange3_8119854_result;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result){ R2, R3, R4, R5, R6, OVERFLOW_FLAG() };
-}
-
 void run_all_update_handlers(void);
 /* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
 static inline void call_entity_runAllUpdateHandlers_80465BC(void) {
     run_all_update_handlers();
 }
 
-typedef struct { u32 r1, r2, r3, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result){ R1, R2, R3, R7, R8, R9, R10, R11, R12 };
-}
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
+EStructLastValues update_estruct_sprites(void);
 
-/* Chatbox open-window animation, one frame. The chatbox's progress byte (+4) runs
- * up to CHATBOX_OPEN_MAX. While still below it, store the new progress and slide the
- * sprite; once past it, copy the target size and position from the owner object and
- * pin progress at the maximum. Returns 1 while still opening, 0 once finished. */
-#define CHATBOX_PROGRESS      0x04   /* u8: open progress */
-#define CHATBOX_TARGET_Y      0x05   /* u8: target Y, copied from owner */
-#define CHATBOX_TARGET_W      0x06   /* u16: target width, copied from owner */
-#define CHATBOX_OPEN_MAX      0x60
-#define CHATBOX_SLIDE_BASE    0x58   /* sprite Y passed to the slide call */
-#define CHATBOX_SLIDE_OFFSET  0x30   /* progress is shifted down by this for the slide X */
-#define OWNER_PTR_FIELD       0x2C   /* ctx -> owner object pointer */
-#define OWNER_TARGET_W        0x4C
-#define OWNER_TARGET_Y        0x50
+/* Chatbox open-window animation, one frame. The chatbox's open progress advances
+ * by CHATBOX_OPEN_STEP. While it is at most CHATBOX_OPEN_MAX, store it and slide
+ * the three window sprites; once past it, copy the two text parameters from the
+ * toolkit's chatbox into the record and pin progress at the maximum. Then run the
+ * per-frame entity and eStruct sprite updates. */
+enum {
+    CHATBOX_OPEN_STEP = 0x10,       /* progress added each frame */
+    CHATBOX_OPEN_MAX = 0x60,        /* progress of the fully open window */
+    CHATBOX_SLIDE_Y = 0x58,         /* sprite Y passed to the slide call */
+    CHATBOX_SLIDE_X_ORIGIN = 0x30,  /* subtracted from progress for the slide X */
+    CHATBOX_FIRST_SPRITE_ID = 0     /* first of the three window sprites */
+};
 
-static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox) {
-    u32 progress = (u32)chatbox->unk_04 + 0x10;
-    bool stillOpening;
+typedef struct {
+    u32 stillOpening;               /* 1 while still opening, 0 once finished */
+    EStructLastValues spriteUpdate; /* what the eStruct sprite update left behind */
+} ChatboxAnimateFrameResult;
+
+static ChatboxAnimateFrameResult chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox,
+                                                           u32 preservedValue) {
+    u32 progress = chatbox->unk_04 + CHATBOX_OPEN_STEP;
+    ChatboxAnimateFrameResult result;
 
     if (progress <= CHATBOX_OPEN_MAX) {
         chatbox->unk_04 = progress;
-        call_sprite_setPositionForIdRange3_8119854(progress - CHATBOX_SLIDE_OFFSET,
-                                                   CHATBOX_SLIDE_BASE, 0);
-        stillOpening = true;
+        setPositionForIdRange3(progress - CHATBOX_SLIDE_X_ORIGIN, CHATBOX_SLIDE_Y,
+                               CHATBOX_FIRST_SPRITE_ID, preservedValue);
+        result.stillOpening = 1;
     } else {
         Chatbox *owner = eToolkit.ChatboxPtr;
         chatbox->unk_06 = owner->TextParam1;
         chatbox->unk_05 = owner->TextParam2;
         chatbox->unk_04 = CHATBOX_OPEN_MAX;
-        stillOpening = false;
+        result.stillOpening = 0;
     }
 
     call_entity_runAllUpdateHandlers_80465BC();
-    call_battle_updateEStructSprites_80465F8();
-    return stillOpening ? 1 : 0;
+    result.spriteUpdate = update_estruct_sprites();
+    return result;
 }
 
 /* chatbox_animateWindowOpen: 0809ACD0-0809AD0C THUMB
  * inputs r5 (chatbox), r10 (ctx); returns 1 (still opening) or 0 in r0 */
 Next chatbox_animateWindowOpen(void) {
-    R0 = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5));
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8, savedR9 = R9, savedR12 = R12;
+    ChatboxAnimateFrameResult result = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5), R5);
+    R0 = result.stillOpening;
+    R1 = result.spriteUpdate.r1;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8, R9 = savedR9, R12 = savedR12;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4043,60 +3960,52 @@ Next sprite_updateSlideInCutscene(void) {
 }
 
 /* ── clearBeastOutState ── */
-/* EVENT_F5 as the two flag bytes passed to ClearEventFlagFromImmediate */
+/* EVENT_F5 as the two flag bytes passed to the flag clear, and the PET effect queued here */
 enum {
     EVENT_F5_BANK = 0x00,
     EVENT_F5_STATE = 0xF5,
+    BEAST_OUT_PET_EFFECT = 1,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_scratch; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R3 };
-}
-
 typedef struct {
-    u32 scratch_a, scratch_b, scratch_c, scratch_d,
-        scratch_e, scratch_f, scratch_g, scratch_h;
-    bool carry, overflow;
-} call_doPETEffect_8033fc0_result;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    u32 flag_byte_address; /* byte of the last event flag cleared */
+    u32 acked_flags;       /* the new-flag byte after the ack */
+} BeastOutClearResult;
 
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
 void init_effect_state(void);
 void init_struct_2001010(void);
 void clear_effect_active_flag(void);
 u32 ack_new_flag_byte(void);
 
-/* clearBeastOutState: clears the two beast-out event flags, runs the PET
- * effect setup and teardown calls, and returns the new-flag byte that was
- * acked. effect_arg is passed through to the PET effect call. */
-static u32 clear_beast_out_state(u32 effect_arg) {
-    /* clear event flag EVENT_F5 */
-    call_ClearEventFlagFromImmediate(EVENT_F5_BANK, EVENT_F5_STATE);
-    /* clear event flag EVENT_1725 */
-    call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_STATE_RESET);
+/* clearBeastOutState: clears the two beast-out event flags, queues the PET
+ * effect, reinitializes and deactivates the scenario effect state, and acks
+ * the new-flag byte. effect_arg is passed through to the PET effect call. */
+static BeastOutClearResult clear_beast_out_state(u32 effect_arg) {
+    BeastOutClearResult result;
+    EventFlagByte cleared_flag;
 
-    /* PET effect index 1 */
-    call_doPETEffect_8033fc0(1, effect_arg);
+    /* clear event flag EVENT_F5 */
+    story_flag_clear_from_immediate(EVENT_F5_BANK, EVENT_F5_STATE);
+    /* clear event flag EVENT_1725 */
+    cleared_flag = story_flag_clear_from_immediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_STATE_RESET);
+    result.flag_byte_address = cleared_flag.address;
+
+    do_pet_effect(BEAST_OUT_PET_EFFECT, effect_arg);
     init_effect_state();
     init_struct_2001010();
     clear_effect_active_flag();
-    return ack_new_flag_byte();
+    result.acked_flags = ack_new_flag_byte();
+    return result;
 }
 
-/* clearBeastOutState(effect_arg = R2) -> R1 = acked flag byte, R0 = 0, flags from R0 */
+/* clearBeastOutState(effect_arg = R2) -> R1 = acked flag byte, R3 = cleared flag's byte address,
+ * R0 = 0, flags from R0 */
 Next clearBeastOutState(void) {
-    R1 = clear_beast_out_state(R2);
+    BeastOutClearResult result = clear_beast_out_state(R2);
+    R1 = result.acked_flags;
+    R3 = result.flag_byte_address;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -4723,87 +4632,62 @@ Next ow_storeFacingDir4to7(void) {
 }
 
 /* ── ow_mapObject_initFromTableEntry_809B800 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6; } call_SpawnOverworldMapObject_result_sub_809B800;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_sub_809B800 call_SpawnOverworldMapObject_sub_809B800(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_sub_809B800){ R2, R4, R5, R6 };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear(u32 flag);
 
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_809B800;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_809B800 call_SetEventFlagFromImmediate_sub_809B800(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_809B800){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SPAWNED_OBJECT_INDEX_ow_mapObject_initFromTableEntry_809B800 = 0xC,              /* index argument of the map object spawn */
+    OBJECT_SETUP_FIRST_EVENT_FLAG = 0x38,    /* low byte of EVENT_38 */
+    OBJECT_SETUP_SECOND_EVENT_FLAG = 0x39    /* low byte of EVENT_39 */
+};
 
-typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlag_result_sub_809B800;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_sub_809B800 call_ClearEventFlag_sub_809B800(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_sub_809B800){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Per-entry data table: one 0x34-byte record per index. */
-#define ENTRY_SIZE            0x34
-#define ENTRY_SPAWN_X         0x10   /* s16 */
-#define ENTRY_SPAWN_Y         0x12   /* s16 */
-#define ENTRY_SPAWN_Z         0x14   /* s16 */
-#define ENTRY_SPAWN_PARAM     0x16   /* u16, halved before use */
-#define ENTRY_WORK_VALUE      0x1E   /* u16 */
-#define ENTRY_FLAG_TO_CLEAR   0x20   /* u16 event flag, 0 = none */
-
-#define SPAWNED_OBJECT_TYPE   0xC
+/* What the setup leaves behind for its caller. */
+typedef struct {
+    u32 flagMask;       /* bit of the last event flag changed, within its byte */
+    u32 spawnY;         /* Y position given to the spawned object */
+    u32 flagAddress;    /* byte holding the last event flag changed */
+} TableEntryInitResult;
 
 /* Set up an object from its table entry: record the entry, spawn the matching
  * overworld map object, and reset the related event flags. */
-static void init_object_from_entry(Rec_init_object_from_entry_self *self) {
+static TableEntryInitResult init_object_from_entry(Rec_init_object_from_entry_self *self) {
     const Rec_byte_809B174 *entry = &byte_809B174[self->unk_08];
-    self->unk_34 = (u32)(uintptr_t)entry;
+    self->unk_34 = (uintptr_t)entry;
 
-    /* Work area inside the object, starting with the spawn parameters. */
-    Rec_init_object_from_entry_work *work = G(Rec_init_object_from_entry_work, (u32)(uintptr_t)self + 0x70);
+    /* Spawn position in 16.16 fixed point, kept in the object with the spawned object's ID. */
+    u32 x = entry->unk_10 << 16;
+    self->unk_70 = x;
+    u32 y = entry->unk_12 << 16;
+    self->unk_74 = y;
+    u32 z = entry->unk_14 << 16;
+    self->unk_78 = z;
+    u32 objectId = entry->unk_16 >> 1;
+    self->unk_7C = objectId;
 
-    /* Spawn position in 16.16 fixed point. */
-    u32 x = (u32)entry->unk_10 << 16;
-    work->unk_00 = x;
-    u32 y = (u32)entry->unk_12 << 16;
-    work->unk_04 = y;
-    u32 z = (u32)entry->unk_14 << 16;
-    work->unk_08 = z;
-    u32 param = entry->unk_16 >> 1;
-    work->unk_0C = param;
-
-    u32 spawned = call_SpawnOverworldMapObject_sub_809B800(SPAWNED_OBJECT_TYPE, x, y, z, param).r5;
-    work->unk_10 = spawned;
-    work->unk_14 = entry->unk_1E;
-    work->unk_1C = 0;
+    /* The overflow input only feeds the spawn's flag results, which are not used here. */
+    MapObjectSpawn spawn = spawn_overworld_map_object(SPAWNED_OBJECT_INDEX_ow_mapObject_initFromTableEntry_809B800, x, y, z, objectId, false);
+    self->unk_80 = (uintptr_t)spawn.object;
+    self->unk_84 = entry->unk_1E;
+    self->unk_8C = 0;
     self->unk_14 = 0;
 
-    call_SetEventFlagFromImmediate_sub_809B800(0, 0x38);   /* EVENT_38 */
-    call_SetEventFlagFromImmediate_sub_809B800(0, 0x39);   /* EVENT_39 */
+    story_flag_set_from_immediate(0, OBJECT_SETUP_FIRST_EVENT_FLAG);
+    EventFlagByte lastFlag = story_flag_set_from_immediate(0, OBJECT_SETUP_SECOND_EVENT_FLAG);
 
-    u32 flag = entry->unk_20;
-    if (flag != 0)
-        call_ClearEventFlag_sub_809B800(flag);
+    u32 flagToClear = entry->unk_20;    /* 0 = none */
+    if (flagToClear != 0)
+        lastFlag = story_flag_clear(flagToClear);
+
+    return (TableEntryInitResult){ lastFlag.mask, y, lastFlag.address };
 }
 
-/* ow_mapObject_initFromTableEntry_809B800(r5 = object); r1-r3 are left as the callees set them */
+/* ow_mapObject_initFromTableEntry_809B800(r5 = object); r1-r3 are left as the original's calls leave them */
 Next ow_mapObject_initFromTableEntry_809B800(void) {
-    u32 saved_r4 = R4, self = R5, saved_r6 = R6;
-    init_object_from_entry(G(Rec_init_object_from_entry_self, self));
-    R4 = saved_r4;      /* spawning overwrites r4-r6; the caller expects them back */
-    R5 = self;
-    R6 = saved_r6;
+    TableEntryInitResult result = init_object_from_entry(G(Rec_init_object_from_entry_self, R5));
+    R1 = result.flagMask;
+    R2 = result.spawnY;
+    R3 = result.flagAddress;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -6732,58 +6616,44 @@ Next chatbox_runGlobalScript21(void) {
 }
 
 /* ── ow_endScenarioEffect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_ow_endScenarioEffect;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_ow_endScenarioEffect call_doPETEffect_8033fc0_ow_endScenarioEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_ow_endScenarioEffect){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void init_effect_state(void);
-/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
-static inline void call_scenario_initEffectState_8003962_ow_endScenarioEffect(void) {
-    init_effect_state();
-}
-
 void init_struct_2001010(void);
-/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
-static inline void call_zeroFill_8003AB2_ow_endScenarioEffect(void) {
-    init_struct_2001010();
-}
-
 void clear_effect_active_flag(void);
-/* generated wrapper: scenario_ClearEffectActiveFlag_800399A calls its typed function clear_effect_active_flag directly (C values, no guest registers) */
-static inline void call_scenario_ClearEffectActiveFlag_800399A_ow_endScenarioEffect(void) {
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+u32 ack_new_flag_byte(void);
+
+enum {
+    TEARDOWN_PET_EFFECT = 1, /* PET effect queued when a scenario effect ends */
+};
+
+typedef struct {
+    u32 ack_value;  /* what the flag acknowledgement returned */
+    bool carry;     /* carry and overflow as the PET effect left them */
+    bool overflow;
+} EndScenarioEffectResult;
+
+/* Teardown for the overworld scenario effect: queues the PET effect,
+ * resets the effect state, clears the work struct, clears the active
+ * flag, and acknowledges the new flag byte. The sound argument is passed
+ * through to the PET effect. */
+static EndScenarioEffectResult end_scenario_effect(u32 sound_arg) {
+    PetEffectFlags pet_flags = do_pet_effect(TEARDOWN_PET_EFFECT, sound_arg);
+    init_effect_state();
+    init_struct_2001010();
     clear_effect_active_flag();
+    u32 ack_value = ack_new_flag_byte();
+
+    return (EndScenarioEffectResult){ ack_value, pet_flags.carry, pet_flags.overflow };
 }
 
-typedef struct { u32 r1; } call_event_ackNewFlagByte_8003AEA_result_ow_endScenarioEffect;
-/* register form: generated wrapper: event_ackNewFlagByte_8003AEA has no typed C interface yet */
-static inline call_event_ackNewFlagByte_8003AEA_result_ow_endScenarioEffect call_event_ackNewFlagByte_8003AEA_ow_endScenarioEffect(void) {
-    GUEST_CALL(event_ackNewFlagByte_8003AEA);
-    return (call_event_ackNewFlagByte_8003AEA_result_ow_endScenarioEffect){ R1 };
-}
-
-/* Teardown for the overworld scenario effect: plays the PET effect with
- * argument 1, resets the effect state, clears the fill, clears the active
- * flag, and acknowledges the new flag byte. The entry r2 is passed through
- * to the PET effect call. */
-static void end_scenario_effect(u32 r2) {
-    call_doPETEffect_8033fc0_ow_endScenarioEffect(1, r2);
-    call_scenario_initEffectState_8003962_ow_endScenarioEffect();
-    call_zeroFill_8003AB2_ow_endScenarioEffect();
-    call_scenario_ClearEffectActiveFlag_800399A_ow_endScenarioEffect();
-    call_event_ackNewFlagByte_8003AEA_ow_endScenarioEffect();
-}
-
-/* ow_endScenarioEffect(r2 = entry r2) -> r0 = 0 */
+/* ow_endScenarioEffect(r2 = sound argument) -> r0 = 0, r1 = acknowledgement value, c, v */
 Next ow_endScenarioEffect(void) {
-    end_scenario_effect(R2);
+    EndScenarioEffectResult result = end_scenario_effect(R2);
     R0 = 0;
+    R1 = result.ack_value;
     SET_FLAGS_NZ(R0);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

@@ -948,23 +948,6 @@ Next npc_initDiagonalLeapMovement_809e9c0(void) {
 }
 
 /* ── npc_updateDiagonalLeapMovement_809e9da ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result;
-/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
-static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers_8031612(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(checkZCoordModifiers_8031612);
-    return (call_checkZCoordModifiers_8031612_result){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result;
-u32 enable_npc_script_0x19(u32 npc);
-/* generated wrapper: npc_enableScript0x19_809f516 calls its typed function enable_npc_script_0x19 directly (C values, no guest registers) */
-static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(OverworldNPCObject *r5) {
-    u32 result = enable_npc_script_0x19((u32)(uintptr_t)r5);
-    return (call_npc_enableScript0x19_809f516_result){ result, (result == 0), ((s32)result < 0) };
-}
-
 /* npc_updateDiagonalLeapMovement_809e9da: 0809E9DA-0809EA3C THUMB, bn6f npc.s:786
  *
  * Advances an NPC's diagonal leap by one frame: nudges one screen coordinate
@@ -973,82 +956,89 @@ static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19
  * script.
  */
 
-/* Table of {coordinate field, direction} pairs, indexed by Undetected_06.
- * Direction 0 = add the step, 1 = subtract it. */
-#define LEAP_TABLE A_byte_809EA34
+void check_z_coord_modifiers(u32 object);
+u32 enable_npc_script_0x19(u32 npc);
 
+/* Operands of an addition that reproduces the flags left when the hop ends:
+ * carry set, overflow clear, and zero/negative following the script-enable result. */
+#define RESUME_FLAGS_BASE       0xFFFFFFFFu
+#define RESUME_ZERO_ADDEND      1
+#define RESUME_NEGATIVE_ADDEND  0x80000001u
+#define RESUME_POSITIVE_ADDEND  2u
 
 LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
-    LeapUpdateResult out;
+    check_z_coord_modifiers((uintptr_t)&npc->Coords);
 
-    /* The Z-coordinate check result is pushed and popped back into r2 unchanged. */
-    u32 z_check = call_checkZCoordModifiers_8031612((u32)(uintptr_t)npc + oOverworldNPCObject_Coords).r0;
-    u32 z_check_shifted = z_check << 16;
+    /* The leap table holds {coordinate field, direction} pairs, one per leap direction.
+     * Direction 0 adds the step, 1 subtracts it. */
+    const Rec_byte_809EA34 *leap = &(&byte_809EA34)[npc->LeapDirection];
+    u16 *coord = (u16 *)((u8 *)npc + leap->unk_00);
+    u8 decrease = leap->unk_01;
+    u8 step = npc->MovementCoordOffset;
 
-    /* Move the coordinate chosen by the leap table by one step, down or up. */
-    Rec_byte_809EA34 *table_entry = G(Rec_byte_809EA34, LEAP_TABLE + (u32)npc->LeapDirection * 2);
-    u32 field_offset = table_entry->unk_00;
-    u32 decrease = table_entry->unk_01;
-    u32 step = npc->MovementCoordOffset;
-
-    u16 *coord_addr = G(u16, (u32)(uintptr_t)npc + field_offset);
-    u16 coord = *coord_addr;
     if (decrease != 0)
-        coord = (u16)(coord - step);
+        *coord -= step;
     else
-        coord = (u16)(coord + step);
-    *coord_addr = coord;
+        *coord += step;
 
     /* Accumulate the hop delta. */
     u32 hop_delta = npc->HopDelta;
     u32 compounded = npc->HopDeltaCompounded + hop_delta;
     npc->HopDeltaCompounded = compounded;
 
-    out.r2 = z_check_shifted;
-    out.r3 = oOverworldNPCObject_MovementCoordOffset;
+    u32 value;
+    u32 second_value;
+    u32 flag_lhs;
+    u32 flag_rhs;
 
     if ((s32)compounded > 0) {
-        /* Still hopping: raise Z by the compounded delta. The last flag-setting
-         * instruction is ADDS(compounded, old Z). */
-        u32 old_z = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Z);
+        /* Still hopping: raise Z (a full word) by the compounded delta.
+         * The flags come from that addition. */
+        u32 *z = (u32 *)&npc->Z;
+        u32 old_z = *z;
         u32 new_z = compounded + old_z;
-        ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, new_z);
+        *z = new_z;
 
-        out.r0 = new_z;
-        out.r1 = old_z;
-        out.flag_a = compounded;
-        out.flag_b = old_z;
+        value = new_z;
+        second_value = old_z;
+        flag_lhs = compounded;
+        flag_rhs = old_z;
     } else {
-        /* Hop finished: unlock interaction and re-enable the NPC's script.
-         * Before the callee runs, the original's flags are C=1, V=0 (from
-         * CMP r0, #0 with r0 <= 0). The callee sets N and Z. r1 keeps the hop
-         * delta it held. The flags are encoded as an ADDS whose result gives
-         * the same N and Z, with C=1 and V=0. */
-        call_npc_enableScript0x19_809f516_result enable;
+        /* Hop finished: unlock interaction and re-enable the NPC's script. */
         npc->InteractionLocked = 0;
-        enable = call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(npc);
+        u32 enabled = enable_npc_script_0x19((uintptr_t)npc);
 
-        out.r0 = enable.r0;
-        out.r1 = hop_delta;
-        out.flag_a = 0xFFFFFFFFu;
-        if (enable.z)
-            out.flag_b = 1u;             /* sum 0: Z set */
-        else if (enable.n)
-            out.flag_b = 0x80000001u;    /* sum 0x80000000: N set */
+        value = enabled;
+        second_value = hop_delta;
+        flag_lhs = RESUME_FLAGS_BASE;
+        if (enabled == 0)
+            flag_rhs = RESUME_ZERO_ADDEND;
+        else if ((s32)enabled < 0)
+            flag_rhs = RESUME_NEGATIVE_ADDEND;
         else
-            out.flag_b = 2u;             /* sum 1: N and Z clear */
+            flag_rhs = RESUME_POSITIVE_ADDEND;
     }
-    return out;
+
+    /* The third slot (left by the Z-coordinate check) is supplied by the entry point. */
+    return (LeapUpdateResult){
+        value,
+        second_value,
+        0,
+        __builtin_offsetof(OverworldNPCObject, MovementCoordOffset),
+        flag_lhs,
+        flag_rhs,
+    };
 }
 
 /* npc_updateDiagonalLeapMovement_809e9da(r5 = npc) -> r0, r1, r2, r3, flags */
 Next npc_updateDiagonalLeapMovement_809e9da(void) {
+    u32 return_address = LR;
+    R0 = R5 + oOverworldNPCObject_Coords;
     LeapUpdateResult res = update_diagonal_leap(G(OverworldNPCObject, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R2 = R0 << 16, R0 = res.r0; /* what the Z-coordinate check left, read before it is replaced */
+    R1 = res.r1, R3 = res.r3;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -1702,62 +1692,37 @@ Next NPCCommand_jump(void) {
 }
 
 /* ── NPCCommand_free_and_end ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 sprite, object; } call_sprite_load_result;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load_NPCCommand_free_and_end(u32 r0, u32 r1, u32 r2, ObjectHeader *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result){ R4, R5 };
-}
-
-typedef struct { u32 sprite, object; } call_sprite_loadAnimationData_result;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result){ R4, R5 };
-}
-
-typedef struct { u32 slotMask, object; bool carry; } call_FreeOverworldNPCObject_result;
-/* register form: generated wrapper: FreeOverworldNPCObject has no typed C interface yet */
-static inline call_FreeOverworldNPCObject_result call_FreeOverworldNPCObject(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FreeOverworldNPCObject);
-    return (call_FreeOverworldNPCObject_result){ R2, R5, CARRY_FLAG() };
-}
-
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
 void npc_terminate_script_19(OverworldNPCObject *npc);
-/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
-static inline void call_npc_disableScript0x19_809f51e(u32 npc) {
-    npc_terminate_script_19(G(OverworldNPCObject, npc));
-}
 
 /* Sprite load parameters for the NPC placeholder. */
 enum {
-    NPC_PLACEHOLDER_SPRITE_BANK = 0x80,
-    NPC_PLACEHOLDER_SPRITE_INDEX = 0x1C,
-    NPC_PLACEHOLDER_SPRITE_VARIANT = 0xA0
+    NPC_PLACEHOLDER_SPRITE_FLAGS = 0x80,
+    NPC_PLACEHOLDER_SPRITE_CATEGORY = 0x1C,
+    NPC_PLACEHOLDER_SPRITE_INDEX = 0xA0
 };
 
 /* Replace the NPC's sprite before freeing its slot and ending its script. */
-static void npc_free_and_end(ObjectHeader *npc) {
-    npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_free_and_end(NPC_PLACEHOLDER_SPRITE_BANK,
-                                            NPC_PLACEHOLDER_SPRITE_INDEX,
-                                            NPC_PLACEHOLDER_SPRITE_VARIANT,
-                                            npc);
-    call_sprite_loadAnimationData((uintptr_t)npc);
-    call_FreeOverworldNPCObject(npc);
-    call_npc_disableScript0x19_809f51e((uintptr_t)npc);
+static void npc_free_and_end(OverworldNPCObject *npc) {
+    ObjectHeader *header = (ObjectHeader *)npc;
+
+    header->Flags = OBJECT_FLAG_ACTIVE;
+    load_object_sprite_sprite_load(NPC_PLACEHOLDER_SPRITE_FLAGS,
+                                   NPC_PLACEHOLDER_SPRITE_CATEGORY,
+                                   NPC_PLACEHOLDER_SPRITE_INDEX,
+                                   header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    free_overworld_npc_object_FreeOverworldNPCObject(npc);
+    npc_terminate_script_19(npc);
 }
 
 /* NPCCommand_free_and_end(r5 = NPC object) */
 Next NPCCommand_free_and_end(void) {
-    npc_free_and_end(G(ObjectHeader, R5));
+    u32 object = R5;
+    npc_free_and_end(G(OverworldNPCObject, object));
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -4408,44 +4373,29 @@ Next NPCCommand_init_groundman_minigame_prog(void) {
 }
 
 /* ── NPCCommand_jack_out ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_sprite_getFrameParameters_result_NPCCommand_jack_out;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_NPCCommand_jack_out call_sprite_getFrameParameters_NPCCommand_jack_out(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_NPCCommand_jack_out){ R2 };
-}
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3, r4, r6; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R4, R6 };
-}
+enum {
+    FACING_DIRECTION_MASK = 7,
+    JACK_OUT_ANIMATION_BASE = 0x21,
+    JACK_OUT_EFFECT_OBJECT_ID = 1
+};
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+typedef struct {
+    u32 next_script;
+    u32 position_y; /* left behind for the caller of the command */
+} NpcJackOutResult;
 
 /* NPC script command "jack out": play the log-out animation on the current NPC,
  * make it non-interactable and non-solid, spawn the jack-out effect at its
  * position and play the log-out sound.
  * Returns the script pointer advanced past this one-byte command. */
-static u32 npc_command_jack_out(OverworldNPCObject *npc) {
+static NpcJackOutResult npc_command_jack_out(OverworldNPCObject *npc, u32 script) {
     /* The jack-out animations (palette fades to clear) come in 8 facing directions. */
-    u32 facing = call_sprite_getFrameParameters_NPCCommand_jack_out((uintptr_t)npc).r2 & 7;
-    u32 animation = facing + 0x21;
+    u32 facing = read_sprite_frame_params((ObjectHeader *)npc).anim_index & FACING_DIRECTION_MASK;
+    u32 animation = facing + JACK_OUT_ANIMATION_BASE;
 
     npc->AnimationSelect = animation;
     /* A value that differs from the selection forces an animation update. */
@@ -4455,23 +4405,26 @@ static u32 npc_command_jack_out(OverworldNPCObject *npc) {
     npc->UnkFlags_60 = flags | (OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION
                   | OW_NPC_UNK_FLAGS_60_DISABLE_COLLISION_0x10);
 
-    call_SpawnOverworldMapObject_result effect = call_SpawnOverworldMapObject(
-        0,
-        LD32((uintptr_t)npc + oOverworldNPCObject_X),
-        LD32((uintptr_t)npc + oOverworldNPCObject_Y),
-        LD32((uintptr_t)npc + oOverworldNPCObject_Z),
-        1);
+    /* The effect takes the full 32-bit coordinates, including the bytes after each u16 member. */
+    u32 x = *(u32 *)&npc->X;
+    u32 y = *(u32 *)&npc->Y;
+    u32 z = *(u32 *)&npc->Z;
 
-    /* PlaySoundEffect also takes r2, as left by the spawn call. */
-    call_PlaySoundEffect_result sound = call_PlaySoundEffect(SOUND_LOG_OUT_76, effect.r2);
+    /* The animation number addition cannot overflow, so no overflow is carried into the spawn. */
+    spawn_overworld_map_object(0, x, y, z, JACK_OUT_EFFECT_OBJECT_ID, 0);
 
-    return sound.r6 + 1;
+    /* The sound's second argument is the Y coordinate still held from the spawn. */
+    play_sound_effect(SOUND_LOG_OUT_76, y);
+
+    return (NpcJackOutResult){ script + 1, y };
 }
 
-/* NPCCommand_jack_out(r5 = NPC object, r6 = script pointer) -> r6 */
+/* NPCCommand_jack_out(r5 = NPC object, r6 = script pointer) -> r2, r6 */
 Next NPCCommand_jack_out(void) {
     u32 npc = R5;
-    R6 = npc_command_jack_out(G(OverworldNPCObject, npc));
+    NpcJackOutResult result = npc_command_jack_out(G(OverworldNPCObject, npc), R6);
+    R2 = result.position_y;
+    R6 = result.next_script;
     R5 = npc; /* spawning the effect leaves its object in r5 */
     RETURN_TO_CALLER();
 }

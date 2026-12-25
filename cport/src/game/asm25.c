@@ -1207,7 +1207,7 @@ enum {
 
 /* Spawns overworld map object 0x1B at the player's position, facing the player's direction.
  * Returns that facing direction. */
-static u32 spawn_map_object_at_player(bool overflow_in) {
+u32 spawn_map_object_at_player(bool overflow_in) {
     call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer pos = call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer();
     u32 facing = call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer();
 

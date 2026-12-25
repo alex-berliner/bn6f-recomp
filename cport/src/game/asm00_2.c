@@ -11848,47 +11848,34 @@ Next ai_clearAttackVars(void) {
 }
 
 /* ── battle_setupAIAttackVars_8011AF2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_computeBeastDamageCap_801265A_result;
-/* register form: generated wrapper: computeBeastDamageCap_801265A has no typed C interface yet */
-static inline call_computeBeastDamageCap_801265A_result call_computeBeastDamageCap_801265A(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(computeBeastDamageCap_801265A);
-    return (call_computeBeastDamageCap_801265A_result){ R0, R2, R3, R4, R5, R6 };
-}
+u32 compute_beast_damage_cap(BattleObject *battle_object);
 
-typedef struct { u32 r0, r6; bool c, v; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2){ R0, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
 
 u32 is_battle_flag_0x40_set(void);
-/* generated wrapper: battle_testFlag0x40_800A8F8 calls its typed function is_battle_flag_0x40_set directly (C values, no guest registers) */
-static inline bool call_battle_testFlag0x40_800A8F8(void) {
-    u32 result = is_battle_flag_0x40_set();
-    return result == 0;
-}
 
 u32 allianceEntryStatus(BattleObject *battleObject);
-/* generated wrapper: battle_getAllianceEntryStatus_802E4B8 calls its typed function allianceEntryStatus directly (C values, no guest registers) */
-static inline u32 call_battle_getAllianceEntryStatus_802E4B8(u32 battleObject) {
-    return allianceEntryStatus(G(BattleObject, battleObject));
-}
+
+enum {
+    MAX_AI_ATTACK_DAMAGE = 5,
+    NAVI_STAT_ATTACK_BOOST = 0x4D,
+    NAVI_STAT_TRANSFORMATION = 0x2C,
+    SPECIAL_TRANSFORMATION = 0x18,
+    SPECIAL_ENTRY_STATUS = 0xD,
+    NORMAL_ATTACK_TIMER = 0,
+    SPECIAL_ATTACK_TIMER = 8,
+    SETUP_RETURN_VALUE = 0x1E
+};
 
 /* battle_setupAIAttackVars_8011AF2: Set up AI attack variables for the current enemy. Clamps beast
- * damage to 5, zeroes auxiliary fields, queries navi stats, and determines whether this is a special
- * sub-step (status 0xD or navi-ID 0x18) with timer 8 versus the normal timer 0. */
+ * damage to 5, zeroes auxiliary fields, queries navi stats, and picks the special sub-step with
+ * timer 8 (entry status 0xD with battle flag 0x40 set, or transformation 0x18), else timer 0. */
 
 sub_8011AF2_ret setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(BattleObject *battle_obj, AIAttackVars *ai_vars) {
-    /* Compute beast damage cap and clamp to 5 */
-    call_computeBeastDamageCap_801265A_result cap = call_computeBeastDamageCap_801265A((uintptr_t)battle_obj);
-    u32 damage = cap.r0;
-    if ((s32)damage > 5)
-        damage = 5;
+    /* Compute beast damage cap and clamp it */
+    s32 damage = compute_beast_damage_cap(battle_obj);
+    if (damage > MAX_AI_ATTACK_DAMAGE)
+        damage = MAX_AI_ATTACK_DAMAGE;
     ai_vars->Damage = damage;
 
     /* Clear auxiliary attack fields */
@@ -11898,66 +11885,46 @@ sub_8011AF2_ret setup_ai_attack_vars_battle_setupAIAttackVars_8011AF2(BattleObje
     ai_vars->AttackBoost = 0;
     ai_vars->ChipUseDelay = 0;
 
-    /* Query navi stat 0x4D for attack boost */
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 boost =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x4D, battle_obj);
-    ai_vars->BoostTimerAndStepIndexes = boost.r0;
+    /* Fetch the side's attack boost stat */
+    ai_vars->BoostTimerAndStepIndexes =
+        get_alliance_navi_stats_byte((uintptr_t)battle_obj, NAVI_STAT_ATTACK_BOOST);
     ai_vars->AttackVariant = 0;
     ai_vars->ScratchVarWord = 0;
 
-    /* Determine sub-step and timer: if alliance flag 0x40 is set, check
-     * whether the entry status is 0xD; otherwise check navi stat 0x2C == 0x18. */
+    /* With battle flag 0x40 set, the entry status alone can select the special sub-step;
+     * otherwise the side's transformation decides. */
     bool special = false;
-    u32 timer = 0;
-    u32 cmp_a, cmp_b;
+    u32 timer = NORMAL_ATTACK_TIMER;
+    u32 compared_value = 0;
+    u32 compared_with = 0;
 
-    bool flag_test = call_battle_testFlag0x40_800A8F8();
-    if (flag_test) {
-        /* Flag not present (Z=1 → beq taken): go directly to navi stat check */
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 stat =
-            call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, battle_obj);
-        cmp_a = stat.r0;
-        cmp_b = 0x18;
-        if (stat.r0 == 0x18) {
-            special = true;
-            timer = 8;
-        }
-    } else {
-        /* Flag present (Z=0 → beq not taken): check alliance entry status */
-        u32 status =
-            call_battle_getAllianceEntryStatus_802E4B8((uintptr_t)battle_obj);
-        if (status == 0xD) {
-            special = true;
-            timer = 8;
-            cmp_a = 0xD;
-            cmp_b = 0xD;
-        } else {
-            /* Not 0xD: fall through to navi stat 0x2C check */
-            call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_8011AF2 stat =
-                call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_8011AF2(0x2C, battle_obj);
-            cmp_a = stat.r0;
-            cmp_b = 0x18;
-            if (stat.r0 == 0x18) {
-                special = true;
-                timer = 8;
-            }
-        }
+    if (is_battle_flag_0x40_set() != 0) {
+        u32 status = allianceEntryStatus(battle_obj);
+        compared_value = status;
+        compared_with = SPECIAL_ENTRY_STATUS;
+        special = status == SPECIAL_ENTRY_STATUS;
     }
 
-    if (special)
+    if (!special) {
+        u32 transformation =
+            get_alliance_navi_stats_byte((uintptr_t)battle_obj, NAVI_STAT_TRANSFORMATION);
+        compared_value = transformation;
+        compared_with = SPECIAL_TRANSFORMATION;
+        special = transformation == SPECIAL_TRANSFORMATION;
+    }
+
+    if (special) {
+        timer = SPECIAL_ATTACK_TIMER;
         ai_vars->SubStepIndex = 1;
+    }
     ai_vars->TimerOrCycles = timer;
 
     /* Clear temp attack object pointer in AI data */
     AIData *ai_data = battle_obj->AIDataPtr;
     ai_data->TempAttackObjectPtr = NULL;
 
-    sub_8011AF2_ret ret;
-    ret.r0 = 0x1E;
-    ret.r1 = 0;    /* the NULL stored just above */
-    ret.cmp_a = cmp_a;
-    ret.cmp_b = cmp_b;
-    return ret;
+    /* return value, the zero just stored as the pointer, and the last comparison's operands */
+    return (sub_8011AF2_ret){ SETUP_RETURN_VALUE, 0, compared_value, compared_with };
 }
 
 /* battle_setupAIAttackVars_8011AF2(r5 = battle object, r7 = AI attack vars, r10 = alliance ctx) -> r0=0x1E, r1=0 */

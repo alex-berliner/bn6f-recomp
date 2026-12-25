@@ -4979,16 +4979,12 @@ enum {
     LINK_LOSS_CALLBACK_COMMAND = 0x45
 };
 
-typedef struct {
-    ConnCallbackResult callback; /* what the connection callback left, or the state record address */
-    u32 flagValue;               /* value the final zero/negative flags describe */
-} LinkLossCheck;
 
 /* Check the wireless link-loss state byte.
  * Idle: fire the connection callback and clear its state.
  * Lost: advance to "handled", so the loss is only handled once.
  * Any other state: do nothing. */
-static LinkLossCheck check_link_loss_state(void) {
+LinkLossCheck check_link_loss_state(void) {
     LinkLossCheck check;
     u8 state = byte_200FE02;
 
@@ -10280,14 +10276,7 @@ static inline void call_CopyWords_sub_8148A80(u32 src, u32 dest, u32 size) {
     copy_words_CopyWords(src, dest, size);
 }
 
-typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_rfu_queuePushEntry_result_sub_8148A80;
-/* register form: generated wrapper: rfu_queuePushEntry has no typed C interface yet */
-static inline call_rfu_queuePushEntry_result_sub_8148A80 call_rfu_queuePushEntry_sub_8148A80(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_queuePushEntry);
-    return (call_rfu_queuePushEntry_result_sub_8148A80){ R0, R3, R4, R5, R6, R7 };
-}
+u32 rfu_queue_push_entry(u32 block, u32 size);
 
 void advance_tick_counter(void);
 /* generated wrapper: rfu_advanceTickCounter calls its typed function advance_tick_counter directly (C values, no guest registers) */
@@ -10303,28 +10292,30 @@ static inline void call_rfu_advanceTickCounter_sub_8148A80(void) {
 #define RFU_CONN_CONNECTED      1     /* uniConnectionState: link is up */
 #define RFU_LINK_PEER_MASK      byte_2010292  /* peer slots that must be ready */
 #define RFU_LINK_PLAYER_COUNT   byte_2010293  /* number of linked players */
+#define RFU_BLOCK_SIZE          0x40  /* bytes in the outgoing block */
 #define RFU_BLOCK_PEND_COUNT    0x3C  /* outgoing block: pending entry count */
 #define RFU_BLOCK_PLAYER_COUNT  0x3D  /* outgoing block: copy of player count */
 #define RFU_CPUSET_FILL_32      0x01000020  /* CpuSet: fixed source (fill), 0x20 words */
-#define RFU_SLOT_RECV_STRIDE    16    /* rfuPerSlotRecvBuffers bytes per slot */
-#define RFU_SLOT_STATE_STRIDE   12    /* unk_20101EC bytes per slot */
+#define RFU_SLOT_COPY_SIZE      0xC   /* bytes copied from each slot, and its stride at unk_20101EC */
 #define RFU_SLOT_COUNT_sub_8148A80          4
 #define RFU_QUEUE_ENTRY_SIZE    0xC
 
-/* scratch is a 4-byte stack word (SP-20 on entry) used as the CpuSet fill source.
- * The caller's pushed r4-r6 and lr sit just above it, at scratch+4..scratch+16. */
-static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *scratch, u32 savedR4, u32 savedR5,
-                                   u32 savedR6, u32 savedLr) {
+/* scratch is a stack word used as the CpuSet fill source, with the four words the
+ * original saves on the stack just above it.
+ * queueAddress receives the queue's address (byte_200AC20) only when the block is
+ * offered to the queue; otherwise it is not written. */
+static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *scratch, u32 savedFirst,
+                                   u32 savedSecond, u32 savedThird, u32 returnAddress, u32 *queueAddress) {
     u8 *block = byte_20101E0;
     u8 connState = uniConnectionState;
     u8 peerMask;
     u8 pendingCount;
 
-    /* Prologue: the original pushes r4-r6 and lr onto the stack. */
-    scratch->unk_04 = savedR4;
-    scratch->unk_08 = savedR5;
-    scratch->unk_0C = savedR6;
-    scratch->unk_10 = savedLr;
+    /* Save the caller's values on the stack. */
+    scratch->unk_04 = savedFirst;
+    scratch->unk_08 = savedSecond;
+    scratch->unk_0C = savedThird;
+    scratch->unk_10 = returnAddress;
 
     if (connState == RFU_CONN_INACTIVE)
         return;
@@ -10335,43 +10326,41 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
         return;
 
     /* Pending count of the outgoing block, read before any further calls. */
-    pendingCount = block[60];
+    pendingCount = block[RFU_BLOCK_PEND_COUNT];
 
     /* Re-prepare the link once when connected and the start-up flag is set. */
     if (connState == RFU_CONN_CONNECTED && byte_20103F0 == 1)
-        call_rfu_prepareLinkState_sub_8148A80(block, 0x40);
+        call_rfu_prepareLinkState_sub_8148A80(block, RFU_BLOCK_SIZE);
 
     eRfuLinkFlags = 0;
 
     /* Clear the outgoing block by filling it from a zeroed stack word.
      * The upper half of that word is whatever the stack already held. */
     scratch->unk_00 = 0;
-    call_SWI_CpuSet_sub_8148A80((u32)(uintptr_t)scratch, (u32)(uintptr_t)block, RFU_CPUSET_FILL_32);
-    block[61] = RFU_LINK_PLAYER_COUNT;
+    call_SWI_CpuSet_sub_8148A80((uintptr_t)scratch, (uintptr_t)block, RFU_CPUSET_FILL_32);
+    block[RFU_BLOCK_PLAYER_COUNT] = RFU_LINK_PLAYER_COUNT;
 
     /* Copy the receive buffer of every slot whose peer bit is set. */
     for (u32 slot = 0; slot < RFU_SLOT_COUNT_sub_8148A80; slot++) {
         u32 slotBit = 1u << (slot + 1);
         if ((RFU_LINK_PEER_MASK & slotBit) != 0 &&
             uniConnectionState == RFU_CONN_CONNECTED) {
-            call_CopyWords_sub_8148A80(A_rfuPerSlotRecvBuffers + slot * RFU_SLOT_RECV_STRIDE,
-                           A_unk_20101EC + slot * RFU_SLOT_STATE_STRIDE,
-                           0xC);
+            call_CopyWords_sub_8148A80((uintptr_t)&rfuPerSlotRecvBuffers[slot],
+                                       A_unk_20101EC + slot * RFU_SLOT_COPY_SIZE,
+                                       RFU_SLOT_COPY_SIZE);
         }
     }
 
-    /* While connected, queue the outgoing block. The original keeps r4 = connState
-     * (1 here), r5 = block and r6 = pendingCount across the call, so those values
-     * come from locals rather than from the wrapper's pass-through registers. */
+    /* While connected, queue the outgoing block. */
     connState = uniConnectionState;
     if (connState == RFU_CONN_CONNECTED) {
-        call_rfu_queuePushEntry_result_sub_8148A80 queue =
-            call_rfu_queuePushEntry_sub_8148A80((u32)(uintptr_t)block, RFU_QUEUE_ENTRY_SIZE);
+        u32 queueFull = rfu_queue_push_entry((uintptr_t)block, RFU_QUEUE_ENTRY_SIZE);
+        *queueAddress = A_byte_200AC20;
 
-        if (queue.r0 == 0) {
+        if (!queueFull) {
             /* Entry queued: mark the block as sent, bump the pending count, tick. */
             byte_20103F0 = connState;
-            block[60] = pendingCount + 1;
+            block[RFU_BLOCK_PEND_COUNT] = pendingCount + 1;
             call_rfu_advanceTickCounter_sub_8148A80();
         }
         byte_20101D0 = connState;
@@ -10379,17 +10368,19 @@ static void refresh_rfu_link_state(Rec_refresh_link_slots_zero_halfword_addr *sc
     }
 
     /* Flag the link as multiplayer when more than one player is linked. */
-    if ((u32)RFU_LINK_PLAYER_COUNT > 1)
+    if (RFU_LINK_PLAYER_COUNT > 1)
         eRfuLinkFlags = 1;
 }
 
 Next sub_8148A80(void) {
     /* register form: the original pushes r4-r6 and lr, then lowers SP by 4 more
      * for a stack scratch word. The scratch word sits at SP-20, so SP is moved
-     * around the typed call, and r4-r6 are restored as the original's pop does. */
+     * around the typed call, and r4-r6 are restored as the original's pop does.
+     * r3 is handed over by address: it is written only on the queue path, and
+     * otherwise keeps what the callees left in it. */
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryLr = LR;
     SP -= 20;
-    refresh_rfu_link_state(G(Rec_refresh_link_slots_zero_halfword_addr, SP), entryR4, entryR5, entryR6, entryLr);
+    refresh_rfu_link_state(G(Rec_refresh_link_slots_zero_halfword_addr, SP), entryR4, entryR5, entryR6, entryLr, &R3);
     SP += 20;
     R4 = entryR4;
     R5 = entryR5;
@@ -12233,38 +12224,40 @@ Next rfu_REQ_reset(void) {
 }
 
 /* ── rfu_CB_reset ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_rfu_STC_clearAPIVariables_result_rfu_CB_reset;
-/* register form: generated wrapper: rfu_STC_clearAPIVariables has no typed C interface yet */
-static inline call_rfu_STC_clearAPIVariables_result_rfu_CB_reset call_rfu_STC_clearAPIVariables_rfu_CB_reset(void) {
-    GUEST_CALL(rfu_STC_clearAPIVariables);
-    return (call_rfu_STC_clearAPIVariables_result_rfu_CB_reset){ R2, R3, R4, R5, R6, R7, R8 };
-}
+void clear_rfu_api_variables(void);
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_reset;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_reset call_rfu_STC_REQ_callback_rfu_CB_reset(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_reset){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    /* what the API clear leaves in the two scratch values the dispatcher may pass through */
+    CLEAR_LEFTOVER_SIZE = 4,
+    CLEAR_LEFTOVER_VALUE = 0,
+};
 
 /* Wireless adapter "reset" command finished: if it succeeded, clear the RFU
  * library's state, then pass the command and result on to the game's callback.
- * Returns the caller's return address, which the original leaves in r0
- * (pop {r0}; bx r0). Everything else it leaves behind comes from the callees. */
-static u32 rfu_reset_complete(u8 req_command, u16 req_result, u32 return_address) {
-    if (req_result == 0)
-        call_rfu_STC_clearAPIVariables_rfu_CB_reset();
+ * The clear's two leftover values are stored before the callback runs, so that a
+ * dispatched handler can still replace them. Returns what the dispatcher leaves. */
+static RfuReqCallbackResult rfu_reset_complete(u8 req_command, u16 req_result,
+                                               u32 *leftover_size, u32 *leftover_value) {
+    if (req_result == 0) {
+        clear_rfu_api_variables();
+        *leftover_size = CLEAR_LEFTOVER_SIZE;
+        *leftover_value = CLEAR_LEFTOVER_VALUE;
+    }
 
-    call_rfu_STC_REQ_callback_rfu_CB_reset(req_command, req_result);
-    return return_address;
+    return handle_rfu_request_done(req_command, req_result);
 }
 
-/* rfu_CB_reset(r0 = request command, r1 = request result) */
+/* rfu_CB_reset(r0 = request command, r1 = request result)
+ * r0 ends as the caller's return address (pop {r0}; bx r0). */
 Next rfu_CB_reset(void) {
-    R0 = rfu_reset_complete((u8)R0, (u16)R1, LR);
+    u32 returnAddress = LR;
+    RfuReqCallbackResult r = rfu_reset_complete((u8)R0, (u16)R1, &R2, &R3);
+    R0 = returnAddress;
+    R1 = r.r1;
+    SET_FLAGS_NZ(r.flagsNZ);
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -12904,40 +12897,37 @@ Next rfu_REQ_startSearchParent(void) {
 }
 
 /* ── rfu_CB_startSearchParent ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; } call_rfu_STC_clearLinkStatus_result;
-/* register form: generated wrapper: rfu_STC_clearLinkStatus has no typed C interface yet */
-static inline call_rfu_STC_clearLinkStatus_result call_rfu_STC_clearLinkStatus(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_STC_clearLinkStatus);
-    return (call_rfu_STC_clearLinkStatus_result){ R2, R3, R4, R5, R6, R7, R8 };
-}
-
-typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_STC_REQ_callback_result_rfu_CB_startSearchParent;
-/* register form: generated wrapper: rfu_STC_REQ_callback has no typed C interface yet */
-static inline call_rfu_STC_REQ_callback_result_rfu_CB_startSearchParent call_rfu_STC_REQ_callback_rfu_CB_startSearchParent(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(rfu_STC_REQ_callback);
-    return (call_rfu_STC_REQ_callback_result_rfu_CB_startSearchParent){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+ClearLinkStatusResult clear_link_status(u8 full_clear);
+RfuReqCallbackResult handle_rfu_request_done(u8 reqId, u16 reqResult);
 
 /* rfu_CB_startSearchParent: 08149BF8-08149C1C THUMB, bn6f libs.s:12778.
  * Starts a parent-side link search request. A zero request_arg first clears the link status,
- * then the request is passed to the REQ callback. */
-static void start_search_parent(u8 request_type, u16 request_arg) {
-    if (request_arg == 0)
-        call_rfu_STC_clearLinkStatus(0);
-    call_rfu_STC_REQ_callback_rfu_CB_startSearchParent(request_type, request_arg);
+ * then the request is passed to the REQ callback, whose second result and flags are returned.
+ * The status pointer address and zero left by the clear are stored before the REQ callback runs:
+ * a handler it dispatches may replace them, otherwise they stay. Without a clear they are not
+ * written. */
+static RfuReqCallbackResult start_search_parent(u8 request_type, u16 request_arg,
+                                                u32 *status_ptr_addr, u32 *zero) {
+    if (request_arg == 0) {
+        ClearLinkStatusResult cleared = clear_link_status(0);
+        *status_ptr_addr = cleared.status_ptr_addr;
+        *zero = cleared.zero;
+    }
+    return handle_rfu_request_done(request_type, request_arg);
 }
 
 /* rfu_CB_startSearchParent(r0 = request_type, r1 = request_arg), return address in lr.
  * The original pops the saved return address into r0 and branches through it, so r0 is
- * loaded with the entry lr. The callee's flags and registers are left as they are. */
+ * loaded with the entry lr. The REQ callback's r1 and flags are left as the results; r2 and r3
+ * receive what the clear leaves behind. */
 Next rfu_CB_startSearchParent(void) {
     u32 return_address = LR;
-    start_search_parent((u8)R0, (u16)R1);
+    RfuReqCallbackResult result = start_search_parent((u8)R0, (u16)R1, &R2, &R3);
     R0 = return_address;
+    R1 = result.r1;
+    SET_FLAGS_NZ(result.flagsNZ);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

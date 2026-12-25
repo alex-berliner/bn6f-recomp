@@ -7871,29 +7871,9 @@ Next object_initKind23Entity(void) {
 }
 
 /* ── groundmanMinigame_placeCountdownMarker_811E980 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scaled_countdown; BattleObject *marker_object; } call_groundmanMinigame_getCountdownScaled40_8143F90_result;
-/* register form: generated wrapper: groundmanMinigame_getCountdownScaled40_8143F90 has no typed C interface yet */
-static inline call_groundmanMinigame_getCountdownScaled40_8143F90_result call_groundmanMinigame_getCountdownScaled40_8143F90(void) {
-    GUEST_CALL(groundmanMinigame_getCountdownScaled40_8143F90);
-    return (call_groundmanMinigame_getCountdownScaled40_8143F90_result){ R0, G(BattleObject, R5) };
-}
-
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_groundmanMinigame_placeCountdownMarker_811E980(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 ret_word0, ret_word1, ret_word2, ret_word3, ret_word4, ret_word5; bool zero, negative, carry, overflow; } call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980 call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_groundmanMinigame_placeCountdownMarker_811E980){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 groundman_countdown_scaled_40(void);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 
 enum {
     COUNTDOWN_MARKER_X = 0xE0,      /* screen x of the marker */
@@ -7902,19 +7882,23 @@ enum {
 
 /* Position the Groundman minigame's countdown marker and animate it.
  * The marker rises by the integer part (upper halfword) of the scaled countdown. */
-static void place_countdown_marker(void) {
-    /* the scaled countdown is 16.16 fixed point; the marker object is the sprite to move */
-    call_groundmanMinigame_getCountdownScaled40_8143F90_result countdown =
-        call_groundmanMinigame_getCountdownScaled40_8143F90();
-    u32 rise = countdown.scaled_countdown >> 16;
+static SpriteUpdateResult place_countdown_marker(BattleObject *marker) {
+    /* the scaled countdown is 16.16 fixed point */
+    u32 rise = groundman_countdown_scaled_40() >> 16;
 
-    call_sprite_setCoordinates_groundmanMinigame_placeCountdownMarker_811E980(COUNTDOWN_MARKER_X, COUNTDOWN_MARKER_BASE_Y - rise, (u32)(uintptr_t)countdown.marker_object);
-    call_sprite_update_groundmanMinigame_placeCountdownMarker_811E980((u32)(uintptr_t)countdown.marker_object);
+    set_sprite_coordinates(COUNTDOWN_MARKER_X, COUNTDOWN_MARKER_BASE_Y - rise, marker);
+    return sprite_update_frame((ObjectHeader *)marker);
 }
 
-/* groundmanMinigame_placeCountdownMarker_811E980(r10) -> r2, r3, r5 (as left by the callees) */
+/* groundmanMinigame_placeCountdownMarker_811E980(r5 = marker object) -> r2, r3 (as left by the sprite update), r5 */
 Next groundmanMinigame_placeCountdownMarker_811E980(void) {
-    place_countdown_marker();
+    u32 saved_r4 = R4;
+    u32 object = R5;
+    SpriteUpdateResult update = place_countdown_marker(G(BattleObject, object));
+    R2 = update.r2;
+    R3 = update.r3;
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -9262,20 +9246,7 @@ static inline u32 call_GetCurPETNaviStatsHword(u32 which_navi, u32 which_stat) {
     return get_cur_pet_navi_stats_hword(which_navi, which_stat).value;
 }
 
-typedef struct { u32 unk_5, unk_6, unk_7, unk_8, unk_9, unk_10, unk_11, unk_12; } call_renderTextGfx_8045F8C_result;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -9286,20 +9257,18 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC(u32 *src, u32 dst, u3
 /* Map-name HUD refresh (overworld).
  *
  * What it does, in order:
- *   1. Fetches the toolkit's stat cache record and either clears its two
+ *   1. Takes the toolkit's stat cache record and either clears its two
  *      cached stat words or refreshes them from the current PET navi,
  *      depending on whether a PET navi is present.
- *   2. Renders the current map's name text (9 glyphs) into the scratch tile
- *      buffer at 0x200BEA0.
- *   3. Repacks that buffer and queues the tiles to VRAM at 0x06015000.
+ *   2. Renders the map-name text (9 glyphs) into the scratch tile buffer.
+ *   3. Repacks that buffer and queues the tiles to VRAM.
  *
- * The four caller working values come back unchanged, and the upper values
- * from the text render pass straight through to the caller.
+ * The four caller working values come back unchanged.
  */
 enum {
     NAVI_STAT_CACHE_A = 0x40,         /* navi stat cached into Unk_08 */
     NAVI_STAT_CACHE_B = 0x42,         /* navi stat cached into Unk_0c */
-    MAP_NAME_RENDER_FLAGS = 0xF0,     /* text render flags for map names */
+    MAP_NAME_TEXT_ENTRY_ow_renderMapNameHudGfx = 0xF0,       /* entry of the map-names text script */
     MAP_NAME_GLYPH_COUNT = 9,         /* glyphs in one map name */
     MAP_NAME_VRAM_DEST_ow_renderMapNameHudGfx = 0x6015000,   /* VRAM: map-name tiles */
 };
@@ -9309,8 +9278,7 @@ struct mapname_hud_regs render_map_name_hud_gfx(u32 caller_a, u32 caller_b,
                                                        u32 caller_c, u32 caller_d)
 {
     S200A220 *pet_stats = eToolkit.Unk200a220_Ptr;
-    struct mapname_hud_regs out;
-    call_renderTextGfx_8045F8C_result gfx;
+    struct mapname_hud_regs out = { 0 };
 
     if (call_sub_8123360() == 0) {
         /* No PET navi present: clear both cached stat words. */
@@ -9323,17 +9291,18 @@ struct mapname_hud_regs render_map_name_hud_gfx(u32 caller_a, u32 caller_b,
         pet_stats->Unk_0c = call_GetCurPETNaviStatsHword(navi, NAVI_STAT_CACHE_B);
     }
 
-    /* Render the map-name text into the scratch tile buffer at 0x200BEA0. */
-    gfx = call_renderTextGfx_8045F8C(A_TextScriptMapNames,   /* text script: map names */
-                                     MAP_NAME_RENDER_FLAGS,
-                                     A_unk_200BEA0,          /* tile buffer */
-                                     0,
-                                     MAP_NAME_GLYPH_COUNT,
-                                     1,
-                                     A_textFontGlyphTiles_86A5D60,  /* glyph/layout table */
-                                     0);
+    /* Render the map-name text into the scratch tile buffer: no VRAM
+     * destination, one line, no palette offset. */
+    render_text_entry(TextScriptMapNames,
+                      MAP_NAME_TEXT_ENTRY_ow_renderMapNameHudGfx,
+                      A_unk_200BEA0,
+                      0,
+                      MAP_NAME_GLYPH_COUNT,
+                      1,
+                      A_textFontGlyphTiles_86A5D60,
+                      0);
 
-    /* Repack the rendered tiles and queue them to VRAM at 0x06015000. */
+    /* Repack the rendered tiles and queue them to VRAM. */
     call_sprite_repackAndQueueTiles_811F5DC(unk_200BEA0, A_ow_RenderedMapNameGfx,
                                             MAP_NAME_VRAM_DEST_ow_renderMapNameHudGfx,
                                             MAP_NAME_GLYPH_COUNT);
@@ -9342,18 +9311,12 @@ struct mapname_hud_regs render_map_name_hud_gfx(u32 caller_a, u32 caller_b,
     out.caller_b = caller_b;
     out.caller_c = caller_c;
     out.caller_d = caller_d;
-    out.passthrough_8 = gfx.unk_8;
-    out.passthrough_9 = gfx.unk_9;
-    out.passthrough_10 = gfx.unk_10;
-    out.passthrough_11 = gfx.unk_11;
-    out.passthrough_12 = gfx.unk_12;
     return out;
 }
 
 Next ow_renderMapNameHudGfx(void) {
     struct mapname_hud_regs out = render_map_name_hud_gfx(R4, R5, R6, R7);
     R4 = out.caller_a, R5 = out.caller_b, R6 = out.caller_c, R7 = out.caller_d;
-    R8 = out.passthrough_8, R9 = out.passthrough_9, R10 = out.passthrough_10, R11 = out.passthrough_11, R12 = out.passthrough_12;
     RETURN_TO_CALLER();
 }
 
@@ -9623,10 +9586,6 @@ enum {
 };
 
 /* One corner arrow's OAM attributes, layout as this function uses it. */
-typedef struct {
-    u32 attr01;
-    u32 attr2;
-} CornerArrowOam;
 
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
@@ -9644,7 +9603,7 @@ static void queue_arrow_block(const CornerArrowOam *block) {
 }
 
 /* Queue the four corner-arrow OAM entries: the top pair, then the bottom pair. */
-static void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
+void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
                                      const CornerArrowOam *bottom_arrows) {
     queue_arrow_block(top_arrows);
     queue_arrow_block(bottom_arrows);

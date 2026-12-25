@@ -2907,7 +2907,7 @@ OWPlayerObject *spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 param,
 
 /* Spawn the overworld player and restore the saved map entry position and facing.
  * Returns the player object, or NULL if the object pool is full. */
-static OWPlayerObject *spawn_ow_player_for_enter_map(u32 x, u32 y, u32 z, bool overflow_in) {
+OWPlayerObject *spawn_ow_player_for_enter_map(u32 x, u32 y, u32 z, bool overflow_in) {
     OWPlayerObject *player = spawn_ow_player_object(0, x, y, z, 0, overflow_in);
     if (player == NULL)
         return NULL;

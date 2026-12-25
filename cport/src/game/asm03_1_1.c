@@ -1136,57 +1136,56 @@ Next loc_8038DC8(void) {
 }
 
 /* ── object_delayedSoundAndAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_delayedSoundAndAnims;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_delayedSoundAndAnims call_PlaySoundEffect_object_delayedSoundAndAnims(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_delayedSoundAndAnims){ R4, R5, R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnim_result_object_delayedSoundAndAnims;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_object_delayedSoundAndAnims call_LoadGFXAnim_object_delayedSoundAndAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_object_delayedSoundAndAnims){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CUE_SOUND_ID = 0x100,      /* sound played when the countdown expires */
+    CUE_TIMER_RESTART = 0x2E,  /* countdown for the next stage */
+    CUE_STATE_NEXT = 0x24      /* state byte of the next stage */
+};
 
-/* object_delayedSoundAndAnims: counts down the u16 timer at obj+4. On the tick
- * that reaches zero, it plays sound 0x100, loads the two GFX animation scripts,
- * reschedules the timer to 0x2E and sets the state byte at obj+2 to 0x24.
- * Otherwise it only stores the decremented timer. r2 is passed through to
- * PlaySoundEffect, which reads it. */
-#define DELAYED_TIMER_OFFSET  4
-#define DELAYED_STATE_OFFSET  2
-#define DELAYED_SOUND_ID      0x100
-#define DELAYED_TIMER_RESET   0x2E
-#define DELAYED_STATE_NEXT    0x24
+/* The two extra values a tick hands back to the caller besides its memory writes. */
+typedef struct {
+    u32 second;
+    u32 third;
+} DelayedCueLeftovers;
 
-static void tick_delayed_sound_and_anims(Rec_tick_delayed_sound_and_anims_obj *obj, u32 r2) {
-    /* Decrement the 16-bit countdown and store it back. */
-    u16 timer = (u16)((u32)obj->unk_04 - 1);
-    obj->unk_04 = timer;
+/* Count down the object's frame timer. On the tick that reaches zero, play the cue,
+ * load the two GFX animation scripts, restart the timer and move to the next state.
+ * The leftover values stay as they came in while counting; once the cue fires they
+ * become the ones the animation load leaves behind. */
+static DelayedCueLeftovers tick_delayed_sound_and_anims(Rec_tick_delayed_sound_and_anims_obj *obj,
+                                                        u32 sound_param, u32 third_value,
+                                                        u32 loaded_second, u32 loaded_third,
+                                                        Rec_load_gfx_anim_script *first_anim,
+                                                        Rec_load_gfx_anim_script *second_anim) {
+    DelayedCueLeftovers leftovers = { sound_param, third_value };
 
     /* Still counting down: nothing else happens this frame. */
-    if (timer != 0)
-        return;
+    if (--obj->unk_04 != 0)
+        return leftovers;
 
-    /* Countdown finished: play the cue and load the two animation scripts. */
-    call_PlaySoundEffect_object_delayedSoundAndAnims(DELAYED_SOUND_ID, r2);
-    call_LoadGFXAnim_object_delayedSoundAndAnims(A_byte_803891C);
-    call_LoadGFXAnim_object_delayedSoundAndAnims(A_byte_80389AC);
+    play_sound_effect(CUE_SOUND_ID, sound_param);
+    load_gfx_anim(first_anim);
+    load_gfx_anim(second_anim);
 
     /* Arm the next stage. */
-    obj->unk_04 = DELAYED_TIMER_RESET;
-    obj->unk_02 = DELAYED_STATE_NEXT;
+    obj->unk_04 = CUE_TIMER_RESTART;
+    obj->unk_02 = CUE_STATE_NEXT;
+
+    leftovers.second = loaded_second;
+    leftovers.third = loaded_third;
+    return leftovers;
 }
 
 /* object_delayedSoundAndAnims: r5 = object, r2 = passed through to PlaySoundEffect. */
 Next object_delayedSoundAndAnims(void) {
-    tick_delayed_sound_and_anims(G(Rec_tick_delayed_sound_and_anims_obj, R5), R2);
+    DelayedCueLeftovers leftovers = tick_delayed_sound_and_anims(
+        G(Rec_tick_delayed_sound_and_anims_obj, R5), R2, R3, R9, R12,
+        G(Rec_load_gfx_anim_script, A_byte_803891C), G(Rec_load_gfx_anim_script, A_byte_80389AC));
+    R2 = leftovers.second;
+    R3 = leftovers.third;
     RETURN_TO_CALLER();
 }
 
@@ -3902,50 +3901,38 @@ Next sub_8039B60(void) {
 }
 
 /* ── sub_8039B82 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8039B82;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8039B82 call_IsScreenFadeActive_sub_8039B82(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8039B82){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_8039B82;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_8039B82 call_battle_stepFrame_sub_8039B82(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_8039B82){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    STATE_ON_FADE_CHECK = 8,   /* state byte written when the fade check does not report 1 */
+};
 
-/* sub_8039B82: while a screen fade is active, reset the two bytes at [r5] to
- * 8 and 0, then advance the battle by one frame. The fade check's r3 result
- * is what battle_stepFrame receives in r3. */
-static void battle_step_frame_with_fade_guard(u32 r2, u32 r4, Rec_battle_step_frame_with_fade_guard_r5 *r5, u32 r6, u32 r7,
-                                              u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_IsScreenFadeActive_result_sub_8039B82 fade = call_IsScreenFadeActive_sub_8039B82();
-
-    /* The fade check sets Z when no fade is running. */
-    if (!fade.z) {
-        r5->unk_00 = 8;
-        r5->unk_01 = 0;
+/* Unless the first screen fade slot's flag is 1, set the state to STATE_ON_FADE_CHECK and
+ * clear the byte after it. Then always advance the battle by one frame. The carried values
+ * are handed on unchanged to the frame step. */
+static StepFrameRegs battle_step_frame_with_fade_guard(u32 carried_a, u32 carried_b,
+                                                       Rec_battle_step_frame_with_fade_guard_r5 *state,
+                                                       u32 carried_c, u32 carried_d, u32 carried_e,
+                                                       u32 carried_f, u32 carried_g, u32 carried_h) {
+    if (screen_fade_active_flag() != 1) {
+        state->unk_00 = STATE_ON_FADE_CHECK;
+        state->unk_01 = 0;
     }
 
-    call_battle_stepFrame_sub_8039B82(r2, fade.r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    /* The second argument of the frame step is always 0 after the fade check. */
+    return battle_stepFrame_body(carried_a, 0, carried_b, (uintptr_t)state, carried_c, carried_d,
+                                 carried_e, carried_f, carried_g, carried_h);
 }
 
 /* sub_8039B82(r2, r4-r9, r10 = toolkit, r11, r12, lr) -> same registers */
 Next sub_8039B82(void) {
-    battle_step_frame_with_fade_guard(R2, R4, G(Rec_battle_step_frame_with_fade_guard_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = battle_step_frame_with_fade_guard(R2, R4, G(Rec_battle_step_frame_with_fade_guard_r5, R5),
+                                                          R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -6470,48 +6457,42 @@ Next sub_803A0A4(void) {
 }
 
 /* ── battle_waitFadeThenAdvanceStage_803A0BE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_waitFadeThenAdvanceStage_803A0BE;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_waitFadeThenAdvanceStage_803A0BE call_IsScreenFadeActive_battle_waitFadeThenAdvanceStage_803A0BE(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_waitFadeThenAdvanceStage_803A0BE){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_battle_waitFadeThenAdvanceStage_803A0BE;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_battle_waitFadeThenAdvanceStage_803A0BE call_battle_stepFrame_battle_waitFadeThenAdvanceStage_803A0BE(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_battle_waitFadeThenAdvanceStage_803A0BE){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_RUNNING = 1,            /* active flag of a fade that is still running */
+    STAGE_STATE_AFTER_FADE = 8,  /* stage state entered once no fade is running */
+};
 
-/* Wait for the screen fade. While a fade is running, set the two stage-state
- * bytes at [r5] to 8 and 0, then run one battle frame. */
-static void wait_fade_then_advance_stage(u32 r2, u32 r4, Rec_wait_fade_then_advance_stage_r5 *r5, u32 r6, u32 r7,
-                                         u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* IsScreenFadeActive leaves Z clear while a fade is active. */
-    call_IsScreenFadeActive_result_battle_waitFadeThenAdvanceStage_803A0BE fade = call_IsScreenFadeActive_battle_waitFadeThenAdvanceStage_803A0BE();
-    if (!fade.z) {
-        r5->unk_00 = 8;
-        r5->unk_01 = 0;
+/* Battle stage state, layout as this function uses it. */
+typedef struct {
+    u8 State;
+    u8 SubStep;
+} BattleStageRecord;
+
+/* Once no screen fade is running, move the battle stage to its next state and restart
+ * its sub-step. A battle frame is run every time. The inherited values are only handed
+ * on to the frame step. */
+static StepFrameRegs wait_fade_then_advance_stage(u32 inherited_a, u32 inherited_b, BattleStageRecord *stage,
+                                                  u32 inherited_c, u32 inherited_d, u32 inherited_e,
+                                                  u32 inherited_f, u32 inherited_g, u32 inherited_h) {
+    if (screen_fade_active_flag() != FADE_RUNNING) {
+        stage->State = STAGE_STATE_AFTER_FADE;
+        stage->SubStep = 0;
     }
-    /* battle_stepFrame takes r3 as left by IsScreenFadeActive. */
-    call_battle_stepFrame_battle_waitFadeThenAdvanceStage_803A0BE(r2, fade.r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    /* The second argument of the frame step is the 0 that the fade check leaves behind. */
+    return battle_stepFrame_body(inherited_a, 0, inherited_b, (uintptr_t)stage, inherited_c, inherited_d,
+                                 inherited_e, inherited_f, inherited_g, inherited_h);
 }
 
 /* battle_waitFadeThenAdvanceStage_803A0BE: 0803A0BE-0803A0D4 THUMB */
 Next battle_waitFadeThenAdvanceStage_803A0BE(void) {
-    wait_fade_then_advance_stage(R2, R4, G(Rec_wait_fade_then_advance_stage_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = wait_fade_then_advance_stage(R2, R4, G(BattleStageRecord, R5), R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -6589,47 +6570,34 @@ Next battle_t4FadeWaitStep(void) {
 }
 
 /* ── sub_803A0EE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_803A0EE;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_803A0EE call_IsScreenFadeActive_sub_803A0EE(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_803A0EE){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_803A0EE;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_803A0EE call_battle_stepFrame_sub_803A0EE(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_803A0EE){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    STATE_DURING_FADE = 8   /* value of the first state byte while the fade check fails */
+};
 
-/* IsScreenFadeActive returns Z clear while a screen fade is running.
- * While a fade is active, zero the fade-state bytes at [r5] (8) and [r5+1] (0),
- * then run one battle frame. The fade check's r3 result is passed to battle_stepFrame as its r3. */
-static void step_frame_after_fade_check(u32 r2, u32 r4, Rec_step_frame_after_fade_check_r5 *r5, u32 r6, u32 r7,
-                                        u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_IsScreenFadeActive_result_sub_803A0EE fade = call_IsScreenFadeActive_sub_803A0EE();
-    if (!fade.z) {
-        r5->unk_00 = 8;
-        r5->unk_01 = 0;
+/* While a screen fade is running, set the battle state bytes (state 8, step 0),
+ * then run one battle frame. The values besides the state record are only carried into the frame step. */
+static StepFrameRegs step_frame_after_fade_check(u32 carried_a, u32 carried_b, Rec_step_frame_after_fade_check_r5 *state,
+                                                 u32 carried_c, u32 carried_d, u32 carried_e, u32 carried_f,
+                                                 u32 carried_g, u32 carried_h) {
+    if (screen_fade_active_flag() != 1) {
+        state->unk_00 = STATE_DURING_FADE;
+        state->unk_01 = 0;
     }
-    call_battle_stepFrame_sub_803A0EE(r2, fade.r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    /* the fade check leaves 0 as the frame step's second value */
+    return battle_stepFrame_body(carried_a, 0, carried_b, (uintptr_t)state, carried_c, carried_d, carried_e,
+                                 carried_f, carried_g, carried_h);
 }
 
-/* Thin adapter: the callee's results are already left in the guest registers by the wrapper. */
+/* Thin adapter: writes the frame step's results back and keeps R6 as it was on entry. */
 Next sub_803A0EE(void) {
-    step_frame_after_fade_check(R2, R4, G(Rec_step_frame_after_fade_check_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = step_frame_after_fade_check(R2, R4, G(Rec_step_frame_after_fade_check_r5, R5), R6, R7, R8, R9, R11, R12);
+    (R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -7561,45 +7529,41 @@ Next sub_803A3C4(void) {
 }
 
 /* ── battle_splitScrollDrawAndQueueOam_803A410 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_drawSplitStripScroll_result;
-/* register form: generated wrapper: drawSplitStripScroll has no typed C interface yet */
-static inline call_drawSplitStripScroll_result call_drawSplitStripScroll(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(drawSplitStripScroll);
-    return (call_drawSplitStripScroll_result){ R5 };
+BgRowWrite draw_split_strip_scroll(SubMenu *obj);
+SubMenu *scroll_background_columns(SubMenu *obj);
+call_sprite_queueOamEntryAt_result draw_value_pair_and_queue_oam(Rec_draw_value_pair_and_queue_oam_object *object);
+
+typedef struct {
+    SubMenu *submenu;                              /* submenu as the background scroll step returns it */
+    call_sprite_queueOamEntryAt_result valueSprite; /* what queueing the value sprites left behind */
+} SplitScreenFrame;
+
+/* Draw one frame of the split screen: the scrolling strips, the background column
+ * scroll, then the value pair and its OAM sprites. */
+static SplitScreenFrame draw_split_screen_frame(SubMenu *submenu) {
+    SplitScreenFrame frame;
+
+    draw_split_strip_scroll(submenu);
+    frame.submenu = scroll_background_columns(submenu);
+    frame.valueSprite =
+        draw_value_pair_and_queue_oam((Rec_draw_value_pair_and_queue_oam_object *)frame.submenu);
+    return frame;
 }
 
-typedef struct { SubMenu *r5; } call_sub_803A470_result;
-/* register form: generated wrapper: sub_803A470 has no typed C interface yet */
-static inline call_sub_803A470_result call_sub_803A470(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_803A470);
-    return (call_sub_803A470_result){ G(SubMenu, R5) };
+/* Draw one split-screen frame and return the submenu's address. */
+u32 battle_splitScrollDrawAndQueueOam(SubMenu *submenu) {
+    return (uintptr_t)draw_split_screen_frame(submenu).submenu;
 }
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_sprite_drawValuePairAndQueueOam_result;
-/* register form: generated wrapper: sprite_drawValuePairAndQueueOam has no typed C interface yet */
-static inline call_sprite_drawValuePairAndQueueOam_result call_sprite_drawValuePairAndQueueOam(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_drawValuePairAndQueueOam);
-    return (call_sprite_drawValuePairAndQueueOam_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Draw the split-screen strip scroll, then the value pair and its OAM sprites.
- * Passes r5 through the scroll helpers; returns the final r5. */
-u32 battle_splitScrollDrawAndQueueOam(SubMenu *r5) {
-    r5 = G(SubMenu, call_drawSplitStripScroll((u32)(uintptr_t)r5).r5);
-    r5 = call_sub_803A470(r5).r5;
-    call_sprite_drawValuePairAndQueueOam((u32)(uintptr_t)r5);
-    return (u32)(uintptr_t)r5;
-}
-
-/* battle_splitScrollDrawAndQueueOam_803A410: r5 -> r5; r0 = 0 on return.
- * Carry and overflow are left as the last callee set them. */
+/* battle_splitScrollDrawAndQueueOam_803A410: draws one frame for the submenu; r0 = 0 on return.
+ * r1-r3, carry and overflow are those of the value sprite drawing; r4-r7 are kept. */
 Next battle_splitScrollDrawAndQueueOam_803A410(void) {
-    R5 = battle_splitScrollDrawAndQueueOam(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    SplitScreenFrame frame = draw_split_screen_frame(G(SubMenu, R5));
     R0 = 0;
+    R1 = frame.valueSprite.r1, R2 = frame.valueSprite.r2, R3 = frame.valueSprite.r3;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    cpu.c = frame.valueSprite.c, cpu.v = frame.valueSprite.v;
     RETURN_TO_CALLER();
 }
 
@@ -12080,7 +12044,7 @@ BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src, u32 width
 
 /* Look up the table entry for `index` and blit its rectangle of BG tile ids into one of
  * the toolkit's BG tile-id blocks. Returns what the blit leaves behind. */
-static BgCopyResult blit_table_entry_tiles(u32 index) {
+BgCopyResult blit_table_entry_tiles(u32 index) {
     const Rec_off_803B93C *entry = &off_803B93C[index];
 
     u32 tileX = entry->unk_05;
@@ -12165,45 +12129,44 @@ Next sub_803B9C0(void) {
 }
 
 /* ── sprite_queueOamEntryAt ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6; } call_sub_803B9C0_result_sprite_queueOamEntryAt;
-/* register form: generated wrapper: sub_803B9C0 has no typed C interface yet */
-static inline call_sub_803B9C0_result_sprite_queueOamEntryAt call_sub_803B9C0_sprite_queueOamEntryAt(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sub_803B9C0);
-    return (call_sub_803B9C0_result_sprite_queueOamEntryAt){ R5, R6 };
-}
-
-typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueOamEntryAt;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueOamEntryAt call_sprite_queueOamEntryThunk_802FE28_sprite_queueOamEntryAt(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sprite_queueOamEntryAt){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SavedRegs_sub_803B9C0 draw_bcd_number(u32 posHi, u32 posLo, u32 tileHi, u32 value, u32 saved_first, u32 saved_second);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* sprite_queueOamEntryAt: 0803BA00-0803BA28 THUMB */
 
-/* Queue one sprite OAM entry. y_pos is moved up 12 pixels into the high half-word
- * and x_pos fills the low half. The fixed attribute bits 0x5000 and 0x41E are added,
- * and the entry is queued as layer 2, slot 7. extra_r2 and extra_r3 are passed
- * through only to sub_803B9C0, whose results are not used here. */
-void queue_oam_entry_at(u32 y_pos, u32 x_pos, u32 extra_r2, u32 extra_r3) {
-    call_sub_803B9C0_sprite_queueOamEntryAt(y_pos, x_pos, extra_r2, extra_r3);
+enum {
+    ICON_OFFSET_X = 12,          /* the icon sits this far left of the number */
+    ICON_ATTR01_BITS = 0x5000,   /* fixed attribute bits of the icon */
+    ICON_ATTR2 = 0x41E,          /* fixed tile and priority of the icon */
+    ICON_LAYER = 2,
+    ICON_LIST_POSITION = 7
+};
 
-    u32 packed = ((y_pos - 0xC) << 16) | x_pos | 0x5000;
-    call_sprite_queueOamEntryThunk_802FE28_sprite_queueOamEntryAt(packed, 0x41E, 2, 7);
+/* The arguments the icon's OAM entry was queued with, apart from its position. */
+typedef struct { u32 attr2, layer, order; } QueuedIcon;
+
+/* Draw a five-digit number at (x, y), then queue its icon 12 pixels to the left.
+ * The X position goes in the high half-word of the entry and Y in the low half. */
+static QueuedIcon queue_oam_entry_at(u32 x, u32 y, u32 digit_tile_hi, u32 number,
+                                     u32 saved_first, u32 saved_second) {
+    draw_bcd_number(x, y, digit_tile_hi, number, saved_first, saved_second);
+
+    u32 attr01 = ((x - ICON_OFFSET_X) << 16) | y | ICON_ATTR01_BITS;
+    queue_sprite_oam_entry(attr01, ICON_ATTR2, ICON_LAYER, ICON_LIST_POSITION);
+
+    return (QueuedIcon){ ICON_ATTR2, ICON_LAYER, ICON_LIST_POSITION };
 }
 
-/* sprite_queueOamEntryAt(r0 = y_pos, r1 = x_pos, r2, r3) -> flags c, v from the queue thunk */
+/* sprite_queueOamEntryAt(r0 = x, r1 = y, r2 = digit tile bits, r3 = number)
+ * -> r1, r2, r3 as passed to the queue; flags c, v from the queue call */
 Next sprite_queueOamEntryAt(void) {
-    queue_oam_entry_at(R0, R1, R2, R3);
+    u32 saved_first = R5, saved_second = R6;
+    QueuedIcon icon = queue_oam_entry_at(R0, R1, R2, R3, saved_first, saved_second);
+    R1 = icon.attr2;
+    R2 = icon.layer;
+    R3 = icon.order;
+    R5 = saved_first;
+    R6 = saved_second;
     RETURN_TO_CALLER();
 }
 
@@ -12619,11 +12582,10 @@ enum {
 };
 
 /* The queue position the cursor was put at; this function's callers receive it. */
-typedef struct { u32 layer; u32 order; } CursorOamQueuePosition;
 
 void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-static CursorOamQueuePosition queue_cursor_oam_and_advance(u32 attr1_bits, u32 attr0_bits, s32 step,
+CursorOamQueuePosition queue_cursor_oam_and_advance(u32 attr1_bits, u32 attr0_bits, s32 step,
                                                            Rec_chatbox_wait_step_update_entities_chatbox *chatbox) {
     /* Read the cursor before queueing: its frame tile comes from a table indexed by it. */
     u32 cursor = chatbox->unk_07;
@@ -14737,13 +14699,7 @@ Next rfu_setWirelessFlags(void) {
 }
 
 /* ── rfu_resetSlotsAndReportOffline ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8; } call_rfu_clearAllSlot_result_rfu_resetSlotsAndReportOffline;
-/* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
-static inline call_rfu_clearAllSlot_result_rfu_resetSlotsAndReportOffline call_rfu_clearAllSlot_rfu_resetSlotsAndReportOffline(void) {
-    GUEST_CALL(rfu_clearAllSlot);
-    return (call_rfu_clearAllSlot_result_rfu_resetSlotsAndReportOffline){ R3, R4, R5, R6, R7, R8 };
-}
+u32 rfu_clear_all_slots_rfu_clearAllSlot(void);
 
 void set_rfu_state_ended(void);
 /* generated wrapper: rfu_setStateEnded calls its typed function set_rfu_state_ended directly (C values, no guest registers) */
@@ -14751,24 +14707,27 @@ static inline void call_rfu_setStateEnded_rfu_resetSlotsAndReportOffline(void) {
     set_rfu_state_ended();
 }
 
-typedef struct { u32 r3; } call_rfu_orFlags_result_rfu_resetSlotsAndReportOffline;
-/* register form: generated wrapper: rfu_orFlags has no typed C interface yet */
-static inline call_rfu_orFlags_result_rfu_resetSlotsAndReportOffline call_rfu_orFlags_rfu_resetSlotsAndReportOffline(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_orFlags);
-    return (call_rfu_orFlags_result_rfu_resetSlotsAndReportOffline){ R3 };
-}
+u32 rfu_or_flags(u32 mask);
 
-/* Clear all wireless slots, end the session and report offline. */
+/* Bits this reset ORs into the flags word of the wireless shared state. */
+enum {
+    RFU_FLAG_SLOTS_RESET = 0x08,
+    RFU_FLAG_REPORTED_OFFLINE = 0x80
+};
+
+/* Clear all wireless slots, end the session and flag the link as offline. */
 static void reset_slots_and_report_offline(void) {
-    call_rfu_clearAllSlot_rfu_resetSlotsAndReportOffline();
+    rfu_clear_all_slots_rfu_clearAllSlot();
     call_rfu_setStateEnded_rfu_resetSlotsAndReportOffline();
-    call_rfu_orFlags_rfu_resetSlotsAndReportOffline(0x08);
-    call_rfu_orFlags_rfu_resetSlotsAndReportOffline(0x80);
+    rfu_or_flags(RFU_FLAG_SLOTS_RESET);
+    rfu_or_flags(RFU_FLAG_REPORTED_OFFLINE);
 }
 
 Next rfu_resetSlotsAndReportOffline(void) {
+    /* C and V as the slot clear's last compare leaves them; set ahead of the call so that ending the session can still change them */
+    SET_FLAGS_CMP(4, 3);
     reset_slots_and_report_offline();
+    R3 = A_eS200BC50;
     R0 = 0;
     R1 = 0;
     RETURN_TO_CALLER();
@@ -15551,45 +15510,63 @@ Next rfu_linkDispatch(void) {
 }
 
 /* ── rfu_pollLinkState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; bool c, v; } call_rfu_checkStateChanged_result;
-/* register form: generated wrapper: rfu_checkStateChanged has no typed C interface yet */
-static inline call_rfu_checkStateChanged_result call_rfu_checkStateChanged(void) {
-    GUEST_CALL(rfu_checkStateChanged);
-    return (call_rfu_checkStateChanged_result){ R0, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r3; bool z, n; } call_rfu_testStatusFlags_result_rfu_pollLinkState;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result_rfu_pollLinkState call_rfu_testStatusFlags_rfu_pollLinkState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result_rfu_pollLinkState){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
+RfuStateBytes read_rfu_state_bytes(const RfuSavedRecord *saved);
 void set_link_phase(u16 phase);
-/* generated wrapper: rfu_setLinkPhase calls its typed function set_link_phase directly (C values, no guest registers) */
-static inline void call_rfu_setLinkPhase_rfu_pollLinkState(u32 phase) {
-    set_link_phase((u16)phase);
-}
 
-/* A missing link or a change in link state returns 2.
- * Otherwise, advance the link phase when status bit 2 is set. */
-u32 poll_link_state(Rec_poll_link_state_link *link) {
-    if (!byte_2010280 || call_rfu_checkStateChanged().r0)
-        return 2;
+enum {
+    POLL_LINK_OK = 0,
+    POLL_LINK_ABORT = 2,        /* no link, or the link state changed */
+    STATUS_LINK_UP = 0x04,      /* RFU status flag: the link is established */
+    LINK_PHASE_CONNECTED = 0x22,
+    LINK_STEP_CONNECTED = 8     /* caller's state byte once the link is up */
+};
 
-    if (!call_rfu_testStatusFlags_rfu_pollLinkState(4).z) {
-        call_rfu_setLinkPhase_rfu_pollLinkState(0x22);
-        link->unk_03 = 8;
+typedef struct {
+    u32 status;
+    u32 link_flag_address;      /* left behind by the state-change check */
+    u32 status_state;           /* left behind by the status flag test */
+    bool carry;
+    bool overflow;
+} LinkPollResult;
+
+/* A missing link or a change in link state aborts the poll.
+ * Otherwise, advance the link phase once the link is up.
+ * The values passed in are returned unchanged on paths that do not replace them. */
+static LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRecord *saved,
+                                      u32 link_flag_address, u32 status_state,
+                                      bool carry, bool overflow) {
+    LinkPollResult result = { POLL_LINK_ABORT, link_flag_address, status_state, carry, overflow };
+
+    if (!byte_2010280)
+        return result;
+
+    RfuStateBytes state = read_rfu_state_bytes(saved);
+    result.link_flag_address = A_byte_2010280;
+    result.carry = state.current_state >= state.saved_state;
+    result.overflow = false;    /* comparing two bytes cannot overflow */
+    if (state.current_state != state.saved_state)
+        return result;
+
+    u32 status_flags;
+    if (test_rfu_status_flags(STATUS_LINK_UP, &status_flags, &result.status_state)) {
+        set_link_phase(LINK_PHASE_CONNECTED);
+        link->unk_03 = LINK_STEP_CONNECTED;
     }
 
-    return 0;
+    result.status = POLL_LINK_OK;
+    return result;
 }
 
 Next rfu_pollLinkState(void) {
-    R0 = poll_link_state(G(Rec_poll_link_state_link, R7));
+    LinkPollResult result = poll_link_state(G(Rec_poll_link_state_link, R7), G(RfuSavedRecord, A_dword_2010CC0),
+                                            R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.status;
     R1 = 0;
+    R2 = result.link_flag_address;
+    R3 = result.status_state;
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -18236,73 +18213,60 @@ Next call_803D1AC(void) {
 }
 
 /* ── logoScreen_dispatch_803D1CA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_startScreen_AnimatePressStart_803E938_result;
-/* register form: generated wrapper: startScreen_AnimatePressStart_803E938 has no typed C interface yet */
-static inline call_startScreen_AnimatePressStart_803E938_result call_startScreen_AnimatePressStart_803E938(u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(startScreen_AnimatePressStart_803E938);
-    return (call_startScreen_AnimatePressStart_803E938_result){ R2, R8, R9, R10, R11, R12 };
-}
+void animate_press_start_startScreen_AnimatePressStart_803E938(u32 screen, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+void logoScreen_init(LogoScreenState *state);
+void setup_logo_fade_wait(LogoScreenState *state, u32 stateAddress);
+void logo_fade_tick(LogoScreenState *state, u32 stateAddress);
+void logo_screen_update(LogoScreenState *self);
+void logoScreen_finish(void);
 
 /* logoScreen_dispatch_803D1CA: 0803D1CA-0803D1FC THUMB, bn6f asm03_1_1.s:9662
  *
- * Runs the current logo-screen state handler from a table indexed by the
- * state's index byte, then runs the press-start animation step.
- * The original saves r4-r7 on entry and restores them on exit, so the
- * caller sees them unchanged.
+ * Runs the current logo-screen state handler, chosen by the state's index
+ * byte, then runs the press-start animation step.
  */
 
-/* register form: the state handler takes its LogoScreenState block in r5,
- * which GUEST_CALL_ADDR does not set. */
-static void call_state_handler(u32 handler, u32 state) {
-    R5 = state;
-    GUEST_CALL_ADDR(handler);
-}
+/* The state index is the byte offset of the handler in the game's table of 32-bit entries. */
+enum {
+    LOGO_STATE_INIT = 0x0,
+    LOGO_STATE_SETUP_FADE_WAIT = 0x4,
+    LOGO_STATE_FADE_TICK = 0x8,
+    LOGO_STATE_HANDLE_FADE_logoScreen_dispatch_803D1CA = 0xC,
+    LOGO_STATE_FINISH = 0x10
+};
 
-typedef struct {
-    u32 r4, r5, r6, r7;             /* restored to their entry values */
-    u32 r8, r9, r10, r11, r12;      /* results of the animation step */
-} LogoDispatchRegs;
+static void logoScreen_dispatch(u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+    switch (eLogoScreenState.StateIndex) {
+    case LOGO_STATE_INIT:
+        logoScreen_init(&eLogoScreenState);
+        break;
+    case LOGO_STATE_SETUP_FADE_WAIT:
+        setup_logo_fade_wait(&eLogoScreenState, A_eLogoScreenState);
+        break;
+    case LOGO_STATE_FADE_TICK:
+        logo_fade_tick(&eLogoScreenState, A_eLogoScreenState);
+        break;
+    case LOGO_STATE_HANDLE_FADE_logoScreen_dispatch_803D1CA:
+        logo_screen_update(&eLogoScreenState);
+        break;
+    case LOGO_STATE_FINISH:
+        logoScreen_finish();
+        break;
+    default:
+        break; /* past the end of the table: never a valid state */
+    }
 
-static LogoDispatchRegs logoScreen_dispatch(u32 entry_r4, u32 entry_r5,
-                                            u32 entry_r6, u32 entry_r7,
-                                            u32 r8_in, u32 r9_in,
-                                            u32 r11_in, u32 r12_in) {
-
-    /* The state index is a byte; each table entry is one 32-bit handler address. */
-    u32 index = eLogoScreenState.StateIndex;
-    u32 handler = off_803D1E4[index / sizeof(*off_803D1E4)];
-    call_state_handler(handler, A_eLogoScreenState);
-
-    /* The animation step takes the state block in r5 and r7 as the original does. */
-    call_startScreen_AnimatePressStart_803E938_result res =
-        call_startScreen_AnimatePressStart_803E938(A_eLogoScreenState, entry_r7, r8_in, r9_in,
-                                                   r11_in, r12_in);
-
-    LogoDispatchRegs out;
-    out.r4 = entry_r4;
-    out.r5 = entry_r5;
-    out.r6 = entry_r6;
-    out.r7 = entry_r7;
-    out.r8 = res.r8;
-    out.r9 = res.r9;
-    out.r10 = res.r10;
-    out.r11 = res.r11;
-    out.r12 = res.r12;
-    return out;
+    /* Blink the "PRESS START" prompt. */
+    animate_press_start_startScreen_AnimatePressStart_803E938(A_eLogoScreenState, arg8, arg9, arg11, arg12);
 }
 
 Next logoScreen_dispatch_803D1CA(void) {
-    LogoDispatchRegs out = logoScreen_dispatch(R4, R5, R6, R7, R8, R9, R11, R12);
-    /* One statement writes back every output register. */
-    (R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7, R8 = out.r8,
-     R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12);
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+    R4 = A_eStartScreenAnimationControl200B1A0;
+    R5 = A_eLogoScreenState;
+    logoScreen_dispatch(R8, R9, R11, R12);
+    /* The original saves and restores these around the whole dispatch. */
+    (R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7);
     RETURN_TO_CALLER();
 }
 

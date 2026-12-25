@@ -969,57 +969,46 @@ Next updateChipSlotGfx_8033C68(void) {
 }
 
 /* ── battle_animateIntroOverlayFrame_8033CF0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_animateIntroOverlayFrame_8033CF0;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_animateIntroOverlayFrame_8033CF0 call_QueueEightWordAlignedGFXTransfer_battle_animateIntroOverlayFrame_8033CF0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_animateIntroOverlayFrame_8033CF0){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroOverlayFrame_8033CF0;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroOverlayFrame_8033CF0 call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroOverlayFrame_8033CF0){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* Intro overlay: pick this frame's graphics block, copy it to VRAM, then advance
  * the frame counter (wrapping back to 0 after 18 frames) and queue two sprite entries. */
-#define INTRO_OVERLAY_FRAME_OFFSET 6
-#define INTRO_OVERLAY_FRAME_COUNT  0x12
-#define INTRO_OVERLAY_VRAM_DEST    0x6017400
-#define INTRO_OVERLAY_COPY_SIZE    0x100
+#define INTRO_OVERLAY_FRAME_COUNT   0x12
+#define INTRO_OVERLAY_VRAM_DEST     0x6017400
+#define INTRO_OVERLAY_COPY_SIZE     0x100
+#define INTRO_OVERLAY_TOP_ATTR01    0x801740FD
+#define INTRO_OVERLAY_BOTTOM_ATTR01 0xA017400D  /* lower half, vertically flipped */
+#define INTRO_OVERLAY_ATTR2         0xC7A0
+#define INTRO_OVERLAY_OAM_LAYER     1
+#define INTRO_OVERLAY_OAM_ORDER     0
 
 void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay) {
     /* Look up this frame's source graphics from the per-frame pointer table. */
-    u32 frame = overlay->unk_06;
-    u32 frame_gfx = off_8033D2C[frame];
-    call_QueueEightWordAlignedGFXTransfer_battle_animateIntroOverlayFrame_8033CF0(frame_gfx, INTRO_OVERLAY_VRAM_DEST,
-                                          INTRO_OVERLAY_COPY_SIZE);
+    u32 frame_gfx = off_8033D2C[overlay->unk_06];
+    queue_eight_word_transfer(frame_gfx, INTRO_OVERLAY_VRAM_DEST, INTRO_OVERLAY_COPY_SIZE);
 
     /* Advance the frame counter, wrapping to 0 at the end of the animation.
      * The counter is re-read after the copy, as the original does. */
-    frame = (u32)overlay->unk_06 + 1;
-    if (frame >= INTRO_OVERLAY_FRAME_COUNT)
-        frame = 0;
-    overlay->unk_06 = frame;
+    u32 next_frame = overlay->unk_06 + 1;
+    if (next_frame >= INTRO_OVERLAY_FRAME_COUNT)
+        next_frame = 0;
+    overlay->unk_06 = next_frame;
 
     /* Queue the two intro sprite entries. */
-    call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(0x801740FD, 0xC7A0, 1, 0);
-    call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(0xA017400D, 0xC7A0, 1, 0);
+    queue_sprite_oam_entry(INTRO_OVERLAY_TOP_ATTR01, INTRO_OVERLAY_ATTR2,
+                           INTRO_OVERLAY_OAM_LAYER, INTRO_OVERLAY_OAM_ORDER);
+    queue_sprite_oam_entry(INTRO_OVERLAY_BOTTOM_ATTR01, INTRO_OVERLAY_ATTR2,
+                           INTRO_OVERLAY_OAM_LAYER, INTRO_OVERLAY_OAM_ORDER);
 }
 
 /* battle_animateIntroOverlayFrame_8033CF0(r5 = overlay) */
 Next battle_animateIntroOverlayFrame_8033CF0(void) {
     battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, R5));
+    /* the original ends with the arguments of the last sprite entry still loaded */
+    R1 = INTRO_OVERLAY_ATTR2;
+    R2 = INTRO_OVERLAY_OAM_LAYER;
+    R3 = INTRO_OVERLAY_OAM_ORDER;
     RETURN_TO_CALLER();
 }
 
@@ -1375,42 +1364,26 @@ static inline bool call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F
     return result == 0;
 }
 
-typedef struct { u32 kept_a, kept_b, kept_c, kept_d; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80 call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_drawBattleStartOverlay_8033F80){ R4, R5, R6, R7 };
-}
-
-typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 enum {
     OVERLAY_TILES_VRAM_DEST = 0x6017580,  /* VRAM destination of the overlay tiles */
     OVERLAY_TILES_SIZE      = 0x80,       /* bytes transferred */
-    OVERLAY_OAM_ATTR2       = 0xC7AC      /* second OAM attribute / position word */
+    OVERLAY_OAM_ATTR2       = 0xC7AC,     /* second OAM attribute / position word */
+    OVERLAY_OAM_LAYER       = 1,          /* layer the overlay's OAM entry is queued on */
+    OVERLAY_OAM_ORDER       = 0
 };
 
 /* Draw the battle-start overlay. Skipped when the state check reports zero.
  * Otherwise queue the tile transfer into VRAM, then queue one OAM entry whose
- * first attribute comes from a table indexed by the argument. The index is
- * the argument itself, not what the transfer wrapper hands back. */
-void draw_battle_start_overlay(u32 table_index) {
+ * first attribute comes from a table indexed by table_index.
+ * Returns the OAM layer used, or previous_layer unchanged when skipped. */
+static u32 draw_overlay_on_layer(u32 table_index, u32 previous_layer) {
     if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80())
-        return;
+        return previous_layer;
 
-    call_QueueEightWordAlignedGFXTransfer_battle_drawBattleStartOverlay_8033F80(
+    queue_eight_word_transfer(
         A_battleStartOverlayTiles,          /* source tile data */
         OVERLAY_TILES_VRAM_DEST,
         OVERLAY_TILES_SIZE);
@@ -1418,12 +1391,18 @@ void draw_battle_start_overlay(u32 table_index) {
     /* Table of overlay OAM attributes, one word per index */
     u32 oam_attr = byte_8033FB4[table_index];
 
-    call_sprite_queueOamEntryThunk_802FE28(oam_attr, OVERLAY_OAM_ATTR2, 1, 0);
+    queue_sprite_oam_entry(oam_attr, OVERLAY_OAM_ATTR2, OVERLAY_OAM_LAYER, OVERLAY_OAM_ORDER);
+    return OVERLAY_OAM_LAYER;
 }
 
-/* battle_drawBattleStartOverlay_8033F80: adapter. First argument = table index; no results. */
+/* Draw the battle-start overlay for callers that do not need the layer. */
+void draw_battle_start_overlay(u32 table_index) {
+    draw_overlay_on_layer(table_index, 0);
+}
+
+/* battle_drawBattleStartOverlay_8033F80: adapter. First argument = table index. */
 Next battle_drawBattleStartOverlay_8033F80(void) {
-    draw_battle_start_overlay(R0);
+    R2 = draw_overlay_on_layer(R0, R2);
     RETURN_TO_CALLER();
 }
 

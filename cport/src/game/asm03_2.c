@@ -6231,52 +6231,40 @@ Next sub_80491C4(void) {
 }
 
 /* ── sub_80491E6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_80491E6;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_80491E6 call_IsScreenFadeActive_sub_80491E6(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_80491E6){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_80491E6;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_80491E6 call_battle_stepFrame_sub_80491E6(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_80491E6){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    SCREEN_FADE_RUNNING = 1,       /* screen_fade_active_flag result while the first fade slot runs */
+    BATTLE_STATE_AFTER_FADE = 4    /* state entered once the fade is no longer running */
+};
 
 /* sub_80491E6 (080491E6-080491FC, bn6f asm03_2.s:5189)
- * If a screen fade is running, store the fade-state pair (4, 0) at r5 and r5+1,
- * then step the battle frame. battle_stepFrame's results and flags are the ones
- * left behind, so the adapter does not rewrite them. */
-static void step_battle_frame_after_fade_check(u32 r2, u32 r4, Rec_step_battle_frame_after_fade_check_r5 *r5, u32 r6,
-                                               u32 r7, u32 r8, u32 r9, u32 r11,
-                                               u32 r12) {
-    call_IsScreenFadeActive_result_sub_80491E6 fade = call_IsScreenFadeActive_sub_80491E6();
-    if (!fade.z) {                  /* Z clear: a fade is active */
-        r5->unk_00 = 4;
-        r5->unk_01 = 0;
+ * Once the first screen fade is no longer running, move the battle control bytes
+ * to the after-fade state (sub-state 0). The battle frame is stepped either way.
+ * The carried values are not used here; they are handed on to the frame step. */
+static StepFrameRegs step_battle_frame_after_fade_check(u32 carried_a, u32 carried_b,
+                                                        Rec_step_battle_frame_after_fade_check_r5 *control,
+                                                        u32 carried_c, u32 carried_d, u32 carried_e,
+                                                        u32 carried_f, u32 carried_g, u32 carried_h) {
+    if (screen_fade_active_flag() != SCREEN_FADE_RUNNING) {
+        control->unk_00 = BATTLE_STATE_AFTER_FADE;
+        control->unk_01 = 0;
     }
-    /* battle_stepFrame receives r3 as IsScreenFadeActive left it; r0 is not an input */
-    call_battle_stepFrame_sub_80491E6(r2, fade.r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    /* the second argument of the frame step is always 0 after the fade check */
+    return battle_stepFrame_body(carried_a, 0, carried_b, (uintptr_t)control, carried_c, carried_d,
+                                 carried_e, carried_f, carried_g, carried_h);
 }
 
-/* sub_80491E6(r2, r4..r9, r11, r12 as inputs) -> r0..r3, r8, r9, r10..r12, flags
- * The outputs come from the battle_stepFrame wrapper call, which leaves them
- * in the registers and flags, so the adapter only makes the call and returns. */
+/* sub_80491E6(r2, r4..r9, r11, r12 as inputs) -> r0..r3, r8, r9, r11, r12
+ * The outputs are those of the battle frame step. */
 Next sub_80491E6(void) {
-    step_battle_frame_after_fade_check(R2, R4, G(Rec_step_battle_frame_after_fade_check_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = step_battle_frame_after_fade_check(
+        R2, R4, G(Rec_step_battle_frame_after_fade_check_r5, R5), R6, R7, R8, R9, R11, R12);
+    (R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -8105,13 +8093,12 @@ Next battle_startFadeAndSetState58_80495B4(void) {
 }
 
 /* ── sprite_loadTilesDuringFadeOrRun ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sprite_loadTilesDuringFadeOrRun;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sprite_loadTilesDuringFadeOrRun call_IsScreenFadeActive_sprite_loadTilesDuringFadeOrRun(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sprite_loadTilesDuringFadeOrRun){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+
+enum {
+    PALETTE_BLOCK_BYTES = 32 /* size of the second block copied, left behind by the copy */
+};
 
 void copy_init_data_blocks(void);
 /* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
@@ -8126,40 +8113,32 @@ static inline void call_t1_setMainState1cWithArg_sprite_loadTilesDuringFadeOrRun
     set_main_state_1c_with_arg(argument, &state_index_ptr);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sprite_loadTilesDuringFadeOrRun;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sprite_loadTilesDuringFadeOrRun call_battle_stepFrame_sprite_loadTilesDuringFadeOrRun(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sprite_loadTilesDuringFadeOrRun){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* If the screen fade check returns 1, run one battle frame. Otherwise copy the tile
+ * and palette data and switch to the main state that follows the fade.
+ * The values taken in are only carried through to the battle frame and back to the caller. */
+static StepFrameRegs load_tiles_or_run_frame(u32 carried_2, u32 carried_4, u32 carried_5, u32 carried_6,
+                                             u32 carried_7, u32 carried_8, u32 carried_9, u32 carried_11,
+                                             u32 carried_12) {
+    /* the fade check leaves this value zeroed for whatever follows it */
+    const u32 after_fade_check = 0;
 
-/* sprite_loadTilesDuringFadeOrRun: while the screen fade is still running, copy the
- * tile data and switch to the state that follows the fade. Otherwise run one battle frame.
- * Result registers and flags are whatever the last callee left behind. */
-static void load_tiles_or_run_frame(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
-                                    u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* Z is set when no fade is running: then only the battle frame is stepped. */
-    if (call_IsScreenFadeActive_sprite_loadTilesDuringFadeOrRun().z) {
-        call_battle_stepFrame_sprite_loadTilesDuringFadeOrRun(r2, r3, r4, r5, r6, r7, r8, r9, r11, r12);
-        return;
-    }
+    if (screen_fade_active_flag() == 1)
+        return battle_stepFrame_body(carried_2, after_fade_check, carried_4, carried_5, carried_6,
+                                     carried_7, carried_8, carried_9, carried_11, carried_12);
+
     call_copyMemory_8001850_sprite_loadTilesDuringFadeOrRun();
     call_t1_setMainState1cWithArg_sprite_loadTilesDuringFadeOrRun(A_game_resetStateAndSetMode_8039570 + 1);
+    return (StepFrameRegs){ 0, 0, PALETTE_BLOCK_BYTES, after_fade_check,
+                            carried_8, carried_9, carried_11, carried_12 };
 }
 
-/* sprite_loadTilesDuringFadeOrRun (080495CE): no results of its own; the callee's registers and flags stand. */
+/* sprite_loadTilesDuringFadeOrRun (080495CE): no results of its own; the callees' leftovers stand. */
 Next sprite_loadTilesDuringFadeOrRun(void) {
-    load_tiles_or_run_frame(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = load_tiles_or_run_frame(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    (R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -8238,47 +8217,38 @@ Next battle_startFadeAndSetState60_80495EC(void) {
 }
 
 /* ── sub_8049606 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8049606;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8049606 call_IsScreenFadeActive_sub_8049606(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8049606){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_8049606;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_8049606 call_battle_stepFrame_sub_8049606(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_8049606){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    STATE_AFTER_FADE = 4,   /* state entered once the screen fade has finished */
+};
 
-/* Fade-aware battle frame step (sub_8049606). If a screen fade is active, writes
- * the fade record at the buffer r5 points to (4 at [r5], 0 at [r5+1]), then runs
- * one battle frame. battle_stepFrame's results and flags are left in the registers
- * by its wrapper, so nothing is returned here. */
-static void step_battle_frame_with_fade_sub_8049606(u32 r2, u32 r3, u32 r4, Rec_step_battle_frame_with_fade_sub_8049606_r5 *r5, u32 r6, u32 r7,
-                                        u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (!call_IsScreenFadeActive_sub_8049606().z) {   /* IsScreenFadeActive: Z clear when a fade is active */
-        r5->unk_00 = 4;
-        r5->unk_01 = 0;
+/* Once the first screen fade is no longer running, moves the record to the
+ * post-fade state and resets the byte after it. Runs one battle frame either way.
+ * The carried values are only handed on to the frame step, whose register results
+ * are returned to the caller. */
+static StepFrameRegs step_battle_frame_after_fade(u32 carried_a, u32 carried_b,
+                                                  Rec_step_battle_frame_with_fade_sub_8049606_r5 *state,
+                                                  u32 carried_c, u32 carried_d, u32 carried_e, u32 carried_f,
+                                                  u32 carried_g, u32 carried_h) {
+    if (screen_fade_active_flag() != 1) {
+        state->unk_00 = STATE_AFTER_FADE;
+        state->unk_01 = 0;
     }
-    call_battle_stepFrame_sub_8049606(r2, r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    /* the fade check always leaves 0 as the frame step's second value */
+    return battle_stepFrame_body(carried_a, 0, carried_b, (uintptr_t)state, carried_c, carried_d, carried_e,
+                                 carried_f, carried_g, carried_h);
 }
 
-/* sub_8049606(r2..r12, lr): the adapter passes the guest registers through unchanged. */
+/* sub_8049606(r2, r4..r9, r11, r12) -> r2, r3, r8, r9, r11, r12 from the frame step; r6 is kept */
 Next sub_8049606(void) {
-    step_battle_frame_with_fade_sub_8049606(R2, R3, R4, G(Rec_step_battle_frame_with_fade_sub_8049606_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = step_battle_frame_after_fade(
+        R2, R4, G(Rec_step_battle_frame_with_fade_sub_8049606_r5, R5), R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -8358,50 +8328,38 @@ Next sub_804961C(void) {
 }
 
 /* ── sub_8049636 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_8049636;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_8049636 call_IsScreenFadeActive_sub_8049636(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_8049636){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_8049636;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_8049636 call_battle_stepFrame_sub_8049636(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_8049636){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_SLOT_ACTIVE = 1,        /* active flag of a fade that is still running */
+    BATTLE_STATE_FADE_DONE = 4,  /* state entered once the fade is no longer running */
+    BATTLE_SUBSTATE_START = 0
+};
 
-/* Frame step gated on screen fade: while a fade is running, flag the fade state
- * in the byte pair at r5 (4, then 0), then run one battle frame. The fade check
- * takes the Z flag; the original branches past the stores when Z is set. */
-static void fade_gated_frame_step(u32 r2, u32 r4, Rec_fade_gated_frame_step_r5 *r5, u32 r6, u32 r7,
-                                  u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_IsScreenFadeActive_result_sub_8049636 fade = call_IsScreenFadeActive_sub_8049636();
-
-    if (!fade.z) {
-        r5->unk_00 = 4;
-        r5->unk_01 = 0;
+/* Frame step gated on the screen fade: once the first fade slot is no longer
+ * running, move the state byte pair on to the post-fade state. In both cases
+ * run one battle frame. The carried values are only handed on to the frame step. */
+static StepFrameRegs fade_gated_frame_step(Rec_fade_gated_frame_step_r5 *state,
+                                           u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d,
+                                           u32 carried_e, u32 carried_f, u32 carried_g, u32 carried_h) {
+    if (screen_fade_active_flag() != FADE_SLOT_ACTIVE) {
+        state->unk_00 = BATTLE_STATE_FADE_DONE;
+        state->unk_01 = BATTLE_SUBSTATE_START;
     }
 
-    /* battle_stepFrame reads r3 as left by IsScreenFadeActive */
-    call_battle_stepFrame_sub_8049636(r2, fade.r3, r4, (u32)(uintptr_t)r5, r6, r7, r8, r9, r11, r12);
+    /* the second argument is the zero that the fade check leaves for the frame step */
+    return battle_stepFrame_body(carried_a, 0, carried_b, (uintptr_t)state, carried_c, carried_d,
+                                 carried_e, carried_f, carried_g, carried_h);
 }
 
-/* sub_8049636: thin adapter. Results and flags are left by the battle_stepFrame wrapper. */
+/* sub_8049636: thin adapter. */
 Next sub_8049636(void) {
-    fade_gated_frame_step(R2, R4, G(Rec_fade_gated_frame_step_r5, R5), R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = fade_gated_frame_step(G(Rec_fade_gated_frame_step_r5, R5), R2, R4, R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 

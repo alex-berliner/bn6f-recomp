@@ -4128,28 +4128,22 @@ Next submenu_dispatchInputAction_811A640(void) {
 }
 
 /* ── sub_811A68C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 toolkit, text_state; } call_sub_811A718_result_sub_811A68C;
-/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
-static inline call_sub_811A718_result_sub_811A68C call_sub_811A718_sub_811A68C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_811A718);
-    return (call_sub_811A718_result_sub_811A68C){ R10, R11 };
-}
+void render_text_bank(u16 *script, u32 entry_index, u32 bank);
 
-/* Sub_811A68C: 0811A68C-0811A6A0 THUMB, bn6f asm32.s:26597. Looks up a chapter blurb ID in the small
- * byte table at dword_811A69C (0x13, 0x14, 0x15, 0x00) by index, then passes that ID and the index to
- * sub_811A718, which renders the matching text. Typing dword_811A69C as a byte array there would let
- * it be indexed directly. */
-static void render_blurb_by_index(u32 index) {
-    u8 blurb_id = dword_811A69C[index];   /* Table of blurb IDs */
-    call_sub_811A718_sub_811A68C(blurb_id, index);
+/* Look up the chapter blurb's text script entry by blurb index in the small ROM byte table,
+ * then render that entry of the script into the text bank chosen by the same index. */
+static void render_blurb_by_index(u16 *script, u32 index) {
+    u8 blurb_id = dword_811A69C[index];   /* table of blurb IDs */
+    render_text_bank(script, blurb_id, index);
 }
 
 /* sub_811A68C(r1 = index) */
 Next sub_811A68C(void) {
-    render_blurb_by_index(R1);
+    u32 kept5 = R5, kept6 = R6, kept7 = R7;
+    render_blurb_by_index(G(u16, A_eTextScript201BA20), R1);
+    R5 = kept5;
+    R6 = kept6;
+    R7 = kept7;
     RETURN_TO_CALLER();
 }
 
@@ -4232,36 +4226,38 @@ Next sub_811A6C8(void) {
 }
 
 /* ── sub_811A6DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r10, r11; } call_sub_811A718_result;
-/* register form: generated wrapper: sub_811A718 has no typed C interface yet */
-static inline call_sub_811A718_result call_sub_811A718(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_811A718);
-    return (call_sub_811A718_result){ R10, R11 };
-}
+void render_text_bank(u16 *script, u32 entry_index, u32 bank);
+
+enum {
+    ALTERNATE_ENTRY_INDEX = 2,       /* chapter blurb that has two table bytes */
+    MENU_FLAG_KEEP_OWN_ENTRY = 0x02  /* menu flag: use that blurb's own byte */
+};
 
 /* Table of entries at A_dword_811A700 (bytes 19 1A 2F 30). */
 
-/* Returns the table byte for index. Index 2 is special: unless the flag bit
- * 0x02 at object+0x1B is set, the byte after it is used instead. */
-static u8 pick_table_entry(u32 index, SubMenu *object) {
-    if (index == 2 && (object->MenuFlags & 0x02) == 0)
+/* Returns the table byte for index. ALTERNATE_ENTRY_INDEX is special: unless
+ * the menu flag MENU_FLAG_KEEP_OWN_ENTRY is set, the byte after it is used
+ * instead. */
+static u8 pick_table_entry(u32 index, SubMenu *menu) {
+    if (index == ALTERNATE_ENTRY_INDEX && (menu->MenuFlags & MENU_FLAG_KEEP_OWN_ENTRY) == 0)
         return dword_811A700[index + 1];
     return dword_811A700[index];
 }
 
-/* Looks up the entry for index and passes it, with index itself, to the
- * handler sub_811A718. The handler's r10/r11 results stay in place. */
-static void dispatch_table_entry(u32 index, SubMenu *object) {
-    u8 entry = pick_table_entry(index, object);
-    call_sub_811A718(entry, index);
+/* Looks up the entry for index and renders it from the script template, with
+ * index itself choosing the destination bank. */
+static void render_table_entry(u16 *script, u32 index, SubMenu *menu) {
+    u8 entry = pick_table_entry(index, menu);
+    render_text_bank(script, entry, index);
 }
 
-/* sub_811A6DC(r1 = index, r7 = object) -> r10, r11 (set by sub_811A718) */
+/* sub_811A6DC(r1 = index, r7 = submenu) -> r10, r11 (as the text rendering leaves them) */
 Next sub_811A6DC(void) {
-    dispatch_table_entry(R1, G(SubMenu, R7));
+    u32 kept5 = R5, kept6 = R6, kept7 = R7;
+    render_table_entry(G(u16, A_eTextScript201BA20), R1, G(SubMenu, R7));
+    R5 = kept5;
+    R6 = kept6;
+    R7 = kept7;
     RETURN_TO_CALLER();
 }
 

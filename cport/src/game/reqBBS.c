@@ -1738,70 +1738,58 @@ Next reqBBS_static_813EC54(void) {
 }
 
 /* ── reqBBS_static_813EC6C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7, r10; } call_PlaySoundEffect_result_reqBBS_static_813EC6C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_reqBBS_static_813EC6C call_PlaySoundEffect_reqBBS_static_813EC6C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_reqBBS_static_813EC6C){ R5, R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+void draw_header_text(ReqBBSGui *gui);
 
-typedef struct { u32 r4, r6, r7; } call_call_sub_3005EBA_result_reqBBS_static_813EC6C;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_reqBBS_static_813EC6C call_call_sub_3005EBA_reqBBS_static_813EC6C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_reqBBS_static_813EC6C){ R4, R6, R7 };
-}
-
-typedef struct { u32 r10, r11; } call_reqBBS_drawHeaderText_result_reqBBS_static_813EC6C;
-/* register form: generated wrapper: reqBBS_drawHeaderText has no typed C interface yet */
-static inline call_reqBBS_drawHeaderText_result_reqBBS_static_813EC6C call_reqBBS_drawHeaderText_reqBBS_static_813EC6C(ReqBBSGui *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(reqBBS_drawHeaderText);
-    return (call_reqBBS_drawHeaderText_result_reqBBS_static_813EC6C){ R10, R11 };
-}
+enum {
+    BBS_STATIC_STATE_OFFSET = 0x18,     /* jump table offset of the static header screen */
+    STATIC_WIN1_INSIDE_LAYERS = 0x1B,
+    STATIC_OUTSIDE_WINDOW_LAYERS = 0x36,
+    STATIC_SCREEN_UNK_02 = 0xFF,
+    STATIC_WIN1_EDGE = 0x50,            /* window 1 top and bottom start on the same line */
+    STATIC_ANIMATION_FRAMES = 6,
+    CLEAR_BACKGROUND = 3,
+    CLEAR_TILE = 0,
+    SCREEN_TILE_WIDTH = 30,
+    SCREEN_TILE_HEIGHT = 20,
+    HEADER_BLEND_CONTROL = 0xF7
+};
 
 /* reqBBS_static_813EC6C: set up the static BBS header screen.
  * Writes the screen-state block the toolkit points at, plays the select sound,
- * queues the header text, then clears the header's cursor fields. */
-void reqBBS_static_setup(u32 r2, ReqBBSGui *r5) {
+ * clears the background, draws the header text, then clears the header's cursor fields. */
+void reqBBS_static_setup(u32 sound_param, ReqBBSGui *gui) {
     /* Mark the screen state as static before loading the state pointer. */
-    r5->SubsystemJumpTableOffset = 0x18;
+    gui->SubsystemJumpTableOffset = BBS_STATIC_STATE_OFFSET;
 
     S200F3A0 *state = eToolkit.Unk200f3a0_Ptr;
-    state->Win1InsideLayers = 0x1B;
-    state->OutsideWindowLayers = 0x36;
+    state->Win1InsideLayers = STATIC_WIN1_INSIDE_LAYERS;
+    state->OutsideWindowLayers = STATIC_OUTSIDE_WINDOW_LAYERS;
     state->Unk_03 = 0;
-    state->Unk_02 = 0xFF;
-    state->Win1Top = 0x50;
-    state->Win1Bottom = 0x50;
+    state->Unk_02 = STATIC_SCREEN_UNK_02;
+    state->Win1Top = STATIC_WIN1_EDGE;
+    state->Win1Bottom = STATIC_WIN1_EDGE;
 
-    /* PlaySoundEffect can change r5, so continue with the value it returns. */
-    r5 = G(ReqBBSGui, call_PlaySoundEffect_reqBBS_static_813EC6C(SOUND_SELECT_67, r2).r5);
-    r5->AnimationTimer0 = 6;
+    play_sound_effect(SOUND_SELECT_67, sound_param);
+    gui->AnimationTimer0 = STATIC_ANIMATION_FRAMES;
 
-    /* The original saves r5 around this call and restores it afterwards,
-     * so the header draw below uses the same r5 as before the call. */
-    call_call_sub_3005EBA_reqBBS_static_813EC6C(0, 0, 3, 0, 0x1E, 0x14);
-    call_reqBBS_drawHeaderText_reqBBS_static_813EC6C(r5);
+    /* Clear the whole screen area of the background before drawing the header. */
+    fill_background_rect(0, 0, CLEAR_BACKGROUND, CLEAR_TILE, SCREEN_TILE_WIDTH, SCREEN_TILE_HEIGHT);
+    draw_header_text(gui);
 
     /* Clear the header's cursor and scroll fields. */
     S2009740 *header = eToolkit.Unk2009740_Ptr;
-    header->BlendControlLow = 0xF7;
+    header->BlendControlLow = HEADER_BLEND_CONTROL;
     header->BlendFadeLevel = 0;
     header->Unk_06 = 0;
 }
 
 Next reqBBS_static_813EC6C(void) {
+    u32 gui_address = R5, saved_r6 = R6;
     reqBBS_static_setup(R2, G(ReqBBSGui, R5));
+    R5 = gui_address;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -5451,7 +5439,7 @@ enum {
 };
 
 /* Draw the Request BBS text from its script archive. */
-static void draw_request_bbs_text(u16 *text_script) {
+void draw_request_bbs_text(u16 *text_script) {
     render_text_entry(text_script, BBS_TEXT_ENTRY, A_byte_201CA00, BBS_TEXT_VRAM,
                       BBS_TEXT_WIDTH, BBS_TEXT_LINES, A_dword_86B7AE0, BBS_TEXT_PALETTE_OFFSET);
 }

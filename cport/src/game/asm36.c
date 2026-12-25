@@ -8923,12 +8923,6 @@ enum {
 
 /* What the pair leaves behind: the x past the second entry, and the attribute 2
  * word, layer and order passed for the last entry. */
-typedef struct {
-    u32 next_x;
-    u32 last_attr2;
-    u32 layer;
-    u32 order;
-} OamPairResult_sub_8132A50;
 
 /* Queue two side-by-side 32x16 sprite OAM entries at (x, y). The second one is
  * 32 pixels to the right and starts 8 tiles later. */
@@ -9538,7 +9532,7 @@ enum {
 };
 
 /* Render all text elements of the save-game menu into VRAM 0x6004000-0x6005400. */
-static void saveMenu_render(void) {
+void saveMenu_render(void) {
     u16 *script  = (u16 *)eTextScript201BF00;
     u32 font     = A_dword_86B7AE0;
     SubMenu *submenu = eToolkit.SubmenuPtr;
@@ -14739,19 +14733,6 @@ Next battleObject_applyShieldStatusEffect_81345FC(void) {
 }
 
 /* ── battleObject_queueOamPanelGrid_8134610 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610;
-/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
-static inline call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610 call_battleObject_queueOamFromTableRow_811FAF4_battleObject_queueOamPanelGrid_8134610(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
-    return (call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610){ R0, R3, R5, R6, R7 };
-}
-
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; u32 index2; bool v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610;
 /* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
@@ -14760,50 +14741,35 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObje
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610){ result.index, result.byte, index, ((((u32)result.tested ^ (u32)0xFF) & ((u32)result.tested ^ ((u32)result.tested - (u32)0xFF))) >> 31) != 0 };
 }
 
+u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table, u32 extra_attr, u32 *leftover_r1);
+
 #define PANEL_GRID_OAM_ATTR_BASE   0x20u        /* base X/size bits ORed into attr0/1 */
 #define PANEL_GRID_ROW_STEP        0x10u        /* one grid row = 16 px */
 #define PANEL_GRID_MAX_ROW         6
 #define PANEL_GRID_OAM_ATTR2       0x20003u
 #define PANEL_GRID_PALETTE_FLAG    0x80000000u  /* bit 31 ORed into the frame index */
 #define PANEL_GRID_OAM_FLAGS       0x40000000u
-#define PANEL_GRID_STATE_ALT_REF   2            /* state that measures from field 0x2E */
+#define PANEL_GRID_STATE_ALT_REF   2            /* state that measures from ListTop */
+#define PANEL_GRID_ANIM_FRAME_MASK 0xFu         /* low nibble of the animation byte */
 
 typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 cmp_a, cmp_b;   /* operands whose CMP yields the final C and V flags */
-    u32 nz_value;       /* value the final N/Z flags reflect */
+    u32 row_or_mask;   /* grid row if nothing was drawn, the frame mask after drawing */
+    bool carry;
+    bool overflow;
 } PanelGridResult;
-
-/* register form: the queueOamFromTableRow wrapper loads its r4 argument into the
- * guest r4, which the original saves with push {r4} and restores with pop {r4};
- * this puts the caller's value back after that call. */
-static void restore_caller_r4(u32 value) {
-    R4 = value;
-}
-
-/* Pick CMP operands that leave exactly the given carry / overflow flags. */
-static void cmp_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
-    if (carry && !overflow)      { *a = 0;          *b = 0; }
-    else if (!carry && !overflow){ *a = 0;          *b = 1; }
-    else if (carry && overflow)  { *a = 0x80000000; *b = 1; }
-    else                         { *a = 0;          *b = 0x80000000; }
-}
 
 /* Draw the panel grid sprite of a battle object: one row of a 7-row grid,
  * chosen from how far the object has travelled. Also steps the animation
- * nibble pair stored in byte 0x16 (low nibble = frame, high nibble = timer). */
-static PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 in_r1, u32 in_r2, u32 in_r3,
-                                            u32 caller_r4, bool in_carry, bool in_overflow) {
+ * nibble pair stored in byte 0x16 (low nibble = frame, high nibble = timer).
+ * `leftover` receives the scratch value the function leaves behind. */
+static PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 unchanged_row, u32 *leftover) {
     PanelGridResult res;
 
-    /* Sprite not enabled: nothing drawn, C/V and r1-r3 untouched. */
+    /* Sprite not enabled: nothing drawn. */
     if (obj->MarkedChipList == 0) {
-        res.r0 = 0;
-        res.r1 = in_r1;
-        res.r2 = in_r2;
-        res.r3 = in_r3;
-        cmp_operands_for_cv(in_carry, in_overflow, &res.cmp_a, &res.cmp_b);
-        res.nz_value = 0;
+        res.row_or_mask = unchanged_row;
+        res.carry = false;
+        res.overflow = false;
         return res;
     }
 
@@ -14812,73 +14778,61 @@ static PanelGridResult queue_oam_panel_grid(SubMenu *obj, u32 in_r1, u32 in_r2, 
     s32 offset = obj->ScrollX;
     u32 attr01 = (base_y - (offset << 3)) << 16;
 
-    u32 travelled = (u32)obj->StagedY + (u32)obj->StagedX;
+    u32 travelled = obj->StagedY + obj->StagedX;
     u32 reference = (state == PANEL_GRID_STATE_ALT_REF) ? obj->ListTop : obj->CursorB;
     u32 row = travelled - reference;
 
-    res.r0 = attr01;
-    res.r1 = PANEL_GRID_OAM_ATTR_BASE;
-    res.r2 = row;
-    res.r3 = state;
+    res.row_or_mask = row;
+    res.overflow = false;
 
     /* Off the top of the grid. */
     if ((s32)row < 0) {
-        res.cmp_a = travelled;
-        res.cmp_b = reference;
-        res.nz_value = row;
+        *leftover = state;
+        res.carry = false;
         return res;
     }
     /* Past the last row. */
     if ((s32)row > PANEL_GRID_MAX_ROW) {
-        res.cmp_a = row;
-        res.cmp_b = PANEL_GRID_MAX_ROW;
-        res.nz_value = row - PANEL_GRID_MAX_ROW;
+        *leftover = state;
+        res.carry = true;
         return res;
     }
 
     attr01 |= PANEL_GRID_OAM_ATTR_BASE + row * PANEL_GRID_ROW_STEP;
 
     u32 anim = obj->Unk_16;
-    u32 frame = (anim & 0xF) | PANEL_GRID_PALETTE_FLAG;
-    call_battleObject_queueOamFromTableRow_811FAF4_result_battleObject_queueOamPanelGrid_8134610 q =
-        call_battleObject_queueOamFromTableRow_811FAF4_battleObject_queueOamPanelGrid_8134610(attr01, PANEL_GRID_OAM_ATTR2, frame,
-                                                       A_byte_81331F4, PANEL_GRID_OAM_FLAGS);
-    restore_caller_r4(caller_r4);
-    u32 last_r3 = q.r3;
+    u32 frame = (anim & PANEL_GRID_ANIM_FRAME_MASK) | PANEL_GRID_PALETTE_FLAG;
+    u32 queue_leftover;
+    *leftover = A_byte_81331F4;   /* stays unless the queueing overwrites it */
+    u32 next_index = queue_oam_from_table_row(attr01, PANEL_GRID_OAM_ATTR2, frame,
+                                              A_byte_81331F4, PANEL_GRID_OAM_FLAGS, &queue_leftover);
 
     /* Count the frame timer down; when it expires, advance to the next frame. */
     u32 timer = (anim >> 4) - 1;
-    bool overflow = false;   /* the timer decrement never overflows */
     if (timer == 0) {
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_queueOamPanelGrid_8134610 adv =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_queueOamPanelGrid_8134610(q.r0, dword_81331FC);
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_queueOamPanelGrid_8134610(next_index, dword_81331FC);
         obj->Unk_16 = adv.index;
         timer = adv.byte;
-        last_r3 = adv.index2;
-        overflow = adv.v;
+        *leftover = adv.index2;
+        res.overflow = adv.v;
     }
 
-    u32 packed = (obj->Unk_16 & 0xF) | (timer << 4);
-    obj->Unk_16 = packed;
+    obj->Unk_16 = (obj->Unk_16 & PANEL_GRID_ANIM_FRAME_MASK) | (timer << 4);
 
-    res.r0 = packed;
-    res.r1 = timer << 4;
-    res.r2 = 0xF;
-    res.r3 = last_r3;
-    cmp_operands_for_cv(((timer >> 28) & 1) != 0, overflow, &res.cmp_a, &res.cmp_b);
-    res.nz_value = packed;
+    res.row_or_mask = PANEL_GRID_ANIM_FRAME_MASK;
+    res.carry = ((timer >> 28) & 1) != 0;   /* last bit shifted out of the timer */
     return res;
 }
 
-/* battleObject_queueOamPanelGrid_8134610(r5 = battle object) -> r0-r3, flags */
+/* battleObject_queueOamPanelGrid_8134610(r5 = battle object) -> r2, r3, c, v */
 Next battleObject_queueOamPanelGrid_8134610(void) {
-    PanelGridResult res = queue_oam_panel_grid(G(SubMenu, R5), R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG());
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
-    SET_FLAGS_NZ(res.nz_value);
+    u32 saved = R4;
+    PanelGridResult res = queue_oam_panel_grid(G(SubMenu, R5), R2, &R3);
+    R2 = res.row_or_mask;
+    R4 = saved;
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -19329,7 +19283,7 @@ enum {
 
 /* Fill the navi customizer's fixed rectangle on background 3 with tile 0.
  * Returns what the background fill returns. */
-static u32 fill_navi_customizer_rect(void) {
+u32 fill_navi_customizer_rect(void) {
     return fill_background_rect(BOARD_RECT_COLUMN, BOARD_RECT_ROW,
                                 BOARD_RECT_BACKGROUND, BOARD_RECT_TILE,
                                 BOARD_RECT_WIDTH, BOARD_RECT_HEIGHT);
@@ -23283,23 +23237,8 @@ static inline bool call_TestEventFlagFromImmediate_sub_8137170(u32 high, u32 low
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_sub_8137170;
-/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
-static inline call_sub_81375F4_result_sub_8137170 call_sub_81375F4_sub_8137170(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_81375F4);
-    return (call_sub_81375F4_result_sub_8137170){ R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; bool z, n; } call_navicust_countBeastOutUses_result_sub_8137170;
-/* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
-static inline call_navicust_countBeastOutUses_result_sub_8137170 call_navicust_countBeastOutUses_sub_8137170(OverworldNPCObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(navicust_countBeastOutUses);
-    return (call_navicust_countBeastOutUses_result_sub_8137170){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
+u32 count_beast_out_uses(OverworldNPCObject *entry);
 
 u32 chatbox_mask_eFlags(u32 flag_mask);
 /* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
@@ -23316,63 +23255,54 @@ static inline call_RunTextScriptNaviCustDialog_result_sub_8137170 call_RunTextSc
     return (call_RunTextScriptNaviCustDialog_result_sub_8137170){ result.tile_base, result.dialog_state, result.text_cursor, result.transfer_size, result.transfer_dest };
 }
 
-/* Registers the original leaves behind for its caller: r2, r4, r6, r7.
- * r5 is the dialog's text-box pointer, tracked through the calls. */
-typedef struct {
-    u32 r2, r4, r6, r7;
-} NaviCustRegs;
+enum {
+    SETUP_FIRST_ARG = 0x40,
+    SETUP_SECOND_ARG = 0x40,
+    SETUP_TABLE_INDEX = 0,
+    CHATBOX_BLOCKING_FLAG = 0x80,
+    BEAST_OUT_DIALOG_SCRIPT_sub_8137170 = 0x15,
+    /* a state value, not the object flag bits that share this number */
+    STATE_AFTER_DIALOG = 0x3C
+};
 
-/* Shows the "Beast Out" navi-cust dialog and clears the flag byte at r5, when every
- * gate passes: event flag EVENT_EE set, Beast Out usable, and chatbox mask 0x80 clear.
- * Otherwise the registers are returned as the original leaves them. */
-static NaviCustRegs navicust_beast_out_dialog(u32 r2, u32 r4, OverworldNPCObject *r5, u32 r6, u32 r7) {
-    NaviCustRegs regs = { r2, r4, r6, r7 };
+/* Shows the "Beast Out" navi-cust dialog and then sets the object's state byte, when every
+ * gate passes: event flag EVENT_EE set, the Beast Out use count check nonzero, and the
+ * chatbox flag mask clear. */
+static void navicust_beast_out_dialog(OverworldNPCObject *object, u32 *tile_base) {
+    /* Gate 1: the event flag must be set. */
+    bool flag_clear = call_TestEventFlagFromImmediate_sub_8137170(0, EVENT_EE);
+    if (flag_clear)
+        return;
 
-    /* Gate 1: the event flag must be set (Z clear when set). */
-    bool flag = call_TestEventFlagFromImmediate_sub_8137170(0, EVENT_EE);
-    if (flag)
-        return regs;
+    /* The table index stays behind as the tile base value unless the dialog replaces it. */
+    *tile_base = SETUP_TABLE_INDEX;
+    jump_table_dispatch(SETUP_TABLE_INDEX, SETUP_FIRST_ARG, SETUP_SECOND_ARG);
 
-    /* Gate 2: Beast Out must be usable. Its result also updates the registers. */
-    call_sub_81375F4_result_sub_8137170 layout = call_sub_81375F4_sub_8137170(0x40, 0x40, 0);
-    regs.r4 = layout.r4;
-    regs.r6 = layout.r6;
-    regs.r7 = layout.r7;
-    r5 = G(OverworldNPCObject, layout.r5);
+    /* Gate 2: the Beast Out use count check must pass. */
+    if (count_beast_out_uses(object) == 0)
+        return;
 
-    call_navicust_countBeastOutUses_result_sub_8137170 beast = call_navicust_countBeastOutUses_sub_8137170(r5);
-    regs.r2 = beast.r2;
-    regs.r4 = beast.r4;
-    regs.r6 = beast.r6;
-    regs.r7 = beast.r7;
-    r5 = G(OverworldNPCObject, beast.r5);
-    if (beast.z)
-        return regs;
+    /* Gate 3: the chatbox flag must be clear. */
+    bool chatbox_clear = call_chatbox_mask_eFlags2009F38_sub_8137170(CHATBOX_BLOCKING_FLAG);
+    if (!chatbox_clear)
+        return;
 
-    /* Gate 3: chatbox mask 0x80 must be clear (Z set when clear). */
-    bool mask = call_chatbox_mask_eFlags2009F38_sub_8137170(0x80);
-    if (!mask)
-        return regs;
-
-    /* Show the dialog, then clear the byte at r5 to 0x3C. */
-    call_RunTextScriptNaviCustDialog_result_sub_8137170 dialog = call_RunTextScriptNaviCustDialog_sub_8137170(0x15);
-    regs.r2 = dialog.tile_base;
-    regs.r4 = dialog.dialog_state;
-    regs.r6 = dialog.transfer_size;
-    regs.r7 = dialog.transfer_dest;
-    r5 = dialog.text_cursor;
-    r5->Flags = 0x3C;
-
-    return regs;
+    /* Show the dialog, then set the state byte of the object it leaves current. */
+    call_RunTextScriptNaviCustDialog_result_sub_8137170 dialog =
+        call_RunTextScriptNaviCustDialog_sub_8137170(BEAST_OUT_DIALOG_SCRIPT_sub_8137170);
+    *tile_base = dialog.tile_base;
+    dialog.text_cursor->Flags = STATE_AFTER_DIALOG;
 }
 
-/* sub_8137170(r2, r4, r5, r6, r7 as on entry) -> r2 r4 r6 r7 */
+/* sub_8137170(r2, r5 as on entry) -> r2; r4, r6 and r7 are kept */
 Next sub_8137170(void) {
-    NaviCustRegs out = navicust_beast_out_dialog(R2, R4, G(OverworldNPCObject, R5), R6, R7);
-    R2 = out.r2;
-    R4 = out.r4;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 kept_r4 = R4;
+    u32 kept_r6 = R6;
+    u32 kept_r7 = R7;
+    navicust_beast_out_dialog(G(OverworldNPCObject, R5), &R2);
+    R4 = kept_r4;
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 
@@ -23786,77 +23716,51 @@ static inline bool call_TestEventFlagFromImmediate_sub_81372F4(u32 high, u32 low
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_sub_81372F4;
-/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
-static inline call_sub_81375F4_result_sub_81372F4 call_sub_81375F4_sub_81372F4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_81375F4);
-    return (call_sub_81375F4_result_sub_81372F4){ R4, R5, R6, R7, R10 };
-}
-
+void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
 u32 count_beast_out_uses(OverworldNPCObject *entry);
-typedef struct { u32 entry; bool z; } call_navicust_countBeastOutUses_result_sub_81372F4;
-/* generated wrapper: navicust_countBeastOutUses calls its typed function count_beast_out_uses directly (C values, no guest registers) */
-static inline call_navicust_countBeastOutUses_result_sub_81372F4 call_navicust_countBeastOutUses_sub_81372F4(u32 entry) {
-    u32 result = count_beast_out_uses(G(OverworldNPCObject, entry));
-    return (call_navicust_countBeastOutUses_result_sub_81372F4){ entry, result == 0 };
-}
-
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_sub_81372F4(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
 void clear_beast_sp_state(OverworldNPCObject *object);
-/* generated wrapper: clearBeastSpState calls its typed function clear_beast_sp_state directly (C values, no guest registers) */
-static inline void call_clearBeastSpState_sub_81372F4(u32 object) {
-    clear_beast_sp_state(G(OverworldNPCObject, object));
-}
+NaviCustDialogResult run_navicust_dialog(u32 script_idx);
 
-typedef struct { u32 r2, r4; OverworldNPCObject *r5; u32 r6, r7; } call_RunTextScriptNaviCustDialog_result_sub_81372F4;
-/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
-static inline call_RunTextScriptNaviCustDialog_result_sub_81372F4 call_RunTextScriptNaviCustDialog_sub_81372F4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptNaviCustDialog);
-    return (call_RunTextScriptNaviCustDialog_result_sub_81372F4){ R2, R4, G(OverworldNPCObject, R5), R6, R7 };
-}
+enum {
+    ICON_PIXELS_PER_CELL = 0x14,
+    ICON_ORIGIN_X = 4,
+    ICON_ORIGIN_Y = 0x1A,
+    BEAST_ICON_TABLE_INDEX = 1,            /* which entry of the icon draw table to use */
+    DIALOG_BLOCKING_CHATBOX_FLAGS = 0x80,  /* the dialog is skipped while this is set */
+    BEAST_OUT_TEXT_SCRIPT_sub_81372F4 = 0x1D           /* script in the NaviCust dialog archive */
+};
 
-/* Beast-out check on a battle object: if EVENT_EE is set and the Navi-cust
- * beast-out count is nonzero, and the 0x80 chatbox flag is clear, clear the
- * beast special state, run the NaviCust dialog, and mark the object as 0x5C.
- * Assumes the object's state byte is at offset 0, and the position bytes at
- * offsets 5 and 6. */
-static void update_beast_out_state(Rec_update_beast_out_state_object *object) {
-    bool event = call_TestEventFlagFromImmediate_sub_81372F4(0, EVENT_EE);
-    if (event)                                  /* flag not set */
+/* Beast-out check on an object: if EVENT_EE is set, draw the icon at the object's grid cell.
+ * If the Navi-cust beast-out count then reports nonzero and the blocking chatbox flag is
+ * clear, clear the beast special state, run the NaviCust dialog, and set the object's flags.
+ * The dialog's tile base is stored only when the dialog runs. */
+static void update_beast_out_state(Rec_update_beast_out_state_object *object, u32 *dialog_tile_base) {
+    bool flag_clear = call_TestEventFlagFromImmediate_sub_81372F4(0, EVENT_EE);
+    if (flag_clear)
         return;
 
-    /* Screen position derived from the object's grid cells (20 units per cell) */
-    u32 x_pos = (u32)object->unk_05 * 0x14 + 4;
-    u32 y_pos = (u32)object->unk_06 * 0x14 + 0x1A;
+    /* Screen position derived from the object's grid cells */
+    u32 x_pos = object->unk_05 * ICON_PIXELS_PER_CELL + ICON_ORIGIN_X;
+    u32 y_pos = object->unk_06 * ICON_PIXELS_PER_CELL + ICON_ORIGIN_Y;
 
-    call_sub_81375F4_result_sub_81372F4 placed = call_sub_81375F4_sub_81372F4(x_pos, y_pos, 1);
+    jump_table_dispatch(BEAST_ICON_TABLE_INDEX, x_pos, y_pos);
 
-    call_navicust_countBeastOutUses_result_sub_81372F4 beast = call_navicust_countBeastOutUses_sub_81372F4(placed.r5);
-    if (beast.z)                                  /* no beast-out uses */
+    if (count_beast_out_uses((OverworldNPCObject *)object) == 0)    /* no beast-out uses */
         return;
 
-    bool chatbox = call_chatbox_mask_eFlags2009F38_sub_81372F4(0x80);
-    if (!chatbox)                               /* chatbox mask flag is set */
+    if (chatbox_mask_eFlags(DIALOG_BLOCKING_CHATBOX_FLAGS) != 0)
         return;
 
-    call_clearBeastSpState_sub_81372F4(beast.entry);
-    call_RunTextScriptNaviCustDialog_result_sub_81372F4 dialog = call_RunTextScriptNaviCustDialog_sub_81372F4(0x1D);
-    dialog.r5->Flags = 0x5C;
+    clear_beast_sp_state((OverworldNPCObject *)object);
+    *dialog_tile_base = run_navicust_dialog(BEAST_OUT_TEXT_SCRIPT_sub_81372F4).tile_base;
+    ((ObjectHeader *)object)->Flags = OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_STOP_SPRITE_UPDATE |
+                                      OBJECT_FLAG_UPDATE_DURING_TIMESTOP | OBJECT_FLAG_UNK_40;
 }
 
-/* sub_81372F4(r5 = battle object) -> no results; the callees leave r2 r4 r6 r7 r10 */
+/* sub_81372F4(r5 = object) -> r2 from the dialog when it runs; r4 r6 r7 r10 unchanged */
 Next sub_81372F4(void) {
-    update_beast_out_state(G(Rec_update_beast_out_state_object, R5));
+    update_beast_out_state(G(Rec_update_beast_out_state_object, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -24475,16 +24379,6 @@ static inline bool call_TestEventFlagFromImmediate_navicust_queueBeastOutDialog(
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; } call_sub_81375F4_result_navicust_queueBeastOutDialog;
-/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
-static inline call_sub_81375F4_result_navicust_queueBeastOutDialog call_sub_81375F4_navicust_queueBeastOutDialog(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_81375F4);
-    return (call_sub_81375F4_result_navicust_queueBeastOutDialog){ R4, R5, R6, R7, R10 };
-}
-
 u32 count_beast_out_uses(OverworldNPCObject *entry);
 /* generated wrapper: navicust_countBeastOutUses calls its typed function count_beast_out_uses directly (C values, no guest registers) */
 static inline bool call_navicust_countBeastOutUses_navicust_queueBeastOutDialog(OverworldNPCObject *entry) {
@@ -24499,45 +24393,53 @@ static inline bool call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(
     return result == 0;
 }
 
-typedef struct { u32 r2, r4; OverworldNPCObject *r5; u32 r6, r7; } call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog;
-/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
-static inline call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog call_RunTextScriptNaviCustDialog_navicust_queueBeastOutDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptNaviCustDialog);
-    return (call_RunTextScriptNaviCustDialog_result_navicust_queueBeastOutDialog){ R2, R4, G(OverworldNPCObject, R5), R6, R7 };
-}
+void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
+NaviCustDialogResult run_navicust_dialog(u32 script_idx);
 
-/* navicust_queueBeastOutDialog: show the Beast Out dialog when the EE event
- * flag is set, Beast Out still has uses left, and the chatbox is free.
- * Sets the dialog marker byte at the navi state pointer it gets back from
- * the text script. Callee wrappers leave r2/r4/r6/r7/r10 as the original does. */
-static void queue_beast_out_dialog(void) {
-    OverworldNPCObject *navi_state;
+enum {
+    BEAST_OUT_DIALOG_EVENT_HIGH = 0,
+    BEAST_OUT_DIALOG_EVENT_LOW = 0xEE,
+    BEAST_OUT_ICON_TABLE_INDEX = 0,
+    BEAST_OUT_ICON_X = 0x3C,
+    BEAST_OUT_ICON_Y = 0x20,
+    CHATBOX_DIALOG_GATE_FLAG = 8,
+    BEAST_OUT_TEXT_SCRIPT = 0x26
+};
 
-    /* movflag EVENT_EE: r0 = 0, r1 = 0xEE. Z set means the flag is clear. */
-    if (call_TestEventFlagFromImmediate_navicust_queueBeastOutDialog(0, 0xEE))
+/* navicust_queueBeastOutDialog: show the Beast Out dialog when its event flag
+ * is set, Beast Out still has uses left, and the chatbox gate flag is set.
+ * Then sets the dialog marker on the navi state. The dialog's tile base is
+ * stored only when the dialog runs. */
+static void queue_beast_out_dialog(OverworldNPCObject *navi_state, u32 *tile_base) {
+    NaviCustDialogResult dialog;
+
+    /* The event flag is clear. */
+    if (call_TestEventFlagFromImmediate_navicust_queueBeastOutDialog(BEAST_OUT_DIALOG_EVENT_HIGH,
+                                                                     BEAST_OUT_DIALOG_EVENT_LOW))
         return;
 
-    /* Setup call with r0 = 0x3C, r1 = 0x20, r2 = 0; its r5 feeds the count. */
-    navi_state = G(OverworldNPCObject, call_sub_81375F4_navicust_queueBeastOutDialog(0x3C, 0x20, 0).r5);
+    jump_table_dispatch(BEAST_OUT_ICON_TABLE_INDEX, BEAST_OUT_ICON_X, BEAST_OUT_ICON_Y);
 
     /* No Beast Out uses left. */
     if (call_navicust_countBeastOutUses_navicust_queueBeastOutDialog(navi_state))
         return;
 
-    /* Chatbox mask 8 is busy. */
-    if (call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(8))
+    /* The chatbox gate flag is not set. */
+    if (call_chatbox_mask_eFlags2009F38_navicust_queueBeastOutDialog(CHATBOX_DIALOG_GATE_FLAG))
         return;
 
     /* Run the Beast Out text script, then mark the dialog as queued. */
-    navi_state = call_RunTextScriptNaviCustDialog_navicust_queueBeastOutDialog(0x26).r5;
-    navi_state->Flags = 0x88;
+    dialog = run_navicust_dialog(BEAST_OUT_TEXT_SCRIPT);
+    *tile_base = dialog.tile_base;
+    dialog.text_cursor->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_UNK_80;
 }
 
 Next navicust_queueBeastOutDialog(void) {
     /* Save the return address first: the calls above overwrite LR. */
     u32 return_addr = LR;
-    queue_beast_out_dialog();
+    u32 object = R5;
+    queue_beast_out_dialog(G(OverworldNPCObject, R5), &R2);
+    R5 = object;
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -27028,77 +26930,79 @@ Next battleObject_animateStepQueueOam(void) {
 }
 
 /* ── submenu_showSelectedFastestTime ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r7; } call_memory_bcd_8000D84_result_submenu_showSelectedFastestTime;
-/* register form: generated wrapper: memory_bcd_8000D84 has no typed C interface yet */
-static inline call_memory_bcd_8000D84_result_submenu_showSelectedFastestTime call_memory_bcd_8000D84_submenu_showSelectedFastestTime(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcd_8000D84);
-    return (call_memory_bcd_8000D84_result_submenu_showSelectedFastestTime){ R0, R2, R3, R7 };
-}
+struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in);
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx);
 
-typedef struct { u32 r1, r2, r3; } call_chatbox_runScript_803FD78_result;
-/* register form: generated wrapper: chatbox_runScript_803FD78 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD78_result call_chatbox_runScript_803FD78(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript_803FD78);
-    return (call_chatbox_runScript_803FD78_result){ R1, R2, R3 };
-}
+enum {
+    /* unk_201CF00 holds one pair of bytes per menu entry; the second is the time slot. */
+    ENTRY_RECORD_SIZE = 2,
+    ENTRY_TIME_SLOT = 1,
+
+    /* Text script to run, by which of the two recorded times is shown. */
+    SCRIPT_BEST_TIME = 0,
+    SCRIPT_OTHER_TIME = 2,
+
+    /* Fields of the packed-BCD time: two digits each. */
+    MINUTES_SHIFT = 16,
+    SECONDS_SHIFT = 8,
+    CENTIS_SHIFT = 0,
+    BCD_DIGIT_BITS_submenu_showSelectedFastestTime = 4,
+    BCD_DIGIT_MASK_submenu_showSelectedFastestTime = 0xF,
+    DECIMAL_BASE_submenu_showSelectedFastestTime = 10,
+};
 
 /* Packed-BCD time limit: a record above this (in the original's packed format) is not shown. */
 #define FASTEST_TIME_DISPLAY_LIMIT 0x95999
 
 /* Two BCD digits of a packed value at bit position shift, as decimal:
- * high nibble * 10 + low nibble. */
+ * high digit * 10 + low digit. */
 static u32 bcd_pair_to_decimal(u32 bcd, u32 shift) {
-    u32 low_digit = (bcd >> shift) & 0xF;
-    u32 high_digit = (bcd >> (shift + 4)) & 0xF;
-    return high_digit * 10 + low_digit;
+    u32 low_digit = (bcd >> shift) & BCD_DIGIT_MASK_submenu_showSelectedFastestTime;
+    u32 high_digit = (bcd >> (shift + BCD_DIGIT_BITS_submenu_showSelectedFastestTime)) & BCD_DIGIT_MASK_submenu_showSelectedFastestTime;
+    return high_digit * DECIMAL_BASE_submenu_showSelectedFastestTime + low_digit;
 }
 
-/* Looks up the best time for the selected menu entry, compares it with the
- * current time and, if it is displayable, writes the three time fields to the
- * chatbox and runs the matching text script. */
-u32 show_selected_fastest_time(SubMenu *menu_entry) {
-    u32 out;
-
+/* Looks up the two recorded times for the selected menu entry, takes the smaller
+ * one and, if it is displayable, writes its three time fields to the chatbox and
+ * runs the matching text script. Returns 1 if not shown, 0 if shown.
+ * The two extra values left by the time conversion are stored through
+ * conversion_out_a/b before the text script runs. */
+u32 show_selected_fastest_time(SubMenu *menu_entry, u32 *conversion_out_a, u32 *conversion_out_b) {
     /* Find which best-time slot the selected entry uses. */
-    u32 entry_index = ((u32)menu_entry->CursorB + (u32)menu_entry->CursorA) * 2 + 1;
-    u32 slot = unk_201CF00[entry_index];
-    u32 best_time = LD16(A_battleBestTimes + slot);
-    u32 current_time = LD16(A_unk_20018C0 + slot);
+    u32 entry_index = (menu_entry->CursorB + menu_entry->CursorA) * ENTRY_RECORD_SIZE + ENTRY_TIME_SLOT;
+    u32 slot_offset = unk_201CF00[entry_index];
+    /* The slot is a byte offset into both halfword time tables. */
+    u32 best_time = battleBestTimes[slot_offset / sizeof(u16)];
+    u32 other_time = unk_20018C0[slot_offset / sizeof(u16)];
 
-    /* Pick the smaller time to show; script 2 means the current time is slower. */
-    u32 script_index = 2;
-    u32 shown_time = current_time;
-    if ((s32)best_time <= (s32)current_time) {
-        script_index = 0;
+    /* Pick the smaller time to show, and the script that goes with it. */
+    u32 script_index = SCRIPT_OTHER_TIME;
+    u32 shown_time = other_time;
+    if (best_time <= other_time) {
+        script_index = SCRIPT_BEST_TIME;
         shown_time = best_time;
     }
 
-    u32 bcd = call_memory_bcd_8000D84_submenu_showSelectedFastestTime(shown_time).r0;
+    struct PackedBcd time = playtime_to_bcd(shown_time, best_time, other_time);
+    *conversion_out_a = time.r2_out;
+    *conversion_out_b = time.r3_out;
 
-    if ((s32)bcd > FASTEST_TIME_DISPLAY_LIMIT) {
-        out = 1;
-        return out;
-    }
+    if ((s32)time.packed > FASTEST_TIME_DISPLAY_LIMIT)
+        return 1;
 
-    /* Write the three time fields (bits 16-23, 8-15, 0-7) into the chatbox. */
+    /* Write the three time fields into the chatbox. */
     Chatbox *chatbox = eToolkit.ChatboxPtr;
-    chatbox->TextParam1 = bcd_pair_to_decimal(bcd, 16);
-    chatbox->TextParam2 = bcd_pair_to_decimal(bcd, 8);
-    chatbox->TextParam3 = bcd_pair_to_decimal(bcd, 0);
+    chatbox->TextParam1 = bcd_pair_to_decimal(time.packed, MINUTES_SHIFT);
+    chatbox->TextParam2 = bcd_pair_to_decimal(time.packed, SECONDS_SHIFT);
+    chatbox->TextParam3 = bcd_pair_to_decimal(time.packed, CENTIS_SHIFT);
 
-    out = 0;
-    call_chatbox_runScript_803FD78(A_eTextScript201BF00, script_index);
-    return out;
+    chatbox_run_and_queue_next(A_eTextScript201BF00, script_index);
+    return 0;
 }
 
 /* submenu_showSelectedFastestTime(r5 = menu entry) -> r0 (1 = not shown, 0 = shown) */
 Next submenu_showSelectedFastestTime(void) {
-    u32 result = show_selected_fastest_time(G(SubMenu, R5));
-    R0 = result;
+    R0 = show_selected_fastest_time(G(SubMenu, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 

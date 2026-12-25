@@ -3963,100 +3963,89 @@ Next sub_801CA28(void) {
 }
 
 /* ── ow_drawTilePatchByState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_CopyBackgroundTiles_result_ow_drawTilePatchByState;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_ow_drawTilePatchByState call_CopyBackgroundTiles_ow_drawTilePatchByState(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_ow_drawTilePatchByState){ R0, R1, R2, R3, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
-typedef struct { u32 r0, r1, r2, r7; bool z, n, c, v; } call_call_sub_3005EBA_result_ow_drawTilePatchByState;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_ow_drawTilePatchByState call_call_sub_3005EBA_ow_drawTilePatchByState(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_ow_drawTilePatchByState){ R0, R1, R2, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* ow_drawTilePatchByState (0801CA34): when an overworld object's state byte is on a
+ * 32-step boundary, redraws a two-row patch of background tiles: state 0 copies the
+ * patch graphic, any later boundary fills the patch with tile 0. */
 
-/* ow_drawTilePatchByState (0801CA34): draws a 32x32 block of background tiles for an
- * overworld object whose state byte is on a 32-pixel boundary.
- * r4 and r6 are restored to their entry values (the original pops them), and r5 is
- * the object pointer, returned unchanged. */
+enum {
+    STATE_BOUNDARY_MASK = 0x1F,   /* the patch changes only when these state bits are clear */
+    STATE_ERASE_START = 0x20,     /* from this state on, the patch is filled with the blank tile */
+    PATCH_RIGHT_COLUMN = 0x16,    /* start column of a patch with no extra width */
+    PATCH_BASE_WIDTH = 8,
+    PATCH_ROW_ow_drawTilePatchByState = 4,
+    PATCH_HEIGHT_ow_drawTilePatchByState = 2,
+    PATCH_TILE_BLOCK_ow_drawTilePatchByState = 3,
+    PATCH_BLANK_TILE = 0
+};
 
 typedef struct {
-    u32 r0;        /* result for r0 */
-    u32 r1;        /* result for r1 */
-    u32 r4;        /* entry value, restored */
-    u32 r5;        /* object pointer, restored */
-    u32 r6;        /* entry value, restored */
-    u32 nz_value;  /* SET_FLAGS_NZ(nz_value) reproduces the N/Z flags */
+    u32 column;     /* patch start column; the state byte when nothing is drawn */
+    u32 row;        /* row after the drawing loop; the state's low bits when nothing is drawn */
+    u32 offset;     /* offset of the last cell drawn */
+    u32 tiles;      /* tile source pointer after the copy, or the fill tile */
+    u32 nz_value;   /* value that gives the final N and Z flags */
+    bool carry;
+    bool overflow;
 } TilePatchResult;
 
-/* Re-encode a callee's Z and N flags so that SET_FLAGS_NZ reproduces them. */
-static u32 nz_value_from_flags(bool z, bool n) {
-    if (z) return 0;
-    if (n) return 0x80000000u;
-    return 1;
-}
-
-static TilePatchResult draw_tile_patch(Rec_draw_tile_patch_obj *obj, u32 entry_r4, u32 entry_r6) {
+static TilePatchResult draw_tile_patch(Rec_draw_tile_patch_obj *obj, u32 prior_offset, u32 prior_tiles,
+                                       bool prior_carry, bool prior_overflow) {
     u8 state = obj->unk_00;
-    /* Table at dword_801CA7C indexed by the byte at obj+0xB. */
-    u8 tile_group = dword_801CA7C[obj->unk_0B];
-    u32 j = 0x16 - tile_group;
-    u32 j_size = 8 + tile_group;
-    TilePatchResult res;
+    /* Each patch variant widens the patch to the left by a number of columns. */
+    u8 extra_width = dword_801CA7C[obj->unk_0B];
+    u32 column = PATCH_RIGHT_COLUMN - extra_width;
+    u32 width = PATCH_BASE_WIDTH + extra_width;
+    TilePatchResult result;
 
-    /* The original restores r4, r5 and r6 on every path. */
-    res.r4 = entry_r4;
-    res.r5 = (u32)(uintptr_t)obj;
-    res.r6 = entry_r6;
-
-    if ((state & 0x1F) != 0) {
-        /* Not on a 32-pixel boundary: nothing is drawn. The AND leaves
-         * r0 = state and r1 = state & 0x1F, and sets N/Z from r1. */
-        res.r0 = state;
-        res.r1 = state & 0x1F;
-        res.nz_value = res.r1;
-        return res;
+    if ((state & STATE_BOUNDARY_MASK) != 0) {
+        /* Between boundaries: nothing is drawn. */
+        result.column = state;
+        result.row = state & STATE_BOUNDARY_MASK;
+        result.offset = prior_offset;
+        result.tiles = prior_tiles;
+        result.nz_value = result.row;
+        result.carry = prior_carry;
+        result.overflow = prior_overflow;
+        return result;
     }
 
-    if (state < 0x20) {
-        call_CopyBackgroundTiles_result_ow_drawTilePatchByState r =
-            call_CopyBackgroundTiles_ow_drawTilePatchByState(j, 4, 3, A_byte_801D984, j_size, 2);
-        res.r0 = r.r0;
-        res.r1 = r.r1;
-        res.nz_value = nz_value_from_flags(r.z, r.n);
-        return res;
+    result.column = column;
+
+    if (state < STATE_ERASE_START) {
+        CopyTilesResult copy = copy_background_tile_block(column, PATCH_ROW_ow_drawTilePatchByState, PATCH_TILE_BLOCK_ow_drawTilePatchByState,
+                                                          A_byte_801D984, width, PATCH_HEIGHT_ow_drawTilePatchByState);
+        result.row = copy.row;
+        result.offset = copy.offset;
+        result.tiles = copy.tile_ptr;
+        /* Flags of the copy loop's last row compare. */
+        result.nz_value = copy.row - copy.end_row;
+        result.carry = copy.row >= copy.end_row;
+        result.overflow = (((copy.row ^ copy.end_row) & (copy.row ^ (copy.row - copy.end_row))) >> 31) != 0;
+        return result;
     }
 
-    call_call_sub_3005EBA_result_ow_drawTilePatchByState s = call_call_sub_3005EBA_ow_drawTilePatchByState(j, 4, 3, 0, j_size, 2);
-    res.r0 = s.r0;
-    res.r1 = s.r1;
-    res.nz_value = nz_value_from_flags(s.z, s.n);
-    return res;
+    result.offset = fill_background_rect(column, PATCH_ROW_ow_drawTilePatchByState, PATCH_TILE_BLOCK_ow_drawTilePatchByState, PATCH_BLANK_TILE,
+                                         width, PATCH_HEIGHT_ow_drawTilePatchByState);
+    result.row = PATCH_ROW_ow_drawTilePatchByState + PATCH_HEIGHT_ow_drawTilePatchByState;
+    result.tiles = PATCH_BLANK_TILE;
+    /* The fill loop ends on an equal row compare. */
+    result.nz_value = 0;
+    result.carry = true;
+    result.overflow = false;
+    return result;
 }
 
 Next ow_drawTilePatchByState(void) {
-    TilePatchResult res = draw_tile_patch(G(Rec_draw_tile_patch_obj, R5), R4, R6);
-    R0 = res.r0;
-    R1 = res.r1;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
+    u32 saved_r4 = R4, object = R5;
+    TilePatchResult res = draw_tile_patch(G(Rec_draw_tile_patch_obj, R5), R2, R3, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = res.column, R1 = res.row, R2 = res.offset, R3 = res.tiles;
+    R4 = saved_r4, R5 = object;
     SET_FLAGS_NZ(res.nz_value);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -5253,25 +5242,7 @@ Next req_countdownDispatch(void) {
 }
 
 /* ── sub_801D1F6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6 call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* State block of the on-screen gauge (byte offsets from A_unk_2036850) */
-#define GAUGE_X_sub_801D1F6           0x2   /* screen X of the first body tile */
-#define GAUGE_Y_sub_801D1F6           0x3   /* screen Y */
-#define GAUGE_BODY_TILES  0x9   /* number of 8px body sprites (at least 1) */
-#define GAUGE_BAR1_UNITS  0xA   /* 0..4: visible 8px units of the first 32px bar, 0 = none */
-#define GAUGE_BAR2_UNITS  0xB   /* same for the second bar */
-#define GAUGE_HAS_CAP     0xC   /* nonzero: draw the end cap */
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* OAM attr0 | attr1 << 16 fields */
 #define ATTR01_TALL             0x8000u       /* shape of a body sprite */
@@ -5285,82 +5256,80 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6 call_spr
 #define GAUGE_BAR2_ATTR2  0xB3AC
 #define GAUGE_CAP_ATTR2   0xB390
 
-#define GAUGE_LAYER       0
-#define GAUGE_LIST_POS    6
+enum {
+    GAUGE_LAYER = 0,
+    GAUGE_LIST_POS = 6,
+    BODY_WIDTH_PX = 8,      /* each body sprite is one 8px column */
+    BODY_TILE_STEP = 2,     /* tiles used by one 8x16 body sprite */
+    BAR_UNITS = 4,          /* a full bar shows this many units */
+    BAR_UNIT_PX = 8,
+    BAR_WIDTH_PX = 32
+};
 
-/* What the function leaves in r0, r1 and the condition flags. */
+/* What drawing the gauge leaves for the caller. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 nzValue;        /* a value whose N/Z are the final N/Z */
-    u32 addLhs, addRhs; /* an addition whose C/V are the final C/V */
+    u32 lastValue;      /* the empty part's count, or the cap's attr2 */
+    bool endedEarly;    /* stopped at an empty part, so no end cap was queued */
 } GaugeDrawResult;
 
-static GaugeDrawResult gauge_result(u32 r0, u32 r1, bool n, bool z, bool c, bool v) {
-    GaugeDrawResult result;
-
-    result.r0 = r0;
-    result.r1 = r1;
-    result.nzValue = z ? 0 : (n ? 0x80000000u : 1);
-    if (v) {
-        result.addLhs = c ? 0x80000000u : 0x40000000u;
-        result.addRhs = result.addLhs;
-    } else {
-        result.addLhs = c ? 0xFFFFFFFFu : 0;
-        result.addRhs = c ? 1 : 0;
-    }
-    return result;
-}
-
 /* Queue the gauge's sprites from left to right: body tiles, up to two
- * partially visible bars, then the end cap. */
-static GaugeDrawResult draw_gauge(void) {
+ * partially visible bars, then the end cap.
+ * When it stops before the cap, nextAttr01 receives the position and shape reached;
+ * after the cap, it keeps what queuing the cap left there. */
+static GaugeDrawResult draw_gauge(u32 *nextAttr01) {
     u32 attr01 = ATTR01_TALL + ATTR01_X(unk_2036850.unk_02)
-               + (u32)unk_2036850.unk_03;
+               + unk_2036850.unk_03;
     u32 attr2 = GAUGE_BODY_ATTR2;
-    u32 tilesLeft = unk_2036850.unk_09;
+    u32 tilesLeft = unk_2036850.unk_09;     /* body sprite count, at least 1 */
     u32 units;
 
     do {
-        call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, attr2, GAUGE_LAYER, GAUGE_LIST_POS);
-        attr01 += ATTR01_X(8);
-        attr2 += 2;
+        queue_sprite_oam_entry(attr01, attr2, GAUGE_LAYER, GAUGE_LIST_POS);
+        attr01 += ATTR01_X(BODY_WIDTH_PX);
+        attr2 += BODY_TILE_STEP;
         tilesLeft--;
     } while (tilesLeft != 0);
 
-    units = unk_2036850.unk_0A;
-    if (units == 0)
-        return gauge_result(attr01, units, false, true, true, false); /* flags of cmp 0, 0 */
-
-    /* switch to the bar shape; the hidden part of a bar is shifted left, under what precedes it */
-    attr01 = attr01 - ATTR01_TALL - ATTR01_X((4 - units) * 8) + ATTR01_BAR_SHAPE_SIZE;
-    call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_BAR1_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
-    attr01 += ATTR01_X(32);
-
-    units = unk_2036850.unk_0B;
-    if (units != 0) {
-        attr01 -= ATTR01_X((4 - units) * 8);
-        call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_BAR2_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
-        attr01 += ATTR01_X(32);
+    units = unk_2036850.unk_0A;             /* visible units of the first bar */
+    if (units == 0) {
+        *nextAttr01 = attr01;
+        return (GaugeDrawResult){ units, true };
     }
 
-    units = unk_2036850.unk_0C;
-    if (units == 0)
-        return gauge_result(attr01, units, false, true, true, false); /* flags of cmp 0, 0 */
+    /* switch to the bar shape; the hidden part of a bar is shifted left, under what precedes it */
+    attr01 = attr01 - ATTR01_TALL - ATTR01_X((BAR_UNITS - units) * BAR_UNIT_PX) + ATTR01_BAR_SHAPE_SIZE;
+    queue_sprite_oam_entry(attr01, GAUGE_BAR1_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
+    attr01 += ATTR01_X(BAR_WIDTH_PX);
+
+    units = unk_2036850.unk_0B;             /* visible units of the second bar */
+    if (units != 0) {
+        attr01 -= ATTR01_X((BAR_UNITS - units) * BAR_UNIT_PX);
+        queue_sprite_oam_entry(attr01, GAUGE_BAR2_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
+        attr01 += ATTR01_X(BAR_WIDTH_PX);
+    }
+
+    units = unk_2036850.unk_0C;             /* nonzero: draw the end cap */
+    if (units == 0) {
+        *nextAttr01 = attr01;
+        return (GaugeDrawResult){ units, true };
+    }
 
     attr01 = (attr01 & ~ATTR01_SHAPE_SIZE_MASK) | ATTR01_CAP_SHAPE_SIZE;
-    call_sprite_queueOamEntryThunk_802FE28_result_sub_801D1F6 queued =
-        call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_CAP_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
-    return gauge_result(queued.r0, GAUGE_CAP_ATTR2, queued.n, queued.z, queued.c, queued.v);
+    queue_sprite_oam_entry(attr01, GAUGE_CAP_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
+    return (GaugeDrawResult){ GAUGE_CAP_ATTR2, false };
 }
 
-/* sub_801D1F6() -> r0, r1, flags (r2/r3 are left by the sprite calls) */
+/* sub_801D1F6() -> r0, r1, r2 = layer, r3 = list position, flags.
+ * An early stop gives the flags of comparing an empty count with 0; after the cap,
+ * the flags stay as queuing it left them. */
 Next sub_801D1F6(void) {
-    GaugeDrawResult result = draw_gauge();
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_ADD(result.addLhs, result.addRhs); /* C and V */
-    SET_FLAGS_NZ(result.nzValue);                /* then N and Z */
+    GaugeDrawResult result = draw_gauge(&R0);
+    R1 = result.lastValue;
+    R2 = GAUGE_LAYER;
+    R3 = GAUGE_LIST_POS;
+    SET_FLAGS_NZ(!result.endedEarly * (((u32)NEGATIVE_FLAG() << 31) | !ZERO_FLAG()));
+    cpu.c = result.endedEarly || CARRY_FLAG();
+    cpu.v = !result.endedEarly && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
 }
 
@@ -5924,63 +5893,67 @@ Next battle_advanceAnimCounters(void) {
 }
 
 /* ── battle_drawPlayerSideSpriteSet ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_drawPlayerSideSpriteSet;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_drawPlayerSideSpriteSet call_QueueEightWordAlignedGFXTransfer_battle_drawPlayerSideSpriteSet(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_drawPlayerSideSpriteSet){ R3, R4, R5, R6, R7 };
-}
-
 EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline Rec_draw_player_side_sprite_set_entry *call_getEntryPtr_2036120_1D0_802E070(u32 index) {
     return G(Rec_draw_player_side_sprite_set_entry, entry_slot_address(index, A_unk_2036120).sum);
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-static void draw_player_side_sprite_set(Rec_draw_player_side_sprite_set_spriteSet *spriteSet) {
+#define TILE_FRAME_BYTES 0x40          /* size of one two-tile frame */
+#define SPRITE_TILES_VRAM 0x06017900   /* OBJ VRAM destination of the frame */
+#define PLAYER_SIDE_X_SPACING 0x50     /* horizontal shift per unit of the entry's side value */
+#define PHASE_COUNT 3                  /* length of the vertical bobbing cycle */
+#define CENTER_ATTR01 0x80044080u      /* OAM attributes 0/1 of the middle sprite */
+#define CENTER_X_ADJUST 0x14u          /* extra X of the middle sprite */
+#define CENTER_ATTR2 0xC3C0
+#define END_ATTR01 0x8090u             /* OAM attributes 0/1 of the left end */
+#define RIGHT_END_X_DISTANCE 0x48u     /* X distance from the left end to the right end */
+#define END_ATTR2 0xC3C8
+#define ATTR01_X_SHIFT 16              /* X position within attributes 0/1 */
+#define ATTR01_HFLIP (1u << 28)
+#define SPRITE_LAYER 3
+#define SPRITE_ORDER 0
+
+/* The queueing arguments of the last sprite, which the caller finds afterwards. */
+typedef struct { u32 attr2, layer, order; } PlayerSideSpriteArgs;
+
+static PlayerSideSpriteArgs draw_player_side_sprite_set(Rec_draw_player_side_sprite_set_spriteSet *spriteSet) {
     /* Alternate between the two tile frames. */
     u32 frame = spriteSet->unk_36 & 1u;
-    call_QueueEightWordAlignedGFXTransfer_battle_drawPlayerSideSpriteSet(
-        A_playerSideSpriteTiles + frame * 0x40, 0x06017900, 0x40);
+    queue_eight_word_transfer(
+        A_playerSideSpriteTiles + frame * TILE_FRAME_BYTES, SPRITE_TILES_VRAM, TILE_FRAME_BYTES);
 
     BattleState *battleState = eToolkit.BattleStatePtr;
     u32 playerSide = battleState->PlayerSide;
     Rec_draw_player_side_sprite_set_entry *entry = call_getEntryPtr_2036120_1D0_802E070(playerSide);
-    u32 xOffset = (0x50u * (u32)entry->unk_3E) << 16;
+    u32 xOffset = (PLAYER_SIDE_X_SPACING * entry->unk_3E) << ATTR01_X_SHIFT;
 
-    /* Both halves of the animation share the same vertical offsets. */
+    /* Wrap the animation counter into the vertical offset table. */
     u32 phase = spriteSet->unk_36;
-    if (phase >= 3)
-        phase -= 3;
+    if (phase >= PHASE_COUNT)
+        phase -= PHASE_COUNT;
 
     u32 yOffset = dword_801D510[phase];
-    u32 center = 0x80044080u + yOffset + xOffset + (0x14u << 16);
-    call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(center, 0xC3C0, 3, 0);
+    u32 center = CENTER_ATTR01 + yOffset + xOffset + (CENTER_X_ADJUST << ATTR01_X_SHIFT);
+    queue_sprite_oam_entry(center, CENTER_ATTR2, SPRITE_LAYER, SPRITE_ORDER);
 
     /* Draw the two ends, flipping the right one horizontally. */
-    u32 left = 0x8090u + xOffset;
-    u32 right = (left + (0x48u << 16)) | (1u << 28);
-    call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(left, 0xC3C8, 3, 0);
-    call_sprite_queueOamEntryThunk_802FE28_battle_drawPlayerSideSpriteSet(right, 0xC3C8, 3, 0);
+    u32 left = END_ATTR01 + xOffset;
+    u32 right = (left + (RIGHT_END_X_DISTANCE << ATTR01_X_SHIFT)) | ATTR01_HFLIP;
+    queue_sprite_oam_entry(left, END_ATTR2, SPRITE_LAYER, SPRITE_ORDER);
+    queue_sprite_oam_entry(right, END_ATTR2, SPRITE_LAYER, SPRITE_ORDER);
+
+    return (PlayerSideSpriteArgs){ END_ATTR2, SPRITE_LAYER, SPRITE_ORDER };
 }
 
 Next battle_drawPlayerSideSpriteSet(void) {
-    draw_player_side_sprite_set(G(Rec_draw_player_side_sprite_set_spriteSet, R5));
+    PlayerSideSpriteArgs last = draw_player_side_sprite_set(G(Rec_draw_player_side_sprite_set_spriteSet, R5));
+    R1 = last.attr2;
+    R2 = last.layer;
+    R3 = last.order;
     RETURN_TO_CALLER();
 }
 
@@ -7952,45 +7925,41 @@ Next sprite_queueGfxBatchAndDispatch(void) {
 }
 
 /* ── sub_801DDD8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result_first, result_second, result_third, result_fourth; bool carry, overflow; } call_call_sub_3005EBA_result_sub_801DDD8;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_801DDD8 call_call_sub_3005EBA_sub_801DDD8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_801DDD8){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-typedef struct { u32 result_first, result_second; bool zero, negative; } call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8 call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801DDD8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* The rectangle of the battle screen that is filled, and the tile used to fill it. */
+enum {
+    AREA_X = 6,
+    AREA_Y = 0,
+    AREA_BACKGROUND = 3,
+    AREA_FILL_TILE = 0,
+    AREA_WIDTH = 18,
+    AREA_HEIGHT = 2
+};
 
-/* Window setup call with fixed dimensions, then clear bit 4 (0x10) of the flag word.
- * Returns that bit mask, which the original leaves in the first argument register. */
-static u32 setup_and_clear_flag_bit4(void) {
-    call_call_sub_3005EBA_sub_801DDD8(6, 0, 3, 0, 0x12, 2);
+typedef struct {
+    u32 flag_mask;
+    u32 clear_result;
+    u32 fill_tile;
+} AreaClearResult;
+
+/* Fill the area of the background with the blank tile, then clear bit 4 of the flag word. */
+static AreaClearResult fill_area_and_clear_flag(void) {
+    fill_background_rect(AREA_X, AREA_Y, AREA_BACKGROUND, AREA_FILL_TILE, AREA_WIDTH, AREA_HEIGHT);
     u32 flag_mask = 1u << 4;
-    call_flags_clearBits_20352C4_801BEC2_sub_801DDD8(flag_mask);
-    return flag_mask;
+    u32 clear_result = clear_flag_bits(flag_mask);
+    return (AreaClearResult){ flag_mask, clear_result, AREA_FILL_TILE };
 }
 
-/* sub_801DDD8: performs the setup call and the flag clear, then returns the mask as the first result.
- * The callee overwrites two saved registers, so the adapter restores the caller's values. */
+/* sub_801DDD8: besides the mask, leaves behind the flag struct's address, the flag clear's result
+ * and the fill tile, as the original's calls do. */
 Next sub_801DDD8(void) {
-    u32 caller_r4 = R4;
-    u32 caller_r5 = R5;
-    R0 = setup_and_clear_flag_bit4();
-    R4 = caller_r4;
-    R5 = caller_r5;
+    AreaClearResult result = fill_area_and_clear_flag();
+    R0 = result.flag_mask;
+    R1 = A_eStruct2035280;
+    R2 = result.clear_result;
+    R3 = result.fill_tile;
     RETURN_TO_CALLER();
 }
 
@@ -8050,67 +8019,37 @@ Next setupBattleBackground_801DDF6(void) {
 }
 
 /* ── battle_runSetupAndClearFlag_801DE64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801DE64;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_801DE64 call_call_sub_3005EBA_sub_801DE64(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_801DE64){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64 call_flags_clearBits_20352C4_801BEC2_sub_801DE64(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* Parameters given to the setup routine (0x3005EBA). Their game meaning is not known yet. */
+/* The background rectangle that is filled: 18 by 2 tiles of tile 0, from column 6 of row 0. */
 enum {
-    SETUP_PARAM_A = 6,
-    SETUP_PARAM_B = 0,
-    SETUP_PARAM_C = 3,
-    SETUP_PARAM_D = 0,
-    SETUP_PARAM_E = 0x12,
-    SETUP_PARAM_F = 2,
+    FILL_X = 6,
+    FILL_Y = 0,
+    FILL_BACKGROUND = 3,
+    FILL_TILE = 0,
+    FILL_WIDTH = 0x12,
+    FILL_HEIGHT = 2,
 };
 
-/* Flag bit cleared once the setup call has been made. */
+/* Battle flag bit cleared once the rectangle has been filled. */
 #define SUB_801DE64_CLEARED_FLAG (1u << 0x11)
 
-typedef struct {
-    u32 preserved_first;      /* caller's first word, handed back unchanged */
-    u32 preserved_second;     /* caller's second word, handed back unchanged */
-    u32 cleared_flag_mask;
-} Sub801DE64Result;
-
-/* Run the 0x3005EBA routine with a fixed set of parameters, then clear flag bit 17. */
-static Sub801DE64Result setup_and_clear_flag(u32 preserved_first, u32 preserved_second) {
-    Sub801DE64Result result;
-
-    call_call_sub_3005EBA_sub_801DE64(
-        SETUP_PARAM_A, SETUP_PARAM_B, SETUP_PARAM_C,
-        SETUP_PARAM_D, SETUP_PARAM_E, SETUP_PARAM_F);
-    call_flags_clearBits_20352C4_801BEC2_sub_801DE64(SUB_801DE64_CLEARED_FLAG);
-
-    result.preserved_first = preserved_first;
-    result.preserved_second = preserved_second;
-    result.cleared_flag_mask = SUB_801DE64_CLEARED_FLAG;
-    return result;
+/* Fill a fixed rectangle of a background, then clear battle flag bit 17.
+ * Returns what clearing the flag bit returns. */
+static u32 fill_rect_and_clear_flag(void) {
+    fill_background_rect(FILL_X, FILL_Y, FILL_BACKGROUND, FILL_TILE, FILL_WIDTH, FILL_HEIGHT);
+    return clear_flag_bits(SUB_801DE64_CLEARED_FLAG);
 }
 
 Next battle_runSetupAndClearFlag_801DE64(void) {
-    Sub801DE64Result result = setup_and_clear_flag(R4, R5);
-    R4 = result.preserved_first;
-    R5 = result.preserved_second;
-    R0 = result.cleared_flag_mask;
+    u32 saved_first = R4, saved_second = R5;
+    R2 = fill_rect_and_clear_flag();
+    R0 = SUB_801DE64_CLEARED_FLAG;
+    R1 = A_eStruct2035280;
+    R3 = FILL_TILE;
+    R4 = saved_first;
+    R5 = saved_second;
     RETURN_TO_CALLER();
 }
 
@@ -8572,57 +8511,39 @@ Next GetCustGauge(void) {
 }
 
 /* ── chatbox_openMessageWindow_801DFEA ── */
-/* Window layout: 18 x 3 cells at the screen origin, box style 0x11 on layer 2. */
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
+
+/* The message window's cell rectangle and the flag bit that is cleared with it. */
 enum {
-    MESSAGE_WINDOW_WIDTH_CELLS = 18,
-    MESSAGE_WINDOW_HEIGHT_CELLS = 3,
-    /* Box style of the standard dialogue window. */
-    MESSAGE_WINDOW_BOX_STYLE = 0x11,
-    /* Layer the dialogue window is drawn on. */
-    MESSAGE_WINDOW_LAYER = 2,
-    /* Bit 6 of the flag word, the window-active mode bit. */
-    MESSAGE_WINDOW_ACTIVE_FLAG = 1u << 6,
+    MESSAGE_RECT_COLUMN = 0,
+    MESSAGE_RECT_ROW = 18,
+    MESSAGE_RECT_WIDTH_CELLS = 17,
+    MESSAGE_RECT_HEIGHT_CELLS = 2,
+    MESSAGE_RECT_BACKGROUND = 3,
+    MESSAGE_RECT_TILE = 0,
+    /* Bit 6 of the flag word. */
+    MESSAGE_WINDOW_FLAG = 1u << 6,
 };
 
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet.
- * Draws a box at the given origin with the given size, style and layer.
- * The callee's results are left in the guest registers. */
-static inline void call_sub_3005EBA_draw_box(u32 origin_x, u32 width_cells, u32 height_cells,
-                                             u32 origin_y, u32 box_style, u32 layer) {
-    R0 = origin_x;
-    R1 = width_cells;
-    R2 = height_cells;
-    R3 = origin_y;
-    R4 = box_style;
-    R5 = layer;
-    GUEST_CALL(call_sub_3005EBA);
+/* Fill the message window's rectangle with tile 0, then clear its bit in the flag word.
+ * Returns what clearing the flag bit returns. */
+static u32 open_message_window(void) {
+    fill_background_rect(MESSAGE_RECT_COLUMN, MESSAGE_RECT_ROW, MESSAGE_RECT_BACKGROUND,
+                         MESSAGE_RECT_TILE, MESSAGE_RECT_WIDTH_CELLS, MESSAGE_RECT_HEIGHT_CELLS);
+    return clear_flag_bits(MESSAGE_WINDOW_FLAG);
 }
 
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet.
- * Clears the flag bits given in mask. The callee's results are left in the guest registers. */
-static inline void flags_clearBits_mask(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-}
-
-/* Open the standard dialogue window: draw the box, then clear the window-active bit
- * in the flag word, in the original's call order. */
-static void open_message_window(void) {
-    call_sub_3005EBA_draw_box(0, MESSAGE_WINDOW_WIDTH_CELLS, MESSAGE_WINDOW_HEIGHT_CELLS,
-                              0, MESSAGE_WINDOW_BOX_STYLE, MESSAGE_WINDOW_LAYER);
-    flags_clearBits_mask(MESSAGE_WINDOW_ACTIVE_FLAG);
-}
-
-/* 0801DFEA: push {r4,r5,lr} ... pop {r4,r5,pc}.
- * The adapter restores r4/r5 and the return address, as the original's pop does. */
+/* 0801DFEA: besides the flag result, the original leaves the cleared mask, the flag
+ * struct's address and the tile number behind, and keeps r4/r5. */
 Next chatbox_openMessageWindow_801DFEA(void) {
-    u32 return_lr = LR;
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    open_message_window();
+    u32 saved_r4 = R4, saved_r5 = R5;
+    R2 = open_message_window();
+    R0 = MESSAGE_WINDOW_FLAG;
+    R1 = A_eStruct2035280;
+    R3 = MESSAGE_RECT_TILE;
     R4 = saved_r4;
     R5 = saved_r5;
-    LR = return_lr;
     RETURN_TO_CALLER();
 }
 
@@ -8711,58 +8632,49 @@ Next eStruct2035280_requestBit40AndDispatch(void) {
 }
 
 /* ── battle_spawnObjectFromRecord_801E022 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_battle_spawnObjectFromRecord_801E022;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_battle_spawnObjectFromRecord_801E022 call_call_sub_3005EBA_battle_spawnObjectFromRecord_801E022(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_battle_spawnObjectFromRecord_801E022){ R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_battle_spawnObjectFromRecord_801E022;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_battle_spawnObjectFromRecord_801E022 call_flags_clearBits_20352C4_801BEC2_battle_spawnObjectFromRecord_801E022(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_battle_spawnObjectFromRecord_801E022){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 /* battle_spawnObjectFromRecord_801E022: 0801E022-0801E03E THUMB, bn6f asm00_2.s:32435
- * Spawns the object described by the record at r5: bytes 1 and 2 go to the spawner
- * with fixed parameters, then flag 0x80 is cleared. */
+ * Fills a small background rectangle with tile 0 at the position held in bytes 1 and 2
+ * of the record, then clears flag bit 0x80 in the flag word of eStruct2035280. */
 
-/* Values the original restores with its pop: r4 is the caller's own value and
- * r5 is the record pointer, both unchanged by this function. */
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
+
+enum {
+    RECT_BACKGROUND = 3,
+    RECT_TILE = 0,
+    RECT_WIDTH = 6,
+    RECT_HEIGHT = 2,
+    RECT_PRESENT_FLAG = 0x80
+};
+
+/* What this function leaves behind for its callers. */
 typedef struct {
-    u32 r4;
-    u32 r5;
-} SpawnObjectRestore;
+    u32 cleared_mask;
+    u32 flags_struct_address;
+    u32 flags_result;
+    u32 fill_tile;
+} SpawnObjectResult;
 
-static SpawnObjectRestore spawn_object_from_record(Rec_spawn_object_from_record_record *record, u32 saved_r4) {
-    /* Spawn parameters taken from the record. */
-    u32 first_byte = record->unk_01;
-    u32 second_byte = record->unk_02;
+static SpawnObjectResult spawn_object_from_record(const Rec_spawn_object_from_record_record *record) {
+    /* Rectangle position taken from the record. */
+    u32 x = record->unk_01;
+    u32 y = record->unk_02;
 
-    call_call_sub_3005EBA_battle_spawnObjectFromRecord_801E022(first_byte, second_byte, 3, 0, 6, 2);
+    fill_background_rect(x, y, RECT_BACKGROUND, RECT_TILE, RECT_WIDTH, RECT_HEIGHT);
 
-    /* Clear flag bit 0x80 (mov #1 / lsl #7). */
-    call_flags_clearBits_20352C4_801BEC2_battle_spawnObjectFromRecord_801E022(0x80);
+    u32 flags_result = clear_flag_bits(RECT_PRESENT_FLAG);
 
-    SpawnObjectRestore restored = { saved_r4, (uintptr_t)record };
-    return restored;
+    SpawnObjectResult result = { RECT_PRESENT_FLAG, A_eStruct2035280, flags_result, RECT_TILE };
+    return result;
 }
 
-/* Thin adapter: the entry registers r4 and r5 are read up front and restored after the calls. */
+/* Thin adapter: the record pointer comes in r5. */
 Next battle_spawnObjectFromRecord_801E022(void) {
-    SpawnObjectRestore restored = spawn_object_from_record(G(Rec_spawn_object_from_record_record, R5), R4);
-    R4 = restored.r4;
-    R5 = restored.r5;
+    SpawnObjectResult result = spawn_object_from_record(G(Rec_spawn_object_from_record_record, R5));
+    R0 = result.cleared_mask;
+    R1 = result.flags_struct_address;
+    R2 = result.flags_result;
+    R3 = result.fill_tile;
     RETURN_TO_CALLER();
 }
 
@@ -8823,71 +8735,34 @@ Next background_applyFixedTilePatch_801E03E(void) {
 
 /* ── battle_hudRedrawClearFlag_801E060 ── */
 /* battle_hudRedrawClearFlag_801E060 (0x0801E060)
- * Calls call_sub_3005EBA with fixed arguments, then clears battle flag bit 23.
- * The caller's values are handed back unchanged by the adapter. The flag result is
- * returned as nzValue and written to the N/Z flags by the adapter.
- * call_sub_3005EBA and flags_clearBits_20352C4_801BEC2 have no typed interface yet,
- * so their wrappers stay in register form. */
+ * Fills a small HUD rectangle on a background with tile 0, then clears
+ * battle flag bit 23. */
 
-#define SUB_801E060_CLEAR_BITS (1u << 23)          /* battle flag bit 23 */
-#define SUB_801E060_OVERFLOW_ADDEND (1u << 30)     /* x + x overflows: V set, C clear */
-#define SUB_801E060_NEGATIVE_VALUE (1u << 31)      /* sign bit: N set */
-#define HUD_REDRAW_ARG_FIRST 0x18                  /* first argument of call_sub_3005EBA (meaning not yet known) */
-#define HUD_REDRAW_ARG_THIRD 3                     /* third argument of call_sub_3005EBA (meaning not yet known) */
-#define HUD_REDRAW_ARG_FIFTH 6                     /* fifth argument of call_sub_3005EBA (meaning not yet known) */
-#define HUD_REDRAW_ARG_SIXTH 2                     /* sixth argument of call_sub_3005EBA (meaning not yet known) */
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 outputA, outputB, outputC, outputD; bool overflow; } call_call_sub_3005EBA_result_sub_801E060;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_801E060 call_call_sub_3005EBA_sub_801E060(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_801E060){ R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+enum {
+    HUD_RECT_X = 0x18,
+    HUD_RECT_Y = 0,
+    HUD_RECT_BACKGROUND = 3,
+    HUD_RECT_TILE = 0,
+    HUD_RECT_WIDTH = 6,
+    HUD_RECT_HEIGHT = 2,
+    HUD_REDRAW_FLAG = 1 << 23   /* battle flag bit 23 */
+};
 
-typedef struct { u32 resultA, resultB; bool zero, negative; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E060;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 call_flags_clearBits_20352C4_801BEC2_sub_801E060(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E060){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct {
-    u32 callerValueA;   /* the caller's first saved value, handed back unchanged */
-    u32 callerValueB;   /* the caller's second saved value, handed back unchanged */
-} Sub801E060Result;
-
-/* Run call_sub_3005EBA with its fixed arguments, then clear flag bit 23. */
-static Sub801E060Result sub_801E060_run(u32 callerValueA, u32 callerValueB) {
-    Sub801E060Result result;
-
-    call_call_sub_3005EBA_sub_801E060(
-        HUD_REDRAW_ARG_FIRST, 0, HUD_REDRAW_ARG_THIRD, 0, HUD_REDRAW_ARG_FIFTH, HUD_REDRAW_ARG_SIXTH);
-    call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 cleared =
-        call_flags_clearBits_20352C4_801BEC2_sub_801E060(SUB_801E060_CLEAR_BITS);
-
-    result.callerValueA = callerValueA;
-    result.callerValueB = callerValueB;
-
-    if (cleared.zero)
-        { }
-    else if (cleared.negative)
-        { }
-
-    return result;
+/* Fill the HUD rectangle and clear the flag; returns what clear_flag_bits returns. */
+static u32 redraw_hud_and_clear_flag(void) {
+    fill_background_rect(HUD_RECT_X, HUD_RECT_Y, HUD_RECT_BACKGROUND, HUD_RECT_TILE,
+                         HUD_RECT_WIDTH, HUD_RECT_HEIGHT);
+    return clear_flag_bits(HUD_REDRAW_FLAG);
 }
 
 Next battle_hudRedrawClearFlag_801E060(void) {
-    Sub801E060Result result = sub_801E060_run(R4, R5);
-    R4 = result.callerValueA;
-    R5 = result.callerValueB;
+    R2 = redraw_hud_and_clear_flag();
+    R0 = HUD_REDRAW_FLAG;
+    R1 = A_eStruct2035280;
+    R3 = HUD_RECT_TILE;
     RETURN_TO_CALLER();
 }
 
@@ -9030,70 +8905,66 @@ Next sub_801E0D0(void) {
 }
 
 /* ── event_markStepDoneAndPlayFinishEffects_801E0DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 out_a, out_b, out_c, out_d; bool v; } call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_event_markStepDoneAndPlayFinishEffects_801E0DC){ R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-typedef struct { u32 first_out, second_out; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-/* Fixed arguments of the finish effect draw call, and the effect ids. */
+/* The two tile rectangles filled when the step finishes, and the done marker. */
 enum {
-    FINISH_EFFECT_ARG1 = 2,
-    FINISH_EFFECT_ARG2 = 3,
-    FINISH_EFFECT_ARG3 = 0,
-    FINISH_EFFECT_ARG4 = 4,
-    FINISH_EFFECT_ARG5 = 2,
-    FINISH_EFFECT_FIRST_ID = 6,
-    FINISH_EFFECT_SECOND_ID = 0x1A,
+    FINISH_RECT_LEFT_X = 6,
+    FINISH_RECT_RIGHT_X = 0x1A,
+    FINISH_RECT_Y = 2,
+    FINISH_RECT_BACKGROUND = 3,
+    FINISH_RECT_TILE = 0,
+    FINISH_RECT_WIDTH = 4,
+    FINISH_RECT_HEIGHT = 2,
     STEP_DONE_MARK = 0xFF,
     CLEAR_FLAG_EVENT_BIT = 10,
 };
 
-/* Plays one finish effect with the fixed arguments. */
-static void play_finish_effect(u32 effect_id) {
-    call_call_sub_3005EBA_event_markStepDoneAndPlayFinishEffects_801E0DC(
-        effect_id, FINISH_EFFECT_ARG1, FINISH_EFFECT_ARG2, FINISH_EFFECT_ARG3,
-        FINISH_EFFECT_ARG4, FINISH_EFFECT_ARG5);
+/* Bytes in the padding at the start of Struct2035280, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x8];
+    u8 State;
+    u8 pad_09[1];
+    u8 Phase;
+} FinishStepRecord;
+
+typedef struct {
+    u32 clear_mask;      /* event flag bits that were cleared */
+    u32 flags_result;    /* what the flag-clearing call returned */
+    u32 fill_tile;       /* tile used by the last rectangle fill */
+} FinishStepResult;
+
+/* Fills one finish rectangle on the background, starting at the given column. */
+static void fill_finish_rect(u32 x) {
+    fill_background_rect(x, FINISH_RECT_Y, FINISH_RECT_BACKGROUND, FINISH_RECT_TILE,
+                         FINISH_RECT_WIDTH, FINISH_RECT_HEIGHT);
 }
 
-/* Marks the step as done (state and phase set to the done mark), plays the
- * two finish effects, then clears the event flag bit.
- * Returns what the flag-clearing call leaves for the caller. */
-static call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC mark_step_done_and_play_finish_effects(BattleObject *step) {
-    step->CurState = STEP_DONE_MARK;
-    step->CurPhase = STEP_DONE_MARK;
-    play_finish_effect(FINISH_EFFECT_FIRST_ID);
-    play_finish_effect(FINISH_EFFECT_SECOND_ID);
-    return call_flags_clearBits_20352C4_801BEC2_event_markStepDoneAndPlayFinishEffects_801E0DC(1u << CLEAR_FLAG_EVENT_BIT);
+/* Marks the step as done (state and phase set to the done mark), fills the
+ * two finish rectangles, then clears the event flag bit. */
+static FinishStepResult mark_step_done_and_play_finish_effects(Struct2035280 *event) {
+    FinishStepRecord *step = (FinishStepRecord *)event;
+    FinishStepResult result;
+
+    step->State = STEP_DONE_MARK;
+    step->Phase = STEP_DONE_MARK;
+    fill_finish_rect(FINISH_RECT_LEFT_X);
+    fill_finish_rect(FINISH_RECT_RIGHT_X);
+
+    result.clear_mask = 1u << CLEAR_FLAG_EVENT_BIT;
+    result.flags_result = clear_flag_bits(result.clear_mask);
+    result.fill_tile = FINISH_RECT_TILE;
+    return result;
 }
 
-/* Entry point. The original restores the step pointer and the saved
- * register from its push/pop pair, so they are written back after the call. */
+/* Entry point. */
 Next event_markStepDoneAndPlayFinishEffects_801E0DC(void) {
-    u32 step_addr = R5;
-    u32 saved_r4 = R4;
-    call_flags_clearBits_20352C4_801BEC2_result_event_markStepDoneAndPlayFinishEffects_801E0DC res =
-        mark_step_done_and_play_finish_effects(G(BattleObject, step_addr));
-    R1 = res.first_out;
-    R2 = res.second_out;
-    R4 = saved_r4;
-    R5 = step_addr;
+    FinishStepResult res = mark_step_done_and_play_finish_effects(G(Struct2035280, R5));
+    R0 = res.clear_mask;
+    R1 = A_eStruct2035280;
+    R2 = res.flags_result;
+    R3 = res.fill_tile;
     RETURN_TO_CALLER();
 }
 
@@ -9347,85 +9218,72 @@ Next battle_redrawCommandMenuWindow_801E1A4(void) {
 }
 
 /* ── drawWindowBackdrop_801E1E4 ── */
-/* drawWindowBackdrop_801E1E4: redraw the backdrop strip of an on-screen window object.
- * r5 points at the owning object; the byte at +0xC selects the layout:
- *   2          -> narrow strip, and the dispatcher is NOT notified
- *   anything   -> dispatcher gets flag 0x400 first, then the full-width strip
- * Afterwards bit 0x100 is set in the flag word kept for the struct at
- * 0x2035280 (marks the background as drawn/dirty). */
+/* drawWindowBackdrop_801E1E4: redraw the two-row backdrop strip of an on-screen window object.
+ * The layout byte of the object selects a narrow or a full-width strip; only the full-width one
+ * first requests a battle screen update. Afterwards a status flag marks the backdrop as drawn. */
 
-/* register form: calls dispatch_801DACC outside this file, which has no typed C interface yet.
- * r4-r6 are put back afterwards: the original keeps them in a single push/pop
- * frame for its whole body, so their entry values must cross every guest call. */
-static void dispatch_notify(u32 flags) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    R0 = flags;
-    GUEST_CALL(dispatch_801DACC);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-}
+DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
-/* register form: calls CopyBackgroundTiles outside this file, which has no typed C interface yet.
- * Its last two operands (j_size, i_size) travel in r4/r5 rather than on the
- * stack, so r4-r6 are restored around the call exactly the way the original's
- * push {r4-r6} ... pop {r4-r6} frame does. */
-static void copy_background_tiles_sub_801E1E4(u32 j, u32 i, u32 tile_block_32x32,
-                                  const u16 *tile_ids, u32 j_size, u32 i_size) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    R0 = j;
-    R1 = i;
-    R2 = tile_block_32x32;
-    R3 = (u32)tile_ids;
-    R4 = j_size;
-    R5 = i_size;
-    GUEST_CALL(CopyBackgroundTiles);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-}
+enum {
+    BACKDROP_LAYOUT_NARROW = 2,
+    BACKDROP_FULL_UPDATE_REQUEST = 1 << 10,  /* update handler bit requested by the full-width layout */
+    BACKDROP_DRAWN_FLAG = 1 << 8,
+    BACKDROP_LEFT_COLUMN = 7,
+    BACKDROP_TOP_ROW = 2,
+    BACKDROP_TILE_BLOCK = 3,                 /* which 32x32 background tile block */
+    BACKDROP_FULL_WIDTH = 17,                /* in tiles */
+    BACKDROP_NARROW_TILES_CUT = 9,           /* tiles the narrow strip drops from the full one */
+    BACKDROP_HEIGHT = 2                      /* in tiles */
+};
 
-/* register form: calls flagSetBits_eStruct2035280_801BEB8 outside this file, which has no typed C interface yet.
- * It leaves r3-r6 alone, and being the final guest call of the function, its
- * leftovers in r0-r3 and lr are precisely the outputs callers observe. */
-static void set_flag_bits_sub_801E1E4(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(flagSetBits_eStruct2035280_801BEB8);
-}
+typedef struct {
+    u32 drawn_flag;      /* the flag bit that was set */
+    u32 status_flags;    /* the flag word after setting it */
+    u32 tile_ids_end;    /* tile id source pointer after the copy */
+} WindowBackdropResult;
 
-/* Draw the two-row backdrop strip for the window object at `self`.
- *
- * State byte +0xC == 2 keeps the narrow strip: 8 tiles wide starting at
- * column 11, tile table windowBackdropNarrowTileIds_801EE58. Any other value first hands flag 0x400
- * to dispatch_801DACC, then draws the full 17-tile strip from column 7 with
- * tile table windowBackdropFullTileIds_801EE14. Either way, finish by setting bit 0x100 in the
- * flag word of the struct at 0x2035280. */
-static void draw_window_backdrop(Rec_draw_window_backdrop_self *self) {
-    const u16 *tile_ids;
-    u32 tiles_cut = 9;               /* narrow layout drops 9 of the 17 tiles */
+/* Draw the backdrop strip for the window object. The narrow strip is centred within the
+ * full-width one and uses its own tile table. */
+static WindowBackdropResult draw_window_backdrop(const Rec_draw_window_backdrop_self *window) {
+    u32 tile_ids;
+    u32 tiles_cut = BACKDROP_NARROW_TILES_CUT;
 
-    if (self->unk_0C != 2) {
-        tiles_cut = 0;               /* full-width layout */
-        dispatch_notify(1u << 10);   /* flag 0x400 */
-        tile_ids = (const u16 *)A_windowBackdropFullTileIds_801EE14;
+    if (window->unk_0C != BACKDROP_LAYOUT_NARROW) {
+        tiles_cut = 0;
+        /* the layout compare cannot overflow on a byte, so overflow is clear here */
+        run_update_handlers_dispatch_801DACC(BACKDROP_FULL_UPDATE_REQUEST, false);
+        tile_ids = A_windowBackdropFullTileIds_801EE14;
     } else {
-        tile_ids = (const u16 *)A_windowBackdropNarrowTileIds_801EE58;
+        tile_ids = A_windowBackdropNarrowTileIds_801EE58;
     }
 
-    copy_background_tiles_sub_801E1E4(7 + tiles_cut / 2,  /* left edge column j    */
-                          2,                  /* top edge row i        */
-                          3,                  /* which 32x32 tile block */
-                          (u16 *)tile_ids,
-                          17 - tiles_cut,     /* width in tiles        */
-                          2);                 /* height in tiles       */
+    /* half of the cut tiles come off the left side */
+    CopyTilesResult copy = copy_background_tile_block(BACKDROP_LEFT_COLUMN + (tiles_cut >> 1),
+                                                      BACKDROP_TOP_ROW,
+                                                      BACKDROP_TILE_BLOCK,
+                                                      tile_ids,
+                                                      BACKDROP_FULL_WIDTH - tiles_cut,
+                                                      BACKDROP_HEIGHT);
 
-    set_flag_bits_sub_801E1E4(1u << 8);          /* bit 0x100 */
+    WindowBackdropResult result;
+    result.drawn_flag = BACKDROP_DRAWN_FLAG;
+    result.status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(BACKDROP_DRAWN_FLAG);
+    result.tile_ids_end = copy.tile_ptr;
+    return result;
 }
 
-/* drawWindowBackdrop_801E1E4(r5 = window object) -> r0-r3 and lr carry the last callee's
- * leftovers; r4-r12 are returned unchanged. */
+/* drawWindowBackdrop_801E1E4(r5 = window object) -> r0-r3 as the last callees leave them;
+ * r4-r7 are returned unchanged. */
 Next drawWindowBackdrop_801E1E4(void) {
-    draw_window_backdrop(G(Rec_draw_window_backdrop_self, R5));
+    u32 saved_r4 = R4;
+    WindowBackdropResult result = draw_window_backdrop(G(Rec_draw_window_backdrop_self, R5));
+    R0 = result.drawn_flag;
+    R1 = A_eStruct2035280;
+    R2 = result.status_flags;
+    R3 = result.tile_ids_end;
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -9664,38 +9522,35 @@ Next sub_801E2BA(void) {
 }
 
 /* ── sub_801E35A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E35A;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_801E35A call_call_sub_3005EBA_sub_801E35A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_801E35A){ R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+FlagsClearResult flags_clear_bits_eStruct2035280(u32 mask);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_eStruct2035280_801BED6_result_sub_801E35A;
-/* register form: generated wrapper: flags_clearBits_eStruct2035280_801BED6 has no typed C interface yet */
-static inline call_flags_clearBits_eStruct2035280_801BED6_result_sub_801E35A call_flags_clearBits_eStruct2035280_801BED6_sub_801E35A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_eStruct2035280_801BED6);
-    return (call_flags_clearBits_eStruct2035280_801BED6_result_sub_801E35A){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    HUD_RECT_X_sub_801E35A = 11,
+    HUD_RECT_Y_sub_801E35A = 0,
+    HUD_RECT_BACKGROUND_sub_801E35A = 3,
+    HUD_RECT_BLANK_TILE = 0,
+    HUD_RECT_WIDTH_sub_801E35A = 8,
+    HUD_RECT_HEIGHT_sub_801E35A = 2,
+    HUD_RECT_SHOWN_FLAG = 1 << 11
+};
 
-static void update_and_clear_flag_11(void) {
-    call_call_sub_3005EBA_sub_801E35A(11, 0, 3, 0, 8, 2);
-    call_flags_clearBits_eStruct2035280_801BED6_sub_801E35A(1u << 11);
+/* Blank the 8x2 tile rectangle at column 11, row 0 of background 3, then clear
+ * its flag in the eStruct2035280 flags word. */
+static FlagsClearResult erase_hud_rect(void) {
+    fill_background_rect(HUD_RECT_X_sub_801E35A, HUD_RECT_Y_sub_801E35A, HUD_RECT_BACKGROUND_sub_801E35A, HUD_RECT_BLANK_TILE,
+                         HUD_RECT_WIDTH_sub_801E35A, HUD_RECT_HEIGHT_sub_801E35A);
+    return flags_clear_bits_eStruct2035280(HUD_RECT_SHOWN_FLAG);
 }
 
 Next sub_801E35A(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    update_and_clear_flag_11();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    FlagsClearResult cleared = erase_hud_rect();
+    R0 = HUD_RECT_SHOWN_FLAG;
+    R1 = cleared.struct_addr;
+    R2 = cleared.new_flags;
+    R3 = HUD_RECT_BLANK_TILE;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9746,50 +9601,36 @@ Next ow_drawBgTilesSetDrawnFlag(void) {
 }
 
 /* ── req_sendTextScriptGfx800 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_renderTextGfx_8045F8C_result_req_sendTextScriptGfx800;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_req_sendTextScriptGfx800 call_renderTextGfx_8045F8C_req_sendTextScriptGfx800(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_req_sendTextScriptGfx800){ R3, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800 call_eStruct2035280_SetRequestBits_801BECC_req_sendTextScriptGfx800(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_req_sendTextScriptGfx800){ R1, R2 };
-}
-
 void run_selected_routines(u32 mask);
 /* generated wrapper: dispatch_801DA48 calls its typed function run_selected_routines directly (C values, no guest registers) */
 static inline void call_dispatch_801DA48_req_sendTextScriptGfx800(u32 mask) {
     run_selected_routines(mask);
 }
 
-/* Render the selected text and dispatch its graphics update. */
-void send_text_script_gfx(u32 textIndex) {
-    const u32 requestBit = 0x800;
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
-    call_renderTextGfx_8045F8C_req_sendTextScriptGfx800(A_TextScript86F0374, textIndex + 3,
-                               A_byte_203C4E0, 0x06009560,
-                               8, 1, A_dword_86B7AE0, 0);
-    call_eStruct2035280_SetRequestBits_801BECC_req_sendTextScriptGfx800(requestBit);
-    call_dispatch_801DA48_req_sendTextScriptGfx800(requestBit);
+enum {
+    FIRST_TEXT_ENTRY = 3,          /* entry of the script that text index 0 selects */
+    TEXT_VRAM_DEST = 0x06009560,   /* VRAM tiles that receive the rendered text */
+    TEXT_WIDTH = 8,
+    TEXT_LINES = 1,
+    TEXT_PALETTE_OFFSET = 0,
+    TEXT_GFX_REQUEST_BIT = 0x800,
+};
+
+/* Render the selected text into VRAM, then request and run its graphics update. */
+void send_text_script_gfx(u16 *textBase, u32 textIndex) {
+    render_text_entry(textBase, textIndex + FIRST_TEXT_ENTRY,
+                      A_byte_203C4E0, TEXT_VRAM_DEST,
+                      TEXT_WIDTH, TEXT_LINES, A_dword_86B7AE0, TEXT_PALETTE_OFFSET);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(TEXT_GFX_REQUEST_BIT);
+    call_dispatch_801DA48_req_sendTextScriptGfx800(TEXT_GFX_REQUEST_BIT);
 }
 
 Next req_sendTextScriptGfx800(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    send_text_script_gfx(R0);
+    send_text_script_gfx(G(u16, A_TextScript86F0374), R0);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -9798,38 +9639,41 @@ Next req_sendTextScriptGfx800(void) {
 }
 
 /* ── sub_801E3C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool c, v; } call_call_sub_3005EBA_result_sub_801E3C4;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_801E3C4 call_call_sub_3005EBA_sub_801E3C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_801E3C4){ R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E3C4;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E3C4 call_flags_clearBits_20352C4_801BEC2_sub_801E3C4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E3C4){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    REGION_X = 11,
+    REGION_Y = 16,
+    REGION_BACKGROUND = 3,
+    REGION_TILE = 0,
+    REGION_WIDTH = 8,
+    REGION_HEIGHT = 2,
+    REGION_SHOWN_FLAG = 0x100000, /* bit cleared along with the region */
+};
 
-static void clear_battle_display_region(void) {
-    call_call_sub_3005EBA_sub_801E3C4(11, 16, 3, 0, 8, 2);
-    call_flags_clearBits_20352C4_801BEC2_sub_801E3C4(0x100000);
+/* The values the region clear leaves for its caller. */
+typedef struct {
+    u32 cleared_mask;
+    u32 flag_result;
+    u32 fill_tile;
+} ClearRegionResult;
+
+/* Fill the small battle background rectangle with tile 0 and clear its flag bit. */
+static ClearRegionResult clear_battle_display_region(void) {
+    fill_background_rect(REGION_X, REGION_Y, REGION_BACKGROUND, REGION_TILE, REGION_WIDTH, REGION_HEIGHT);
+    u32 flag_result = clear_flag_bits(REGION_SHOWN_FLAG);
+    return (ClearRegionResult){ REGION_SHOWN_FLAG, flag_result, REGION_TILE };
 }
 
 Next sub_801E3C4(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    clear_battle_display_region();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    ClearRegionResult result = clear_battle_display_region();
+    R0 = result.cleared_mask;
+    R1 = A_eStruct2035280;
+    R2 = result.flag_result;
+    R3 = result.fill_tile;
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -9927,50 +9771,38 @@ Next battle_hudDrawTextScript(void) {
 }
 
 /* ── sub_801E44C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result_sub_801E44C;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result_sub_801E44C call_call_sub_3005EBA_sub_801E44C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result_sub_801E44C){ R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
 
-typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C call_flags_clearBits_20352C4_801BEC2_sub_801E44C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+/* The background rectangle that is filled, and the flag that is cleared afterwards. */
+enum {
+    BLOCK_X = 0x13,
+    BLOCK_Y = 4,
+    BLOCK_BACKGROUND = 3,
+    BLOCK_TILE = 0,
+    BLOCK_WIDTH = 0xB,
+    BLOCK_HEIGHT = 2,
+    /* Bit cleared in the flag word handled by clear_flag_bits. */
+    SUB_801E44C_FLAG = 1 << 12
+};
 
-/* Bit cleared in the flag word handled by flags_clearBits_20352C4_801BEC2. */
-#define SUB_801E44C_FLAG (1u << 12)
-
-/* Flags the function leaves for its caller (C is always clear). */
-
-/* Run sub_3005EBA on a fixed block (apparently position (0x13, 4), size 0xB x 2),
- * then clear flag 0x1000. */
-static void refresh_block_and_clear_flag(void) {
-    call_call_sub_3005EBA_sub_801E44C(0x13, 4, 3, 0, 0xB, 2);
-
-    call_flags_clearBits_20352C4_801BEC2_sub_801E44C(SUB_801E44C_FLAG);
+/* Fill the fixed background rectangle, then clear the flag.
+ * Returns what clear_flag_bits returns. */
+static u32 refresh_block_and_clear_flag(void) {
+    fill_background_rect(BLOCK_X, BLOCK_Y, BLOCK_BACKGROUND, BLOCK_TILE, BLOCK_WIDTH, BLOCK_HEIGHT);
+    return clear_flag_bits(SUB_801E44C_FLAG);
 }
 
 /* sub_801E44C() */
 Next sub_801E44C(void) {
-    /* r4 and r5 carry arguments to sub_3005EBA, but the caller's values must survive. */
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    refresh_block_and_clear_flag();
+    /* The caller's r4 and r5 must survive the calls. */
+    u32 saved_r4 = R4, saved_r5 = R5;
+    R2 = refresh_block_and_clear_flag();
+    R0 = SUB_801E44C_FLAG;
+    R1 = A_eStruct2035280;
+    R3 = BLOCK_TILE;
     R4 = saved_r4;
     R5 = saved_r5;
-    /* C clear, V as recorded: 0x7FFFFFFF + 1 overflows without carry, 0 + 0 does neither. */
     RETURN_TO_CALLER();
 }
 

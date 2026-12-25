@@ -2659,23 +2659,8 @@ Next battle_battleEndCountdownTick(void) {
 }
 
 /* ── npc_checkRecordFlagFinish ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result_npc_checkRecordFlagFinish;
-/* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
-static inline call_getRecordFlagBit3_result_npc_checkRecordFlagFinish call_getRecordFlagBit3_npc_checkRecordFlagFinish(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getRecordFlagBit3);
-    return (call_getRecordFlagBit3_result_npc_checkRecordFlagFinish){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool v; } call_PlaySoundEffect_result_npc_checkRecordFlagFinish;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_npc_checkRecordFlagFinish call_PlaySoundEffect_npc_checkRecordFlagFinish(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_npc_checkRecordFlagFinish){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
-}
+RecordFlagRead read_record_flag(u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
@@ -2683,34 +2668,38 @@ static inline void call_dispatch_801DACC_npc_checkRecordFlagFinish(u32 requested
     run_update_handlers_dispatch_801DACC(requested, false);
 }
 
-/* NPC object fields */
-#define NPC_STATE_WORD    0x00
-#define NPC_RECORD_INDEX  0x05
-
-#define NPC_STATE_FINISHED   4
-#define SOUND_RECORD_FINISH  0x9F
-#define DISPATCH_801DACC_ARG 0x200
+enum {
+    NPC_STATE_FINISHED = 4,
+    SOUND_RECORD_FINISH = 0x9F,
+    /* the flag bit mask of the record read, also the second argument of the sound call */
+    RECORD_FINISH_FLAG_MASK = 8,
+    UPDATE_REQUEST_RECORD_FINISH = 0x200
+};
 
 /* If the NPC's record flag is set: play the sound, mark the NPC as finished
- * and run dispatch_801DACC. Otherwise do nothing. */
-static void check_record_flag_finish(Rec_check_record_flag_finish_npc *npc) {
-    call_getRecordFlagBit3_result_npc_checkRecordFlagFinish record =
-        call_getRecordFlagBit3_npc_checkRecordFlagFinish(npc->unk_05);
+ * and run the requested update handlers. Otherwise do nothing more.
+ * The flag mask and the record entry's address are handed out right after the
+ * read, so that the update handlers run after them and may replace them. */
+static void check_record_flag_finish(Rec_check_record_flag_finish_npc *npc,
+                                     u32 *flag_mask_out, u32 *entry_address_out) {
+    RecordFlagRead record = read_record_flag(npc->unk_05);
 
-    if (record.r0 == 0) {
+    *flag_mask_out = RECORD_FINISH_FLAG_MASK;
+    *entry_address_out = (uintptr_t)record.entry;
+
+    if (record.bit3_set == 0) {
         return;
     }
 
-    /* PlaySoundEffect also takes r2, as getRecordFlagBit3 left it */
-    call_PlaySoundEffect_npc_checkRecordFlagFinish(SOUND_RECORD_FINISH, record.r2);
+    play_sound_effect(SOUND_RECORD_FINISH, RECORD_FINISH_FLAG_MASK);
     npc->unk_00 = NPC_STATE_FINISHED;
 
-    call_dispatch_801DACC_npc_checkRecordFlagFinish(DISPATCH_801DACC_ARG);
+    call_dispatch_801DACC_npc_checkRecordFlagFinish(UPDATE_REQUEST_RECORD_FINISH);
 }
 
 /* npc_checkRecordFlagFinish(r5 = NPC object) */
 Next npc_checkRecordFlagFinish(void) {
-    check_record_flag_finish(G(Rec_check_record_flag_finish_npc, R5));
+    check_record_flag_finish(G(Rec_check_record_flag_finish_npc, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -3842,23 +3831,8 @@ Next sub_8008CEE(void) {
 }
 
 /* ── sub_8008D18 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result_sub_8008D18;
-/* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
-static inline call_getRecordFlagBit3_result_sub_8008D18 call_getRecordFlagBit3_sub_8008D18(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getRecordFlagBit3);
-    return (call_getRecordFlagBit3_result_sub_8008D18){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4; u32 *r5; u32 r6, r7, r10; bool v; } call_PlaySoundEffect_result_sub_8008D18;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_8008D18 call_PlaySoundEffect_sub_8008D18(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_8008D18){ R1, R2, R3, R4, G(u32, R5), R6, R7, R10, OVERFLOW_FLAG() };
-}
+RecordFlagRead read_record_flag(u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 typedef struct { bool z; bool n; } call_dispatch_801DACC_result_sub_8008D18;
@@ -3868,30 +3842,35 @@ static inline call_dispatch_801DACC_result_sub_8008D18 call_dispatch_801DACC_sub
     return (call_dispatch_801DACC_result_sub_8008D18){ true, false };
 }
 
-static u32 nz_source_from_flags_sub_8008D18(bool z, bool n) {
-    if (z)
-        return 0;
-    return n ? 0x80000000u : 1u;
-}
+enum {
+    RECORD_BIT3_MASK = 8,            /* the flag bit that getRecordFlagBit3 tests */
+    RECORD_FLAG_SOUND = 0x9F,        /* sound played when the flag is set */
+    RECORD_STATE_FLAGGED = 4,        /* state word stored when the flag is set */
+    RECORD_FLAG_UPDATE_MASK = 0x200  /* battle screen update requested when the flag is set */
+};
 
-/* If flag bit 3 of the record at `record` is set: play sound 0x9F, set the record state to 4, and
- * dispatch with 0x200. */
-static u32 play_record_flag_sound(Rec_play_record_flag_sound_record *record) {
-    call_getRecordFlagBit3_result_sub_8008D18 flag = call_getRecordFlagBit3_sub_8008D18(record->unk_05);
-    if (flag.r0 == 0)
-        return flag.r0;
+/* If flag bit 3 of the record's entry is set: play a sound, set the record's state word
+ * and run the matching battle screen update.
+ * The tested bit and the looked-up entry's address are handed out right after the lookup,
+ * because the battle screen update may replace them. */
+static void play_record_flag_sound(Rec_play_record_flag_sound_record *record,
+                                   u32 *flag_mask_out, u32 *entry_out) {
+    RecordFlagRead flag = read_record_flag(record->unk_05);
+    *flag_mask_out = RECORD_BIT3_MASK;
+    *entry_out = (uintptr_t)flag.entry;
 
-    call_PlaySoundEffect_result_sub_8008D18 sfx = call_PlaySoundEffect_sub_8008D18(0x9F, flag.r2);
-    /* The original stores through r5 as PlaySoundEffect leaves it, which may
-     * differ from the record address passed in. */
-    *sfx.r5 = 4;
+    if (flag.bit3_set == 0)
+        return;
 
-    call_dispatch_801DACC_result_sub_8008D18 dispatch = call_dispatch_801DACC_sub_8008D18(0x200);
-    return nz_source_from_flags_sub_8008D18(dispatch.z, dispatch.n);
+    play_sound_effect(RECORD_FLAG_SOUND, RECORD_BIT3_MASK);
+    /* the state word lies in the header record's leading gap */
+    *(u32 *)record = RECORD_STATE_FLAGGED;
+
+    call_dispatch_801DACC_sub_8008D18(RECORD_FLAG_UPDATE_MASK);
 }
 
 Next sub_8008D18(void) {
-    u32 nz_source = play_record_flag_sound(G(Rec_play_record_flag_sound_record, R5));
+    play_record_flag_sound(G(Rec_play_record_flag_sound_record, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5085,29 +5064,14 @@ Next battle_timerToEndBattle(void) {
 }
 
 /* ── battle_recordFlagTriggerSoundAndRedraw_8009118 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_getRecordFlagBit3_result_battle_recordFlagTriggerSoundAndRedraw_8009118;
-/* register form: generated wrapper: getRecordFlagBit3 has no typed C interface yet */
-static inline call_getRecordFlagBit3_result_battle_recordFlagTriggerSoundAndRedraw_8009118 call_getRecordFlagBit3_battle_recordFlagTriggerSoundAndRedraw_8009118(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getRecordFlagBit3);
-    return (call_getRecordFlagBit3_result_battle_recordFlagTriggerSoundAndRedraw_8009118){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool v; } call_PlaySoundEffect_result_battle_recordFlagTriggerSoundAndRedraw_8009118;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_recordFlagTriggerSoundAndRedraw_8009118 call_PlaySoundEffect_battle_recordFlagTriggerSoundAndRedraw_8009118(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_recordFlagTriggerSoundAndRedraw_8009118){ R1, R2, R3, R4, R5, R6, R7, R10, OVERFLOW_FLAG() };
-}
-
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
 /* generated wrapper: dispatch_801DACC calls its typed function run_update_handlers_dispatch_801DACC directly (C values, no guest registers) */
 static inline void call_dispatch_801DACC_battle_recordFlagTriggerSoundAndRedraw_8009118(u32 requested) {
     run_update_handlers_dispatch_801DACC(requested, false);
 }
+
+RecordFlagRead read_record_flag(u32 index);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* battle_recordFlagTriggerSoundAndRedraw_8009118: 08009118-08009140 THUMB. If the record flag at
  * [record+5] is set, play sound 0x9F, mark the record as triggered (state 4), and redraw via
@@ -5117,23 +5081,29 @@ enum {
     SFX_RECORD_FLAG_TRIGGER = 0x9F,
     RECORD_STATE_TRIGGERED = 4,
     REDRAW_FLAGS = 0x200,
+    TRIGGER_FLAG_MASK = 8, /* bit 3 of the record's flag halfword */
 };
 
-static void trigger_record_flag_redraw(Rec_trigger_record_flag_redraw_record *record) {
-    call_getRecordFlagBit3_result_battle_recordFlagTriggerSoundAndRedraw_8009118 flag = call_getRecordFlagBit3_battle_recordFlagTriggerSoundAndRedraw_8009118(record->unk_05);
+/* The flag test's mask and record entry address are handed to the caller before the redraw,
+ * which may replace them. */
+static void trigger_record_flag_redraw(Rec_trigger_record_flag_redraw_record *record,
+                                       u32 *flag_mask, u32 *entry_address) {
+    RecordFlagRead flag = read_record_flag(record->unk_05);
+    *flag_mask = TRIGGER_FLAG_MASK;
+    *entry_address = (uintptr_t)flag.entry;
 
-    if (flag.r0 == 0) {
+    if (flag.bit3_set == 0) {
         return;
     }
 
-    call_PlaySoundEffect_battle_recordFlagTriggerSoundAndRedraw_8009118(SFX_RECORD_FLAG_TRIGGER, flag.r2);
+    play_sound_effect(SFX_RECORD_FLAG_TRIGGER, TRIGGER_FLAG_MASK);
     record->unk_00 = RECORD_STATE_TRIGGERED;
 
     call_dispatch_801DACC_battle_recordFlagTriggerSoundAndRedraw_8009118(REDRAW_FLAGS);
 }
 
 Next battle_recordFlagTriggerSoundAndRedraw_8009118(void) {
-    trigger_record_flag_redraw(G(Rec_trigger_record_flag_redraw_record, R5));
+    trigger_record_flag_redraw(G(Rec_trigger_record_flag_redraw_record, R5), &R2, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5464,22 +5434,8 @@ Next battle_runBattleIntroSpawnStep_80091F0(void) {
 }
 
 /* ── task484_RunFrame_800927C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 Result1, Result2; } call_eStruct2035280_SetRequestBits_801BECC_result;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035280_SetRequestBits_801BECC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result){ R1, R2 };
-}
-
-typedef struct { u32 Out2, Out3, Out4, Out5, Out6, Out7, Out8, Out9, Out10, Out11, Out12; bool c, v; } call_dispatch_801DA48_result;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result call_dispatch_801DA48(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+void run_selected_routines(u32 mask);
 
 void init_battle_scene_battle_initSceneStart_801E5F8(void);
 /* generated wrapper: battle_initSceneStart_801E5F8 calls its typed function init_battle_scene_battle_initSceneStart_801E5F8 directly (C values, no guest registers) */
@@ -5499,16 +5455,17 @@ static inline void call_battle_eStruct2035280_postEvent_801E0A0_task484_RunFrame
     post_battle_event(event_kind, event_arg);
 }
 
-/* ID of the battle task this frame function runs (the task 0x484 of the game) */
-static const u32 TASK_RUN_FRAME_ID = 0x484;
+enum {
+    /* battle scene request bits that this frame function raises and dispatches */
+    RUN_FRAME_REQUEST_BITS = 0x484
+};
 
-/* task484_RunFrame_800927C: 0800927C-080092A0 THUMB, bn6f asm00_1.s:13820.
- * Runs one frame of task 0x484: sets its request bits, dispatches it, runs the
- * battle scene init and frame setup, then posts an event with arguments (0, 0).
- * The outputs come from the last callee and are left in place by its wrapper. */
+/* Runs one frame of task 0x484: raises its battle scene request bits, runs the
+ * setup routines they select, starts the battle scene, does the per-frame scene
+ * setup, then posts a battle event with arguments (0, 0). */
 void run_task484_frame(void) {
-    call_eStruct2035280_SetRequestBits_801BECC(TASK_RUN_FRAME_ID);
-    call_dispatch_801DA48(TASK_RUN_FRAME_ID);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(RUN_FRAME_REQUEST_BITS);
+    run_selected_routines(RUN_FRAME_REQUEST_BITS);
     call_battle_initSceneStart_801E5F8();
     call_battle_sceneFrameSetup_801DA24_task484_RunFrame_800927C();
     call_battle_eStruct2035280_postEvent_801E0A0_task484_RunFrame_800927C(0, 0);
@@ -8840,21 +8797,9 @@ Next battle_initBattlePhase(void) {
 
 /* ── battle_transitionFrameStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_transitionFrameStep;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_transitionFrameStep call_eStruct2035280_SetRequestBits_801BECC_battle_transitionFrameStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_transitionFrameStep){ R1, R2 };
-}
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_transitionFrameStep;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_transitionFrameStep call_dispatch_801DA48_battle_transitionFrameStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_transitionFrameStep){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void run_selected_routines(u32 mask);
 
 void battle_setupSceneFrame(void);
 /* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
@@ -8875,8 +8820,8 @@ static inline void call_battle_eStruct2035280_postEvent_801E0A0_battle_transitio
  * the transition's elements, set up the battle scene for this frame, then post
  * event 0 to the eStruct2035280 handler. */
 void run_transition_frame(void) {
-    call_eStruct2035280_SetRequestBits_801BECC_battle_transitionFrameStep(TRANSITION_REQUEST_BITS);
-    call_dispatch_801DA48_battle_transitionFrameStep(TRANSITION_REQUEST_BITS);
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(TRANSITION_REQUEST_BITS);
+    run_selected_routines(TRANSITION_REQUEST_BITS);
     call_battle_sceneFrameSetup_801DA24_battle_transitionFrameStep();
     call_battle_eStruct2035280_postEvent_801E0A0_battle_transitionFrameStep(0, 0);
 }

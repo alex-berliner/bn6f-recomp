@@ -1543,34 +1543,9 @@ Next sub_8093258(void) {
 }
 
 /* ── sub_809332C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_ow_getPlayerPosition_result;
-/* register form: generated wrapper: ow_getPlayerPosition has no typed C interface yet */
-static inline call_ow_getPlayerPosition_result call_ow_getPlayerPosition(void) {
-    GUEST_CALL(ow_getPlayerPosition);
-    return (call_ow_getPlayerPosition_result){ R1, R2, R3 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R4, R5, R6 };
-}
-
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_sub_809332C;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_809332C call_PlaySoundEffect_sub_809332C(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_809332C){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PlayerPos read_player_position(void);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* Parameters of the spawned overworld object; positions are 16.16 fixed point. */
 #define OW_SPAWN_OBJECT_KIND    2u
@@ -1581,34 +1556,37 @@ static inline call_PlaySoundEffect_result_sub_809332C call_PlaySoundEffect_sub_8
 #define SFX_OW_OBJECT_SPAWN     0xA5u
 
 typedef struct {
-    u32 status;          /* always 0 */
-    u32 r4, r5, r6;      /* caller's values: the spawn call overwrites these registers */
+    u32 status;                  /* always 0 */
+    u32 x, y, z;                 /* where the object was spawned */
+    SoundQueueFlags soundFlags;  /* flag operands left by queuing the sound */
 } SpawnAtPlayerResult;
 
 /* Spawn an overworld object just off the player's position and play its sound. */
-static SpawnAtPlayerResult spawn_object_at_player(u32 caller_r4, u32 caller_r5, u32 caller_r6) {
-    call_ow_getPlayerPosition_result player = call_ow_getPlayerPosition();
+static SpawnAtPlayerResult spawn_object_at_player(void) {
+    PlayerPos player = read_player_position();
+    u32 x = player.x + OW_SPAWN_OFFSET_X;
+    u32 y = player.y + OW_SPAWN_OFFSET_Y;
+    u32 z = player.z + OW_SPAWN_OFFSET_Z;
+    /* signed overflow of the height addition, which the spawn takes as input */
+    bool zOverflow = ((~(player.z ^ OW_SPAWN_OFFSET_Z) & (player.z ^ z)) >> 31) != 0;
 
-    call_SpawnOverworldMapObject_result spawned = call_SpawnOverworldMapObject(
-        OW_SPAWN_OBJECT_KIND,
-        player.r1 + OW_SPAWN_OFFSET_X,
-        player.r2 + OW_SPAWN_OFFSET_Y,
-        player.r3 + OW_SPAWN_OFFSET_Z,
-        OW_SPAWN_PACKED_PARAM);
+    spawn_overworld_map_object(OW_SPAWN_OBJECT_KIND, x, y, z, OW_SPAWN_PACKED_PARAM, zOverflow);
 
-    /* PlaySoundEffect also takes r2, still holding what the spawn left there. */
-    call_PlaySoundEffect_sub_809332C(SFX_OW_OBJECT_SPAWN, spawned.r2);
+    /* the sound's second parameter is the spawn's Y position */
+    SoundQueueFlags soundFlags = play_sound_effect(SFX_OW_OBJECT_SPAWN, y);
 
-    return (SpawnAtPlayerResult){ 0, caller_r4, caller_r5, caller_r6 };
+    return (SpawnAtPlayerResult){ 0, x, y, z, soundFlags };
 }
 
-/* sub_809332C() -> r0 = 0, N/Z from it; C and V are left as PlaySoundEffect set them */
+/* sub_809332C() -> r0 = 0, N/Z from it; C and V are left as the sound call set them;
+ * r1-r3 = the spawn position */
 Next sub_809332C(void) {
-    SpawnAtPlayerResult result = spawn_object_at_player(R4, R5, R6);
+    SpawnAtPlayerResult result = spawn_object_at_player();
     R0 = result.status;
-    R4 = result.r4;
-    R5 = result.r5;
-    R6 = result.r6;
+    R1 = result.x;
+    R2 = result.y;
+    R3 = result.z;
+    SET_FLAGS_ADD(result.soundFlags.lhs, result.soundFlags.rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

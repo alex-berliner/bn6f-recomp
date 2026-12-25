@@ -6151,15 +6151,11 @@ Next object_setCoordinatesFromPanels(void) {
 /* ── object_setPanelsFromCoordinates ── */
 PanelPosition_convertXYToPanelXY_800E258 position_to_panel(s32 x, s32 y);
 
-typedef struct {
-    u32 z;                                          /* the object's Z position */
-    PanelPosition_convertXYToPanelXY_800E258 panel; /* the panel it is over */
-} ObjectPanelUpdate;
 
 /* object_setPanelsFromCoordinates: 0800E2AC-0800E2C0 THUMB.
  * Reads the object's position, converts X and Y to panel coordinates and stores
  * them in PanelX/PanelY. Also reports the Z position it read and the panel. */
-static ObjectPanelUpdate update_object_panels(BattleObject *obj) {
+ObjectPanelUpdate update_object_panels(BattleObject *obj) {
     ObjectPanelUpdate update;
     s32 x = obj->XCoord;
     s32 y = obj->YCoord;
