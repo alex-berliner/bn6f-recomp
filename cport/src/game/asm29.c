@@ -19410,51 +19410,10 @@ Next sub_80AA1E0(void) {
 }
 
 /* ── npc_initSpriteAndSaveHomePos_80AA204 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sprite_load_result_npc_initSpriteAndSaveHomePos_80AA204;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_npc_initSpriteAndSaveHomePos_80AA204 call_sprite_load_npc_initSpriteAndSaveHomePos_80AA204(u32 r0, u32 r1, u32 r2, OverworldMapObject *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_npc_initSpriteAndSaveHomePos_80AA204){ R4, R5 };
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
 static inline void call_sprite_setAnimation_npc_initSpriteAndSaveHomePos_80AA204(u32 animationIndex, ObjectHeader *object) {
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_npc_initSpriteAndSaveHomePos_80AA204;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_npc_initSpriteAndSaveHomePos_80AA204 call_sprite_loadAnimationData_npc_initSpriteAndSaveHomePos_80AA204(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_npc_initSpriteAndSaveHomePos_80AA204){ R2, R4, R5 };
-}
-
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline void call_sprite_hasShadow_npc_initSpriteAndSaveHomePos_80AA204(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_applyLayerEffectToOWObject_8035694_result_npc_initSpriteAndSaveHomePos_80AA204;
-/* register form: generated wrapper: applyLayerEffectToOWObject_8035694 has no typed C interface yet */
-static inline call_applyLayerEffectToOWObject_8035694_result_npc_initSpriteAndSaveHomePos_80AA204 call_applyLayerEffectToOWObject_8035694_npc_initSpriteAndSaveHomePos_80AA204(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(applyLayerEffectToOWObject_8035694);
-    return (call_applyLayerEffectToOWObject_8035694_result_npc_initSpriteAndSaveHomePos_80AA204){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline void call_sprite_setPriority_8002E14_npc_initSpriteAndSaveHomePos_80AA204(u32 r0, OverworldMapObject *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
 }
 
 void update_object_on_timer(OverworldMapObject *object);
@@ -19463,38 +19422,47 @@ static inline void call_object_updateOnTimerExpire(OverworldMapObject *object) {
     update_object_on_timer(object);
 }
 
-/* NPC object fields (offsets from the object in r5) */
-#define NPC_FLAGS          0x00
-#define NPC_STATE          0x08
-#define NPC_POSITION       0x0C  /* x, y, z words */
-#define NPC_TIMER          0x24
-#define NPC_HOME_POSITION  0x28  /* x, y, z words */
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+u32 apply_layer_effect_to_ow_object(u32 object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+
+enum {
+    NPC_SPRITE_LOAD_FLAGS_npc_initSpriteAndSaveHomePos_80AA204 = 0x80,
+    NPC_SPRITE_CATEGORY_npc_initSpriteAndSaveHomePos_80AA204 = 0x1C,
+    NPC_SPRITE_INDEX_npc_initSpriteAndSaveHomePos_80AA204 = 0x82,
+    NPC_INITIAL_ANIMATION = 0
+};
 
 /* NPC initialisation: load its sprite, apply the layer effect for where it
- * stands, remember its spawn point as "home" and move on to state 4. */
+ * stands, remember its spawn point as "home" and move on to the update state. */
 void npc_init_sprite_and_save_home_pos(OverworldMapObject *npc_addr) {
-    OverworldMapObject *npc = npc_addr;
-    npc->Flags = 3;
+    ObjectHeader *header = (ObjectHeader *)npc_addr;
 
-    call_sprite_load_npc_initSpriteAndSaveHomePos_80AA204(0x80, 0x1C, 0x82, npc_addr);
-    call_sprite_setAnimation_npc_initSpriteAndSaveHomePos_80AA204(0, ((ObjectHeader *)npc_addr));
-    call_sprite_loadAnimationData_npc_initSpriteAndSaveHomePos_80AA204((u32)(uintptr_t)npc_addr);
-    call_sprite_hasShadow_npc_initSpriteAndSaveHomePos_80AA204((u32)(uintptr_t)npc_addr);
+    npc_addr->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
 
-    u32 priority = call_applyLayerEffectToOWObject_8035694_npc_initSpriteAndSaveHomePos_80AA204((u32)(uintptr_t)npc_addr + NPC_POSITION).r0;
-    call_sprite_setPriority_8002E14_npc_initSpriteAndSaveHomePos_80AA204(priority, npc_addr);
+    load_object_sprite_sprite_load(NPC_SPRITE_LOAD_FLAGS_npc_initSpriteAndSaveHomePos_80AA204, NPC_SPRITE_CATEGORY_npc_initSpriteAndSaveHomePos_80AA204, NPC_SPRITE_INDEX_npc_initSpriteAndSaveHomePos_80AA204, header);
+    call_sprite_setAnimation_npc_initSpriteAndSaveHomePos_80AA204(NPC_INITIAL_ANIMATION, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_shadow_flags(header);
 
-    u32 x = (u32)npc->X;
-    u32 y = (u32)npc->Y;
-    u32 z = (u32)npc->Z;
-    npc->ExtraWord28 = x;
-    npc->ExtraWord2c = y;
-    npc->ExtraWord30 = z;
+    /* the layer effect is chosen from the object's coordinates */
+    u32 priority = apply_layer_effect_to_ow_object((uintptr_t)&npc_addr->X);
+    set_sprite_priority_sprite_setPriority_8002E14(priority, (uintptr_t)npc_addr);
 
-    npc->Timer = 0;
-    npc->CurState = 4;
+    /* home position = spawn position */
+    s32 x = npc_addr->X;
+    s32 y = npc_addr->Y;
+    s32 z = npc_addr->Z;
+    npc_addr->ExtraWord28 = x;
+    npc_addr->ExtraWord2c = y;
+    npc_addr->ExtraWord30 = z;
 
-    /* its r0-r3 and flags are also what this function returns */
+    npc_addr->Timer = 0;
+    npc_addr->CurState = CUR_STATE_UPDATE;
+
+    /* what this leaves behind is also what this function returns */
     call_object_updateOnTimerExpire(npc_addr);
 }
 

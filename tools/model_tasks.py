@@ -301,9 +301,13 @@ def interfaces() -> dict[str, Any]:
     return unwrap.callees(cc.GAME)
 
 
+# Callees that stay static: offered as a callee, exported by every round, called by no part, so that gate.py's leftovers refuse the landing.
+KEEP_STATIC = {"m4aSoundVSyncOff_814EF14"}
+
+
 def callable_callee(name: str) -> bool:
     c = interfaces().get(name)
-    return c is not None and not c.guest
+    return c is not None and not c.guest and name not in KEEP_STATIC
 
 
 @functools.lru_cache(None)

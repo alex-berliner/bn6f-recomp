@@ -457,7 +457,7 @@ enum {
 /* battle_runStartAnimFrame (08033AB0): one tick of the battle start animation.
  * Queues the start sprite, draws the start overlay, then updates the chip slot
  * graphics. The sprite and the chip slot updates work on the same animation state. */
-static void run_start_anim_frame(S2011E30 *anim_state) {
+void run_start_anim_frame(S2011E30 *anim_state) {
     apply_offset_and_tick(START_SPRITE_INDEX, (Rec_apply_offset_and_tick_state_ptr *)anim_state);
     draw_battle_start_overlay(START_OVERLAY_INDEX);
     update_chip_slot_gfx((Rec_update_chip_slot_gfx_obj *)anim_state);
@@ -817,80 +817,53 @@ Next sprite_queueOamByFrameIndex_8033B80(void) {
 }
 
 /* ── battleObject_queueRealWorldNaviIconOAM_8033BE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetCurPETNavi_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_GetCurPETNavi_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R0 };
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 read_event_byte_200AD04(void);
+GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
-typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_TestEventFlagFromImmediate_battleObject_queueRealWorldNaviIconOAM_8033BE8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { bool z, n; } call_notZero_eByte200AD04_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_notZero_eByte200AD04_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_QueueWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueWordAlignedGFXTransfer_result call_QueueWordAlignedGFXTransfer_battleObject_queueRealWorldNaviIconOAM_8033BE8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueWordAlignedGFXTransfer);
-    return (call_QueueWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_sprite_queueOamEntryThunk_802FE28_battleObject_queueRealWorldNaviIconOAM_8033BE8(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Upload the current PET navi's icon graphics to VRAM and queue its OAM entry. Falls back to icon slot
- * 0xC when the navi lookup is invalid, unless the event flag is set. */
-#define NAVI_ICON_FALLBACK_INDEX  0xC
-#define NAVI_ICON_VRAM_DEST       0x6017380
-#define NAVI_ICON_TILE_BYTES      0x80
-#define NAVI_ICON_OAM_ATTR        0x40120006
-#define NAVI_ICON_OAM_POS         0xC79C
+/* Upload the current PET navi's icon graphics to VRAM and queue its OAM entry. While the story flag is
+ * clear and the event byte is non-zero, the fallback icon is shown instead. */
+enum {
+    NAVI_ICON_KEEP_CURRENT_FLAG = 0x163, /* story flag that turns the fallback icon off */
+    NAVI_ICON_FALLBACK_INDEX = 0xC,
+    NAVI_ICON_VRAM_DEST = 0x6017380,
+    NAVI_ICON_TILE_BYTES = 0x80,
+    NAVI_ICON_GFX_COPY_TYPE = 3,         /* word-aligned GFX copy */
+    NAVI_ICON_OAM_ATTR = 0x40120006,
+    NAVI_ICON_OAM_ATTR2 = 0xC79C,
+    NAVI_ICON_OAM_LAYER = 1,
+    NAVI_ICON_OAM_ORDER = 0
+};
 
 u32 queue_real_world_navi_icon_oam(void) {
-    u32 icon_index = call_GetCurPETNavi_battleObject_queueRealWorldNaviIconOAM_8033BE8().r0;
+    u32 icon_index = read_cur_pet_navi().navi;
 
-    /* EVENT_163 (movflag: r0 = 1, r1 = 99). The fallback check runs only
-     * while the flag is clear. */
-    bool event_flag_set = !call_TestEventFlagFromImmediate_battleObject_queueRealWorldNaviIconOAM_8033BE8(1, 0x63).z;
-    if (!event_flag_set && !call_notZero_eByte200AD04_battleObject_queueRealWorldNaviIconOAM_8033BE8().z)
+    /* The fallback check runs only while the flag is clear. */
+    EventFlagByte flag = story_flag_test_from_immediate(NAVI_ICON_KEEP_CURRENT_FLAG >> 8,
+                                                        NAVI_ICON_KEEP_CURRENT_FLAG & 0xFF);
+    bool event_flag_set = (flag.value & flag.mask) != 0;
+    if (!event_flag_set && read_event_byte_200AD04() != 0)
         icon_index = NAVI_ICON_FALLBACK_INDEX;
 
     /* Table entries are one word each, so the offset is index * 4. */
     u32 table_offset = icon_index << 2;
     u32 icon_gfx = off_8033C24[table_offset / sizeof(*off_8033C24)];
-    call_QueueWordAlignedGFXTransfer_battleObject_queueRealWorldNaviIconOAM_8033BE8(icon_gfx, NAVI_ICON_VRAM_DEST, NAVI_ICON_TILE_BYTES);
+    queue_gfx_transfer_QueueWordAlignedGFXTransfer(icon_gfx, NAVI_ICON_VRAM_DEST, NAVI_ICON_TILE_BYTES,
+                                                   NAVI_ICON_GFX_COPY_TYPE);
 
-    call_sprite_queueOamEntryThunk_802FE28_battleObject_queueRealWorldNaviIconOAM_8033BE8(NAVI_ICON_OAM_ATTR, NAVI_ICON_OAM_POS, 1, 0);
+    queue_sprite_oam_entry(NAVI_ICON_OAM_ATTR, NAVI_ICON_OAM_ATTR2, NAVI_ICON_OAM_LAYER, NAVI_ICON_OAM_ORDER);
     return table_offset;
 }
 
 /* 08033BE8: battleObject_queueRealWorldNaviIconOAM_8033BE8 */
 Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
     queue_real_world_navi_icon_oam();
+    /* The last OAM entry's arguments stay behind for the caller. */
+    R1 = NAVI_ICON_OAM_ATTR2;
+    R2 = NAVI_ICON_OAM_LAYER;
+    R3 = NAVI_ICON_OAM_ORDER;
     RETURN_TO_CALLER();
 }
 
@@ -1122,74 +1095,48 @@ static inline u32 call_GetCurPETNavi_internet_drawHpDigits_8033E0C(void) {
     return read_cur_pet_navi().navi;
 }
 
-typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
-/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
-static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
-    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R1, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r3; } call_CopyByEightWords_result;
-/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
-static inline call_CopyByEightWords_result call_CopyByEightWords_internet_drawHpDigits_8033E0C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyByEightWords);
-    return (call_CopyByEightWords_result){ R2, R3 };
-}
-
-typedef struct { u32 r0; } call_memory_bcdConvert_result;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result){ R0 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C;
-/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
-static inline call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
-    return (call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C){ R4, R5, R6, R7 };
-}
+NaviHp get_max_and_cur_hp(u32 which_navi);
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
+void queue_sprite_oam_entry(u32 attr01, u32 attr2, u32 layer, u32 order);
 
 /* internet_drawHpDigits_8033E0C (08033E0C): ease the displayed HP toward the navi's real HP (unless
  * EVENT_1732 is set), then draw the HP value as four digit sprites. */
 
-#define EVENT_1732_ARG0      0x17u    /* movflag EVENT_1732: r0 = 0x17, r1 = 0x32 */
-#define EVENT_1732_ARG1      0x32u
-#define OBJ_DISPLAY_HP       8        /* displayed HP (u16) at object + 8 */
-#define HP_EASE_STEP         4        /* displayed HP moves 4 points per frame */
-#define HP_DIR_STEADY        0u
-#define HP_DIR_FALLING       1u
-#define HP_DIR_RISING        2u
-#define HP_ROW_BYTES         0x20u    /* one tile row of the HP graphics */
-#define HP_BLANK_TILE        0xBu     /* hides leading zeros */
-#define DIGIT_TILE_BASE      0xC792u
-#define HP_LABEL_TILE        0xC790u
+#define EVENT_1732_ARG0       0x17u        /* high byte of the EVENT_1732 flag */
+#define EVENT_1732_ARG1       0x32u        /* low byte of the EVENT_1732 flag */
+#define HP_EASE_STEP          4            /* displayed HP moves 4 points per frame */
+#define HP_DIR_STEADY         0u
+#define HP_DIR_FALLING        1u
+#define HP_DIR_RISING         2u
+#define HP_ROW_BYTES          0x20u        /* one tile row of the HP graphics */
+#define HP_DIGIT_COUNT        4
+#define BCD_DIGIT_BITS        4
+#define BCD_DIGIT_MASK        0xFu
+#define TOP_DIGIT_SHIFT       ((HP_DIGIT_COUNT - 1) * BCD_DIGIT_BITS)
+#define FIRST_DIGIT_X         8
+#define DIGIT_SPACING_X       8
+#define HP_BLANK_TILE         0xBu         /* hides leading zeros */
+#define TILES_PER_DIGIT       2
+#define DIGIT_ATTR01          0x8000u      /* OAM attributes of a digit, before its x position */
+#define DIGIT_TILE_BASE       0xC792u
+#define HP_LABEL_TILE         0xC790u
+#define HP_LABEL_LEFT_ATTR01  0x8000u
+#define HP_LABEL_RIGHT_ATTR01 0x10288000u
+#define HP_SPRITE_LAYER       1
 
 
-hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
-    hp_draw_regs out;
-    S2011E30 *obj = entryObj;
-    u32 easeDir = HP_DIR_STEADY;
-    u32 r6Out = r6In;   /* the original only changes r6 when the ease block runs */
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 incomingEaseDir) {
+    u32 easeDirOut = incomingEaseDir;   /* only changes when the ease block runs */
 
     if (call_TestEventFlagFromImmediate_internet_drawHpDigits_8033E0C(EVENT_1732_ARG0, EVENT_1732_ARG1)) {
         /* Event flag clear: move the displayed HP one step toward the real HP. */
         u32 navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
-        call_GetMaxAndCurHPForCurPETNavi_80010D4_result hp =
-            call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
-        obj = G(S2011E30, hp.r5);   /* the original keeps using the r5 this call returns */
+        NaviHp hp = get_max_and_cur_hp(navi);
 
-        s32 target = hp.r0;
-        s32 shown = obj->CurPETNaviMaxHP;
+        u32 easeDir = HP_DIR_STEADY;
+        s32 target = hp.cur_hp;
+        s32 shown = entryObj->CurPETNaviMaxHP;
         s32 newShown = shown;
         if (target < shown) {
             easeDir = HP_DIR_FALLING;
@@ -1202,29 +1149,28 @@ hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
             if (newShown > target)
                 newShown = target;
         }
-        obj->CurPETNaviMaxHP = newShown;
-        r6Out = easeDir;
+        entryObj->CurPETNaviMaxHP = newShown;
+        easeDirOut = easeDir;
 
         /* Pick which HP-graphics row to upload. */
         navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
-        hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
-        obj = G(S2011E30, hp.r5);
+        hp = get_max_and_cur_hp(navi);
 
         u32 rowOffset;
         if (easeDir != HP_DIR_STEADY)
-            rowOffset = easeDir << 5;   /* falling: 0x20, rising: 0x40 */
+            rowOffset = easeDir << 5;   /* falling: second row, rising: third row */
         else
-            rowOffset = ((s32)hp.r0 <= (s32)(hp.r1 >> 2)) ? HP_ROW_BYTES : 0;
-        call_CopyByEightWords_internet_drawHpDigits_8033E0C(A_internetHpDigitTiles_86C1F20 + rowOffset, A_byte_30016D0, HP_ROW_BYTES);
+            rowOffset = ((s32)hp.cur_hp <= (s32)(hp.max_hp >> 2)) ? HP_ROW_BYTES : 0;   /* low HP row */
+        copy_by_eight_words_CopyByEightWords(A_internetHpDigitTiles_86C1F20 + rowOffset, A_byte_30016D0, HP_ROW_BYTES, 0);
     }
 
     /* Draw the HP value as four digits, most significant first. */
-    u32 bcd = call_memory_bcdConvert(obj->CurPETNaviMaxHP).r0;
+    u32 bcd = bcd_convert_memory_bcdConvert(entryObj->CurPETNaviMaxHP, 0, 0).packed_digits;
     u32 printedNonZero = 0;
-    for (u32 i = 0; i < 4; i++) {
-        u32 shift = 12 - 4 * i;
-        u32 x = 8 + 8 * i;
-        u32 digit = (bcd >> shift) & 0xF;
+    for (u32 i = 0; i < HP_DIGIT_COUNT; i++) {
+        u32 shift = TOP_DIGIT_SHIFT - BCD_DIGIT_BITS * i;
+        u32 x = FIRST_DIGIT_X + DIGIT_SPACING_X * i;
+        u32 digit = (bcd >> shift) & BCD_DIGIT_MASK;
         u32 tile = digit;
 
         if (digit != 0)
@@ -1232,22 +1178,26 @@ hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
         else if (!printedNonZero && shift != 0)
             tile = HP_BLANK_TILE;   /* leading zero: blank it, but always keep the ones digit */
 
-        call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C((x << 16) | 0x8000, DIGIT_TILE_BASE + tile * 2, 1, 0);
+        queue_sprite_oam_entry((x << 16) | DIGIT_ATTR01, DIGIT_TILE_BASE + tile * TILES_PER_DIGIT, HP_SPRITE_LAYER, 0);
     }
 
     /* Two fixed HP label sprites. */
-    call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x8000, HP_LABEL_TILE, 1, 0);
-    call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x10288000, HP_LABEL_TILE, 1, 0);
+    queue_sprite_oam_entry(HP_LABEL_LEFT_ATTR01, HP_LABEL_TILE, HP_SPRITE_LAYER, 0);
+    queue_sprite_oam_entry(HP_LABEL_RIGHT_ATTR01, HP_LABEL_TILE, HP_SPRITE_LAYER, 0);
 
-    out.r5 = (u32)(uintptr_t)entryObj;               /* the original pops its entry r5 back on exit */
-    out.r6 = r6Out;
-    out.r7 = -4;                /* the digit loop ends with its counter at -4 */
-    out.r8 = printedNonZero;
-    return out;
+    /* In order: the HP display object, the ease direction, the final value of the digit
+     * shift counter, and whether a non-zero digit was printed. */
+    return (hp_draw_regs){
+        (uintptr_t)entryObj,
+        easeDirOut,
+        -BCD_DIGIT_BITS,
+        printedNonZero,
+    };
 }
 
 Next internet_drawHpDigits_8033E0C(void) {
     hp_draw_regs out = draw_hp_digits(G(S2011E30, R5), R6);
+    R2 = HP_SPRITE_LAYER;   /* left over from the last sprite call */
     R5 = out.r5;
     R6 = out.r6;
     R7 = out.r7;
@@ -1379,7 +1329,7 @@ enum {
  * Otherwise queue the tile transfer into VRAM, then queue one OAM entry whose
  * first attribute comes from a table indexed by table_index.
  * Returns the OAM layer used, or previous_layer unchanged when skipped. */
-static u32 draw_overlay_on_layer(u32 table_index, u32 previous_layer) {
+u32 draw_overlay_on_layer(u32 table_index, u32 previous_layer) {
     if (call_notZero_eByte200AD04_battle_drawBattleStartOverlay_8033F80())
         return previous_layer;
 

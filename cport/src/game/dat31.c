@@ -3174,115 +3174,79 @@ Next sub_810D280(void) {
 }
 
 /* ── sub_810D2E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_sub_810D2E4;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_sub_810D2E4 call_object_getCoordinatesForPanels_sub_810D2E4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_sub_810D2E4){ R0, R1 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_sub_810D2E4;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_810D2E4 call_spawn_t1_0x0_EffectObject_sub_810D2E4(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_810D2E4){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r3; } call_object_removePanelReserve_result_sub_810D2E4;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_sub_810D2E4 call_object_removePanelReserve_sub_810D2E4(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_sub_810D2E4){ R3 };
-}
-
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_sub_810D2E4(u32 battleObject) {
-    set_coordinates_from_panels(G(BattleObject, battleObject));
-}
-
 u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-/* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
-static inline void call_object_updateCollisionPanels_sub_810D2E4(u32 object) {
-    update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
-}
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_sub_810D2E4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+enum {
+    FUTURE_PANEL_EFFECT = 0x15,     /* effect shown over the destination panel */
+    DEPARTURE_EFFECT = 0x14,        /* effect left where the object was before moving */
+    EFFECT_HEIGHT = 16 << 16,       /* 16 pixels in 16.16 fixed point */
+    FLAG_CLEARED_ON_ARRIVAL = 0x40  /* object flag dropped once the move is done */
+};
 
-typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_810D2E4;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result_sub_810D2E4 call_object_setFlag1_sub_810D2E4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result_sub_810D2E4){ R1, R2 };
-}
-
-/* Spawn effect 0x15 over the panel the object is moving to. Called while the step timer is 3. */
-static void spawn_future_panel_effect(BattleObject *obj) {
+/* Spawn an effect over the panel the object is moving to.
+ * The effect's position is stored for the caller before spawning, since the spawn may replace it. */
+static void spawn_future_panel_effect(BattleObject *obj, u32 *effectXOrCollision, u32 *effectZ) {
     u32 futureX = obj->FuturePanelX;
     u32 futureY = obj->FuturePanelY;
-    call_object_getCoordinatesForPanels_result_sub_810D2E4 coords =
-        call_object_getCoordinatesForPanels_sub_810D2E4(futureX, futureY);
-    /* Effect 0x15, with its high half offset by 0x10 */
-    call_spawn_t1_0x0_EffectObject_sub_810D2E4(coords.r0, coords.r1, 0x10u << 16, 0x15);
+    PanelPos_object_getCoordinatesForPanels coords = panel_to_screen_coords(futureX, futureY);
+    *effectXOrCollision = coords.x;
+    *effectZ = EFFECT_HEIGHT;
+    spawn_effect_object_0(coords.x, coords.y, EFFECT_HEIGHT, FUTURE_PANEL_EFFECT);
 }
 
 /* Count down the attack's step timer. When it reaches zero, commit the object's
- * future panel and start its next animation. */
-static void update_attack_step(BattleObject *obj, Rec_update_attack_step_attack_vars *attack_vars) {
+ * future panel and start its next animation.
+ * The two output words are left alone unless an effect is spawned or the move is committed. */
+static void update_attack_step(BattleObject *obj, Rec_update_attack_step_attack_vars *attack_vars,
+                               u32 *effectXOrCollision, u32 *effectZ) {
     if (attack_vars->StepTimer == AI_ATTACK_STEP_TIMER_BRIEF_PAUSE)
-        spawn_future_panel_effect(obj);
+        spawn_future_panel_effect(obj, effectXOrCollision, effectZ);
 
     /* Read the timer again: the effect above may have run. */
     if (--attack_vars->StepTimer != 0)
         return;
 
-    /* Timer expired: spawn effect 0x14 from the object's position block (+0x34..+0x3F). */
+    /* Timer expired: spawn an effect just above the object's position. */
     u32 posX = obj->XCoord;
     u32 posY = obj->YCoord;
-    u32 posZ = obj->ZCoord + (0x10u << 16);
-    call_spawn_t1_0x0_EffectObject_sub_810D2E4(posX, posY, posZ, 0x14);
+    u32 posZ = obj->ZCoord + EFFECT_HEIGHT;
+    *effectXOrCollision = posX;
+    *effectZ = posZ;
+    spawn_effect_object_0(posX, posY, posZ, DEPARTURE_EFFECT);
 
     /* Commit the future panel as the current panel and release its reservation. */
     u32 futureX = obj->FuturePanelX;
     obj->PanelX = futureX;
     u32 futureY = obj->FuturePanelY;
     obj->PanelY = futureY;
-    call_object_removePanelReserve_sub_810D2E4(futureX, futureY, (uintptr_t)obj);
+    remove_panel_reserve(futureX, futureY, (uintptr_t)obj);
 
-    call_object_setCoordinatesFromPanels_sub_810D2E4((uintptr_t)obj);
-    call_object_updateCollisionPanels_sub_810D2E4((uintptr_t)obj);
-    call_object_clearFlag_sub_810D2E4(0x40, (uintptr_t)obj);
-    call_object_setFlag1_sub_810D2E4(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (uintptr_t)obj);
+    set_coordinates_from_panels(obj);
+    update_collision_panels_object_updateCollisionPanels(obj);
+    clear_object_flags(FLAG_CLEARED_ON_ARRIVAL, obj);
+    SetFlagResult moving = object_set_flag1(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, obj);
+    *effectXOrCollision = (uintptr_t)moving.collisionData;
 
-    /* Switch to animation 3 and reset the attack's timer and hit element. */
+    /* Switch to the waiting animation and reset the attack's timer and hit element. */
     obj->CurAnim = CUR_ANIM_ANIM_WAIT;
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_WAIT_STANDARD;
     attack_vars->HitElement = AI_ATTACK_STEP_NEXT_STEP;
 }
 
-/* The original pushes and pops r4, and the effect spawn wrapper overwrites it,
- * so the adapter restores r4 to its entry value before returning. */
+/* The original keeps r4 and r5, which the effect spawn code can change,
+ * so the adapter restores both to their entry values before returning. */
 Next sub_810D2E4(void) {
     u32 saved_r4 = R4;
-    update_attack_step(G(BattleObject, R5), G(Rec_update_attack_step_attack_vars, R7));
+    u32 saved_r5 = R5;
+    update_attack_step(G(BattleObject, R5), G(Rec_update_attack_step_attack_vars, R7), &R1, &R3);
     R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

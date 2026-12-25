@@ -4604,37 +4604,11 @@ Next ow_cybercrowTrySpawnAroundPlayer_8143314(void) {
 }
 
 /* ── e_initMinigameEffectSlot2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 MinigameEffectResult init_minigame_effect(u32 effect_arg);
-/* generated wrapper: initMinigameEffect_8003a64 calls its typed function init_minigame_effect directly (C values, no guest registers) */
-static inline void call_initMinigameEffect_8003a64_e_initMinigameEffectSlot2(u32 effect_arg) {
-    init_minigame_effect(effect_arg);
-}
-
 void zero_fill_by_word(u32 dest, u32 size);
-/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
-static inline void call_ZeroFillByWord_e_initMinigameEffectSlot2(u32 dest, u32 size) {
-    zero_fill_by_word(dest, size);
-}
-
 void set_minigame_effect_slot2_mode(u8 mode);
-/* generated wrapper: e_setMinigameEffectSlot2Mode calls its typed function set_minigame_effect_slot2_mode directly (C values, no guest registers) */
-static inline void call_e_setMinigameEffectSlot2Mode(u32 mode) {
-    set_minigame_effect_slot2_mode((u8)mode);
-}
-
 void store_rng_low_bits(void);
-/* generated wrapper: sub_8143406 calls its typed function store_rng_low_bits directly (C values, no guest registers) */
-static inline void call_sub_8143406(void) {
-    store_rng_low_bits();
-}
-
-typedef struct { u32 scratchA, scratchB; } call_sub_814343A_result;
-/* register form: generated wrapper: sub_814343A has no typed C interface yet */
-static inline call_sub_814343A_result call_sub_814343A(void) {
-    GUEST_CALL(sub_814343A);
-    return (call_sub_814343A_result){ R2, R3 };
-}
+weighted_pick pick_cybercrow_spawn_cooldown(void);
 
 enum {
     MINIGAME_EFFECT_SLOT2_INDEX = 2,        /* effect index passed to the effect init */
@@ -4644,21 +4618,21 @@ enum {
 
 /* e_initMinigameEffectSlot2: 0814339C-081433C2 THUMB
  * Sets up minigame effect slot 2: initializes the effect, clears its work area
- * inside the effect block, sets mode 5, then runs the two follow-up steps.
- * The original saves one register on entry and restores it on return, so it is left unchanged. */
+ * inside the effect block, sets the slot's mode, then runs the two follow-up steps
+ * (a random byte and the spawn cooldown pick). */
 void init_minigame_effect_slot2(void) {
-    u32 workArea = A_eStruct2001010 + offsetof(Struct2001010, Unk_08);
-
-    call_initMinigameEffect_8003a64_e_initMinigameEffectSlot2(MINIGAME_EFFECT_SLOT2_INDEX);
-    call_ZeroFillByWord_e_initMinigameEffectSlot2(workArea, MINIGAME_EFFECT_SLOT2_BUF_SIZE);
-    call_e_setMinigameEffectSlot2Mode(MINIGAME_EFFECT_SLOT2_MODE);
-    call_sub_8143406();
-    call_sub_814343A();
+    init_minigame_effect(MINIGAME_EFFECT_SLOT2_INDEX);
+    zero_fill_by_word((uintptr_t)&eStruct2001010.Unk_08, MINIGAME_EFFECT_SLOT2_BUF_SIZE);
+    set_minigame_effect_slot2_mode(MINIGAME_EFFECT_SLOT2_MODE);
+    store_rng_low_bits();
+    pick_cybercrow_spawn_cooldown();
 }
 
 /* e_initMinigameEffectSlot2: no register results; the saved register is restored to its entry value */
 Next e_initMinigameEffectSlot2(void) {
+    u32 caller_value = R5;
     init_minigame_effect_slot2();
+    R5 = caller_value;
     RETURN_TO_CALLER();
 }
 
@@ -4791,7 +4765,7 @@ enum {
 
 /* Pick one of the Cybercrow spawn cooldowns with equal weights and store it.
  * Returns the weighted pick. */
-static weighted_pick pick_cybercrow_spawn_cooldown(void) {
+weighted_pick pick_cybercrow_spawn_cooldown(void) {
     u8 weights[WEIGHT_BUFFER_BYTES];
 
     fill_bytes_down(weights, WEIGHT_BUFFER_BYTES, EQUAL_WEIGHT);
@@ -6165,10 +6139,6 @@ enum {
     DIRECTION_MASK = 7,
 };
 
-typedef struct {
-    u32 direction; /* 0..7 */
-    u32 dx_hi;     /* sign-extended high halfword of the x offset, from the angle calculation */
-} GroundmanGridDirection;
 
 /* groundmanMinigameGridDirBetween: 08143EB0-08143EDC THUMB
  * Direction index (0..7) from one groundman minigame grid cell to another.

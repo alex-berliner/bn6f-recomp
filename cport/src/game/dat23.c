@@ -99,115 +99,70 @@ Next dispatch_8089E90(void) {
 }
 
 /* ── ow_faceBbsEncounterStartBattle_8089EBC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1 };
-}
-
-typedef struct { u32 r0; } call_calcAngle_800117C_result;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result){ R0 };
-}
-
-typedef struct { u32 r0; } call_calc_hypotFixed12_result;
-/* register form: generated wrapper: calc_hypotFixed12 has no typed C interface yet */
-static inline call_calc_hypotFixed12_result call_calc_hypotFixed12(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calc_hypotFixed12);
-    return (call_calc_hypotFixed12_result){ R0 };
-}
-
-typedef struct { u32 r5; } call_ow_applyBeastOutForm_result;
-/* register form: generated wrapper: ow_applyBeastOutForm has no typed C interface yet */
-static inline call_ow_applyBeastOutForm_result call_ow_applyBeastOutForm(void) {
-    GUEST_CALL(ow_applyBeastOutForm);
-    return (call_ow_applyBeastOutForm_result){ R5 };
-}
-
-void set_event_flag_e17_b0_f7(void);
-/* generated wrapper: reqBBS_setFlag_e17b0f7_8140A00 calls its typed function set_event_flag_e17_b0_f7 directly (C values, no guest registers) */
-static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
-    set_event_flag_e17_b0_f7();
-}
-
 u32 find_enemy_index_for_map_group(void);
-/* generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 calls its typed function find_enemy_index_for_map_group directly (C values, no guest registers) */
-static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080(void) {
-    return find_enemy_index_for_map_group();
-}
-
-typedef struct { u32 r5; } call_req_setFourParams_result;
-/* register form: generated wrapper: req_setFourParams has no typed C interface yet */
-static inline call_req_setFourParams_result call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(req_setFourParams);
-    return (call_req_setFourParams_result){ R5 };
-}
-
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void set_event_flag_e17_b0_f7(void);
+OWPlayerCoords read_ow_player_coords(void);
+AngleResult calc_angle(u32 first, u32 second);
+u32 hypot_fixed12(s32 x, s32 y);
+u32 apply_beast_out_form(u32 caller_r5);
+void store_four_params(u32 param0, u32 param1, u32 param2, u32 param3);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 #define SOUND_BBS_ENCOUNTER  0x19B  /* 0x9C + 0xFF */
 
-/* One 16-byte entry per enemy group: the four parameters passed to req_setFourParams. */
-#define ENCOUNTER_PARAMS_ENTRY_SIZE 16
+typedef struct {
+    u32 started;
+    u32 param1;   /* the last three battle parameters, also left for the caller */
+    u32 param2;
+    u32 param3;
+} BbsEncounterResult;
 
 /* Turn the object toward the player and record the distance to it. Then start the
  * BBS encounter battle for the current map group and play its sound.
- * object: the overworld object (r5).
- * target: the struct holding the reference coordinates (r7, x at +0xC, y at +0x10).
- * Returns 1. */
-u32 start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target) {
-    call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
-    u32 dx = player.r0 - (u32)(u32)target->X;
-    u32 dy = player.r1 - (u32)(u32)target->Y;
+ * object: the overworld object being turned; object_address is its guest address.
+ * target: the map object holding the reference coordinates. */
+static BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object,
+                                              OverworldMapObject *target,
+                                              u32 object_address) {
+    OWPlayerCoords player = read_ow_player_coords();
+    u32 dx = player.x - target->X;
+    u32 dy = player.y - target->Y;
 
     /* Facing angle toward the player */
-    object->unk_01 = call_calcAngle_800117C(dx, dy).r0;
+    object->unk_01 = calc_angle(dx, dy).angle;
 
     /* Distance to the player, scaled down */
-    s32 distance = (s32)call_calc_hypotFixed12(dx, dy).r0 >> 13;
+    s32 distance = (s32)hypot_fixed12(dx, dy) >> 13;
     object->unk_18 = distance;
 
-    call_ow_applyBeastOutForm();
-    call_reqBBS_setFlag_e17b0f7_8140A00();
+    apply_beast_out_form(object_address);
+    set_event_flag_e17_b0_f7();
 
     /* Look up the four battle parameters for this map group's enemy */
-    u32 enemyIndex = call_battle_getEnemyIndexFromMapGroup_8142080();
+    u32 enemyIndex = find_enemy_index_for_map_group();
     const Rec_bbsEncounterParamsTable_8089F10 *entry = &bbsEncounterParamsTable_8089F10[enemyIndex];
     u32 param0 = entry->unk_00;
     u32 param1 = entry->unk_04;
     u32 param2 = entry->unk_08;
     u32 param3 = entry->unk_0C;
-    call_req_setFourParams(param0, param1, param2, param3);
+    store_four_params(param0, param1, param2, param3);
 
-    /* r2 still holds the third parameter when the sound is played */
-    call_PlaySoundEffect(SOUND_BBS_ENCOUNTER, param2);
+    /* The third battle parameter is also passed as the sound parameter */
+    play_sound_effect(SOUND_BBS_ENCOUNTER, param2);
 
     object->unk_00 = 1;
-    return 1;
+    return (BbsEncounterResult){ 1, param1, param2, param3 };
 }
 
-/* ow_faceBbsEncounterStartBattle_8089EBC(r5 = object, r7 = target) -> r0 = 1 */
+/* ow_faceBbsEncounterStartBattle_8089EBC(r5 = object, r7 = target) -> r0 = 1, r1..r3 = battle parameters 1..3 */
 Next ow_faceBbsEncounterStartBattle_8089EBC(void) {
-    R0 = start_bbs_encounter(G(Rec_start_bbs_encounter_object, R5), G(OverworldMapObject, R7));
+    u32 object_address = R5;
+    BbsEncounterResult result = start_bbs_encounter(G(Rec_start_bbs_encounter_object, R5), G(OverworldMapObject, R7), R5);
+    R0 = result.started;
+    R1 = result.param1;
+    R2 = result.param2;
+    R3 = result.param3;
+    R5 = object_address;
     RETURN_TO_CALLER();
 }
 
@@ -507,53 +462,39 @@ Next cutsceneObject_tickStepAndCountdown_808A084(void) {
 }
 
 /* ── ow_restorePlayerToNormal_808A0A6 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r7; } call_ow_restorePlayerSpriteAfterBeastOut_result;
-/* register form: generated wrapper: ow_restorePlayerSpriteAfterBeastOut has no typed C interface yet */
-static inline call_ow_restorePlayerSpriteAfterBeastOut_result call_ow_restorePlayerSpriteAfterBeastOut(void) {
-    GUEST_CALL(ow_restorePlayerSpriteAfterBeastOut);
-    return (call_ow_restorePlayerSpriteAfterBeastOut_result){ R2, R7 };
-}
+void ow_restore_player_sprite_after_beast_out(void);
+void reset_struct2000aa0_state(void);
+BbsClearResult bbs_clear_request_flag(void);
+u32 set_ow_player_facing_direction(u8 facing);
 
-typedef struct { u32 r4, r5, r6; Rec_restore_overworld_player_record *r7; } call_resetStruct2000aa0State_809E3B2_result;
-/* register form: generated wrapper: resetStruct2000aa0State_809E3B2 has no typed C interface yet */
-static inline call_resetStruct2000aa0State_809E3B2_result call_resetStruct2000aa0State_809E3B2(void) {
-    GUEST_CALL(resetStruct2000aa0State_809E3B2);
-    return (call_resetStruct2000aa0State_809E3B2_result){ R4, R5, R6, G(Rec_restore_overworld_player_record, R7) };
-}
-
-typedef struct { u32 r1, r4, r5; } call_reqBBS_clearFlag_8140A0C_result;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result){ R1, R4, R5 };
-}
-
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_sub_808A0A6;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result_sub_808A0A6 call_SetOWPlayerFacingDirection_sub_808A0A6(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result_sub_808A0A6){ R3 };
-}
+/* What the callees hand back to the callers of the restore. */
+typedef struct {
+    BbsClearResult request;   /* from completing the BBS request */
+    u32 facing_result;        /* from setting the facing direction */
+} RestoreOverworldPlayerResult;
 
 /* Put the overworld player back to normal: restore the sprite after Beast Out,
- * reset the associated state, and turn the player to the saved facing direction.
- * Always returns 0. */
-u32 restore_overworld_player(void) {
-    call_ow_restorePlayerSpriteAfterBeastOut();
+ * reset the associated state, complete the BBS request, and turn the player to
+ * the facing direction saved in the record. */
+RestoreOverworldPlayerResult restore_overworld_player(const Rec_restore_overworld_player_record *record) {
+    RestoreOverworldPlayerResult result;
 
-    /* the reset leaves r7 pointing at the record that holds the facing direction */
-    Rec_restore_overworld_player_record *record = call_resetStruct2000aa0State_809E3B2().r7;
-
-    call_reqBBS_clearFlag_8140A0C();
-    call_SetOWPlayerFacingDirection_sub_808A0A6(record->unk_04);
-    return 0;
+    ow_restore_player_sprite_after_beast_out();
+    reset_struct2000aa0_state();
+    result.request = bbs_clear_request_flag();
+    result.facing_result = set_ow_player_facing_direction(record->unk_04);
+    return result;
 }
 
-/* ow_restorePlayerToNormal_808A0A6() -> r0 = 0 (r1-r3 are as the callees leave them) */
+/* ow_restorePlayerToNormal_808A0A6(r7 = record with the facing direction) -> r0 = 0, r1 and r3 from the callees
+ * (r2 is as the sprite restore leaves it) */
 Next ow_restorePlayerToNormal_808A0A6(void) {
-    R0 = restore_overworld_player();
+    u32 entry_r5 = R5;
+    RestoreOverworldPlayerResult result = restore_overworld_player(G(Rec_restore_overworld_player_record, R7));
+    R0 = 0;
+    R1 = result.request.r1;
+    R3 = result.facing_result;
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 

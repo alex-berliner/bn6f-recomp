@@ -6646,126 +6646,58 @@ Next battle_spawnHitEffectAtArm_801A42E(void) {
  * battle_handleCollisionCrouchSlideReset_801A45C: counter-hit resolution for one battle object
  * ------------------------------------------------------------------------- */
 
-/* Collision flag 0x40: this object was struck inside its counter window. */
-#define COLLISION_FLAG_COUNTER_HIT 0x40
+u32 is_battle_flag_0x40_set(void);
+u32 add_capped_counter(u32 entryIndex, u32 amount);
+TableAddResult add_saturated_table_byte(u32 row, u32 column, u32 addend);
+BattleOverResult check_battle_over(void);
+u32 handle_window_panel(void);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Popup id handed to battle_addCappedCounter for the counter-hit callout. */
-#define POPUP_COUNTER_HIT 0x1500
+enum {
+    COLLISION_FLAG_COUNTER_HIT = 0x40,  /* the object was struck inside its counter window */
+    POPUP_COUNTER_HIT = 0x1500,         /* amount/id passed to the capped counter for a counter hit */
+    TALLY_COUNTER_HITS = 8              /* per-side stat-table column that tallies counter hits */
+};
 
-/* Per-side stat-table entry that tallies counter hits. */
-#define TALLY_COUNTER_HITS 8
-
-/* r4/r6 belong to the caller's frame (the original saves them with push {r4,r6});
- * the typed function hands the entry values back so the adapter can restore them. */
-
-/* register form: the original's plain `mov r2, #0x40` on the early-out path is a
- * register output (r2) that callers observe; no game function is involved and a C
- * local cannot become guest r2, so write the output register directly */
-static void set_output_r2(u32 value) {
-    R2 = value;
-}
-
-/* register form: calls battle_testFlag0x40_800A8F8 outside this file, which has no
- * typed C interface yet. It takes the flag mask in r2 and also reads the caller's
- * live context (object r5, collision data r4, collision flags r6). */
-static bool battle_flag_0x40_set(u32 obj, u32 collision, u32 flags) {
-    R2 = 0x40;
-    R4 = collision;
-    R5 = obj;
-    R6 = flags;
-    GUEST_CALL(battle_testFlag0x40_800A8F8);
-    return R0 != 0;
-}
-
-/* register form: calls battle_addCappedCounter outside this file, which has no typed C interface
- * yet. Besides (side, popup id) in r0/r1 it consumes the context registers r4-r6. */
-static void show_counter_hit_popup(u32 side, u32 obj, u32 collision, u32 flags) {
-    R0 = side;
-    R1 = POPUP_COUNTER_HIT;
-    R4 = collision;
-    R5 = obj;
-    R6 = flags;
-    GUEST_CALL(battle_addCappedCounter);
-}
-
-/* register form: calls tableAddSaturatedByte_800AB46 outside this file, which has no
- * typed C interface yet. (side, entry, delta) go in r0-r2 and the context in r4-r6. */
-static void bump_side_tally(u32 side, u32 entry, u32 delta, u32 obj, u32 collision, u32 flags) {
-    R0 = side;
-    R1 = entry;
-    R2 = delta;
-    R4 = collision;
-    R5 = obj;
-    R6 = flags;
-    GUEST_CALL(tableAddSaturatedByte_800AB46);
-}
-
-/* register form: calls battle_isBattleOver outside this file, which has no typed C
- * interface yet (it reads no argument registers) */
-static bool battle_is_over(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return R0 != 0;
-}
-
-/* register form: calls window_updatePanelTimerAndText_801E270 outside this file, which has no typed C interface
- * yet; it takes the counter-hit event entirely from the context registers r4-r6
- * (object, collision data, collision flags) instead of r0-r3 */
-static void run_counter_hit_event(u32 obj, u32 collision, u32 flags) {
-    R4 = collision;
-    R5 = obj;
-    R6 = flags;
-    GUEST_CALL(window_updatePanelTimerAndText_801E270);
-}
-
-/* register form: calls PlaySoundEffect outside this file, which has no typed C
- * interface yet */
-static void play_sound(u32 sound) {
-    R0 = sound;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-/* Resolve a counter hit on `obj`: bit 0x40 appeared in its collision flags, i.e. it
- * was struck while attacking. While global battle flag 0x40 is set, show the
- * counter-hit popup on the opposing side; either way credit that side's counter
- * tally and restart this object's counter timer. If the battle is still running,
- * fire the counter-hit event and play the select sound.
- * saved_r4/saved_r6 are the caller's register values that must survive (push {r4,r6}). */
-counter_hit_result_t resolve_counter_hit(BattleObject *obj, u32 saved_r4, u32 saved_r6) {
-    counter_hit_result_t result = { saved_r4, saved_r6 };
-
+/* Resolve a counter hit on `obj`: the counter-hit bit appeared in its collision flags, i.e. it
+ * was struck while attacking. While global battle flag 0x40 is set, add to the opposing side's
+ * capped counter; either way credit that side's counter tally and restart this object's counter
+ * timer. If the battle is still running, refresh the window panel and play the select sound.
+ *
+ * `sound_param` is a shared scratch value that callers can observe. It is also what the sound
+ * call receives as its second argument, as the window panel update leaves it. */
+void resolve_counter_hit(BattleObject *obj, u32 *sound_param) {
     CollisionData *collision = obj->CollisionDataPtr;
-    u32 flags = collision->FlagsFromCollision;
 
-    if (!(flags & COLLISION_FLAG_COUNTER_HIT)) {
-        set_output_r2(0x40);        /* the original leaves r2 = 0x40 when bailing out here */
-        return result;
+    if (!(collision->FlagsFromCollision & COLLISION_FLAG_COUNTER_HIT)) {
+        *sound_param = COLLISION_FLAG_COUNTER_HIT;  /* the tested mask is left behind */
+        return;
     }
 
-    if (battle_flag_0x40_set((u32)(uintptr_t)obj, (uintptr_t)collision, flags))
-        show_counter_hit_popup(obj->Alliance ^ 1, (u32)(uintptr_t)obj, (uintptr_t)collision, flags);
+    if (is_battle_flag_0x40_set())
+        add_capped_counter(obj->Alliance ^ 1, POPUP_COUNTER_HIT);
 
-    /* Re-read the alliance: the popup spawn ran in between, exactly as the original does. */
-    bump_side_tally(obj->Alliance ^ 1, TALLY_COUNTER_HITS, 1,
-                    (u32)(uintptr_t)obj, (uintptr_t)collision, flags);
+    /* The side is read again after the counter call. */
+    add_saturated_table_byte(obj->Alliance ^ 1, TALLY_COUNTER_HITS, 1);
+    *sound_param = 1;  /* the tally's addend is left behind */
 
     collision->CounterTimer = 0;
 
-    if (battle_is_over())
-        return result;
+    if (check_battle_over().result)
+        return;
 
-    /* The original keeps window_updatePanelTimerAndText_801E270's r0 alive across the sound call (push/pop {r0}),
-     * but r0 is a clobbered register, so it is not reproduced here. */
-    run_counter_hit_event((u32)(uintptr_t)obj, (uintptr_t)collision, flags);
-    play_sound(SOUND_SELECT_86);
-    return result;
+    handle_window_panel();
+    play_sound_effect(SOUND_SELECT_86, *sound_param);
 }
 
-/* battle_handleCollisionCrouchSlideReset_801A45C(r5 = battle object) -> r2 (0x40 on early out, else callee leftover),
- * r4/r6 restored, r5/r7-r12 untouched here and left as the callees dropped them. */
+/* battle_handleCollisionCrouchSlideReset_801A45C(r5 = battle object) -> r2; r4-r7 are kept. */
 Next battle_handleCollisionCrouchSlideReset_801A45C(void) {
-    counter_hit_result_t result = resolve_counter_hit(G(BattleObject, R5), R4, R6);
-    R4 = result.saved_r4;
-    R6 = result.saved_r6;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    resolve_counter_hit(G(BattleObject, R5), &R2);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

@@ -14270,117 +14270,80 @@ Next battleObject_drawFolderEditScreenGfx_8134310(void) {
 }
 
 /* ── menu_drawSubmenuBox_8134490 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 submenu_state_not_0x20(void);
-/* generated wrapper: submenu_isOpen_81355D8 calls its typed function submenu_state_not_0x20 directly (C values, no guest registers) */
-static inline bool call_submenu_isOpen_81355D8_menu_drawSubmenuBox_8134490(void) {
-    u32 result = submenu_state_not_0x20();
-    return result == 0;
-}
+void init_folder_name_display_buffer(u32 folderIndex, u16 *bufferBase, u32 paletteBank, u32 rowWidth, u32 rowStride);
+void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile, s32 start, s32 count);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CurPETNaviInfo read_cur_pet_navi(void);
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+u32 battleObject_drawIndicatorOrStatusIcon(u32 attr01, u32 objectPos, u32 attr2);
 
-typedef struct { u32 r7; } call_chatbox_initFolderNameDisplayBuffer_81202FC_result;
-/* register form: generated wrapper: chatbox_initFolderNameDisplayBuffer_81202FC has no typed C interface yet */
-static inline call_chatbox_initFolderNameDisplayBuffer_81202FC_result call_chatbox_initFolderNameDisplayBuffer_81202FC(u32 r0, u16 *r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(chatbox_initFolderNameDisplayBuffer_81202FC);
-    return (call_chatbox_initFolderNameDisplayBuffer_81202FC_result){ R7 };
-}
+enum {
+    TEXT_PALETTE_BANK = 0xB,
 
-typedef struct { u32 r7; } call_sub_8120348_result;
-/* register form: generated wrapper: chatbox_fillBlankRowsAndExpandText_8120348 has no typed C interface yet */
-static inline call_sub_8120348_result call_sub_8120348(u32 r0, u16 *r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(chatbox_fillBlankRowsAndExpandText_8120348);
-    return (call_sub_8120348_result){ R7 };
-}
+    TITLE_TEXT_INDEX = 7,          /* text shown in the title strip while a submenu is open */
+    TITLE_ROW_WIDTH = 1,
+    TITLE_FILL_START = 1,
+    TITLE_TILE_COUNT = 0xF,
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_CopyBackgroundTiles_result_menu_drawSubmenuBox_8134490;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_menu_drawSubmenuBox_8134490 call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_menu_drawSubmenuBox_8134490){ R2, R3, R4, R5, R6, R7 };
-}
+    BOTTOM_TEXT_INDEX = 0xA,       /* text shown in the bottom strip */
+    BOTTOM_ROW_WIDTH = 0xC,
+    BOTTOM_TILE_COUNT = 0x14,
 
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_menu_drawSubmenuBox_8134490;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_menu_drawSubmenuBox_8134490 call_GetCurPETNavi_menu_drawSubmenuBox_8134490(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_menu_drawSubmenuBox_8134490){ R0, R3 };
-}
+    STRIP_ROW = 2,
+    STRIP_TILE_BLOCK = 2,
+    STRIP_HEIGHT = 2,
+    TOP_STRIP_ORIGIN_COLUMN = 0xB,
+    BOTTOM_STRIP_ORIGIN_COLUMN = 0x1F,
 
-typedef struct { u32 r0; } call_GetCurPETNaviStatsByte_result;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result){ R0 };
-}
+    OPEN_SUBMENU_ICON = 0x1E,
+    NAVI_STATS_ICON_OFFSET = 9,    /* NaviStats byte that picks the icon */
+    ICON_TILE_ATTR = 0x8160,
+    ICON_BASE_POSITION = 0xC20016  /* x in the upper halfword, y in the lower */
+};
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battleObject_drawIndicatorOrStatusIcon_812053C_result;
-/* register form: generated wrapper: battleObject_drawIndicatorOrStatusIcon_812053C has no typed C interface yet */
-static inline call_battleObject_drawIndicatorOrStatusIcon_812053C_result call_battleObject_drawIndicatorOrStatusIcon_812053C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_drawIndicatorOrStatusIcon_812053C);
-    return (call_battleObject_drawIndicatorOrStatusIcon_812053C_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Draws the submenu box for one battle object. battle_object is the pointer the
- * original keeps in r7 (copied from r5 on entry). It is re-read from memory at each
- * use, as the original does, and is never replaced by a callee's result. */
-void draw_submenu_box(Rec_draw_submenu_box_battle_object *battle_object) {
+/* Draws the two border strips of the submenu box and its icon. The strips and the icon
+ * move with the submenu's horizontal scroll, which is re-read at each use. */
+void draw_submenu_box(Rec_draw_submenu_box_battle_object *submenu) {
     s32 column;
-    u32 status_value;
+    u32 icon;
 
-    /* Header box: an open submenu shows the chatbox text, a closed one uses the byte at +0xC */
-    if (!call_submenu_isOpen_81355D8_menu_drawSubmenuBox_8134490()) {
-        call_chatbox_initFolderNameDisplayBuffer_81202FC(7, unk_20347D8, 0xB, 1, 0xF);
+    /* Title text: fixed text while a submenu is open, otherwise blank rows chosen by the byte at +0xC */
+    if (submenu_state_not_0x20() != 0) {
+        init_folder_name_display_buffer(TITLE_TEXT_INDEX, unk_20347D8, TEXT_PALETTE_BANK,
+                                        TITLE_ROW_WIDTH, TITLE_TILE_COUNT);
     } else {
-        call_sub_8120348(battle_object->unk_0C, unk_20347D8, 0xB, 1, 0xF);
+        fill_text_rows_and_notify(submenu->unk_0C, unk_20347D8, TEXT_PALETTE_BANK,
+                                  TITLE_FILL_START, TITLE_TILE_COUNT);
     }
 
-    /* Top tile block, placed by the column stored at +0x18 */
-    column = battle_object->unk_18;
-    call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(0xB - column, 2, 2, A_unk_20347D8, 0xF, 2);
+    /* Top strip */
+    column = submenu->unk_18;
+    copy_background_tile_block(TOP_STRIP_ORIGIN_COLUMN - column, STRIP_ROW, STRIP_TILE_BLOCK,
+                               A_unk_20347D8, TITLE_TILE_COUNT, STRIP_HEIGHT);
 
-    /* Bottom text block and its tiles */
-    call_chatbox_initFolderNameDisplayBuffer_81202FC(0xA, unk_2034814, 0xB, 0xC, 0x14);
-    column = battle_object->unk_18;
-    call_CopyBackgroundTiles_menu_drawSubmenuBox_8134490(0x1F - column, 2, 2, A_unk_2034814, 0x14, 2);
+    /* Bottom text and strip */
+    init_folder_name_display_buffer(BOTTOM_TEXT_INDEX, unk_2034814, TEXT_PALETTE_BANK,
+                                    BOTTOM_ROW_WIDTH, BOTTOM_TILE_COUNT);
+    column = submenu->unk_18;
+    copy_background_tile_block(BOTTOM_STRIP_ORIGIN_COLUMN - column, STRIP_ROW, STRIP_TILE_BLOCK,
+                               A_unk_2034814, BOTTOM_TILE_COUNT, STRIP_HEIGHT);
 
-    /* Status value: 0x1E while the submenu is open, otherwise the PET navi's stat byte */
-    if (call_submenu_isOpen_81355D8_menu_drawSubmenuBox_8134490()) {
-        status_value = call_GetCurPETNaviStatsByte(call_GetCurPETNavi_menu_drawSubmenuBox_8134490().r0, 9).r0;
+    /* Icon: fixed while a submenu is open, otherwise taken from the PET navi's stats */
+    if (submenu_state_not_0x20() == 0) {
+        icon = find_curpet_navi_stats_byte(read_cur_pet_navi().navi, NAVI_STATS_ICON_OFFSET).value;
     } else {
-        status_value = 0x1E;
+        icon = OPEN_SUBMENU_ICON;
     }
 
-    /* Indicator icon; its horizontal offset comes from the column (re-read after the calls above) */
-    column = battle_object->unk_18;
-    call_battleObject_drawIndicatorOrStatusIcon_812053C(
-        status_value, 0x8160, 0xC20016 - (column << 19));
+    /* The icon moves 8 pixels per scrolled column */
+    column = submenu->unk_18;
+    battleObject_drawIndicatorOrStatusIcon(icon, ICON_TILE_ATTR, ICON_BASE_POSITION - (column << 19));
 }
 
-/* menu_drawSubmenuBox_8134490: r5 = battle object pointer.
- * The wrappers overwrite r4-r7 as argument and result registers, so the entry values
- * are restored here, as the original's pop does. r0-r3 and the flags are left by the
- * final indicator call, which is the last call in draw_submenu_box. */
+/* menu_drawSubmenuBox_8134490: r5 = submenu pointer.
+ * Callees may leave r4-r7 changed, so the entry values are restored here, as the
+ * original's pop does. */
 Next menu_drawSubmenuBox_8134490(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     draw_submenu_box(G(Rec_draw_submenu_box_battle_object, entry_r5));
@@ -22637,66 +22600,11 @@ Next beastSp_triggerBeastOutDialog_8136F40(void) {
 }
 
 /* ── navicust_runOnceDialog ── */
-typedef struct {
-    u32 flagGroup, flagIndex, flagBits;
-    bool z, n, c, v;
-} call_TestEventFlagFromImmediate_result_navicust_runOnceDialog;
-
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_navicust_runOnceDialog call_TestEventFlagFromImmediate_navicust_runOnceDialog(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_navicust_runOnceDialog){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct {
-    u32 savedContext, menuState, savedData, savedIndex, toolkit;
-} call_sub_81375F4_result_navicust_runOnceDialog;
-
-/* register form: generated wrapper: sub_81375F4 has no typed C interface yet */
-static inline call_sub_81375F4_result_navicust_runOnceDialog call_sub_81375F4_navicust_runOnceDialog(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_81375F4);
-    return (call_sub_81375F4_result_navicust_runOnceDialog){ R4, R5, R6, R7, R10 };
-}
-
-typedef struct {
-    u32 countData, savedContext, menuState, savedData, savedIndex;
-    bool z, n;
-} call_navicust_countBeastOutUses_result_navicust_runOnceDialog;
-
-/* register form: generated wrapper: navicust_countBeastOutUses has no typed C interface yet */
-static inline call_navicust_countBeastOutUses_result_navicust_runOnceDialog call_navicust_countBeastOutUses_navicust_runOnceDialog(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(navicust_countBeastOutUses);
-    return (call_navicust_countBeastOutUses_result_navicust_runOnceDialog){ R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct {
-    u32 maskedFlags, chatboxFlags;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog;
-
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_navicust_runOnceDialog){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct {
-    u32 scriptData, savedContext, menuState, savedData, savedIndex;
-} call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog;
-
-/* register form: generated wrapper: RunTextScriptNaviCustDialog has no typed C interface yet */
-static inline call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptNaviCustDialog);
-    return (call_RunTextScriptNaviCustDialog_result_navicust_runOnceDialog){ R2, R4, R5, R6, R7 };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void jump_table_dispatch(u32 table_index, u32 entry_r0, u32 entry_r1);
+u32 count_beast_out_uses(OverworldNPCObject *entry);
+u32 chatbox_mask_eFlags(u32 flag_mask);
+NaviCustDialogResult run_navicust_dialog(u32 script_idx);
 
 enum {
     NAVICUST_DIALOG_DISPATCH_X = 0x48,
@@ -22706,29 +22614,34 @@ enum {
     NAVICUST_STATE_AFTER_DIALOG = 0x14
 };
 
-/* Start the one-time Beast Out dialog when story progress and chatbox state allow it. */
-static void navicust_runOnceDialog_body(u32 navicustAddr, u8 *menuState) {
-    if (call_TestEventFlagFromImmediate_navicust_runOnceDialog(0, EVENT_EE).z)
+/* Start the one-time Beast Out dialog when story progress and chatbox state allow it.
+ * The tile base is written only when the dialog script is run. */
+static void navicust_runOnceDialog_body(OverworldNPCObject *navicust, u8 *menu_state,
+                                        u32 *tile_base) {
+    EventFlagByte story_flag = story_flag_test_from_immediate(0, EVENT_EE);
+    if ((story_flag.value & story_flag.mask) == 0)
         return;
 
-    call_sub_81375F4_navicust_runOnceDialog(
-        NAVICUST_DIALOG_DISPATCH_X, NAVICUST_DIALOG_DISPATCH_Y, 0);
+    jump_table_dispatch(0, NAVICUST_DIALOG_DISPATCH_X, NAVICUST_DIALOG_DISPATCH_Y);
 
     /* The count check also records the Beast Out milestone. */
-    if (call_navicust_countBeastOutUses_navicust_runOnceDialog(navicustAddr).z)
+    if (count_beast_out_uses(navicust) == 0)
         return;
 
-    if (!call_chatbox_mask_eFlags2009F38_navicust_runOnceDialog(
-            NAVICUST_DIALOG_BLOCKING_FLAG).z)
+    if (chatbox_mask_eFlags(NAVICUST_DIALOG_BLOCKING_FLAG) != 0)
         return;
 
-    call_RunTextScriptNaviCustDialog_navicust_runOnceDialog(
-        NAVICUST_BEAST_OUT_DIALOG_SCRIPT);
-    *menuState = NAVICUST_STATE_AFTER_DIALOG;
+    NaviCustDialogResult dialog = run_navicust_dialog(NAVICUST_BEAST_OUT_DIALOG_SCRIPT);
+    *tile_base = dialog.tile_base;
+    *menu_state = NAVICUST_STATE_AFTER_DIALOG;
 }
 
 Next navicust_runOnceDialog(void) {
-    navicust_runOnceDialog_body(R5, G(u8, R5));
+    u32 held_r4 = R4, held_r6 = R6, held_r7 = R7;
+    navicust_runOnceDialog_body(G(OverworldNPCObject, R5), G(u8, R5), &R2);
+    R4 = held_r4;
+    R6 = held_r6;
+    R7 = held_r7;
     RETURN_TO_CALLER();
 }
 
@@ -25392,60 +25305,56 @@ Next battle_initRoundState(void) {
 }
 
 /* ── submenu_runPromptFrameUpdate ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_submenu_runPromptFrameUpdate;
-/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
-static inline call_entity_runAllUpdateHandlers_80465BC_result_submenu_runPromptFrameUpdate call_entity_runAllUpdateHandlers_80465BC_submenu_runPromptFrameUpdate(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-    return (call_entity_runAllUpdateHandlers_80465BC_result_submenu_runPromptFrameUpdate){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+SummonRegs queue_extra_summon_and_animate(u32 r4, u32 r5, u32 r6, u32 r7);
+u32 advance_state_when_fade_ends(SubMenu *submenu);
+void handle_confirm_cancel_cursor_input(SubMenu *submenu, u32 sound_param);
+void run_scene_step_and_copy(u32 chatbox);
+
+/* Byte offsets into the prompt's table of state handlers. */
+enum {
+    PROMPT_STATE_WAIT_FOR_FADE = 0,
+    PROMPT_STATE_HANDLE_INPUT = 4,
+    PROMPT_STATE_RUN_CHATBOX = 8
+};
+
+/* First half of a submenu prompt frame: run the current state handler, then the
+ * battle entity updates. */
+static void run_prompt_state_and_entities(SubMenu *submenu, u32 submenu_address, u32 sound_param) {
+    switch (submenu->JumpOffset02) {
+    case PROMPT_STATE_WAIT_FOR_FADE:
+        advance_state_when_fade_ends(submenu);
+        break;
+    case PROMPT_STATE_HANDLE_INPUT:
+        handle_confirm_cancel_cursor_input(submenu, sound_param);
+        break;
+    case PROMPT_STATE_RUN_CHATBOX:
+        run_scene_step_and_copy(submenu_address);
+        break;
+    default: /* past the handler table: not a valid state */
+        break;
+    }
+
+    run_all_update_handlers();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result_submenu_runPromptFrameUpdate;
-/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
-static inline call_battle_updateEStructSprites_80465F8_result_submenu_runPromptFrameUpdate call_battle_updateEStructSprites_80465F8_submenu_runPromptFrameUpdate(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-    return (call_battle_updateEStructSprites_80465F8_result_submenu_runPromptFrameUpdate){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+/* Second half of the frame: update the sprites, then queue the extra summon
+ * sprite and its animation. The summon values are handed through to that pass. */
+static SummonRegs run_prompt_sprites(u32 summon_value_a, u32 submenu_address,
+                                     u32 summon_value_b, u32 summon_value_c) {
+    update_estruct_sprites();
+    return queue_extra_summon_and_animate(summon_value_a, submenu_address, summon_value_b, summon_value_c);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_81380E0_result_submenu_runPromptFrameUpdate;
-/* register form: generated wrapper: sub_81380E0 has no typed C interface yet */
-static inline call_sub_81380E0_result_submenu_runPromptFrameUpdate call_sub_81380E0_submenu_runPromptFrameUpdate(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_81380E0);
-    return (call_sub_81380E0_result_submenu_runPromptFrameUpdate){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Calls the prompt state handler whose thumb code address is 'handler'.
- * The handler takes its state index in r1, as in the original. */
-/* register form: the handler is reached through a code address (mov lr, pc; bx rN),
- * so r0 and r1 must hold the handler address and state index on entry. */
-static void call_prompt_state_handler(u32 handler, u32 state_index) {
-    R0 = handler;
-    R1 = state_index;
-    GUEST_CALL_ADDR(handler);
-}
-
-/* One frame of a submenu prompt: run the current state handler, then the entity
- * and sprite updates, then the final sub_81380E0 pass. 'prompt' is r5. */
-static void run_prompt_frame(Rec_run_prompt_frame_prompt *prompt) {
-    /* The state index is the byte at prompt+2; the table holds the handler addresses. */
-    u32 state_index = prompt->unk_02;
-    u32 handler = off_8137984[state_index / sizeof(*off_8137984)];
-
-    call_prompt_state_handler(handler, state_index);
-    call_entity_runAllUpdateHandlers_80465BC_submenu_runPromptFrameUpdate();
-
-    /* The sprite update's r4..r7 results feed the final pass. */
-    call_battle_updateEStructSprites_80465F8_result_submenu_runPromptFrameUpdate sprites = call_battle_updateEStructSprites_80465F8_submenu_runPromptFrameUpdate();
-    call_sub_81380E0_submenu_runPromptFrameUpdate(sprites.r4, sprites.r5, sprites.r6, sprites.r7);
-}
-
-/* submenu_runPromptFrameUpdate: returns 0 (r0 = 0); flags follow the MOV result. */
+/* submenu_runPromptFrameUpdate: returns 0. */
 Next submenu_runPromptFrameUpdate(void) {
-    run_prompt_frame(G(Rec_run_prompt_frame_prompt, R5));
+    u32 submenu = R5, savedR4 = R4, savedR6 = R6, savedR7 = R7, savedR8 = R8;
+    run_prompt_state_and_entities(G(SubMenu, submenu), submenu, R2);
+    u32 savedR9 = R9, savedR12 = R12;
+    SummonRegs regs = run_prompt_sprites(savedR4, submenu, savedR6, savedR7);
+    R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
+    R8 = savedR8, R9 = savedR9, R12 = savedR12;
     R0 = 0;
     RETURN_TO_CALLER();
 }

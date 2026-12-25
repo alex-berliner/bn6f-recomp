@@ -208,79 +208,48 @@ Next ow_teleportPlayerToMapEntrySpot(void) {
 }
 
 /* ── pet_awardOverflowHPStatOnce ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce call_TestEventFlagFromImmediate_pet_awardOverflowHPStatOnce(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_awardOverflowHPStatOnce;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_pet_awardOverflowHPStatOnce call_PlaySoundEffect_pet_awardOverflowHPStatOnce(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_pet_awardOverflowHPStatOnce){ R2, R3, R4, R5, R6, R7, R10 };
-}
-
-typedef struct { u32 r0, r4, r5, r6, r7; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result;
-/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
-static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result call_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
-    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7; } call_pet_clampNaviStatToCap_80010EC_result;
-/* register form: generated wrapper: pet_clampNaviStatToCap_80010EC has no typed C interface yet */
-static inline call_pet_clampNaviStatToCap_80010EC_result call_pet_clampNaviStatToCap_80010EC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(pet_clampNaviStatToCap_80010EC);
-    return (call_pet_clampNaviStatToCap_80010EC_result){ R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce call_SetEventFlagFromImmediate_pet_awardOverflowHPStatOnce(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_pet_awardOverflowHPStatOnce){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+NaviHp get_max_and_cur_hp(u32 which_navi);
+void cap_navi_stat_and_store(u32 navi, u32 value);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* EVENT_9D5, split into the two halves the event flag functions take */
 #define OVERFLOW_HP_AWARD_FLAG_HI 0x09
 #define OVERFLOW_HP_AWARD_FLAG_LO 0xD5
 #define OVERFLOW_HP_AWARD_SOUND   0x6B
+/* HP per unit of the threshold stored in unk_2000B40 */
+#define HP_PER_THRESHOLD_UNIT     100
 
 /* Once per save (guarded by EVENT_9D5): turn the current PET Navi's HP above
- * the threshold into a stat bonus (at least 1). Always returns 0.
- * r2 is only handed through to PlaySoundEffect. */
-static u32 award_overflow_hp_stat_once(u32 r2) {
-    /* Z clear means the flag is already set: the award was given before. */
-    if (call_TestEventFlagFromImmediate_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO).z) {
-        call_PlaySoundEffect_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_SOUND, r2);
+ * the threshold into a stat bonus (at least 1).
+ * sound_param is only handed through to the sound effect.
+ * Returns what the last event flag call reported about EVENT_9D5. */
+static EventFlagByte award_overflow_hp_stat_once(u32 sound_param) {
+    EventFlagByte award_flag = story_flag_test_from_immediate(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO);
 
-        s32 naviHP = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
-        s32 threshold = (u32)unk_2000B40.unk_06 * 100;
+    /* a set flag means the award was given before */
+    if ((award_flag.value & award_flag.mask) == 0) {
+        play_sound_effect(OVERFLOW_HP_AWARD_SOUND, sound_param);
+
+        s32 navi_hp = get_max_and_cur_hp(0).cur_hp;
+        s32 threshold = unk_2000B40.unk_06 * HP_PER_THRESHOLD_UNIT;
         s32 bonus = 1;
-        if (naviHP > threshold)
-            bonus = naviHP - threshold;
+        if (navi_hp > threshold)
+            bonus = navi_hp - threshold;
 
-        call_pet_clampNaviStatToCap_80010EC(0, bonus);
-        call_SetEventFlagFromImmediate_pet_awardOverflowHPStatOnce(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO);
+        cap_navi_stat_and_store(0, bonus);
+        award_flag = story_flag_set_from_immediate(OVERFLOW_HP_AWARD_FLAG_HI, OVERFLOW_HP_AWARD_FLAG_LO);
     }
-    return 0;
+    return award_flag;
 }
 
-/* pet_awardOverflowHPStatOnce(r2) -> nz */
+/* pet_awardOverflowHPStatOnce(r2) -> nz, r1, r3; r0 is always 0 */
 Next pet_awardOverflowHPStatOnce(void) {
-    R0 = award_overflow_hp_stat_once(R2);
+    EventFlagByte flag = award_overflow_hp_stat_once(R2);
+    R0 = 0;
+    R1 = flag.mask;
+    R3 = flag.address;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -945,12 +914,6 @@ enum {
 };
 
 /* What leaving an area hands back to its caller. */
-typedef struct {
-    u32 status;                  /* always 0 */
-    u32 map_group_or_sound_arg;  /* the map group, or the sound argument if it played */
-    u32 spawn_y;                 /* Y position the departure object was spawned at */
-    u32 lock_result_or_toolkit;  /* lock setter's result, or the toolkit address if the sound played */
-} LeaveAreaResult;
 
 /* Leaving an area: spawn the departure map object, set the BBS flag, set the
  * jack-out lock state, and play the departure sound unless the current map

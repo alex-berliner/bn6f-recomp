@@ -1686,7 +1686,7 @@ enum {
  * then copy its tile map. Strips other than the first are copied shifted
  * horizontally by the menu's page scroll value.
  * Returns the tile source pointer as the copy leaves it. */
-static u32 draw_tile_strip_sub_812D954(u32 strip, SubMenu *state) {
+u32 draw_tile_strip_sub_812D954(u32 strip, SubMenu *state) {
     u32 tile_ids = off_812D9D4[strip];
     u32 home_x = byte_812D9E0[strip];
     u32 draw_x = home_x;

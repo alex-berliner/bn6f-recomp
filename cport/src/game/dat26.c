@@ -108,122 +108,63 @@ Next ow_player_dispatchStateHandler_8092E78(void) {
 }
 
 /* ── sub_8092EC4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; u32 *r7; } call_sub_8143DEA_result;
-/* register form: generated wrapper: ow_groundmanMinigameGetFacingGridCell_8143DEA has no typed C interface yet */
-static inline call_sub_8143DEA_result call_sub_8143DEA(void) {
-    GUEST_CALL(ow_groundmanMinigameGetFacingGridCell_8143DEA);
-    return (call_sub_8143DEA_result){ R0, R5, G(u32, R7) };
-}
-
-typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1 };
-}
-
-typedef struct { u32 r0, r2, r5, r7; } call_groundmanMinigameGetPlayerGridIndex_result;
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result call_groundmanMinigameGetPlayerGridIndex(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result){ R0, R2, R5, R7 };
-}
-
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_ConvertGroundmanMinigameGridCoordsToMapCoords(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result){ R0, R1, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r5; bool c, v; } call_sub_809323A_result;
-/* register form: generated wrapper: sub_809323A has no typed C interface yet */
-static inline call_sub_809323A_result call_sub_809323A(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result){ R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r2; } call_calcAngle_800117C_result;
-/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
-static inline call_calcAngle_800117C_result call_calcAngle_800117C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(calcAngle_800117C);
-    return (call_calcAngle_800117C_result){ R0, R2 };
-}
-
+u32 pick_tile_toward_object(void);
+OWPlayerCoords read_ow_player_coords(void);
+u32 groundman_player_grid_index(void);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
+AngleResult calc_angle(u32 first, u32 second);
 void set_owPlayer_fixed_animation_select(u8 animation_select);
-/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
-static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 animation_select) {
-    set_owPlayer_fixed_animation_select((u8)animation_select);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CENTERING_STEPS = 0x10,         /* length of the motion onto the panel */
+    STATE_CENTERING = 4,            /* minigame object state while the player moves */
+    ANGLE_ROUNDING = 0x10,          /* half of one of the 16 angle steps */
+    ANGLE_STEP_SHIFT = 4,
+    ANGLE_STEP_MASK = 0xF,
+    FACING_MASK = 7,                /* 8 facings */
+    FIXED_ANIM_BASE = 8             /* first of the 8 fixed walking-direction animations */
+};
 
-/* Groundman minigame: act on the grid panel the overworld player is on.
- * - calls sub_809323A with the panel's map position and the player's position
- * - turns the player according to the angle between the two, using a fixed animation
- * - plays the select sound and moves the minigame object to state 4
- * Always returns 1. */
-static u32 groundman_minigame_act_on_player_panel(void) {
-    enum {
-        EFFECT_PARAM = 0x10,
-        NEXT_STATE = 4,
-        FIXED_ANIM_BASE = 8
-    };
+/* Groundman minigame: start centering the overworld player on the panel they are on.
+ * - stores the faced grid cell in the first word of the motion record
+ * - sets up a linear motion involving the player's position and the panel's map position
+ * - turns the player according to the angle toward the panel, using a fixed animation
+ * - plays the select sound and moves the minigame object to its centering state
+ * Returns the high halfword of the X distance, as left by the angle calculation. */
+static u32 groundman_minigame_center_player_on_panel(u8 *state, u32 state_address, u32 *motion) {
+    *motion = pick_tile_toward_object();
 
-    /* ow_groundmanMinigameGetFacingGridCell_8143DEA supplies a value and the word it is to be stored in */
-    call_sub_8143DEA_result setup = call_sub_8143DEA();
-    *setup.r7 = setup.r0;
-
-    call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
-    call_groundmanMinigameGetPlayerGridIndex_result grid =
-        call_groundmanMinigameGetPlayerGridIndex();
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result panel =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords(grid.r0);
-    call_sub_809323A(panel.r0, panel.r1, player.r0, player.r1,
-                     EFFECT_PARAM, panel.r5, panel.r7);
+    OWPlayerCoords player = read_ow_player_coords();
+    MapCoords panel = convert_groundman_grid_to_map(groundman_player_grid_index());
+    setup_linear_motion(panel.x, panel.y, player.x, player.y, CENTERING_STEPS,
+                        state_address, (Rec_offset_ow_player_coords_params *)motion);
 
     /* Read the positions again to work out which way the player should face */
-    player = call_ReadOWPlayerObjectCoords();
-    grid = call_groundmanMinigameGetPlayerGridIndex();
-    panel = call_ConvertGroundmanMinigameGridCoordsToMapCoords(grid.r0);
+    player = read_ow_player_coords();
+    panel = convert_groundman_grid_to_map(groundman_player_grid_index());
 
-    u32 dx = panel.r0 - player.r0;
-    u32 dy = player.r1 - panel.r1;
-    call_calcAngle_800117C_result angle = call_calcAngle_800117C(dx, dy);
+    u32 dx = panel.x - player.x;
+    u32 dy = player.y - panel.y;
+    AngleResult angle = calc_angle(dx, dy);
 
     /* Round the angle to one of 16 steps, then reduce it to one of 8 facings */
-    u32 step = ((angle.r0 + 0x10) >> 4) & 0xF;
-    u32 facing = ((step >> 1) - 1) & 7;
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(FIXED_ANIM_BASE + facing);
+    u32 step = ((angle.angle + ANGLE_ROUNDING) >> ANGLE_STEP_SHIFT) & ANGLE_STEP_MASK;
+    u32 facing = ((step >> 1) - 1) & FACING_MASK;
+    set_owPlayer_fixed_animation_select(FIXED_ANIM_BASE + facing);
 
-    call_PlaySoundEffect_result sound = call_PlaySoundEffect(SOUND_MENU_SELECT, angle.r2);
-    *sound.r5 = NEXT_STATE;
+    play_sound_effect(SOUND_MENU_SELECT, angle.first_hi);
+    *state = STATE_CENTERING;
 
-    return 1;
+    return angle.first_hi;
 }
 
 /* sub_8092EC4() -> r0 = 1 (r1-r3 are left as the last callees set them; r4-r7 are preserved) */
 Next sub_8092EC4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = groundman_minigame_act_on_player_panel();
+    R2 = groundman_minigame_center_player_on_panel(G(u8, R5), R5, G(u32, R7));
+    R0 = 1;
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -232,61 +173,20 @@ Next sub_8092EC4(void) {
 }
 
 /* ── sub_8092F1E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r5, r7; } call_sub_8093258_result;
-/* register form: generated wrapper: sub_8093258 has no typed C interface yet */
-static inline call_sub_8093258_result call_sub_8093258(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(sub_8093258);
-    return (call_sub_8093258_result){ R1, R2, R3, R5, R7 };
-}
+enum {
+    STEP_STATE_PLAYER_FACED = 8,     /* value of the state's first byte once the player is placed and turned */
+    FIXED_ANIMATION_EVENT_FLAG = 0x1719, /* event flag raised by the fixed animation setter */
+    EVENT_FLAGS_PER_BYTE = 8,
+    EVENT_FLAG_FIRST_BIT = 0x80      /* flags are numbered from the high bit of each byte */
+};
 
+OWPlayerShift offset_ow_player_coords(const Rec_offset_ow_player_coords_params *params);
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
-/* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
-static inline bool call_e_countdownExpired(CutsceneState *r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, (u32)(uintptr_t)r5 + 0x18));
-    return result.result == 0;
-}
-
-typedef struct { u32 r0, r2, r5; u32 *r7; } call_groundmanMinigameGetPlayerGridIndex_result_sub_8092F1E;
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8092F1E call_groundmanMinigameGetPlayerGridIndex_sub_8092F1E(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8092F1E){ R0, R2, R5, G(u32, R7) };
-}
-
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092F1E;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092F1E call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092F1E(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092F1E){ R0, R1, R2, R4, R5, R6, R7 };
-}
-
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline void call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_sub_8092F1E(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-}
-
-typedef struct { u32 r0, r2; u8 *r5; } call_groundmanMinigameGridDirBetween_result;
-/* register form: generated wrapper: groundmanMinigameGridDirBetween has no typed C interface yet */
-static inline call_groundmanMinigameGridDirBetween_result call_groundmanMinigameGridDirBetween(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(groundmanMinigameGridDirBetween);
-    return (call_groundmanMinigameGridDirBetween_result){ R0, R2, G(u8, R5) };
-}
-
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result_sub_8092F1E;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result_sub_8092F1E call_SetOWPlayerFacingDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result_sub_8092F1E){ R3 };
-}
+u32 groundman_player_grid_index(void);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+u32 set_player_coords(u32 x, u32 y, u32 z);
+GroundmanGridDirection groundman_grid_dir_between(u32 from_cell, u32 to_cell);
+u32 set_ow_player_facing_direction(u8 facing);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -300,48 +200,56 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-/* Turn the overworld player toward the groundman minigame's goal cell and play the matching
- * facing animation. Does nothing while the countdown is still running. The byte at state_addr
- * is set to 8 once the player has been moved. */
-static void face_player_toward_goal(CutsceneState *state_addr, u32 goal_addr) {
-    /* Advances the countdown; the callee also moves r5 and r7, so track its outputs. */
-    call_sub_8093258_result step = call_sub_8093258(goal_addr);
-    state_addr = G(CutsceneState, step.r5);
-    goal_addr = step.r7;
+/* Leftover values of the last callees, which this step hands on to its caller. */
+typedef struct {
+    u32 shift_y_or_flag_mask;
+    u32 shift_z_or_direction_dx;
+    u32 setter_result_or_flag_byte_addr;
+} PlayerStepLeftovers;
 
-    /* Z set means the countdown has not expired yet: skip the whole move. */
-    if (call_e_countdownExpired(state_addr))
-        return;
+/* Shift the overworld player by the step offsets. Once the countdown has expired, snap the player
+ * to its grid cell, turn it toward the goal cell and play the matching facing animation. */
+static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
+                                                   const Rec_offset_ow_player_coords_params *params,
+                                                   const u32 *goal_cell_ptr) {
+    OWPlayerShift shift = offset_ow_player_coords(params);
+
+    /* Still counting down: only the shift happens this frame. */
+    if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result == 0)
+        return (PlayerStepLeftovers){ shift.y, shift.z, shift.setter_result };
 
     /* Place the player on the map at the cell they are standing on. */
-    call_groundmanMinigameGetPlayerGridIndex_result_sub_8092F1E grid_before = call_groundmanMinigameGetPlayerGridIndex_sub_8092F1E();
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8092F1E map_pos =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8092F1E(grid_before.r0);
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_sub_8092F1E(map_pos.r0, map_pos.r1, map_pos.r2);
+    MapCoords map_pos = convert_groundman_grid_to_map(groundman_player_grid_index());
+    set_player_coords(map_pos.x, map_pos.y, 0);
 
-    /* Work out which way to face: from the player's cell toward the goal cell stored at goal_addr. */
-    call_groundmanMinigameGetPlayerGridIndex_result_sub_8092F1E grid_after = call_groundmanMinigameGetPlayerGridIndex_sub_8092F1E();
-    u32 goal_cell = *grid_after.r7;
-    call_groundmanMinigameGridDirBetween_result dir =
-        call_groundmanMinigameGridDirBetween(grid_after.r0, goal_cell);
-    call_SetOWPlayerFacingDirection(dir.r0);
+    /* Face from the player's cell toward the goal cell. */
+    u32 player_cell = groundman_player_grid_index();
+    GroundmanGridDirection toward_goal = groundman_grid_dir_between(player_cell, *goal_cell_ptr);
+    set_ow_player_facing_direction(toward_goal.direction);
 
     /* Look up the animation ID for the current facing direction and play it. */
     u32 facing = call_GetOWPlayerFacingDirection_sub_8092F1E();
     u32 anim_id = byte_8092F5C[facing];
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_8092F1E(anim_id);
 
-    *dir.r5 = 8;
+    *(u8 *)state = STEP_STATE_PLAYER_FACED;
+
+    /* Setting the animation raised its event flag, which leaves the flag's bit and byte address behind. */
+    u32 flag_mask = EVENT_FLAG_FIRST_BIT >> (FIXED_ANIMATION_EVENT_FLAG % EVENT_FLAGS_PER_BYTE);
+    u32 flag_byte_addr = eToolkit.EventFlagsPtr + FIXED_ANIMATION_EVENT_FLAG / EVENT_FLAGS_PER_BYTE;
+    return (PlayerStepLeftovers){ flag_mask, toward_goal.dx_hi, flag_byte_addr };
 }
 
-/* sub_8092F1E(r5 = state addr, r7 = goal addr) -> r0 = 1 */
+/* sub_8092F1E(r5 = state addr, r7 = step params, goal cell first) -> r0 = 1, r1-r3 = callee leftovers */
 Next sub_8092F1E(void) {
-    u32 entry_r5 = R5;
-    u32 entry_r7 = R7;
-    face_player_toward_goal(G(CutsceneState, R5), R7);
-    R5 = entry_r5;   /* the original pops r5 and r7 back to their entry values */
-    R7 = entry_r7;
-    R0 = 1;          /* both paths return 1 */
+    u32 state_addr = R5, params_addr = R7;
+    PlayerStepLeftovers left = face_player_toward_goal(G(CutsceneState, state_addr),
+        G(Rec_offset_ow_player_coords_params, params_addr), G(u32, params_addr));
+    R5 = state_addr, R7 = params_addr;   /* the original pops both back to their entry values */
+    R0 = 1;                              /* both paths return 1 */
+    R1 = left.shift_y_or_flag_mask;
+    R2 = left.shift_z_or_direction_dx;
+    R3 = left.setter_result_or_flag_byte_addr;
     RETURN_TO_CALLER();
 }
 
@@ -777,27 +685,10 @@ Next sub_8093054(void) {
 }
 
 /* ── sub_8093074 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 packedTile, gridOffset, object, destination;
-} call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074;
-
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074 call_groundmanMinigameGetPlayerGridIndex_sub_8093074(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_8093074){ R0, R2, R5, R7 };
-}
-
-typedef struct {
-    u32 mapX, mapY, gridOffset, object, gridBase, destination;
-} call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074;
-
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074){ R0, R1, R4, R5, R6, R7 };
-}
+u32 groundman_player_grid_index(void);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
 
 u32 get_ow_player_facing_direction(u32 unused);
 /* generated wrapper: GetOWPlayerFacingDirection calls its typed function get_ow_player_facing_direction directly (C values, no guest registers) */
@@ -805,65 +696,35 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return get_ow_player_facing_direction(A_eToolkit);
 }
 
-typedef struct {
-    u32 packedTile, stepCount, tileDelta, object, gridBase, destination;
-} call_grid_stepPackedTileCoordsInDirection_result;
+enum {
+    GROUNDMAN_STEP_DISTANCE_TILES = 1,
+    GROUNDMAN_STEP_DURATION_FRAMES = 10
+};
 
-/* register form: generated wrapper: grid_stepPackedTileCoordsInDirection has no typed C interface yet */
-static inline call_grid_stepPackedTileCoordsInDirection_result call_grid_stepPackedTileCoordsInDirection(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(grid_stepPackedTileCoordsInDirection);
-    return (call_grid_stepPackedTileCoordsInDirection_result){ R0, R2, R4, R5, R6, R7 };
-}
+/* Record the tile ahead of the player and start moving toward its center.
+ * The motion record begins with the destination tile. */
+void groundman_start_motion_to_tile_ahead(u32 callerContext, Rec_offset_ow_player_coords_params *motion) {
+    u32 currentTile = groundman_player_grid_index();
+    MapCoords playerPos = convert_groundman_grid_to_map(currentTile);
 
-typedef struct {
-    u32 motionY, motionDelta;
-    bool carry, overflow;
-} call_sub_809323A_result_sub_8093074;
-
-/* register form: generated wrapper: sub_809323A has no typed C interface yet */
-static inline call_sub_809323A_result_sub_8093074 call_sub_809323A_sub_8093074(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result_sub_8093074){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-enum { GROUNDMAN_STEP_DURATION_FRAMES = 10 };
-
-/* Record the tile ahead and start moving toward its center. */
-void groundman_start_motion_to_tile_ahead(u32 *destinationTile) {
-    u32 currentTile = call_groundmanMinigameGetPlayerGridIndex_sub_8093074().packedTile;
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 playerPos =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(currentTile);
-
-    u32 playerTile = call_groundmanMinigameGetPlayerGridIndex_sub_8093074().packedTile;
+    u32 playerTile = groundman_player_grid_index();
     u32 facing = call_GetOWPlayerFacingDirection();
-    call_grid_stepPackedTileCoordsInDirection_result ahead =
-        call_grid_stepPackedTileCoordsInDirection(playerTile, facing, 1);
+    PackedStep ahead = step_packed_coords(playerTile, facing, GROUNDMAN_STEP_DISTANCE_TILES);
 
-    *destinationTile = ahead.packedTile;
+    *(u32 *)motion = ahead.packed;
 
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 targetPos =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(ahead.packedTile);
+    MapCoords targetPos = convert_groundman_grid_to_map(ahead.packed);
 
-    call_sub_809323A_sub_8093074(targetPos.mapX, targetPos.mapY,
-                                  playerPos.mapX, playerPos.mapY,
-                                  GROUNDMAN_STEP_DURATION_FRAMES,
-                                  targetPos.object, targetPos.destination);
+    setup_linear_motion(targetPos.x, targetPos.y,
+                        playerPos.x, playerPos.y,
+                        GROUNDMAN_STEP_DURATION_FRAMES,
+                        callerContext, motion);
 }
 
 /* Preserve the caller's context and leave the motion setup results in place. */
 Next sub_8093074(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    groundman_start_motion_to_tile_ahead(G(u32, R7));
+    groundman_start_motion_to_tile_ahead(R5, G(Rec_offset_ow_player_coords_params, R7));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -1180,87 +1041,63 @@ Next sub_809316C(void) {
 }
 
 /* ── sub_809319C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_e_countdownExpired_result_sub_809319C;
-/* register form: generated wrapper: e_countdownExpired has no typed C interface yet */
-static inline call_e_countdownExpired_result_sub_809319C call_e_countdownExpired_sub_809319C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(e_countdownExpired);
-    return (call_e_countdownExpired_result_sub_809319C){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_809319C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C){ R0, R1, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r2, r5, r7; } call_groundmanMinigameGetPlayerGridIndex_result_sub_809319C;
-/* register form: generated wrapper: groundmanMinigameGetPlayerGridIndex has no typed C interface yet */
-static inline call_groundmanMinigameGetPlayerGridIndex_result_sub_809319C call_groundmanMinigameGetPlayerGridIndex_sub_809319C(void) {
-    GUEST_CALL(groundmanMinigameGetPlayerGridIndex);
-    return (call_groundmanMinigameGetPlayerGridIndex_result_sub_809319C){ R0, R2, R5, R7 };
-}
-
-typedef struct { u32 r1, r2, r3; Rec_handle_confirm_cancel_input_state *r5; bool c, v; } call_sub_809323A_result_sub_809319C;
-/* register form: generated wrapper: sub_809323A has no typed C interface yet */
-static inline call_sub_809323A_result_sub_809319C call_sub_809323A_sub_809319C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(sub_809323A);
-    return (call_sub_809323A_result_sub_809319C){ R1, R2, R3, G(Rec_handle_confirm_cancel_input_state, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+u32 groundman_player_grid_index(void);
+void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y, u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion);
 u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
-/* generated wrapper: sub_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
-static inline void call_sub_80931FA_sub_809319C(u32 value, Rec_handle_confirm_cancel_input_state *state) {
-    setMinigameCountdown(state, value);
-}
 
-/* Groundman minigame, countdown check. Returns 1 on both paths (the original sets r0 = 1 last).
- * object_addr: value tested by e_countdownExpired (r5 on entry).
- * coords_addr: address of the grid coordinates word (r7 on entry). */
-static u32 groundman_countdown_expired(u32 object_addr, u32 *coords_addr) {
-    if (call_e_countdownExpired_sub_809319C(object_addr).z)
-        return 1;
+enum {
+    MOTION_STEPS = 0x40,            /* steps of the movement between the two cells */
+    NEXT_COUNTDOWN_FRAMES = 0x10,   /* countdown started along with the movement */
+    STATE_AFTER_COUNTDOWN = 0x30    /* state byte once the movement is set up */
+};
 
-    /* Convert the coordinates at coords_addr, then the player's current grid cell. */
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C coords =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_809319C(*coords_addr);
-    call_groundmanMinigameGetPlayerGridIndex_result_sub_809319C player =
-        call_groundmanMinigameGetPlayerGridIndex_sub_809319C();
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C player_coords =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_809319C(player.r0);
+typedef struct {
+    u32 value;
+    bool carry;
+    bool overflow;
+} GroundmanCountdownResult;
 
-    /* Pass the player's map position first, then the coordinates from the first conversion. */
-    call_sub_809323A_result_sub_809319C result = call_sub_809323A_sub_809319C(
-        player_coords.r0, player_coords.r1,
-        coords.r0, coords.r1,
-        0x40,
-        player_coords.r5, player_coords.r7);
+/* Groundman minigame: tick the countdown and, once it has run out, set up the movement
+ * from the packed grid cell towards the player's cell. The value is 1 on both paths. */
+static GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_cancel_input_state *state,
+                                                         u32 state_addr,
+                                                         const u32 *packed_cell,
+                                                         Rec_offset_ow_player_coords_params *motion) {
+    CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(&state->unk_18);
+    if (step.result == 0) {
+        /* Still counting: carry and overflow are those of the timer's compare with 1. */
+        return (GroundmanCountdownResult){ 1, step.before >= 1, false };
+    }
 
-    call_sub_80931FA_sub_809319C(0x10, result.r5);
-    result.r5->unk_00 = 0x30;
-    return 1;
+    MapCoords cell_coords = convert_groundman_grid_to_map(*packed_cell);
+    u32 player_cell = groundman_player_grid_index();
+    MapCoords player_coords = convert_groundman_grid_to_map(player_cell);
+
+    setup_linear_motion(player_coords.x, player_coords.y,
+                        cell_coords.x, cell_coords.y,
+                        MOTION_STEPS, state_addr, motion);
+
+    setMinigameCountdown(state, NEXT_COUNTDOWN_FRAMES);
+    state->unk_00 = STATE_AFTER_COUNTDOWN;
+
+    /* Carry and overflow are clear after the movement setup. */
+    return (GroundmanCountdownResult){ 1, false, false };
 }
 
 /* sub_809319C: countdown check for the groundman minigame. Returns r0 = 1.
  * The original restores r4-r7 from its stack on return, so they are restored here. */
 Next sub_809319C(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    R0 = groundman_countdown_expired(entry_r5, G(u32, entry_r7));
-    R4 = entry_r4;
-    R5 = entry_r5;
-    R6 = entry_r6;
-    R7 = entry_r7;
-    SET_FLAGS_NZ(R0);
+    GroundmanCountdownResult result = groundman_countdown_step(
+        G(Rec_handle_confirm_cancel_input_state, entry_r5), entry_r5,
+        G(u32, entry_r7), G(Rec_offset_ow_player_coords_params, entry_r7));
+    R0 = result.value;
+    R4 = entry_r4, R5 = entry_r5, R6 = entry_r6, R7 = entry_r7;
+    SET_FLAGS_NZ(result.value);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

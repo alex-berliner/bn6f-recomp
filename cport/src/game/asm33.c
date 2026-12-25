@@ -6995,54 +6995,37 @@ Next battle_runIntroFrame(void) {
 /* eFlags word bit: per-dialogue state, cleared when the chatbox closes */
 #define CHATBOX_DIALOGUE_STATE_BIT 0x40
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_sub_8125254(u16 flag) {
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();  /* Z set → flag clear; Z clear → flag set */
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+u32 hide_chatbox_visible(void);
+u32 clear_eflags_bits(u32 mask);
+u32 pet_menuExitToMap(void);
 
-/* register form: calls ClearEventFlagFromImmediate outside this file, which has no typed C interface yet */
-void event_flag_clear(u16 flag) {
-    R0 = flag >> 8;
-    R1 = flag & 0xFF;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void chatbox_close(void) {
-    GUEST_CALL(chatbox_8040818);
-}
-
-/* register form: calls chatbox_clear_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void chatbox_clear_eflags(u32 bits) {
-    R0 = bits;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-}
-
-/* register form: calls pet_menuExitToMap_811F708 outside this file, which has no typed C interface yet */
+/* Start the fade that leaves the PET and returns to the map. */
 void pet_menu_exit_to_map(void) {
-    GUEST_CALL(pet_menuExitToMap_811F708);
+    pet_menuExitToMap();
 }
 
 /* Handle the chatbox/pet-menu decision gated on EVENT_CHATBOX_FLAG.
  * If the flag is set: close the chatbox, clear the dialogue state bit, clear the flag, return 1.
+ * The address of the cleared flag's byte goes to flag_address on this path only.
  * Otherwise: exit the pet menu back to the map, return 0. */
-static u32 handle_chatbox_flag_action(void) {
-    if (event_flag_set_sub_8125254(EVENT_CHATBOX_FLAG)) {
-        chatbox_close();
-        chatbox_clear_eflags(CHATBOX_DIALOGUE_STATE_BIT);
-        event_flag_clear(EVENT_CHATBOX_FLAG);
+static u32 handle_chatbox_flag_action(u32 *flag_address) {
+    EventFlagByte flag = story_flag_test_from_immediate(EVENT_CHATBOX_FLAG >> 8, EVENT_CHATBOX_FLAG & 0xFF);
+
+    if (flag.value & flag.mask) {
+        hide_chatbox_visible();
+        clear_eflags_bits(CHATBOX_DIALOGUE_STATE_BIT);
+        *flag_address = story_flag_clear_from_immediate(EVENT_CHATBOX_FLAG >> 8, EVENT_CHATBOX_FLAG & 0xFF).address;
         return 1;
     }
     pet_menu_exit_to_map();
     return 0;
 }
 
-/* chatbox_flagResolve_8125254() -> r0, nz (c,v left by last callee) */
+/* chatbox_flagResolve_8125254() -> r0, r3 */
 Next chatbox_flagResolve_8125254(void) {
-    R0 = handle_chatbox_flag_action();
+    R0 = handle_chatbox_flag_action(&R3);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -8696,63 +8679,35 @@ Next battle_drawCustFolderSlots_8125D10(void) {
 }
 
 /* ── submenu_redrawFolderScreen ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
-static inline call_battle_drawBcdRowNumbers_81261FC_result_submenu_redrawFolderScreen call_battle_drawBcdRowNumbers_81261FC_submenu_redrawFolderScreen(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
-    return (call_battle_drawBcdRowNumbers_81261FC_result_submenu_redrawFolderScreen){ R7 };
-}
+SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
+void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
+void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+u32 draw_tile_strip_block(u32 col, u32 row, u32 tile_ids_addr, u32 height, SubMenu *submenu);
+void run_chip_row(u32 r0_in, Rec_run_chip_row_r5 *r1_in, u32 r2_in, u32 *r3_in, u32 *r4_in, u32 r5_in, u32 r6_in, u32 r7_in);
+u32 copy_tile_patch_block2(u32 j, u32 i, u32 tile_ids);
 
-typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
-static inline call_bg_drawTileStrip3Wide_result_submenu_redrawFolderScreen call_bg_drawTileStrip3Wide_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bg_drawTileStrip3Wide);
-    return (call_bg_drawTileStrip3Wide_result_submenu_redrawFolderScreen){ R7 };
-}
+enum {
+    OPERATION_NONE = 0,
+    OPERATION_REDRAW_NUMBERED = 0x27,  /* layout with a row-number column */
 
-typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
-static inline call_submenu_drawChipNameTiles_result_submenu_redrawFolderScreen call_submenu_drawChipNameTiles_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_drawChipNameTiles);
-    return (call_submenu_drawChipNameTiles_result_submenu_redrawFolderScreen){ R7, R8, R9 };
-}
+    FRAME_TIMER_ORIGIN = 0x83,         /* FrameTimer value at which the layout starts at column 0 */
+    NUMBERED_COLUMN_SHIFT = 3,         /* extra columns taken by the row numbers */
+    NUMBER_STRIP_COLUMN = 1,
+    NAME_STRIP_COLUMN = 3,
+    ICON_COLUMN = 1,
+    SLOT_COLUMN = 11,
+    LIST_TOP_ROW = 4,
 
-typedef struct { u32 r7; } call_bg_drawTileStripTileBlock2_8126404_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
-static inline call_bg_drawTileStripTileBlock2_8126404_result_submenu_redrawFolderScreen call_bg_drawTileStripTileBlock2_8126404_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
-    return (call_bg_drawTileStripTileBlock2_8126404_result_submenu_redrawFolderScreen){ R7 };
-}
+    NUMBER_STRIP_COUNT_submenu_redrawFolderScreen = 7,            /* one per listed chip */
+    NAME_STRIP_HEIGHT_submenu_redrawFolderScreen = 14,
 
-typedef struct { u32 r7; } call_battle_loadChipIconSprites_8126430_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: battle_loadChipIconSprites_8126430 has no typed C interface yet */
-static inline call_battle_loadChipIconSprites_8126430_result_submenu_redrawFolderScreen call_battle_loadChipIconSprites_8126430_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 *r2, u32 *r3, u32 *r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = (u32)(uintptr_t)r2;
-    R3 = (u32)(uintptr_t)r3;
-    R4 = (u32)(uintptr_t)r4;
-    GUEST_CALL(battle_loadChipIconSprites_8126430);
-    return (call_battle_loadChipIconSprites_8126430_result_submenu_redrawFolderScreen){ R7 };
-}
+    NAME_COLOR_NORMAL = 10,
+    NAME_COLOR_ALT = 11,
+    NAME_LAYOUT_NUMBERED = 0x70,
+    NAME_LAYOUT_PLAIN = 0x71,
+
+    CHIP_ICON_VRAM_submenu_redrawFolderScreen = 0x06007000        /* where the chip icon graphics are loaded */
+};
 
 void draw_tile_region_2x14(u32 j, u32 i, u32 tile_ids);
 /* generated wrapper: bg_drawTileRegion2x14_8126484 calls its typed function draw_tile_region_2x14 directly (C values, no guest registers) */
@@ -8766,58 +8721,51 @@ static inline void call_packSelectionSlots_8126494_submenu_redrawFolderScreen(u3
     fill_chip_slots(chipIndex, baseAddr, slotAddr);
 }
 
-typedef struct { u32 r3; } call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen;
-/* register form: generated wrapper: bg_copyTilePatchBlock2_81264E4 has no typed C interface yet */
-static inline call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen call_bg_copyTilePatchBlock2_81264E4_submenu_redrawFolderScreen(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(bg_copyTilePatchBlock2_81264E4);
-    return (call_bg_copyTilePatchBlock2_81264E4_result_submenu_redrawFolderScreen){ R3 };
-}
-
-void redraw_folder_screen(SubMenu *menu) {
+/* Redraw the chip-folder select screen for the pending operation.
+ * Returns what the last tile copy leaves behind, or `unchanged` if nothing is drawn. */
+static u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unchanged) {
     const u32 tileBuffer = A_byte_2017A00;
     const u32 chipList = A_dword_201E420;
     u32 mode = menu->PendingOperation;
 
-    if (mode == 0)
-        return;
+    if (mode == OPERATION_NONE)
+        return unchanged;
 
-    /* The numbered layout reserves three extra columns for row numbers. */
-    bool numbered = mode == 0x27;
-    u32 columnOffset = numbered ? 3 : 0;
+    /* The numbered layout reserves extra columns for row numbers. */
+    bool numbered = mode == OPERATION_REDRAW_NUMBERED;
+    u32 columnOffset = numbered ? NUMBERED_COLUMN_SHIFT : 0;
+    u32 nameLayout = numbered ? NAME_LAYOUT_NUMBERED : NAME_LAYOUT_PLAIN;
 
     if (numbered) {
-        call_battle_drawBcdRowNumbers_81261FC_submenu_redrawFolderScreen(menu->CursorAPrev, tileBuffer);
-        call_bg_drawTileStrip3Wide_submenu_redrawFolderScreen(menu->FrameTimer - 0x83 + 1,
-                                   4, tileBuffer, 7);
+        menu = draw_bcd_rows(menu->CursorAPrev, tileBuffer, menu);
+        draw_tile_strip_3_wide(menu->FrameTimer - FRAME_TIMER_ORIGIN + NUMBER_STRIP_COLUMN,
+                               LIST_TOP_ROW, tileBuffer, NUMBER_STRIP_COUNT_submenu_redrawFolderScreen);
     }
 
     /* Draw the chip names. */
-    call_submenu_drawChipNameTiles_submenu_redrawFolderScreen(menu->CursorAPrev, chipList, tileBuffer,
-                                   10, 11, numbered ? 0x70 : 0x71);
-    call_bg_drawTileStripTileBlock2_8126404_submenu_redrawFolderScreen(
-        menu->FrameTimer - 0x83 + 3 + columnOffset,
-        4, tileBuffer, 14, (u32)(uintptr_t)menu);
+    draw_chip_name_tiles(menu->CursorAPrev, chipList, tileBuffer,
+                         NAME_COLOR_NORMAL, NAME_COLOR_ALT, nameLayout);
+    draw_tile_strip_block(menu->FrameTimer - FRAME_TIMER_ORIGIN + NAME_STRIP_COLUMN + columnOffset,
+                          LIST_TOP_ROW, tileBuffer, NAME_STRIP_HEIGHT_submenu_redrawFolderScreen, menu);
 
     /* Load and draw the chip icons. */
-    call_battle_loadChipIconSprites_8126430_submenu_redrawFolderScreen(
-        menu->CursorAPrev, chipList, G(u32, tileBuffer), byte_81249DC, G(u32, 0x06007000));
+    run_chip_row(menu->CursorAPrev, (Rec_run_chip_row_r5 *)dword_201E420, tileBuffer, byte_81249DC,
+                 icon_vram, nameLayout, kept_value, (uintptr_t)menu);
     call_bg_drawTileRegion2x14_8126484_submenu_redrawFolderScreen(
-        menu->FrameTimer - 0x83 + 1 + columnOffset, 4, tileBuffer);
+        menu->FrameTimer - FRAME_TIMER_ORIGIN + ICON_COLUMN + columnOffset, LIST_TOP_ROW, tileBuffer);
 
     /* Draw the selection slots beside the chip names. */
     call_packSelectionSlots_8126494_submenu_redrawFolderScreen(menu->CursorAPrev, chipList, tileBuffer);
-    call_bg_copyTilePatchBlock2_81264E4_submenu_redrawFolderScreen(
-        menu->FrameTimer - 0x83 + 11 + columnOffset, 4, tileBuffer);
+    return copy_tile_patch_block2(menu->FrameTimer - FRAME_TIMER_ORIGIN + SLOT_COLUMN + columnOffset,
+                                  LIST_TOP_ROW, tileBuffer);
 }
 
 Next submenu_redrawFolderScreen(void) {
-    u32 saved4 = R4, saved5 = R5, saved7 = R7;
-    redraw_folder_screen(G(SubMenu, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R3 = redraw_folder_screen(G(SubMenu, R5), G(u32, CHIP_ICON_VRAM_submenu_redrawFolderScreen), R6, R3);
     R4 = saved4;
     R5 = saved5;
+    R6 = saved6;
     R7 = saved7;
     RETURN_TO_CALLER();
 }
@@ -9335,155 +9283,104 @@ Next battle_drawChipSelectScreen(void) {
 }
 
 /* ── battle_drawChipSlotStripsTick_8126114 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result;
-/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
-static inline call_battle_drawBcdRowNumbers_81261FC_result call_battle_drawBcdRowNumbers_81261FC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
-    return (call_battle_drawBcdRowNumbers_81261FC_result){ R7 };
-}
+SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
+void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
+void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+u32 draw_tile_strip_block(u32 col, u32 row, u32 tile_ids_addr, u32 height, SubMenu *submenu);
 
-typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsTick_8126114;
-/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
-static inline call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsTick_8126114 call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsTick_8126114(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bg_drawTileStrip3Wide);
-    return (call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsTick_8126114){ R7 };
-}
+enum {
+    STATE_SHOW_NUMBER = 0x1D,         /* spawn state that also shows the row numbers */
+    STRIP_ROW_battle_drawChipSlotStripsTick_8126114 = 4,
+    NUMBER_STRIP_COUNT = 7,
+    NAME_STRIP_HEIGHT_battle_drawChipSlotStripsTick_8126114 = 0xE,
+    NUMBER_COLUMN_BIAS = 0x4C,        /* frame timer value at number column 0 */
+    NAME_COLUMN_BIAS = 0x4B,          /* frame timer value at name column 0 */
+    NUMBERED_NAME_COLUMN_BIAS = 0x47, /* same, with the name placed after the number */
+    CHIP_NAME_NORMAL_COLOR = 0xA,
+    CHIP_NAME_ALT_COLOR = 0xB,
+    CHIP_NAME_LAYOUT = 0x71
+};
 
-typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsTick_8126114;
-/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
-static inline call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsTick_8126114 call_submenu_drawChipNameTiles_battle_drawChipSlotStripsTick_8126114(u32 r0, Rec_dword_201FC20 *r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_drawChipNameTiles);
-    return (call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsTick_8126114){ R7, R8, R9 };
-}
-
-typedef struct { u32 r3; } call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsTick_8126114;
-/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
-static inline call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsTick_8126114 call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsTick_8126114(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
-    return (call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsTick_8126114){ R3 };
-}
-
-void draw_chip_slot_strips(SubMenu *slot) {
+/* Redraw the chip slot tile strips for this frame; nothing is drawn while the spawn state is 0.
+ * Returns what the last strip blit returns, or the value passed in when nothing is drawn. */
+u32 draw_chip_slot_strips(SubMenu *slot, u32 unchanged_result) {
     u32 state = slot->SpawnState;
     if (state == 0)
-        return;
+        return unchanged_result;
 
-    /* State 0x1D displays the row number before the chip name. */
-    bool show_number = state == 0x1D;
+    bool show_number = state == STATE_SHOW_NUMBER;
     if (show_number) {
-        call_battle_drawBcdRowNumbers_81261FC(slot->Unk_40, A_byte_2017A00);
+        slot = draw_bcd_rows(slot->Unk_40, A_byte_2017A00, slot);
 
-        u32 number_x = slot->FrameTimer - 0x4D + 1;
-        call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsTick_8126114(number_x, 4, A_byte_2017A00, 7);
+        u32 number_x = slot->FrameTimer - NUMBER_COLUMN_BIAS;
+        draw_tile_strip_3_wide(number_x, STRIP_ROW_battle_drawChipSlotStripsTick_8126114, A_byte_2017A00, NUMBER_STRIP_COUNT);
     }
 
-    call_submenu_drawChipNameTiles_battle_drawChipSlotStripsTick_8126114(slot->Unk_40, dword_201FC20,
-                                   A_byte_2017A00, 0xA, 0xB, 0x71);
+    draw_chip_name_tiles(slot->Unk_40, A_dword_201FC20, A_byte_2017A00,
+                         CHIP_NAME_NORMAL_COLOR, CHIP_NAME_ALT_COLOR, CHIP_NAME_LAYOUT);
 
-    u32 name_x = slot->FrameTimer - (show_number ? 0x47 : 0x4B);
-    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsTick_8126114(name_x, 4, A_byte_2017A00, 0xE, (uintptr_t)slot);
+    u32 name_x = slot->FrameTimer - (show_number ? NUMBERED_NAME_COLUMN_BIAS : NAME_COLUMN_BIAS);
+    return draw_tile_strip_block(name_x, STRIP_ROW_battle_drawChipSlotStripsTick_8126114, A_byte_2017A00, NAME_STRIP_HEIGHT_battle_drawChipSlotStripsTick_8126114, slot);
 }
 
 Next battle_drawChipSlotStripsTick_8126114(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    draw_chip_slot_strips(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R3 = draw_chip_slot_strips(G(SubMenu, R5), R3);
     R4 = saved_r4;
     R5 = saved_r5;
+    R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_drawChipSlotStripsAltTick_8126184 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_battle_drawBcdRowNumbers_81261FC_result_battle_drawChipSlotStripsAltTick_8126184;
-/* register form: generated wrapper: battle_drawBcdRowNumbers_81261FC has no typed C interface yet */
-static inline call_battle_drawBcdRowNumbers_81261FC_result_battle_drawChipSlotStripsAltTick_8126184 call_battle_drawBcdRowNumbers_81261FC_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battle_drawBcdRowNumbers_81261FC);
-    return (call_battle_drawBcdRowNumbers_81261FC_result_battle_drawChipSlotStripsAltTick_8126184){ R7 };
-}
+SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7);
+void draw_tile_strip_3_wide(u32 start_x, u32 start_y, u32 tile_ids, u32 count);
+void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles, u32 normal_color, u32 alt_color, u32 layout);
+u32 draw_tile_strip_block(u32 col, u32 row, u32 tile_ids_addr, u32 height, SubMenu *submenu);
 
-typedef struct { u32 r7; } call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsAltTick_8126184;
-/* register form: generated wrapper: bg_drawTileStrip3Wide has no typed C interface yet */
-static inline call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsAltTick_8126184 call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(bg_drawTileStrip3Wide);
-    return (call_bg_drawTileStrip3Wide_result_battle_drawChipSlotStripsAltTick_8126184){ R7 };
-}
+enum {
+    NUMBER_TICK = 0x1D,            /* tick on which the row numbers are drawn too */
+    STRIP_ROW = 4,
+    NUMBER_STRIP_COL_OFFSET = 0x5E,
+    NUMBER_STRIP_TILE_COUNT = 7,
+    NAME_NORMAL_COLOR = 0xA,
+    NAME_ALT_COLOR = 0xB,
+    NAME_TILE_LAYOUT = 0x71,
+    NAME_COL_OFFSET_WITH_NUMBER = 0x59,
+    NAME_COL_OFFSET_ALONE = 0x5D,
+    NAME_STRIP_HEIGHT = 0xE
+};
 
-typedef struct { u32 r7, r8, r9; } call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsAltTick_8126184;
-/* register form: generated wrapper: submenu_drawChipNameTiles has no typed C interface yet */
-static inline call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsAltTick_8126184 call_submenu_drawChipNameTiles_battle_drawChipSlotStripsAltTick_8126184(u32 r0, Rec_dword_201FC20 *r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(submenu_drawChipNameTiles);
-    return (call_submenu_drawChipNameTiles_result_battle_drawChipSlotStripsAltTick_8126184){ R7, R8, R9 };
-}
-
-typedef struct { u32 r3; } call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184;
-/* register form: generated wrapper: bg_drawTileStripTileBlock2_8126404 has no typed C interface yet */
-static inline call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184 call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsAltTick_8126184(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R7 = r7;
-    GUEST_CALL(bg_drawTileStripTileBlock2_8126404);
-    return (call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184){ R3 };
-}
-
-void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
+/* Redraw the second set of chip slot strips. Returns what the name strip blit
+ * returned, or strip_value unchanged when there is nothing to draw. */
+static u32 draw_chip_slot_strips_alt_tick(SubMenu *slot, u32 strip_value) {
     u32 tick = slot->SpawnState;
     if (tick == 0)
-        return;
+        return strip_value;
 
-    /* On tick 29, draw the row number before the chip name. */
-    bool showNumber = tick == 0x1D;
+    /* On the number tick, draw the row numbers before the chip name. */
+    bool showNumber = tick == NUMBER_TICK;
     if (showNumber) {
-        call_battle_drawBcdRowNumbers_81261FC_battle_drawChipSlotStripsAltTick_8126184(slot->Unk_40, A_byte_2017A00);
-        call_bg_drawTileStrip3Wide_battle_drawChipSlotStripsAltTick_8126184(slot->FrameTimer - 0x5E, 4,
-                                   A_byte_2017A00, 7);
+        slot = draw_bcd_rows(slot->Unk_40, A_byte_2017A00, slot);
+        draw_tile_strip_3_wide(slot->FrameTimer - NUMBER_STRIP_COL_OFFSET, STRIP_ROW,
+                               A_byte_2017A00, NUMBER_STRIP_TILE_COUNT);
     }
 
-    call_submenu_drawChipNameTiles_battle_drawChipSlotStripsAltTick_8126184(slot->Unk_40, dword_201FC20,
-                                   A_byte_2017A00, 0xA, 0xB, 0x71);
+    draw_chip_name_tiles(slot->Unk_40, A_dword_201FC20, A_byte_2017A00,
+                         NAME_NORMAL_COLOR, NAME_ALT_COLOR, NAME_TILE_LAYOUT);
 
     /* Leave room for the number when it is visible. */
-    u32 nameX = slot->FrameTimer - (showNumber ? 0x59 : 0x5D);
-    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsAltTick_8126184(nameX, 4, A_byte_2017A00, 0xE, (uintptr_t)slot);
+    u32 nameX = slot->FrameTimer - (showNumber ? NAME_COL_OFFSET_WITH_NUMBER : NAME_COL_OFFSET_ALONE);
+    return draw_tile_strip_block(nameX, STRIP_ROW, A_byte_2017A00, NAME_STRIP_HEIGHT, slot);
 }
 
 Next battle_drawChipSlotStripsAltTick_8126184(void) {
-    u32 saved4 = R4, saved5 = R5, saved7 = R7;
-    draw_chip_slot_strips_alt_tick(G(SubMenu, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R3 = draw_chip_slot_strips_alt_tick(G(SubMenu, R5), R3);
     R4 = saved4;
     R5 = saved5;
+    R6 = saved6;
     R7 = saved7;
     RETURN_TO_CALLER();
 }

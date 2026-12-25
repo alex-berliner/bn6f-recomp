@@ -15388,118 +15388,60 @@ Next battle_object_runPhaseHandler_8016396(void) {
 }
 
 /* ── battleObject_joinAlly_80163B4 ── */
-/* register form: calls list_tryAddUniqueEntry_800AA1A outside this file, which has no typed C interface yet */
-static void list_tryAddUniqueEntry(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(list_tryAddUniqueEntry_800AA1A);
-}
+UniqueAddResult list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(u32 listArg, u32 value);
+u32 read_alliance_permission_flags(u32 unused_arg);
+u32 is_current_turn_battle_object(u32 object_handle, u32 turn_id);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void set_sprite_alpha_blend(u32 alpha_level, u32 object);
 
-/* register form: calls battle_getStateUnk5c_800139A outside this file, which has no typed C interface yet */
-static u32 battle_getStateUnk5c(void) {
-    GUEST_CALL(battle_getStateUnk5c_800139A);
-    return R0;
-}
+enum {
+    JOIN_INIT_DONE = 4,            /* PhaseInitialized once an opposing object is listed */
+    JOIN_PHASE_FRIENDLY = 8,       /* phase of an object already on the player's side */
+    JOIN_PHASE_APPEAR = 4,         /* phase entered when the ally joins */
+    JOIN_APPEAR_TIMER_FRAMES = 2,
+    JOIN_APPEAR_TIMER2_FRAMES = 0x10,
+    ALLY_JOIN_SOUND = 0x94
+};
 
-/* register form: calls battleObject_isCurrentTurnBattleObject_800AA06 outside this file, which has no typed C interface yet */
-static u32 sub_800AA06_query(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(battleObject_isCurrentTurnBattleObject_800AA06);
-    return R0;
-}
-
-/* register form: calls PlaySoundEffect outside this file, which has no typed C interface yet */
-static void play_sound(u32 id) {
-    R0 = id;
-    GUEST_CALL(PlaySoundEffect);
-}
-
-/* register form: calls sprite_setAlpha_8002c7a outside this file, which has no typed C interface yet.
- * Sprite alpha sets R1; the original returns immediately after, leaving whatever the callee put in R1. */
-static u32 sprite_setAlpha_capture(u32 arg) {
-    R0 = arg;
-    GUEST_CALL(sprite_setAlpha_8002c7a);
-    return R1;
-}
-
-/* On the "join same alliance" path the ORR sets r0 = oldFlags | 2, with r1 preloaded to 2.
- * The original's pop path leaves r0 = 8 (the value just written) and r1 = 2. */
-static u8 join_same_alliance(BattleObject *obj) {
-    u8 flags = obj->Flags | 2;
-    obj->Flags = flags;
-    obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_VANISH;
-    return 8;
-}
-
-/* Common fall-through path: clear bit 1 of oObjectHeader_Flags. The original sets r1 = 2
- * before the BIC, so the function exits with r1 = 2 regardless of r0. */
-static u8 clear_flag_bit1(BattleObject *obj) {
-    u8 flags = obj->Flags;
-    u8 cleared = flags & ~2;
-    obj->Flags = cleared;
-    return cleared;
-}
-
-typedef struct { u32 r0; u32 r1; } R0R1;
-
-/* Phase-initialization step for a battle object.
- *
- * - phaseInitialized == 0 (first entry):
- *     - if the object's alliance differs from the opposing side (`oBattleState_PlayerSide`),
- *       try to add a unique entry to the battle list, store 4 into phaseInitialized,
- *       and fall through to the common BIC path;
- *     - else set bit 1 of oObjectHeader_Flags, write 8 to
- *       oBattleObject_CurPhaseAndPhaseInitialized, and return.
- * - phaseInitialized != 0 (ongoing handling):
- *     - if battle-state bit 0 is set and battleObject_isCurrentTurnBattleObject_800AA06(0) is nonzero, play the join
- *       sound effect (0x94), set Timer = 2, Timer2 = 0x10, sprite alpha = 0,
- *       set CurPhase = 4, and return (r1 left as sprite_setAlpha left it).
- *     - otherwise fall through to the common BIC path.
- *
- * On the fall-through paths, r1 is 2 (set by `mov r1, #2` before the BIC). On the
- * same-alliance path, r1 is also 2 (set by `mov r1, #2` before the ORR). The
- * final returns mirror those immediate-r1 setups. */
-static R0R1 sub_80163B4_typed(BattleObject *obj) {
-    u8 phaseInit = obj->PhaseInitialized;
-    R0R1 out;
-
-    if (phaseInit == 0) {
+/* Phase-update step for a battle object joining the player's side.
+ * First entry: an object already on the player's side is made visible and put in the friendly phase;
+ * any other object is added to the battle list and hidden.
+ * Later entries: when permitted and it is this object's turn, play the join sound, start the timers,
+ * reset the sprite alpha and advance the phase; otherwise keep the object hidden.
+ * flagMaskOut receives the visibility flag mask on every path except the join, where it is left
+ * as the callees leave it. */
+static void join_ally_update(BattleObject *obj, u32 objAddr, u32 *flagMaskOut) {
+    if (obj->PhaseInitialized == 0) {
         BattleState *battleState = eToolkit.BattleStatePtr;
-        u8 allianceObj      = obj->Alliance;
-        u8 opposingAlliance = battleState->PlayerSide;
+        u8 playerSide = battleState->PlayerSide;
 
-        if (allianceObj == opposingAlliance) {
-            out.r0 = join_same_alliance(obj);
-            out.r1 = 2;
-            return out;
+        if (obj->Alliance == playerSide) {
+            obj->Flags |= OBJECT_FLAG_VISIBLE;
+            obj->CurPhaseAndPhaseInitialized = JOIN_PHASE_FRIENDLY;
+            *flagMaskOut = OBJECT_FLAG_VISIBLE;
+            return;
         }
-        list_tryAddUniqueEntry(0);
-        obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
-        /* fall through to common BIC path */
-    } else {
-        if ((battle_getStateUnk5c() & 1u) != 0 && sub_800AA06_query(0) != 0) {
-            play_sound(0x94);
-            obj->Timer = BATTLE_OBJECT_TIMER_BRIEF_WAIT;
-            obj->Timer2 = 0x10;
-            out.r1 = sprite_setAlpha_capture(0);
-            obj->CurPhase = BATTLE_OBJECT_PHASE_WAIT;
-            out.r0 = 4;
-            return out;
+        list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, objAddr);
+        obj->PhaseInitialized = JOIN_INIT_DONE;
+    } else if ((read_alliance_permission_flags(A_eToolkit) & 1) != 0) {
+        u32 isCurrentTurn = is_current_turn_battle_object(0, objAddr);
+
+        if (isCurrentTurn != 0) {
+            play_sound_effect(ALLY_JOIN_SOUND, isCurrentTurn);
+            obj->Timer = JOIN_APPEAR_TIMER_FRAMES;
+            obj->Timer2 = JOIN_APPEAR_TIMER2_FRAMES;
+            set_sprite_alpha_blend(0, objAddr);
+            obj->CurPhase = JOIN_PHASE_APPEAR;
+            return;
         }
-        /* fall through to common BIC path */
     }
 
-    /* Common fall-through: clear bit 1 of oObjectHeader_Flags; r1 was set to 2
-     * immediately before the BIC, so the function exits with r1 = 2. */
-    out.r0 = clear_flag_bit1(obj);
-    out.r1 = 2;
-    return out;
+    obj->Flags &= ~OBJECT_FLAG_VISIBLE;
+    *flagMaskOut = OBJECT_FLAG_VISIBLE;
 }
 
 Next battleObject_joinAlly_80163B4(void) {
-    R0R1 result = sub_80163B4_typed(G(BattleObject, R5));
-    R0 = result.r0;
-    R1 = result.r1;
-    SET_FLAGS_NZ(R0);
+    join_ally_update(G(BattleObject, R5), R5, &R1);
     RETURN_TO_CALLER();
 }
 

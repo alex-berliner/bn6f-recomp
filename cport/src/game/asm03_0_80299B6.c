@@ -7863,11 +7863,6 @@ enum {
     PANEL_HEIGHT_submenu_drawCounterPanel_802C5E6 = 2
 };
 
-typedef struct {
-    u32 blit_result;                /* what the tile block copy returned */
-    u32 renderer_left_first;        /* values the number's text rendering left behind */
-    u32 renderer_left_second;
-} CounterPanelResult;
 
 /* Draws the counter panel for a value. A nonzero value is stored in the
  * toolkit's buffer and gets its label drawn first; zero counts as four digits.
@@ -7943,14 +7938,10 @@ enum {
 };
 
 /* What the panel drawing leaves behind for the caller */
-typedef struct {
-    RenderedText label_text;        /* result of the label render */
-    u32 blit_result;                /* result of the tile block blit */
-} NumberPanel;
 
 /* Draw a number with its label into VRAM, then blit the 10x2 tile block under it.
  * A zero value renders no new number text and is laid out as 4 digits wide. */
-static NumberPanel draw_number_panel(u16 *text_script, u32 value) {
+NumberPanel draw_number_panel(u16 *text_script, u32 value) {
     NumberPanel panel;
     u32 digits = ZERO_VALUE_DIGITS;
 
@@ -11225,114 +11216,83 @@ Next ai_tickPlayerCustomState(void) {
 }
 
 /* ── playerAI_stepTryAttackChipOnTarget ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_ai_getTargetObjectPos_result;
-/* register form: generated wrapper: ai_getTargetObjectPos has no typed C interface yet */
-static inline call_ai_getTargetObjectPos_result call_ai_getTargetObjectPos(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ai_getTargetObjectPos);
-    return (call_ai_getTargetObjectPos_result){ R0, R1 };
-}
-
-typedef struct { BattleObject *r0; u32 r2, r3, r6; } call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result;
-/* register form: generated wrapper: ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 has no typed C interface yet */
-static inline call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486);
-    return (call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result){ G(BattleObject, R0), R2, R3, R6 };
-}
-
-typedef struct { u32 r0, r1, r2; } call_getCurChipInBattleHand_8010004_result;
-/* register form: generated wrapper: getCurChipInBattleHand_8010004 has no typed C interface yet */
-static inline call_getCurChipInBattleHand_8010004_result call_getCurChipInBattleHand_8010004(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(getCurChipInBattleHand_8010004);
-    return (call_getCurChipInBattleHand_8010004_result){ R0, R1, R2 };
-}
-
-typedef struct { u32 r3; } call_SetAIData_Unk_44_Flag_result_playerAI_stepTryAttackChipOnTarget;
-/* register form: generated wrapper: SetAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_SetAIData_Unk_44_Flag_result_playerAI_stepTryAttackChipOnTarget call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(SetAIData_Unk_44_Flag);
-    return (call_SetAIData_Unk_44_Flag_result_playerAI_stepTryAttackChipOnTarget){ R3 };
-}
-
-typedef struct { u32 r0, r1, r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_playerAI_tryExecuteAttackChip_800FB54_result;
-/* register form: generated wrapper: playerAI_tryExecuteAttackChip_800FB54 has no typed C interface yet */
-static inline call_playerAI_tryExecuteAttackChip_800FB54_result call_playerAI_tryExecuteAttackChip_800FB54(BattleObject *r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R5 = (u32)(uintptr_t)r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(playerAI_tryExecuteAttackChip_800FB54);
-    return (call_playerAI_tryExecuteAttackChip_800FB54_result){ R0, R1, R2, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
+void get_target_object_pos(BattleObject *battleObject, u32 *outX, u32 *outY);
+PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y, u32 layer);
+CurChipLookup lookup_current_chip(BattleObject *battle_object);
+AttackChipResult try_execute_attack_chip(BattleObject *battle_obj, u32 caller_r2, u32 caller_r4, u32 caller_r7, u32 caller_r8, u32 caller_r9, u32 caller_r11, u32 caller_r12);
 
 /* Object flag (ObjectFlags1 bit 9): a target with this set is not attacked */
 #define TARGET_NO_ATTACK_FLAG 0x200u
 #define NO_CHIP 0xFFFFu
 
-/* Halfword fields of the AI step state (r6) */
-#define AI_STEP_ID 0
-#define AI_STEP_PHASE 4
-
 enum {
+    LAST_TARGET_CHECK_PHASE = 3,  /* the target is checked up to this phase */
+    AI_FLAG_CHIP_ATTACK = 4,      /* AI data flag set before firing the chip */
     AI_STEP_GIVE_UP = 4,
     AI_STEP_ATTACK_STARTED = 8
 };
 
+/* What the attack step hands back to its caller */
+typedef struct {
+    u32 started;       /* 1 if the chip attack began */
+    u32 detail;        /* blocking flag, chip hand offset or attack damage */
+    u32 last;          /* actor search slot or the "no chip" marker */
+    u32 heldTarget;    /* caller's value, handed back unchanged */
+    u32 heldOther;     /* caller's value, handed back unchanged */
+} ChipStepOutcome;
 
 /* AI step: unless the object at the target's panel is flagged as not attackable,
  * try to use the current chip. Moves to the "attack started" step on success,
- * otherwise to the "give up" step. */
-AttackStepResult_playerAI_stepTryAttackChipOnTarget try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState *aiState, BattleObject *obj, u32 r8, u32 r9,
-                                                  u32 r11, u32 r12) {
-    AttackStepResult_playerAI_stepTryAttackChipOnTarget result;
+ * otherwise to the "give up" step.
+ * chipExtra receives the chip hand address or the attack boost; it is not
+ * written when the target is protected. */
+ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState *aiState, BattleObject *obj,
+                                          u32 heldTarget, u32 heldOther, u32 callerCollision, u32 callerPointer,
+                                          u32 callerValueA, u32 callerValueB, u32 *chipExtra) {
+    ChipStepOutcome result;
+    u32 searchedTarget = heldTarget;
+
+    result.heldTarget = heldTarget;
+    result.heldOther = heldOther;
 
     /* The target is only checked during the first phases */
-    if ((u32)aiState->unk_04 <= 3) {
-        call_ai_getTargetObjectPos_result pos = call_ai_getTargetObjectPos((uintptr_t)obj);
-        u32 alliance = obj->Alliance;
-        call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_result found =
-            call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(pos.r0, pos.r1,
-                                                                             alliance);
-        BattleObject *target = found.r0;
+    if (aiState->unk_04 <= LAST_TARGET_CHECK_PHASE) {
+        u32 targetX, targetY;
+        get_target_object_pos(obj, &targetX, &targetY);
 
-        if (target != 0) {
-            CollisionData *collision = G(CollisionData, G(BattleObject, target)->CollisionDataPtr);
+        PanelActorSearch found = find_actor_with_collision_on_panel(targetX, targetY, obj->Alliance);
+        searchedTarget = (uintptr_t)found.actor;
 
-            if (collision->ObjectFlags1 & TARGET_NO_ATTACK_FLAG) {
+        if (found.actor != NULL) {
+            if (found.actor->CollisionDataPtr->ObjectFlags1 & TARGET_NO_ATTACK_FLAG) {
                 aiState->unk_00 = AI_STEP_GIVE_UP;
                 result.started = 0;
-                result.r1 = TARGET_NO_ATTACK_FLAG;
-                result.r3 = found.r3;
+                result.detail = TARGET_NO_ATTACK_FLAG;
+                result.last = found.slot;
                 return result;
             }
         }
     }
 
-    call_getCurChipInBattleHand_8010004_result chip = call_getCurChipInBattleHand_8010004((uintptr_t)obj);
-    u32 r1 = chip.r1;
+    CurChipLookup lookup = lookup_current_chip(obj);
+    result.detail = lookup.offset;
+    *chipExtra = lookup.hand;
+    result.last = NO_CHIP;
 
-    result.r3 = NO_CHIP;
+    if (lookup.chip != NO_CHIP) {
+        set_ai_data_flags(AI_FLAG_CHIP_ATTACK, obj);
 
-    if (chip.r0 != NO_CHIP) {
-        call_SetAIData_Unk_44_Flag_playerAI_stepTryAttackChipOnTarget(4, (uintptr_t)obj);
+        AttackChipResult attack = try_execute_attack_chip(obj, lookup.hand, searchedTarget, heldOther,
+                                                          callerCollision, callerPointer,
+                                                          callerValueA, callerValueB);
+        result.detail = attack.damage;
+        *chipExtra = attack.attack_boost;
 
-        call_playerAI_tryExecuteAttackChip_800FB54_result attack =
-            call_playerAI_tryExecuteAttackChip_800FB54(obj, r8, r9, r11, r12);
-        r1 = attack.r1;
-
-        if (attack.r0 != NO_CHIP) {
+        if (attack.chip_id != NO_CHIP) {
             aiState->unk_04 = 0;
             aiState->unk_00 = AI_STEP_ATTACK_STARTED;
             result.started = 1;
-            result.r1 = r1;
             return result;
         }
     }
@@ -11340,16 +11300,17 @@ AttackStepResult_playerAI_stepTryAttackChipOnTarget try_attack_chip_on_target(Re
     /* No chip in hand, or it could not be executed */
     aiState->unk_00 = AI_STEP_GIVE_UP;
     result.started = 0;
-    result.r1 = r1;
     return result;
 }
 
 /* playerAI_stepTryAttackChipOnTarget(r5 = battle object, r6 = AI step state) -> r0 */
 Next playerAI_stepTryAttackChipOnTarget(void) {
-    AttackStepResult_playerAI_stepTryAttackChipOnTarget result = try_attack_chip_on_target(G(Rec_try_attack_chip_on_target_aiState, R6), G(BattleObject, R5), R8, R9, R11, R12);
+    ChipStepOutcome result = try_attack_chip_on_target(G(Rec_try_attack_chip_on_target_aiState, R6), G(BattleObject, R5), R4, R7, R8, R9, R11, R12, &R2);
     R0 = result.started;
-    R1 = result.r1;
-    R3 = result.r3;
+    R1 = result.detail;
+    R3 = result.last;
+    R4 = result.heldTarget;
+    R7 = result.heldOther;
     RETURN_TO_CALLER();
 }
 

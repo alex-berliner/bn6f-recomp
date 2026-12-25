@@ -44179,74 +44179,56 @@ Next initFlyToPlayer(void) {
 }
 
 /* ── object_runActionOrDespawn ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_battle_isBattleOver_result_object_runActionOrDespawn;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result_object_runActionOrDespawn call_battle_isBattleOver_object_runActionOrDespawn(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result_object_runActionOrDespawn){ R0, R3 };
-}
+BattleOverResult check_battle_over(void);
+call_object_isValidPanel_result_object_isCurrentPanelValid check_current_panel(BattleObject *battleObject);
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+void charge_step_object_update(BattleObject *obj);
 
-typedef struct { u32 r0; bool c, v; } call_object_isCurrentPanelValid_result_object_runActionOrDespawn;
-/* register form: generated wrapper: object_isCurrentPanelValid has no typed C interface yet */
-static inline call_object_isCurrentPanelValid_result_object_runActionOrDespawn call_object_isCurrentPanelValid_object_runActionOrDespawn(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_isCurrentPanelValid);
-    return (call_object_isCurrentPanelValid_result_object_runActionOrDespawn){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    /* CurAction is the byte offset of the handler in the action table */
+    ACTION_CHARGE_STEP_UPDATE = 0,
+    /* how far above the object the despawn effect appears (added to the Z coordinate) */
+    DESPAWN_EFFECT_Z_RAISE = 0x100000,
+    /* parameter word of the effect object spawned on despawn */
+    DESPAWN_EFFECT_PARAMS = 0x12
+};
 
-typedef struct { u32 r1, r2, r3; BattleObject *r5; u32 r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_object_runActionOrDespawn;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_object_runActionOrDespawn call_spawn_t1_0x0_EffectObject_object_runActionOrDespawn(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_object_runActionOrDespawn){ R1, R2, R3, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Calls the action handler selected by the object's current action. The handler
- * address is read from the jump table at A_off_80E9918, indexed by the action byte.
- * register form: the handler takes the object pointer in r5 */
-static u32 call_action_handler_object_runActionOrDespawn(u32 action_index, u32 object) {
-    R5 = object;
-    GUEST_CALL_ADDR(LD32(A_off_80E9918 + action_index));
-    return R0;
-}
-
-/* The object is out of play: spawn its despawn effect at its position (the words at
- * offset 0x34, with the z word shifted up by 0x10 in the upper half) and mark it destroyed. */
-static u32 despawn_object(BattleObject *object) {
+/* Spawns the despawn effect slightly above the object and marks the object for destruction. */
+static void despawn_object(BattleObject *object) {
     u32 effect_x = object->XCoord;
     u32 effect_y = object->YCoord;
-    u32 effect_z = object->ZCoord + ((u32)0x10 << 16);
+    u32 effect_z = object->ZCoord + DESPAWN_EFFECT_Z_RAISE;
 
-    call_spawn_t1_0x0_EffectObject_result_object_runActionOrDespawn effect =
-        call_spawn_t1_0x0_EffectObject_object_runActionOrDespawn(effect_x, effect_y, effect_z, 0x12);
-
-    /* The store goes through the object pointer as the spawn call left it (r5). */
-    effect.r5->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
-    return CUR_STATE_DESTROY;
+    spawn_effect_object_0(effect_x, effect_y, effect_z, DESPAWN_EFFECT_PARAMS);
+    object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 }
 
-/* Runs the object's current action if the battle is still going and the object's panel
- * is valid; otherwise despawns it. Returns the handler's result or CUR_STATE_DESTROY. */
-static u32 run_object_action_or_despawn(BattleObject *object) {
-    if (call_battle_isBattleOver_object_runActionOrDespawn().r0 != 0)
-        return despawn_object(object);
-    if (call_object_isCurrentPanelValid_object_runActionOrDespawn((u32)(uintptr_t)object).r0 == 0)
-        return despawn_object(object);
-    return call_action_handler_object_runActionOrDespawn(object->CurAction, (u32)(uintptr_t)object);
+/* Runs the object's current action, unless the battle check returns nonzero or the object's
+ * panel is not valid, in which case the object is despawned. */
+static void run_object_action_or_despawn(BattleObject *object) {
+    if (check_battle_over().result != 0) {
+        despawn_object(object);
+        return;
+    }
+    if (check_current_panel(object).resultX == 0) {
+        despawn_object(object);
+        return;
+    }
+    switch (object->CurAction) {
+    case ACTION_CHARGE_STEP_UPDATE:
+        charge_step_object_update(object);
+        break;
+    default: /* past the end of the action table: not a valid action */
+        break;
+    }
 }
 
-/* The original pops r4 on every path, so r4 is restored here. Known gap: on the despawn path the
- * original's MOVS of CUR_STATE_DESTROY sets N/Z; that flag update is not reproduced here, and on the
- * dispatch path the handler's flags are left as the handler set them. */
 Next object_runActionOrDespawn(void) {
     u32 saved_r4 = R4;
-    u32 result = run_object_action_or_despawn(G(BattleObject, R5));
+    u32 object = R5;
+    run_object_action_or_despawn(G(BattleObject, R5));
     R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -48198,98 +48180,48 @@ Next battle_runPwrAtkStep(void) {
 }
 
 /* ── battle_commitPanelMove ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battle_commitPanelMove(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
-
-typedef struct { u32 r3; } call_object_removePanelReserve_result;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result call_object_removePanelReserve(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result){ R3 };
-}
-
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
 void set_coordinates_from_panels(BattleObject *battleObject_addr);
-/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
-static inline void call_object_setCoordinatesFromPanels_battle_commitPanelMove(BattleObject *battleObject_addr) {
-    set_coordinates_from_panels(battleObject_addr);
-}
+u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
-typedef struct { u32 r3, r4, r6; bool c, v; } call_object_updateCollisionPanels_result_battle_commitPanelMove;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_battle_commitPanelMove call_object_updateCollisionPanels_battle_commitPanelMove(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_battle_commitPanelMove){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline void call_object_clearFlag2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
-}
-
-typedef struct { u32 r3; bool c, v; } call_object_reservePanel_result;
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline call_object_reservePanel_result call_object_reservePanel(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-    return (call_object_reservePanel_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r2; } call_object_setFlag1_result;
-/* register form: generated wrapper: object_setFlag1 has no typed C interface yet */
-static inline call_object_setFlag1_result call_object_setFlag1_battle_commitPanelMove(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setFlag1);
-    return (call_object_setFlag1_result){ R1, R2 };
-}
+enum {
+    PANEL_MOVE_PENDING_FLAG = 1 << 22, /* object flag: a panel move is queued */
+    PANEL_STEP_FLAGS = 0x1040,         /* object flags: step/slide bookkeeping */
+    PANEL_STEP_FLAGS2 = 0x10,          /* second flag word: cleared when the move commits */
+    MOVE_REQUEST_DONE_STATE = 4,       /* move request state after the commit */
+    MOVE_WAIT_FRAMES = 12              /* wait timer of the move request */
+};
 
 /*
  * Commit a battle object's queued panel move: the panel the object was moving
  * to becomes its current panel, the reservation on the old panel is released,
  * position and collision data are refreshed, the new panel is reserved and
  * sliding is locked until the move animation has played. Also resets the
- * move-request struct pointed to by r3.
- *
- * Register notes carried over from the original:
- *  - r1 is left as object_setFlag1 leaves it and r4 as
- *    object_updateCollisionPanels leaves it; callers read both, and running
- *    the real callees reproduces them, so nothing is written here.
- *  - r6 is preserved (the original saves/restores it), but
- *    object_updateCollisionPanels clobbers it, so the adapter keeps a copy.
+ * move request. Returns the object's collision data.
  */
-static void battle_commitPanelMove_run(Rec_battle_commitPanelMove_run_moveState *moveState, BattleObject *obj) {
-    /* Cancel the "panel move pending" flag (bit 22 of the object flags). */
-    call_object_clearFlag_battle_commitPanelMove(1u << 22, (uintptr_t)obj);
+static CollisionData *battle_commitPanelMove_run(Rec_battle_commitPanelMove_run_moveState *moveState,
+                                                 BattleObject *obj) {
+    clear_object_flags(PANEL_MOVE_PENDING_FLAG, obj);
 
     /* The planned panel becomes the current panel. */
-    u32 x = obj->FuturePanelX;
+    u8 x = obj->FuturePanelX;
     obj->PanelX = x;
-    u32 y = obj->FuturePanelY;
+    u8 y = obj->FuturePanelY;
     obj->PanelY = y;
 
     /* Give up the old panel's reservation, then recompute the object's
      * pixel coordinates and collision panels from its new panel. */
-    call_object_removePanelReserve(x, y, (uintptr_t)obj);
-    call_object_setCoordinatesFromPanels_battle_commitPanelMove(obj);
-    call_object_updateCollisionPanels_battle_commitPanelMove((uintptr_t)obj);
+    remove_panel_reserve(x, y, (uintptr_t)obj);
+    set_coordinates_from_panels(obj);
+    update_collision_panels_object_updateCollisionPanels(obj);
 
-    /* Clear the step/slide bookkeeping flags (pool literal dword_80EB03C
-     * = 0x1040) and the 0x10 flag. */
-    call_object_clearFlag_battle_commitPanelMove(0x1040, (uintptr_t)obj);
-    call_object_clearFlag2(0x10, (uintptr_t)obj);
+    /* Clear the step/slide bookkeeping flags. */
+    clear_object_flags(PANEL_STEP_FLAGS, obj);
+    clear_object_flags2(PANEL_STEP_FLAGS2, obj);
 
     /* Reserve the panel we now stand on, keeping the planned coordinates
      * in step with the current ones. */
@@ -48297,22 +48229,27 @@ static void battle_commitPanelMove_run(Rec_battle_commitPanelMove_run_moveState 
     y = obj->PanelY;
     obj->FuturePanelX = x;
     obj->FuturePanelY = y;
-    call_object_reservePanel(x, y, (uintptr_t)obj);
+    reserve_panel(x, y, (ObjectHeader *)obj);
 
     /* Forbid further sliding until the move has finished. */
-    call_object_setFlag1_battle_commitPanelMove(OBJECT_FLAGS_CANNOT_SLIDE, (uintptr_t)obj);
+    SetFlagResult slideLock = object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, obj);
 
-    /* Reset the move request: step index 0, wait timer 12, state 4. */
+    /* Reset the move request: step index, wait timer and state. */
     moveState->unk_04 = 0;
-    moveState->unk_05 = 0xC;
-    moveState->unk_00 = 4;
+    moveState->unk_05 = MOVE_WAIT_FRAMES;
+    moveState->unk_00 = MOVE_REQUEST_DONE_STATE;
+
+    return slideLock.collisionData;
 }
 
 /* battle_commitPanelMove(r3 = move-request struct, r5 = battle object)
- * -> r1, r4 left behind by the callees; flags and r0/r2/r3 are clobbered. */
+ * -> r1 = collision data; r4 and r6 are kept; flags and r0/r2/r3 are clobbered. */
 Next battle_commitPanelMove(void) {
-    u32 savedR6 = R6;    /* preserved overall, but clobbered by a callee */
-    battle_commitPanelMove_run(G(Rec_battle_commitPanelMove_run_moveState, R3), G(BattleObject, R5));
+    u32 savedR4 = R4;    /* preserved overall, but a callee may change it */
+    u32 savedR6 = R6;    /* preserved overall, but a callee may change it */
+    CollisionData *collisionData = battle_commitPanelMove_run(G(Rec_battle_commitPanelMove_run_moveState, R3), G(BattleObject, R5));
+    R1 = (u32)(uintptr_t)collisionData;
+    R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
 }
@@ -52009,146 +51946,95 @@ Next battle_getSpecialActorSlotIfAiMatches_80EBB78(void) {
 }
 
 /* ── ai_attackStepOntoPanel ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackStepOntoPanel;
-/* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
-static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackStepOntoPanel call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackStepOntoPanel(u32 r1, BattleObject *r5) {
-    R1 = r1;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(GetBattleNaviStatsByte_AllianceFromBattleObject);
-    return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackStepOntoPanel){ R0, R1, R6 };
-}
-
-typedef struct { u32 r0, r2, r3; bool c, v; } call_sprite_getFrameParameters_result_ai_attackStepOntoPanel;
-/* register form: generated wrapper: sprite_getFrameParameters has no typed C interface yet */
-static inline call_sprite_getFrameParameters_result_ai_attackStepOntoPanel call_sprite_getFrameParameters_ai_attackStepOntoPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_getFrameParameters);
-    return (call_sprite_getFrameParameters_result_ai_attackStepOntoPanel){ R0, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset);
+struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 void refresh_sprite_and_arm(BattleObject *object);
-/* generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 calls its typed function refresh_sprite_and_arm directly (C values, no guest registers) */
-static inline u32 call_battleObject_refreshSpriteAndArm_800F2C6(u32 object) {
-    refresh_sprite_and_arm(G(BattleObject, object));
-    return object;
-}
+ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in);
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+void set_coordinates_from_panels(BattleObject *battleObject);
 
-typedef struct { u32 r4; BattleObject *r5; u32 r6; AIAttackVars *r7; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
-/* register form: generated wrapper: battleRefreshTrackedObjectArmPos_801DBD4 has no typed C interface yet */
-static inline call_battleRefreshTrackedObjectArmPos_801DBD4_result call_battleRefreshTrackedObjectArmPos_801DBD4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleRefreshTrackedObjectArmPos_801DBD4);
-    return (call_battleRefreshTrackedObjectArmPos_801DBD4_result){ R4, G(BattleObject, R5), R6, G(AIAttackVars, R7) };
-}
+enum {
+    NAVI_STAT_FORM = 0x2C,               /* NaviStats byte: the side's current form */
+    BATTLE_NAVI_STATS_ADDR = 0x0203CE00, /* battle NaviStats table, left behind by the stat lookup */
+    BEAST_FORM_FIRST = 0x0B,
+    BEAST_FORM_LAST = 0x18,
+    FRAME_FLAG_IMPACT = 0x80,            /* animation frame flag: the step happens now */
+    AI_PARAM_TURN_AROUND = 1
+};
 
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline void call_object_removePanelReserve_ai_attackStepOntoPanel(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-}
+/* What the step leaves for its caller, plus the frame's sprite data when that was the last thing read. */
+typedef struct {
+    AttackStepResult_ai_attackStepOntoPanel step;
+    u32 keepSpriteMask;
+    ObjectSprite *frameSprite;
+} AttackStepOutcome_ai_attackStepOntoPanel;
 
-typedef struct { u32 r3, r4, r6; } call_object_updateCollisionPanels_result_ai_attackStepOntoPanel;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_ai_attackStepOntoPanel call_object_updateCollisionPanels_ai_attackStepOntoPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_ai_attackStepOntoPanel){ R3, R4, R6 };
-}
-
-typedef struct { u32 r1, r2; bool c, v; } call_object_setCoordinatesFromPanels_result_ai_attackStepOntoPanel;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result_ai_attackStepOntoPanel call_object_setCoordinatesFromPanels_ai_attackStepOntoPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result_ai_attackStepOntoPanel){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* ai_attackStepOntoPanel (0x080EBB98): alliance 11..24 only sets the hit element. Otherwise, if the
- * sprite frame flag 0x80 is set, the object turns (when the AI param is 1) and steps onto its future
- * panel. Callees that change r5 or r7 (the arm refresh) are tracked through their results. */
-
-typedef struct { u32 a; u32 b; } CmpOperands_ai_attackStepOntoPanel;
-
-static CmpOperands_ai_attackStepOntoPanel cmp_operands_for_cv_ai_attackStepOntoPanel(bool carry, bool overflow) {
-    CmpOperands_ai_attackStepOntoPanel ops;
-    if (carry) {
-        if (overflow) { ops.a = 0x80000000u; ops.b = 1; }           /* C=1 V=1 */
-        else          { ops.a = 1;           ops.b = 0; }           /* C=1 V=0 */
-    } else {
-        if (overflow) { ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu; } /* C=0 V=1 */
-        else          { ops.a = 0;           ops.b = 1; }           /* C=0 V=0 */
-    }
-    return ops;
-}
-
-
-static AttackStepResult_ai_attackStepOntoPanel finish_hit_element(AIAttackVars *attackVars, CmpOperands_ai_attackStepOntoPanel carryOverflow) {
-    AttackStepResult_ai_attackStepOntoPanel res;
+/* Arm the hit element; the values left by the callees stay as they are. */
+static AttackStepOutcome_ai_attackStepOntoPanel finish_hit_element(AIAttackVars *attackVars) {
+    AttackStepOutcome_ai_attackStepOntoPanel outcome;
     attackVars->StepAndInitFlag = AI_ATTACK_STEP_MOVE;
-    res.keepR1Mask = 0xFFFFFFFFu;
-    res.r1Value = 0;
-    return res;
+    outcome.step.keepR1Mask = -1;
+    outcome.step.r1Value = 0;
+    outcome.keepSpriteMask = -1;
+    outcome.frameSprite = NULL;
+    return outcome;
 }
 
-AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(BattleObject *object, AIAttackVars *attackVars) {
-    call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_attackStepOntoPanel stats =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_attackStepOntoPanel(0x2C, object);
-    s32 alliance = stats.r0;
+/* Beast forms only set the hit element. Otherwise, on the impact frame, the object turns (when the
+ * AI param asks for it), steps onto its future panel and sets the hit element. */
+static AttackStepOutcome_ai_attackStepOntoPanel run_attack_step_ai_attackStepOntoPanel(BattleObject *object, AIAttackVars *attackVars) {
+    u8 form = get_alliance_navi_stats_byte((uintptr_t)object, NAVI_STAT_FORM);
 
-    /* Alliances 11..24 skip the panel step. */
-    if (alliance >= 0x0B && alliance <= 0x18) {
-        CmpOperands_ai_attackStepOntoPanel allianceCmp;
-        allianceCmp.a = alliance;
-        allianceCmp.b = 0x18;
-        return finish_hit_element(attackVars, allianceCmp);
+    if (form >= BEAST_FORM_FIRST && form <= BEAST_FORM_LAST) {
+        AttackStepOutcome_ai_attackStepOntoPanel outcome = finish_hit_element(attackVars);
+        outcome.step.keepR1Mask = 0;
+        outcome.step.r1Value = BATTLE_NAVI_STATS_ADDR;
+        return outcome;
     }
 
-    /* Frame parameters. r1 = 0x80 is set for the TST. */
-    call_sprite_getFrameParameters_result_ai_attackStepOntoPanel frame = call_sprite_getFrameParameters_ai_attackStepOntoPanel((uintptr_t)object);
-    if ((frame.r0 & 0x80) == 0) {
-        /* No panel step: the TST result is 0 (Z=1), and r1 stays 0x80. */
-        AttackStepResult_ai_attackStepOntoPanel res;
-        res.keepR1Mask = 0;
-        res.r1Value = 0x80;
-        return res;
+    struct sprite_frame_params_sprite_getFrameParameters frame = read_sprite_frame_params((ObjectHeader *)object);
+    if ((frame.attr_flags & FRAME_FLAG_IMPACT) == 0) {
+        /* Not the impact frame yet: nothing moves. */
+        AttackStepOutcome_ai_attackStepOntoPanel outcome;
+        outcome.step.keepR1Mask = 0;
+        outcome.step.r1Value = FRAME_FLAG_IMPACT;
+        outcome.keepSpriteMask = 0;
+        outcome.frameSprite = frame.sprite;
+        return outcome;
     }
 
-    /* The object and attack vars can change during the arm refresh. */
-    BattleObject *current = object;
-    AIAttackVars *currentAttackVars = attackVars;
-
-    /* AI param 1: turn the object around and refresh its sprite and arm. */
-    if (attackVars->AiAttackParamWord == 1) {
-        u8 facing = object->DirectionFlip;
-        object->DirectionFlip = facing ^ 1;
-        u32 refreshed =
-            call_battleObject_refreshSpriteAndArm_800F2C6((uintptr_t)object);
-        call_battleRefreshTrackedObjectArmPos_801DBD4_result arm =
-            call_battleRefreshTrackedObjectArmPos_801DBD4(refreshed);
-        current = arm.r5;
-        currentAttackVars = arm.r7;
+    /* Turn the object around and refresh its sprite and arm. */
+    if (attackVars->AiAttackParamWord == AI_PARAM_TURN_AROUND) {
+        object->DirectionFlip ^= 1;
+        refresh_sprite_and_arm(object);
+        refresh_tracked_arm_pos(object, frame.anim_index);
     }
 
     /* Step onto the future panel. */
-    u8 panelX = current->FuturePanelX;
-    u8 panelY = current->FuturePanelY;
-    current->PanelX = panelX;
-    current->PanelY = panelY;
-    call_object_removePanelReserve_ai_attackStepOntoPanel(panelX, panelY, (u32)(uintptr_t)current);
-    call_object_updateCollisionPanels_ai_attackStepOntoPanel((u32)(uintptr_t)current);
-    call_object_setCoordinatesFromPanels_result_ai_attackStepOntoPanel coords =
-        call_object_setCoordinatesFromPanels_ai_attackStepOntoPanel((u32)(uintptr_t)current);
-    return finish_hit_element(currentAttackVars, cmp_operands_for_cv_ai_attackStepOntoPanel(coords.c, coords.v));
+    u8 panelX = object->FuturePanelX;
+    u8 panelY = object->FuturePanelY;
+    object->PanelX = panelX;
+    object->PanelY = panelY;
+    remove_panel_reserve(panelX, panelY, (uintptr_t)object);
+    update_collision_panels_object_updateCollisionPanels(object);
+    set_coordinates_from_panels(object);
+    return finish_hit_element(attackVars);
+}
+
+AttackStepResult_ai_attackStepOntoPanel ai_attack_step_onto_panel(BattleObject *object, AIAttackVars *attackVars) {
+    return run_attack_step_ai_attackStepOntoPanel(object, attackVars).step;
 }
 
 /* ai_attackStepOntoPanel: r5 = battle object, r7 = AI attack vars. */
 Next ai_attackStepOntoPanel(void) {
-    AttackStepResult_ai_attackStepOntoPanel res = ai_attack_step_onto_panel(G(BattleObject, R5), G(AIAttackVars, R7));
-    /* r1 is 0x80 only on the no-panel-step path; otherwise keep the callee's value. */
-    R1 = (R1 & res.keepR1Mask) | (res.r1Value & ~res.keepR1Mask);
+    u32 savedR4 = R4, savedR6 = R6, returnAddr = LR;
+    AttackStepOutcome_ai_attackStepOntoPanel res = run_attack_step_ai_attackStepOntoPanel(G(BattleObject, R5), G(AIAttackVars, R7));
+    R4 = savedR4;
+    R6 = savedR6;
+    LR = returnAddr;
+    R1 = (R1 & res.step.keepR1Mask) | (res.step.r1Value & ~res.step.keepR1Mask);
+    R3 = (R3 & res.keepSpriteMask) | (u32)(uintptr_t)res.frameSprite;
     RETURN_TO_CALLER();
 }
 

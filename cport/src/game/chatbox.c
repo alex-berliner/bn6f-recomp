@@ -1951,15 +1951,10 @@ enum {
 };
 
 /* The sprite queue arguments the function leaves behind for its caller. */
-typedef struct {
-    u32 attr2;
-    u32 layer;
-    u32 order;
-} EdSelectOamArgs;
 
 /* Drives one frame of the chatbox ED-select animation: streams the frame's tiles into VRAM,
  * advances the frame index (wrapping to 1 at the end) and queues the cursor sprite. */
-static EdSelectOamArgs chatbox_ed_select_load_frame(Chatbox *chatbox) {
+EdSelectOamArgs chatbox_ed_select_load_frame(Chatbox *chatbox) {
     u32 tiles = (dword_80409B2.unk_00[chatbox->SelectCursorFrame] << 7) + A_chatboxEdSelectTileGFX_86A48C0;
     queue_eight_word_transfer(tiles, ED_SELECT_TILE_VRAM, ED_SELECT_TILE_BYTES);
 

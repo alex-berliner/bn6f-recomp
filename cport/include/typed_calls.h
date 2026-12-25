@@ -12816,4 +12816,71 @@ typedef struct {
     u32 order;
 } OamPairResult_sub_8132A50;
 
+/* ai_pickMoveTargetFromClosestEnemy */
+typedef struct {
+    u32 panelX;
+    u32 panelY;
+    RemovePanelReserveResult release;
+} PickedMoveTarget;
+
+/* chatbox_ED_select_8040944 */
+typedef struct {
+    u32 attr2;
+    u32 layer;
+    u32 order;
+} EdSelectOamArgs;
+
+/* groundmanMinigameGridDirBetween */
+typedef struct {
+    u32 direction; /* 0..7 */
+    u32 dx_hi;     /* sign-extended high halfword of the x offset, from the angle calculation */
+} GroundmanGridDirection;
+
+/* homePages_loadGfxAnimAndSetFlag16F1_806C4F8 */
+typedef struct {
+    u32 step_or_flag_mask;
+    u32 carried_value;
+    u32 spare_or_flag_address;
+} HomePageLoadResult;
+
+/* overworld_leaveArea_808CBD8 */
+typedef struct {
+    u32 status;                  /* always 0 */
+    u32 map_group_or_sound_arg;  /* the map group, or the sound argument if it played */
+    u32 spawn_y;                 /* Y position the departure object was spawned at */
+    u32 lock_result_or_toolkit;  /* lock setter's result, or the toolkit address if the sound played */
+} LeaveAreaResult;
+
+/* rfu_pollLinkState */
+typedef struct {
+    u32 status;
+    u32 link_flag_address;      /* left behind by the state-change check */
+    u32 status_state;           /* left behind by the status flag test */
+    bool carry;
+    bool overflow;
+} LinkPollResult;
+
+/* sprite_queueOamEntryAt */
+typedef struct { u32 attr2, layer, order; } QueuedIcon;
+
+/* sub_80F71A8 */
+typedef struct {
+    PanelPair panels;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} ObjectPanelStatus;
+
+/* submenu_drawCounterPanel_802C5E6 */
+typedef struct {
+    u32 blit_result;                /* what the tile block copy returned */
+    u32 renderer_left_first;        /* values the number's text rendering left behind */
+    u32 renderer_left_second;
+} CounterPanelResult;
+
+/* submenu_drawNumberPanel_802C646 */
+typedef struct {
+    RenderedText label_text;        /* result of the label render */
+    u32 blit_result;                /* result of the tile block blit */
+} NumberPanel;
+
 #endif

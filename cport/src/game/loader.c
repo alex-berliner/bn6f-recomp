@@ -2984,16 +2984,11 @@ enum {
 };
 
 /* The values the caller finds after the call. */
-typedef struct {
-    u32 step_or_flag_mask;
-    u32 carried_value;
-    u32 spare_or_flag_address;
-} HomePageLoadResult;
 
 /* Load the home page GFX animation script and set event flag 0x16F1,
  * unless the caller passes (SKIP_LOAD_MODE, SKIP_LOAD_STEP), in which case nothing happens
  * and the values passed in come back unchanged. */
-static HomePageLoadResult load_anim_and_set_flag_16F1(u32 mode, u32 step, u32 skipped_value,
+HomePageLoadResult load_anim_and_set_flag_16F1(u32 mode, u32 step, u32 skipped_value,
                                                       u32 spare_value, u32 loaded_value,
                                                       Rec_load_gfx_anim_script *script) {
     if (mode == SKIP_LOAD_MODE && step == SKIP_LOAD_STEP)

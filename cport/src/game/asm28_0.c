@@ -774,88 +774,65 @@ Next mysteryData_gatherForNavi(void) {
 }
 
 /* ── e_playPetEffectStoreBugFragsAndSetFlag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_play_pet_effect_store_bugfrags_effect *r5; u32 r6, r7, r10; } call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag call_doPETEffect_8033fc0_e_playPetEffectStoreBugFragsAndSetFlag(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag){ G(Rec_play_pet_effect_store_bugfrags_effect, R5), R6, R7, R10 };
-}
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+PetEffectLookup lookup_pet_effect_value(void);
+StoredValueResult read_stored_value(void);
+BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
+u32 set_effect_bit_if_active(u32 caller_value);
+u32 set_flag2001010_bit7(u32 current_value);
 
-typedef struct { u32 r0, r1; } call_sub_802D15E_result;
-/* register form: generated wrapper: bugFrag_getStoredValue_802D15E has no typed C interface yet */
-static inline call_sub_802D15E_result call_sub_802D15E(void) {
-    GUEST_CALL(bugFrag_getStoredValue_802D15E);
-    return (call_sub_802D15E_result){ R0, R1 };
-}
+enum {
+    PET_EFFECT_KIND_STORED_BUGFRAGS = 0x32 /* effect kind that records the shared counter */
+};
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_gameState_getProtectedBugfrags_803D0F4_result;
-/* register form: generated wrapper: gameState_getProtectedBugfrags_803D0F4 has no typed C interface yet */
-static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_getProtectedBugfrags_803D0F4(void) {
-    GUEST_CALL(gameState_getProtectedBugfrags_803D0F4);
-    return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+/* What the calls leave behind for the event script. */
+typedef struct {
+    u32 flag_value;  /* value passed through the two flag setters */
+    u32 table_entry; /* where the effect kind lookup stopped */
+    u32 game_state;  /* game-state pointer used by the lookup */
+} BugfragEffectResult;
 
-typedef struct { u32 r1, r5; } call_pet_setEffectStateFlagIfActive_8003984_result;
-/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
-static inline call_pet_setEffectStateFlagIfActive_8003984_result call_pet_setEffectStateFlagIfActive_8003984(void) {
-    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
-    return (call_pet_setEffectStateFlagIfActive_8003984_result){ R1, R5 };
-}
-
-typedef struct { u32 r1; } call_e_setFlag2001010Bit7_result_e_playPetEffectStoreBugFragsAndSetFlag;
-/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
-static inline call_e_setFlag2001010Bit7_result_e_playPetEffectStoreBugFragsAndSetFlag call_e_setFlag2001010Bit7_e_playPetEffectStoreBugFragsAndSetFlag(void) {
-    GUEST_CALL(e_setFlag2001010Bit7);
-    return (call_e_setFlag2001010Bit7_result_e_playPetEffectStoreBugFragsAndSetFlag){ R1 };
-}
-
-/* register form: sub_809A284 has no generated wrapper. It runs with the r5-r7 that
- * doPETEffect_8033fc0 set up and hands back its result in r1. r4-r7 are put back
- * afterwards, as the original's pop does. */
-static u32 get_bugfrag_effect_value(u32 effect, u32 r6, u32 r7) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    u32 value;
-
-    R5 = effect;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_809A284);
-    value = R1;
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    return value;
-}
-
-/* Start the PET effect, record the BugFrag count in its state, and set the
- * related effect and event flags. */
-static void play_pet_effect_store_bugfrags(u32 r2) {
-    call_doPETEffect_8033fc0_result_e_playPetEffectStoreBugFragsAndSetFlag pet = call_doPETEffect_8033fc0_e_playPetEffectStoreBugFragsAndSetFlag(0, r2);
-    Rec_play_pet_effect_store_bugfrags_effect *effect = pet.r5;
-    u8 kind = get_bugfrag_effect_value((u32)(uintptr_t)effect, pet.r6, pet.r7);
+/* Start PET effect 0, record the effect kind and the BugFrag count in the
+ * effect state, and set the related effect and status flags. */
+static BugfragEffectResult play_pet_effect_store_bugfrags(Rec_play_pet_effect_store_bugfrags_effect *effect,
+                                                          u32 sound_arg) {
+    PetEffectLookup lookup;
+    BugfragEffectResult result;
     u32 bugfrags;
+    u32 passed_value;
 
-    effect->unk_08 = kind;
-    effect->unk_04 = kind;
+    do_pet_effect(0, sound_arg);
+    lookup = lookup_pet_effect_value();
 
-    if (effect->unk_08 == 0x32)
-        bugfrags = call_sub_802D15E().r0;
-    else
-        bugfrags = call_gameState_getProtectedBugfrags_803D0F4().r0;
+    effect->unk_08 = lookup.value;
+    effect->unk_04 = lookup.value;
+
+    if (effect->unk_08 == PET_EFFECT_KIND_STORED_BUGFRAGS) {
+        StoredValueResult stored = read_stored_value();
+
+        bugfrags = stored.value;
+        passed_value = (uintptr_t)stored.address;
+    } else {
+        BugfragsCheck check = get_protected_bugfrags(effect->unk_08, lookup.value);
+
+        bugfrags = check.bugfrags;
+        passed_value = check.state_ptr;
+    }
     effect->unk_70 = bugfrags;
 
-    call_pet_setEffectStateFlagIfActive_8003984();
-    call_e_setFlag2001010Bit7_e_playPetEffectStoreBugFragsAndSetFlag();
+    passed_value = set_effect_bit_if_active(passed_value);
+    result.flag_value = set_flag2001010_bit7(passed_value);
+    result.table_entry = lookup.entry;
+    result.game_state = lookup.game_state;
+    return result;
 }
 
-/* e_playPetEffectStoreBugFragsAndSetFlag(r2) -> Z set */
+/* e_playPetEffectStoreBugFragsAndSetFlag(r2, r5 = effect state) -> r1, r2, r3, Z set */
 Next e_playPetEffectStoreBugFragsAndSetFlag(void) {
-    play_pet_effect_store_bugfrags(R2);
+    BugfragEffectResult result = play_pet_effect_store_bugfrags(G(Rec_play_pet_effect_store_bugfrags_effect, R5), R2);
+    R1 = result.flag_value;
+    R2 = result.table_entry;
+    R3 = result.game_state;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -2926,7 +2903,7 @@ enum {
 /* Redraws the chip trader menu: stores the trader object's word into the
  * toolkit's Unk200a220 buffer, draws the two background tile rectangles and
  * renders the trader text. */
-static void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader,
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *trader,
                                        u16 *trader_text_archive) {
     S200A220 *buffer = eToolkit.Unk200a220_Ptr;
     buffer->Unk_08 = trader->unk_70;
@@ -2996,65 +2973,24 @@ Next get_bugfragTraderCost(void) {
 }
 
 /* ── scenario_initScreenFromPendingRequest_809A8E4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r10; } call_doPETEffect_8033fc0_result_sub_809A8E4;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_sub_809A8E4 call_doPETEffect_8033fc0_sub_809A8E4(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_sub_809A8E4){ R3, R4, R5, R10 };
-}
-
-typedef struct { u32 r1, r5; } call_pet_setEffectStateFlagIfActive_8003984_result_sub_809A8E4;
-/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
-static inline call_pet_setEffectStateFlagIfActive_8003984_result_sub_809A8E4 call_pet_setEffectStateFlagIfActive_8003984_sub_809A8E4(void) {
-    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
-    return (call_pet_setEffectStateFlagIfActive_8003984_result_sub_809A8E4){ R1, R5 };
-}
-
-typedef struct { u32 r5; } call_e_setFlag2001010Bit7_result_sub_809A8E4;
-/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
-static inline call_e_setFlag2001010Bit7_result_sub_809A8E4 call_e_setFlag2001010Bit7_sub_809A8E4(void) {
-    GUEST_CALL(e_setFlag2001010Bit7);
-    return (call_e_setFlag2001010Bit7_result_sub_809A8E4){ R5 };
-}
-
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+u32 set_effect_bit_if_active(u32 caller_value);
+u32 set_flag2001010_bit7(u32 current_value);
 void reset_entity_records(void);
-/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
-static inline void call_battle_resetEStructRecords_8046664_sub_809A8E4(void) {
-    reset_entity_records();
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A8E4;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_sub_809A8E4 call_decompAndCopyData_sub_809A8E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_sub_809A8E4){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the eS200AC80 record read and cleared here */
-#define S200AC80_VALUE_A  0x04   /* word_200AC84 */
-#define S200AC80_VALUE_B  0x06   /* word_200AC86 */
-#define S200AC80_MODE     0x30   /* low half of dword_200ACB0 */
-
-/* Fields of the caller's state object (r5) */
-#define STATE_STEP        0x04
-#define STATE_SUBSTEP     0x05
-#define STATE_TIMER       0x06
-#define STATE_VALUE_A     0x7C
-#define STATE_VALUE_B     0x80
-
-/* Fields of the chatbox that receive the same two values */
-#define CHATBOX_VALUE_A   0x4C
-#define CHATBOX_VALUE_B   0x50
+enum {
+    PENDING_MODE_SHORT_START = 3,  /* the one request mode with its own first step */
+    FIRST_STEP_SHORT_START = 3,
+    FIRST_STEP_DEFAULT = 9
+};
 
 /* Set up the screen: hand the two pending values from eS200AC80 to the chatbox
  * and the state object, pick the first step, reset effects and load graphics.
- * Always returns 0. */
-static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_request_state *state) {
-    call_doPETEffect_8033fc0_sub_809A8E4(0, effect_arg);
+ * Returns what the graphics loader leaves behind. */
+static CopyListResult init_from_pending_request(u32 effect_arg, Rec_init_from_pending_request_state *state,
+                                                u32 copy_list_value) {
+    do_pet_effect(0, effect_arg);
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
 
@@ -3066,10 +3002,9 @@ static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_reque
     chatbox->TextParam2 = value_b;
     state->unk_80 = value_b;
 
-    /* mode 3 starts at step 3, every other mode at step 9 */
-    u32 first_step = 9;
-    if (eS200AC80.unk_30_u16 == 3)
-        first_step = 3;
+    u32 first_step = FIRST_STEP_DEFAULT;
+    if (eS200AC80.unk_30_u16 == PENDING_MODE_SHORT_START)
+        first_step = FIRST_STEP_SHORT_START;
     state->unk_04 = first_step;
 
     /* the request has been consumed */
@@ -3079,17 +3014,20 @@ static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_reque
     state->unk_06 = 0;
     state->unk_05 = 0;
 
-    call_pet_setEffectStateFlagIfActive_8003984_sub_809A8E4();
-    call_e_setFlag2001010Bit7_sub_809A8E4();
-    call_battle_resetEStructRecords_8046664_sub_809A8E4();
-    call_decompAndCopyData_sub_809A8E4(A_byte_809A934);   /* list of compressed graphics to load */
+    u32 effect_value = set_effect_bit_if_active(first_step);
+    effect_value = set_flag2001010_bit7(effect_value);
+    reset_entity_records();
 
-    return 0;
+    /* load the list of compressed graphics */
+    return process_copy_list(A_byte_809A934, effect_value, copy_list_value);
 }
 
 /* scenario_initScreenFromPendingRequest_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
 Next scenario_initScreenFromPendingRequest_809A8E4(void) {
-    R0 = init_from_pending_request(R2, G(Rec_init_from_pending_request_state, R5));
+    CopyListResult loaded = init_from_pending_request(R2, G(Rec_init_from_pending_request_state, R5), R3);
+    R0 = 0;
+    R1 = loaded.r1;
+    R3 = loaded.r3;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3283,79 +3221,39 @@ Next scenario_resetEffectsAndStartPetEffect_809AA04(void) {
 }
 
 /* ── pet_endState ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_pet_endState;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_pet_endState call_doPETEffect_8033fc0_pet_endState(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_pet_endState){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+u32 set_effect_bit_if_active(u32 caller_value);
+u32 set_flag2001010_bit7(u32 current_value);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+void reset_entity_records(void);
 
-typedef struct { u32 r1, r5; } call_sub_8003984_result;
-/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
-static inline call_sub_8003984_result call_sub_8003984(void) {
-    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
-    return (call_sub_8003984_result){ R1, R5 };
-}
-
-typedef struct { u32 r5; } call_e_setFlag2001010Bit7_result;
-/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
-static inline call_e_setFlag2001010Bit7_result call_e_setFlag2001010Bit7(void) {
-    GUEST_CALL(e_setFlag2001010Bit7);
-    return (call_e_setFlag2001010Bit7_result){ R5 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_pet_endState;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_pet_endState call_chatbox_runScript_pet_endState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_pet_endState){ R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r1, r2, r3; Rec_battle_resetEStructRecords_8046664_result_r5 *r5; bool c, v; } call_battle_resetEStructRecords_8046664_result;
-/* register form: generated wrapper: battle_resetEStructRecords_8046664 has no typed C interface yet */
-static inline call_battle_resetEStructRecords_8046664_result call_battle_resetEStructRecords_8046664(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-    return (call_battle_resetEStructRecords_8046664_result){ R1, R2, R3, G(Rec_battle_resetEStructRecords_8046664_result_r5, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    PET_END_TEXT_SCRIPT = 0xA /* entry of the archive run when the PET state ends */
+};
 
 /* pet_endState (0809AAB8): end-of-PET-screen cleanup.
- * Runs the PET effect and battle-state setup calls, shows the end-of-battle
- * text script, resets the E-struct records, then clears the byte at
- * record->+8. Returns the registers the callers see afterwards. */
-typedef struct {
-    u32 r1, r2, r3, r5;
-} PetEndStateResult;
+ * Clears the PET effect, marks the active effect states, runs the closing text
+ * script, resets the battle-overlay scene records, then clears the byte at +8
+ * of the cutscene state. */
+static void end_pet_state(CutsceneState *cutscene, u16 *text_archive, u32 sound_arg) {
+    do_pet_effect(0, sound_arg);
+    u32 carried_value = set_effect_bit_if_active(0);
+    set_flag2001010_bit7(carried_value);
+    chatbox_runScript_impl(text_archive, PET_END_TEXT_SCRIPT);
+    reset_entity_records();
 
-static PetEndStateResult end_pet_state(u32 r2, u32 entry_r5) {
-    call_doPETEffect_8033fc0_pet_endState(0, r2);
-    call_sub_8003984();
-    call_e_setFlag2001010Bit7();
-    call_chatbox_runScript_pet_endState(A_eTextScript2033404, 0xA);
-
-    call_battle_resetEStructRecords_8046664_result reset = call_battle_resetEStructRecords_8046664();
-    reset.r5->unk_08 = 0;
-
-    /* The original pops r5 back to its entry value, so the caller's r5 is unchanged. */
-    PetEndStateResult result;
-    result.r1 = reset.r1;
-    result.r2 = reset.r2;
-    result.r3 = reset.r3;
-    result.r5 = entry_r5;
-    return result;
+    /* The header struct has only padding at this offset. */
+    ((Rec_battle_resetEStructRecords_8046664_result_r5 *)cutscene)->unk_08 = 0;
 }
 
-/* pet_endState(r2 = doPETEffect argument, r5 = preserved base) -> r1 r2 r3 r5, nz */
+/* pet_endState(r2 = doPETEffect sound argument, r5 = cutscene state) -> nz; r1-r3 as the last callee leaves them */
 Next pet_endState(void) {
-    PetEndStateResult res = end_pet_state(R2, R5);
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = res.r5;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    end_pet_state(G(CutsceneState, R5), G(u16, A_eTextScript2033404), R2);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5076,104 +4974,40 @@ Next battle_loadBeastSpDmg_809BA14(void) {
 }
 
 /* ── ow_warpTableSpawnAndTeleport ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n; } call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport call_TestEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_ow_warpTableSpawnAndTeleport){ ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_clear(u32 flag);
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+u32 set_player_coords(u32 x, u32 y, u32 z);
 
-typedef struct { u32 r2, r4, r5, r6; } call_SpawnOverworldMapObject_result_ow_warpTableSpawnAndTeleport;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result_ow_warpTableSpawnAndTeleport call_SpawnOverworldMapObject_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result_ow_warpTableSpawnAndTeleport){ R2, R4, R5, R6 };
-}
+enum {
+    FORCE_WARP_EVENT_FLAG = 0x128,   /* while set, the forced warp entry is used */
+    WARP_FIRST_EVENT_FLAG = 0x38,    /* both are set when a warp object is spawned */
+    WARP_SECOND_EVENT_FLAG = 0x39,
+    FORCED_WARP_INDEX = 3,
+    WARP_ENTRY_COUNT = 0x10,
+    WARP_MAP_OBJECT_INDEX = 0xC,     /* index given to the spawned map object */
+    WARP_CAMERA_SHAKE_EFFECT = 1
+};
 
-typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result){ R3 };
-}
+/* Game state up to the map that was left, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0C];
+    u16 PrevMapId;   /* map group/number that was left */
+} WarpGameState;
 
-typedef struct { u32 r3; } call_ClearEventFlag_result_ow_warpTableSpawnAndTeleport;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_ow_warpTableSpawnAndTeleport call_ClearEventFlag_ow_warpTableSpawnAndTeleport(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_ow_warpTableSpawnAndTeleport){ R3 };
-}
-
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline void call_camera_writeUnk03_14_80301b2_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-}
-
-typedef struct { u32 r3; } call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result;
-/* register form: generated wrapper: owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4 has no typed C interface yet */
-static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_warpTableSpawnAndTeleport(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4);
-    return (call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result){ R3 };
-}
-
-#define TOOLKIT_GAME_STATE_PTR_ow_warpTableSpawnAndTeleport  0x3C
-
-/* Game state fields */
-#define GAME_STATE_MAP_PAIR     0x04   /* current map group/number, as a halfword */
-#define GAME_STATE_PREV_MAP     0x0C   /* map group/number halfword that was left */
-#define GAME_STATE_PLAYER_X     0x24
-#define GAME_STATE_PLAYER_Y     0x28
-#define GAME_STATE_PLAYER_Z     0x2C
-
-/* The object running the warp (r5) */
-#define WARPER_ENTRY_INDEX      0x08
-#define WARPER_TIMER            0x14
-#define WARPER_DATA             0x70
-
-/* Warp work data, inside the warper object */
-#define WARP_X                  0x00
-#define WARP_Y                  0x04
-#define WARP_Z                  0x08
-#define WARP_HALF_PARAM         0x0C
-#define WARP_MAP_OBJECT         0x10
-#define WARP_PARAM_E            0x14
-#define WARP_ENTRY_PTR          0x1C
-
-/* Warp table (byte_809BA30) */
-#define WARP_ENTRY_SIZE         0x14
-#define WARP_ENTRY_COUNT        0x10
-#define ENTRY_X                 0x00
-#define ENTRY_Y                 0x02
-#define ENTRY_Z                 0x04
-#define ENTRY_PARAM_6           0x06
-#define ENTRY_PARAM_E           0x0E
-#define ENTRY_CLEAR_FLAG        0x10
-
-/* Route table (byte_809BE6C): { u16 previous map, u16 current map } per warp entry */
-#define ROUTE_SIZE              4
-#define ROUTE_PREV_MAP          0
-#define ROUTE_CUR_MAP           2
+/* What the last step of the warp leaves for the caller. */
+typedef struct {
+    u32 playerY;
+    u32 playerZ;
+    u32 coordsResult;   /* returned by set_player_coords */
+} WarpTeleportResult;
 
 /* Find which warp entry matches the map transition that just happened. */
 static u32 find_warp_index(void) {
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 prev_map = LD16((u32)(uintptr_t)game_state + GAME_STATE_PREV_MAP);
+    u32 prev_map = ((const WarpGameState *)game_state)->PrevMapId;
     u32 cur_map = game_state->MapId;
     const Rec_byte_809BE6C *route = byte_809BE6C;
     u32 index = 0;
@@ -5187,41 +5021,45 @@ static u32 find_warp_index(void) {
 
 /* Spawn the warp's map object, set up the warp work data and point the camera at it. */
 static void spawn_warp_object(Rec_spawn_warp_object_warper *warper, u32 index) {
-    Rec_spawn_warp_object_warp *warp = G(Rec_spawn_warp_object_warp, (u32)(uintptr_t)warper + WARPER_DATA);
+    /* the warp work data is inside the warper object */
+    Rec_spawn_warp_object_warp *warp = (Rec_spawn_warp_object_warp *)&warper->unk_70;
     const Rec_byte_809BA30 *entry = &byte_809BA30[index];
-    warp->unk_1C = (u32)(uintptr_t)entry;
+    warp->unk_1C = (uintptr_t)entry;
 
     /* 16.16 fixed-point position */
-    u32 x = (u32)entry->unk_00 << 16;
+    u32 x = entry->unk_00 << 16;
     warp->unk_00 = x;
-    u32 y = (u32)entry->unk_02 << 16;
+    u32 y = entry->unk_02 << 16;
     warp->unk_04 = y;
-    u32 z = (u32)entry->unk_04 << 16;
+    u32 z = entry->unk_04 << 16;
     warp->unk_08 = z;
-    u32 half_param = entry->unk_06 >> 1;
-    warp->unk_0C = half_param;
+    u32 object_id = entry->unk_06 >> 1;
+    warp->unk_0C = object_id;
 
-    u32 map_object = call_SpawnOverworldMapObject_ow_warpTableSpawnAndTeleport(0xC, x, y, z, half_param).r5;
-    warp->unk_10 = map_object;
+    /* the overflow flag is clear at this point */
+    MapObjectSpawn spawn = spawn_overworld_map_object(WARP_MAP_OBJECT_INDEX, x, y, z, object_id, 0);
+    warp->unk_10 = (uintptr_t)spawn.object;
     warp->unk_14 = entry->unk_0E;
     warper->unk_14 = 0;
 
-    call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x38);    /* EVENT_38 */
-    call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x39);    /* EVENT_39 */
+    story_flag_set_from_immediate(WARP_FIRST_EVENT_FLAG >> 8, WARP_FIRST_EVENT_FLAG & 0xFF);
+    story_flag_set_from_immediate(WARP_SECOND_EVENT_FLAG >> 8, WARP_SECOND_EVENT_FLAG & 0xFF);
 
     u32 flag_to_clear = entry->unk_10;
     if (flag_to_clear != 0)
-        call_ClearEventFlag_ow_warpTableSpawnAndTeleport(flag_to_clear);
+        story_flag_clear(flag_to_clear);
 
-    call_camera_writeUnk03_14_80301b2_ow_warpTableSpawnAndTeleport(1, (u32)(uintptr_t)warp);
+    set_camera_shake_and_source(WARP_CAMERA_SHAKE_EFFECT, (uintptr_t)warp);
 }
 
-/* Pick the warp entry (forced to 3 while EVENT_128 is set), spawn its object if
- * the index is valid, then place the player at the saved coordinates. */
-static void warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper) {
+/* Pick the warp entry (forced while the force-warp event flag is set), spawn its
+ * object if the index is valid, then place the player at the saved coordinates. */
+static WarpTeleportResult warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper) {
     u32 index;
-    if (!call_TestEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(1, 0x28).z)    /* EVENT_128 */
-        index = 3;
+    EventFlagByte forced = story_flag_test_from_immediate(FORCE_WARP_EVENT_FLAG >> 8,
+                                                          FORCE_WARP_EVENT_FLAG & 0xFF);
+    if ((forced.value & forced.mask) != 0)
+        index = FORCED_WARP_INDEX;
     else
         index = find_warp_index();
     warper->unk_08 = index;
@@ -5230,19 +5068,20 @@ static void warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper) {
         spawn_warp_object(warper, index);
 
     GameState *game_state = eToolkit.GameStatePtr;
-    call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_warpTableSpawnAndTeleport(
-        game_state->PlayerX,
-        game_state->PlayerY,
-        game_state->PlayerZ);
+    WarpTeleportResult result;
+    u32 player_x = game_state->PlayerX;
+    result.playerY = game_state->PlayerY;
+    result.playerZ = game_state->PlayerZ;
+    result.coordsResult = set_player_coords(player_x, result.playerY, result.playerZ);
+    return result;
 }
 
-/* ow_warpTableSpawnAndTeleport(r5 = warper object, r10 = toolkit); r4-r6 are preserved */
+/* ow_warpTableSpawnAndTeleport(r5 = warper object, r10 = toolkit) */
 Next ow_warpTableSpawnAndTeleport(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    warp_spawn_and_teleport(G(Rec_spawn_warp_object_warper, R5));
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
+    WarpTeleportResult result = warp_spawn_and_teleport(G(Rec_spawn_warp_object_warper, R5));
+    R1 = result.playerY;
+    R2 = result.playerZ;
+    R3 = result.coordsResult;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -6160,159 +5999,118 @@ Next ow_lookupScenarioTileData_809CA84(void) {
 }
 
 /* ── pet_runEffect0AndChatbox30 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_doPETEffect_8033fc0_result_pet_runEffect0AndChatbox30;
-/* register form: generated wrapper: doPETEffect_8033fc0 has no typed C interface yet */
-static inline call_doPETEffect_8033fc0_result_pet_runEffect0AndChatbox30 call_doPETEffect_8033fc0_pet_runEffect0AndChatbox30(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(doPETEffect_8033fc0);
-    return (call_doPETEffect_8033fc0_result_pet_runEffect0AndChatbox30){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r5; } call_pet_setEffectStateFlagIfActive_8003984_result_pet_runEffect0AndChatbox30;
-/* register form: generated wrapper: pet_setEffectStateFlagIfActive_8003984 has no typed C interface yet */
-static inline call_pet_setEffectStateFlagIfActive_8003984_result_pet_runEffect0AndChatbox30 call_pet_setEffectStateFlagIfActive_8003984_pet_runEffect0AndChatbox30(void) {
-    GUEST_CALL(pet_setEffectStateFlagIfActive_8003984);
-    return (call_pet_setEffectStateFlagIfActive_8003984_result_pet_runEffect0AndChatbox30){ R1, R5 };
-}
-
-typedef struct { u32 r5; } call_e_setFlag2001010Bit7_result_pet_runEffect0AndChatbox30;
-/* register form: generated wrapper: e_setFlag2001010Bit7 has no typed C interface yet */
-static inline call_e_setFlag2001010Bit7_result_pet_runEffect0AndChatbox30 call_e_setFlag2001010Bit7_pet_runEffect0AndChatbox30(void) {
-    GUEST_CALL(e_setFlag2001010Bit7);
-    return (call_e_setFlag2001010Bit7_result_pet_runEffect0AndChatbox30){ R5 };
-}
-
-typedef struct { u32 r1, r2, r3; OverworldNPCObject *r5; bool c, v; } call_chatbox_runScript_result_pet_runEffect0AndChatbox30;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_pet_runEffect0AndChatbox30 call_chatbox_runScript_pet_runEffect0AndChatbox30(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_pet_runEffect0AndChatbox30){ R1, R2, R3, G(OverworldNPCObject, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg);
+u32 set_effect_bit_if_active(u32 caller_value);
+u32 set_flag2001010_bit7(u32 current_value);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Script index for the PET chatbox message shown by this routine. */
 #define PET_EFFECT0_CHATBOX_SCRIPT 0x1E
 
-/* Runs PET effect 0 with the caller's r2 argument, sets the effect-state and event flags,
- * shows the chatbox script, then clears two fields of the object that the script call left
- * in r5. Returns 0, the value the original leaves in r0. */
-static u32 run_pet_effect0_and_chatbox30(u32 effect_arg) {
-    call_doPETEffect_8033fc0_pet_runEffect0AndChatbox30(0, effect_arg);
-    call_pet_setEffectStateFlagIfActive_8003984_pet_runEffect0AndChatbox30();
-    call_e_setFlag2001010Bit7_pet_runEffect0AndChatbox30();
+/* Runs PET effect 0, sets the top bit of the two effect state bytes if they are active,
+ * shows the chatbox script, then resets the state of the caller's object and clears its
+ * backup of the next Y position. Returns 0. */
+static u32 run_pet_effect0_and_chatbox30(u32 effect_arg, u16 *text_archive, OverworldNPCObject *object) {
+    do_pet_effect(0, effect_arg);
+    u32 state_value = set_effect_bit_if_active(0);
+    set_flag2001010_bit7(state_value);
 
-    call_chatbox_runScript_result_pet_runEffect0AndChatbox30 chatbox =
-        call_chatbox_runScript_pet_runEffect0AndChatbox30(A_eTextScript2033404, PET_EFFECT0_CHATBOX_SCRIPT);
+    chatbox_runScript_impl(text_archive, PET_EFFECT0_CHATBOX_SCRIPT);
 
-    /* The object pointer is the r5 that the chatbox call left behind. */
-    OverworldNPCObject *object = chatbox.r5;
-    object->CurState = 0;
+    object->CurState = NPC_CUR_STATE_INIT;
     object->NextYBackup = 0;
     return 0;
 }
 
-/* doPETEffect0AndChatbox30 entry point (r2 = effect argument). */
+/* doPETEffect0AndChatbox30 entry point (r2 = effect argument, r5 = object). */
 Next pet_runEffect0AndChatbox30(void) {
-    u32 entry_r5 = R5;   /* the original pops r5 back from its stack save on return */
-    R0 = run_pet_effect0_and_chatbox30(R2);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;   /* the original pops these on return */
+    R0 = run_pet_effect0_and_chatbox30(R2, G(u16, A_eTextScript2033404), G(OverworldNPCObject, R5));
     SET_FLAGS_NZ(R0);
-    R5 = entry_r5;
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
 /* ── petNaviSelectDialogStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_petNaviSelectDialogStep;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_petNaviSelectDialogStep call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_petNaviSelectDialogStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_runScript_result_petNaviSelectDialogStep;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_petNaviSelectDialogStep call_chatbox_runScript_petNaviSelectDialogStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_petNaviSelectDialogStep){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_petNaviSelectDialogStep;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_petNaviSelectDialogStep call_chatbox_GetState_8045F4C_petNaviSelectDialogStep(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_petNaviSelectDialogStep){ R0 };
-}
-
-typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep call_TestEventFlagFromImmediate_petNaviSelectDialogStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 chatbox_mask_eFlags(u32 flag_mask);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
+u32 chatbox_get_state(void);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
-/* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
-static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6_petNaviSelectDialogStep(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
-}
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
 
-/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
-static inline void call_SetCurPETNavi_petNaviSelectDialogStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCurPETNavi);
-}
+enum {
+    CHATBOX_FLAG_SELECT_ACTIVE = 0x8,   /* clear: the dialog is over */
+    CHATBOX_FLAG_SHOW_PROMPT = 0x100,
 
-/* Run text script `scriptIdx` from the pet-navi select archive, store the next
- * dialog step in the dialog object, and return 0. */
-static u32 run_text_and_set_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u32 scriptIdx, u32 nextStep) {
-    call_chatbox_runScript_petNaviSelectDialogStep(A_eTextScript2033404, scriptIdx);
+    DIALOG_STEP_START = 0,
+    DIALOG_STEP_UNAVAILABLE = 1,
+    DIALOG_STEP_PROMPT = 2,
+
+    UNAVAILABLE_TEXT_SCRIPT = 0x1F,
+    SELECT_PROMPT_TEXT_SCRIPT = 0x20,
+
+    /* event flag 0x163 (EVENT_163), passed as two bytes */
+    NAVI_SELECT_EVENT_HIGH = 0x1,
+    NAVI_SELECT_EVENT_LOW = 0x63,
+
+    DEFAULT_PET_NAVI = 0
+};
+
+/* Run a text script from the pet-navi select archive, store the next dialog
+ * step in the dialog object, and return 0. */
+static u32 run_text_and_set_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u16 *textArchive,
+                                 u32 scriptIdx, u32 nextStep) {
+    chatbox_runScript_impl(textArchive, scriptIdx);
     dialog->unk_08 = nextStep;
     return 0;
 }
 
-/* Test event flag 0x63 (EVENT_163). TestEventFlagFromImmediate leaves Z clear when the flag is set. */
+/* Test event flag EVENT_163. */
 static bool event_163_is_set(void) {
-    return !call_TestEventFlagFromImmediate_petNaviSelectDialogStep(1, 0x63).z;
+    EventFlagByte flag = story_flag_test_from_immediate(NAVI_SELECT_EVENT_HIGH, NAVI_SELECT_EVENT_LOW);
+    return (flag.value & flag.mask) != 0;
 }
 
-/* One step of the pet-navi selection dialog. Returns the value for r0 (1 or 0). */
-static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *dialog) {
-    /* Mask 8 clear: nothing to select, the dialog is done. */
-    if (call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(8).z)
+/* One step of the pet-navi selection dialog. Returns 1 when the dialog is done, else 0. */
+static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u16 *textArchive) {
+    /* Active flag clear: nothing to select, the dialog is done. */
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_SELECT_ACTIVE) == 0)
         return 1;
 
-    /* Mask 0x100 set: show the selection prompt and move to step 2. */
-    if (!call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(0x100).z)
-        return run_text_and_set_step(dialog, 0x20, 2);
+    /* Prompt flag set: show the selection prompt. */
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_SHOW_PROMPT) != 0)
+        return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_PROMPT);
 
-    if (call_chatbox_GetState_8045F4C_petNaviSelectDialogStep().r0 == 0) {
+    if (chatbox_get_state() == 0) {
         if (event_163_is_set()) {
-            /* Flag set: make pet navi 0 the current navi, then finish. */
-            call_writeCurPETNaviToS2001c04_Unk07_80010c6_petNaviSelectDialogStep();
-            call_SetCurPETNavi_petNaviSelectDialogStep(0);
+            /* Event set: make the default navi the current one, then start over. */
+            write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
+            set_cur_pet_navi_SetCurPETNavi(DEFAULT_PET_NAVI);
             dialog->unk_70 = 0;
-            return run_text_and_set_step(dialog, 0x20, 0);
+            return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_START);
         }
-        /* Flag clear: show the "not available" text and move to step 1. */
-        return run_text_and_set_step(dialog, 0x1F, 1);
+        /* Event clear: show the "not available" text. */
+        return run_text_and_set_step(dialog, textArchive, UNAVAILABLE_TEXT_SCRIPT, DIALOG_STEP_UNAVAILABLE);
     }
 
     if (event_163_is_set())
-        return run_text_and_set_step(dialog, 0x1F, 1);
-    return run_text_and_set_step(dialog, 0x20, 0);
+        return run_text_and_set_step(dialog, textArchive, UNAVAILABLE_TEXT_SCRIPT, DIALOG_STEP_UNAVAILABLE);
+    return run_text_and_set_step(dialog, textArchive, SELECT_PROMPT_TEXT_SCRIPT, DIALOG_STEP_START);
 }
 
 /* petNaviSelectDialogStep(r5 = dialog) -> r0 */
 Next petNaviSelectDialogStep(void) {
-    R0 = pet_navi_select_dialog_step(G(Rec_pet_navi_select_dialog_step_dialog, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R0 = pet_navi_select_dialog_step(G(Rec_pet_navi_select_dialog_step_dialog, R5),
+                                     G(u16, A_eTextScript2033404));
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

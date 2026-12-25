@@ -6722,22 +6722,10 @@ Next battle_startBattleIntro(void) {
 }
 
 /* ── battle_stateBattleStart ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_eStruct2035280_SetRequestBits_801BECC_result_battle_stateBattleStart;
-/* register form: generated wrapper: eStruct2035280_SetRequestBits_801BECC has no typed C interface yet */
-static inline call_eStruct2035280_SetRequestBits_801BECC_result_battle_stateBattleStart call_eStruct2035280_SetRequestBits_801BECC_battle_stateBattleStart(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct2035280_SetRequestBits_801BECC);
-    return (call_eStruct2035280_SetRequestBits_801BECC_result_battle_stateBattleStart){ R1, R2 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_801DA48_result_battle_stateBattleStart;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_stateBattleStart call_dispatch_801DA48_battle_stateBattleStart(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_stateBattleStart){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
+void run_selected_routines(u32 mask);
+GaugeResetOutputs reset_custom_gauge_for_new_turn(void);
+SetCustGaugeResult set_cust_gauge(u32 requested);
 
 void battle_setupSceneFrame(void);
 /* generated wrapper: battle_sceneFrameSetup_801DA24 calls its typed function battle_setupSceneFrame directly (C values, no guest registers) */
@@ -6745,39 +6733,38 @@ static inline void call_battle_sceneFrameSetup_801DA24_battle_stateBattleStart(v
     battle_setupSceneFrame();
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_customGaugeResetForNewTurn_result;
-/* register form: generated wrapper: battle_customGaugeResetForNewTurn has no typed C interface yet */
-static inline call_battle_customGaugeResetForNewTurn_result call_battle_customGaugeResetForNewTurn(void) {
-    GUEST_CALL(battle_customGaugeResetForNewTurn);
-    return (call_battle_customGaugeResetForNewTurn_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1; bool c, v; } call_SetCustGauge_result_battle_stateBattleStart;
-/* register form: generated wrapper: SetCustGauge has no typed C interface yet */
-static inline call_SetCustGauge_result_battle_stateBattleStart call_SetCustGauge_battle_stateBattleStart(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCustGauge);
-    return (call_SetCustGauge_result_battle_stateBattleStart){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* Request bits passed to both the eStruct2035280 and the 801DA48 dispatcher
  * when a battle begins. */
 #define BATTLE_START_REQUEST_BITS 0x404
 
+/* What the last two steps of the battle start leave for the caller. */
+typedef struct {
+    GaugeResetOutputs turn_reset;
+    SetCustGaugeResult cust_gauge;
+} BattleStartResult;
+
 /* Battle state "start": set up the battle scene and begin the first turn with
  * an empty Custom gauge. */
-void start_battle_battle_stateBattleStart(void) {
-    call_eStruct2035280_SetRequestBits_801BECC_battle_stateBattleStart(BATTLE_START_REQUEST_BITS);
-    call_dispatch_801DA48_battle_stateBattleStart(BATTLE_START_REQUEST_BITS);
+BattleStartResult start_battle_battle_stateBattleStart(void) {
+    BattleStartResult result;
+
+    set_request_bits_eStruct2035280_SetRequestBits_801BECC(BATTLE_START_REQUEST_BITS);
+    run_selected_routines(BATTLE_START_REQUEST_BITS);
     call_battle_sceneFrameSetup_801DA24_battle_stateBattleStart();
-    call_battle_customGaugeResetForNewTurn();
-    call_SetCustGauge_battle_stateBattleStart(0);
+    result.turn_reset = reset_custom_gauge_for_new_turn();
+    result.cust_gauge = set_cust_gauge(0);
+    return result;
 }
 
-/* battle_stateBattleStart(r10 = toolkit); the output registers and V are
- * whatever the callees leave behind. */
+/* The values left for the caller are those of the gauge reset, and the
+ * overflow flag comes from the gauge's cap comparison. */
 Next battle_stateBattleStart(void) {
-    start_battle_battle_stateBattleStart();
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    BattleStartResult result = start_battle_battle_stateBattleStart();
+    R1 = result.turn_reset.r1, R2 = result.turn_reset.r2, R3 = result.turn_reset.r3;
+    R8 = result.turn_reset.r8, R9 = result.turn_reset.r9, R11 = result.turn_reset.r11, R12 = result.turn_reset.r12;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
+    SET_FLAGS_CMP(result.cust_gauge.comparedValue, result.cust_gauge.comparedLimit);
     RETURN_TO_CALLER();
 }
 

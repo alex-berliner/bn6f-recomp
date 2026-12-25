@@ -5039,101 +5039,72 @@ Next battle_applyObjOamAttrByIndex(void) {
 }
 
 /* ── sub_811A940 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2; } call_getStructFrom2008450_result_sub_811A940;
-/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
-static inline call_getStructFrom2008450_result_sub_811A940 call_getStructFrom2008450_sub_811A940(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getStructFrom2008450);
-    return (call_getStructFrom2008450_result_sub_811A940){ R1, R2 };
-}
+StructEntryLookup lookup_struct_entry(u32 index);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+SpriteSlot store_script_param(ObjectHeader *header, u32 script_param);
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_sub_811A940(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+enum {
+    ANIM_RESETS_UNK2C = 1,          /* the animation that also gets the sprite's unk0x2c value reset */
+    UNK2C_CLEARED = 0,
+    STRUCT_2008450_ENTRY_SIZE = 0x58
+};
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811A940;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_811A940 call_sprite_loadAnimationData_sub_811A940(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_811A940){ R2, R4, R5 };
-}
+/* One entry of the array at 0x2008450; layout as this function uses it: it starts with an object header. */
+typedef struct {
+    ObjectHeader header;
+    u8 pad_after_header[STRUCT_2008450_ENTRY_SIZE - sizeof(ObjectHeader)];
+} Struct2008450Entry;
 
-typedef struct { u32 r0, r1, r3; } call_sprite_noShadow_result_sub_811A940;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_sub_811A940 call_sprite_noShadow_sub_811A940(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_sub_811A940){ R0, R1, R3 };
-}
-
-typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setUnk0x2c_result_sub_811A940;
-/* register form: generated wrapper: sprite_setUnk0x2c has no typed C interface yet */
-static inline call_sprite_setUnk0x2c_result_sub_811A940 call_sprite_setUnk0x2c_sub_811A940(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setUnk0x2c);
-    return (call_sprite_setUnk0x2c_result_sub_811A940){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* The animation that also gets the sprite's unk0x2c value reset. */
-#define ANIM_RESETS_UNK2C 1
-
-/* How the adapter reproduces the final flags: C and V come from comparing
- * cmpLhs with cmpRhs, then N and Z come from nzValue. */
-
-/* Express the flags left by a callee as a compare and an N/Z value. */
-static ExitFlags exit_flags_from_callee(bool z, bool n, bool c, bool v) {
-    ExitFlags flags;
-
-    if (v) {
-        flags.cmpLhs = c ? 0x80000000u : 0x7FFFFFFFu;
-        flags.cmpRhs = c ? 1u : 0xFFFFFFFFu;
-    } else {
-        flags.cmpLhs = 0;
-        flags.cmpRhs = c ? 0u : 1u;
-    }
-
-    if (z)
-        flags.nzValue = 0;
-    else if (n)
-        flags.nzValue = 0x80000000u;
-    else
-        flags.nzValue = 1;
-
-    return flags;
-}
+/* What starting the animation leaves behind for the caller. */
+typedef struct {
+    u32 spriteValue;    /* new sprite flags, or the value stored in unk0x2c */
+    u32 shadowResult;   /* result flag of removing the shadow */
+    u32 paletteSum;     /* palette table pointer from loading the animation data */
+    u32 spriteAddress;  /* address of the sprite block that was last written */
+    u32 flagAddLhs;     /* the final flags are those of flagAddLhs + flagAddRhs */
+    u32 flagAddRhs;
+} SpriteAnimationStart;
 
 /* Start an animation on the sprite of the given entry in the 0x2008450 structs,
  * load its data and turn off its shadow. Animation 1 also clears unk0x2c. */
-ExitFlags start_sprite_animation(u32 animation, u32 index) {
-    u32 sprite = call_getStructFrom2008450_sub_811A940(index).r1;
+static SpriteAnimationStart start_sprite_animation(Struct2008450Entry *entries, u32 animation, u32 index) {
+    StructEntryLookup entry = lookup_struct_entry(index);
+    ObjectHeader *object = &entries[index].header;
 
-    call_sprite_setAnimation_sub_811A940(animation, sprite);
-    call_sprite_loadAnimationData_sub_811A940(sprite);
-    call_sprite_noShadow_sub_811A940(sprite);
+    set_sprite_animation_sprite_setAnimation(object, animation);
+    AnimLoadResult loaded = load_sprite_animation_data_sprite_loadAnimationData(object);
+    SpriteNoShadowResult shadow = set_sprite_no_shadow(object);
+
+    SpriteAnimationStart result;
+    result.shadowResult = shadow.resultFlag;
+    result.paletteSum = loaded.sum;
 
     if (animation == ANIM_RESETS_UNK2C) {
-        call_sprite_setUnk0x2c_result_sub_811A940 result = call_sprite_setUnk0x2c_sub_811A940(0, sprite);
-        return exit_flags_from_callee(result.z, result.n, result.c, result.v);
+        SpriteSlot slot = store_script_param(object, UNK2C_CLEARED);
+        result.spriteValue = UNK2C_CLEARED;
+        result.spriteAddress = slot.sprite_addr;
+        result.flagAddLhs = slot.sprite_offset;
+        result.flagAddRhs = entry.address;
+    } else {
+        result.spriteValue = shadow.flags;
+        result.spriteAddress = (u32)shadow.sprite;
+        /* same flags as comparing the animation with ANIM_RESETS_UNK2C */
+        result.flagAddLhs = animation;
+        result.flagAddRhs = -ANIM_RESETS_UNK2C;
     }
-
-    ExitFlags flags = { animation, ANIM_RESETS_UNK2C, animation - ANIM_RESETS_UNK2C };
-    return flags;
+    return result;
 }
 
-/* sub_811A940(r0 = animation, r1 = struct index) -> flags; r4 and r5 are preserved */
+/* sub_811A940(r0 = animation, r1 = struct index) -> r0-r3, flags */
 Next sub_811A940(void) {
-    u32 savedR4 = R4, savedR5 = R5;
-    ExitFlags flags = start_sprite_animation(R0, R1);
-    R4 = savedR4;
-    R5 = savedR5;
-    SET_FLAGS_CMP(flags.cmpLhs, flags.cmpRhs);
-    SET_FLAGS_NZ(flags.nzValue);
+    SpriteAnimationStart started = start_sprite_animation(G(Struct2008450Entry, A_eStructArr2008450), R0, R1);
+    R0 = started.spriteValue;
+    R1 = started.shadowResult;
+    R2 = started.paletteSum;
+    R3 = started.spriteAddress;
+    SET_FLAGS_ADD(started.flagAddLhs, started.flagAddRhs);
     RETURN_TO_CALLER();
 }
 
@@ -8409,78 +8380,56 @@ Next object_initGuiSprite(void) {
 }
 
 /* ── object_updateStateAndSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_811BAF4 has no typed C interface yet */
-static inline u32 call_sub_811BAF4(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sub_811BAF4);
-    return R0;
-}
-
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_object_updateStateAndSprite(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_object_updateStateAndSprite;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_updateStateAndSprite call_sprite_loadAnimationData_object_updateStateAndSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_updateStateAndSprite){ R4, R5 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_updateStateAndSprite;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_object_updateStateAndSprite call_sprite_update_object_updateStateAndSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_object_updateStateAndSprite){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 counter_with_target_bonus(S2008450 *owner, Rec_counter_with_target_bonus_entity *entity);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+void setup_sprite_from_object(S2008450 *sprite, Rec_clear_flagged_bits_object *object);
+void select_state_and_load_animation(S2008450 *battleObject);
 
 /* object_updateStateAndSprite (0811BA58): run the object's state handler, then,
  * unless its state is 4, pick an animation and load it. Always refresh the sprite. */
 
-#define BATTLE_OBJECT_STATE_OFFSET 9   /* state byte of a battle object (ldrb r1, [r5,#9]) */
-#define STATE_SKIP_ANIMATION 4         /* state whose animation reload is skipped */
+enum {
+    /* state handlers, keyed by the state byte as a byte offset into the handler table */
+    STATE_HANDLER_SETUP_SPRITE = 0,
+    STATE_HANDLER_SELECT_STATE = 4,
+    /* state whose animation reload is skipped */
+    STATE_SKIP_ANIMATION = 4
+};
 
-/* Calls the state handler through its code address. The handler gets its
- * address in r0, the state in r1 and the object in r5, as in the original.
- * register form: the handler address comes from a runtime table, so no C
- * function can be named at compile time */
-static void call_state_handler_object_updateStateAndSprite(u32 handlerAddr, u32 state, u32 obj) {
-    R0 = handlerAddr;
-    R1 = state;
-    R5 = obj;
-    GUEST_CALL_ADDR(handlerAddr);
-}
-
-/* obj: the battle object (r5). sub_arg: r6, passed to sub_811BAF4.
- * Like the original, this assumes the handler keeps r5 and r6 intact. */
-static void update_object_sprite_object_updateStateAndSprite(S2008450 *obj, u32 sub_arg) {
-    /* Look up and run the handler for the object's current state. */
-    u32 state = obj->CurAction;
-    u32 handler = off_811BA80[state / sizeof(*off_811BA80)];
-    call_state_handler_object_updateStateAndSprite(handler, state, (uintptr_t)obj);
-
-    /* The handler may change the state, so read it again. */
-    state = obj->CurAction;
-    if (state != STATE_SKIP_ANIMATION) {
-        u32 animation = call_sub_811BAF4((uintptr_t)obj, sub_arg);
-        call_sprite_setAnimation_object_updateStateAndSprite(animation, (uintptr_t)obj);
-        /* sprite_loadAnimationData returns the r5 it leaves behind,
-         * and sprite_update must receive that value. */
-        obj = G(S2008450, call_sprite_loadAnimationData_object_updateStateAndSprite((uintptr_t)obj).r5);
+/* obj: the object being updated. entity: the record its setup handler and
+ * animation choice look at. Returns what the sprite update leaves behind. */
+static SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *obj,
+        Rec_counter_with_target_bonus_entity *entity) {
+    /* Run the handler for the object's current state. */
+    switch (obj->CurAction) {
+    case STATE_HANDLER_SETUP_SPRITE:
+        setup_sprite_from_object(obj, (Rec_clear_flagged_bits_object *)entity);
+        break;
+    case STATE_HANDLER_SELECT_STATE:
+        select_state_and_load_animation(obj);
+        break;
+    default:
+        break; /* past the handler table: out of domain */
     }
 
-    call_sprite_update_object_updateStateAndSprite((uintptr_t)obj);
+    /* The handler may change the state, so read it again. */
+    if (obj->CurAction != STATE_SKIP_ANIMATION) {
+        u32 animation = counter_with_target_bonus(obj, entity);
+        set_sprite_animation_sprite_setAnimation((ObjectHeader *)obj, animation);
+        load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)obj);
+    }
+
+    return sprite_update_frame((ObjectHeader *)obj);
 }
 
 Next object_updateStateAndSprite(void) {
-    update_object_sprite_object_updateStateAndSprite(G(S2008450, R5), R6);
+    SpriteUpdateResult update = update_object_sprite_object_updateStateAndSprite(
+        G(S2008450, R5), G(Rec_counter_with_target_bonus_entity, R6));
+    R0 = update.r0;
+    R2 = update.r2;
+    R3 = update.r3;
     RETURN_TO_CALLER();
 }
 

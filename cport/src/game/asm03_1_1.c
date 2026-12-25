@@ -6319,13 +6319,7 @@ Next sub_803A06C(void) {
 }
 
 /* ── battle_waitFadeThenSwitchState_803A086 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_waitFadeThenSwitchState_803A086;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_waitFadeThenSwitchState_803A086 call_IsScreenFadeActive_battle_waitFadeThenSwitchState_803A086(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_waitFadeThenSwitchState_803A086){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
 
 void copy_init_data_blocks(void);
 /* generated wrapper: copyMemory_8001850 calls its typed function copy_init_data_blocks directly (C values, no guest registers) */
@@ -6340,41 +6334,39 @@ static inline void call_t1_setMainState1cWithArg(u32 argument) {
     set_main_state_1c_with_arg(argument, &state_index_ptr);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_battle_waitFadeThenSwitchState_803A086;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_battle_waitFadeThenSwitchState_803A086 call_battle_stepFrame_battle_waitFadeThenSwitchState_803A086(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_battle_waitFadeThenSwitchState_803A086){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-/* battle_waitFadeThenSwitchState: wait for a screen fade to finish, then reset the state
- * and switch to the reset routine's Thumb entry. With no fade running, run one battle frame. */
-static void battle_waitFadeThenSwitchState(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
-                                           u32 r8, u32 r9, u32 r11, u32 r12) {
-    /* IsScreenFadeActive returns r3 (and sets Z when no fade is running) */
-    call_IsScreenFadeActive_result_battle_waitFadeThenSwitchState_803A086 fade = call_IsScreenFadeActive_battle_waitFadeThenSwitchState_803A086();
-    if (fade.z) {
-        /* battle_stepFrame takes r3 as it was left by IsScreenFadeActive */
-        call_battle_stepFrame_battle_waitFadeThenSwitchState_803A086(r2, fade.r3, r4, r5, r6, r7, r8, r9, r11, r12);
-        return;
+/* battle_waitFadeThenSwitchState: while the first screen fade is still active, only run one
+ * battle frame. Once it is done, load the graphics blocks and switch the main state to the
+ * reset routine's Thumb entry.
+ * The carried values are handed to battle_stepFrame as they came in. When no frame is run,
+ * they are returned unchanged, except the first, which ends as the size of the last block
+ * copied. */
+static StepFrameRegs battle_waitFadeThenSwitchState(u32 carried_a, u32 carried_b, u32 battle_context,
+                                                    u32 carried_c, u32 carried_d, u32 carried_e,
+                                                    u32 carried_f, u32 carried_g, u32 carried_h) {
+    enum {
+        SCREEN_FADE_ACTIVE = 1,
+        INIT_IWRAM_BLOCK_SIZE = 0x20 /* bytes in the last block the graphics load copies */
+    };
+
+    if (screen_fade_active_flag() == SCREEN_FADE_ACTIVE) {
+        /* the fade check leaves 0 for the frame step's second value */
+        return battle_stepFrame_body(carried_a, 0, carried_b, battle_context, carried_c, carried_d,
+                                     carried_e, carried_f, carried_g, carried_h);
     }
     call_copyMemory_8001850_battle_waitFadeThenSwitchState_803A086();
     call_t1_setMainState1cWithArg(A_game_resetStateAndSetMode_8039570 + 1);
+    return (StepFrameRegs){ 0, 0, INIT_IWRAM_BLOCK_SIZE, 0, carried_e, carried_f, carried_g, carried_h };
 }
 
-/* battle_waitFadeThenSwitchState_803A086: the callee wrappers leave their own results in the registers. */
+/* battle_waitFadeThenSwitchState_803A086 */
 Next battle_waitFadeThenSwitchState_803A086(void) {
-    battle_waitFadeThenSwitchState(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    u32 entry_r6 = R6;
+    StepFrameRegs res = battle_waitFadeThenSwitchState(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
     RETURN_TO_CALLER();
 }
 
@@ -10382,63 +10374,42 @@ Next submenu_showScriptAndSetPhase2C(void) {
 }
 
 /* ── sub_803ADDA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; Rec_toggle_background_page_obj *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result_sub_803ADDA;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_803ADDA call_PlaySoundEffect_sub_803ADDA(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_803ADDA){ R4, G(Rec_toggle_background_page_obj, R5), R6, R7, R10 };
-}
-
-typedef struct { u32 r5; } call_sub_803A752_result_sub_803ADDA;
-/* register form: generated wrapper: sub_803A752 has no typed C interface yet */
-static inline call_sub_803A752_result_sub_803ADDA call_sub_803A752_sub_803ADDA(void) {
-    GUEST_CALL(sub_803A752);
-    return (call_sub_803A752_result_sub_803ADDA){ R5 };
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_loadBackgroundTileRange_803A764_result_sub_803ADDA;
-/* register form: generated wrapper: battle_loadBackgroundTileRange_803A764 has no typed C interface yet */
-static inline call_battle_loadBackgroundTileRange_803A764_result_sub_803ADDA call_battle_loadBackgroundTileRange_803A764_sub_803ADDA(void) {
-    GUEST_CALL(battle_loadBackgroundTileRange_803A764);
-    return (call_battle_loadBackgroundTileRange_803A764_result_sub_803ADDA){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void load_background_tile_block_range(void);
 /* generated wrapper: battle_loadBackgroundTileBlockRange_803A776 calls its typed function load_background_tile_block_range directly (C values, no guest registers) */
 static inline void call_battle_loadBackgroundTileBlockRange_803A776(void) {
     load_background_tile_block_range();
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_submenu_loadBackgroundTileBlocks_803A788_result;
-/* register form: generated wrapper: submenu_loadBackgroundTileBlocks_803A788 has no typed C interface yet */
-static inline call_submenu_loadBackgroundTileBlocks_803A788_result call_submenu_loadBackgroundTileBlocks_803A788(void) {
-    GUEST_CALL(submenu_loadBackgroundTileBlocks_803A788);
-    return (call_submenu_loadBackgroundTileBlocks_803A788_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+CallerRegs_sub_803A752 process_entries_4_to_15(CallerRegs_sub_803A752 saved);
+u32 call_each_slot(u32 saved_r5);
+void load_submenu_background_tile_blocks(void);
 
-/* Play the move sound, flip bit 0 of the byte at obj+0x12, and reload the matching background tiles:
- * the tile range when the flag becomes 0, the tile-block range otherwise. */
-void toggle_background_page(u32 r2) {
-    /* Use the r5 the sound call leaves behind, as the original does. */
-    Rec_toggle_background_page_obj *obj = call_PlaySoundEffect_sub_803ADDA(SOUND_CUR_MOVE_80, r2).r5;
+/* Play the move sound, flip bit 0 of the object's background page byte, and reload the matching
+ * background tiles: the tile range when the byte becomes 0, the tile-block range otherwise.
+ * The tile loaders are handed the caller's saved word and the object's address to preserve. */
+static void toggle_background_page(Rec_toggle_background_page_obj *obj, u32 sound_param,
+                                   u32 saved_word, u32 object_address) {
+    play_sound_effect(SOUND_CUR_MOVE_80, sound_param);
     u8 toggled = obj->unk_12 ^ 1;
     obj->unk_12 = toggled;
 
     if (toggled == 0) {
-        call_sub_803A752_sub_803ADDA();
-        call_battle_loadBackgroundTileRange_803A764_sub_803ADDA();
+        process_entries_4_to_15((CallerRegs_sub_803A752){ saved_word, object_address });
+        call_each_slot(object_address);
     } else {
         call_battle_loadBackgroundTileBlockRange_803A776();
-        call_submenu_loadBackgroundTileBlocks_803A788();
+        load_submenu_background_tile_blocks();
     }
 }
 
 /* sub_803ADDA(r2 = sound argument, r5 = battle object) */
 Next sub_803ADDA(void) {
-    toggle_background_page(R2);
+    u32 saved_word = R4;
+    u32 object_address = R5;
+    toggle_background_page(G(Rec_toggle_background_page_obj, object_address), R2, saved_word, object_address);
+    R4 = saved_word;
+    R5 = object_address;
     RETURN_TO_CALLER();
 }
 
@@ -12143,11 +12114,10 @@ enum {
 };
 
 /* The arguments the icon's OAM entry was queued with, apart from its position. */
-typedef struct { u32 attr2, layer, order; } QueuedIcon;
 
 /* Draw a five-digit number at (x, y), then queue its icon 12 pixels to the left.
  * The X position goes in the high half-word of the entry and Y in the low half. */
-static QueuedIcon queue_oam_entry_at(u32 x, u32 y, u32 digit_tile_hi, u32 number,
+QueuedIcon queue_oam_entry_at(u32 x, u32 y, u32 digit_tile_hi, u32 number,
                                      u32 saved_first, u32 saved_second) {
     draw_bcd_number(x, y, digit_tile_hi, number, saved_first, saved_second);
 
@@ -15522,18 +15492,11 @@ enum {
     LINK_STEP_CONNECTED = 8     /* caller's state byte once the link is up */
 };
 
-typedef struct {
-    u32 status;
-    u32 link_flag_address;      /* left behind by the state-change check */
-    u32 status_state;           /* left behind by the status flag test */
-    bool carry;
-    bool overflow;
-} LinkPollResult;
 
 /* A missing link or a change in link state aborts the poll.
  * Otherwise, advance the link phase once the link is up.
  * The values passed in are returned unchanged on paths that do not replace them. */
-static LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRecord *saved,
+LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRecord *saved,
                                       u32 link_flag_address, u32 status_state,
                                       bool carry, bool overflow) {
     LinkPollResult result = { POLL_LINK_ABORT, link_flag_address, status_state, carry, overflow };
@@ -26062,39 +26025,40 @@ Next playGameOver_803FB9C(void) {
 }
 
 /* ── maybeResetStartScreen_803FBC2 ── */
-/* Start-screen LCD control value, written to the render info by the reset. */
-enum { START_SCREEN_LCD_CONTROL = 0x40 };
+u32 screen_fade_active_flag(void);
+u32 set_busy_flag_byte(u32 *flag_address);
+void startScreen_clear_and_reset_index(void);
+void clear_word_200AD04(void);
+void init_start_screen_animation_control_init_eStartScreenAnimationControl200B1A0_2(void);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
+enum {
+    /* Start-screen LCD control value, written to the render info by the reset. */
+    START_SCREEN_LCD_CONTROL = 0x40,
+    /* Active flag of the screen fade slot while the fade is still running. */
+    SCREEN_FADE_RUNNING_maybeResetStartScreen_803FBC2 = 1
+};
+
+/* True while a screen fade is still running. */
 bool screen_fade_active(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG();          /* IsScreenFadeActive: Z set if a screen fade is active */
+    return screen_fade_active_flag() == SCREEN_FADE_RUNNING_maybeResetStartScreen_803FBC2;
 }
 
-/* register form: calls sub_8006910 outside this file, which has no typed C interface yet */
+/* Set the byte at byte_20081B0 to 0x80. */
 void call_sub_8006910(void) {
-    GUEST_CALL(sub_8006910);
+    u32 flag_address = 0;
+
+    set_busy_flag_byte(&flag_address);
 }
 
-/* register form: calls startScreen_init_802F530 outside this file, which has no typed C interface yet */
-static void call_startScreen_init(void) {
-    GUEST_CALL(startScreen_init_802F530);
-}
-
-/* register form: calls clear_e200AD04 outside this file, which has no typed C interface yet */
+/* Zero the word at 0x200AD04. */
 void call_clear_e200AD04(void) {
-    GUEST_CALL(clear_e200AD04);
+    clear_word_200AD04();
 }
 
-/* register form: calls init_eStartScreenAnimationControl200B1A0_2 outside this file, which has no typed C interface yet */
-static void call_init_startScreenAnimationControl(void) {
-    GUEST_CALL(init_eStartScreenAnimationControl200B1A0_2);
-}
-
-/* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
+/* Write the LCD control value into the current frame's render info. */
 void set_render_info_lcd_control(u16 val) {
-    R0 = val;
-    GUEST_CALL(SetRenderInfoLCDControl);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(val);
 }
 
 /* If a screen fade is in progress, do nothing. Otherwise run the start-screen reset
@@ -26104,9 +26068,9 @@ static void maybe_reset_start_screen(void) {
     if (screen_fade_active())
         return;
     call_sub_8006910();
-    call_startScreen_init();
+    startScreen_clear_and_reset_index();
     call_clear_e200AD04();
-    call_init_startScreenAnimationControl();
+    init_start_screen_animation_control_init_eStartScreenAnimationControl200B1A0_2();
     set_render_info_lcd_control(START_SCREEN_LCD_CONTROL);
 }
 
@@ -26203,47 +26167,21 @@ Next renderInfo_applyScrollDelta_803FC14(void) {
 }
 
 /* ── copyTileData_803FC64 ── */
-/* register form: calls resetAllGraphicsState_8005F40 outside this file, which has no typed C interface yet */
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+void init_battle_fade_gfx_state(void);
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
+void zero_fill_bg_tile_id_blocks(void);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+
+/* Clear VRAM, work buffers, palettes and render info for a fresh scene. */
 void reset_all_graphics_state(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
-/* register form: calls runSetupStepAndClearWorkArea_8005F6C outside this file, which has no typed C interface yet */
+/* Run the setup step, then wipe the work memory it used. */
 void run_setup_step_and_clear_work_area(void) {
-    GUEST_CALL(runSetupStepAndClearWorkArea_8005F6C);
-}
-
-/* register form: calls sprite_initBattleFadeGfxState_80027C4 outside this file, which has no typed C interface yet */
-static void call_sub_80027C4_copyTileData_803FC64(void) {
-    GUEST_CALL(sprite_initBattleFadeGfxState_80027C4);
-}
-
-/* register form: calls decompAndCopyData outside this file, which has no typed C interface yet */
-static void decomp_and_copy_data(const u32 *init_refs) {
-    R0 = (u32)init_refs;
-    GUEST_CALL(decompAndCopyData);
-}
-
-/* register form: calls ZeroFillGFX30025c0 outside this file, which has no typed C interface yet */
-static void zero_fill_gfx(void) {
-    GUEST_CALL(ZeroFillGFX30025c0);
-}
-
-/* register form: CopyBackgroundTiles takes i_size in r5, but the caller keeps
- * r5 alive across the call by pushing/popping it around the bl; a guest
- * register save/restore around an untyped call cannot be expressed as typed C,
- * so this helper saves r5, sets up the call, and restores r5 afterwards. */
-static void copy_background_tiles_copyTileData_803FC64(u32 j, u32 i, u32 which_tile_block_32x32,
-                                  const u16 *tile_ids, u32 j_size, u32 i_size) {
-    u32 saved_r5 = R5;
-    R0 = j;
-    R1 = i;
-    R2 = which_tile_block_32x32;
-    R3 = (u32)tile_ids;
-    R4 = j_size;
-    R5 = i_size;
-    GUEST_CALL(CopyBackgroundTiles);
-    R5 = saved_r5;
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
 }
 
 /* Destination tile blocks and sizes (in tiles) of the two background maps. */
@@ -26261,25 +26199,24 @@ enum {
 void copy_tile_data(void) {
     reset_all_graphics_state();
     run_setup_step_and_clear_work_area();
-    call_sub_80027C4_copyTileData_803FC64();
+    init_battle_fade_gfx_state();
 
-    decomp_and_copy_data((const u32 *)A_initRefs803FCA4);
-    zero_fill_gfx();
+    /* The other two arguments only seed the loader's leftover values, which
+     * nothing here uses: the init table is not empty. */
+    process_copy_list(A_initRefs803FCA4, 0, 0);
+    zero_fill_bg_tile_id_blocks();
 
-    copy_background_tiles_copyTileData_803FC64(0, 0, FIRST_MAP_TILE_BLOCK,
-                                               (const u16 *)A_eTileIds2018A04,
-                                               FIRST_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
-    copy_background_tiles_copyTileData_803FC64(0, 0, SECOND_MAP_TILE_BLOCK,
-                                               (const u16 *)A_eTileIds2017A04,
-                                               SECOND_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
+    copy_background_tile_block(0, 0, FIRST_MAP_TILE_BLOCK, A_eTileIds2018A04,
+                               FIRST_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
+    copy_background_tile_block(0, 0, SECOND_MAP_TILE_BLOCK, A_eTileIds2017A04,
+                               SECOND_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
 }
 
-/* Inputs r0/r1 and r2-r7/r10 are ignored. r5-r7 are preserved (the original
- * pushes/pops r5 and never touches r6/r7); r2-r4 and the flags are whatever
- * the last callee (CopyBackgroundTiles) leaves behind, which the GUEST_CALL
- * in copy_background_tiles_copyTileData_803FC64 reproduces exactly. */
+/* copyTileData_803FC64: no arguments; r5 to r7 are preserved. */
 Next copyTileData_803FC64(void) {
+    u32 saved_r5 = R5;
     copy_tile_data();
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

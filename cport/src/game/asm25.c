@@ -1068,118 +1068,69 @@ Next e_checkAndClearEventBE7(void) {
 }
 
 /* ── owPlayer_tryFallDown4Tiles ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles call_ReadOWPlayerObjectCoords_owPlayer_tryFallDown4Tiles(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles){ R0, R1, R2 };
-}
-
-typedef struct { u32 r3, r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_tryFallDown4Tiles;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_tryFallDown4Tiles call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_tryFallDown4Tiles(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_owPlayer_tryFallDown4Tiles){ R3, R7 };
-}
-
-/* register form: generated wrapper: owPlayer_setInteractionLocked_809e230 has no typed C interface yet */
-static inline void call_owPlayer_setInteractionLocked_809e230_owPlayer_tryFallDown4Tiles(void) {
-    GUEST_CALL(owPlayer_setInteractionLocked_809e230);
-}
-
-typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result_owPlayer_tryFallDown4Tiles;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result_owPlayer_tryFallDown4Tiles call_reqBBS_clearFlag_8140A0C_owPlayer_tryFallDown4Tiles(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result_owPlayer_tryFallDown4Tiles){ R1, R3, R4, R5 };
-}
-
+OWPlayerCoords read_ow_player_coords(void);
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
+u32 owPlayer_lockInteraction(void);
+BbsClearResult bbs_clear_request_flag(void);
 void reset_struct2000aa0_state(void);
-/* generated wrapper: resetStruct2000aa0State_809E3B2 calls its typed function reset_struct2000aa0_state directly (C values, no guest registers) */
-static inline void call_resetStruct2000aa0State_809E3B2_owPlayer_tryFallDown4Tiles(void) {
-    reset_struct2000aa0_state();
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 /* owPlayer_tryFallDown4Tiles: 0808FB68-0808FBA0 THUMB, bn6f asm25.s:460
  *
- * Drops the player 4 tiles (0x40000 in 16.16 fixed point). If the new Y is still
- * positive, the player only moves there. Otherwise the fall ends: the player is
- * placed at Y 0, interaction is locked, the flag is cleared, the state is reset,
- * and the fall sound plays. Returns 0 if the player fell, 1 if not.
+ * Drops the player 4 tiles (0x40000 in 16.16 fixed point). If the new height is
+ * still positive, the player only moves there. Otherwise the fall ends: the player
+ * is placed at height 0, interaction is locked, the flag is cleared, the state is
+ * reset, and the fall sound plays. Returns 1 while still falling, 0 when the fall
+ * has ended.
  */
 
 #define OW_FALL_DISTANCE (4u << 16)  /* 4 tiles, 16.16 fixed point */
 #define SFX_OW_FALL      0x1AE
+#define CARRY_OUT_ADDEND 0xFFFFFFFFu /* adding 1 to it carries out without signed overflow */
 
-/* Result of the function, plus the operands of a CMP that reproduce the
- * C and V flags the original leaves behind. */
 typedef struct {
-    u32 result;
-    u32 cmp_lhs;
-    u32 cmp_rhs;
+    u32 still_falling;
+    BbsClearResult leftovers;  /* values left over for the caller besides the result */
+    u32 height;                /* height the player was moved to */
+    SoundQueueFlags flags;     /* addition that yields the final carry and overflow */
 } TryFallResult;
 
-/* Picks CMP operands (lhs - rhs) whose carry and overflow match c and v. */
-static TryFallResult make_try_fall_result(u32 result, bool c, bool v) {
-    TryFallResult out;
-    out.result = result;
-    if (c) {
-        if (v) {
-            out.cmp_lhs = 0x80000000u; out.cmp_rhs = 1;
-        } else {
-            out.cmp_lhs = 1;           out.cmp_rhs = 0;
-        }
-    } else {
-        if (v) {
-            out.cmp_lhs = 0x7FFFFFFFu; out.cmp_rhs = 0xFFFFFFFFu;
-        } else {
-            out.cmp_lhs = 0;           out.cmp_rhs = 1;
-        }
-    }
-    return out;
-}
-
 static TryFallResult try_fall_down_4_tiles(void) {
-    call_ReadOWPlayerObjectCoords_result_owPlayer_tryFallDown4Tiles pos = call_ReadOWPlayerObjectCoords_owPlayer_tryFallDown4Tiles();
-    u32 new_y = pos.r2 - OW_FALL_DISTANCE;
+    TryFallResult result;
+    OWPlayerCoords pos = read_ow_player_coords();
+    u32 new_z = pos.z - OW_FALL_DISTANCE;
 
     /* Still above the floor: just move the player down. */
-    if ((s32)new_y > 0) {
-        call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_tryFallDown4Tiles(
-            pos.r0, pos.r1, new_y);
-        /* The compare against 0 leaves C set and V clear. */
-        return make_try_fall_result(1, true, false);
+    if ((s32)new_z > 0) {
+        move_overworld_player(pos.x, pos.y, new_z);
+        result.still_falling = 1;
+        result.leftovers = (BbsClearResult){ pos.y, A_eStruct200ace0 };
+        result.height = new_z;
+        /* carry set, overflow clear */
+        result.flags = (SoundQueueFlags){ CARRY_OUT_ADDEND, 1 };
+        return result;
     }
 
-    /* Fall finished: place the player at Y 0 and run the fall-end effects. */
-    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_owPlayer_tryFallDown4Tiles(
-        pos.r0, pos.r1, 0);
-    call_owPlayer_setInteractionLocked_809e230_owPlayer_tryFallDown4Tiles();
-    call_reqBBS_clearFlag_8140A0C_owPlayer_tryFallDown4Tiles();
-    call_resetStruct2000aa0State_809E3B2_owPlayer_tryFallDown4Tiles();
-    call_PlaySoundEffect_result_owPlayer_tryFallDown4Tiles sfx = call_PlaySoundEffect(SFX_OW_FALL, 0);
-    return make_try_fall_result(0, sfx.c, sfx.v);
+    /* Fall finished: place the player at height 0 and run the fall-end effects. */
+    move_overworld_player(pos.x, pos.y, 0);
+    owPlayer_lockInteraction();
+    result.leftovers = bbs_clear_request_flag();
+    reset_struct2000aa0_state();
+    result.flags = play_sound_effect(SFX_OW_FALL, 0);
+    result.still_falling = 0;
+    result.height = 0;
+    return result;
 }
 
-/* owPlayer_tryFallDown4Tiles() -> r0 (0 = fell, 1 = still falling) */
+/* owPlayer_tryFallDown4Tiles() -> r0 (0 = fall ended, 1 = still falling) */
 Next owPlayer_tryFallDown4Tiles(void) {
     TryFallResult r = try_fall_down_4_tiles();
-    R0 = r.result;
-    SET_FLAGS_CMP(r.cmp_lhs, r.cmp_rhs);  /* sets C and V as the original does */
-    SET_FLAGS_NZ(R0);                     /* then N and Z from the MOV of the result */
+    R0 = r.still_falling;
+    R1 = r.leftovers.r1;
+    R2 = r.height;
+    R3 = r.leftovers.r3;
+    SET_FLAGS_ADD(r.flags.lhs, r.flags.rhs);  /* sets C and V as the original does */
+    SET_FLAGS_NZ(R0);                         /* then N and Z from the result */
     RETURN_TO_CALLER();
 }
 

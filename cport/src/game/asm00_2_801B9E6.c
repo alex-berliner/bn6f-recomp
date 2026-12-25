@@ -9150,68 +9150,57 @@ Next battle_playBeastOutSequence_801E15C(void) {
 }
 
 /* ── battle_redrawCommandMenuWindow_801E1A4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; bool v; } call_call_sub_3005EBA_result;
-/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
-static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(call_sub_3005EBA);
-    return (call_call_sub_3005EBA_result){ R4, R5, R6, R7, OVERFLOW_FLAG() };
-}
+u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
+u32 clear_flag_bits(u32 clear_mask);
+BattleOverResult check_battle_over(void);
+void run_selected_routines(u32 mask);
 
-typedef struct { u32 r2; } call_flags_clearBits_20352C4_801BEC2_result;
-/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
-static inline call_flags_clearBits_20352C4_801BEC2_result call_flags_clearBits_20352C4_801BEC2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
-    return (call_flags_clearBits_20352C4_801BEC2_result){ R2 };
-}
+enum {
+    MENU_STATE_NARROW = 2,                 /* menu state that selects the narrow window */
+    NARROW_COLUMN_SHIFT = 6,               /* columns trimmed from the window in that state */
 
-typedef struct { u32 r0, r1, r3; } call_battle_isBattleOver_result;
-/* register form: generated wrapper: battle_isBattleOver has no typed C interface yet */
-static inline call_battle_isBattleOver_result call_battle_isBattleOver(void) {
-    GUEST_CALL(battle_isBattleOver);
-    return (call_battle_isBattleOver_result){ R0, R1, R3 };
-}
+    COMMAND_WINDOW_X = 7,                  /* left column of the full-width area */
+    COMMAND_WINDOW_Y = 2,
+    COMMAND_WINDOW_BACKGROUND = 3,
+    COMMAND_WINDOW_WIDTH = 0x11,           /* width of the full-width area */
+    COMMAND_WINDOW_HEIGHT = 2,
 
-typedef struct { u32 r0, r1, r2, r3, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A4;
-/* register form: generated wrapper: dispatch_801DA48 has no typed C interface yet */
-static inline call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A4 call_dispatch_801DA48_battle_redrawCommandMenuWindow_801E1A4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(dispatch_801DA48);
-    return (call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A4){ R0, R1, R2, R3, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    COMMAND_WINDOW_CLEARED_FLAG = 0x100,   /* battle flag turned off by the redraw */
+    COMMAND_WINDOW_SETUP_ROUTINES = 0x400  /* battle scene setup routines to run afterwards */
+};
 
-#define MENU_STATE_OFFSET     0x0C  /* byte in the menu struct that selects the layout */
-#define MENU_STATE_NARROW     2
-#define NARROW_COLUMN_SHIFT   6     /* columns trimmed from the window in that state */
-
-#define COMMAND_WINDOW_CLEARED_FLAG   0x100
-#define COMMAND_WINDOW_DISPATCH_FLAG  0x400
-
-/* Redraw the area of the battle command menu window. In menu state 2 the area
- * is 6 tiles narrower and starts 3 tiles further right. */
-static void redraw_command_menu_window(Rec_redraw_command_menu_window_menu *menu) {
+/* Redraw the area of the battle command menu window. In the narrow menu state
+ * the area is 6 tiles narrower and starts 3 tiles further right.
+ * The four out-parameters receive what the function leaves behind: the battle-over
+ * check's results and the value from clearing the flag. They are stored before the
+ * setup routines run, so that anything those routines leave there stays. */
+static void redraw_command_menu_window(const Rec_redraw_command_menu_window_menu *menu,
+                                       u32 *battle_running, u32 *last_tested_byte,
+                                       u32 *flag_clear_value, u32 *battle_state_address) {
     u32 trim = (menu->unk_0C == MENU_STATE_NARROW) ? NARROW_COLUMN_SHIFT : 0;
 
-    call_call_sub_3005EBA(7 + (trim >> 1), 2, 3, 0, 0x11 - trim, 2);
-    call_flags_clearBits_20352C4_801BEC2(COMMAND_WINDOW_CLEARED_FLAG);
+    fill_background_rect(COMMAND_WINDOW_X + (trim >> 1), COMMAND_WINDOW_Y, COMMAND_WINDOW_BACKGROUND, 0,
+                         COMMAND_WINDOW_WIDTH - trim, COMMAND_WINDOW_HEIGHT);
+    u32 cleared = clear_flag_bits(COMMAND_WINDOW_CLEARED_FLAG);
+    BattleOverResult check = check_battle_over();
+
+    *battle_running = check.result;
+    *last_tested_byte = check.lastByte;
+    *flag_clear_value = cleared;
+    *battle_state_address = (uintptr_t)check.battleState;
 
     /* Only the full-width window needs the extra update, and only mid-battle */
-    if (call_battle_isBattleOver().r0 != 1 && trim == 0)
-        call_dispatch_801DA48_battle_redrawCommandMenuWindow_801E1A4(COMMAND_WINDOW_DISPATCH_FLAG);
+    if (check.result != 1 && trim == 0) {
+        *battle_running = COMMAND_WINDOW_SETUP_ROUTINES;
+        run_selected_routines(COMMAND_WINDOW_SETUP_ROUTINES);
+    }
 }
 
 /* battle_redrawCommandMenuWindow_801E1A4(r5 = menu struct); r4 and r5 are preserved */
 Next battle_redrawCommandMenuWindow_801E1A4(void) {
     u32 saved_r4 = R4;
     u32 menu = R5;
-    redraw_command_menu_window(G(Rec_redraw_command_menu_window_menu, menu));
+    redraw_command_menu_window(G(Rec_redraw_command_menu_window_menu, menu), &R0, &R1, &R2, &R3);
     R4 = saved_r4;
     R5 = menu;
     RETURN_TO_CALLER();

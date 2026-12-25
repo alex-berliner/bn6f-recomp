@@ -4265,110 +4265,81 @@ static inline bool call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(u3
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r1, r2, r5, r6; } call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result;
-/* register form: generated wrapper: GetGroundmanMinigameProgGridCoordsAndTextScriptIndex has no typed C interface yet */
-static inline call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetGroundmanMinigameProgGridCoordsAndTextScriptIndex);
-    return (call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result){ R1, R2, R5, R6 };
-}
-
-typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; } call_ConvertGroundmanMinigameGridCoordsToMapCoords_result;
-/* register form: generated wrapper: ConvertGroundmanMinigameGridCoordsToMapCoords has no typed C interface yet */
-static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_ConvertGroundmanMinigameGridCoordsToMapCoords(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ConvertGroundmanMinigameGridCoordsToMapCoords);
-    return (call_ConvertGroundmanMinigameGridCoordsToMapCoords_result){ R0, R1, R2, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r5; } call_sprite_load_result_NPCCommand_init_groundman_minigame_prog;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_NPCCommand_init_groundman_minigame_prog call_sprite_load_NPCCommand_init_groundman_minigame_prog(u32 r0, u32 r1, u32 r2, ObjectHeader *r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_NPCCommand_init_groundman_minigame_prog){ R4, R5 };
-}
-
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_NPCCommand_init_groundman_minigame_prog;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_NPCCommand_init_groundman_minigame_prog call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_NPCCommand_init_groundman_minigame_prog){ R4, R5 };
-}
-
-typedef struct { u32 r2, r5; bool c; } call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog;
-/* register form: generated wrapper: FreeOverworldNPCObject has no typed C interface yet */
-static inline call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FreeOverworldNPCObject);
-    return (call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog){ R2, R5, CARRY_FLAG() };
-}
-
+groundman_grid_lookup_result groundman_prog_grid_lookup(u32 position);
+MapCoords convert_groundman_grid_to_map(u32 packed_cell);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+void free_overworld_npc_object_FreeOverworldNPCObject(OverworldNPCObject *object);
 void npc_terminate_script_19(OverworldNPCObject *npc);
-/* generated wrapper: npc_disableScript0x19_809f51e calls its typed function npc_terminate_script_19 directly (C values, no guest registers) */
-static inline void call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog(u32 npc) {
-    npc_terminate_script_19(G(OverworldNPCObject, npc));
-}
+
+enum {
+    PLACEHOLDER_SPRITE_FLAGS = 0x80,
+    PLACEHOLDER_SPRITE_CATEGORY = 0x1C,
+    PLACEHOLDER_SPRITE_INDEX = 0xA0,
+    SCRIPT_FLAG_OFFSET = 1,     /* the event flag operand follows the command byte */
+    SCRIPT_COMMAND_SIZE = 3     /* command byte and u16 event flag */
+};
 
 /* Remove a minigame prog that should not appear: set up a placeholder sprite,
  * then free the NPC object and disable its script. */
-static void remove_groundman_prog(ObjectHeader *npc) {
-    npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, npc);
-    call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
-    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(npc);
-    call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
+static void remove_groundman_prog(OverworldNPCObject *npc) {
+    ObjectHeader *header = (ObjectHeader *)npc;
+
+    header->Flags = OBJECT_FLAG_ACTIVE;
+    load_object_sprite_sprite_load(PLACEHOLDER_SPRITE_FLAGS, PLACEHOLDER_SPRITE_CATEGORY,
+                                   PLACEHOLDER_SPRITE_INDEX, header);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    free_overworld_npc_object_FreeOverworldNPCObject(npc);
+    npc_terminate_script_19(npc);
 }
 
 /* NPC script command: spawn one prog of the GroundMan minigame.
  * `script` points at the command byte; the u16 after it is the prog's event flag.
- * Returns the new script position (unchanged if the prog was removed). */
-static u32 init_groundman_minigame_prog(u32 npc_addr, u32 script) {
-    OverworldNPCObject *npc = G(OverworldNPCObject, npc_addr);
-    u32 progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script + 1));
+ * Returns the new script position (unchanged if the prog was removed).
+ * `placed_z` receives the map height only when the prog is placed. */
+static u8 *init_groundman_minigame_prog(OverworldNPCObject *npc, u8 *script, u32 *placed_z) {
+    u32 progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(
+        (Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *)(script + SCRIPT_FLAG_OFFSET));
 
     /* flag set: this prog was already picked up */
     if (!call_TestEventFlag_NPCCommand_init_groundman_minigame_prog(progFlag)) {
-        remove_groundman_prog(G(ObjectHeader, npc_addr));
+        remove_groundman_prog(npc);
         return script;
     }
 
-    progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script + 1));
-    call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex_result prog =
-        call_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex(progFlag);
-    u32 gridCoords = prog.r1;
-    u32 textScriptIndex = prog.r2;
+    progFlag = call_ReadNPCScriptHalfword_NPCCommand_init_groundman_minigame_prog(
+        (Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *)(script + SCRIPT_FLAG_OFFSET));
+    groundman_grid_lookup_result prog = groundman_prog_grid_lookup(progFlag);
+    /* the lookup's field names are the other way round from what this command uses them for */
+    u32 gridCoords = prog.text_script_index;
+    u32 textScriptIndex = prog.grid_coord;
 
     /* no grid coordinates: this prog entry does not exist */
     if (gridCoords == 0) {
-        remove_groundman_prog(G(ObjectHeader, npc_addr));
+        remove_groundman_prog(npc);
         return script;
     }
 
     npc->TextScriptIndex = textScriptIndex;
     npc->TextScriptPtr = A_TextScriptGroundmanMinigame;
 
-    call_ConvertGroundmanMinigameGridCoordsToMapCoords_result pos =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords(gridCoords);
-    ST32(npc_addr + oOverworldNPCObject_X, pos.r0);
-    ST32(npc_addr + oOverworldNPCObject_Y, pos.r1);
-    ST32(npc_addr + oOverworldNPCObject_Z, pos.r2);
+    MapCoords pos = convert_groundman_grid_to_map(gridCoords);
+    u32 mapZ = 0;
+    /* the position is stored as whole words */
+    *(u32 *)&npc->X = pos.x;
+    *(u32 *)&npc->Y = pos.y;
+    *(u32 *)&npc->Z = mapZ;
 
-    u32 flags = npc->UnkFlags_60;
-    flags |= OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
-    npc->UnkFlags_60 = flags;
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x400;
 
-    return script + 3;
+    *placed_z = mapZ;
+    return script + SCRIPT_COMMAND_SIZE;
 }
 
 /* NPCCommand_init_groundman_minigame_prog(r5 = NPC object, r6 = script pointer) -> r6
- * r2 is left as the last callee set it; r5 is unchanged. */
+ * r2 is the map height when the prog is placed, else as the last callee set it; r5 is unchanged. */
 Next NPCCommand_init_groundman_minigame_prog(void) {
-    R6 = init_groundman_minigame_prog(R5, R6);
+    R6 = (u32)(uintptr_t)init_groundman_minigame_prog(G(OverworldNPCObject, R5), G(u8, R6), &R2);
     RETURN_TO_CALLER();
 }
 
