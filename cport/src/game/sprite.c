@@ -892,12 +892,6 @@ typedef struct {
     u32 cmp_a, cmp_b;
 } DecompressOutcome;
 
-typedef struct {
-    u32 loaded;          /* r0 on exit */
-    u32 cmp_a, cmp_b;    /* operands of the last flag-setting compare */
-    BattleObject *r5;              /* r5 on exit: entry value, restored by the original's pop */
-    u32 r1, r2, r3;      /* r1..r3 on exit: entry r8, r9, r12, restored by the original's pops */
-} SpriteDecompressResult;
 
 static DecompressOutcome outcome(u32 loaded, u32 cmp_a, u32 cmp_b) {
     DecompressOutcome out;
@@ -950,7 +944,7 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
+SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
                                                      BattleObject *entry_r5, u32 entry_r8,
                                                      u32 entry_r9, u32 entry_r12) {
     /* the guest calls below take these registers from here */
@@ -1365,7 +1359,7 @@ static void tail_cont_scalable(ObjectSprite *scaled_ptr, u32 rounded_offset) {
  * and add it to the object's address, yielding the scalable sprite data pointer.
  * Then tail-jump into the continuation routine at loc_8002D22. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
+void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
     u32 raw_off = obj->SpriteOffset;
@@ -2081,9 +2075,6 @@ Next sprite_zeroColorShader(void) {
 #define SPRITE_FLAG_MOSAIC 0x10
 #define MOSAIC_OBJ_MASK    0xFF00   /* OBJ half of the mosaic size value */
 
-typedef struct {
-    u32 r0, r1, r2, r3;
-} MosaicRegs;
 
 /* register form: sprite_clearMosaic has no wrapper, and what it leaves in r0-r3
  * is also this function's result on that path (r3 goes in untouched). */
@@ -2123,7 +2114,7 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
 
 /* Set an object's mosaic from separate horizontal and vertical sizes. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, ObjectHeader *object) {
+MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, ObjectHeader *object) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;

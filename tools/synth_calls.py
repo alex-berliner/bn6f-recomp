@@ -435,6 +435,28 @@ def reached(r: dict, want: frozenset) -> frozenset:
     return want & (r["pcs"] | {(k, a) for k in ("next", "jump") for a in r.get(k, ())})
 
 
+OBJECT_TYPES = 0x080032D0  # dword_80032D0: per object type 16 bytes, the first word the address of its bits of slots in use (0: no such type)
+
+
+@functools.cache
+def slot_bits() -> tuple[int, ...]:
+    """The words that say which battle object slots are in use, from the table SpawnBattleObjectCommon reads."""
+    with open(gamepaths.ORIG_ROM, "rb") as f:
+        f.seek(OBJECT_TYPES - 0x08000000)
+        rows = [struct.unpack("<4I", f.read(16)) for _ in range(5)]
+    return tuple(r[0] for r in rows if offset(r[0]) is not None)
+
+
+def no_free_slot(mem: bytes) -> bytearray:
+    """MEM with every battle object slot in use: the next spawn fails. No loaded value of the caller leads there."""
+    out = bytearray(mem)
+    for a in slot_bits():
+        off = offset(a)
+        assert off is not None
+        out[off:off + 4] = b"\xff" * 4
+    return out
+
+
 def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) -> dict:
     """States beside NAME's own calls (captured or synthetic): blocks they miss, and other values of what it loads."""
     rng = random.Random(name)
@@ -505,6 +527,8 @@ def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) 
                     off = offset(a)
                     mem[off:off + size] = (v & (1 << 8 * size) - 1).to_bytes(size, "little")
                 cands.append((hdr, mem))
+            if n == 0 and covered < leaders:              # the branch behind a failed spawn
+                cands[:4] = [(list(h), no_free_slot(m)) for (h, m), *_r in runs[:4]]
             got = trace(cands, t["addr"], work, funcs, work, most=0, null=True)
             gained = False
             for k, r in sorted(got.items(), key=lambda kr: -len(reached(kr[1], leaders) - covered)):

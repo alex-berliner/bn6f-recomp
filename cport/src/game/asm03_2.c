@@ -2060,7 +2060,7 @@ static inline void call_storeObfuscatedRandomToken_804733C(u32 base, u32 object)
  * screen, and stores the protected Zenny/bugfrag value and a random token
  * in the shop object. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void init_shop_screen(u32 shop) {
+void init_shop_screen(u32 shop) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = shop;
@@ -2205,7 +2205,7 @@ static void call_sub_8047134(void) {
  * Suppressed while the chatbox flag 8 is clear, or a scramble counter
  * is currently being resolved. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *state_ptr) {
+void animate_scramble_panel(Rec_animate_scramble_panel_state_ptr *state_ptr) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)state_ptr;
@@ -2312,7 +2312,7 @@ static u32 handle_dialogue_unlock_inner(Rec_handle_dialogue_unlock_dialogue_ptr 
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 handle_dialogue_unlock(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
+u32 handle_dialogue_unlock(Rec_handle_dialogue_unlock_dialogue_ptr *dialogue_ptr) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)dialogue_ptr;
@@ -2375,15 +2375,11 @@ static inline void call_chatbox_set_eFlags2009F38(u32 bits) {
 /* Chatbox tick logic for chatbox_tickBAndExit_8046E84.
  * Handles B-cancel, busy-prompt (script 1), and default exit (script 3). */
 
-typedef struct {
-    u32 r10;
-    u32 r11;
-} ChatboxTickResult;
 
 /* R5 = chatbox state pointer; toolkit in R10 is read by shopBuyMenu_updateFrame_8047134 via its wrapper.
  * Dispatches based on B-button press, the 0x20 chatbox flag, and current state. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ChatboxTickResult chatbox_tick(Rec_chatbox_tick_cb *cb) {
+ChatboxTickResult chatbox_tick_chatbox_tickBAndExit_8046E84(Rec_chatbox_tick_cb *cb) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)cb;
@@ -2432,7 +2428,7 @@ static ChatboxTickResult chatbox_tick(Rec_chatbox_tick_cb *cb) {
 
 /* chatbox_tickBAndExit_8046E84(r5 = chatbox state ptr, r10 = toolkit, lr) -> r10, r11 */
 Next chatbox_tickBAndExit_8046E84(void) {
-    ChatboxTickResult out = chatbox_tick(G(Rec_chatbox_tick_cb, R5));
+    ChatboxTickResult out = chatbox_tick_chatbox_tickBAndExit_8046E84(G(Rec_chatbox_tick_cb, R5));
     R10 = out.r10;
     R11 = out.r11;
     RETURN_TO_CALLER();
@@ -2677,7 +2673,7 @@ static u32 handle_item_selection_inner(Rec_handle_item_selection_ctx *ctx, u32 e
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 handle_item_selection(Rec_handle_item_selection_ctx *ctx, u32 entry_r11) {
+u32 handle_item_selection(Rec_handle_item_selection_ctx *ctx, u32 entry_r11) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)ctx;
@@ -5499,7 +5495,6 @@ static inline call_battleObject_setupCustomChipCursorState_803C59C_result call_b
  * sets up the custom chip cursor (0xDA, 2). r4-r7 are restored to their entry values, as the
  * original's push/pop does. */
 
-typedef struct { u32 r4, r5, r6, r7; } CursorSavedRegs;
 
 /* Calls the state handler at `handler` with r1 = state and r5 = &eS200A290, as the original does.
  * register form: the handler is entered through `bx rN` with r0 = handler address, r1 = state, and
@@ -5513,7 +5508,7 @@ static void call_state_handler(u32 handler, u32 state) {
 
 /* Entry values of r4-r7 are passed in and returned unchanged. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r2, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r2, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;

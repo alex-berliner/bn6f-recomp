@@ -470,7 +470,7 @@ static u32 tutorial_text_update_inner(S20364C0 *work) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 tutorial_text_update(S20364C0 *work)
+u32 tutorial_text_update(S20364C0 *work)
 {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
@@ -1696,7 +1696,7 @@ static u32 run_state_handler(u32 handler, u32 jump_offset) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void custMenu_dispatchState(S20364C0 *state) {
+void custMenu_dispatchState(S20364C0 *state) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)state;
     u32 jump_offset = state->JumpOffset12;
@@ -5216,7 +5216,7 @@ static void call_state_handler_sub_802B734(u32 state, u32 handler, u32 block) {
 
 /* Per-frame update: count the frame, then run the handler for the current state. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_state_machine(u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void update_state_machine(u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -11493,10 +11493,6 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 #define FRAME_SIZE 0x30       /* same stack depth as the original */
 #define CANDIDATES_OFFSET 8   /* candidate list within the frame */
 
-typedef struct {
-    u32 x;
-    u32 y;
-} TargetPanel;
 
 /* BIOS Div (svc 6): remainder of a signed division. */
 static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -11509,11 +11505,11 @@ static u32 bios_remainder(u32 numerator, u32 denominator) { /* register form: a 
 /* Pick a random target panel in rows 1-3. Candidates are packed one per byte as x | y << 4.
  * Falls back to the object's own panel if no row offers a candidate. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static TargetPanel pick_random_target_panel(BattleObject *object, u32 requiredFlags, u32 forbiddenFlags) {
+TargetPanel_battle_pickRandomTargetPanel pick_random_target_panel_battle_pickRandomTargetPanel(BattleObject *object, u32 requiredFlags, u32 forbiddenFlags) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;
-    TargetPanel target;
+    TargetPanel_battle_pickRandomTargetPanel target;
     u8 *candidates; u32 next, count, row;
 
     /* register form: the candidate list lives on the guest stack, and its address is passed
@@ -11570,7 +11566,7 @@ static TargetPanel pick_random_target_panel(BattleObject *object, u32 requiredFl
                                    LD8((u32)(uintptr_t)object + oBattleObject_PanelY), (u32)(uintptr_t)object);
 
     SP += FRAME_SIZE;
-    TargetPanel closed_result = target;
+    TargetPanel_battle_pickRandomTargetPanel closed_result = target;
     R5 = kept_r5;
     return closed_result;
 }
@@ -11579,7 +11575,7 @@ static TargetPanel pick_random_target_panel(BattleObject *object, u32 requiredFl
  *                              r5 = battle object) -> r0 = panel X, r1 = panel Y */
 Next battle_pickRandomTargetPanel(void) {
     u32 savedR4 = R4, savedR7 = R7;
-    TargetPanel target = pick_random_target_panel(G(BattleObject, R5), R2, R3);
+    TargetPanel_battle_pickRandomTargetPanel target = pick_random_target_panel_battle_pickRandomTargetPanel(G(BattleObject, R5), R2, R3);
     R0 = target.x;
     R1 = target.y;
     R4 = savedR4;
@@ -11602,7 +11598,7 @@ static void invoke_pick_handler(u32 handler, u32 state, u32 state_ptr, u32 ai_pt
 /* Reads the AI state byte and calls the matching pick-state handler.
  * The state byte is used as a byte offset into the handler table, not as an index. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_pick_state_step(BattleObject *battle_object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void dispatch_pick_state_step(BattleObject *battle_object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;

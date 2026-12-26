@@ -11878,7 +11878,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_sprite_drawGlyphStri
  * below SP, so the frame has to sit at the same addresses and hold the same words for
  * guest memory to match. This function therefore moves SP itself. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void draw_glyph_string(u32 start_x, u32 y, u32 palette, u32 text_ptr, u32 max_chars,
+void draw_glyph_string(u32 start_x, u32 y, u32 palette, u32 text_ptr, u32 max_chars,
                               u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
@@ -22950,7 +22950,7 @@ static u32 check_link_slots(u32 cursor, u16 *table, u32 state, u32 count,
 
 /* register form: Restore the caller's r4-r7 after supplying the live table
  * registers to the shared body. Early failures preserve the incoming r2. */
-static u32 check_link_state_table(u32 saved4, u32 saved5, u32 saved6,
+u32 check_link_state_table(u32 saved4, u32 saved5, u32 saved6,
                                   u32 saved7, u32 initialSlot) {
     u32 count = LD8(A_eLinkState + 4);
     u32 enabled = 0;
@@ -23059,16 +23059,10 @@ static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef(void) {
 #define LINK_FRAME_SIZE   (LINK_SLOT_COUNT_link_syncInputs * 2)  /* one halfword per slot */
 #define LINK_HEADER_MASK  0xFC
 
-typedef struct {
-    u32 sequence;     /* r0: outgoing packet sequence number after the increment */
-    u32 r2;           /* last unpacked halfword, or what the header handlers left */
-    u32 firstEnd;     /* r3: end of the data written to the first player's buffer */
-    u32 r5;           /* caller's r5, unchanged */
-} LinkSyncResult;
 
 /* Split the received link data into the two active players' buffers, handle
  * any command header in them, then fill in this frame's outgoing packet. */
-static LinkSyncResult link_sync_inputs(u32 callerR5) {
+LinkSyncResult link_sync_inputs(u32 callerR5) {
     LinkSyncResult result;
     u32 firstOffset = 0;
     u32 secondOffset = 0;
@@ -24301,13 +24295,6 @@ enum {
 /* Result of battle_getLinkStateCode_803F560: the state code, the auxiliary value left
  * by the last callee, and the entry values of the preserved registers (which the
  * original pushes and pops, so they end unchanged). */
-struct sub_803F560_result {
-    u32 code;                     /* LINK_CODE_KEEP / LINK_CODE_OTHER_MODE / LINK_CODE_DROPPED */
-    u32 aux_value;
-    u32 saved_slot_base;
-    u32 saved_code_arg;
-    u32 saved_loop_arg;
-};
 
 /* register form: calls battle_updateLinkState_803DEB4 outside this file, which has no typed C interface yet */
 static u32 current_battle_mode(u32 *r1_out) {
@@ -24344,7 +24331,7 @@ static u32 link_player_state(u32 slot, u32 running_result, u32 entry_r4) {
  * and drop the code to 0 when slot 1 or 3 is in the drop state (with the
  * auxiliary value cleared). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static struct sub_803F560_result probe_link_state(u32 entry_slot_base, u32 entry_code_arg, u32 entry_loop_arg, u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+struct sub_803F560_result probe_link_state(u32 entry_slot_base, u32 entry_code_arg, u32 entry_loop_arg, u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R4 = entry_slot_base;

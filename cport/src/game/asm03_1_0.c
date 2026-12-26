@@ -1470,7 +1470,7 @@ static void call_sub_8001172(u32 arg0) {
  * reset stats/mood/Beast counter, zero toolkit S2001c04 sub-fields,
  * and adjust story flags depending on EVENT_224 and EVENT_1008. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void reset_pet_navi_setup(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void reset_pet_navi_setup(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -1912,7 +1912,7 @@ static void call_through_address(u32 address) { /* register form: calls through 
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_object_state_tick(Rec_run_object_state_tick_obj *obj) {
+void run_object_state_tick(Rec_run_object_state_tick_obj *obj) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
     /* The state byte is used directly as a byte offset into the table, unscaled. */

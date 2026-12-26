@@ -61,7 +61,7 @@ static void run_loc_81304AA(void) { /* register form: calls loc_81304AA, which h
 /* Set up the camera end state, reset the object's state bytes, then update the
  * chatbox entry and apply OAM attributes. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void start_camera_chatbox_step(SubMenu *obj, u32 entry_r5) {
+void start_camera_chatbox_step(SubMenu *obj, u32 entry_r5) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
@@ -951,14 +951,9 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_npc_st
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_npc_startDialogScript){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 value;
-    u32 dialogFlags;
-    u32 flagResult;
-} NpcDialogResult;
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static NpcDialogResult start_npc_dialog(u32 scriptContext, SubMenu *npc) {
+NpcDialogResult start_npc_dialog(u32 scriptContext, SubMenu *npc) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)npc;
     u32 fade = call_screenFade_80062C8();
@@ -5290,7 +5285,7 @@ static void call_stat_routine(u32 routine_addr) {
  * current NAVI, then runs the routine table selected by the current form.
  * The routine table has 7 entries (0x1C bytes). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void apply_stat_mods_to_cur_navi(u32 entry_r5, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void apply_stat_mods_to_cur_navi(u32 entry_r5, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r5 = R5, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
@@ -6112,9 +6107,6 @@ static inline Rec_unk_2037780 *call_sub_81312EC_e_linkDispatchSubStateTick_8131C
  * The handler addresses live in a word table at A_off_8131C20. */
 
 /* The caller's r4-r7 on entry. The original pushes and pops them, so they must come back unchanged. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} CallerRegs;
 
 /* Runs one handler through its code address. The handler reads the state object from r5,
  * and the handler may change r4-r7, so the caller's values are written back afterwards.
@@ -6129,7 +6121,7 @@ static void run_sub_state_handler(u32 handler, u32 state_ptr, CallerRegs caller)
 }
 
 /* Looks up the current sub-state of the link object and runs its tick handler. */
-static void tick_sub_state(CallerRegs caller) {
+void tick_sub_state(CallerRegs caller) {
     Rec_unk_2037780 *state_ptr = call_sub_81312EC_e_linkDispatchSubStateTick_8131C04();
     u32 sub_state = state_ptr->unk_0C;
     u32 handler = off_8131C20[sub_state];
@@ -7390,7 +7382,7 @@ static void call_state_handler_menu_dispatchStateHandler(u32 handler, u32 table,
 
 /* Run the handler for the menu's current state. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_menu_state(SubMenu *menu) {
+void dispatch_menu_state(SubMenu *menu) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)menu;
     u32 value = call_sub_803E8F8_menu_dispatchStateHandler();
@@ -7500,7 +7492,7 @@ static void call_method_thunk(u32 target, u32 table_base, u32 lookup_result) {
 
 /* obj = the battle object whose element selects the method thunk */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_class_dispatch(BattleObject *obj) {
+void run_class_dispatch(BattleObject *obj) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
     u32 linkStateAddress = call_sub_803E8F8();
@@ -14508,7 +14500,7 @@ static void ensure_submenu_cleared_inner(u32 entry_r5) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void ensure_submenu_cleared(u32 entry_r5) {
+void ensure_submenu_cleared(u32 entry_r5) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
@@ -15050,10 +15042,6 @@ static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLock
 #define SEL_STRIDE      0x20
 #define SEL_TABLE_COUNT 30
 
-struct select_aid_result {
-    u32 r8, r9; Toolkit *r10; u32 r11, r12;
-    u32 nz_val; /* 1 = A pressed, 0 = not */
-};
 
 /* Read the u32 at table_base + index * 32. */
 static u32 sel_entry_battleObject_selectAIDataHandler_81347A4(Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base *table_base, u32 index) {
@@ -15175,7 +15163,7 @@ static struct select_aid_result select_aid_data_inner(
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static struct select_aid_result select_aid_data(
+struct select_aid_result select_aid_data(
         u32 r2_in, SubMenu *r5_in,
         u32 r8_in, u32 r9_in, Toolkit *r10_in, u32 r11_in, u32 r12_in) {
     u32 kept_r5 = R5;
@@ -15709,7 +15697,7 @@ static void remove_source_entry(BattleObject *menu, u32 srcChip, u32 srcIndex) {
  * destination slot (swapping or appending the displaced chip), or report
  * why it cannot be moved. Then clears both selections. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void move_selected_chip(SubMenu *menu) {
+void move_selected_chip(SubMenu *menu) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)menu;
@@ -15931,7 +15919,7 @@ static inline void call_folder_swapCursorIndex(u32 selector, u32 valueA, u32 val
 /* Move a chip copy between folder slots: jack out/in, or swap two slots.
  * Returns the final value of r2 (the only non-preserved output). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 folder_moveChipEntry_impl(SubMenu *r5_in) {
+u32 folder_moveChipEntry_impl(SubMenu *r5_in) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)r5_in;
@@ -17383,7 +17371,7 @@ void call_guest_handler(u32 address) { /* register form: calls through a guest c
 
 /* Run the beastsp handler selected by the battle object's dispatch byte. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_beastsp_handler(BattleObject *object, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void dispatch_beastsp_handler(BattleObject *object, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -22152,7 +22140,7 @@ static const bool SAVED_NAVI_STAT_IS_HWORD[NAVI_SAVED_STAT_COUNT] = {
  * then restore every stat so the navi keeps its battle values.
  */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void save_restore_pet_navi_stats(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void save_restore_pet_navi_stats(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R6 = entry_r6;
@@ -26501,7 +26489,7 @@ static void queue_summon_sprite_tail(u32 attr0, u32 attr1, u32 attr2, u32 attr3,
 
 /* Queue the extra summon sprite, only while the object's halfword at +0x24 is nonzero. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void queue_extra_summon(Rec_queue_extra_summon_object *object, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void queue_extra_summon(Rec_queue_extra_summon_object *object, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = (u32)(uintptr_t)object;

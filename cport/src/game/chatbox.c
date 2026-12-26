@@ -8520,11 +8520,6 @@ enum {
 };
 
 /* What the script step hands back besides its zero result. */
-typedef struct {
-    u32 first_leftover;
-    MapTransitionRegs transition;
-    bool already_started;
-} ChatboxWarpResult;
 
 /* Starts the map transition once for this chatbox script command.
  * The leftovers keep their incoming values unless the warp is started now. */

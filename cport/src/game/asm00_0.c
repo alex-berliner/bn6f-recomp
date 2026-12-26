@@ -6242,7 +6242,7 @@ static void call_armed_callback(u32 callback, u32 record) {
 /* Run the registered event callback, if one is armed.
  * eStruct200a6a0 holds an "armed" byte at +0 and the callback's address at +4. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_armed_event_callback(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void run_armed_event_callback(u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;

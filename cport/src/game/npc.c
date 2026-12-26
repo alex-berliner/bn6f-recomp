@@ -306,7 +306,7 @@ static u32 step_script_and_action(u32 npc, u32 script_r2) {
  * the chat reaction if the player started a conversation), update the sprite,
  * rebuild the interaction areas and pick the drawing layer. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_standard_npc(u32 npc, u32 script_r2) {
+void update_standard_npc(u32 npc, u32 script_r2) {
     /* the guest calls below take these registers from here */
     R2 = script_r2;
     R5 = npc;
@@ -758,13 +758,6 @@ static u32 fire_hop_completion(u32 npc_ptr) {
 
 /* HopResult: exit register values for the non-finished path.
  * For the finished path, r0 comes from the callee, r1/r2 are the same as here. */
-typedef struct {
-    u32 r0;          /* non-finished: new_z;  finished: callee return */
-    u32 r1;          /* current Z (same both paths) */
-    u32 r2;          /* ground_scaled (same both paths) */
-    u32 cmp_a;       /* for SET_FLAGS_CMP */
-    u32 cmp_b;
-} HopResult;
 
 /* Advance one hop-movement frame for the NPC at npc_ptr.
  * Accumulates hopDelta into hopDeltaCompounded, adds to Z.
@@ -772,7 +765,7 @@ typedef struct {
  * interaction is unlocked, and the completion script fires.
  * Otherwise Z is simply stored for the next frame. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static HopResult hop_advance(OverworldNPCObject *npc_ptr) {
+HopResult hop_advance(OverworldNPCObject *npc_ptr) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)npc_ptr;

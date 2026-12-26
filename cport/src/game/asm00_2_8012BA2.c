@@ -3116,7 +3116,7 @@ enum {
  * expects the NaviStats pointer in r6, the AI data in r7 and pops this function's {r6, r7, lr}
  * frame, so the frame and those registers must be set up as in the original. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void init_navi_battle_state(BattleObject *object, u32 r2, u32 entry_r6, u32 entry_r7) {
+void init_navi_battle_state(BattleObject *object, u32 r2, u32 entry_r6, u32 entry_r7) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R2 = r2;
@@ -3250,7 +3250,7 @@ static void reset_object_from_stats(u32 object, Rec_apply_navi_flags_navi *naviS
 
 /* Look up the object's navi stats and AI data, then do the reset. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void begin_turn_reset_object(BattleObject *object, u32 entry_r6, u32 entry_r7) {
+void begin_turn_reset_object(BattleObject *object, u32 entry_r6, u32 entry_r7) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;
@@ -3753,7 +3753,7 @@ static void run_shared_navi_init(u32 statsOffset, u32 arg, u32 naviStats) {
 
 /* Any nonzero side selects the second navi's stats block. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void init_navi_by_side(u32 side, u32 arg, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void init_navi_by_side(u32 side, u32 arg, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R1 = arg;
     R4 = entry_r4;
@@ -4525,7 +4525,7 @@ static void call_table_handler(u32 entry, u32 table_base) { /* register form: ca
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_battle_effect_handler(BattleObject *battle_object) {
+void run_battle_effect_handler(BattleObject *battle_object) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)battle_object;
     u32 effects = call_GetBattleEffects();
@@ -5680,10 +5680,6 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
 #define BATTLE_EFFECT_NETWORK_INVERT 0x08
 #define NAVI_STAT_TURN_HANDLER_INDEX 0x29
 
-struct CmpOperands_battle_beginTurnForSide {
-    u32 a;
-    u32 b;
-};
 
 /* Register form: calls a handler through its table address (mov lr, pc; bx rN).
  * Returns the flags the handler leaves: bit 0 = C, bit 1 = V.
@@ -5714,7 +5710,7 @@ static struct CmpOperands_battle_beginTurnForSide flags_as_compare(u32 cv) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static struct CmpOperands_battle_beginTurnForSide begin_turn_for_side(BattleObject *battleObj, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+struct CmpOperands_battle_beginTurnForSide begin_turn_for_side(BattleObject *battleObj, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -6808,14 +6804,11 @@ static void run_turn_open_setup(BattleObject *object, u32 skip_ai_init) {
     finish_turn_open_setup();
 }
 
-typedef struct {
-    u32 caller_scratch; AIAttackVars *caller_flags;
-} TurnOpenSavedRegs;
 
 /* Reset the battle object for a new turn, then run the turn-open setup.
  * The caller's scratch and flags values are handed back unchanged. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static TurnOpenSavedRegs begin_turn_open_process(BattleObject *object, u32 object_addr,
+TurnOpenSavedRegs begin_turn_open_process(BattleObject *object, u32 object_addr,
                                                  u32 caller_scratch, u32 reset_arg,
                                                  AIAttackVars *caller_flags) {
     /* the guest calls below take these registers from here */
@@ -7045,7 +7038,7 @@ enum {
  * matching AI handler. The original also loads the AI data pointer here, but
  * that value is overwritten by the stat getter before any use. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_object_ai_handler(BattleObject *battle_object, u32 entry_r4) {
+void run_object_ai_handler(BattleObject *battle_object, u32 entry_r4) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = (u32)(uintptr_t)battle_object;
@@ -7503,7 +7496,7 @@ static u32 update_collision_and_resolve_cleared_inner(BattleObject *object, u32 
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 update_collision_and_resolve_cleared(BattleObject *object, u32 entry_r4, u32 entry_r6) {
+u32 update_collision_and_resolve_cleared(BattleObject *object, u32 entry_r4, u32 entry_r6) {
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -7772,7 +7765,7 @@ static void call_transformation_handler(u32 handler_addr) {
  * The original's preload of the collision data pointer is dead: the callee
  * does not read r6, and the caller's r6 is restored from the stack anyway. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_transformation_handler(BattleObject *battle_object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void run_transformation_handler(BattleObject *battle_object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R3 = entry_r3;
@@ -8937,7 +8930,7 @@ static void call_ai_table_handler(u32 target, u32 hit_elem, u32 battle_obj, u32 
  * sprite animation unless the AI-data flag bit 0x80000 says to skip it.
  * Out-of-range actor types clear flag 0x80 and return. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void beast_transformation_ai_step(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void beast_transformation_ai_step(BattleObject *battle_obj, AIAttackVars *attack_vars, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -13067,7 +13060,7 @@ static u32 rush_forward_arrive(BattleObject *attacker, AIAttackVars *attackVars)
 /* Rush-forward attack step. Returns 1 while the attack is running, 0 when it has ended.
  * The attacking object is handed back through attackerOut. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 attack_rush_forward(BattleObject *self, u32 *attackerOut) {
+u32 attack_rush_forward(BattleObject *self, u32 *attackerOut) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)self;
     AIAttackVars *attackVarsAddr = G(AIAttackVars, (uintptr_t)self->AIDataPtr + 0xA0); /* attack vars inside the AI data */
@@ -15346,7 +15339,7 @@ static void call_phase_handler_battle_object_runPhaseHandler_8016396(u32 phase, 
 
 /* Runs the phase handler selected by the object's CurPhase byte. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_phase_handler(BattleObject *battle_object) {
+void run_phase_handler_battle_object_runPhaseHandler_8016396(BattleObject *battle_object) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)battle_object;
     u32 phase = battle_object->CurPhase;
@@ -15358,7 +15351,7 @@ static void run_phase_handler(BattleObject *battle_object) {
 Next battle_object_runPhaseHandler_8016396(void) {
     /* The handler call overwrites LR, so keep the caller's return address for the return. */
     u32 return_addr = LR;
-    run_phase_handler(G(BattleObject, R5));
+    run_phase_handler_battle_object_runPhaseHandler_8016396(G(BattleObject, R5));
     LR = return_addr;
     RETURN_TO_CALLER();
 }
@@ -16359,7 +16352,7 @@ Next battle_fadeOutAndDespawnSelfActor_801664E(void) {
 void dispatch_by_type_and_index(u32 arg_r4, u32 arg_r5, u32 arg_r7, u32 arg_r8);
 
 /* Run the AI routine that matches the battle object's actor type and AI index. */
-static void dispatch_ai_by_type_and_index(u32 ai_data, u32 battle_object, u32 attack_vars, u32 collision_data) {
+void dispatch_ai_by_type_and_index(u32 ai_data, u32 battle_object, u32 attack_vars, u32 collision_data) {
     dispatch_by_type_and_index(ai_data, battle_object, attack_vars, collision_data);
 }
 
@@ -17616,7 +17609,7 @@ static inline u32 call_object_getFlag_battle_objectStatePendingCommit(u32 r5) {
 /* On first entry: reset the object's collision, drop its related object and play a sound.
  * Then, unless the hold flag is set, make the pending state/action the current one.
  * Returns the object flags while held, or 0 once committed. */
-static u32 commit_pending_state(u32 r4, BattleObject *object, u32 r7, u32 r8) {
+u32 commit_pending_state(u32 r4, BattleObject *object, u32 r7, u32 r8) {
     u32 object_flags;
 
     if (object->PhaseInitialized == 0) {
@@ -18058,7 +18051,7 @@ static void call_move_phase_handler(u32 table_offset, u32 handler) { /* register
  *   0 = advance the object phase, 4 = land on the destination panel,
  *   8 = count down or reset. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_move_phase(BattleObject *object, u32 entry_r4, u32 entry_r7, u32 entry_r8) {
+void dispatch_move_phase(BattleObject *object, u32 entry_r4, u32 entry_r7, u32 entry_r8) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = (u32)(uintptr_t)object;
@@ -18484,7 +18477,7 @@ static void update_battle_object_sprite_inner(BattleObject *obj) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_battle_object_sprite(BattleObject *obj) {
+void update_battle_object_sprite_battleObject_updateSprite_8016E64(BattleObject *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -18493,7 +18486,7 @@ static void update_battle_object_sprite(BattleObject *obj) {
 }
 
 Next battleObject_updateSprite_8016E64(void) {
-    update_battle_object_sprite(G(BattleObject, R5));
+    update_battle_object_sprite_battleObject_updateSprite_8016E64(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -19056,7 +19049,7 @@ static void init_navi_object_inner(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void init_navi_object(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
+void init_navi_object(u32 r4, BattleObject *obj, u32 r7, u32 r8) {
     u32 kept_r4 = R4, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = r4;
@@ -19099,7 +19092,7 @@ static void call_phase_handler_battleObject_dispatchPhaseByPaused_80170C4(u32 ph
 
 /* Run the object's current phase handler while the battle is unpaused. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_phase_unless_paused(BattleObject *object, const u32 *phase_handlers, u32 entry_r3) {
+void dispatch_phase_unless_paused(BattleObject *object, const u32 *phase_handlers, u32 entry_r3) {
     /* the guest calls below take these registers from here */
     R3 = entry_r3;
     R5 = (u32)(uintptr_t)object;

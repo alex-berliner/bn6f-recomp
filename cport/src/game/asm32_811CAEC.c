@@ -11364,11 +11364,6 @@ typedef struct {
     u32 r4;    /* high half of the last entry (invert sweep only) */
 } LockSweep;
 
-typedef struct {
-    u32 r4;
-    u32 r6;
-    u32 r7;
-} FieldLockResult;
 
 /* Pre-call pass for mode 0: an entry whose low halfword is empty becomes the marker. */
 static LockSweep lock_sweep_mark_empty(u32 base, u32 count, u32 off) {
@@ -11436,7 +11431,7 @@ static u32 call_dispatch_target(u32 target, u32 a0, u32 a1, u32 a2, u32 a3,
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8) {
+FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8) {
     /* the guest calls below take these registers from here */
     R8 = entry_r8;
     FieldLockResult result;

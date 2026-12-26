@@ -3089,7 +3089,7 @@ static void run_loc_8142BFE(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_
 /* Entry into the shared routine at loc_8142BFE with its r7 value set to 0x14.
  * The shared routine leaves the output registers and flags for the caller. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7,
+void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7,
                                       u32 saved_lr) {
     /* the guest calls below take these registers from here */
     R4 = saved_r4;

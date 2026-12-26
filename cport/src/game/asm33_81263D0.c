@@ -771,7 +771,7 @@ static void update_battle_sprite_inner(SubMenu *obj) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_battle_sprite(SubMenu *obj) {
+void update_battle_sprite(SubMenu *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -1402,7 +1402,7 @@ static void call_menu_handler_address(u32 handler, u32 state) { /* register form
 /* Look up the status-menu handler for the object's current state and run it.
  * The table is indexed by the raw state byte (not scaled by 4), as the original does. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_status_menu_handler(BattleObject *battle_object, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void run_status_menu_handler(BattleObject *battle_object, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -6093,7 +6093,7 @@ static void finalize_object_list(u32 buf, u16 count, u8 arg2, u8 arg3) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void build_battle_objects(SubMenu *object_ptr, u32 entry_r8) {
+void build_battle_objects(SubMenu *object_ptr, u32 entry_r8) {
     /* the guest calls below take these registers from here */
     R8 = entry_r8;
     const u32 buf = A_dword_2027590;
@@ -6309,7 +6309,7 @@ static void call_key_item_handler(u32 handler_address, u32 table_offset) {
 /* Look up the handler for the menu state byte at object+1 and run it.
  * The handler receives the object in r5 and leaves its results there. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_key_item_menu(SubMenu *object, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void dispatch_key_item_menu(SubMenu *object, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -15101,7 +15101,7 @@ static void position_option_sprite_inner(u8 *submenu, u32 index, u32 entry_r4, u
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void position_option_sprite(u8 *submenu, u32 index, u32 entry_r4, u32 entry_r6) {
+void position_option_sprite(u8 *submenu, u32 index, u32 entry_r4, u32 entry_r6) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;

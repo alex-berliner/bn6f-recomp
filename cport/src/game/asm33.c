@@ -586,7 +586,7 @@ static void folder_menu_state4(u32 state) {
  * registers, and the handler's results (r5, r8-r12) are likewise left in the
  * guest registers by GUEST_CALL, so nothing needs to be passed back up here. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void handle_chip_folder_menu(SubMenu *menu, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void handle_chip_folder_menu(SubMenu *menu, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;
@@ -764,7 +764,7 @@ static void call_sub_8123D24_sub_812349C(void) {
  * handler, the panel layout (two sub_8135xxx calls using the window-pane data
  * at unk_201D220), and finalize the screen setup. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void chip_folder_init_gfx(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+void chip_folder_init_gfx(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R1 = entry_r1;
@@ -2811,7 +2811,7 @@ static void call_subchip_handler_DispatchSubChipMenu8123F5C(u32 handler_addr, u3
  * at offset 1 of the state struct, used directly as a byte offset into the
  * jump table (not scaled). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_subchip_menu(SubMenu *state, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void dispatch_subchip_menu(SubMenu *state, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     R4 = entry_r4;

@@ -209,7 +209,7 @@ static void enter_entry_table_body(u32 entryParam, u32 entrySize, u32 sourceData
 
 /* Set up the submenu's entry table from byte_812DABC (parameters 9 and 0x44). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+void submenu_init_entry_table(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = entry_r5;
@@ -629,13 +629,9 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 value;
-    u32 options;
-} ChatboxTransitionResult;
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
+ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)state;
     u32 fade = call_screenFade_80062C8_sub_812ED58();
@@ -757,7 +753,7 @@ static void call_loc_812ee38(u32 arg) { /* register form: calls loc_812EE38, whi
  * reopen the selected window with its text and respawn the scene objects.
  * state is the caller's r5 structure; r6 is only handed on to battle_spawnTable812DAC4IfSlot0Free_812EB92. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void restore_map_background(u32 state, u32 r6, u32 entry_r5, u32 entry_r6) {
+void restore_map_background(u32 state, u32 r6, u32 entry_r5, u32 entry_r6) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;

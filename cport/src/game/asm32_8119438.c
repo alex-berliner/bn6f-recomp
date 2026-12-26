@@ -220,7 +220,7 @@ static void render_chip_gfx_and_text_inner(S2008450 *panel) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void render_chip_gfx_and_text(S2008450 *panel) {
+void render_chip_gfx_and_text(S2008450 *panel) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)panel;
@@ -1254,7 +1254,7 @@ static s32 beast_sp_advance_and_draw_inner(S2008450 *obj) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static s32 beast_sp_advance_and_draw(S2008450 *obj) {
+s32 beast_sp_advance_and_draw(S2008450 *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -3677,7 +3677,7 @@ static inline call_sub_811A4DC_result call_sub_811A4DC(Rec_sub_811A4DC_5 *r5) {
  * way, so they are dropped. The chain ends with sub_811A4DC, whose results
  * (r2, r3, r10, r11) the wrapper call leaves in the registers.
  * Returns the object pointer unchanged (the original pops r5). */
-static u32 setup_submenu_sprite(S2008450 *entry_sprite) {
+u32 setup_submenu_sprite(S2008450 *entry_sprite) {
     u32 sprite = (uintptr_t)entry_sprite;
     u32 init_slot = 0x24;
     u32 gfx_table = A_byte_20231A0;
@@ -3748,7 +3748,7 @@ static void call_state_handler_sub_811A4DC(u32 handler, u32 table_offset) { /* r
 /* Run the object's handler for its current state (table off_811A4F4:
  * submenu_noOp_811A4FC, object_dispatchUpdate_811A500), then update its sprite. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_object_by_state(u32 object) {
+void update_object_by_state_sub_811A4DC(u32 object) {
     /* the guest calls below take these registers from here */
     R5 = object;
     u32 table_offset = LD8(object + STATE_OBJECT_CUR_STATE) * 4;
@@ -3762,7 +3762,7 @@ static void update_object_by_state(u32 object) {
 Next sub_811A4DC(void) {
     /* every handler of the table puts r4-r7 back, as its callers rely on */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    update_object_by_state(R5);
+    update_object_by_state_sub_811A4DC(R5);
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -3921,7 +3921,7 @@ Next sprite_updatePositionAndClamp_811A57C(void) {
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 
 /* Clear the sprite's scale counter and make the sprite unscalable. */
-static void clear_sprite_scale_and_unscalable(u32 scale_counter_addr) {
+void clear_sprite_scale_and_unscalable(u32 scale_counter_addr) {
     clear_scale_counter_and_make_unscalable(scale_counter_addr);
 }
 
@@ -10379,7 +10379,7 @@ static void sprite_update_anim_passthrough(void) {
  * sprite_updateAnimPassthrough_811C22C leaves them.
  * ------------------------------------------------------------------ */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void setup_gui_sprite_object(S2008450 *work) {
+void setup_gui_sprite_object(S2008450 *work) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)work;
@@ -11888,7 +11888,7 @@ static bool call_object_handler(u32 handler, u32 obj) { /* register form: calls 
 
 /* Loops over the handler chosen by the object's record until a handler returns nonzero,
  * then updates the over-limit flag and refreshes the sprite. */
-static void update_battle_object_state(S2008450 *obj) {
+void update_battle_object_state_battleObject_runStateMachineTick_811CA94(S2008450 *obj) {
     bool zero;
 
     do {
@@ -11909,7 +11909,7 @@ static void update_battle_object_state(S2008450 *obj) {
 }
 
 Next battleObject_runStateMachineTick_811CA94(void) {
-    update_battle_object_state(G(S2008450, R5));
+    update_battle_object_state_battleObject_runStateMachineTick_811CA94(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 

@@ -260,7 +260,7 @@ static void set_spawn_flags(SpawnedBattleObject *out, u32 nz_value, u32 cmp_a, u
 /* Spawn a battle object of OBJ_TYPE from the five words of its record and attach it to the linked list, if a slot was free. */
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params) {
     BattleObjectSpawn spawned = spawn_battle_object_from_words(obj_type, index, x, y, z, params);
-    SpawnedBattleObject out = { .r0 = spawned.r0, .r1 = spawned.r1, .r2 = spawned.r2, .r3 = spawned.r3, .object = spawned.r5 };
+    SpawnedBattleObject out = { .r0 = spawned.r0, .r1 = spawned.r1, .r2 = spawned.r2, .r3 = spawned.r3, .object = G(BattleObject, spawned.r5) };
 
     if (spawned.r5 == 0) {
         set_spawn_flags(&out, 0, spawned.cmp_a, spawned.cmp_b);
@@ -289,7 +289,7 @@ Next object_spawnType1(void) {
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
-    R5 = out.object;
+    R5 = (u32)(uintptr_t)out.object;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();
 }
@@ -670,7 +670,7 @@ static u32 link_spawned_battle_object(u32 battleObject) {
  * run while the stack pointer still points at the record, so it stays in this
  * function. Left as it is. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R4 = params;
@@ -2098,7 +2098,7 @@ static Struct2001010 *call_custom_end_handler(u32 handler, u32 state_base, u32 t
 /* Runs the minigame's custom end handler from its table entry (if it has one), then
  * clears the minigame state block. The block pointer is whatever r5 the handler left. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void end_minigame_effect(u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void end_minigame_effect(u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
@@ -3299,7 +3299,7 @@ static void run_npc_handler(u32 handler, u32 table_offset, u32 npc, u32 game_sta
  * NPC objects are disabled by their event flag. While battle-paused, only NPCs
  * marked to update during a pause are run. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_overworld_npcs(u32 entry_r2) {
+void update_overworld_npcs(u32 entry_r2) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     if (!call_TestEventFlagFromImmediate_TryUpdateEachOverworldNPCObject_800461E(EVENT_NPC_OBJECTS_DISABLED >> 8,
@@ -5540,7 +5540,7 @@ static void call_load_indexed_palette(u32 idx) {
 /* ---------- main typed function ---------- */
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -5825,11 +5825,6 @@ struct FadeCheck_EnterMap {
  * adapter reproduces: on the normal path the original's last flag write is
  * `movs r0, #4` (N clear, Z clear); on the fade-active early return the
  * callee's boolean answer (Z set, N clear) is reproduced by 0. */
-struct EnterMapExit {
-    u32 r0;
-    u32 r1;
-    u32 nz_value;
-};
 
 /* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
 static struct FadeCheck_EnterMap check_screen_fade_EnterMap(void) {
@@ -6008,7 +6003,7 @@ static void set_screen_fade_EnterMap(u32 param1, u32 param2) {
 /* Body of EnterMap. `toolkit` is the r10 toolkit base the caller provides;
  * the game state pointer is read from it. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static struct EnterMapExit enter_map(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+struct EnterMapExit enter_map(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = entry_r5;
@@ -6267,7 +6262,7 @@ static void call_sub_8005AF4(void) {
 /* Per-frame overworld map update: cutscene, object movement, interactions,
  * camera, tile scroll, sprite drawing, events, and battle check. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void map_update_body(GameState *game_state, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void map_update_body(GameState *game_state, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R6 = entry_r6;
@@ -6432,7 +6427,7 @@ static void call_sub_800531C(void) {
  * start countdown has finished and the screen fade is still in progress, hands control to the
  * battle main loop (endBattleAndEnterMap_800531C). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void do_battle_init(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void do_battle_init(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -6688,7 +6683,7 @@ static void game_state_tick_inner(GameState *self, u32 entry_r4, u32 entry_r6, u
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void game_state_tick(GameState *self, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+void game_state_tick(GameState *self, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -7114,7 +7109,7 @@ static void pet_menu_update_and_handle_exit_inner(u32 entry_r4, u32 entry_r5, u3
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void pet_menu_update_and_handle_exit(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void pet_menu_update_and_handle_exit(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -7686,9 +7681,6 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworld
 /* Overworld scene step: run the per-frame update and draw chain, then, unless the
  * screen-fade check sets Z (beq locret), reset the scene and set the main
  * jumptable state to 0x44. Returns the r8..r12 the original leaves behind. */
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} OverworldStepRegs;
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static OverworldStepRegs overworld_scene_step_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
@@ -7754,7 +7746,7 @@ static OverworldStepRegs overworld_scene_step_inner(u32 entry_r4, u32 entry_r5, 
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static OverworldStepRegs overworld_scene_step(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+OverworldStepRegs overworld_scene_step(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -7801,13 +7793,6 @@ struct FadeCheck_sub_8005642 {
 /* Final register values the adapter has to publish. Registers the original only
  * leaves behind from a callee (r2/r3, r8-r12, lr) and the C/V flags are already
  * correct in the guest register file and are left untouched by the adapter. */
-struct ScenarioRestartResult {
-    u32 r0;
-    u32 r1;
-    u32 r5;
-    u32 r7;
-    u32 nz_operand; /* value whose N/Z the adapter publishes, like the original's last flag write */
-};
 
 /* register form: calls dispatch_80339CC outside this file, which has no typed C interface yet */
 static void call_dispatch_80339CC_sub_8005642(void) {
@@ -7999,7 +7984,7 @@ static struct ScenarioRestartResult restart_scenario_inner(u32 r5_in, u32 r7_in,
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in, u32 entry_r4, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in, u32 entry_r4, u32 entry_r6, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -8255,7 +8240,7 @@ static void tick_frame_and_handle_fade_transition_inner(u32 entry_r4, u32 entry_
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void tick_frame_and_handle_fade_transition(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void tick_frame_and_handle_fade_transition(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -8883,9 +8868,6 @@ static inline call_mainState_resetGameAndGoto28_8005524_result call_mainState_re
 }
 
 /* Registers the frame loop hands back to its caller. */
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} FrameRegs;
 
 /* One frame of the main state. Each callee's returned registers are carried
  * into the next call, as the original leaves them in r4-r12. */
@@ -8959,7 +8941,7 @@ static FrameRegs mainState_runFrame_inner(u32 r4, u32 r5, u32 r6, u32 r7,
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static FrameRegs mainState_runFrame(u32 r4, u32 r5, u32 r6, u32 r7,
+FrameRegs mainState_runFrame(u32 r4, u32 r5, u32 r6, u32 r7,
                                     u32 r9, u32 r10, u32 r11, u32 r12) {
     u32 kept_r4 = R4, kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */

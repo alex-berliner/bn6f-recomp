@@ -2586,7 +2586,7 @@ void update_all_panel_parameters_via_address(void);
 
 /* Battle start step: recompute the parameters of every battle panel. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void init_refresh_panel_params(u32 entry_r6, u32 entry_r7) {
+void init_refresh_panel_params(u32 entry_r6, u32 entry_r7) {
     u32 kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R6 = entry_r6;
@@ -6630,7 +6630,7 @@ static u32 clamp_final_damage(u32 damage) {
  * the original's final `add r3, #oCollisionData_FinalDamage`.
  * Leaves r2 as battleObject_accumulateFinalDamageUpperBound_802CE10 left it (callers read it from there). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 total_panel_damage(BattleObject *object_ptr) {
+u32 total_panel_damage(BattleObject *object_ptr) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object_ptr;
@@ -6770,7 +6770,6 @@ Next battle_resolveContactOffsetWithArg1_800E45E(void) {
 }
 
 /* ── battle_objectResolveContactOffset_800E468 ── */
-typedef struct { u32 x, y, extra; } ContactOffset;
 
 /* register form: calls battle_dispatchObjectContactHandler_800E498 outside this file, which has no typed C interface yet */
 static ContactOffset dispatch_contact_handler(u8 contact_type) {
@@ -6793,7 +6792,7 @@ static bool panel_check_alliance(u32 x, u32 y, u32 panel_y) {
  * panel (object position + offset) belongs to the object's alliance;
  * otherwise the result is (0, 0, 0). */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ContactOffset get_contact_offset(BattleObject *obj) {
+ContactOffset get_contact_offset(BattleObject *obj) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
     u8 type = obj->ContactState;
@@ -7244,7 +7243,7 @@ static void player_object_moving_to_panel_check_inner(u32 x, u32 y, BattleObject
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void player_object_moving_to_panel_check(u32 x, u32 y, BattleObject *obj) {
+void player_object_moving_to_panel_check(u32 x, u32 y, BattleObject *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;

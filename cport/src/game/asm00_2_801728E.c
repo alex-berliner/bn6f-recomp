@@ -788,7 +788,7 @@ static void spawn_effect_object_pair(u32 source, u32 x, u32 y, u32 z) {
  * effect-object pair at its position and arm the 21-frame countdown into phase 8.
  * Nothing happens while time stop is active. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void begin_destruction_sequence(BattleObject *obj, u32 entry_r2) {
+void begin_destruction_sequence(BattleObject *obj, u32 entry_r2) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     if (battle_time_stopped())
@@ -884,15 +884,10 @@ enum {
     INTRO_PHASE_INITIALIZED = 8
 };
 
-typedef struct {
-    u32 value;
-    u32 comparisonLeft;
-    u32 comparisonRight;
-} IntroResult;
 
 /* Advance the sprite's intro effects until the battle object is ready. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static IntroResult tick_intro(BattleObject *object) {
+IntroResult tick_intro(BattleObject *object) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)object;
     u32 timer = object->Timer + 1;
@@ -1316,7 +1311,7 @@ static BattleObject *begin_paralysis(u32 actorContext, BattleObject *object, u32
     return object;
 }
 
-static bool update_paralysis(u32 actorContext, BattleObject *object, u32 aiContext,
+bool update_paralysis(u32 actorContext, BattleObject *object, u32 aiContext,
                              u32 battleContext, u32 *flagMask, u32 *timerOffset) {
     if (!object->PhaseInitialized)
         object = begin_paralysis(actorContext, object, aiContext, battleContext);
@@ -2964,16 +2959,10 @@ enum {
     MOVE_SUBSTATE_PHASE_COUNTDOWN = 8
 };
 
-typedef struct {
-    step_result handler_result; /* what the handler returned, and the value that gives N and Z */
-    bool carry;
-    bool overflow;
-    bool keeps_carry_overflow;  /* carry and overflow stay as the handler left them */
-} MoveSubStateResult;
 
 /* Runs the handler for the object's move sub-state. Only the phase countdown hands back
  * collision_data and object_flags_battle_runMoveSubState; the other handlers leave both alone. */
-static MoveSubStateResult run_move_substate(BattleObject *obj, u32 *collision_data, u32 *object_flags_battle_runMoveSubState) {
+MoveSubStateResult run_move_substate(BattleObject *obj, u32 *collision_data, u32 *object_flags_battle_runMoveSubState) {
     u32 substate_offset = obj->MoveSubState;
     u32 handler = off_8017CD4[substate_offset / sizeof(*off_8017CD4)];
     MoveSubStateResult result = { { substate_offset, substate_offset }, false, false, true };
@@ -9191,7 +9180,7 @@ static BattleObject *process_enemy_collision_results_inner(BattleObject *obj, u3
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static BattleObject *process_enemy_collision_results(BattleObject *obj, u32 removal_context, u32 entry_r4) {
+BattleObject *process_enemy_collision_results(BattleObject *obj, u32 removal_context, u32 entry_r4) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;

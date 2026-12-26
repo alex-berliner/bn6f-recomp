@@ -307,7 +307,7 @@ static void apply_damage_to_player_inner(BattleObject *player, CollisionData *co
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void apply_damage_to_player(BattleObject *player, CollisionData *collision, u32 r10_val) {
+void apply_damage_to_player(BattleObject *player, CollisionData *collision, u32 r10_val) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)player;
@@ -10704,11 +10704,6 @@ static inline call_dispatch_801DACC_result call_dispatch_801DACC_battle_dispatch
 #define KIND_EFFECT_NO_ACTOR   0xFF
 #define KIND_WITH_EXTRA_FLAGS  0x24
 
-typedef struct {
-    u32 status;        /* 0 = effect started, 1 = not started */
-    u32 r3;            /* value left in r3 */
-    u32 cmpA, cmpB;    /* a compare that reproduces the final C and V flags */
-} KindEffectResult;
 
 /* Run the setup handler for this effect kind. The handlers also expect the
  * kind's data record in r4 and the effect state block in r5. */
@@ -10747,7 +10742,7 @@ static KindEffectResult kind_effect_result(u32 status, u32 r3, bool carry, bool 
 
 /* Start the battle effect of the given kind, unless one is already running or
  * no actor slot is free. */
-static KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3,
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3,
                                              bool entryOverflow) {
     u32 state = A_byte_2036840;
     u32 requestFlags = LD32(A_eStruct2035280 + 0x40);

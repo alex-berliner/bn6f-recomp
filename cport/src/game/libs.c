@@ -4187,7 +4187,7 @@ enum {
 /* register form: the callees (including the connection callback) must run with the original's
  * stack depth and r4-r6 values, and the return address is taken back from the stack frame. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 rfu_handle_conn_timeout(u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+u32 rfu_handle_conn_timeout(u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* the guest calls below take these registers from here */
     R7 = r7;
     R8 = r8;
@@ -7000,16 +7000,11 @@ static const u32 sCarryOverflowOperands[4][2] = {
     { 0x80000000, 0x80000000 }, /* C=1 V=1 */
 };
 
-typedef struct {
-    u32 r1;       /* value the original leaves in r1 */
-    u32 nzValue;  /* value with the final N/Z flags */
-    u32 cvIndex;  /* final C (bit 0) and V (bit 1) flags */
-} LinkUpdateResult_sub_8146F90;
 
 /* Run one tick of the wireless link: step the connection state machine, service
  * pending disconnect / link-state requests, exchange data, then react to the
  * resulting link status. r4, r9, r11 and r12 are only handed on to the callees. */
-static LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2,
+LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2,
                                              u32 r4, u32 r9, u32 r11, u32 r12) {
     LinkUpdateResult_sub_8146F90 result;
     u32 buffer = A_byte_200AF80;
@@ -10958,7 +10953,7 @@ static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 init_wireless_session(u32 entry_r8, u32 entry_r9) {
+u32 init_wireless_session(u32 entry_r8, u32 entry_r9) {
     u32 kept_r8 = R8, kept_r9 = R9;
     /* the guest calls below take these registers from here */
     R8 = entry_r8;
@@ -15823,11 +15818,6 @@ enum {
 
 /* r1-r3 as the original leaves them, plus operands that reproduce its final flags:
  * ADDS flagA, flagB gives C and V; then nzValue gives N and Z. */
-typedef struct {
-    u32 r1, r2, r3;
-    u32 flagA, flagB;
-    u32 nzValue;
-} SendDataResult;
 
 static void keep_flags(SendDataResult *result, bool z, bool n, bool c, bool v) {
     if (c && v) {
@@ -16029,7 +16019,7 @@ static SendDataResult send_data(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, 
 /* register form: callees leave SP-derived values in r12, so they must run below the
  * original's 12-byte saved-register frame; r4 and r5 are restored as its pop does. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static SendDataResult send_data_in_frame(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+SendDataResult send_data_in_frame(u8 clockChange, u32 r3, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* the guest calls below take these registers from here */
     R7 = r7;
     R8 = r8;
@@ -17159,7 +17149,7 @@ static u32 copy_ni_payload(u32 src, u32 destPtr, u32 size, u32 callback,
 /* Handle one incoming NI (guaranteed-delivery) data packet for a connection slot.
  * Returns the value the original leaves in r2; it starts out as the source pointer. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u32 entry_r11, u32 entry_r12) {
+u32 ni_receive_packet(u32 slot, Rec_ni_receive_packet_packet *packet, u32 src, u32 entry_r11, u32 entry_r12) {
     /* the guest calls below take these registers from here */
     R11 = entry_r11;
     R12 = entry_r12;

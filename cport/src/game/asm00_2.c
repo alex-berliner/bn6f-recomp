@@ -1465,7 +1465,7 @@ static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result call_inde
  * r0 = handler table, r4/r5/r8 = dispatcher context values, guest r10 passes
  * through untouched inside the wrapper. All results stay in the guest state. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_actor_ai_handlers(u32 handler_table, u32 ctx_r4, u32 ctx_r5, u32 ctx_r8, u32 entry_r7) {
+void dispatch_actor_ai_handlers(u32 handler_table, u32 ctx_r4, u32 ctx_r5, u32 ctx_r8, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R7 = entry_r7;
     call_indexByActorTypeAndAIIdxThenDispatch_800F420(handler_table, ctx_r4, ctx_r5, ctx_r8);
@@ -1537,10 +1537,6 @@ Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
  * Looks up the AI handler for a battle object by actor type, then by AI index,
  * and calls it. r0 = actor table, r5 = battle object.
  * Returns the handler's r0; the flags are left as the handler leaves them. */
-typedef struct {
-    u32 handlerResult;   /* r0 returned by the handler */
-    u32 aiIndexOffset;   /* aiIndex << 2, the value of the last lsl */
-} AiDispatchResult;
 
 /* Calls the AI handler at a code address through a register-form helper.
  * Sets r0 = handler and r1..r3 to the lookup values the original passes on,
@@ -1564,7 +1560,7 @@ static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 hand
 
 /* Reads the AI data, finds the handler through the two-level table, and runs it. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8) {
+AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = (u32)(uintptr_t)battleObject;
@@ -4875,7 +4871,7 @@ static void refresh_ai_data_inner(BattleObject *battle_object) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void refresh_ai_data(BattleObject *battle_object) {
+void refresh_ai_data(BattleObject *battle_object) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)battle_object;
@@ -7679,12 +7675,8 @@ u32 battle_object_set_element(BattleObject *object, u32 element);
 #define NAVI_STAT_SECONDARY_ELEMENT  0x2C
 #define NAVI_STAT_FALLBACK_ELEMENT   0x10
 
-typedef struct {
-    u32 set_element_result;       /* what battle_object_set_element returned */
-    bool has_secondary_stat;      /* the weakness came straight from the secondary stat */
-} ElementWeaknessSetup;
 
-static ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object) {
+ElementWeaknessSetup apply_navi_element_weakness(BattleObject *battle_object) {
     u32 object_address = (uintptr_t)battle_object;
     u32 element;
     u32 weakness_index;
@@ -8784,7 +8776,7 @@ static u32 invoke_enemy_ai_routine(u32 routine, u32 version_offset) {
  * the table at off_8010E0C, and its AI index selects the routine in that row.
  * Then it runs that routine and returns its result. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 dispatch_enemy_ai(u32 enemy_idx, u32 entry_r3, u32 entry_r5) {
+u32 dispatch_enemy_ai(u32 enemy_idx, u32 entry_r3, u32 entry_r5) {
     /* the guest calls below take these registers from here */
     R3 = entry_r3;
     R5 = entry_r5;
@@ -9306,7 +9298,7 @@ static void call_guest_handler(u32 handler, u32 kind_index, u32 slot_index, bool
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void teardown_run(u32 kind, u32 slot, u32 entry_r5) {
+void teardown_run(u32 kind, u32 slot, u32 entry_r5) {
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
     u32 *row = off_801105C[kind];
@@ -19136,17 +19128,12 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
     return R0;
 }
 
-typedef struct {
-    u32 result;   /* final r0: byte 0x0B of the chip record */
-    u32 r6;       /* entry r6, restored by the original's pop */
-    AIAttackVars *r7;       /* entry r7 (the attack-vars block), restored by the original's pop */
-} UseChipResult;
 
 /* Called when the player or an AI uses a chip. Looks up the chip's attack parameters,
  * lets the dispatcher swap the chip, writes the results into the attack-vars block,
  * applies the chip's effects, and returns a byte from the chip record. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *battleIn, AIAttackVars *attackVars, u32 extra8, u32 extra9, u32 extra11, u32 extra12, u32 entryR6, u32 entry_r4) {
+UseChipResult use_chip_related(u32 chipArg, u32 chipWord, BattleObject *battleIn, AIAttackVars *attackVars, u32 extra8, u32 extra9, u32 extra11, u32 extra12, u32 entryR6, u32 entry_r4) {
     u32 kept_r4 = R4, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -20032,7 +20019,7 @@ static bool pwr_atk_chip_ready_inner(u32 battle_object, u32 force_armed, BattleO
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
+bool pwr_atk_chip_ready(u32 battle_object, u32 force_armed, BattleObject *owner_object) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)owner_object;

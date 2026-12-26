@@ -26,6 +26,13 @@ class TestSynthCalls(unittest.TestCase):
         self.assertEqual(got[2:16], hdr[2:16])
         self.assertEqual(hdr[17], 0x08001234)
 
+    def test_no_free_slot_sets_only_the_slot_words(self):
+        mem = bytes(0x40000 + 0x8000)
+        got = sc.no_free_slot(mem)
+        self.assertEqual(sc.slot_bits(), (0x02034000, 0x02034F54, 0x02036710))      # object types 1, 3 and 4
+        self.assertEqual([k for k in range(0, len(got), 4) if got[k:k + 4] != bytes(4)], [0x34000, 0x34F54, 0x36710])
+        self.assertEqual(mem, bytes(len(mem)))
+
     def test_captured_and_synthetic_calls_are_told_apart(self):
         with tempfile.TemporaryDirectory() as d:
             for f in ("snap_battle_0.bin", "snap_battle_0.exit.bin", "snap_synth_0.bin"):

@@ -1597,7 +1597,7 @@ static void call_camera_mode_handler(u32 handler, u32 mode) { /* register form: 
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_camera_update(Camera *camera, const u32 *handlers) {
+void dispatch_camera_update(Camera *camera, const u32 *handlers) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)camera;
     /* The camera mode is a byte offset into the handler table. */

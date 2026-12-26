@@ -659,7 +659,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
  * The three caller values are passed through to the object-freeing routine. The value
  * left in r2 is the one the last callee (the navi reload) produces, so it is not set here. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
+void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 caller_arg_c, u32 entry_r4, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12) {
     u32 kept_r4 = R4, kept_r6 = R6, kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -4539,7 +4539,7 @@ static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7) {
+void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R5 = (u32)(uintptr_t)battle_state;
@@ -5516,7 +5516,7 @@ static void spawn_enemy_object_default(void) {
 /* Spawn an enemy battle object on its panel for its alliance, with the extra spawn word
  * left at its default of zero. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R0 = entry_r0;
     R1 = entry_r1;
@@ -5944,12 +5944,6 @@ static inline call_battle_getStateByteNibbles_800A832_result_battle_main_8007800
  * Preserved: r4, r5 (saved/restored via push/pop in original).
  * Flags on return: N,Z from TST(R0,R0); C=0; V=0. */
 
-typedef struct {
-    u32 pauseFlag;
-    u32 nibbleLo;
-    u32 nibbleHi;
-    u32 effectsCount;
-} BattleMainResult;
 
 /* Call a battle-state handler through its jump table address (self in r5).
  * Returns r5 as the handler leaves it, which the bookkeeping afterwards uses. */
@@ -5962,7 +5956,7 @@ static u32 run_state_handler(u32 stateByte, u32 handler, u32 battleState) { /* r
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
+BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;

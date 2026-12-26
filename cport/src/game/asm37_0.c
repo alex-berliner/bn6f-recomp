@@ -6095,7 +6095,7 @@ L_0813D4CC:;
  * register form: dead code (unreachable); runs the lifted body on the guest registers: the arguments go in r0,
  * r5, r6, r8, r9, r11, r12, the result comes from r0, and LR is kept as GUEST_CALL keeps it
  */
-static u32 sub_813D48C_typed(u32 a0, u32 a5, u32 a6, u32 a8, u32 a9, u32 a11, u32 a12) {
+u32 sub_813D48C_typed(u32 a0, u32 a5, u32 a6, u32 a8, u32 a9, u32 a11, u32 a12) {
     R0 = a0;
     R5 = a5;
     R6 = a6;

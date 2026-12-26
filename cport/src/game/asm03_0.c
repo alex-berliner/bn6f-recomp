@@ -1743,7 +1743,7 @@ static void s20364c0_finalize(u32 self) {
  * R2/R3 are written as guest registers inside the camera path because the game
  * passes them forward through multiple GUEST_CALLs to battleObject_chipSelectAnimTick_8029C08. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
+void s20364c0_update(S20364C0 *self, u32 r4, u32 r6, u32 entry_r2) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     /* --- Initialization (only when state flag is zero) --- */
@@ -1892,7 +1892,7 @@ static inline void call_sub_8029C08(S20364C0 *self) {
  *  - notify scroll subsystem; wrap at end of strip
  *  - per-frame update callback                                    */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void sub_8026BF4_impl(S20364C0 *self, u32 entry_r4) {
+void sub_8026BF4_impl(S20364C0 *self, u32 entry_r4) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
@@ -2629,7 +2629,7 @@ static u32 run_battle_handler(u32 handler_addr, u32 kind, u32 menu_flag, u32 sel
 /* Runs the handler for this object's kind, then ticks its chip-select animation.
  * The wrapper leaves the scratch registers as the original does, so nothing is returned. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void battle_updateObjectByKind(BattleObject *object, u32 entry_r2) {
+void battle_updateObjectByKind(BattleObject *object, u32 entry_r2) {
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
     /* The battle-effect menu bit selects the handler's menu flag; otherwise it is 0. */
@@ -3679,7 +3679,7 @@ static void chatbox_common_update(void) {
  * follow-up update.  Returns the caller's r4, which the original only saves
  * and restores around the whole sequence. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 chatbox_step(S20364C0 *self, u32 saved_r4) {
+u32 chatbox_step_chatbox_dispatchStateHandler_802728C(S20364C0 *self, u32 saved_r4) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)self;
     u32 work = self->StepTimer;
@@ -3718,7 +3718,7 @@ static u32 chatbox_step(S20364C0 *self, u32 saved_r4) {
 /* chatbox_dispatchStateHandler_802728C(r5 = chat window object).
  * r2/r3/r5/r6/r8-r12 end up as whatever the callees leave behind. */
 Next chatbox_dispatchStateHandler_802728C(void) {
-    R4 = chatbox_step(G(S20364C0, R5), R4);
+    R4 = chatbox_step_chatbox_dispatchStateHandler_802728C(G(S20364C0, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -3978,7 +3978,7 @@ void call_mode_handler(u32 target, u32 mode, u32 context) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void dispatch_battle_object_mode(BattleObject *obj) {
+void dispatch_battle_object_mode(BattleObject *obj) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
     u32 context = obj->XVelocity;             /* per-object handler context */
@@ -4452,7 +4452,7 @@ static S20364C0 *call_chip_select_handler(u32 handler, u32 state, u32 object) {
     return G(S20364C0, R5);
 }
 
-static void chipSelect_update(S20364C0 *object) {
+void chipSelect_update(S20364C0 *object) {
     /* The state byte selects the handler. The table is indexed by this byte
      * as a plain byte offset, exactly as the original ldr r1, [r1, r0] does. */
     u32 state = (u32)object->StateHandled;
@@ -4982,13 +4982,6 @@ static inline call_battleObject_chipSelectAnimTick_8029C08_result call_battleObj
  * from the pulse animation tick and are returned to the adapter explicitly.
  */
 
-struct ChipSelectTickResult {
-    u32 pulseValueA;
-    u32 pulseValueB;
-    u32 pulseValueC;
-    u32 objectAddr;
-    u32 pulseValueD;
-};
 
 /* register form: the step handler is reached through a jump-table address
  * (the table has no struct, so it is read here), called with the step as
@@ -5007,7 +5000,7 @@ static u32 run_chip_select_state_handler(u32 step) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static struct ChipSelectTickResult chip_select_anim_tick(S20364C0 *self) {
+struct ChipSelectTickResult chip_select_anim_tick(S20364C0 *self) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)self;
     u32 step = self->StateHandled;
@@ -5469,7 +5462,7 @@ static void update_custom_screen_anim_inner(S20364C0 *self, u32 r2, u32 entry_r4
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_custom_screen_anim(S20364C0 *self, u32 r2, u32 entry_r4) {
+void update_custom_screen_anim(S20364C0 *self, u32 r2, u32 entry_r4) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R2 = r2;
@@ -5638,7 +5631,7 @@ static inline call_sprite_pushStrip_80289E4_result call_sprite_pushStrip_80289E4
 #define SLOT_FLAG_TABLE  0x55  /* per-slot highlight flag (dword_80279C4) */
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void sprite_strip_update(u32 entry_r2, S20364C0 *obj) {
+void sprite_strip_update(u32 entry_r2, S20364C0 *obj) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -5887,16 +5880,9 @@ static u32 run_kind_handler(u32 self, u32 kind) {
     return R5;
 }
 
-typedef struct {
-    u32 fifo_head;
-    u32 fifo_tail;
-    u32 fifo_free_slots;
-    u32 object;
-    u32 transfer_state;
-} Sub8027A58Result;
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static Sub8027A58Result sub_8027A58_body(u32 self_addr, S20364C0 *self, u32 entry_r4, u32 entry_r6) {
+Sub8027A58Result sub_8027A58_body(u32 self_addr, S20364C0 *self, u32 entry_r4, u32 entry_r6) {
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
     R6 = entry_r6;
@@ -6666,7 +6652,7 @@ static bool sub_802A57E_retbool(void) {
  * slot_array_ptr (r4) points to the slot array. Returns the address one past the last slot
  * (r4 + 12 * 0xC), matching the original's final r2. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 reset_battle_record(Rec_reset_battle_record_slot_array_ptr *slot_array_ptr, u32 entry_r5) {
+u32 reset_battle_record(Rec_reset_battle_record_slot_array_ptr *slot_array_ptr, u32 entry_r5) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
@@ -8090,7 +8076,7 @@ static void active_kind_8_or_9(u32 rec, u8 kind) {
  * fetch the raw id but hand it over unresolved.  Every other known kind has
  * its own handler and receives the record itself; unknown kinds run nothing. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6) {
+void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
@@ -8845,7 +8831,7 @@ static CustSelectionLayout call_selection_handler(u32 handler) {
 
 /* Queue the four highlight pieces for the current Custom Menu selection. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void draw_cust_menu_selection(S20364C0 *menu, u32 entry_r6) {
+void draw_cust_menu_selection(S20364C0 *menu, u32 entry_r6) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)menu;
@@ -9389,7 +9375,7 @@ static u32 call_custom_menu_action(u32 address, u32 entry, u32 menu,
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void handle_custom_menu_input(u32 effectArg, u32 effectData,
+void handle_custom_menu_input(u32 effectArg, u32 effectData,
                                      u32 menu, u32 battle, Joypad *joypad) {
     /* the guest calls below take these registers from here */
     R2 = effectArg;
@@ -10735,7 +10721,7 @@ static call_custMenu_matchChipComboPattern_result match_combo_in_frame(u32 chips
  * combo pattern, then copy the resulting list out for the battle.
  * Returns the buffer cursor the original leaves in r2. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 confirm_selected_chips(S20364C0 *menu) {
+u32 confirm_selected_chips(S20364C0 *menu) {
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)menu;
     menu->CustMenuStepTimer = CONFIRM_STEP_FRAMES;
@@ -11581,10 +11567,6 @@ enum {
     COMBO_MIN_CHIPS   = 3
 };
 
-typedef struct {
-    u32 result;
-    u32 r1, r2, r3;             /* scratch registers as the original leaves them */
-} ComboMatch;
 
 /* register form: the matcher is called through a table and reads the chip buffer (r7),
  * the chip count (r5) and the pattern (r3) straight from the registers */
@@ -11697,7 +11679,7 @@ static ComboMatch match_chip_combo(u32 frame, u32 chips, u32 seen_arg, u32 r2, u
 /* register form: the chip buffer lives on the guest stack and its address is used by the
  * matchers; r4-r7 are loaded for them, so they are saved and restored here */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ComboMatch match_chip_combo_default(u32 chips, u32 seen_arg, u32 r3, u32 entry_r4) {
+ComboMatch match_chip_combo_default(u32 chips, u32 seen_arg, u32 r3, u32 entry_r4) {
     u32 kept_r4 = R4;
     /* the guest calls below take these registers from here */
     R1 = seen_arg;
@@ -12341,7 +12323,7 @@ static u32 first_battle_tutorial_menu_inner(S20364C0 *menu) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 first_battle_tutorial_menu(S20364C0 *menu) {
+u32 first_battle_tutorial_menu(S20364C0 *menu) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)menu;

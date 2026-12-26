@@ -976,7 +976,7 @@ static u32 screen_fade_80062C8(void) {
 /* Sub-object step dispatch. r7 is the sub-object, r5 the parent; reads sub-state to
  * drive animation/sound updates and writes the next sub-state to the parent. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2) {
+void sub_80A5268_impl(Rec_sub_80A5268_impl_r7 *r7, OverworldMapObject *r5, u32 entry_r2) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R2 = entry_r2;
@@ -2499,7 +2499,7 @@ static u32 enter_shared_body(u32 result, u32 counter, u32 value5) {
 /* register form: the pushed r4-r7/lr frame has to sit on the guest stack,
  * because the shared body at loc_80A58FA pops it to return to the caller. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 run_setup_and_enter(u32 r4, u32 r5, u32 r6, u32 r7, u32 return_addr) {
+u32 run_setup_and_enter(u32 r4, u32 r5, u32 r6, u32 r7, u32 return_addr) {
     /* the guest calls below take these registers from here */
     R4 = r4;
     R6 = r6;
@@ -4416,7 +4416,7 @@ static inline call_battleObject_runActionSubroutineDispatch_80A6A62_result call_
  * Sets the object's state to 3, loads its sprite and animation data, clears the
  * shadow, then runs the action-subroutine dispatch. The callee wrappers leave
  * the output registers (r2 r4 r5 r6 r10 r11) set, so nothing is returned here. */
-static void battleObject_loadSprite(OverworldMapObject *obj) {
+void battleObject_loadSprite(OverworldMapObject *obj) {
     obj->Flags = 3;                                        /* state = 3 */
 
     call_sprite_load_result_battleObject_subactionLoadSprite loaded =
@@ -4538,7 +4538,7 @@ static void run_second_action_list(void) {
  * (their wrappers cannot pass it) and may be left in r4 for the caller, and the handlers can
  * replace the object in r5. A void(void) function with only C values cannot carry either one. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void battleObject_runActionSubroutineDispatch(u32 entry_r5) {
+void battleObject_runActionSubroutineDispatch(u32 entry_r5) {
     /* the guest calls below take these registers from here */
     R5 = entry_r5;
     run_first_action_list();
@@ -4567,7 +4567,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
 
 /* Release the battle object's overworld map object. The result is whatever
  * the release leaves behind, which is passed back to the caller. */
-static UnscalableResult free_map_object_and_return(u32 map_object) {
+UnscalableResult free_map_object_and_return(u32 map_object) {
     return free_overworld_map_object_FreeOverworldMapObject(map_object);
 }
 
@@ -6690,7 +6690,7 @@ static inline void call_SetEventFlagFromImmediate_battleObject_beastOutSpawn_80A
     story_flag_set_from_immediate(high, low);
 }
 
-static void spawn_beast_out(OverworldMapObject *object, u32 actionContext) {
+void spawn_beast_out(OverworldMapObject *object, u32 actionContext) {
     object->Flags = 3;
     Rec_spawn_beast_out_row *row = call_battleObject_lookupBeastOutRow_80A75A4((u32)(uintptr_t)object);
 
@@ -6872,7 +6872,7 @@ static void battle_object_update_from_cur_action_inner(OverworldMapObject *obj, 
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void battle_object_update_from_cur_action(OverworldMapObject *obj, u32 action) {
+void battle_object_update_from_cur_action(OverworldMapObject *obj, u32 action) {
     u32 kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R6 = action;
@@ -6897,7 +6897,7 @@ Next battleObject_updateFromCurAction_80A7354(void) {
 UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
 
 /* Release the overworld map object and hand back what the release routine computed. */
-static UnscalableResult release_map_object_sub_80A7398(OverworldMapObject *map_object) {
+UnscalableResult release_map_object_sub_80A7398(OverworldMapObject *map_object) {
     return free_overworld_map_object_FreeOverworldMapObject((uintptr_t)map_object);
 }
 
@@ -8260,14 +8260,8 @@ enum {
 /* battle_beastSpInit (080A78E0): set up a beast sprite object, load its
  * animation and priority, then hand off to the stepper. The stepper's
  * results are the function's results; the object address is returned too. */
-typedef struct {
-    u32 object;
-    u32 stepValue;
-    u32 toolkit;
-    u32 stepResult;
-} beast_sp_init_result;
 
-static beast_sp_init_result beast_sp_init(BattleObject *object, BattleObject *owner) {
+beast_sp_init_result beast_sp_init(BattleObject *object, BattleObject *owner) {
     object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
     /* Each sprite call can update the object it was given. */
@@ -8368,7 +8362,7 @@ static bool beastsp_run_step(u32 handler, u32 op, u32 *state_r4, u32 *obj, u32 *
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void beastsp_stepper(u32 obj, u32 src) {
+void beastsp_stepper(u32 obj, u32 src) {
     u32 kept_r5 = R5, kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R5 = obj;
@@ -8456,7 +8450,7 @@ enum {
  * and the level table, which gives the shader brightness. While fading, the step is
  * added to the object's height (high half of Z), and the shader is set to
  * the level in all three color channels. Returns the third value of the sprite update. */
-static u32 ow_brighten_to_white_step(OverworldMapObject *object) {
+u32 ow_brighten_to_white_step(OverworldMapObject *object) {
     u32 frame_index = object->Timer >> 1;
     u8 fade_step = byte_80A79B0[frame_index];
 
@@ -8486,7 +8480,7 @@ UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
 
 /* Frees an overworld map object. Returns what FreeOverworldMapObject leaves
  * behind, unchanged. */
-static UnscalableResult free_overworld_map_object_ow_freeObjectWrapper(u32 object) {
+UnscalableResult free_overworld_map_object_ow_freeObjectWrapper(u32 object) {
     return free_overworld_map_object_FreeOverworldMapObject(object);
 }
 
@@ -13707,7 +13701,7 @@ static void update_jittering_effect_inner(OverworldMapObject *object, Rec_update
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
+void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
     u32 kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R7 = (u32)(uintptr_t)effect;
@@ -17632,7 +17626,7 @@ static void run_sprite_update(void) {
 /* +0x24 a word tracking whether the active animation is showing.     */
 /* ------------------------------------------------------------------ */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_object_script *script) {
+void update_event_flag_object(OverworldMapObject *obj, Rec_update_event_flag_object_script *script) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)obj;
@@ -21188,11 +21182,6 @@ static u32 scan_attr_pair(u32 base, u32 byte_off, u16 pool[2]) {
     return count;
 }
 
-typedef struct {
-    u32 value;
-    u32 flag_a;
-    u32 flag_b;
-} ChipAttrResult;
 
 /*
  * battle_pickChipAttr_80AA910: pick a chip attribute for the active navi based on stats byte 0x26.
@@ -21203,7 +21192,7 @@ typedef struct {
  *   then pick one at random via GetPositiveSignedRNG + SWI divide.
  */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
+ChipAttrResult pick_chip_attr(u16 *a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5) {
     /* the guest calls below take these registers from here */
     R0 = (u32)(uintptr_t)a0;
     ChipAttrResult res;
@@ -21368,7 +21357,7 @@ static u32 bios_mod(u32 value, u32 divisor) { /* register form: a BIOS call (svc
  * saved r4-r7, which the original then restores with the overwritten values. The list
  * pointer is also carried in r4 through battle_collectRewardRarityMask. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 pick_random_reward(u16 *list, s32 count, u32 filtered) {
+u32 pick_random_reward(u16 *list, s32 count, u32 filtered) {
     /* the guest calls below take these registers from here */
     R2 = filtered;
     u32 reward = 0;

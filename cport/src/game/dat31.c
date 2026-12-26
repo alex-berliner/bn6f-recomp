@@ -3623,9 +3623,6 @@ static inline void call_object_setInvulnerableTime(u32 frames, u32 obj) {
 }
 
 /* Registers the routine leaves behind (r0 is always 0 by the time it returns). */
-typedef struct {
-    u32 r0, r1, r2, r3; BattleObject *r5;
-} InvulnerableTargetsResult;
 
 #define INVULNERABLE_TIME_MAX 0xFFFF
 /* 0x20-byte target list plus the word the original uses to save lr */
@@ -3634,7 +3631,7 @@ typedef struct {
 /* register form: the target list is a stack buffer whose guest address is passed to
  * battle_getAttackTargetCountByNameRange, so SP has to be moved to reserve it. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static InvulnerableTargetsResult make_targets_invulnerable(u32 obj, AIAttackVars *attack_vars) {
+InvulnerableTargetsResult make_targets_invulnerable(u32 obj, AIAttackVars *attack_vars) {
     u32 kept_r7 = R7;
     /* the guest calls below take these registers from here */
     R7 = (u32)(uintptr_t)attack_vars;
@@ -3806,7 +3803,7 @@ enum {
  * search routine, and r1/r3/r5 must be restored around the per-target calls as the
  * original does, since they are left for PlaySoundEffect and the caller. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void heal_targets_in_name_range(u32 self) {
+void heal_targets_in_name_range(u32 self) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = self;

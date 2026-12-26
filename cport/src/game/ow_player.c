@@ -1506,7 +1506,7 @@ static void trigger_npc_chat_inner(OWPlayerObject *player) {
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void trigger_npc_chat(OWPlayerObject *player) {
+void trigger_npc_chat(OWPlayerObject *player) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */
     R5 = (u32)(uintptr_t)player;
@@ -2025,10 +2025,6 @@ static inline call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlaye
     return (call_checkCoordinateTrigger_8031a7a_result_owMapObject_handlePlayerInteract_809D9E0){ R0, R4, R5, R6, R8, R9, R10, R11, R12 };
 }
 
-typedef struct {
-    u32 movement;
-    u32 buttonMask;
-} PlayerInteractionResult;
 
 u32 cutscene_script_position(void);
 /* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
@@ -2117,7 +2113,7 @@ static PlayerInteractionResult read_player_interaction(OWPlayerObject *player, R
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static PlayerInteractionResult handle_player_interaction(OWPlayerObject *player,
+PlayerInteractionResult handle_player_interaction(OWPlayerObject *player,
                                                          u32 previousMask) {
     u32 kept_r5 = R5;
     /* the guest calls below take these registers from here */

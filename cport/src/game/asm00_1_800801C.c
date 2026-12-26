@@ -2747,7 +2747,7 @@ static void call_post_move_handler(u32 offset, u32 handler, u32 state) { /* regi
 /* Run the handler for the current post-move substate, then the battle objects'
  * AI script, and return the state block's result byte. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 dispatch_post_move_substate(u32 entry_r3, u32 entry_r6, u32 entry_r7) {
+u32 dispatch_post_move_substate(u32 entry_r3, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R3 = entry_r3;
     R6 = entry_r6;
@@ -3915,7 +3915,7 @@ static void run_main_state_handler(u32 handler, u32 battle_state) {
  * running, lose sequence, end fade, ...), then run the battle AI script.
  * Returns the state block's byte at +4. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static u32 step_battle_main_state(u32 entry_r3, u32 entry_r6, u32 entry_r7) {
+u32 step_battle_main_state(u32 entry_r3, u32 entry_r6, u32 entry_r7) {
     /* the guest calls below take these registers from here */
     R3 = entry_r3;
     R6 = entry_r6;
@@ -13298,13 +13298,6 @@ static inline call_battle_findPlayer_result_sub_800AC20 call_battle_findPlayer_s
 #define SCORE_MIN 1
 #define SCORE_MAX 11
 
-typedef struct {
-    u32 score;       /* r0: clamped score 1..11 */
-    u32 r2;          /* r2 as the original leaves it */
-    u32 r6;          /* r6 restored to its entry value */
-    u32 flags_lhs;   /* final carry/overflow, as cmp flags_lhs, flags_rhs */
-    u32 flags_rhs;
-} BattleScoreResult;
 
 /* BIOS Div (svc 6): returns the quotient */
 static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
@@ -13315,7 +13308,7 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4) {
+BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4) {
     u32 kept_r6 = R6;
     /* the guest calls below take these registers from here */
     R4 = entry_r4;
