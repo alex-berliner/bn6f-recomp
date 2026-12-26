@@ -9,37 +9,36 @@
 #include "runtime.h"
 
 /* ── CopyBackgroundTiles812EAAC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+
+enum {
+    SCREEN_BLOCK_START_COL = 0,
+    SCREEN_BLOCK_START_ROW = 0,
+    SCREEN_TILE_BLOCK = 1,     /* which 32x32 background tile block receives the copy */
+    SCREEN_WIDTH_TILES = 30,
+    SCREEN_HEIGHT_TILES = 20
+};
+
+/* Copy a full screen (30x20 tiles) from the tile-ID buffer unk_201EE20 into
+ * tile block 1 at background position (0, 0). No typed global for the buffer
+ * is available to this part, so its address is converted to a pointer here. */
+static CopyTilesResult copy_screen_tiles_from_buffer(void) {
+    return copy_background_tile_block(SCREEN_BLOCK_START_COL, SCREEN_BLOCK_START_ROW, SCREEN_TILE_BLOCK,
+                                      unk_201EE20, SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
 }
 
-/* Copy the 30x20-tile background block from the tile-ID buffer unk_201EE20 into
- * tile-block 1 at background position (0, 0). The callee's r0-r3 and flags are
- * its own result, so the caller does not need them. r4 and r5 are restored by
- * the adapter below. */
 void copy_background_tiles_from_buffer(void) {
-    call_CopyBackgroundTiles(0, 0, 1, A_unk_201EE20, 0x1E, 0x14);
+    copy_screen_tiles_from_buffer();
 }
 
-/* CopyBackgroundTiles812EAAC: no arguments. The callee clobbers r4 and r5 (they
- * are its arguments), so save them on entry and restore them before returning,
- * as the original's push/pop does. */
+/* CopyBackgroundTiles812EAAC: no arguments. */
 Next CopyBackgroundTiles812EAAC(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    copy_background_tiles_from_buffer();
-    R4 = saved_r4;
-    R5 = saved_r5;
+    CopyTilesResult copy = copy_screen_tiles_from_buffer();
+    R0 = SCREEN_BLOCK_START_COL;
+    R1 = copy.row;
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
+    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 
@@ -66,13 +65,13 @@ static inline u32 call_CheckKeyItem(u32 keyIndex) {
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
-    return battle_object_slot_address(index);
+    return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
 /* Caller-visible registers that the original restores from its push/pop. */
@@ -310,7 +309,7 @@ typedef struct { BattleObject *address; bool z; } call_getStructFrom2008450_resu
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -1143,10 +1142,10 @@ static inline void call_t3_fillTextWindowTilemap(void) {
     fill_text_window_tilemap();
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {

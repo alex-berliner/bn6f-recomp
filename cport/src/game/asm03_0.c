@@ -397,9 +397,9 @@ typedef struct {
 } FlagOperands;
 
 
-PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, u32 battle_object) {
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object) {
     call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE check =
-        call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(facing_panel, PANEL_CHECK_MODE, battle_object);
+        call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(facing_panel, PANEL_CHECK_MODE, (u32)(uintptr_t)battle_object);
     PanelCheckResult_battle_validateFacingPanelAlliance_80265FE out;
 
     out.facing_panel = facing_panel;
@@ -413,7 +413,7 @@ PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_
 
 /* battle_validateFacingPanelAlliance_80265FE: thin adapter; the typed function does the work. */
 Next battle_validateFacingPanelAlliance_80265FE(void) {
-    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE res = check_enemy_or_ally_panel(R0, R1, R5);
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE res = check_enemy_or_ally_panel(R0, R1, G(BattleObject, R5));
     R0 = res.facing_panel;
     R1 = res.second_value;
     RETURN_TO_CALLER();
@@ -865,11 +865,11 @@ static inline call_battle_findTargetablePanelInOffsets_8026450_result call_battl
     return (call_battle_findTargetablePanelInOffsets_8026450_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, u32 battle_object);
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, BattleObject *battle_object);
 typedef struct { u32 facing_panel; u32 second_value; } call_battle_validateFacingPanelAlliance_80265FE_result;
 /* generated wrapper: battle_validateFacingPanelAlliance_80265FE calls its typed function check_enemy_or_ally_panel directly (C values, no guest registers) */
 static inline call_battle_validateFacingPanelAlliance_80265FE_result call_battle_validateFacingPanelAlliance_80265FE(u32 facing_panel, u32 second_value, u32 battle_object) {
-    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result = check_enemy_or_ally_panel(facing_panel, second_value, battle_object);
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE result = check_enemy_or_ally_panel(facing_panel, second_value, G(BattleObject, battle_object));
     return (call_battle_validateFacingPanelAlliance_80265FE_result){ result.facing_panel, result.second_value };
 }
 
@@ -2695,7 +2695,7 @@ static void run_battle_dialog(u32 base_r4, S20364C0 *state_ptr) {
             if (idx == 0xFF) {
                 chatbox_run_script(A_TextScriptBattleRunDialog, base_r4 + 3);
             } else {
-                chatbox_run_script(TextScriptFirstBattleTutorials[idx],
+                chatbox_run_script((u32)(uintptr_t)TextScriptFirstBattleTutorials[idx],
                                    byte_8027034[idx]);
             }
         }
@@ -2869,7 +2869,7 @@ void chatbox_runScript_impl(u16 *archive, u32 script_idx);
  *    when the battle effects ask for it.
  *  - On later entries: wait while the chatbox is busy, then arm the timer and
  *    zero the 16-bit state field. */
-static u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive) {
+u32 run_battle_run_tutorial(S20364C0 *self, u16 *dialog_archive) {
     u32 page_offset = (get_battle_effects_GetBattleEffects() & BATTLE_EFFECT_ALT_RUN_TUTORIAL) ? ALT_PAGE_OFFSET : 0;
 
     if (self->StateHandled == 0) {
@@ -2949,57 +2949,60 @@ Next battleObject_chipSelectStateTick(void) {
 }
 
 /* ── battle_queueActiveChipGfx ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_queue_active_chip_gfx_chip_info *r0; } call_getLocOfActiveChips_8027E1C_result_battle_queueActiveChipGfx;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_queueActiveChipGfx call_getLocOfActiveChips_8027E1C_battle_queueActiveChipGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_queueActiveChipGfx){ G(Rec_queue_active_chip_gfx_chip_info, R0) };
-}
+ActiveChipLoc locate_active_chip(u32 slot);
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_battle_queueActiveChipGfx;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueActiveChipGfx call_QueueEightWordAlignedGFXTransfer_battle_queueActiveChipGfx(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_queueActiveChipGfx){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    ACTIVE_CHIP_SLOT_battle_queueActiveChipGfx = 0xB,          /* active-chip entry whose icon is shown */
+    FLAGGED_ENTRY_ICON = 0xD,        /* icon used when the entry's byte at +6 is set */
+    CHIP_ICON_SIZE = 0x80,           /* bytes of tiles per chip icon */
+    CHIP_ICON_VRAM = 0x60172C0,
+    ICON_TILE_OFFSET_STRIDE = 0x10,
+    ICON_TILE_OFFSET_BASE = 0x18,
+    UI_PALETTE_SIZE = 0x20,
+    STEP_AFTER_QUEUE = 4
+};
 
 /* battle_queueActiveChipGfx: queue the chip-icon tiles and the shared UI palette for the
- * active chip, and record the icon's tile offset in the chip state. */
-void queue_active_chip_gfx(Rec_queue_active_chip_gfx_chip_state *chip_state) {
-    /* Clear the counter at +0x40 before queueing. */
+ * active chip, and record the icon's tile offset in the chip state.
+ * Returns the result of the palette transfer. */
+static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_active_chip_gfx(Rec_queue_active_chip_gfx_chip_state *chip_state) {
+    /* Clear the counter before queueing. */
     chip_state->unk_40 = 0;
 
-    /* Find the active chip's info block. */
-    Rec_queue_active_chip_gfx_chip_info *chip_info = call_getLocOfActiveChips_8027E1C_battle_queueActiveChipGfx(0xB).r0;
+    /* Find the active chip's info block. The lookup gives its address as a number
+     * (ActiveChipLoc.entry is still u32). */
+    ActiveChipEntry *chip_info =
+        locate_active_chip(ACTIVE_CHIP_SLOT_battle_queueActiveChipGfx).entry;
 
-    /* Use icon slot 0xD when the byte at +6 is set, otherwise the byte at +5. */
-    u32 icon_slot;
+    u32 icon_index;
     if (chip_info->unk_06 != 0)
-        icon_slot = 0xD;
+        icon_index = FLAGGED_ENTRY_ICON;
     else
-        icon_slot = chip_info->unk_05;
+        icon_index = chip_info->unk_05;
 
-    /* Upload this chip's 0x80-byte icon tile block to VRAM. */
-    u32 icon_tiles = A_chipIconTileBlocks_8725894 + icon_slot * 0x80;
-    call_QueueEightWordAlignedGFXTransfer_battle_queueActiveChipGfx(icon_tiles, 0x60172C0, 0x80);
+    /* Upload this chip's icon tile block to VRAM. */
+    u32 icon_tiles = A_chipIconTileBlocks_8725894 + icon_index * CHIP_ICON_SIZE;
+    queue_eight_word_transfer(icon_tiles, CHIP_ICON_VRAM, CHIP_ICON_SIZE);
 
-    /* Store the icon's tile offset: (byte at +8) * 0x10 + 0x18. */
-    chip_state->unk_44 = (u32)chip_state->unk_08 * 0x10 + 0x18;
+    /* Store the icon's tile offset. */
+    chip_state->unk_44 = chip_state->unk_08 * ICON_TILE_OFFSET_STRIDE + ICON_TILE_OFFSET_BASE;
 
     /* Upload the shared UI palette through the decompression work buffer. */
-    call_QueueEightWordAlignedGFXTransfer_battle_queueActiveChipGfx(A_sharedUiPalette_872CF94, A_gfxDecompressWorkBuffer, 0x20);
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer palette_transfer =
+        queue_eight_word_transfer(A_sharedUiPalette_872CF94, A_gfxDecompressWorkBuffer, UI_PALETTE_SIZE);
 
-    /* Mark the chip state as step 4. */
-    chip_state->unk_02 = 4;
+    /* Advance the chip state to its next step. */
+    chip_state->unk_02 = STEP_AFTER_QUEUE;
+
+    return palette_transfer;
 }
 
 Next battle_queueActiveChipGfx(void) {
-    queue_active_chip_gfx(G(Rec_queue_active_chip_gfx_chip_state, R5));
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer =
+        queue_active_chip_gfx(G(Rec_queue_active_chip_gfx_chip_state, R5));
+    R2 = UI_PALETTE_SIZE;
+    R3 = transfer.r3;
     RETURN_TO_CALLER();
 }
 
@@ -3351,7 +3354,7 @@ u32 start_first_battle_tutorial(Rec_start_first_battle_tutorial_battle_obj *batt
         return tutorial_index;
 
     /* Table of tutorial script archives, indexed by 4-byte pointers. */
-    u32 archive = TextScriptFirstBattleTutorials[tutorial_index];
+    u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[tutorial_index];
     u32 r2_after_chatbox = call_chatbox_runScript_sub_80271C2(archive, TUTORIAL_CHATBOX_TEXT_ID).r2;
 
     /* Tutorial text has been queued: mark it done and set the phase byte. */
@@ -3775,7 +3778,7 @@ void tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *scriptPtr, u32
 
         /* Pick the archive for this tutorial and run the script it names. */
         u8 archiveIndex = LD8(tutorial + TUTORIAL_ARCHIVE_INDEX_OFF);
-        u32 archive = TextScriptFirstBattleTutorials[archiveIndex];
+        u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[archiveIndex];
         u8 scriptIndex = scriptPtr->unk_01;
 
         call_chatbox_runScript_result res = call_chatbox_runScript_battle_tutorialRunScriptStep(archive, scriptIndex);
@@ -4327,62 +4330,42 @@ Next customScreen_consumeSelectedChipsStep(void) {
 }
 
 /* ── customScreen_confirmChipSelection ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_confirm_chip_selection_activeChips *r0; } call_getLocOfActiveChips_8027E1C_result_customScreen_confirmChipSelection;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_customScreen_confirmChipSelection call_getLocOfActiveChips_8027E1C_customScreen_confirmChipSelection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_customScreen_confirmChipSelection){ G(Rec_confirm_chip_selection_activeChips, R0) };
-}
-
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_customScreen_confirmChipSelection;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_customScreen_confirmChipSelection call_PlaySoundEffect_customScreen_confirmChipSelection(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_customScreen_confirmChipSelection){ R2, R4, R5, R6, R7, R10 };
-}
-
 S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
 /* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
 static inline void call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(S20364C0 *selectedSlot) {
     customScreen_exitSequence(selectedSlot);
 }
 
-/* Custom screen state, as offsets from the structure in r5 */
-#define CUSTOM_SCREEN_STATE        0x01
-#define CUSTOM_SCREEN_SUBSTATE     0x02  /* halfword */
-#define CUSTOM_SCREEN_CONFIRMS     0x30  /* word: number of confirmed selections */
+ActiveChipLoc locate_active_chip(u32 slot);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Fields of the active-chips record returned by getLocOfActiveChips */
-#define ACTIVE_CHIPS_COUNTDOWN     0x04
-#define ACTIVE_CHIPS_EXPIRED_FLAG  0x07
-
-#define CUSTOM_SCREEN_STATE_EXIT   4
-#define SOUND_CONFIRM_SELECTION    0x182
+enum {
+    CONFIRM_COUNTDOWN_SLOT = 8,        /* active-chip entry ticked by each confirm */
+    ACTIVE_CHIPS_EXPIRED = 2,          /* mark for an entry whose countdown has just run out */
+    CUSTOM_SCREEN_STATE_EXIT = 4,
+    SOUND_CONFIRM_SELECTION = 0x182
+};
 
 /* The player confirms the chosen chips: tick the active-chips countdown,
  * play the confirm sound and start closing the custom screen. */
 static void confirm_chip_selection(S20364C0 *screen) {
-    screen->ConfirmCount = screen->ConfirmCount + 1;
+    screen->ConfirmCount++;
 
-    Rec_confirm_chip_selection_activeChips *activeChips = call_getLocOfActiveChips_8027E1C_customScreen_confirmChipSelection(8).r0;
+    /* the lookup provides the entry's address as a number */
+    ActiveChipEntry *activeChips =
+        locate_active_chip(CONFIRM_COUNTDOWN_SLOT).entry;
 
-    /* The record is marked with 2 on the confirm that brings its countdown to zero */
-    u32 countdown = (u32)activeChips->unk_04 - 1;
-    u32 expiredFlag = 0;
-    activeChips->unk_04 = countdown;
-    if (countdown == 0)
-        expiredFlag = 2;
-    activeChips->unk_07 = expiredFlag;
+    /* the entry is marked on the confirm that brings its countdown to zero */
+    u32 expiredMark = 0;
+    if (--activeChips->unk_04 == 0)
+        expiredMark = ACTIVE_CHIPS_EXPIRED;
+    activeChips->unk_07 = expiredMark;
 
     screen->CustMenuState = CUSTOM_SCREEN_STATE_EXIT;
     screen->StateHandledAndCustMenuStep = 0;
 
-    /* PlaySoundEffect also receives r2, which still holds the flag value here */
-    call_PlaySoundEffect_customScreen_confirmChipSelection(SOUND_CONFIRM_SELECTION, expiredFlag);
+    /* the expiry mark is also the sound effect's parameter */
+    play_sound_effect(SOUND_CONFIRM_SELECTION, expiredMark);
     call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection(screen);
 }
 
@@ -4868,83 +4851,53 @@ Next customScreen_rotateSelectedChipsAndExit_8027672(void) {
 }
 
 /* ── battle_runFirstTutorialChatboxStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep call_IsScreenFadeActive_battle_runFirstTutorialChatboxStep(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_runFirstTutorialChatboxStep){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep call_chatbox_runScript_battle_runFirstTutorialChatboxStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Fields of the battle step state that r5 points to */
-#define TUTORIAL_STATE_PHASE        0x1   /* u8: current battle phase */
-#define TUTORIAL_STATE_PHASE_STEP   0x2   /* u16: progress within that phase */
-#define TUTORIAL_STATE_TUTORIAL_ID  0xC   /* u8: which first-battle tutorial this is */
-#define TUTORIAL_STATE_CHAT_STATE   0xD   /* u8 */
-
-#define TUTORIAL_ID_WITH_CHAT   3
-#define TUTORIAL_SCRIPT_INDEX   0xA
-
-
-static void operands_for_carry_overflow(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
-    if (overflow) {
-        *lhs = carry ? 0x80000000u : 0x7FFFFFFFu;
-        *rhs = carry ? 1u : 0xFFFFFFFFu;
-    } else {
-        *lhs = 0;
-        *rhs = carry ? 0 : 1;
-    }
-}
+enum {
+    CUST_MENU_STATE_AFTER_FADE    = 4,     /* phase entered once the fade is over */
+    CUST_MENU_STATE_TUTORIAL_CHAT = 0x34,  /* phase while the tutorial chat is shown */
+    TUTORIAL_ID_WITH_CHAT         = 3,     /* the first-battle tutorial that has a chat */
+    TUTORIAL_SCRIPT_INDEX         = 0xA,   /* script of that chat in its text archive */
+    TUTORIAL_CHAT_STARTED         = 4
+};
 
 /* Once the screen fade is over, move on to the next phase. For the tutorial that
- * has a chat, also start its text script and go to the chatbox phase instead. */
-TutorialStepResult run_first_tutorial_chatbox_step(S20364C0 *state, u32 entryR2) {
-    TutorialStepResult result;
+ * has a chat, also start its text script and go to the chatbox phase instead.
+ * The two out values are leftovers that callers can see; starting the chatbox
+ * may overwrite both. */
+void run_first_tutorial_chatbox_step(S20364C0 *state, u32 *tutorialOut, u32 *fadeCheckOut) {
+    u32 fadeActive = screen_fade_active_flag();
+    *fadeCheckOut = 0;  /* the fade check always leaves 0 here */
+    if (fadeActive != 0)
+        return;
 
-    u32 fadeActive = call_IsScreenFadeActive_battle_runFirstTutorialChatboxStep().r0;
-    if (fadeActive != 0) {
-        result.r2 = entryR2;
-        result.cmpLhs = fadeActive;
-        result.cmpRhs = 0;
-        return result;
-    }
-
-    state->CustMenuState = 4;
+    state->CustMenuState = CUST_MENU_STATE_AFTER_FADE;
     state->StateHandledAndCustMenuStep = 0;
 
     u32 tutorialId = state->FirstBattleTutorialStep;
-    if (tutorialId != TUTORIAL_ID_WITH_CHAT) {
-        result.r2 = tutorialId;
-        result.cmpLhs = tutorialId;
-        result.cmpRhs = TUTORIAL_ID_WITH_CHAT;
-        return result;
-    }
+    *tutorialOut = tutorialId;
+    if (tutorialId != TUTORIAL_ID_WITH_CHAT)
+        return;
 
-    u32 archive = TextScriptFirstBattleTutorials[tutorialId];
-    call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep script = call_chatbox_runScript_battle_runFirstTutorialChatboxStep(archive, TUTORIAL_SCRIPT_INDEX);
+    *tutorialOut = tutorialId << 2;  /* byte offset of the archive's table entry */
+    /* pointer field TextScriptFirstBattleTutorials is still u32: the table needs
+     * a pointer type in the headers before this cast can go */
+    chatbox_runScript_impl(TextScriptFirstBattleTutorials[tutorialId], TUTORIAL_SCRIPT_INDEX);
 
-    state->Unk_0d = 4;
-    state->CustMenuState = 0x34;
+    state->Unk_0d = TUTORIAL_CHAT_STARTED;
+    state->CustMenuState = CUST_MENU_STATE_TUTORIAL_CHAT;
     state->StateHandledAndCustMenuStep = 0;
-
-    result.r2 = script.r2;
-    operands_for_carry_overflow(script.c, script.v, &result.cmpLhs, &result.cmpRhs);
-    return result;
 }
 
 /* battle_runFirstTutorialChatboxStep(r5 = battle step state) */
 Next battle_runFirstTutorialChatboxStep(void) {
-    TutorialStepResult result = run_first_tutorial_chatbox_step(G(S20364C0, R5), R2);
-    R2 = result.r2;
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    run_first_tutorial_chatbox_step(G(S20364C0, R5), &R2, &R3);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -5730,7 +5683,7 @@ S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
 /* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
 static inline S20364C0 *call_customScreen_ExitSequence_8028E32_battle_customScreen_clearSelection_80279C8(S20364C0 *screen_addr) {
     S20364C0 *result = customScreen_exitSequence(screen_addr);
-    return G(S20364C0, ((u32)(uintptr_t)result));
+    return result;
 }
 
 #define LAST_SELECTION_SLOT 4  /* selection slots are 0..4 */
@@ -5761,7 +5714,7 @@ Next battle_customScreen_clearSelection_80279C8(void) {
 /* ── initBackgroundTilemap ── */
 u32 fill_grid_rect(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise);
 CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     TILEMAP_BYTES = 0x258,          /* size of the custom screen tilemap */
@@ -5797,7 +5750,7 @@ struct InitBgTilemapResult init_bg_tilemap(u32 kept_first, u32 kept_second, u32 
         rect++;
     } while (rect->unk_00 != RECT_TABLE_END);
 
-    copy_background_tile_block(0, 0, CUSTOM_SCREEN_TILE_BLOCK, A_unk_2035000,
+    copy_background_tile_block(0, 0, CUSTOM_SCREEN_TILE_BLOCK, unk_2035000,
                                CUSTOM_SCREEN_WIDTH, CUSTOM_SCREEN_HEIGHT);
 
     return (struct InitBgTilemapResult){ kept_first, kept_second, kept_third };
@@ -6129,7 +6082,7 @@ u32 tick_tutorial_custom_screen(u32 r2) {
     if (mode != TUTORIAL_CUSTOM_SCREEN_MODE_FIRST_BATTLE)
         return mode;
 
-    u32 archive = TextScriptFirstBattleTutorials[mode];
+    u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[mode];
     call_chatbox_runScript_result_battle_tickTutorialCustomScreen script = call_chatbox_runScript_battle_tickTutorialCustomScreen(archive, 2);
     screen = (uintptr_t)script.r5;
 
@@ -6211,7 +6164,7 @@ enum {
 /* The ninth bit of the chip ID selects the second chip-name table. */
 NameTextTableSelection select_name_text_table(u32 chip_id) {
     NameTextTableSelection sel;
-    const u32 *table_slot = off_8027D2C;
+    u16 *const *table_slot = off_8027D2C;
 
     sel.index = chip_id & CHIP_NAME_ID_MASK;
     if (sel.index > CHIP_NAME_INDEX_MASK) {
@@ -6225,7 +6178,7 @@ NameTextTableSelection select_name_text_table(u32 chip_id) {
 /* chip_SelectNameTextTable_8027D10(r0 = chip id) -> r0 = text table, r1 = index */
 Next chip_SelectNameTextTable_8027D10(void) {
     NameTextTableSelection sel = select_name_text_table(R0);
-    R0 = sel.text_table;
+    R0 = (u32)(uintptr_t)sel.text_table;
     R1 = sel.index;
     RETURN_TO_CALLER();
 }
@@ -6454,14 +6407,14 @@ ActiveChipLoc locate_active_chip(u32 slot) {
     ActiveChipLoc loc;
 
     loc.entries = A_activeChipEntries;
-    loc.entry = loc.entries + slot * ACTIVE_CHIP_ENTRY_SIZE;
+    loc.entry = (ActiveChipEntry *)((u8 *)activeChipEntries + slot * ACTIVE_CHIP_ENTRY_SIZE);
     return loc;
 }
 
 /* getLocOfActiveChips_8027E1C(r0 = slot) -> r0 = entry address, r1 = list base */
 Next getLocOfActiveChips_8027E1C(void) {
     ActiveChipLoc loc = locate_active_chip(R0);
-    R0 = loc.entry;
+    R0 = (u32)(uintptr_t)loc.entry;
     R1 = loc.entries;
     RETURN_TO_CALLER();
 }
@@ -6497,10 +6450,10 @@ static inline call_resetBattleRecordSlots_8027E90_result call_resetBattleRecordS
     return (call_resetBattleRecordSlots_8027E90_result){ R4, R5 };
 }
 
-void build_folder_entry_records(u32 records, S20364C0 *source, u32 limit);
+void build_folder_entry_records(FolderEntryRecord *records, S20364C0 *source, u32 limit);
 /* generated wrapper: battle_BuildFolderEntryRecords_8027EE8 calls its typed function build_folder_entry_records directly (C values, no guest registers) */
 static inline void call_battle_BuildFolderEntryRecords_8027EE8(u32 records, S20364C0 *source, u32 limit) {
-    build_folder_entry_records(records, source, limit);
+    build_folder_entry_records(G(FolderEntryRecord, records), source, limit);
 }
 
 call_sub_8015BA8_result sub_8015B5C_forward(u32 arg);
@@ -6523,10 +6476,10 @@ static inline void call_battle_initBeastOutChipEntry(u32 slot, u32 entry, S20364
     init_beast_out_chip_entry(entry, slot, battle_obj, kind);
 }
 
-u32 spawn_mirror_facing_helper(u32 slot, S20364C0 *owner);
+u32 spawn_mirror_facing_helper(MirrorHelperSlot *slot, S20364C0 *owner);
 /* generated wrapper: battle_spawnMirrorFacingHelper_80280E0 calls its typed function spawn_mirror_facing_helper directly (C values, no guest registers) */
 static inline void call_battle_spawnMirrorFacingHelper_80280E0(u32 slot, u32 owner) {
-    spawn_mirror_facing_helper(slot, G(S20364C0, owner));
+    spawn_mirror_facing_helper(G(MirrorHelperSlot, slot), G(S20364C0, owner));
 }
 
 typedef struct { u32 r4; } call_selectChipTableEntryIntoActiveSlot9_80280A2_result;
@@ -6543,10 +6496,10 @@ static inline void call_battle_initActiveChipEntries(void) {
     init_active_chip_entries();
 }
 
-u32 find_first_free_entry(u32 table, S20364C0 *owner);
+u32 find_first_free_entry(TableEntry *table, S20364C0 *owner);
 /* generated wrapper: table_findFirstOccupiedEntry_8028050 calls its typed function find_first_free_entry directly (C values, no guest registers) */
 static inline void call_table_findFirstOccupiedEntry_8028050(u32 table, S20364C0 *owner) {
-    find_first_free_entry(table, owner);
+    find_first_free_entry(G(TableEntry, table), owner);
 }
 
 u32 find_first_chip_with_flag(Rec_find_first_chip_with_flag_slot *folder_slots, S20364C0 *status);
@@ -6680,36 +6633,38 @@ Next resetBattleRecordSlots_8027E90(void) {
 }
 
 /* ── battle_BuildFolderEntryRecords_8027EE8 ── */
-/* Fill up to `limit` folder-entry records at `records` (12 bytes each) from the
- * count stored at source+5. Each record gets a zeroed flag byte at offset 0 and
- * a pointer to eBattleFolder (advancing by 2 per record) at offset 8. Does
- * nothing if the count or limit is zero. */
-void build_folder_entry_records(u32 records, S20364C0 *source, u32 limit) {
-    u32 count = source->Unk_05;
+
+/* Fill up to `limit` folder-entry records at `records` from the count in `source`.
+ * Each record gets its first byte cleared and a pointer to the next battle folder
+ * entry. Does nothing if the count or limit is zero. */
+void build_folder_entry_records(FolderEntryRecord *records, S20364C0 *source, u32 limit) {
+    s32 count = source->Unk_05;
 
     if (count == 0 || limit == 0)
         return;
 
     /* Signed minimum of count and limit. */
-    if ((s32)count >= (s32)limit)
+    if (count >= (s32)limit)
         count = limit;
 
-    u32 record = records;
-    u32 folder_entry = A_eBattleFolder;
+    /* The shared interface passes the record buffer as a u32 address, so it
+     * has to be converted to a pointer here. */
+    FolderEntryRecord *record = records;
+    u16 *folder_entry = eBattleFolder;
 
-    /* count is nonzero here, so a do-while matches the original loop. */
+    /* count is nonzero here, so the loop always runs at least once. */
     do {
-        ST8(record, 0);
-        ST32(record + 8, folder_entry);
-        record += 12;
-        folder_entry += 2;
+        record->unk_00 = 0;
+        record->FolderEntry = folder_entry;
+        record++;
+        folder_entry++;
     } while (--count != 0);
 }
 
 /* battle_BuildFolderEntryRecords_8027EE8(r4 = records, r5 = source, r6 = limit).
  * r4 is returned unchanged (the original restores it from the stack). */
 Next battle_BuildFolderEntryRecords_8027EE8(void) {
-    build_folder_entry_records(R4, G(S20364C0, R5), R6);
+    build_folder_entry_records(G(FolderEntryRecord, R4), G(S20364C0, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -6752,7 +6707,7 @@ Next battle_initBeastOutChipEntry(void) {
 ActiveChipLoc locate_active_chip(u32 slot);
 /* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
 static inline u32 call_getLocOfActiveChips_8027E1C_battle_initActiveChipEntries(u32 slot) {
-    return locate_active_chip(slot).entry;
+    return (u32)(uintptr_t)locate_active_chip(slot).entry;
 }
 
 typedef struct { u32 r7; } call_battle_clearActiveChipIfMegaGiga_8027F6A_result;
@@ -6846,14 +6801,7 @@ Next battle_clearActiveChipIfMegaGiga_8027F6A(void) {
 }
 
 /* ── battle_updateActiveChipSlotId_8027F84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u8 *r0; } call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotId_8027F84;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotId_8027F84 call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotId_8027F84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotId_8027F84){ G(u8, R0) };
-}
+ActiveChipLoc locate_active_chip(u32 slot);
 
 u32 find_first_regular_chip_slot(u32 slot_addr);
 /* generated wrapper: battle_findFirstRegularChipSlot calls its typed function find_first_regular_chip_slot directly (C values, no guest registers) */
@@ -6861,26 +6809,35 @@ static inline u32 call_battle_findFirstRegularChipSlot(u32 slot_addr) {
     return find_first_regular_chip_slot(slot_addr);
 }
 
-/* Chip slot state values that make a slot eligible for update. */
-#define CHIP_STATE_ACTIVE_A 0x0A
-#define CHIP_STATE_ACTIVE_B 0x0B
-#define CHIP_SLOT_NONE      0xFF
+enum {
+    /* active-chip entry ids that make the slot eligible for update */
+    CHIP_STATE_ACTIVE_A = 0x0A,
+    CHIP_STATE_ACTIVE_B = 0x0B,
 
-/* Recomputes the active chip slot for the chip at chip_ptr (its slot id at +2).
+    FIRST_ALT_TABLE_SLOT = 5,       /* slots from here up search the alternate table */
+    DEFAULT_TABLE_SLOT = 0x0A,      /* except this one, which searches the default table */
+
+    KIND_USES_PREVIOUS_SLOT_A = 9,  /* chip kinds that step an alternate-table slot back by one */
+    KIND_USES_PREVIOUS_SLOT_B = 5,
+
+    CHIP_SLOT_NONE = 0xFF
+};
+
+/* Recomputes the active chip slot for the chip at chip_ptr.
  * slot is the current lookup index; it may be decremented before the search.
  * If the search finds the same slot again, the id is cleared to CHIP_SLOT_NONE. */
 void update_active_chip_slot(u32 slot, Rec_update_active_chip_slot_chip_ptr *chip_ptr) {
-    u8 *loc = call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotId_8027F84(chip_ptr->unk_02).r0;
-    u32 state = *loc;
+    ActiveChipLoc location = locate_active_chip(chip_ptr->unk_02);
+    u32 state = *((u8 *)location.entry);
     if (state != CHIP_STATE_ACTIVE_A && state != CHIP_STATE_ACTIVE_B)
         return;
 
-    /* Pick the search table; slots 5 and up (except 0xA) use the alternate table. */
+    /* Pick the search table. */
     u32 table_base = A_off_802A7FC;
-    if (slot != 0x0A && (s32)slot >= 5) {
+    if (slot != DEFAULT_TABLE_SLOT && (s32)slot >= FIRST_ALT_TABLE_SLOT) {
         table_base = A_byte_802A804;
         u32 kind = chip_ptr->unk_00;
-        if (kind == 9 || kind == 5)
+        if (kind == KIND_USES_PREVIOUS_SLOT_A || kind == KIND_USES_PREVIOUS_SLOT_B)
             slot -= 1;
     }
 
@@ -6891,49 +6848,48 @@ void update_active_chip_slot(u32 slot, Rec_update_active_chip_slot_chip_ptr *chi
     chip_ptr->unk_02 = found;
 }
 
-/* battle_updateActiveChipSlotId_8027F84: r6 = slot, r7 = chip pointer. Clobbers r0, r1, flags. */
+/* battle_updateActiveChipSlotId_8027F84: takes the slot index and the chip pointer. */
 Next battle_updateActiveChipSlotId_8027F84(void) {
     update_active_chip_slot(R6, G(Rec_update_active_chip_slot_chip_ptr, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_replaceSpecialChipSelection_8027FDC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u8 *r0; } call_getLocOfActiveChips_8027E1C_result_sub_8027FDC;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_sub_8027FDC call_getLocOfActiveChips_8027E1C_sub_8027FDC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_sub_8027FDC){ G(u8, R0) };
-}
-
+ActiveChipLoc locate_active_chip(u32 slot);
 u32 find_first_regular_chip_slot(u32 slot_addr);
-/* generated wrapper: battle_findFirstRegularChipSlot calls its typed function find_first_regular_chip_slot directly (C values, no guest registers) */
-static inline u32 call_battle_findFirstRegularChipSlot_sub_8027FDC(u32 slot_addr) {
-    return find_first_regular_chip_slot(slot_addr);
-}
+
+enum {
+    SPECIAL_CHIP_ID_FIRST = 0xA,
+    SPECIAL_CHIP_ID_SECOND = 0xB,
+    SPECIAL_CHIP_SLOT = 10,       /* slot that always searches the first list, unshifted */
+    SECOND_LIST_FIRST_SLOT = 5,   /* slots from here on search the second list */
+    SHIFTED_KIND_A = 4,           /* selection kinds that move the slot up by one */
+    SHIFTED_KIND_B = 8,
+    NO_CHIP_SLOT = 0xFF
+};
 
 /* Replace a special chip slot with the first eligible regular chip slot. */
 void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *selection) {
-    u8 *activeChips = call_getLocOfActiveChips_8027E1C_sub_8027FDC(selection->unk_03).r0;
-    u8 activeSlot = *activeChips;
-    if (activeSlot != 10 && activeSlot != 11)
+    ActiveChipLoc location = locate_active_chip(selection->unk_03);
+    /* The active-chip entry's address is only available as a number; its first byte is the chip ID. */
+    u8 chipId = *((u8 *)location.entry);
+    if (chipId != SPECIAL_CHIP_ID_FIRST && chipId != SPECIAL_CHIP_ID_SECOND)
         return;
 
     u32 searchTable = A_byte_802A817;
-    if (slot != 10 && (s32)slot >= 5) {
+    if (slot != SPECIAL_CHIP_SLOT && (s32)slot >= SECOND_LIST_FIRST_SLOT) {
         searchTable = A_byte_802A81F;
-        u8 mode = selection->unk_00;
-        if (mode == 8 || mode == 4)
+        u8 kind = selection->unk_00;
+        if (kind == SHIFTED_KIND_B || kind == SHIFTED_KIND_A)
             slot++;
     }
 
     u8 offset = byte_8028028[slot];
-    u32 regularSlot = call_battle_findFirstRegularChipSlot_sub_8027FDC(searchTable + offset);
+    u32 regularSlot = find_first_regular_chip_slot(searchTable + offset);
 
     /* Clear the selection if the search returns the same slot. */
     if (regularSlot == slot)
-        regularSlot = 0xFF;
+        regularSlot = NO_CHIP_SLOT;
     selection->unk_03 = regularSlot;
 }
 
@@ -6992,8 +6948,8 @@ static bool entry_is_skipped(u8 mark) {
 /* Finds the first entry of the table that is not skipped and stores its index
  * in the owner's slot byte. Returns the table pointer unchanged (the original
  * restores r4 from the stack on return). */
-u32 find_first_free_entry(u32 table, S20364C0 *owner) {
-    u32 entry = table;
+u32 find_first_free_entry(TableEntry *table, S20364C0 *owner) {
+    u32 entry = (u32)(uintptr_t)table;
     u32 index = 0;
 
     while (index < TABLE_ENTRY_COUNT) {
@@ -7008,12 +6964,12 @@ u32 find_first_free_entry(u32 table, S20364C0 *owner) {
         owner->ChipSelectCursorPos = slot;
     }
 
-    return table;
+    return (u32)(uintptr_t)table;
 }
 
 /* table_findFirstOccupiedEntry_8028050(r4 = table, r5 = owner) -> r4 */
 Next table_findFirstOccupiedEntry_8028050(void) {
-    R4 = find_first_free_entry(R4, G(S20364C0, R5));
+    R4 = find_first_free_entry(G(TableEntry, R4), G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7074,42 +7030,40 @@ Next folder_findFirstChipWithFlag_802806C(void) {
 }
 
 /* ── selectChipTableEntryIntoActiveSlot9_80280A2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_select_chip_table_entry_slot *r0; } call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoActiveSlot9_80280A2;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoActiveSlot9_80280A2 call_getLocOfActiveChips_8027E1C_selectChipTableEntryIntoActiveSlot9_80280A2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoActiveSlot9_80280A2){ G(Rec_select_chip_table_entry_slot, R0) };
-}
+ActiveChipLoc locate_active_chip(u32 slot);
 
-/* Chip-table entry layout and bn6f globals used by selectChipTableEntryIntoActiveSlot9_80280A2. */
-#define CHIP_ID_OFFSET           0x10  /* u8 chip ID in the caller's object */
-#define CHIP_TABLE_RESULT_OFFSET 0x22  /* halfword table value stored in the object */
-#define IN_USE_FLAGS_ADDR        word_20349AC  /* halfword at word_20349AC: bit N set = chip N in use */
-#define CHIP_TABLE_BASE          byte_802A828           /* halfword table, one entry per chip ID 1..11 */
-#define ACTIVE_CHIP_SLOT         9
+enum {
+    LAST_TABLE_CHIP_ID = 11,  /* the chip table covers chip IDs 1..11 */
+    ACTIVE_CHIP_SLOT = 9      /* active-chip slot that receives the table value */
+};
+
+/* layout as this function uses it: the part of the chip-select object past its header members */
+typedef struct {
+    u8 pad_00[0x22];
+    u16 ChipTableValue;  /* table value of the chosen chip */
+} SelectChipTableRecord;
 
 /* If the object's chip ID is 1..11 and that chip is not already in use,
  * copy its table value into the object and set up the active-chip slot
  * (slot 9) to point at that value. Otherwise do nothing. */
 void select_chip_table_entry(S20364C0 *obj) {
     u32 chip_id = obj->ScrollPending;
-    if (chip_id == 0 || chip_id > 11)
+    if (chip_id == 0 || chip_id > LAST_TABLE_CHIP_ID)
         return;
 
-    u32 in_use_flags = IN_USE_FLAGS_ADDR;
+    u32 in_use_flags = word_20349AC;  /* bit N set = chip N in use */
     if (in_use_flags & (1u << chip_id))
         return;
 
-    u16 *entry_addr = &CHIP_TABLE_BASE[(chip_id - 1)];
-    u16 *result_addr = G(u16, (uintptr_t)obj + CHIP_TABLE_RESULT_OFFSET);
-    *result_addr = *entry_addr;
+    SelectChipTableRecord *record = (SelectChipTableRecord *)obj;
+    record->ChipTableValue = byte_802A828[chip_id - 1];
 
-    Rec_select_chip_table_entry_slot *slot = call_getLocOfActiveChips_8027E1C_selectChipTableEntryIntoActiveSlot9_80280A2(ACTIVE_CHIP_SLOT).r0;
+    /* the callee returns the slot's address as a number */
+    ActiveChipEntry *slot =
+        locate_active_chip(ACTIVE_CHIP_SLOT).entry;
     slot->unk_00 = 0;
     slot->unk_04 = 0;
-    slot->unk_08 = (uintptr_t)result_addr;
+    slot->unk_08 = (uintptr_t)&record->ChipTableValue;
 }
 
 /* Thin adapter. r4 is restored by the original's pop, so it is never written here. */
@@ -7119,44 +7073,43 @@ Next selectChipTableEntryIntoActiveSlot9_80280A2(void) {
 }
 
 /* ── battle_spawnMirrorFacingHelper_80280E0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r4; } call_battle_checkActiveSlot8NaviStatReady_802A5DA_result;
-/* register form: generated wrapper: battle_checkActiveSlot8NaviStatReady_802A5DA has no typed C interface yet */
-static inline call_battle_checkActiveSlot8NaviStatReady_802A5DA_result call_battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
-    GUEST_CALL(battle_checkActiveSlot8NaviStatReady_802A5DA);
-    return (call_battle_checkActiveSlot8NaviStatReady_802A5DA_result){ R0, R4 };
-}
+u32 check_active_slot8_navi_ready(void);
+
+enum {
+    MIRROR_HELPER_KIND = 4,
+    MIRROR_HELPER_INIT_0C = 5,
+    MIRROR_HELPER_INIT_03 = 0xB,
+    MIRROR_HELPER_INIT_0E = 7
+};
+
 
 /* Set up the mirror facing helper record when the owner is idle and the
- * active slot-8 Navi is ready. The helper record lives at 0x60 + slot.
- * Returns the slot value that the caller sees in r4 (the callee may change it). */
-u32 spawn_mirror_facing_helper(u32 slot, S20364C0 *owner) {
+ * active slot-8 Navi is ready. Returns the slot value unchanged. */
+u32 spawn_mirror_facing_helper(MirrorHelperSlot *slot, S20364C0 *owner) {
     if (owner->ScrollPending != 0)
-        return slot;
+        return (uintptr_t)slot;
 
-    call_battle_checkActiveSlot8NaviStatReady_802A5DA_result ready =
-        call_battle_checkActiveSlot8NaviStatReady_802A5DA();
-    slot = ready.r4;
-    if (ready.r0 == 0)
-        return slot;
+    if (check_active_slot8_navi_ready() == 0)
+        return (uintptr_t)slot;
 
-    Rec_spawn_mirror_facing_helper_record *record = G(Rec_spawn_mirror_facing_helper_record, 0x60 + slot);
-    record->unk_00 = 4;
-    record->unk_0C = 5;
+
+    Rec_spawn_mirror_facing_helper_record *record = &slot->helper;
+    record->unk_00 = MIRROR_HELPER_KIND;
+    record->unk_0C = MIRROR_HELPER_INIT_0C;
 
     /* Facing is 1 for the normal orientation and 0 when the owner's flag at +0x16 is set. */
-    u32 facing = 1u - (u32)owner->ShuffleUseCount;
+    u32 facing = 1 - owner->ShuffleUseCount;
     record->unk_04 = facing;
     if (facing == 0)
         record->unk_07 = 1;
 
-    record->unk_03 = 0xB;
-    record->unk_0E = 7;
-    return slot;
+    record->unk_03 = MIRROR_HELPER_INIT_03;
+    record->unk_0E = MIRROR_HELPER_INIT_0E;
+    return (uintptr_t)slot;
 }
 
 Next battle_spawnMirrorFacingHelper_80280E0(void) {
-    R4 = spawn_mirror_facing_helper(R4, G(S20364C0, R5));
+    R4 = spawn_mirror_facing_helper(G(MirrorHelperSlot, R4), G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7870,7 +7823,7 @@ Next battle_queueIndexedGfxChunk(void) {
 
 /* ── bg_ReloadTileBlock3Screen_80283B0 ── */
 ChipIconPaletteResults recolor_active_chip_icons(void);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 /* Reload the screen in tile block 3: recolor the active chip icons on the
  * custom screen, then copy a 15x6 rectangle of tile ids into the background
@@ -7886,7 +7839,7 @@ CopyTilesResult reload_tile_block3_screen(void) {
 
     recolor_active_chip_icons();
     return copy_background_tile_block(BLOCK3_START_COL, BLOCK3_START_ROW, BLOCK3_INDEX,
-                                      A_unk_2035186, BLOCK3_COPY_WIDTH, BLOCK3_COPY_HEIGHT);
+                                      unk_2035186, BLOCK3_COPY_WIDTH, BLOCK3_COPY_HEIGHT);
 }
 
 /* bg_ReloadTileBlock3Screen_80283B0 (080283B0): no arguments. r4 and r5 are
@@ -7927,7 +7880,7 @@ ActiveChipLoc locate_active_chip(u32 slot);
 static inline u32 call_active_chip_slots(u32 *leftoverR1) {
     ActiveChipLoc result = locate_active_chip(0);
     *leftoverR1 = result.entries;
-    return result.entry;
+    return (u32)(uintptr_t)result.entry;
 }
 
 /* Register values recolorActiveChipIcons_80283C8 leaves behind for its caller. */
@@ -8124,7 +8077,7 @@ typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027
 /* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
 static inline call_chip_SelectNameTextTable_8027D10_result call_chip_SelectNameTextTable_8027D10(u32 chip_id) {
     NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result){ result.text_table, result.index };
+    return (call_chip_SelectNameTextTable_8027D10_result){ (u32)(uintptr_t)result.text_table, result.index };
 }
 
 typedef struct { u32 r8, r9; Toolkit *r10; u32 r11, r12; } call_renderTextGfx_8045F8C_result;
@@ -8334,7 +8287,7 @@ typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027
 /* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
 static inline call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview call_chip_SelectNameTextTable_8027D10_battle_drawCustomChipPreview(u32 chip_id) {
     NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview){ result.text_table, result.index };
+    return (call_chip_SelectNameTextTable_8027D10_result_battle_drawCustomChipPreview){ (u32)(uintptr_t)result.text_table, result.index };
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_drawCustomChipPreview;
@@ -8548,23 +8501,8 @@ static inline void call_loadOneSpriteTileRow_80287D2(void) {
     load_one_sprite_tile_row();
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenChipUseGfx;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenChipUseGfx call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenChipUseGfx(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_beastout_loadSelectionScreenChipUseGfx){ R3, R4, R5, R6, R7 };
-}
-
-typedef struct { Rec_beastout_loadSelectionScreenChipUseGfx_typed_chipList *r0; } call_getLocOfActiveChips_8027E1C_result_beastout_loadSelectionScreenChipUseGfx;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_beastout_loadSelectionScreenChipUseGfx call_getLocOfActiveChips_8027E1C_beastout_loadSelectionScreenChipUseGfx(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_beastout_loadSelectionScreenChipUseGfx){ G(Rec_beastout_loadSelectionScreenChipUseGfx_typed_chipList, R0) };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+ActiveChipLoc locate_active_chip(u32 slot);
 
 void load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E(void);
 /* generated wrapper: beastout_LoadSelectionScreenSpriteSheets_802869E calls its typed function load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E directly (C values, no guest registers) */
@@ -8572,45 +8510,36 @@ static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
     load_selection_screen_sprite_sheets_beastout_LoadSelectionScreenSpriteSheets_802869E();
 }
 
-/* Beast-out selection screen: load the chip-use graphics.
- *
- * The original queues two GFX DMA transfers and then reloads the
- * selection-screen sprite sheets:
- *   1. loadOneSpriteTileRow_80287D2 stages one tile row of chip-use art,
- *   2. that staged row is queued to the VRAM tile area at 0x6009560,
- *   3. the 0x20-byte icon sheet of the currently selected chip (slot 11 in
- *      the active-chip list, byte at +6 = chip index) is staged in IWRAM
- *      and queued as a second transfer,
- *   4. beastout_LoadSelectionScreenSpriteSheets_802869E finishes by
- *      reloading the sprite sheets.
- *
- * All of r2-r7 are left behind by the last callee, and the intermediates
- * flow through the guest registers the wrappers preserve, so the typed
- * function itself returns nothing.
- */
-void beastout_loadSelectionScreenChipUseGfx_typed(void) {
-    /* Stage the chip-use tile row that gets transferred below. */
+enum {
+    CHIP_USE_GFX_VRAM = 0x6009560, /* VRAM tile area of the chip-use art */
+    CHIP_USE_GFX_SIZE = 0x540,
+    SELECTED_CHIP_SLOT = 11,       /* active-chip list entry whose icon is shown */
+    CHIP_ICON_SIZE_beastout_loadSelectionScreenChipUseGfx = 0x20          /* bytes per icon sheet */
+};
+
+/* Beast-out selection screen: load the chip-use graphics, then the selected
+ * chip's icon sheet, and finally reload the screen's sprite sheets.
+ * Returns the size of the icon transfer, which the caller finds afterwards. */
+u32 beastout_loadSelectionScreenChipUseGfx_typed(void) {
     call_loadOneSpriteTileRow_80287D2();
 
-    /* Queue the staged tile row: src beastoutSelectionScreenChipUseGfx -> VRAM 0x6009560, 0x540 bytes. */
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenChipUseGfx(A_beastoutSelectionScreenChipUseGfx, 0x6009560, 0x540);
+    queue_eight_word_transfer(A_beastoutSelectionScreenChipUseGfx, CHIP_USE_GFX_VRAM, CHIP_USE_GFX_SIZE);
 
-    /* Look up the selected chip in the active-chip list (kind 0xB) and read
-     * its index from offset 6; each icon sheet is 0x20 bytes. */
-    Rec_beastout_loadSelectionScreenChipUseGfx_typed_chipList *chipList = call_getLocOfActiveChips_8027E1C_beastout_loadSelectionScreenChipUseGfx(0xB).r0;
-    u32 chipIndex = chipList->unk_06;
-    u32 iconSrc = A_dword_8725814 + chipIndex * 0x20;
 
-    /* Queue the selected chip's icon sheet: iconSrc -> IWRAM unk_3001AA0, 0x20 bytes. */
-    call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenChipUseGfx(iconSrc, A_unk_3001AA0, 0x20);
+    ActiveChipEntry *chip =
+        locate_active_chip(SELECTED_CHIP_SLOT).entry;
+    u32 iconSrc = A_dword_8725814 + chip->unk_06 * CHIP_ICON_SIZE_beastout_loadSelectionScreenChipUseGfx;
 
-    /* Reload the selection-screen sprite sheets on top of the new graphics. */
+    queue_eight_word_transfer(iconSrc, A_unk_3001AA0, CHIP_ICON_SIZE_beastout_loadSelectionScreenChipUseGfx);
+
     call_beastout_LoadSelectionScreenSpriteSheets_802869E();
+
+    return CHIP_ICON_SIZE_beastout_loadSelectionScreenChipUseGfx;
 }
 
 /* beastout_loadSelectionScreenChipUseGfx: - -> r2 r3 r4 r5 r6 r7 */
 Next beastout_loadSelectionScreenChipUseGfx(void) {
-    beastout_loadSelectionScreenChipUseGfx_typed();
+    R2 = beastout_loadSelectionScreenChipUseGfx_typed();
     RETURN_TO_CALLER();
 }
 
@@ -10060,7 +9989,7 @@ ActiveChipLoc locate_active_chip(u32 slot);
 /* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
 static inline u32 call_get_loc_of_active_chips(u32 param) {
     ActiveChipLoc result = locate_active_chip(param);
-    u32 res = result.entry;
+    u32 res = (u32)(uintptr_t)result.entry;
     return res;
 }
 
@@ -10201,43 +10130,36 @@ Next updateCustomScreen_WhenUnselectingChip_8028EC8(void) {
 }
 
 /* ── battle_updateActiveChipSlotB_state_8028F48 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_update_chip_slot_b_state_slot *r0; } call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotB_state_8028F48;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotB_state_8028F48 call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotB_state_8028F48(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_updateActiveChipSlotB_state_8028F48){ G(Rec_update_chip_slot_b_state_slot, R0) };
-}
+ActiveChipLoc locate_active_chip(u32 slot);
+u32 check_emotion_ok(S20364C0 *actor);
 
-typedef struct { u32 r0, r3, r4; Rec_battle_checkEmotionAllowsAction_802A57E_result_r5 *r5; } call_battle_checkEmotionAllowsAction_802A57E_result;
-/* register form: generated wrapper: battle_checkEmotionAllowsAction_802A57E has no typed C interface yet */
-static inline call_battle_checkEmotionAllowsAction_802A57E_result call_battle_checkEmotionAllowsAction_802A57E(S20364C0 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_checkEmotionAllowsAction_802A57E);
-    return (call_battle_checkEmotionAllowsAction_802A57E_result){ R0, R3, R4, G(Rec_battle_checkEmotionAllowsAction_802A57E_result_r5, R5) };
-}
+enum {
+    CHIP_SLOT_B = 0xB,            /* active-chip list entry of slot B */
+    CHIP_STATE_PENDING = 2,       /* entry state in which the mark is updated */
+    CHIP_MARK_CLEAR = 0,
+    CHIP_MARK_SET = 1,
+    CHIP_MARK_LOCKED = 2,         /* an entry with this mark is left as it is */
+    EMOTION_CHECK_CHIP_LIMIT = 5  /* the emotion is only checked below this many selected chips */
+};
 
 /* Chip slot B: when its chip is in state 2 (and not already marked 2), clear
- * the slot's flag to 0 if the battle object allows the action, else set it to 1. */
+ * the slot's mark if the battle actor's emotion allows the action, else set it. */
 void update_chip_slot_b_state(S20364C0 *battle) {
-    Rec_update_chip_slot_b_state_slot *slot = call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotB_state_8028F48(0xB).r0;
-    u8 allowed = 0;
-    call_battle_checkEmotionAllowsAction_802A57E_result emotion;
 
-    /* Chip must be in state 2 and not already flagged as 2 (offset 7). */
-    if (slot->unk_00 != 2 || slot->unk_07 == 2)
+    ActiveChipEntry *slot =
+        locate_active_chip(CHIP_SLOT_B).entry;
+    bool allowed = false;
+
+    if (slot->unk_00 != CHIP_STATE_PENDING || slot->unk_07 == CHIP_MARK_LOCKED)
         return;
 
-    /* Low emotion levels (< 5) are checked against the emotion rules. */
-    if ((u32)battle->NumChipsSelected < 5) {
-        emotion = call_battle_checkEmotionAllowsAction_802A57E(battle);
-        /* Use the battle object pointer as the callee left it. */
-        if (emotion.r0 != 0 && emotion.r5->unk_19 == 0)
-            allowed = 1;
+    if (battle->NumChipsSelected < EMOTION_CHECK_CHIP_LIMIT) {
+        if (check_emotion_ok(battle) != 0 &&
+            ((Rec_battle_checkEmotionAllowsAction_802A57E_result_r5 *)battle)->unk_19 == 0)
+            allowed = true;
     }
 
-    slot->unk_07 = allowed ? 0 : 1;
+    slot->unk_07 = allowed ? CHIP_MARK_CLEAR : CHIP_MARK_SET;
 }
 
 /* battle_updateActiveChipSlotB_state_8028F48: input r5 = battle object pointer. */
@@ -10247,39 +10169,50 @@ Next battle_updateActiveChipSlotB_state_8028F48(void) {
 }
 
 /* ── battle_updateExtraSlotChipKeepFlag_8028F84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_update_extra_slot_chip_keep_flag_slot *r0; } call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChipKeepFlag_8028F84;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChipKeepFlag_8028F84 call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_updateExtraSlotChipKeepFlag_8028F84){ G(Rec_update_extra_slot_chip_keep_flag_slot, R0) };
-}
+/* The customize-screen state, seen as the list of active-chip slots of the selected chips;
+ * layout as this function uses it: entry n (counting from 1) belongs to the nth selected chip. */
+typedef struct {
+    u8 pad_00[0x47];
+    u8 SlotOfSelection[];   /* 0x47 */
+} SelectedChipSlots;
 
-/* Sets the keep flag (byte +7) of the active chip slot record to 1 or 0.
- * The record is found via getLocOfActiveChips(8). Its flag becomes 0 only when
- * the record is in state 8 and not already 2 or 3, the battle state's byte +8
- * is nonzero, and the chip it names has a zero first byte. Otherwise it becomes 1. */
+ActiveChipLoc locate_active_chip(u32 slot);
+
+enum {
+    EXTRA_CHIP_SLOT = 8,         /* active-chip entry that this function updates */
+    EXTRA_CHIP_ENTRY_TYPE = 8,   /* first byte of that entry when it needs the update */
+    KEEP_FLAG_UNTOUCHED = 2,     /* flag value that is left as it is */
+    KEEP_FLAG_ALWAYS_KEEP = 3    /* flag value that is set to "keep" without looking further */
+};
+
+/* Sets the keep flag of the extra active-chip slot to 1 or 0.
+ * Nothing happens unless the entry has the expected type and its flag is not 2.
+ * The flag becomes 0 only when it is not 3, at least one chip is selected, and the
+ * active-chip entry of the last selected chip has a zero first byte. Otherwise it becomes 1. */
 void update_extra_slot_chip_keep_flag(u8 *battle_base) {
-    Rec_update_extra_slot_chip_keep_flag_slot *slot = call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(8).r0;
-    if (slot->unk_00 != 8)
+
+    ActiveChipEntry *extra_entry =
+        locate_active_chip(EXTRA_CHIP_SLOT).entry;
+    if (extra_entry->unk_00 != EXTRA_CHIP_ENTRY_TYPE)
         return;
-    u8 slot_state = slot->unk_07;
-    if (slot_state == 2)
+    if (extra_entry->unk_07 == KEEP_FLAG_UNTOUCHED)
         return;
 
     u8 keep_flag = 1;
-    if (slot_state != 3 && battle_base[8] != 0) {
-        u32 chip_offset = battle_base[8] + 0x47;
-        Rec_update_extra_slot_chip_keep_flag_slot *chip_record = call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(battle_base[chip_offset]).r0;
-        if (chip_record->unk_00 == 0)
-            keep_flag = 0;
+    if (extra_entry->unk_07 != KEEP_FLAG_ALWAYS_KEEP) {
+        u8 num_selected = ((S20364C0 *)battle_base)->NumChipsSelected;
+        if (num_selected != 0) {
+            u8 linked_slot = ((SelectedChipSlots *)battle_base)->SlotOfSelection[num_selected];
+            ActiveChipEntry *linked_entry =
+                locate_active_chip(linked_slot).entry;
+            if (linked_entry->unk_00 == 0)
+                keep_flag = 0;
+        }
     }
-    slot->unk_07 = keep_flag;
+    extra_entry->unk_07 = keep_flag;
 }
 
-/* battle_updateExtraSlotChipKeepFlag_8028F84: r5 = battle state base; r4, r6, r7 are
- * restored by the original's pop, so they are left untouched. */
+/* battle_updateExtraSlotChipKeepFlag_8028F84(r5 = customize-screen state) */
 Next battle_updateExtraSlotChipKeepFlag_8028F84(void) {
     update_extra_slot_chip_keep_flag(G(u8, R5));
     RETURN_TO_CALLER();
@@ -10656,10 +10589,10 @@ static inline call_submenu_storeHalfwordListRecord_result call_submenu_storeHalf
     return (call_submenu_storeHalfwordListRecord_result){ R3, R5 };
 }
 
-void process_chip_command_queue(u32 target_obj);
+void process_chip_command_queue(ChipFlagMergeRecord *target_obj);
 /* generated wrapper: processChipCommandQueue_8029224 calls its typed function process_chip_command_queue directly (C values, no guest registers) */
 static inline void call_processChipCommandQueue_8029224(u32 target_obj) {
-    process_chip_command_queue(target_obj);
+    process_chip_command_queue(G(ChipFlagMergeRecord, target_obj));
 }
 
 #define CHIP_BUFFER          A_dword_2033000  /* scratch table built from the selection */
@@ -10836,8 +10769,8 @@ static inline Rec_process_chip_command_queue_chip *call_get_chip_data_sub_802922
  *
  * NOTE: r3 (the target object for the merge) is clobbered by the shift loop,
  * exactly as in the original — subsequent iterations use the stale pointer.  */
-void process_chip_command_queue(u32 target_obj) {
-    u32 r3 = target_obj;
+void process_chip_command_queue(ChipFlagMergeRecord *target_obj) {
+    u32 r3 = (u32)(uintptr_t)target_obj;
     u32 pos = CHIP_QUEUE_BASE + 2;
 
     for (;;) {
@@ -10907,7 +10840,7 @@ void process_chip_command_queue(u32 target_obj) {
 
 /* processChipCommandQueue_8029224(r3 = target object) — no outputs, clobbers r0–r3, flags, lr */
 Next processChipCommandQueue_8029224(void) {
-    process_chip_command_queue(R3);
+    process_chip_command_queue(G(ChipFlagMergeRecord, R3));
     RETURN_TO_CALLER();
 }
 
@@ -12020,25 +11953,19 @@ Next customScreen_shuffleBattleFolderStep_8029688(void) {
 }
 
 /* ── customScreen_buildShuffledChipList_8029788 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_rebuild_and_shuffle_chip_list_entry *r0; } call_getLocOfActiveChips_8027E1C_result_sub_8029788;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_sub_8029788 call_getLocOfActiveChips_8027E1C_sub_8029788(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_sub_8029788){ G(Rec_rebuild_and_shuffle_chip_list_entry, R0) };
-}
-
 u32 shuffle_hword_list(u16 *list, u32 count, u32 divisor);
 /* generated wrapper: ShuffleHwordList_SecondaryRNG calls its typed function shuffle_hword_list directly (C values, no guest registers) */
 static inline void call_ShuffleHwordList_SecondaryRNG_sub_8029788(u16 *list, u32 divisor, u32 count) {
     shuffle_hword_list(list, count, divisor);
 }
 
-#define BATTLE_STATE_HAS_EXCLUDED_SLOT 0x44  /* u8: non-zero if one folder slot is excluded */
-#define BATTLE_STATE_EXCLUDED_SLOT     0x45  /* u8: index of that folder slot */
-#define DECK_FOLDER_SIZE               5     /* u8: number of chips in the folder */
-#define DECK_ACTIVE_COUNT              6     /* u8: number of active chip entries */
+ActiveChipLoc locate_active_chip(u32 slot);
+
+enum {
+    ACTIVE_CHIP_USED = 2,          /* entry state: the chip has been used up */
+    ACTIVE_CHIP_DISABLED = 1,      /* entry flag bit: the chip cannot return to the deck */
+    TAG_PAIR_SLOTS = 2             /* folder slots skipped at the excluded tag chip */
+};
 
 /* Rebuild the list of folder chips at word_2036660 and shuffle it.
  * First come the chips of the active entries that can go back into the deck, then
@@ -12052,44 +11979,37 @@ void rebuild_and_shuffle_chip_list(S20364C0 *deck) {
         excluded_slot = battle_state->TagChipFolderIndex;
 
     u16 *folder_cursor = eBattleFolder;
-    u32 list_cursor = A_word_2036660;
+    u16 *list = (u16 *)&word_2036660;
+    u16 *list_cursor = list;
     u32 count = 0;
 
     /* Keep the chips of active entries that are still available. */
     u32 active_count = deck->Unk_06;
-    u32 returned_count = 0;
-    if (active_count != 0) {
-        u32 index = 0;
-        u32 remaining = active_count;
-        do {
-            Rec_rebuild_and_shuffle_chip_list_entry *entry = call_getLocOfActiveChips_8027E1C_sub_8029788(index).r0;
-            /* Entries with a non-zero first byte do not advance the folder cursor. */
-            if (entry->unk_00 == 0) {
-                if (entry->unk_07 != 2 && (entry->unk_04 & 1) == 0) {
-                    ST16(list_cursor, *folder_cursor);
-                    list_cursor += 2;
-                    count++;
-                }
-                folder_cursor += 1;
+    for (u32 index = 0; index < active_count; index++) {
+
+        const ActiveChipEntry *entry =
+            locate_active_chip(index).entry;
+        /* Entries with a non-zero first byte do not advance the folder cursor. */
+        if (entry->unk_00 == 0) {
+            if (entry->unk_07 != ACTIVE_CHIP_USED && (entry->unk_04 & ACTIVE_CHIP_DISABLED) == 0) {
+                *list_cursor++ = *folder_cursor;
+                count++;
             }
-            index++;
-            remaining--;
-        } while (remaining != 0);
-        returned_count = count;
+            folder_cursor++;
+        }
     }
+    u32 returned_count = count;
 
     /* Append the rest of the folder. */
-    s32 left = (u32)deck->Unk_05 - (u32)deck->Unk_06;
+    s32 left = deck->Unk_05 - deck->Unk_06;
     if (left > 0) {
         do {
-            if (excluded_slot != 0 && A_eBattleFolder + excluded_slot * 2 == (u32)(uintptr_t)folder_cursor) {
+            if (excluded_slot != 0 && folder_cursor == &eBattleFolder[excluded_slot]) {
                 /* Reaching the excluded slot skips two folder entries. */
-                folder_cursor += 2;
-                left -= 2;
+                folder_cursor += TAG_PAIR_SLOTS;
+                left -= TAG_PAIR_SLOTS;
             } else {
-                ST16(list_cursor, *folder_cursor);
-                folder_cursor += 1;
-                list_cursor += 2;
+                *list_cursor++ = *folder_cursor++;
                 count++;
                 left--;
             }
@@ -12103,42 +12023,29 @@ void rebuild_and_shuffle_chip_list(S20364C0 *deck) {
      * returned chips among themselves, then shuffle everything after that group. */
     u32 front_size = byte_80298C8[returned_count];
     if (front_size != 0)
-        call_ShuffleHwordList_SecondaryRNG_sub_8029788(G(u16, A_word_2036660), returned_count, returned_count);
+        call_ShuffleHwordList_SecondaryRNG_sub_8029788(list, returned_count, returned_count);
 
     u32 rest_count = count - front_size;
-    call_ShuffleHwordList_SecondaryRNG_sub_8029788(G(u16, A_word_2036660 + front_size * 2), rest_count, rest_count);
+    call_ShuffleHwordList_SecondaryRNG_sub_8029788(&list[front_size], rest_count, rest_count);
 }
 
-/* customScreen_buildShuffledChipList_8029788(r5 = deck state, r10 = toolkit); r4-r7 are left unchanged */
+/* Build the shuffled chip list for the deck state; the saved registers are left unchanged. */
 Next customScreen_buildShuffledChipList_8029788(void) {
     rebuild_and_shuffle_chip_list(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── customScreen_refillFolderFromShuffle_802983C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_refill_battle_folder_chip *r0; } call_getLocOfActiveChips_8027E1C_result_sub_802983C;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_sub_802983C call_getLocOfActiveChips_8027E1C_sub_802983C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_sub_802983C){ G(Rec_refill_battle_folder_chip, R0) };
-}
-
 /* Rebuilds the front of the battle folder (eBattleFolder, one halfword per chip) after a turn:
  * first it refills the places of the active chips, then it fills the rest of the open places,
- * both from the chip queue at word_2036660. */
+ * both from the shuffled chip queue at word_2036660. */
+
+ActiveChipLoc locate_active_chip(u32 slot);
 
 enum {
-    BATTLE_STATE_HAS_RESERVED_PAIR = 0x44,
-    BATTLE_STATE_RESERVED_INDEX    = 0x45,  /* folder index of the two places to leave alone */
-
-    HAND_TOTAL_COUNT  = 5,                  /* number of folder places to handle */
-    HAND_ACTIVE_COUNT = 6,                  /* how many of those belong to active chips */
-
-    CHIP_IN_USE = 0,                        /* nonzero: no folder place for this entry */
-    CHIP_FLAGS  = 4,                        /* bit 0: keep the chip in its place */
-    CHIP_KIND   = 7                         /* kind 2: keep the chip in its place */
+    CHIP_KIND_STAYS     = 2,    /* active chip of this kind keeps its folder place as it is */
+    CHIP_FLAG_STAYS     = 1,    /* flag bit: the chip keeps its folder place as it is */
+    TAG_CHIP_PAIR_SIZE  = 2     /* folder places taken by the reserved tag chip pair */
 };
 
 /* Returns the count of places left over: 0, or negative if there were more active chips
@@ -12149,35 +12056,33 @@ s32 refill_battle_folder(Rec_refill_battle_folder_hand *hand) {
     if (battle_state->HasTagChipPair != 0)
         reserved_index = battle_state->TagChipFolderIndex;
 
-    u32 next_chip = A_word_2036660;
+    const u16 *next_chip = (const u16 *)&word_2036660;
     u16 *folder_slot = eBattleFolder;
 
     u32 active_count = hand->unk_06;
     for (u32 i = 0; i < active_count; i++) {
-        Rec_refill_battle_folder_chip *chip = call_getLocOfActiveChips_8027E1C_sub_802983C(i).r0;
-        if (chip->unk_00 != 0)
+        /* the lookup gives the entry's address as a number */
+        const ActiveChipEntry *chip =
+            locate_active_chip(i).entry;
+        if (chip->unk_00 != 0)              /* this entry has no folder place */
             continue;
-        if (chip->unk_07 != 2 && !(chip->unk_04 & 1)) {
-            *folder_slot = LD16(next_chip);
-            next_chip += 2;
-        }
-        folder_slot += 1;
+        if (chip->unk_07 != CHIP_KIND_STAYS && !(chip->unk_04 & CHIP_FLAG_STAYS))
+            *folder_slot = *next_chip++;
+        folder_slot++;
     }
 
-    s32 remaining = (u32)hand->unk_05 - (u32)hand->unk_06;
+    s32 remaining = hand->unk_05 - hand->unk_06;
     if (remaining <= 0)
         return remaining;
 
     do {
-        if (reserved_index != 0 && A_eBattleFolder + reserved_index * 2 == (u32)(uintptr_t)folder_slot) {
+        if (reserved_index != 0 && &eBattleFolder[reserved_index] == folder_slot) {
             /* step over the reserved pair */
-            folder_slot += 2;
-            remaining -= 2;
+            folder_slot += TAG_CHIP_PAIR_SIZE;
+            remaining -= TAG_CHIP_PAIR_SIZE;
         } else {
-            *folder_slot = LD16(next_chip);
-            folder_slot += 1;
-            next_chip += 2;
-            remaining -= 1;
+            *folder_slot++ = *next_chip++;
+            remaining--;
         }
     } while (remaining != 0);
 
@@ -12301,7 +12206,7 @@ static u32 first_battle_tutorial_menu_inner(S20364C0 *menu) {
         return 0; /* the check found nothing to say this frame */
 
     /* Pick the text archive for this tutorial state and start the script. */
-    u32 archive = TextScriptFirstBattleTutorials[state];
+    u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[state];
     run_chatbox_script(archive, script);
 
     /* Park the menu while the text is on screen. */

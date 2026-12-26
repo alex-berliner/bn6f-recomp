@@ -5362,7 +5362,7 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
         spawn_type_arg = battle->State4EventCount + 1;
         battle->State4EventCount = spawn_type_arg;
     } else {
-        spawn_type_arg = LD8(battle->BattleSettings + 5);
+        spawn_type_arg = LD8((u32)(uintptr_t)battle->BattleSettings + 5);
         battle->State4EventCount = spawn_type_arg;
     }
 
@@ -5381,7 +5381,7 @@ static void battle_intro_spawn_body(u32 spawn_r2, u32 spawn_r3, u32 spawn_r4, Ba
     if (effects_after & BATTLE_EFFECT_BIT_8)
         song = SONG_BATTLE_INTRO;
     else
-        song = LD8(battle->BattleSettings + 2);
+        song = LD8((u32)(uintptr_t)battle->BattleSettings + 2);
 
     if (song != SONG_NO_MUSIC)
         battle = call_PlayMusic_battle_runBattleIntroSpawnStep_80091F0(song, enemies.r2).r5;
@@ -6308,7 +6308,7 @@ u32 get_battle_effects_GetBattleEffects(void);
  * Later calls: wait until the chatbox is free, then choose the next phase from the
  * battle effects and reset the phase/init halfword.
  * chosen_phase is written only when a next phase is chosen. */
-static void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chosen_phase) {
+void battle_sub_phase_init(BattleState *battle, u16 *tutorial_script, u32 *chosen_phase) {
     if (battle->SubPhaseInitFlag == 0) {
         chatbox_runScript_impl(tutorial_script, SHUKO_TUTORIAL_SCRIPT_INDEX);
         battle->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
@@ -7720,7 +7720,7 @@ static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, BattleState *state
     if (effects & 0x400) {
         event_count = state->State4EventCount + 1;
     } else {
-        event_count = LD8(state->BattleSettings + 5);
+        event_count = LD8((u32)(uintptr_t)state->BattleSettings + 5);
     }
     state->State4EventCount = event_count;
 
@@ -7738,7 +7738,7 @@ static void pause_intro_init(u32 in_r2, u32 in_r3, u32 in_r4, BattleState *state
     if (call_GetBattleEffects_battle_advanceIndexFromPauseIntro_80099E0() & 0x8)
         song = SONG_PAUSE_INTRO;
     else
-        song = LD8(state->BattleSettings + 2);
+        song = LD8((u32)(uintptr_t)state->BattleSettings + 2);
 
     if (song != SONG_NONE) {
         call_PlayMusic_result music = call_PlayMusic(song, enemies.r2);
@@ -10835,12 +10835,12 @@ void populate_battle_folder(void) {
     } else {
         src = battleModeFolderPtrs[call_GetBattleMode_battle_populateBattleFolder_800A3E4()];
         if (src == 0)
-            src = eToolkit.S_Chip_2002178_Ptr;
+            src = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     }
 
     /* Default source: offset the folder by the navi's stat byte. */
     base = src;
-    if (src == eToolkit.S_Chip_2002178_Ptr) {
+    if (src == (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr) {
         u32 navi = call_GetCurPETNavi();
         u32 naviStat = call_battle_getNaviStatsByte_800A540(navi, NAVI_STAT_ARG);
         base = src + FOLDER_BYTES * naviStat;
@@ -12215,12 +12215,12 @@ Next clearBattleStateCounter_800A908(void) {
 }
 
 /* ── battle_initIdListStructs_800A954 ── */
-void init_id_list_struct(u32 structAddr);
+void init_id_list_struct(IdListStruct *structAddr);
 
 /* Empties the two battle ID list structs. */
 static void init_both_id_lists(void) {
-    init_id_list_struct(A_byte_20349C0);
-    init_id_list_struct(A_byte_2034A10);
+    init_id_list_struct(byte_20349C0);
+    init_id_list_struct(byte_2034A10);
 }
 
 /* battle_initIdListStructs_800A954: initialize both ID lists; anything else it leaves behind comes from the callee. */
@@ -12252,14 +12252,14 @@ static inline void call_ByteFill(u32 r0, u32 r1, u32 r2) {
 #define ID_LIST_BYTE_COUNT    0xC
 #define ID_LIST_EMPTY_BYTE    0xFF
 
-void init_id_list_struct(u32 structAddr) {
-    call_ZeroFillByWord_initIdListStruct_800A964(structAddr, ID_LIST_STRUCT_SIZE);
-    call_ByteFill(structAddr + ID_LIST_DATA_OFFSET, ID_LIST_BYTE_COUNT, ID_LIST_EMPTY_BYTE);
+void init_id_list_struct(IdListStruct *structAddr) {
+    call_ZeroFillByWord_initIdListStruct_800A964((u32)(uintptr_t)structAddr, ID_LIST_STRUCT_SIZE);
+    call_ByteFill((u32)(uintptr_t)structAddr + ID_LIST_DATA_OFFSET, ID_LIST_BYTE_COUNT, ID_LIST_EMPTY_BYTE);
 }
 
 /* initIdListStruct_800A964(r0 = struct address) -> r2 (left by ByteFill) */
 Next initIdListStruct_800A964(void) {
-    init_id_list_struct(R0);
+    init_id_list_struct(G(IdListStruct, R0));
     RETURN_TO_CALLER();
 }
 
@@ -12430,7 +12430,7 @@ Next battle_networkInvert(void) {
 NextEntryAddress next_entry_address(u32 entry_index);
 /* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
 static inline u32 call_getNextEntryAddress_800AAAE_battle_clearEnemyFadeinList(u32 entry_index) {
-    return next_entry_address(entry_index).entry_address;
+    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -12488,7 +12488,7 @@ Next battleObject_isCurrentTurnBattleObject_800AA06(void) {
 NextEntryAddress next_entry_address(u32 entry_index);
 /* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
 static inline u32 call_getNextEntryAddress_800AAAE_list_tryAddUniqueEntry_800AA1A(u32 entry_index) {
-    return next_entry_address(entry_index).entry_address;
+    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
 }
 
 /* Scan the 8-word list at getNextEntryAddress(listArg). Return 0 if value is already
@@ -12529,7 +12529,7 @@ Next list_tryAddUniqueEntry_800AA1A(void) {
 NextEntryAddress next_entry_address(u32 entry_index);
 /* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
 static inline u32 call_getNextEntryAddress_800AAAE_battleObject_removeFromNextList_800AA40(u32 entry_index) {
-    return next_entry_address(entry_index).entry_address;
+    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
 }
 
 typedef struct { u32 r1, r3, r4; bool c, v; } call_compactEntryWords_800AA64_result;
@@ -12575,7 +12575,7 @@ Next battleObject_removeFromNextList_800AA40(void) {
 NextEntryAddress next_entry_address(u32 entry_index);
 /* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
 static inline u32 call_getNextEntryAddress_800AAAE_compactEntryWords_800AA64(u32 entry_index) {
-    return next_entry_address(entry_index).entry_address;
+    return (u32)(uintptr_t)next_entry_address(entry_index).entry_address;
 }
 
 /* Compacts the non-zero words of a 7-word entry block to its front, then zero-fills the rest.
@@ -12659,7 +12659,7 @@ Next battle_countAliveNextEntries_800AA92(void) {
 
 NextEntryAddress next_entry_address(u32 entry_index) {
     NextEntryAddress result;
-    result.entry_address = entry_index * NEXT_ENTRY_SIZE + A_eNextTable;
+    result.entry_address = eNextTable + entry_index * NEXT_ENTRY_SIZE;
     result.table_base = A_eNextTable;
     return result;
 }
@@ -12667,7 +12667,7 @@ NextEntryAddress next_entry_address(u32 entry_index) {
 /* getNextEntryAddress_800AAAE(r0 = entry index) -> r0 = entry address, r1 = eNextTable */
 Next getNextEntryAddress_800AAAE(void) {
     NextEntryAddress entry = next_entry_address(R0);
-    R0 = entry.entry_address;
+    R0 = (u32)(uintptr_t)entry.entry_address;
     R1 = entry.table_base;
     RETURN_TO_CALLER();
 }
@@ -13491,39 +13491,42 @@ static inline void call_fifo_pushRecord16_8009FF8(u32 word0, u32 word1, u32 word
     fifo_push_record16(word0, word1, word2, word3);
 }
 
-#define HP_GAUGE_SOUND      0x91
-#define HP_GAUGE_BASE_ATTR2 0xD3CA
-
-/* The values this routine leaves in r2 and r3, which differ by exit path. */
+enum {
+    HP_GAUGE_SOUND             = 0x91,
+    HP_GAUGE_SOUND_FRAME_MASK  = 0xF,    /* the sound plays once every 16 frames */
+    HP_GAUGE_BLINK_FRAME_BIT   = 8,      /* the tile changes every 8 frames */
+    HP_GAUGE_BASE_ATTR2        = 0xD3CA,
+    HP_GAUGE_ATTR1_SIZE        = 0x4000, /* OAM attribute 1 size bits */
+    HP_GAUGE_SCREEN_MARGIN     = 0x10,
+    HP_GAUGE_X_LIMIT           = 0xFF,   /* limit for x plus the margin */
+    HP_GAUGE_Y_LIMIT           = 0xB0    /* limit for y plus the margin */
+};
 
 /* Queue the sprite for an HP gauge at screen position (x, y), unless it is off screen.
- * Also plays the gauge's sound once every 16 frames. */
+ * Also plays the gauge's sound once every 16 frames.
+ * Returns the two scratch values left over, which differ by exit path: off screen, the
+ * shifted coordinate that failed the test and the sound frame mask; otherwise zeros. */
 HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y) {
-    HpGaugeLeftovers left;
-    u32 frame = LD16(eToolkit.CurFramePtr);
 
-    /* The frame mask stays in r3: PlaySoundEffect does not change it. */
-    left.r3 = 0xF;
-    if ((frame & 0xF) == 0)
+    if ((*eToolkit.CurFramePtr & HP_GAUGE_SOUND_FRAME_MASK) == 0)
         call_PlaySoundEffect_sprite_queueHpGaugeEntry(HP_GAUGE_SOUND, 0);
 
     /* Off screen horizontally or vertically (with a 16 pixel margin). */
-    left.r2 = x + 0x10;
-    if (left.r2 >= 0xFF)
-        return left;
-    left.r2 = y + 0x10;
-    if (left.r2 >= 0xB0)
-        return left;
+    u32 shifted_x = x + HP_GAUGE_SCREEN_MARGIN;
+    if (shifted_x >= HP_GAUGE_X_LIMIT)
+        return (HpGaugeLeftovers){ shifted_x, HP_GAUGE_SOUND_FRAME_MASK };
+    u32 shifted_y = y + HP_GAUGE_SCREEN_MARGIN;
+    if (shifted_y >= HP_GAUGE_Y_LIMIT)
+        return (HpGaugeLeftovers){ shifted_y, HP_GAUGE_SOUND_FRAME_MASK };
 
-    /* The tile alternates every 8 frames: the attr2 value steps by 4. */
-    u32 blink = (LD16(eToolkit.CurFramePtr) & 8) >> 1;
+    /* The tile alternates every 8 frames: the tile attribute steps by 4. */
+
+    u32 blink = (*eToolkit.CurFramePtr & HP_GAUGE_BLINK_FRAME_BIT) >> 1;
     u32 attr2 = HP_GAUGE_BASE_ATTR2 + blink;
-    u32 attr01 = ((x | 0x4000) << 16) | y;
+    u32 attr01 = ((x | HP_GAUGE_ATTR1_SIZE) << 16) | y;
 
     call_fifo_pushRecord16_8009FF8(attr01, attr2, 0, 0);
-    left.r2 = 0;
-    left.r3 = 0;
-    return left;
+    return (HpGaugeLeftovers){ 0, 0 };
 }
 
 /* sprite_queueHpGaugeEntry(r0 = x, r1 = y, r10 = toolkit); r0 and r1 are preserved */
@@ -13970,7 +13973,7 @@ static inline bool call_test_battle_flag_0x40(u32 r8val, u32 r9val) {
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_get_battle_hand_addr(u32 naviId) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(naviId).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(naviId).entry_address;
 }
 
 u32 validate_chip_code(u32 chipIndex, u32 code);
@@ -14202,7 +14205,7 @@ void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input) {
     u32 navi_stats = (uintptr_t)buf + NAVA_STATS_OFF;
 
     buf->Unk_04 = ePrimaryRngSeed;
-    buf->Unk_08 = eToolkit.BattleStatePtr->BattleSettings;
+    buf->Unk_08 = (u32)(uintptr_t)eToolkit.BattleStatePtr->BattleSettings;
 
     bool use_backup = (call_get_battle_effects_sub_800B144() & 0x200000) != 0;
     bool skip_aux_copies = false;
@@ -14379,7 +14382,7 @@ static inline void call_CopyWords_battle_backupStateForRestart_800B3A2(u32 src, 
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
 static inline u32 call_GetBattleNaviStatsAddr(u32 navi_index) {
-    return navi_stats_addr(navi_index).entry_address;
+    return (u32)(uintptr_t)navi_stats_addr(navi_index).entry_address;
 }
 
 void set_struct_byte_and_flag(u8 value);

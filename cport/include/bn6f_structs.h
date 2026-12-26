@@ -98,6 +98,12 @@ typedef struct Toolkit Toolkit;
 typedef struct Warp2011bb0 Warp2011bb0;
 typedef struct BattleObject BattleObject;
 typedef struct T4BattleObject T4BattleObject;
+typedef struct BattleSettingsRecord BattleSettingsRecord;   /* bn6f_records.h */
+typedef struct Rec_camera_load_position_from_source_source Rec_camera_load_position_from_source_source;   /* bn6f_records.h */
+typedef struct Rec_get_shadow_offset_subframe Rec_get_shadow_offset_subframe;   /* bn6f_records.h */
+typedef struct Rec_step_phase_table_table Rec_step_phase_table_table;   /* bn6f_records.h */
+typedef struct ReqBBSTextPointers ReqBBSTextPointers;   /* bn6f_records.h */
+typedef struct WarpDataEntry WarpDataEntry;   /* bn6f_records.h */
 
 /* Fields the assembler placed off their natural alignment: byte/halfword access. */
 typedef u32 u32_a2 __attribute__((aligned(2)));
@@ -1440,7 +1446,7 @@ struct AIData {
     u32 Flags;                               /* 0x48 */
     u32 AIScriptCounter;                     /* 0x4C */
     u32 SubordinateObjectUnk;                /* 0x50 */
-    u32 BubbleSourceObjectPtr;               /* 0x54 */
+    BattleObject *BubbleSourceObjectPtr;     /* 0x54 -> BattleObject */
     BattleObject *SubordinateAIObjectPtr;          /* 0x58 -> BattleObject */
     u32 AIScriptOffset;                      /* 0x5C -> void */
     BattleObject *SubordinateObjectPtr;          /* 0x60 -> BattleObject */
@@ -1593,7 +1599,10 @@ struct AIAttackVars {
     u8 PwrAtkState;                          /* 0x1D */
     u8 Unk_1e;                               /* 0x1E */
     u8 pad_1F[0x9];
-    u32 PanelChooseCallback;                 /* 0x28 */
+    union {
+        u32 PanelChooseCallback;                 /* 0x28 */
+        BattleObject *PanelChooseObject;     /* 0x28: the same word */
+    };
     BattleObject *TargetObjectPtr;           /* 0x2C -> BattleObject */
     union {
         struct {
@@ -1601,6 +1610,8 @@ struct AIAttackVars {
             u16 Unk_32;                      /* 0x32 */
         };
         u32 ScratchVarWord;                  /* 0x30 */
+        u32 *ScratchWords;                   /* 0x30: the same word */
+        BattleObject *ScratchObject;         /* 0x30: the same word */
     };
     union {
         struct {
@@ -1610,7 +1621,10 @@ struct AIAttackVars {
         u32 AiAttackParamWord;               /* 0x34 */
     };
     u32 PanelParamFlags2;                    /* 0x38 */
-    u32 ScratchPointerOrPanel;               /* 0x3C */
+    union {
+        u32 ScratchPointerOrPanel;               /* 0x3C */
+        BattleObject *ScratchObjectPtr;      /* 0x3C: the same word */
+    };
     u32 Unk_40;                              /* 0x40 */
     u32 ExtraSwingInputState;                /* 0x44 */
     u8 pad_48[0x8];
@@ -1642,15 +1656,19 @@ _Static_assert(offsetof(AIAttackVars, IsInvincible) == 0x1B, "AIAttackVars.IsInv
 _Static_assert(offsetof(AIAttackVars, Unk_1c) == 0x1C, "AIAttackVars.Unk_1c");
 _Static_assert(offsetof(AIAttackVars, PwrAtkState) == 0x1D, "AIAttackVars.PwrAtkState");
 _Static_assert(offsetof(AIAttackVars, Unk_1e) == 0x1E, "AIAttackVars.Unk_1e");
+_Static_assert(offsetof(AIAttackVars, PanelChooseObject) == 0x28, "AIAttackVars.PanelChooseObject");
 _Static_assert(offsetof(AIAttackVars, PanelChooseCallback) == 0x28, "AIAttackVars.PanelChooseCallback");
 _Static_assert(offsetof(AIAttackVars, TargetObjectPtr) == 0x2C, "AIAttackVars.TargetObjectPtr");
 _Static_assert(offsetof(AIAttackVars, ScratchVar) == 0x30, "AIAttackVars.ScratchVar");
 _Static_assert(offsetof(AIAttackVars, Unk_32) == 0x32, "AIAttackVars.Unk_32");
+_Static_assert(offsetof(AIAttackVars, ScratchWords) == 0x30, "AIAttackVars.ScratchWords");
+_Static_assert(offsetof(AIAttackVars, ScratchObject) == 0x30, "AIAttackVars.ScratchObject");
 _Static_assert(offsetof(AIAttackVars, ScratchVarWord) == 0x30, "AIAttackVars.ScratchVarWord");
 _Static_assert(offsetof(AIAttackVars, AiAttackParam) == 0x34, "AIAttackVars.AiAttackParam");
 _Static_assert(offsetof(AIAttackVars, Unk_36) == 0x36, "AIAttackVars.Unk_36");
 _Static_assert(offsetof(AIAttackVars, AiAttackParamWord) == 0x34, "AIAttackVars.AiAttackParamWord");
 _Static_assert(offsetof(AIAttackVars, PanelParamFlags2) == 0x38, "AIAttackVars.PanelParamFlags2");
+_Static_assert(offsetof(AIAttackVars, ScratchObjectPtr) == 0x3C, "AIAttackVars.ScratchObjectPtr");
 _Static_assert(offsetof(AIAttackVars, ScratchPointerOrPanel) == 0x3C, "AIAttackVars.ScratchPointerOrPanel");
 _Static_assert(offsetof(AIAttackVars, Unk_40) == 0x40, "AIAttackVars.Unk_40");
 _Static_assert(offsetof(AIAttackVars, ExtraSwingInputState) == 0x44, "AIAttackVars.ExtraSwingInputState");
@@ -1744,7 +1762,7 @@ struct BattleState {
     u16 Reward2Bonus;                        /* 0x36 */
     u16 Unk_38;                              /* 0x38 */
     u16 EscapeRequested;                     /* 0x3A */
-    u32 BattleSettings;                      /* 0x3C */
+    BattleSettingsRecord *BattleSettings;    /* 0x3C -> BattleSettingsRecord */
     u32 ChipUseFrameCounter;                 /* 0x40 */
     u8 HasTagChipPair;                       /* 0x44 */
     u8 TagChipFolderIndex;                   /* 0x45 */
@@ -1825,7 +1843,10 @@ struct Camera {
     u16 ShakeMagnitude;                      /* 0x0E */
     u16 ShakeFrames;                         /* 0x10 */
     u16 ShakeIndex;                          /* 0x12 */
-    u32 PositionSrcPtr;                      /* 0x14 */
+    union {
+        u32 PositionSrcPtr;                      /* 0x14 */
+        Rec_camera_load_position_from_source_source *PositionSrc; /* 0x14: the same word */
+    };
     u32 MinX16_16;                           /* 0x18 */
     u32 MaxScrollX;                          /* 0x1C */
     u32 CameraMinZ;                          /* 0x20 */
@@ -1851,6 +1872,7 @@ _Static_assert(offsetof(Camera, ShakeDuration) == 0xC, "Camera.ShakeDuration");
 _Static_assert(offsetof(Camera, ShakeMagnitude) == 0xE, "Camera.ShakeMagnitude");
 _Static_assert(offsetof(Camera, ShakeFrames) == 0x10, "Camera.ShakeFrames");
 _Static_assert(offsetof(Camera, ShakeIndex) == 0x12, "Camera.ShakeIndex");
+_Static_assert(offsetof(Camera, PositionSrc) == 0x14, "Camera.PositionSrc");
 _Static_assert(offsetof(Camera, PositionSrcPtr) == 0x14, "Camera.PositionSrcPtr");
 _Static_assert(offsetof(Camera, MinX16_16) == 0x18, "Camera.MinX16_16");
 _Static_assert(offsetof(Camera, MaxScrollX) == 0x1C, "Camera.MaxScrollX");
@@ -2278,8 +2300,14 @@ struct CutsceneState {
     u32 CutsceneScriptPos3;                  /* 0x24 -> void */
     u32 CutsceneScriptPos4;                  /* 0x28 -> void */
     u32 CutsceneFlags;                       /* 0x2C */
-    u32 TextArchivePtr;                      /* 0x30 -> void */
-    u32 DefaultScriptTable;                  /* 0x34 -> void */
+    union {
+        u32 TextArchivePtr;                      /* 0x30 -> void */
+        u16 *TextArchive;                    /* 0x30: the same word */
+    };
+    union {
+        u32 DefaultScriptTable;                  /* 0x34 -> void */
+        Rec_step_phase_table_table *DefaultPhaseTable; /* 0x34: the same word */
+    };
     u32 CutsceneScriptAfterCutsceneSkip;        /* 0x38 -> void */
     u32 CutsceneCameraScriptPtr;                            /* 0x3C -> void */
     u32 originalCutsceneScriptPos_40;        /* 0x40 -> void */
@@ -2307,7 +2335,9 @@ _Static_assert(offsetof(CutsceneState, CutsceneScriptPos2) == 0x20, "CutsceneSta
 _Static_assert(offsetof(CutsceneState, CutsceneScriptPos3) == 0x24, "CutsceneState.CutsceneScriptPos3");
 _Static_assert(offsetof(CutsceneState, CutsceneScriptPos4) == 0x28, "CutsceneState.CutsceneScriptPos4");
 _Static_assert(offsetof(CutsceneState, CutsceneFlags) == 0x2C, "CutsceneState.CutsceneFlags");
+_Static_assert(offsetof(CutsceneState, TextArchive) == 0x30, "CutsceneState.TextArchive");
 _Static_assert(offsetof(CutsceneState, TextArchivePtr) == 0x30, "CutsceneState.TextArchivePtr");
+_Static_assert(offsetof(CutsceneState, DefaultPhaseTable) == 0x34, "CutsceneState.DefaultPhaseTable");
 _Static_assert(offsetof(CutsceneState, DefaultScriptTable) == 0x34, "CutsceneState.DefaultScriptTable");
 _Static_assert(offsetof(CutsceneState, CutsceneScriptAfterCutsceneSkip) == 0x38, "CutsceneState.CutsceneScriptAfterCutsceneSkip");
 _Static_assert(offsetof(CutsceneState, CutsceneCameraScriptPtr) == 0x3C, "CutsceneState.CutsceneCameraScriptPtr");
@@ -2516,7 +2546,7 @@ struct LinkState {
     u8 pad_10[0xC];
     u32 Unk_1c;                              /* 0x1C */
     u8 pad_20[0x14];
-    u32 BlockSourcePtr;                      /* 0x34 */
+    u8 *BlockSourcePtr;                      /* 0x34 -> u8 */
     u8 pad_38[0x8];
     u32 Unk_40;                              /* 0x40 */
     u8 pad_44[0x4];
@@ -2707,7 +2737,7 @@ struct OWObjectInteractionArea {
     };
     u32 Flags;                               /* 0x08 */
     u32 InteractionFlagMask;                 /* 0x0C */
-    u32 InteractionFlagsPtr;                 /* 0x10 */
+    u32 *InteractionFlagsPtr;                /* 0x10 -> u32 */
 };
 _Static_assert(offsetof(OWObjectInteractionArea, X) == 0x0, "OWObjectInteractionArea.X");
 _Static_assert(offsetof(OWObjectInteractionArea, Y) == 0x2, "OWObjectInteractionArea.Y");
@@ -2763,8 +2793,8 @@ struct ObjectSprite {
     u8 OamPalettePriority;                   /* 0x15 */
     u16 CurFrame;                            /* 0x16 */
     u32 AnimationResourcePtr;                /* 0x18 */
-    u32 AnimationSubFramePtr;                /* 0x1C */
-    u32 AnimFrameDataPtr;                    /* 0x20 */
+    Rec_get_shadow_offset_subframe *AnimationSubFramePtr; /* 0x1C -> Rec_get_shadow_offset_subframe */
+    u8 *AnimFrameDataPtr;                    /* 0x20 -> u8 */
     u32 SpriteRenderDataPtr;                 /* 0x24 */
     u32 SpriteAttrs2Ptr;                     /* 0x28 */
     u32 ScriptParam;                         /* 0x2C */
@@ -3189,7 +3219,10 @@ struct OWPlayerObject {
     u8 pad_4E[0x2];
     u32 FacingAreaHitFlags;                  /* 0x50 */
     u8 pad_54[0x4];
-    u32 interactedNPCObject_58;              /* 0x58 */
+    union {
+        u32 interactedNPCObject_58;              /* 0x58 */
+        OverworldNPCObject *interactedNPC;   /* 0x58: the same word */
+    };
     u8 pad_5C[0x16];
     u16 TouchedX;                            /* 0x72 */
     u16 TouchedY;                            /* 0x74 */
@@ -3237,6 +3270,7 @@ _Static_assert(offsetof(OWPlayerObject, Unk_44) == 0x44, "OWPlayerObject.Unk_44"
 _Static_assert(offsetof(OWPlayerObject, FacingInteractionFlags) == 0x48, "OWPlayerObject.FacingInteractionFlags");
 _Static_assert(offsetof(OWPlayerObject, Unk_4c) == 0x4C, "OWPlayerObject.Unk_4c");
 _Static_assert(offsetof(OWPlayerObject, FacingAreaHitFlags) == 0x50, "OWPlayerObject.FacingAreaHitFlags");
+_Static_assert(offsetof(OWPlayerObject, interactedNPC) == 0x58, "OWPlayerObject.interactedNPC");
 _Static_assert(offsetof(OWPlayerObject, interactedNPCObject_58) == 0x58, "OWPlayerObject.interactedNPCObject_58");
 _Static_assert(offsetof(OWPlayerObject, TouchedX) == 0x72, "OWPlayerObject.TouchedX");
 _Static_assert(offsetof(OWPlayerObject, TouchedY) == 0x74, "OWPlayerObject.TouchedY");
@@ -3383,7 +3417,7 @@ struct ReqBBSGui {
     u16 PrevCursorPos;                       /* 0x22 */
     u16 PagePos;                             /* 0x24 */
     u16 PrevPagePos;                         /* 0x26 */
-    u32 TwoTextRelatedPointers;              /* 0x28 -> void */
+    ReqBBSTextPointers *TwoTextRelatedPointers; /* 0x28 -> ReqBBSTextPointers */
 };
 _Static_assert(offsetof(ReqBBSGui, SubsystemJumpTableOffset) == 0x0, "ReqBBSGui.SubsystemJumpTableOffset");
 _Static_assert(offsetof(ReqBBSGui, Unk_04) == 0x4, "ReqBBSGui.Unk_04");
@@ -3503,7 +3537,10 @@ struct S2001c04 {
     u8 pad_20[0x4];
     u32 SneakRunStepsLeft;                   /* 0x24 */
     u32 EncounterGateFlag;                   /* 0x28 */
-    u32 OptCurBattleDataPtr;                 /* 0x2C */
+    union {
+        u32 OptCurBattleDataPtr;                 /* 0x2C */
+        BattleState *OptCurBattleData;       /* 0x2C: the same word */
+    };
     u8 pad_30[0x3C];
     u8 BuildString[20];                      /* 0x6C */
     u8 pad_80[0x4];
@@ -3516,6 +3553,7 @@ _Static_assert(offsetof(S2001c04, GameTimeFrames) == 0x18, "S2001c04.GameTimeFra
 _Static_assert(offsetof(S2001c04, LastLockableBattlePtr) == 0x1C, "S2001c04.LastLockableBattlePtr");
 _Static_assert(offsetof(S2001c04, SneakRunStepsLeft) == 0x24, "S2001c04.SneakRunStepsLeft");
 _Static_assert(offsetof(S2001c04, EncounterGateFlag) == 0x28, "S2001c04.EncounterGateFlag");
+_Static_assert(offsetof(S2001c04, OptCurBattleData) == 0x2C, "S2001c04.OptCurBattleData");
 _Static_assert(offsetof(S2001c04, OptCurBattleDataPtr) == 0x2C, "S2001c04.OptCurBattleDataPtr");
 _Static_assert(offsetof(S2001c04, BuildString) == 0x6C, "S2001c04.BuildString");
 _Static_assert(sizeof(S2001c04) == 0x84, "sizeof S2001c04");
@@ -4313,7 +4351,7 @@ _Static_assert(sizeof(SubMenu) == 0x80, "sizeof SubMenu");
 
 /* oToolkit: toolkit_struct (bn6f/include/structs/Toolkit.inc) */
 struct Toolkit {
-    u32 MainJumptableIndexPtr;                          /* 0x00 -> void */
+    u8 *MainJumptableIndexPtr;               /* 0x00 -> u8 */
     Joypad *JoypadPtr;                       /* 0x04 -> Joypad */
     RenderInfo *RenderInfoPtr;               /* 0x08 -> RenderInfo */
     Camera *CameraPtr;                       /* 0x0C -> Camera */
@@ -4322,8 +4360,8 @@ struct Toolkit {
     BattleState *BattleStatePtr;             /* 0x18 -> BattleState */
     S200F3A0 *Unk200f3a0_Ptr;                /* 0x1C -> S200F3A0 */
     S2009740 *Unk2009740_Ptr;                /* 0x20 -> S2009740 */
-    u32 CurFramePtr;                         /* 0x24 -> void */
-    u32 iBGTileIdBlocks_Ptr;                        /* 0x28 -> void */
+    u16 *CurFramePtr;                        /* 0x24 -> u16 */
+    u16 *iBGTileIdBlocks_Ptr;                /* 0x28 -> u16 */
     Chatbox *ChatboxPtr;                     /* 0x2C -> Chatbox */
     CollisionData *CollisionDataPtr;          /* 0x30 -> CollisionData */
     SubMenu *SubmenuPtr;                     /* 0x34 -> SubMenu */
@@ -4331,23 +4369,23 @@ struct Toolkit {
     GameState *GameStatePtr;                 /* 0x3C -> GameState */
     S2001c04 *S2001c04_Ptr;                  /* 0x40 -> S2001c04 */
     u32 EventFlagsPtr;                       /* 0x44 -> void */
-    u32 S_Chip_2002178_Ptr;                       /* 0x48 -> void */
+    u8 *S_Chip_2002178_Ptr;                  /* 0x48 -> u8 */
     u32 Unk2002230_Ptr;                      /* 0x4C -> void */
-    u32 KeyItemsPtr;                         /* 0x50 -> void */
+    u8 *KeyItemsPtr;                         /* 0x50 -> u8 */
     u32 ShopDataPtr;                         /* 0x54 -> void */
-    u32 Unk200414c_Ptr;                      /* 0x58 -> void */
-    u32 Unk2004190_Ptr;                      /* 0x5C -> void */
-    u32 Unk200431c_Ptr;                      /* 0x60 -> void */
+    u8 *Unk200414c_Ptr;                      /* 0x58 -> u8 */
+    u8 *Unk2004190_Ptr;                      /* 0x5C -> u8 */
+    u8 *Unk200431c_Ptr;                      /* 0x60 -> u8 */
     u32 Unk2004330_Ptr;                      /* 0x64 -> void */
-    u32 Unk2004334_Ptr;                      /* 0x68 -> void */
+    u16 *Unk2004334_Ptr;                     /* 0x68 -> u16 */
     u32 Unk2004338_Ptr;                      /* 0x6C -> void */
     u32 Unk2004348_Ptr;                      /* 0x70 -> void */
     NaviStats *NaviStatsPtr;                 /* 0x74 -> NaviStats */
-    u32 Unk2004a8c_Ptr;                      /* 0x78 -> void */
-    u32 Unk2004c20_Ptr;                      /* 0x7C -> void */
+    u8 *Unk2004a8c_Ptr;                      /* 0x78 -> u8 */
+    u8 *Unk2004c20_Ptr;                      /* 0x7C -> u8 */
     u32 Unk2004e24_Ptr;                      /* 0x80 -> void */
-    u32 Unk2005028_Ptr;                      /* 0x84 -> void */
-    u32 Unk2005030_Ptr;                      /* 0x88 -> void */
+    u32 *Unk2005028_Ptr;                     /* 0x84 -> u32 */
+    u32 *Unk2005030_Ptr;                     /* 0x88 -> u32 */
     u32 Unk2005038_Ptr;                      /* 0x8C -> void */
     u32 UnusedGarbage;                       /* 0x90 */
 };
@@ -4408,7 +4446,7 @@ struct Warp2011bb0 {
     u8 WarpIndex;                            /* 0x11 */
     u8 MapGroupTransitionType;               /* 0x12 */
     u8 pad_13[0x1];
-    u32 WarpDataPtr;                         /* 0x14 -> void */
+    WarpDataEntry *WarpDataPtr;              /* 0x14 -> WarpDataEntry */
     u8 pad_18[0x8];
 };
 _Static_assert(offsetof(Warp2011bb0, MapGroup) == 0x0, "Warp2011bb0.MapGroup");
@@ -4568,13 +4606,36 @@ struct BattleObject {
     union {
         u8 ExtraVars[44];                    /* 0x60 */
         struct {
-            u32 ExtraWord60;                 /* 0x60 */
-            u32 ExtraWord64;                 /* 0x64 */
-            u32 ExtraWord68;                 /* 0x68 */
-            u32 ExtraWord6c;                 /* 0x6C */
-            u32 ExtraWord70;                 /* 0x70 */
+            union {
+                u32 ExtraWord60;             /* 0x60 */
+                BattleObject *ExtraObject60; /* 0x60: the same word */
+                u8 *ExtraBytes60;            /* 0x60: the same word */
+                u32 *ExtraWords60;           /* 0x60: the same word */
+            };
+            union {
+                u32 ExtraWord64;             /* 0x64 */
+                BattleObject *ExtraObject64; /* 0x64: the same word */
+                u8 *ExtraBytes64;            /* 0x64: the same word */
+            };
+            union {
+                u32 ExtraWord68;             /* 0x68 */
+                BattleObject *ExtraObject68; /* 0x68: the same word */
+                u8 *ExtraBytes68;            /* 0x68: the same word */
+            };
+            union {
+                u32 ExtraWord6c;             /* 0x6C */
+                BattleObject *ExtraObject6c; /* 0x6C: the same word */
+            };
+            union {
+                u32 ExtraWord70;             /* 0x70 */
+                BattleObject *ExtraObject70; /* 0x70: the same word */
+                u32 *ExtraWords70;           /* 0x70: the same word */
+            };
             u32 ExtraWord74;                 /* 0x74 */
-            u32 ExtraWord78;                 /* 0x78 */
+            union {
+                u32 ExtraWord78;             /* 0x78 */
+                BattleObject *ExtraObject78; /* 0x78: the same word */
+            };
             u32 ExtraWord7c;                 /* 0x7C */
             u32 ExtraWord80;                 /* 0x80 */
             u32 ExtraWord84;                 /* 0x84 */
@@ -4706,6 +4767,17 @@ _Static_assert(offsetof(BattleObject, CollisionDataPtr) == 0x54, "BattleObject.C
 _Static_assert(offsetof(BattleObject, AIDataPtr) == 0x58, "BattleObject.AIDataPtr");
 _Static_assert(offsetof(BattleObject, PendingStateAction) == 0x5C, "BattleObject.PendingStateAction");
 _Static_assert(offsetof(BattleObject, ExtraVars) == 0x60, "BattleObject.ExtraVars");
+_Static_assert(offsetof(BattleObject, ExtraObject60) == 0x60, "BattleObject.ExtraObject60");
+_Static_assert(offsetof(BattleObject, ExtraBytes60) == 0x60, "BattleObject.ExtraBytes60");
+_Static_assert(offsetof(BattleObject, ExtraWords60) == 0x60, "BattleObject.ExtraWords60");
+_Static_assert(offsetof(BattleObject, ExtraObject64) == 0x64, "BattleObject.ExtraObject64");
+_Static_assert(offsetof(BattleObject, ExtraBytes64) == 0x64, "BattleObject.ExtraBytes64");
+_Static_assert(offsetof(BattleObject, ExtraObject68) == 0x68, "BattleObject.ExtraObject68");
+_Static_assert(offsetof(BattleObject, ExtraBytes68) == 0x68, "BattleObject.ExtraBytes68");
+_Static_assert(offsetof(BattleObject, ExtraObject6c) == 0x6C, "BattleObject.ExtraObject6c");
+_Static_assert(offsetof(BattleObject, ExtraObject70) == 0x70, "BattleObject.ExtraObject70");
+_Static_assert(offsetof(BattleObject, ExtraWords70) == 0x70, "BattleObject.ExtraWords70");
+_Static_assert(offsetof(BattleObject, ExtraObject78) == 0x78, "BattleObject.ExtraObject78");
 _Static_assert(offsetof(BattleObject, ExtraWord60) == 0x60, "BattleObject.ExtraWord60");
 _Static_assert(offsetof(BattleObject, ExtraWord64) == 0x64, "BattleObject.ExtraWord64");
 _Static_assert(offsetof(BattleObject, ExtraWord68) == 0x68, "BattleObject.ExtraWord68");

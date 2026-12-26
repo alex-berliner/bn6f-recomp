@@ -523,7 +523,7 @@ static inline call_sound_8000672_result_init_beastSpScenario call_sound_8000672_
  * pointer; the original restores r5 from the stack). */
 static u32 init_beastSpScenario_impl(u32 saved_r5) {
     /* Load the scenario buffer pointer and clear 0x98 bytes of state. */
-    u32 scenario_buf = dword_808CA44;
+    u32 scenario_buf = (u32)(uintptr_t)dword_808CA44;
     call_ZeroFillByWord_init_beastSpScenario(scenario_buf, 0x98);
 
     /* Mark byte 3 as initialized (sentinel value 0x20). */
@@ -1238,14 +1238,14 @@ static inline u32 call_reqBBS_81409E4(void) {
  *
  * The callee reports which touch input occurred in r0.  If it is one of the
  * ids 0xC0..0xCC, the id is stored into the work area's trigger byte
- * (byte_2000B45, reached through the pointer at dword_808CA44) and the
+ * (byte_2000B45, reached through the pointer at (u32)(uintptr_t)dword_808CA44) and the
  * function reports success.  Returns nonzero when a trigger id was recorded.
  *
  * r2/r5/r9/r10/r11/r12 on exit are whatever reqBBS_81409E4 left behind; the
  * generated wrapper already leaves them in place, so nothing here touches them.
  */
 u32 poll_touch_trigger(void) {
-    Rec_poll_touch_trigger_workBase *workBase = G(Rec_poll_touch_trigger_workBase, dword_808CA44);   /* pointer to the work area (0x2000B40) */
+    Rec_poll_touch_trigger_workBase *workBase = (Rec_poll_touch_trigger_workBase *)dword_808CA44;   /* pointer to the work area (0x2000B40) */
     u32 triggerId = call_reqBBS_81409E4();
 
     if (triggerId >= 0xC0 && triggerId <= 0xCC) {
@@ -1324,7 +1324,7 @@ RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, Toolkit *r10
     RewardStepResult out = { r2, r5, r10 };
 
     /* Pet AI battle-state pointer; query the active AI mode for this map group. */
-    Rec_pet_randomEncounterRewardStep_body_aiState *aiState = G(Rec_pet_randomEncounterRewardStep_body_aiState, dword_808CA44);
+    Rec_pet_randomEncounterRewardStep_body_aiState *aiState = (Rec_pet_randomEncounterRewardStep_body_aiState *)dword_808CA44;
     u32 mode = call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterRewardStep_808CD24();
 
     /* Pick this mode's flag-ID list, then the entry for the current area. */
@@ -1382,54 +1382,54 @@ static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 flag, u
     return (call_TestEventFlagRange_result){ result.lastByte, result.allSet == 0 };
 }
 
-/* Locked-event table used by the battle AI. Each entry is 8 bytes:
- *   [0..1] u16 gate flag   - entry only applies when this event flag is set
- *   [2..3] u16 range start - first flag of the range test
- *   [4..5] u16 range end   - last flag of the range test
- *   [6..7] padding
- * An entry "locks" when its gate flag is set AND one flag in the range is set. */
+/* Locked-event table used by the battle AI, layout as this function uses it.
+ * An entry "locks" when its gate flag is set AND the range test on its flags succeeds. */
+typedef struct {
+    u16 gateFlag;       /* the entry only applies when this event flag is set */
+    u16 rangeStartFlag; /* first argument of the range test */
+    u16 rangeArgument;  /* second argument of the range test */
+    u8 pad_06[2];
+} LockedEventEntry;
 
+enum {
+    FIRST_LONG_TABLE_AI_MODE = 3,  /* AI modes from this one on have the longer table */
+    SHORT_TABLE_ENTRIES = 3,
+    LONG_TABLE_ENTRIES = 4,
+    INDEX_ENTRIES_PER_MODE = 3     /* spacing of the modes in the reported entry index */
+};
 
-/* Scan the locked-event table for the current AI map group.
- * Returns whether an entry locked and which one; r3 tracking matters because
- * callers can see the register the last flag-test call left behind. */
+/* Scan the locked-event table of the current AI map group.
+ * Returns the entry index (the mode's first entry if none locked), the flag byte address
+ * left by the last flag test (callers can see it) and whether an entry locked. */
 struct CheckLockedEventsResult check_locked_event_table(void) {
-    struct CheckLockedEventsResult out;
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084();
-    u32 table = off_808CEBC[ai_mode];
-    s32 limit = ((s32)ai_mode < 3) ? 3 : 4;
-    u32 last_r3 = 0;
+
+    const LockedEventEntry *entries = ((LockedEventEntry *)off_808CEBC[ai_mode]);
+    s32 entry_count = ((s32)ai_mode < FIRST_LONG_TABLE_AI_MODE) ? SHORT_TABLE_ENTRIES : LONG_TABLE_ENTRIES;
+    u32 last_flag_address = 0;
     u32 found = 0;
-    s32 i = 0;
+    s32 matched_entry = 0;
 
-    while (i < limit) {
-        u32 entry = table + i * 8;
-
+    for (s32 i = 0; i < entry_count; i++) {
         /* Gate flag: entry skipped entirely when the flag is clear. */
-        call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 gate = call_TestEventFlag_battle_checkLockedEventTable_808CDC4(LD16(entry));
-        last_r3 = gate.address;
-        if (gate.z) {
-            i++;
+        call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 gate =
+            call_TestEventFlag_battle_checkLockedEventTable_808CDC4(entries[i].gateFlag);
+        last_flag_address = gate.address;
+        if (gate.z)
             continue;
-        }
 
-        /* Range test: locked when one of the flags in [start, end] is set. */
         call_TestEventFlagRange_result range =
-            call_TestEventFlagRange(LD16(entry + 2), LD16(entry + 4));
-        last_r3 = range.lastByte;
+            call_TestEventFlagRange(entries[i].rangeStartFlag, entries[i].rangeArgument);
+        last_flag_address = range.lastByte;
         if (!range.z) {
             found = 1;
-            break;              /* i stays on the matching entry */
+            matched_entry = i;
+            break;
         }
-        i++;
     }
 
-    /* On a match the original reports the entry it stopped at; when the whole
-     * table is scanned without a match it resets the index to 0. */
-    out.index = ai_mode * 3 + (found ? i : 0);
-    out.r3 = last_r3;
-    out.found = found;
-    return out;
+    u32 entry_index = ai_mode * INDEX_ENTRIES_PER_MODE + matched_entry;
+    return (struct CheckLockedEventsResult){ entry_index, last_flag_address, found };
 }
 
 /* battle_checkLockedEventTable_808CDC4 (r10 = battle context) ->
@@ -1469,41 +1469,42 @@ static inline void call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(u32 
     clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
-/* Beast SP event-flag table entry (8 bytes):
- *   +0: u16 gate flag   – must be set for this entry to act
- *   +2: u16 start flag  – beginning of the range to clear
- *   +4: u16 end flag    – end of the range to clear */
+/* One run of Beast SP event flags, layout as this function uses it. */
+typedef struct {
+    u16 GateFlag;   /* the run is cleared only when this flag is set */
+    u16 FirstFlag;
+    u16 FlagCount;
+    u16 unk_06;
+} BeastSpFlagRange;
 
-/* Clear all Beast SP event-flag ranges whose gate flag is set,
- * for the AI mode matching the current map group.
- * Modes 0-2 have 3 entries; modes >= 3 have 4 entries.
- * Returns 3, the r2 loop-end constant the original leaves behind. */
-u32 clear_beast_sp_event_flags(void) {
-    u32 mode = call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFlagTable();
+enum {
+    FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable = 3,   /* AI modes from this one on have the longer table */
+    SHORT_TABLE_RANGES = 3,
+    LONG_TABLE_RANGES = 4
+};
 
-    /* ldr r4, off_808CEB8 (= A_off_808CEBC); ldr r4, [r4, r0] */
-    u32 entry_base = off_808CEBC[mode];
+/* Clear every Beast SP event-flag run whose gate flag is set, using the table
+ * for the AI mode of the current map group.
+ * Returns the AI-mode limit that the original leaves behind. */
+static u32 clear_beast_sp_event_flags(void) {
+    u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFlagTable();
 
-    u32 num_entries = ((s32)mode < 3) ? 3 : 4;
+    /* the table of tables holds u32 addresses */
+    const BeastSpFlagRange *ranges = ((BeastSpFlagRange *)off_808CEBC[ai_mode]);
 
-    for (u32 i = 0; i < num_entries; i++) {
-        u32 offset = i << 3;  /* 8 bytes per entry */
+    u32 range_count = ((s32)ai_mode < FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable) ? SHORT_TABLE_RANGES : LONG_TABLE_RANGES;
 
-        u16 gate = LD16(entry_base + offset);
-        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(gate)) {
-            /* Flag is set – clear the range it guards */
-            u16 start = LD16(entry_base + offset + 2);
-            u16 end   = LD16(entry_base + offset + 4);
-            call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(start, end);
-        }
+    for (u32 i = 0; i < range_count; i++) {
+        if (!call_TestEventFlag_init_clearBeastSpEventFlagTable(ranges[i].GateFlag))
+            call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(ranges[i].FirstFlag, ranges[i].FlagCount);
     }
 
-    return 3;
+    return FIRST_LONG_TABLE_AI_MODE_init_clearBeastSpEventFlagTable;
 }
 
 /* init_clearBeastSpEventFlagTable(r10, lr) -> r2 r7
  * r4-r8 are preserved via push/pop (not reproduced here);
- * r2 receives the loop constant 3. */
+ * r2 receives the AI-mode limit. */
 Next init_clearBeastSpEventFlagTable(void) {
     R2 = clear_beast_sp_event_flags();
     RETURN_TO_CALLER();
@@ -1532,33 +1533,37 @@ static inline void call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(
 /* Table of per-mode flag entry arrays (indexed by AI mode 0..3). */
 #define BEAST_SP_FLAG_TABLES off_808CEBC
 
-/* Each entry is 8 bytes: [u16 setFlag | u16 clearStart | u16 clearEnd | u16 padding] */
+enum {
+    SPECIAL_MAP_GROUP_AI_MODE = 3,      /* AI mode of the special map group */
+    NORMAL_MODE_ENTRY_COUNT = 3,        /* entries in the tables of modes 0-2 */
+    SPECIAL_MAP_GROUP_ENTRY_COUNT = 4   /* entries in the table of mode 3 */
+};
 
+/* Apply the Beast SP scenario event flags of the current AI mode: for each entry
+ * of the mode's table, set one story flag and clear a run of flags. */
 void apply_beast_sp_scenario_event_flags(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_init_applyBeastSpScenarioEventFlags();
 
-    /* Select the flag-entry table for this AI mode. */
-    Rec_apply_beast_sp_scenario_event_flags_base *table_ptr = G(Rec_apply_beast_sp_scenario_event_flags_base, BEAST_SP_FLAG_TABLES[ai_mode]);
 
-    /* Modes 0-2 have 3 entries; mode 3 has 4 entries. */
-    u32 entry_count = ((s32)ai_mode < 3) ? 3 : 4;
+    Rec_apply_beast_sp_scenario_event_flags_base *entries =
+        BEAST_SP_FLAG_TABLES[ai_mode];
+
+    u32 entry_count = ai_mode < SPECIAL_MAP_GROUP_AI_MODE ? NORMAL_MODE_ENTRY_COUNT
+                                                          : SPECIAL_MAP_GROUP_ENTRY_COUNT;
 
     for (u32 i = 0; i < entry_count; i++) {
-        Rec_apply_beast_sp_scenario_event_flags_base *base = G(Rec_apply_beast_sp_scenario_event_flags_base, (uintptr_t)table_ptr + (i << 3)); /* 8 bytes per entry */
-
         /* Set the "achieved" flag for this scenario beat. */
-        u32 set_flag = base->unk_00;
+        u32 set_flag = entries[i].unk_00;
         call_SetEventFlag_init_applyBeastSpScenarioEventFlags(set_flag);
 
-        /* Clear the previous beats' flags in [start, end]. */
-        u32 clear_start = base->unk_02;
-        u32 clear_end   = base->unk_04;
-        call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(clear_start, clear_end);
+        /* Clear the run of flags belonging to the previous beats. */
+        u32 clear_first_flag = entries[i].unk_02;
+        u32 clear_flag_count = entries[i].unk_04;
+        call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(clear_first_flag, clear_flag_count);
     }
 }
 
-/* 0808CE70: init_applyBeastSpScenarioEventFlags
- * inputs: r10, lr;  outputs: r7 (preserved);  clobbers: r0-r3, lr, nzcv */
+/* 0808CE70: init_applyBeastSpScenarioEventFlags */
 Next init_applyBeastSpScenarioEventFlags(void) {
     apply_beast_sp_scenario_event_flags();
     RETURN_TO_CALLER();
@@ -1749,7 +1754,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 
 
 JackInCheck attempt_jack_in_check(void) {
-    BattleObject *state = G(BattleObject, dword_808CA44);
+    BattleObject *state = (BattleObject *)dword_808CA44;
     JackInCheck out;
     out.result = 0;
 
@@ -1992,8 +1997,8 @@ Next ai_isPosInModeArea(void) {
 }
 
 /* ── ow_setupMapTiles_808D108 ── */
-u32 resolve_map_tile_address(void);
-void stamp_map_tile_template(u32 dest, u32 tile_type);
+u16 *resolve_map_tile_address(void);
+void stamp_map_tile_template(u16 *dest, u32 tile_type);
 void redraw_map_tilemaps(void);
 
 /* Overworld map tile setup (0x0808D108).
@@ -2001,7 +2006,7 @@ void redraw_map_tilemaps(void);
  * Resolves the address of the current map tile, stamps tile template 0 there,
  * then repaints the map tilemaps. */
 void ow_setup_map_tiles(void) {
-    u32 map_tile_address = resolve_map_tile_address();
+    u16 *map_tile_address = resolve_map_tile_address();
 
     stamp_map_tile_template(map_tile_address, 0);
     redraw_map_tilemaps();
@@ -2015,25 +2020,10 @@ Next ow_setupMapTiles_808D108(void) {
 }
 
 /* ── ow_clearFlaggedMapTiles_808D11C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r6, r7; } call_battle_resolveMapTileAddr_8142CB0_result;
-/* register form: generated wrapper: battle_resolveMapTileAddr_8142CB0 has no typed C interface yet */
-static inline call_battle_resolveMapTileAddr_8142CB0_result call_battle_resolveMapTileAddr_8142CB0(void) {
-    GUEST_CALL(battle_resolveMapTileAddr_8142CB0);
-    return (call_battle_resolveMapTileAddr_8142CB0_result){ R0, R5, R6, R7 };
-}
-
-void stamp_map_tile_template(u32 dest, u32 tile_type);
+void stamp_map_tile_template(u16 *dest, u32 tile_type);
 /* generated wrapper: ow_stampMapTileTemplate calls its typed function stamp_map_tile_template directly (C values, no guest registers) */
 static inline void call_ow_stampMapTileTemplate_sub_808D11C(u32 dest, u32 tile_type) {
-    stamp_map_tile_template(dest, tile_type);
-}
-
-typedef struct { u32 r2, r5, r6, r7, r8, r9, r12; } call_ow_redrawMapTilemapsCb_result;
-/* register form: generated wrapper: ow_redrawMapTilemapsCb has no typed C interface yet */
-static inline call_ow_redrawMapTilemapsCb_result call_ow_redrawMapTilemapsCb(void) {
-    GUEST_CALL(ow_redrawMapTilemapsCb);
-    return (call_ow_redrawMapTilemapsCb_result){ R2, R5, R6, R7, R8, R9, R12 };
+    stamp_map_tile_template(G(u16, dest), tile_type);
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -2042,45 +2032,50 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_clear_from_immediate(high, low);
 }
 
-#define TILE_CLEAR_ROWS      30   /* rows of the clear bitmask */
-#define TILE_CLEAR_COLUMNS   31   /* bits used per row */
-#define TILE_CLEAR_BITMASK   0x20 /* u32[TILE_CLEAR_ROWS] row bitmasks in the state struct */
-#define TILE_CLEAR_ROW_BYTE  0x08 /* tile row coordinate handed to the tile resolver */
-#define TILE_CLEAR_COL_BYTE  0x09 /* tile column coordinate handed to the tile resolver */
-#define TILE_ROW_BASE        0x72
-#define TILE_COL_BASE        0x71
+u16 *resolve_map_tile_address(void);
+void redraw_map_tilemaps(void);
+
+enum {
+    TILE_CLEAR_ROWS         = 30,   /* rows of the clear bitmask */
+    TILE_CLEAR_COLUMNS      = 31,   /* bits used per row */
+    TILE_ROW_BASE           = 0x72, /* map tile row of bitmask row 0 */
+    TILE_COLUMN_BASE        = 0x71, /* map tile column of bit 0 */
+    BLANK_TILE_TYPE         = 0,
+    FLAGGED_TILE_EVENT_HIGH = 0x09  /* high byte of EVENT_9D6 */
+};
+
 
 /* For every tile flagged in the bitmask, stamp the blank tile template
  * there and redraw the map tilemaps; then clear EVENT_9D6.
- * Returns r2 as the original leaves it: the redraw's r2 if the last cell
- * was flagged, else the row offset (row * 4) of the last row checked. */
-u32 clear_flagged_map_tiles(void) {
-    u32 state = dword_808CA44;
-    u32 last_r2 = 0;
+ * Each cell checked stores its row's byte offset in *row_offset; a redraw
+ * that follows may overwrite it, and callers see whichever came last. */
+static void clear_flagged_map_tiles(u32 *row_offset) {
+    /* the state's address is only available as an untyped ROM word */
+    FlaggedTileState *state = dword_808CA44;
 
     for (u32 row = 0; row < TILE_CLEAR_ROWS; row++) {
-        for (u32 col = 0; col < TILE_CLEAR_COLUMNS; col++) {
-            last_r2 = row << 2;
-            u32 row_bits = LD32(state + TILE_CLEAR_BITMASK + (row << 2));
-            if ((row_bits & (1u << col)) == 0)
+        for (u32 column = 0; column < TILE_CLEAR_COLUMNS; column++) {
+            *row_offset = row << 2;
+            if ((state->FlaggedRows[row] & (1u << column)) == 0)
                 continue;
 
-            ST8(state + TILE_CLEAR_ROW_BYTE, row + TILE_ROW_BASE);
-            ST8(state + TILE_CLEAR_COL_BYTE, col + TILE_COL_BASE);
+            state->TileRow = row + TILE_ROW_BASE;
+            state->TileColumn = column + TILE_COLUMN_BASE;
 
-            u32 tile_addr = call_battle_resolveMapTileAddr_8142CB0().r0;
-            call_ow_stampMapTileTemplate_sub_808D11C(tile_addr, 0);
-            last_r2 = call_ow_redrawMapTilemapsCb().r2;
+            u32 tile_address = (uintptr_t)(resolve_map_tile_address());
+            call_ow_stampMapTileTemplate_sub_808D11C(tile_address, BLANK_TILE_TYPE);
+            redraw_map_tilemaps();
         }
     }
 
-    call_ClearEventFlagFromImmediate(0x09, EVENT_FLAG_FLAGGED_TILE);   /* EVENT_9D6 */
-    return last_r2;
+    call_ClearEventFlagFromImmediate(FLAGGED_TILE_EVENT_HIGH, EVENT_FLAG_FLAGGED_TILE);
 }
 
 /* ow_clearFlaggedMapTiles_808D11C(r10 = toolkit) -> r2 (r8/r9/r12 left by the tilemap redraw) */
 Next ow_clearFlaggedMapTiles_808D11C(void) {
-    R2 = clear_flagged_map_tiles();
+    u32 object = R5;
+    clear_flagged_map_tiles(&R2);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

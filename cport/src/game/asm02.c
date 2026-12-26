@@ -22,14 +22,14 @@ ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip) {
     p.stride = CHIP_DATA_STRIDE;
     p.offset = which_chip * p.stride;
     p.base = A_ChipDataArr_8021DA8;
-    p.addr = p.offset + p.base;
+    p.addr = (ChipRecord *)((u8 *)ChipDataArr_8021DA8 + p.offset);
     return p;
 }
 
 /* getChip8021DA8(r0 = which_chip) -> r0 = &ChipDataArr[which_chip] */
 Next getChip8021DA8(void) {
     ChipDataPtr found = chip_data_ptr_getChip8021DA8(R0);
-    R0 = found.addr;
+    R0 = (u32)(uintptr_t)found.addr;
     R1 = found.base;
     R2 = found.stride;
     SET_FLAGS_ADD(found.offset, found.base);
@@ -76,7 +76,7 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
 void load_record_into_slot(u32 src, u32 slot_index) {
     /* Each slot is one record; the table base lives in the toolkit struct. */
     u32 slot_addr = slot_index * CHIP_RECORD_SIZE
-                  + eToolkit.S_Chip_2002178_Ptr;
+                  + (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
 
     call_CopyWords(src, slot_addr, CHIP_RECORD_SIZE);
 
@@ -473,7 +473,7 @@ ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId
     u32 folderBase;
 
     do {
-        u32 chipsBase = eToolkit.S_Chip_2002178_Ptr;
+        u32 chipsBase = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
         u32 folderNum = unk_20018EC[folderIdx] >> 4;
         u32 offset;
 

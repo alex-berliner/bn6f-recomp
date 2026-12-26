@@ -53,7 +53,7 @@ void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState) {
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next ow_spawnMapGroupObjects_8086F18(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    spawn_map_objects(G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18));
+    spawn_map_objects((Rec_spawn_map_objects_objectState *)areaStatePointer_8086D18);
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -62,32 +62,20 @@ Next ow_spawnMapGroupObjects_8086F18(void) {
 }
 
 /* ── spawn_spawnObjectSwarm ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r6; } call_SpawnOverworldMapObject_result;
-/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
-static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(SpawnOverworldMapObject);
-    return (call_SpawnOverworldMapObject_result){ R1, R2, R3, R6 };
-}
+MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z, u32 objectId, u32 overflowIn);
 
 #define SWARM_OBJECT_TYPE   0x0A   /* object type spawned for each swarm member */
 #define SWARM_DEFAULT_SLOT  3      /* swarm-size table index used outside map group 0x81 */
 
-/* The loop's final comparison (index against count): the caller reads C and V from it. */
-
 /* Look up how many swarm objects this map needs, record that count in the
- * swarm state, then spawn the objects one by one (indices 0..count-1).
- * Like the original do/while loop, at least one object is always spawned. */
+ * swarm state, then spawn the objects at (0,0,0) with object IDs 0..count-1.
+ * Like the original do/while loop, at least one object is always spawned.
+ * Returns the final index and count, which the loop compared last. */
 SwarmSpawnResult spawn_object_swarm(void) {
-    Rec_spawn_object_swarm_swarm_state *swarm_state = G(Rec_spawn_object_swarm_swarm_state, areaStatePointer_8086D18);
+    AreaStateRecord *swarm_state = areaStatePointer_8086D18;
     GameState *game_state = eToolkit.GameStatePtr;
 
-    /* Map group 0x81 picks its table entry from game state byte 5;
+    /* Map group 0x81 picks its table entry by map number;
      * every other map group uses the last entry. */
     u32 table_index = SWARM_DEFAULT_SLOT;
     if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
@@ -98,7 +86,8 @@ SwarmSpawnResult spawn_object_swarm(void) {
 
     s32 index = 0;
     do {
-        call_SpawnOverworldMapObject(SWARM_OBJECT_TYPE, 0, 0, 0, index);
+        /* the incoming overflow flag is irrelevant: the loop compare sets the final flags */
+        spawn_overworld_map_object(SWARM_OBJECT_TYPE, 0, 0, 0, index, 0);
         index++;
     } while (index < swarm_size);
 
@@ -106,16 +95,12 @@ SwarmSpawnResult spawn_object_swarm(void) {
     return result;
 }
 
-/* spawn_spawnObjectSwarm(r10 = toolkit) -> C/V from the final index/count compare;
- * r4-r7 come back as on entry (the original pushes and pops them). */
+/* spawn_spawnObjectSwarm(r10 = toolkit) -> r1-r3 = the zero spawn position;
+ * C/V from the final index/count compare. */
 Next spawn_spawnObjectSwarm(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     SwarmSpawnResult result = spawn_object_swarm();
     SET_FLAGS_CMP((u32)result.last_index, (u32)result.swarm_size);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    R1 = R2 = R3 = 0;
     RETURN_TO_CALLER();
 }
 
@@ -358,7 +343,7 @@ enum {
  * whether the object's selector byte matches its compared byte (lowered first when
  * it is in the high range). The selector is also the cutscene's parameter.
  * Returns the object's address. */
-u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj) {
+CutsceneSourceRecord *battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj) {
     u32 selector = obj->unk_0C;
     u32 compared = obj->unk_06;
     u32 script;
@@ -372,12 +357,12 @@ u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj) 
         script = A_battleBeastSpCameraScript_8086678 + SCRIPT_START_OFFSET;
 
     start_cutscene_StartCutscene(script, selector);
-    return (uintptr_t)obj;
+    return (CutsceneSourceRecord *)obj;
 }
 
 /* battle_beastSpStartCutscene(r5 = object pointer, r10 unchanged) -> r5 */
 Next battle_beastSpStartCutscene(void) {
-    R5 = battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, R5));
+    R5 = (u32)(uintptr_t)battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, R5));
     RETURN_TO_CALLER();
 }
 

@@ -930,11 +930,11 @@ def render_records(decl: list[Shape], path: Path = RECORDS) -> str:
         if sh.record and not sh.record.named and sh.record.type not in blocks:
             blocks[sh.record.type] = (sh.address, typedef_text(sh.record, sh.address))
     text = "\n".join(t for _, t in sorted(blocks.values(), key=lambda x: x[0]))
-    ahead = sorted(set(re.findall(r"^\s+(Rec_\w+) \*\w+;", text, re.M)))      # a member that points to a record (tools/value_types.py)
+    ahead = sorted(blocks.keys() & set(re.findall(r"^\s+(?:const )?(\w+) \*\w+;", text, re.M)))      # a member that points to a record (tools/value_types.py)
     return RECORDS_TOP + "".join(f"typedef struct {t} {t};\n" for t in ahead) + ("\n" if ahead else "") + text
 
 
-DECL = re.compile(r"^#define (\w+) \((?:\*\(|\()(const )?(\w+) \*(?P<elements>const \*)?\)\(uintptr_t\)A_(?P<label>\w+)\)\)?[ \t]*/\* 0x(?P<at>[0-9A-Fa-f]+) (?P<shape>[a-z ]+?)(?:, (?P<n>\d+) entries|, unsized)?(?:, stride (?P<stride>\d+))?[ \t]*\*/$", re.M)
+DECL = re.compile(r"^#define (\w+) \((?:\*\(|\()(const )?(\w+) \*(?P<elements>(?:const )?\*)?\)\(uintptr_t\)A_(?P<label>\w+)\)\)?[ \t]*/\* 0x(?P<at>[0-9A-Fa-f]+) (?P<shape>[a-z ]+?)(?:, (?P<n>\d+) entries|, unsized)?(?:, stride (?P<stride>\d+))?[ \t]*\*/$", re.M)
 
 
 @dataclasses.dataclass
@@ -954,8 +954,9 @@ def declared(path: Path = HEADER) -> dict[str, Decl]:
     out = {}
     if path.exists():
         for m in DECL.finditer(path.read_text()):
-            table = bool(m["elements"])              # `(BattleObject *const *)`: a table of words that point to BattleObjects
-            out[m[1]] = Decl(m[1], "u32" if table else m[3], table or bool(m[2]), int(m["at"], 16), m["shape"].strip(),
+            # `(BattleObject *const *)`: a table of words that point to BattleObjects; `(BattleObject **)`: the same in RAM
+            table = bool(m["elements"])
+            out[m[1]] = Decl(m[1], "u32" if table else m[3], m["elements"] == "const *" if table else bool(m[2]), int(m["at"], 16), m["shape"].strip(),
                              int(m["n"]) if m["n"] else None, int(m["stride"]) if m["stride"] else None, m[3] if table else None)
     return out
 

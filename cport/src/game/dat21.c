@@ -9,71 +9,49 @@
 #include "runtime.h"
 
 /* ── chatbox_pollButtonsRunObjectScript_8081898 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 maskedFlags, chatboxFlags;
-    bool z, n;
-} call_chatbox_mask_eFlags2009F38_result;
-
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct {
-    u32 scriptResult, scriptState, scriptData, scriptWork, scriptContext;
-    bool c, v;
-} call_chatbox_runScript_result;
-
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R0, R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 chatbox_mask_eFlags(u32 flag_mask);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 #define CHATBOX_BUSY_FLAGS    0x80
 #define PRESSED_R_BUTTON      0x100
 #define PRESSED_ANY_BUT_R     0x2FF
 #define CHAT_SCRIPT_ON_BUTTON 7
 
-typedef struct {
-    u32 mask;
-    u32 pressed;
-    u32 stayOpen;
-} ChatInputResult;
-
 /* Wait until the chatbox is free. R closes it, and any other button
- * starts the object's follow-up script. */
-static ChatInputResult poll_chat_buttons(CutsceneState *object, u32 previousButtons) {
-    call_chatbox_mask_eFlags2009F38_result flags =
-        call_chatbox_mask_eFlags2009F38(CHATBOX_BUSY_FLAGS);
-
-    if (!flags.z)
-        return (ChatInputResult){ flags.chatboxFlags, previousButtons, 1 };
+ * starts the object's follow-up script. Returns false only when R closes it.
+ * The button mask and the pressed buttons are stored only if the buttons are
+ * checked and no script is started; otherwise they are left to the callees. */
+static bool poll_chat_buttons(CutsceneState *cutscene, u32 *button_mask, u32 *pressed_buttons) {
+    if (chatbox_mask_eFlags(CHATBOX_BUSY_FLAGS) != 0)
+        return true;
 
     u32 pressed = eToolkit.JoypadPtr->Pressed;
-    if (pressed & PRESSED_R_BUTTON)
-        return (ChatInputResult){ PRESSED_R_BUTTON, pressed, 0 };
-
-    if (pressed & PRESSED_ANY_BUT_R) {
-        call_chatbox_runScript_result script =
-            call_chatbox_runScript(object->TextArchivePtr, CHAT_SCRIPT_ON_BUTTON);
-        return (ChatInputResult){ script.scriptState, script.scriptData, 1 };
+    if (pressed & PRESSED_R_BUTTON) {
+        *button_mask = PRESSED_R_BUTTON;
+        *pressed_buttons = pressed;
+        return false;
     }
 
-    return (ChatInputResult){ PRESSED_ANY_BUT_R, pressed, 1 };
+    if (pressed & PRESSED_ANY_BUT_R) {
+
+        chatbox_runScript_impl(cutscene->TextArchive, CHAT_SCRIPT_ON_BUTTON);
+        return true;
+    }
+
+    *button_mask = PRESSED_ANY_BUT_R;
+    *pressed_buttons = pressed;
+    return true;
 }
 
 /* Z is set when R was pressed to close the chatbox. */
 Next chatbox_pollButtonsRunObjectScript_8081898(void) {
-    ChatInputResult result = poll_chat_buttons(G(CutsceneState, R5), R2);
-    R1 = result.mask;
-    R2 = result.pressed;
-    SET_FLAGS_NZ(result.stayOpen);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    bool stay_open = poll_chat_buttons(G(CutsceneState, R5), &R1, &R2);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    SET_FLAGS_NZ(stay_open);
     RETURN_TO_CALLER();
 }
 
@@ -1045,8 +1023,8 @@ void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
         return;
 
     u32 stage = obj->unk_07;
-    call_LoadGFXAnim(gfxAnimStagePtrsA_8084040[stage]);
-    call_LoadGFXAnim(gfxAnimStagePtrsB_8084054[stage]);
+    call_LoadGFXAnim((u32)(uintptr_t)gfxAnimStagePtrsA_8084040[stage]);
+    call_LoadGFXAnim((u32)(uintptr_t)gfxAnimStagePtrsB_8084054[stage]);
     obj->unk_02 = 0;
 
     if (stage < ANIM_LAST_STAGE)
@@ -1092,8 +1070,8 @@ void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC
 
     u32 step = state->unk_07;
     u32 table_offset = step * 4;
-    call_LoadGFXAnim_load_gfx_anim_8083FFC(gfxAnimStagePtrsA_8084040[table_offset / sizeof(*gfxAnimStagePtrsA_8084040)]);
-    call_LoadGFXAnim_load_gfx_anim_8083FFC(gfxAnimStagePtrsB_8084054[table_offset / sizeof(*gfxAnimStagePtrsB_8084054)]);
+    call_LoadGFXAnim_load_gfx_anim_8083FFC((u32)(uintptr_t)gfxAnimStagePtrsA_8084040[table_offset / sizeof(*gfxAnimStagePtrsA_8084040)]);
+    call_LoadGFXAnim_load_gfx_anim_8083FFC((u32)(uintptr_t)gfxAnimStagePtrsB_8084054[table_offset / sizeof(*gfxAnimStagePtrsB_8084054)]);
 
     /* re-arm the delay on the next call */
     state->unk_01 = 0;
@@ -1972,11 +1950,11 @@ typedef struct {
     CutsceneCopyResult copy;
 } AreaStateUpdate;
 
-CutsceneCopyResult copy_cutscene_state(u32 record);
+CutsceneCopyResult copy_cutscene_state(CutsceneSourceRecord *record);
 
 /* If neither busy byte of the area state is set, run the cutscene state copy on it and report not busy;
  * otherwise do nothing, hand back the previous copy values and report busy. */
-static AreaStateUpdate update_area_state_if_idle(const AreaStateBusyRecord *state, u32 record,
+static AreaStateUpdate update_area_state_if_idle(const AreaStateBusyRecord *state, CutsceneSourceRecord *record,
                                                  CutsceneCopyResult previousCopy) {
     if (state->unk_05 != 0 || state->unk_07 != 0)
         return (AreaStateUpdate){ 1, previousCopy };
@@ -1986,8 +1964,8 @@ static AreaStateUpdate update_area_state_if_idle(const AreaStateBusyRecord *stat
 
 /* cutscene_checkStateBytes5And7_8086D9C() -> nz (Z set if the update ran), copy values; r5 is preserved */
 Next cutscene_checkStateBytes5And7_8086D9C(void) {
-    AreaStateUpdate update = update_area_state_if_idle(G(AreaStateBusyRecord, areaStatePointer_8086D18),
-                                                       areaStatePointer_8086D18,
+    AreaStateUpdate update = update_area_state_if_idle((AreaStateBusyRecord *)areaStatePointer_8086D18,
+                                                       (CutsceneSourceRecord *)areaStatePointer_8086D18,
                                                        (CutsceneCopyResult){ R1, R2, R3, R4 });
     R0 = update.busy;
     R1 = update.copy.srcOffset;
@@ -2058,7 +2036,7 @@ static AreaPhaseResult consume_pending_area_phase(Rec_consume_pending_area_phase
 /* sub_8086DBC_consumeAreaState2_8086DBC(r1 passthrough, r2 = sound argument) -> r0, r1, flags */
 Next sub_8086DBC_consumeAreaState2_8086DBC(void) {
     AreaPhaseResult result = consume_pending_area_phase(
-        G(Rec_consume_pending_area_phase_areaState, areaStatePointer_8086D18), R1, R2);
+        (Rec_consume_pending_area_phase_areaState *)areaStatePointer_8086D18, R1, R2);
     R0 = result.stillWaiting;
     R1 = result.areaId;
     SET_FLAGS_NZ(R0);
@@ -2194,7 +2172,7 @@ static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(voi
  * trail from the save and spawn the current map's objects.
  * Every exit leaves Z set and N clear. */
 static void setup_area_objects(void) {
-    Rec_setup_area_objects_area *area = G(Rec_setup_area_objects_area, areaStatePointer_8086D18);
+    Rec_setup_area_objects_area *area = (Rec_setup_area_objects_area *)areaStatePointer_8086D18;
 
     call_ZeroFillByWord_sub_8086DF8((uintptr_t)area, AREA_STATE_SIZE_sub_8086DF8);
     area->unk_04 = 0xA;
@@ -2284,7 +2262,7 @@ static void set_event_flag(u32 flag) {
 /* Zero the area state block, clear event 0x5F2 and set events 0x1641..0x1644.
  * Returns the state block pointer (the original leaves it in r5). */
 static u32 reset_area_state(void) {
-    u32 state = areaStatePointer_8086D18;
+    u32 state = (u32)(uintptr_t)areaStatePointer_8086D18;
 
     call_ZeroFillByWord_sub_8086E70(state, AREA_STATE_SIZE);
 
@@ -2313,21 +2291,21 @@ static inline u32 call_battle_aiGetCurActionPanelY_8087140(void) {
 void refresh_coord_history(u32 object);
 void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r2_in);
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj);
-CutsceneCopyResult copy_cutscene_state(u32 record);
+CutsceneSourceRecord *battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj);
+CutsceneCopyResult copy_cutscene_state(CutsceneSourceRecord *record);
 
 /* One update step of the Beast SP sequence: refresh the AI data while there is a current action,
  * run the Beast cutscene on the start screen, and start the in-battle Beast SP cutscene once
  * EVENT_5ED is set. The cutscene state copy runs last, and the caller sees its result.
  * `work`, `transition` and `cutscene` are the same shared work record. */
-static CutsceneCopyResult battle_beast_sp_update_step(u32 work,
+static CutsceneCopyResult battle_beast_sp_update_step(CutsceneSourceRecord *work,
                                                       Rec_beast_cutscene_transition_state *transition,
                                                       Rec_battle_beast_sp_start_cutscene_obj *cutscene,
                                                       u32 cutscene_request) {
-    u32 record = work;
+    CutsceneSourceRecord *record = work;
 
     if (call_battle_aiGetCurActionPanelY_8087140() != 0)
-        refresh_coord_history(work);
+        refresh_coord_history((u32)(uintptr_t)work);
 
     beast_cutscene_transition(transition, cutscene_request);
 
@@ -2342,9 +2320,9 @@ static CutsceneCopyResult battle_beast_sp_update_step(u32 work,
 Next battle_beastSpUpdateStep_8086EA8(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;   /* the callees overwrite these */
     CutsceneCopyResult copy = battle_beast_sp_update_step(
-        areaStatePointer_8086D18,
-        G(Rec_beast_cutscene_transition_state, areaStatePointer_8086D18),
-        G(Rec_battle_beast_sp_start_cutscene_obj, areaStatePointer_8086D18),
+        (CutsceneSourceRecord *)areaStatePointer_8086D18,
+        (Rec_beast_cutscene_transition_state *)areaStatePointer_8086D18,
+        (Rec_battle_beast_sp_start_cutscene_obj *)areaStatePointer_8086D18,
         R2);
     R1 = copy.srcOffset;
     R2 = copy.dstOffset;

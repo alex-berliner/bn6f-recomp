@@ -1262,7 +1262,7 @@ SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
  * battle is paused or time is stopped (unless the object's flags exempt it),
  * for objects without an animated sprite or with updates frozen, and for
  * collidable objects whose current animation is locked. */
-static void battle_object_update_sprite(BattleObject *obj) {
+void battle_object_update_sprite_battleObject_animationAndSpriteUpdate_801BCF4(BattleObject *obj) {
     if (query_battle_paused().paused != 0)
         return;
 
@@ -1294,7 +1294,7 @@ static void battle_object_update_sprite(BattleObject *obj) {
 /* battleObject_animationAndSpriteUpdate_801BCF4(r5 = battle object) -> r5 (unchanged) */
 Next battleObject_animationAndSpriteUpdate_801BCF4(void) {
     u32 object = R5;
-    battle_object_update_sprite(G(BattleObject, object));
+    battle_object_update_sprite_battleObject_animationAndSpriteUpdate_801BCF4(G(BattleObject, object));
     R5 = object;
     RETURN_TO_CALLER();
 }
@@ -3123,7 +3123,7 @@ static inline void call_PlaySoundEffect_battle_playCounterHitSound_801C5F4(u32 s
  */
 static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj) {
     /* Bail out if the game isn't in the counter-hit phase. */
-    u8 *indexPtr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *indexPtr = eToolkit.MainJumptableIndexPtr;
     if (*indexPtr == JUMP_INDEX_COUNTER)
         return;
 
@@ -3295,7 +3295,7 @@ typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027
 /* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
 static inline call_chip_SelectNameTextTable_8027D10_result call_chip_SelectNameTextTable_8027D10(u32 chip_id) {
     NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result){ result.text_table, result.index };
+    return (call_chip_SelectNameTextTable_8027D10_result){ (u32)(uintptr_t)result.text_table, result.index };
 }
 
 typedef struct { u32 r0, r5, r6, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_battle_drawSelectedChipNameAndDamage_801C6EE;
@@ -3806,7 +3806,7 @@ Next syncCurrentFieldsAndNotify_801C9A4(void) {
 }
 
 /* ── background_drawPresetTileBlock_801C9C8 ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 /* Preset tile block layout: drawn in one fixed tile row, in one tile block,
  * and 4 tiles wide by 2 tiles tall. */
@@ -3823,7 +3823,7 @@ enum {
  * are not produced here: drawing leaves them untouched. */
 DrawPresetTileBlockResult draw_preset_tile_block(u32 column, u32 preset_index,
                                                  u32 caller_value_a, Struct2035280 *caller_value_b) {
-    u32 tile_ids = A_byte_801D964 + (preset_index << 4);
+    u16 *tile_ids = (u16 *)(byte_801D964 + (preset_index << 4));
     CopyTilesResult copied = copy_background_tile_block(column, PRESET_BLOCK_ROW, PRESET_BLOCK_TILE_BLOCK,
                                                         tile_ids, PRESET_BLOCK_WIDTH_TILES,
                                                         PRESET_BLOCK_HEIGHT_TILES);
@@ -3936,7 +3936,7 @@ Next battle_advanceCounterMod64_801CA28(void) {
 }
 
 /* ── ow_drawTilePatchByState ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
 /* ow_drawTilePatchByState (0801CA34): when an overworld object's state byte is on a
@@ -3989,7 +3989,7 @@ static TilePatchResult draw_tile_patch(Rec_draw_tile_patch_obj *obj, u32 prior_o
 
     if (state < STATE_ERASE_START) {
         CopyTilesResult copy = copy_background_tile_block(column, PATCH_ROW_ow_drawTilePatchByState, PATCH_TILE_BLOCK_ow_drawTilePatchByState,
-                                                          A_byte_801D984, width, PATCH_HEIGHT_ow_drawTilePatchByState);
+                                                          (u16 *)byte_801D984, width, PATCH_HEIGHT_ow_drawTilePatchByState);
         result.row = copy.row;
         result.offset = copy.offset;
         result.tiles = copy.tile_ptr;
@@ -5866,10 +5866,10 @@ Next battle_advanceAnimCounters(void) {
 }
 
 /* ── battle_drawPlayerSideSpriteSet ── */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline Rec_draw_player_side_sprite_set_entry *call_getEntryPtr_2036120_1D0_802E070(u32 index) {
-    return G(Rec_draw_player_side_sprite_set_entry, entry_slot_address(index, A_unk_2036120).sum);
+    return G(Rec_draw_player_side_sprite_set_entry, entry_slot_address(index, (u8 *)&unk_2036120).sum);
 }
 
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
@@ -6939,7 +6939,7 @@ void run_selected_routines(u32 mask) {
         bool selected = mask & 1;
         mask >>= 1;
         if (selected)
-            call_table_routine(&*entry, mask);
+            call_table_routine((u32 *)&*entry, mask);
         entry += 1;
     }
 }
@@ -7928,7 +7928,7 @@ Next battle_call3005EBAAndClearFlag10_801DDD8(void) {
 
 /* ── setupBattleBackground_801DDF6 ── */
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 enum {
@@ -7958,7 +7958,7 @@ static BattleBackgroundResult setup_battle_background(u32 caller_first, u32 call
 
     queue_eight_word_transfer(A_dword_86E1C78, A_iGfxTransferBuffer, BATTLE_BG_GFX_SIZE);
     stamp = copy_background_tile_block(BATTLE_BG_STAMP_X, BATTLE_BG_STAMP_Y, BATTLE_BG_STAMP_BLOCK,
-                                       A_battleBgStampTileIds_801ED6C,
+                                       (u16 *)battleBgStampTileIds_801ED6C,
                                        BATTLE_BG_STAMP_WIDTH, BATTLE_BG_STAMP_HEIGHT);
     result.status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(BATTLE_BG_ENABLE_FLAG);
 
@@ -8019,7 +8019,7 @@ Next battle_runSetupAndClearFlag_801DE64(void) {
 /* ── battle_loadBgTileset_801DE82 ── */
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     PAGE_ZERO_STEP_BACK = 2,        /* extra step back applied to page 0 */
@@ -8055,7 +8055,7 @@ static TilesetLoadResult load_background_tileset(Rec_load_background_tileset_sce
 
     /* Stamp the tile rectangle into the background tile block. */
     CopyTilesResult copy = copy_background_tile_block(STAMP_START_COLUMN, STAMP_START_ROW, STAMP_TILE_BLOCK,
-                                                      A_battleBgStampTileIdsAlt_801EDB4, STAMP_WIDTH, STAMP_HEIGHT);
+                                                      (u16 *)battleBgStampTileIdsAlt_801EDB4, STAMP_WIDTH, STAMP_HEIGHT);
 
     TilesetLoadResult result;
     result.flag_bits = TILESET_LOADED_FLAG;
@@ -8730,7 +8730,7 @@ Next battle_hudRedrawClearFlag_801E060(void) {
 }
 
 /* ── e_copyHudTiles ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 #define HUD_FLAG_TILES_DRAWN 0x800000u   /* bit 23 of the eStruct2035280 flags */
@@ -8754,7 +8754,7 @@ typedef struct {
  * then mark it in the HUD flags. */
 static HudTilesResult copy_hud_tiles(void) {
     CopyTilesResult copy = copy_background_tile_block(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
-                                                      A_hudFixedTileBlock_801EDFC,
+                                                      (u16 *)hudFixedTileBlock_801EDFC,
                                                       HUD_TILE_WIDTH, HUD_TILE_HEIGHT);
     u32 flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(HUD_FLAG_TILES_DRAWN);
     return (HudTilesResult){ HUD_FLAG_TILES_DRAWN, A_eStruct2035280, flags, copy.tile_ptr };
@@ -9164,7 +9164,7 @@ Next battle_redrawCommandMenuWindow_801E1A4(void) {
  * first requests a battle screen update. Afterwards a status flag marks the backdrop as drawn. */
 
 DispatchResult_dispatch_801DACC run_update_handlers_dispatch_801DACC(u32 requested, bool entry_overflow);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 enum {
@@ -9188,16 +9188,16 @@ typedef struct {
 /* Draw the backdrop strip for the window object. The narrow strip is centred within the
  * full-width one and uses its own tile table. */
 static WindowBackdropResult draw_window_backdrop(const Rec_draw_window_backdrop_self *window) {
-    u32 tile_ids;
+    u16 *tile_ids;
     u32 tiles_cut = BACKDROP_NARROW_TILES_CUT;
 
     if (window->unk_0C != BACKDROP_LAYOUT_NARROW) {
         tiles_cut = 0;
         /* the layout compare cannot overflow on a byte, so overflow is clear here */
         run_update_handlers_dispatch_801DACC(BACKDROP_FULL_UPDATE_REQUEST, false);
-        tile_ids = A_windowBackdropFullTileIds_801EE14;
+        tile_ids = (u16 *)windowBackdropFullTileIds_801EE14;
     } else {
-        tile_ids = A_windowBackdropNarrowTileIds_801EE58;
+        tile_ids = (u16 *)windowBackdropNarrowTileIds_801EE58;
     }
 
     /* half of the cut tiles come off the left side */
@@ -9496,7 +9496,7 @@ Next battle_bgTileCallThenClearFlag800_801E35A(void) {
 }
 
 /* ── ow_drawBgTilesSetDrawnFlag ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 enum {
@@ -9520,7 +9520,7 @@ typedef struct {
 static DrawPatchResult draw_bg_tiles_and_set_drawn_flag(u32 held_first, u32 held_second) {
     DrawPatchResult result;
     CopyTilesResult copy = copy_background_tile_block(PATCH_COLUMN, PATCH_ROW, PATCH_TILE_BLOCK,
-                                                      A_owBgTilemapPatchA_801EE78, PATCH_WIDTH, PATCH_HEIGHT);
+                                                      (u16 *)owBgTilemapPatchA_801EE78, PATCH_WIDTH, PATCH_HEIGHT);
 
     result.drawn_flag = 1u << PATCH_DRAWN_BIT;
     result.status_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(result.drawn_flag);
@@ -9619,7 +9619,7 @@ Next battle_bgTileCallThenClearFlag100000_801E3C4(void) {
 }
 
 /* ── ow_drawBackgroundTilePatch ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 u32 set_status_bits_flagSetBits_eStruct2035280_801BEB8(u32 flag_bits);
 
 enum {
@@ -9640,7 +9640,7 @@ typedef struct {
 /* Draw the 8x2 overworld tile patch and mark the background for refresh. */
 static TilePatchResult_ow_drawBackgroundTilePatch draw_background_tile_patch(void) {
     CopyTilesResult copy = copy_background_tile_block(PATCH_COLUMN_ow_drawBackgroundTilePatch, PATCH_ROW_ow_drawBackgroundTilePatch, PATCH_TILE_BLOCK_ow_drawBackgroundTilePatch,
-                                                      A_owBgTilemapPatchB_801EF10, PATCH_WIDTH_ow_drawBackgroundTilePatch, PATCH_HEIGHT_ow_drawBackgroundTilePatch);
+                                                      (u16 *)owBgTilemapPatchB_801EF10, PATCH_WIDTH_ow_drawBackgroundTilePatch, PATCH_HEIGHT_ow_drawBackgroundTilePatch);
     u32 status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(PATCH_STATUS_BIT);
     return (TilePatchResult_ow_drawBackgroundTilePatch){ PATCH_STATUS_BIT, status_flags, copy.tile_ptr };
 }
@@ -11033,48 +11033,24 @@ Next digits_storePairInByte2036840_801E914(void) {
 /* ── chip_renderListEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NameTextTableSelection select_name_text_table(u32 chip_id);
-typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry;
+typedef struct { u16 *text_table; u32 index; } call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry;
 /* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
 static inline call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry call_chip_SelectNameTextTable_8027D10_chip_renderListEntry(u32 chip_id) {
     NameTextTableSelection result = select_name_text_table(chip_id);
     return (call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry){ result.text_table, result.index };
 }
 
-typedef struct { u32 r2, r3; } call_selectPlayerSide_801EA5A_result;
-/* register form: generated wrapper: selectPlayerSide_801EA5A has no typed C interface yet */
-static inline call_selectPlayerSide_801EA5A_result call_selectPlayerSide_801EA5A(void) {
-    GUEST_CALL(selectPlayerSide_801EA5A);
-    return (call_selectPlayerSide_801EA5A_result){ R2, R3 };
-}
+PlayerSideBases select_player_side(const u32 *side_flag);
 
-typedef struct { u32 r0, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_chip_renderListEntry;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_chip_renderListEntry call_renderTextGfx_8045F8C_chip_renderListEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_chip_renderListEntry){ R0, R6, R7, R8, R9, R10, R11, R12 };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline Rec_render_list_entry_chipData *call_getChip8021DA8_chip_renderListEntry(u32 which_chip) {
-    return G(Rec_render_list_entry_chipData, chip_data_ptr_getChip8021DA8(which_chip).addr);
+static inline ChipRecord *call_getChip8021DA8_chip_renderListEntry(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
-typedef struct { u32 r0, r2, r3, r7; } call_memory_bcdConvert_result_chip_renderListEntry;
-/* register form: generated wrapper: memory_bcdConvert has no typed C interface yet */
-static inline call_memory_bcdConvert_result_chip_renderListEntry call_memory_bcdConvert_chip_renderListEntry(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(memory_bcdConvert);
-    return (call_memory_bcdConvert_result_chip_renderListEntry){ R0, R2, R3, R7 };
-}
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b);
 
 u32 count_hex_digits_countHexDigits_8000C5C(u32 value);
 /* generated wrapper: countHexDigits_8000C5C calls its typed function count_hex_digits_countHexDigits_8000C5C directly (C values, no guest registers) */
@@ -11088,47 +11064,32 @@ static inline void call_sub_801EA34(u32 dest, u32 packed_digits) {
     queue_four_digit_gfx(dest, packed_digits);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry call_QueueEightWordAlignedGFXTransfer_chip_renderListEntry(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_chip_renderListEntry){ R3, R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list);
 /* generated wrapper: QueueGFXTransfersInList calls its typed function queue_gfx_transfers_in_list_QueueGFXTransfersInList directly (C values, no guest registers) */
-static inline void call_QueueGFXTransfersInList_chip_renderListEntry(u32 list) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, list));
+static inline void call_QueueGFXTransfersInList_chip_renderListEntry(u32 *list) {
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(list);
 }
 
 /* chip_renderListEntry: 0801E95C-0801EA34 THUMB, bn6f asm00_2.s:33913 */
 
-/* Chip entry fields (offsets from the entry pointer). */
-#define RLE_OFF_CLEAR_A     0x0   /* cleared on entry */
-#define RLE_OFF_CLEAR_B     0x1   /* cleared on entry */
-#define RLE_OFF_LAYOUT      0x2   /* layout offset, updated last */
-#define RLE_OFF_ID          0x4   /* chip id halfword */
-#define RLE_OFF_CLEAR_C     0x7   /* cleared on entry */
-#define RLE_OFF_RESULT      0x9   /* low byte of the name render result */
-#define RLE_OFF_DIGITS_A    0xA   /* digit count of the first number (halfword with 0xB, cleared) */
-#define RLE_OFF_DIGITS_B    0xB   /* digit count of the second number, plus 1 */
-#define RLE_OFF_MARK        0xC   /* set to 1 when bit 15 of the value is set */
+enum {
+    CHIP_FLAG_DRAWS_NUMBERS = 0x2,   /* chip data flag: the entry shows its numbers */
+    VALUE_MARK_BIT = 0x8000,         /* bit of the first number that marks the entry */
+    VALUE_NON_NUMBER_BITS = 0x7800,  /* bits removed from both numbers before drawing */
+    NAME_TEXT_WIDTH = 8,
+    NAME_TEXT_LINES = 1,
+    FIRST_NUMBER_FILL = 0xAAAA,      /* glyph pattern above the first number's digits */
+    SECOND_NUMBER_FILL = 0xAAAB,     /* glyph pattern above the second number's digits */
+    LINE_WIDTH_CHARS = 15,
+    GLYPH_TRANSFER_BYTES = 0x20,
+    WORD_BITS = 32
+};
 
-/* Chip data (returned by getChip8021DA8). */
-#define RLE_CHIP_FLAGS_OFF  0x9   /* flags byte */
-#define RLE_FLAG_NUMBERS    0x2   /* chip draws its numbers */
-
-#define RLE_BIT_MARK        0x8000u
-#define RLE_MASK_DIGITS     0x7800u
-
-/* Entry values that the original restores with its pop. */
-
-/* ARM LSL by register: uses the shift amount as given; 32 or more gives 0. */
+/* ARM LSL by register: uses the shift amount as given; a word or more gives 0. */
 static u32 rle_lsl_by_register(u32 value, u32 shift) {
-    if (shift >= 32)
+    if (shift >= WORD_BITS)
         return 0;
     return value << shift;
 }
@@ -11139,84 +11100,87 @@ static u32 rle_glyph_word(u32 bcd, u32 digits, u32 pattern) {
     return bcd | rle_lsl_by_register(pattern, shift);
 }
 
-RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipId,
-                                             u32 listPos, Rec_render_list_entry_chip *chip,
-                                             u32 entryR6, u32 entryR7) {
-    /* Table index for the glyph tables. */
-    u32 tableOffset = listPos << 2;
-
+/* Build and queue the display line of one chip-list entry: the chip name, then its numbers.
+ * Returns the result of the last fixed glyph transfer. */
+static GfxQueueResult_QueueEightWordAlignedGFXTransfer render_chip_list_entry(u32 value, u32 second_value, u32 chip_id,
+                                                                              u32 list_pos,
+                                                                              Rec_render_list_entry_chip *chip) {
     /* Reset the entry and store the chip id. */
+    chip->unk_07 = 0;
     chip->unk_00 = 0;
     chip->unk_01 = 0;
-    chip->unk_07 = 0;
     chip->unk_0A = 0;
     chip->unk_0C = 0;
-    chip->unk_04 = chipId;
+    chip->unk_04 = chip_id;
 
-    /* Draw the chip name and keep its result byte. */
-    u32 id = chip->unk_04;
-    call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry nameTable =
-        call_chip_SelectNameTextTable_8027D10_chip_renderListEntry(id);
-    call_selectPlayerSide_801EA5A_result side = call_selectPlayerSide_801EA5A();
-    u32 renderResult = call_renderTextGfx_8045F8C_chip_renderListEntry(nameTable.text_table, nameTable.index,
-                                                  side.r2, side.r3,
-                                                  8, 1, A_dword_86B7AE0, 0).r0;
-    chip->unk_09 = renderResult;
+    /* Draw the chip name and keep the glyph count. The list position picks the player side. */
+    call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry name_table =
+        call_chip_SelectNameTextTable_8027D10_chip_renderListEntry(chip->unk_04);
+    u32 side_flag = list_pos;
+    PlayerSideBases side = select_player_side(&side_flag);
+    /* the selector hands back the name table address as a number */
+    RenderedText name_text = render_text_entry(name_table.text_table, name_table.index,
+                                               side.ram_base, side.vram_base,
+                                               NAME_TEXT_WIDTH, NAME_TEXT_LINES, A_dword_86B7AE0, 0);
+    chip->unk_09 = name_text.glyph_count;
 
     /* Numbers are drawn only when the chip's data enables them. */
-    Rec_render_list_entry_chipData *chipData = call_getChip8021DA8_chip_renderListEntry(chip->unk_04);
-    if (chipData->unk_09 & RLE_FLAG_NUMBERS) {
-        /* Bit 15 marks the entry and is then removed from the value. */
-        if (value & RLE_BIT_MARK) {
-            value &= ~RLE_BIT_MARK;
+    ChipRecord *chip_data = call_getChip8021DA8_chip_renderListEntry(chip->unk_04);
+    if (chip_data->Flags & CHIP_FLAG_DRAWS_NUMBERS) {
+        /* The mark bit flags the entry and is then removed from the value. */
+        if (value & VALUE_MARK_BIT) {
+            value &= ~VALUE_MARK_BIT;
             chip->unk_0C = 1;
         }
-        value &= ~RLE_MASK_DIGITS;
+        value &= ~VALUE_NON_NUMBER_BITS;
 
         if (value != 0) {
-            /* First number, glyph pattern 0xAAAA. */
-            u32 bcdA = call_memory_bcdConvert_chip_renderListEntry(value).r0;
-            u32 digitsA = call_countHexDigits_8000C5C_chip_renderListEntry(bcdA);
-            chip->unk_0A_u8 = digitsA;
-            call_sub_801EA34(dword_801EA7C[tableOffset / sizeof(*dword_801EA7C)],
-                             rle_glyph_word(bcdA, digitsA, 0xAAAA));
+            /* Table index for the glyph destination tables. */
+            u32 table_offset = list_pos << 2;
 
-            /* Second number from the tail value, glyph pattern 0xAAAB. */
-            u32 secondValue = tailValue & ~RLE_MASK_DIGITS;
-            if (secondValue != 0) {
-                u32 bcdB = call_memory_bcdConvert_chip_renderListEntry(secondValue).r0;
-                u32 digitsB = call_countHexDigits_8000C5C_chip_renderListEntry(bcdB);
-                chip->unk_0B = digitsB + 1;
-                call_sub_801EA34(dword_801EA88[tableOffset / sizeof(*dword_801EA88)],
-                                 rle_glyph_word(bcdB, digitsB, 0xAAAB));
+            /* First number. Only the packed digits of the conversion are used. */
+            u32 first_bcd = bcd_convert_memory_bcdConvert(value, 0, 0).packed_digits;
+            u32 first_digits = call_countHexDigits_8000C5C_chip_renderListEntry(first_bcd);
+            chip->unk_0A_u8 = first_digits;
+            call_sub_801EA34(dword_801EA7C[table_offset / sizeof(*dword_801EA7C)],
+                             rle_glyph_word(first_bcd, first_digits, FIRST_NUMBER_FILL));
+
+            /* Second number. */
+            u32 second_number = second_value & ~VALUE_NON_NUMBER_BITS;
+            if (second_number != 0) {
+                u32 second_bcd = bcd_convert_memory_bcdConvert(second_number, 0, 0).packed_digits;
+                u32 second_digits = call_countHexDigits_8000C5C_chip_renderListEntry(second_bcd);
+                chip->unk_0B = second_digits + 1;
+                call_sub_801EA34(dword_801EA88[table_offset / sizeof(*dword_801EA88)],
+                                 rle_glyph_word(second_bcd, second_digits, SECOND_NUMBER_FILL));
             }
         }
     }
 
     /* Layout offset from the total digit width and the mark. */
-    u32 digitTotal = chip->unk_09
-                   + (u32)chip->unk_0A_u8
-                   + chip->unk_0B;
-    u32 layout = ((0xF - digitTotal) << 2)
-               - ((chip->unk_0C << 4) * listPos)
+    u32 digit_total = chip->unk_09 + chip->unk_0A_u8 + chip->unk_0B;
+    u32 layout = ((LINE_WIDTH_CHARS - digit_total) << 2)
+               - ((chip->unk_0C << 4) * list_pos)
                + chip->unk_02;
     chip->unk_02 = layout;
 
     /* Queue the glyph graphics. */
-    call_QueueEightWordAlignedGFXTransfer_chip_renderListEntry(A_dword_86E1C78, A_gfxIWRAMTransferBuffer, 0x20);
-    call_QueueGFXTransfersInList_chip_renderListEntry(A_off_801EAB0);
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        queue_eight_word_transfer(A_dword_86E1C78, A_gfxIWRAMTransferBuffer, GLYPH_TRANSFER_BYTES);
+    call_QueueGFXTransfersInList_chip_renderListEntry(off_801EAB0);
 
-    /* Restore the registers the original pops back. */
-    RenderListEntryRegs out = { listPos, chip, entryR6, entryR7 };
-    return out;
+    return queued;
 }
 
 Next chip_renderListEntry(void) {
-    RenderListEntryRegs out = render_list_entry(R1, R2, R3, R4, G(Rec_render_list_entry_chip, R5), R6, R7);
-    R4 = out.r4;
-    R5 = (u32)(uintptr_t)out.r5;
-    R6 = out.r6;
-    R7 = out.r7;
+    u32 list_pos = R4, object = R5, held_a = R6, held_b = R7;
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued =
+        render_chip_list_entry(R1, R2, R3, list_pos, G(Rec_render_list_entry_chip, object));
+    R3 = queued.r3;
+    R4 = list_pos;
+    R5 = object;
+    R6 = held_a;
+    R7 = held_b;
     RETURN_TO_CALLER();
 }
 

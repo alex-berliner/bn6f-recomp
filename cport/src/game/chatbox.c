@@ -171,8 +171,8 @@ static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r
  * script descriptor (0x7E, 0x83, 0x7F, 0x81) into the chatbox's next-script slot.
  * The copy destination is read from the toolkit's chatbox pointer after the
  * script runs, since the script may change it. */
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx) {
-    call_chatbox_runScript(archive, scriptIdx);
+void chatbox_run_and_queue_next(u16 *archive, u32 scriptIdx) {
+    call_chatbox_runScript((u32)(uintptr_t)archive, scriptIdx);
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     u32 nextScriptDesc = (uintptr_t)chatbox + oChatbox_NextScriptDesc;
     call_CopyHalfwords(A_byte_803FD94, nextScriptDesc, 8);
@@ -181,7 +181,7 @@ void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx) {
 /* chatbox_runScript_803FD78(r0 = archive, r1 = scriptIdx, r10 = toolkit).
  * Outputs r1 r2 r3 r5 are left by the two callees, so nothing is written here. */
 Next chatbox_runScript_803FD78(void) {
-    chatbox_run_and_queue_next(R0, R1);
+    chatbox_run_and_queue_next(G(u16, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -4723,7 +4723,7 @@ static ChatboxStep_chatbox_8041774 chatbox_step_chatbox_8041774(u8 *entry, u32 r
 
     /* Look up the script id for this entry's table index. */
     u32 table_index = entry[2];
-    u8 *script_table_entry = G(u8, off_8043C64[table_index]);
+    u8 *script_table_entry = off_8043C64[table_index];
     u32 script_id = *script_table_entry;
 
     /* Choose the slot: match slot if the script id equals the compare byte. */
@@ -5460,7 +5460,7 @@ static ChatboxResult_chatbox_804198C chatbox_804198C_core(u8 *chatbox, u32 r5) {
     /* The chatbox's table index selects a script-data pointer, and that
      * pointer's first byte gives the offset of the script ID inside the chatbox. */
     u32 table_index = chatbox[2];
-    u8 *script_table = G(u8, off_8043C64[table_index]);
+    u8 *script_table = off_8043C64[table_index];
     u32 script_offset = (u32)*script_table + 3;
     u32 script_id = chatbox[script_offset];
 
@@ -6143,7 +6143,7 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u8 *script, Chatbox *chat,
     /* Other types: choose one of the following entries by a weighted random roll. */
 
     /* Roll a 10-bit random value, drawn (frame & 3) + 2 times. */
-    u32 frame = LD16(eToolkit.CurFramePtr);
+    u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
     u32 roll_count = (frame & 3) + 2;
     u32 roll = 0;
     for (u32 i = 0; i < roll_count; i++)
@@ -7256,7 +7256,7 @@ OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbo
     /* Copy into the next free slot, then advance the counter. */
     slot_no = chatbox->TextScriptTimer;
     slot_address = A_chatboxTextSlots + slot_no * TEXT_SLOT_BYTES;
-    out.last_copied_byte = copy_bytes_backward((const u8 *)text_base + text_base[text_index],
+    out.last_copied_byte = copy_bytes_backward((u8 *)(const u8 *)text_base + text_base[text_index],
                                                &chatboxTextSlots[slot_no * TEXT_SLOT_BYTES],
                                                TEXT_SLOT_BYTES);
     chatbox->TextScriptTimer++;
@@ -7298,79 +7298,76 @@ Next chatbox_8041FB4(void) {
 }
 
 /* ── chatbox_loadNaviTextLine_80420BC ── */
-/* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
-static u8 get_cur_pet_navi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (u8)R0;
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 
-/* register form: calls CopyBytes outside this file, which has no typed C interface yet */
-static void copy_bytes(u32 src, u32 dest, u32 count) {
-    R0 = src;
-    R1 = dest;
-    R2 = count;
-    GUEST_CALL(CopyBytes);
-}
+enum {
+    CHATBOX_TEXT_BLOCK_SIZE     = 0x40,   /* bytes of text per buffer slot */
+    CHATBOX_RETURN_STACK_OFFSET = 0x140,  /* return script pointers inside the chatbox */
+    LOAD_TEXT_COMMAND_SIZE      = 3       /* bytes of the script command */
+};
 
-#define CHATBOX_SLOT_OFFSET     0x64
-#define CHATBOX_TEXT_BLOCK_SIZE 0x40
-#define CHATBOX_PTR_BASE        0x140
-
+/* The chatbox's return script pointers, one per script depth; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[CHATBOX_RETURN_STACK_OFFSET];
+    u32 ReturnScriptPtrs[];
+} ChatboxReturnStack_chatbox_loadNaviTextLine_80420BC;
 
 /* Queue one line of chat text: copy the speaking navi's text into the next
- * slot in the buffer pool, advance the line counter and script pointer. */
-ChatboxResult chatbox_load_text(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chatbox) {
-    /* Bump the per-chatbox line counter */
-    u8 counter = (u32)chatbox->TextScriptDepth + 1;
-    chatbox->TextScriptDepth = counter;
+ * slot of the buffer pool, advance the slot counter and remember where the
+ * script resumes. Returns the byte handed back by the copy. */
+static u8 load_navi_text_line(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chatbox, ChatboxResult *result) {
+    chatbox->TextScriptDepth++;
 
     /* Identify which PET navi is speaking */
-    u8 naviId = get_cur_pet_navi();
+    CurPETNaviInfo speaker = read_cur_pet_navi();
 
-    /* Resolve the text source: table selector from command byte[2],
-     * then a u16 offset per navi within that table */
-    u32 selector   = scriptPtr->unk_02;
-    u16 *nameTable  = G(u16, LD32(A_off_8042118 + selector));
-    u32 textOffset = nameTable[naviId];
-    u32 textSrc    = (u32)(uintptr_t)nameTable + textOffset;
+    /* The command's third byte is a byte offset selecting the name table, which
+     * starts with one u16 text offset per navi */
+    u32 table = scriptPtr->unk_02 / sizeof(off_8042118[0]);
+    u16 *nameTable = off_8042118[table];
+    const u8 *text = (const u8 *)nameTable + nameTable[speaker.navi];
 
-    /* Compute destination slot in the 64-byte-per-entry text pool */
-    u16 *slotAddr = &chatbox->TextScriptTimer;
-    u16 slot     = *slotAddr;
-    u32 dest     = A_chatboxTextSlots + (slot << 6);
+    /* Copy one block of text into the next free slot */
+    u8 *slot = &chatboxTextSlots[chatbox->TextScriptTimer * CHATBOX_TEXT_BLOCK_SIZE];
+    u8 copied = copy_bytes_backward(text, slot, CHATBOX_TEXT_BLOCK_SIZE);
 
-    /* Copy one block of text into the slot */
-    copy_bytes(textSrc, dest, CHATBOX_TEXT_BLOCK_SIZE);
-
-    /* Advance the slot index (re-read in case of aliasing) */
-    slot = *slotAddr;
-    *slotAddr = slot + 1;
+    chatbox->TextScriptTimer++;
 
     /* Point the chatbox at the newly loaded text */
+    u32 dest = (uintptr_t)slot;
     chatbox->TextScriptCursorPtr = dest;
 
-    /* Advance past this 3-byte script command */
-    u32 newScript = (u32)(uintptr_t)scriptPtr + 3;
-    chatbox->ReturnScriptPtr = newScript;
+    /* Resume after this script command */
+    u32 returnScript = (uintptr_t)scriptPtr + LOAD_TEXT_COMMAND_SIZE;
+    chatbox->ReturnScriptPtr = returnScript;
 
-    /* Store the script pointer at the per-line slot: base + (counter-1)*4 */
-    u32 addend     = (counter - 1) * 4;
-    u32 ptr_offset = CHATBOX_PTR_BASE + addend;
-    ST32((u32)(uintptr_t)chatbox + ptr_offset, newScript);
+    /* Also store it in the entry for the current script depth */
+    ChatboxReturnStack_chatbox_loadNaviTextLine_80420BC *stack = (ChatboxReturnStack_chatbox_loadNaviTextLine_80420BC *)chatbox;
+    s32 level = chatbox->TextScriptDepth - 1;
+    stack->ReturnScriptPtrs[level] = returnScript;
 
-    ChatboxResult res = { dest, ptr_offset, (u32)(uintptr_t)slotAddr };
-    return res;
+    result->dest = dest;
+    result->ptr_offset = CHATBOX_RETURN_STACK_OFFSET + level * sizeof(stack->ReturnScriptPtrs[0]);
+    result->slot_addr = (uintptr_t)&chatbox->TextScriptTimer;
+    return copied;
 }
 
-/* chatbox_loadNaviTextLine_80420BC(r4 = scriptPtr, r5 = chatbox) -> r0=1, r4=dest, r7=slotAddr */
+ChatboxResult chatbox_load_text(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chatbox) {
+    ChatboxResult result;
+    load_navi_text_line(scriptPtr, chatbox, &result);
+    return result;
+}
+
+/* chatbox_loadNaviTextLine_80420BC(r4 = scriptPtr, r5 = chatbox) -> r0=1, r3=copied byte, r4=dest, r7=slotAddr */
 Next chatbox_loadNaviTextLine_80420BC(void) {
-    ChatboxResult res = chatbox_load_text(G(Rec_chatbox_load_text_scriptPtr, R4), G(Chatbox, R5));
+    ChatboxResult res;
+    R3 = load_navi_text_line(G(Rec_chatbox_load_text_scriptPtr, R4), G(Chatbox, R5), &res);
     R0 = 1;
     R1 = res.ptr_offset;
     R2 = 4;
     R4 = res.dest;
     R7 = res.slot_addr;
-    SET_FLAGS_ADD(0, 1);
     RETURN_TO_CALLER();
 }
 
@@ -9415,7 +9412,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
 
     switch (script[1]) {
     case F7_SET_CHOICE_CURSOR_GEOMETRY: {
-        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry(script, chatbox, cursorSizeTable);
+        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry((u8 *)script, chatbox, (u32 *)cursorSizeTable);
         result.status = cursor.continueScript;
         result.detail = cursor.height;
         result.position = cursor.entryOffset;
@@ -9427,7 +9424,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         result.status = 1;
         break;
     case F7_INIT_FROM_ENTRY: {
-        ChatboxInitResult init = chatbox_init_from_script_entry(script, chatbox);
+        ChatboxInitResult init = chatbox_init_from_script_entry((u8 *)script, chatbox);
         result.status = init.status;
         result.detail = init.columnOffset;
         result.position = init.cursorColumn;
@@ -9439,7 +9436,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         result.status = 1;
         break;
     case F7_COPY_CURSOR_ENTRY:
-        result.nextCommand = scriptAddress + copy_cursor_entry(script, chatbox);
+        result.nextCommand = scriptAddress + copy_cursor_entry((u8 *)script, chatbox);
         result.status = 1;
         break;
     case F7_COPY_RECORD_PAIR: {
@@ -9473,7 +9470,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         break;
     }
     case F7_ADD_HALF_REMAINDER_OFFSET: {
-        ChatboxStep step = advance_chatbox_text(script, chatbox);
+        ChatboxStep step = advance_chatbox_text((u8 *)script, chatbox);
         result.status = 1;
         result.detail = step.accum_step;
         result.position = step.char_slot;
@@ -10960,23 +10957,22 @@ Next chatbox_setCutsceneStateByte_8042FF4(void) {
 }
 
 /* ── chatbox_8043008 ── */
-/* Result of one chatbox record step: the byte written (left in r1) and the
- * advanced record pointer (left in r4). */
+/* Result of one chatbox record step: the byte written and the advanced record
+ * pointer. */
 
-/* Reads a 4-byte record: byte +2 selects a pointer slot in the table at
- * A_off_8043C64, byte +3 is written through that pointer. The record pointer
- * advances by 4. */
+/* Reads one script record: its third byte selects a variable from the game's
+ * pointer table, and its fourth byte is stored in that variable. The script
+ * then moves on to the next record. */
 ChatboxStep_chatbox_8043008 chatbox_step_chatbox_8043008(Rec_chatbox_step_chatbox_8043008_record *record) {
     u32 slot_index = record->unk_02;
-    const u32 *slot_addr = &off_8043C64[slot_index];
-    u8 *target_addr = G(u8, *slot_addr);
+    u8 *variable = off_8043C64[slot_index];
     u32 value = record->unk_03;
 
-    ST8((u32)(uintptr_t)target_addr, value);
+    *variable = value;
 
     ChatboxStep_chatbox_8043008 step;
     step.value = value;
-    step.next_record = (u32)(uintptr_t)record + 4;
+    step.next_record = (uintptr_t)(record + 1);
     return step;
 }
 
@@ -11047,26 +11043,28 @@ static inline void call_CopyBytes_dead_804303C(u8 *src, u8 *dst, u32 count) {
 
 /* Copy the selected text into the next chatbox slot and enter its script. */
 static void enter_chatbox_text_script(Rec_enter_chatbox_text_script_command *command, Rec_enter_chatbox_text_script_chatbox *chatbox) {
-    enum { TEXT_SLOT_SIZE = 0x40 };
+    enum {
+        TEXT_SLOT_SIZE = 0x40,
+        ALTERNATE_TEXT_OFFSET = 2,  /* table entries skipped to reach the alternate text */
+        COMMAND_SIZE_dead_804303C = 3            /* script bytes taken by this command */
+    };
 
-    u8 *depthAddr = &chatbox->unk_05;
-    u16 *slotIndexAddr = &chatbox->unk_64;
-
-    *depthAddr = (u32)*depthAddr + 1;
+    chatbox->unk_05++;              /* script depth */
 
     u32 textIndex = command->unk_02;
     if (command->unk_01 != 0)
-        textIndex += 2;
+        textIndex += ALTERNATE_TEXT_OFFSET;
 
-    u8 *source = G(u8, off_8043088[textIndex]);
-    u8 *slot = &chatboxTextSlots[(u32)*slotIndexAddr * TEXT_SLOT_SIZE];
+
+    u8 *source = off_8043088[textIndex];
+    u8 *slot = &chatboxTextSlots[chatbox->unk_64 * TEXT_SLOT_SIZE];
     call_CopyBytes_dead_804303C(source, slot, TEXT_SLOT_SIZE);
 
-    *slotIndexAddr = (u32)*slotIndexAddr + 1;
+    chatbox->unk_64++;              /* next free text slot */
 
     /* Switch to the copied script and save where to resume the parent. */
-    chatbox->unk_2C = (u32)(uintptr_t)slot;
-    chatbox->unk_44 = (u32)(uintptr_t)command + 3;
+    chatbox->unk_2C = (uintptr_t)slot;
+    chatbox->unk_44 = (uintptr_t)command + COMMAND_SIZE_dead_804303C;
 }
 
 Next dead_804303C(void) {
@@ -11105,7 +11103,7 @@ ChatboxPushResult_chatbox_80430A0 chatbox_push_text_script(Rec_chatbox_push_text
     variant = scriptPtr->unk_02;
     if (scriptPtr->unk_01 != 0)
         variant += 2;
-    sourceText = byte_80430FC[variant];
+    sourceText = (u32)(uintptr_t)byte_80430FC[variant];
 
     /* Copy 0x40 bytes into the slot indexed by the text slot counter (at chatbox+0x64). */
     slot = A_chatboxTextSlots + ((u32)chatbox->TextScriptTimer << 6);

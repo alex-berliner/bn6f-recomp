@@ -118,13 +118,13 @@ static bool draw_edge(u32 tiles, u32 x, u32 y, u32 count, const Edge *edge) {
  * scrollBGTileMapToCamera_8030580 below, which calls draw_edge directly, so they promise only
  * r5 and r10 (cport/host/difftest.cfg).
  * (r0 = camera tile x, r1 = camera tile y, r2 = tiles moved, r5 = eMapTilesState200be70) */
-Next drawBGTileMapLeftColumns_803066E(void) { draw_edge(R5, R0, R1, R2, &LEFT_EDGE);   RETURN_TO_CALLER(); }
+Next drawBGTileMapLeftColumns_803066E(void) { draw_edge(R5, R0, R1, R2, (Edge *)&LEFT_EDGE);   RETURN_TO_CALLER(); }
 
-Next drawBGTileMapRightColumns_80306C8(void) { draw_edge(R5, R0, R1, R2, &RIGHT_EDGE);  RETURN_TO_CALLER(); }
+Next drawBGTileMapRightColumns_80306C8(void) { draw_edge(R5, R0, R1, R2, (Edge *)&RIGHT_EDGE);  RETURN_TO_CALLER(); }
 
-Next drawBGTileMapTopRows_8030722(void) { draw_edge(R5, R0, R1, R2, &TOP_EDGE);    RETURN_TO_CALLER(); }
+Next drawBGTileMapTopRows_8030722(void) { draw_edge(R5, R0, R1, R2, (Edge *)&TOP_EDGE);    RETURN_TO_CALLER(); }
 
-Next drawBGTileMapBottomRows_803077C(void) { draw_edge(R5, R0, R1, R2, &BOTTOM_EDGE); RETURN_TO_CALLER(); }
+Next drawBGTileMapBottomRows_803077C(void) { draw_edge(R5, R0, R1, R2, (Edge *)&BOTTOM_EDGE); RETURN_TO_CALLER(); }
 
 /* ── every frame ─────────────────────────────────────────────────────── */
 
@@ -142,16 +142,16 @@ Next scrollBGTileMapToCamera_8030580(void) {
 
     s32 window_x = (s32)LDS16(tiles + TILES_WINDOW_X);
     if ((s32)x < window_x)
-        draw_edge(tiles, x, y, (u32)window_x - x, &LEFT_EDGE);
+        draw_edge(tiles, x, y, (u32)window_x - x, (Edge *)&LEFT_EDGE);
     else if ((s32)x > window_x)
-        draw_edge(tiles, x, y, x - (u32)window_x, &RIGHT_EDGE);
+        draw_edge(tiles, x, y, x - (u32)window_x, (Edge *)&RIGHT_EDGE);
 
     s32 window_y = (s32)LDS16(tiles + TILES_WINDOW_Y);
     bool redrew = false;
     if ((s32)y < window_y)
-        redrew = draw_edge(tiles, x, y, (u32)window_y - y, &TOP_EDGE);
+        redrew = draw_edge(tiles, x, y, (u32)window_y - y, (Edge *)&TOP_EDGE);
     else if ((s32)y > window_y)
-        redrew = draw_edge(tiles, x, y, y - (u32)window_y, &BOTTOM_EDGE);
+        redrew = draw_edge(tiles, x, y, y - (u32)window_y, (Edge *)&BOTTOM_EDGE);
 
     /* flags as the original leaves them: its `cmp r1, r2` when the window did not
      * move vertically, the redraw callback's after a redraw, else the row loop's

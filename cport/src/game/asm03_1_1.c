@@ -23,7 +23,7 @@ static inline void call_ZeroFillByWord_sub_80385F0(u32 dest, u32 size) {
 
 void reset_scratch_and_set_main_state(void) {
     call_ZeroFillByWord_sub_80385F0(A_byte_2011E40, SCRATCH_BUFFER_SIZE);
-    u8 *main_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *main_index_ptr = eToolkit.MainJumptableIndexPtr;
     ST8((u32)(uintptr_t)main_index_ptr, MAIN_JUMPTABLE_STATE_0C);
 }
 
@@ -338,7 +338,7 @@ static void check_title_screen_icons(void) {
 
     if ((icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
         call_ZeroFillByWord_sub_8038A9C(A_byte_2011E40, 0x10);
-        ST8(eToolkit.MainJumptableIndexPtr, 0xC);
+        ST8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr, 0xC);
     } else {
         call_SetRenderInfoLCDControl_sub_8038A9C(0x40);
         run_call_803D1AC(TITLE_ICON_ALL_MASK);
@@ -1599,7 +1599,7 @@ Next battle_renderCommErrorTextGfx(void) {
 }
 
 /* ── t3_loadBackgroundTiles ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 /* Where the strip of background tiles goes and how big it is. */
 enum {
@@ -1614,7 +1614,7 @@ enum {
  * Returns the offset of the last cell the copy visited. */
 static u32 load_background_tiles(void) {
     CopyTilesResult copy = copy_background_tile_block(STRIP_START_COLUMN, STRIP_START_ROW, STRIP_TILE_BLOCK,
-                                                      A_byte_8038700, STRIP_WIDTH, STRIP_HEIGHT);
+                                                      (u16 *)byte_8038700, STRIP_WIDTH, STRIP_HEIGHT);
     return copy.offset;
 }
 
@@ -1885,10 +1885,10 @@ Next battle_initEmotionEntryArgs3A_6_B_803916C(void) {
 
 /* ── bg_copyBlock2Rows15To19_8039180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_sub_8039180(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* The rectangle of background tiles this part copies. */
@@ -1972,7 +1972,7 @@ ResetStateResult reset_state_and_set_mode(u8 reset_param, u8 from_alt_entry) {
 
     call_ZeroFillByWord_game_resetStateAndSetMode_8039570(state, 0x1B0);
 
-    u32 jump_index_ptr = eToolkit.MainJumptableIndexPtr;
+    u32 jump_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(jump_index_ptr, 0x18);
 
     ST8(state + (A_byte_200A2A4 - 0x200A290), reset_param);
@@ -2967,10 +2967,10 @@ static inline void call_SetRenderInfoLCDControl_init_objBg2DisplayMode(u32 lcd_c
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-void store_object_field_28(u32 object, u32 value);
+void store_object_field_28(BattleObject *object, u32 value);
 /* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
 static inline void call_battleObject_setUseCounter_803BB7C_init_objBg2DisplayMode(u32 value, u32 object) {
-    store_object_field_28(object, value);
+    store_object_field_28(G(BattleObject, object), value);
 }
 
 /* layout as this function uses it */
@@ -3164,10 +3164,10 @@ static inline call_battle_initEmotionTableEntry_8046670_result_battle_stepEventS
     return (call_battle_initEmotionTableEntry_8046670_result_battle_stepEventScript){ R1, R4, R5, R6, R7 };
 }
 
-void store_object_field_28(u32 object, u32 value);
+void store_object_field_28(BattleObject *object, u32 value);
 /* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
 static inline void call_battleObject_setUseCounter_803BB7C(u32 value, u32 object) {
-    store_object_field_28(object, value);
+    store_object_field_28(G(BattleObject, object), value);
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_battle_stepEventScript;
@@ -3970,10 +3970,10 @@ static inline call_sub_803C320_result_sub_8039B98 call_sub_803C320_sub_8039B98(v
     return (call_sub_803C320_result_sub_8039B98){ R2 };
 }
 
-void store_object_field_28(u32 object, u32 value);
+void store_object_field_28(BattleObject *object, u32 value);
 /* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
 static inline void call_battleObject_setUseCounter_803BB7C_sub_8039B98(u32 value, u32 object) {
-    store_object_field_28(object, value);
+    store_object_field_28(G(BattleObject, object), value);
 }
 
 void set_object_net_script_timer(u32 object, u32 timer);
@@ -4073,12 +4073,12 @@ static inline call_object_consumeUseCounter_803BB80_result_object_chatboxStep ca
     return (call_object_consumeUseCounter_803BB80_result_object_chatboxStep){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_object_endLinkStateAndPlaySfx_803C28A_result;
+typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7, r10; bool c, v; } call_object_endLinkStateAndPlaySfx_803C28A_result;
 /* register form: generated wrapper: object_endLinkStateAndPlaySfx_803C28A has no typed C interface yet */
 static inline call_object_endLinkStateAndPlaySfx_803C28A_result call_object_endLinkStateAndPlaySfx_803C28A(u32 r0) {
     R0 = r0;
     GUEST_CALL(object_endLinkStateAndPlaySfx_803C28A);
-    return (call_object_endLinkStateAndPlaySfx_803C28A_result){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_object_endLinkStateAndPlaySfx_803C28A_result){ R2, R3, R4, G(SubMenu, R5), R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { bool z, n; } call_chatbox_mask_eFlags2009F38_result_object_chatboxStep;
@@ -4097,12 +4097,12 @@ static inline call_t3_timerElapsed_result call_t3_timerElapsed(u32 r5) {
     return (call_t3_timerElapsed_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_clearTextBuffers_result;
+typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7; bool c, v; } call_chatbox_clearTextBuffers_result;
 /* register form: generated wrapper: chatbox_clearTextBuffers has no typed C interface yet */
 static inline call_chatbox_clearTextBuffers_result call_chatbox_clearTextBuffers(SubMenu *r5) {
     R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(chatbox_clearTextBuffers);
-    return (call_chatbox_clearTextBuffers_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_chatbox_clearTextBuffers_result){ R2, R3, R4, G(SubMenu, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* register form: generated wrapper: object_setNetScriptTimer has no typed C interface yet */
@@ -4119,14 +4119,14 @@ static inline call_ow_checkJackInFlag_result_object_chatboxStep call_ow_checkJac
     return (call_ow_checkJackInFlag_result_object_chatboxStep){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_dispatchNetworkScript_803BB2C_result_object_chatboxStep;
+typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7; bool c, v; } call_chatbox_dispatchNetworkScript_803BB2C_result_object_chatboxStep;
 /* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
 static inline call_chatbox_dispatchNetworkScript_803BB2C_result_object_chatboxStep call_chatbox_dispatchNetworkScript_803BB2C_object_chatboxStep(u32 r0, u32 r4, u32 r5) {
     R0 = r0;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_object_chatboxStep){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_chatbox_dispatchNetworkScript_803BB2C_result_object_chatboxStep){ R2, R3, R4, G(SubMenu, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_object_chatboxStep;
@@ -4161,10 +4161,10 @@ enum {
 /* One frame of an object's chatbox handling, followed by a battle frame step.
  * The parameters are the register context handed along to the callees;
  * r5 points to the current object. */
-static void chatbox_step(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
+static void chatbox_step(u32 r2, u32 r4, u32 r5, u32 r6, Rec_read_u16_le_at_offset_0B_base *r7,
                          u32 r8, u32 r9, u32 r11, u32 r12) {
     call_t3_runStateHandler_result_object_chatboxStep regs =
-        call_t3_runStateHandler_object_chatboxStep(r2, r4, r5, r6, G(Rec_read_u16_le_at_offset_0B_base, r7), r8, r9, r11, r12);
+        call_t3_runStateHandler_object_chatboxStep(r2, r4, r5, r6, r7, r8, r9, r11, r12);
 
     /* Only continue if the state handler reports Z and a use can be consumed. */
     if (regs.z && !call_object_consumeUseCounter_803BB80_object_chatboxStep((u32)(uintptr_t)regs.r5).z) {
@@ -4177,7 +4177,7 @@ static void chatbox_step(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
             regs.r2 = ended.r2;
             regs.r3 = ended.r3;
             regs.r4 = ended.r4;
-            regs.r5 = G(SubMenu, ended.r5);
+            regs.r5 = ended.r5;
             regs.r6 = ended.r6;
             regs.r7 = ended.r7;
             regs.r5->JumpOffset01 = CHATBOX_STATE_LINK_CANCELLED;
@@ -4191,7 +4191,7 @@ static void chatbox_step(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
                 regs.r2 = cleared.r2;
                 regs.r3 = cleared.r3;
                 regs.r4 = cleared.r4;
-                regs.r5 = G(SubMenu, cleared.r5);
+                regs.r5 = cleared.r5;
                 regs.r6 = cleared.r6;
                 regs.r7 = cleared.r7;
                 call_object_setNetScriptTimer_object_chatboxStep(NET_SCRIPT_TIMER_FRAMES, regs.r5);
@@ -4203,7 +4203,7 @@ static void chatbox_step(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
                     regs.r2 = script.r2;
                     regs.r3 = script.r3;
                     regs.r4 = script.r4;
-                    regs.r5 = G(SubMenu, script.r5);
+                    regs.r5 = script.r5;
                     regs.r6 = script.r6;
                     regs.r7 = script.r7;
                     regs.r5->JumpOffset01 = CHATBOX_STATE_NET_SCRIPT;
@@ -4218,7 +4218,7 @@ static void chatbox_step(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7,
 
 Next object_chatboxStep(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    chatbox_step(R2, R4, R5, R6, R7, R8, R9, R11, R12);
+    chatbox_step(R2, R4, R5, R6, G(Rec_read_u16_le_at_offset_0B_base, R7), R8, R9, R11, R12);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -8563,10 +8563,10 @@ static inline void call_chatbox_dispatchNetworkScript_803BB2C_sub_803A79A(u32 sc
     run_chatbox_script_for_state(scriptIdx, r4, r5);
 }
 
-void store_object_field_28(u32 object, u32 value);
+void store_object_field_28(BattleObject *object, u32 value);
 /* generated wrapper: battleObject_setUseCounter_803BB7C calls its typed function store_object_field_28 directly (C values, no guest registers) */
 static inline void call_battleObject_setUseCounter_803BB7C_sub_803A79A(u32 value, u32 object) {
-    store_object_field_28(object, value);
+    store_object_field_28(G(BattleObject, object), value);
 }
 
 u32 battle_module_init(SubMenu *module_state);
@@ -9070,7 +9070,7 @@ Next battleObject_stepAndDrawTileBlockAtRow_803A8B4(void) {
 
 /* ── sub_803A8E2 ── */
 void advance_object_step(u32 base, u32 stepOffset, u32 timerOffset);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     OBJECT_STEP_OFFSET = 0x1F,       /* byte of the object holding its current step */
@@ -9090,7 +9090,7 @@ CopyTilesResult draw_object_tiles_sub_803A8E2(Rec_draw_object_tiles_sub_803A8E2_
     advance_object_step((uintptr_t)obj, OBJECT_STEP_OFFSET, OBJECT_STEP_TIMER_OFFSET);
 
     u32 tile_set = obj->unk_1F;
-    u32 tile_ids;
+    u16 *tile_ids;
     if (obj->unk_02 == 0)
         tile_ids = off_803A960[tile_set].unk_00;
     else
@@ -12079,7 +12079,7 @@ Next sprite_queueOamEntryHflipPal12(void) {
 }
 
 /* ── toolkit_blitBgTileTableEntry_803B91C ── */
-BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src, u32 width, u32 rows);
+BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u16 *src, u32 width, u32 rows);
 
 /* Look up the table entry for `index` and blit its rectangle of BG tile ids into one of
  * the toolkit's BG tile-id blocks. Returns what the blit leaves behind. */
@@ -12091,7 +12091,7 @@ BgCopyResult blit_table_entry_tiles(u32 index) {
     u32 layer = entry->unk_04;
     u32 width = entry->unk_07;
     u32 rows = entry->unk_08;
-    u32 tileIds = entry->unk_00;
+    u16 *tileIds = entry->unk_00;
 
     return copy_tile_block(tileX, tileY, layer, tileIds, width, rows);
 }
@@ -12495,7 +12495,7 @@ static inline call_sub_8123360_result call_sub_8123360(void) {
  * Returns r4 unchanged: the original restores r4 with pop {r4-r7,pc}, and the
  * folder lookup clobbers it, so the adapter writes the entry value back. */
 u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5) {
-    u8 state = LD8(eToolkit.MainJumptableIndexPtr);
+    u8 state = LD8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr);
 
     if (state == 0x28 || state == 0x30) {
         /* Connection-request state */
@@ -12520,15 +12520,16 @@ Next chatbox_dispatchNetworkScript_803BB2C(void) {
 }
 
 /* ── battleObject_setUseCounter_803BB7C ── */
-/* Store r0 into the object at r5 + 0x28 (word field), then return to the caller.
- * Writes only the one word; no registers or flags change. */
-void store_object_field_28(u32 object, u32 value) {
-    ST32(object + 0x28, value);
+/* Set the object's use counter: one 32-bit write to the word the header calls NameIDAndChip.
+ * Nothing else is written. */
+void store_object_field_28(BattleObject *object_addr, u32 value) {
+    BattleObject *object = object_addr;
+    object->NameIDAndChip = value;
 }
 
 /* battleObject_setUseCounter_803BB7C(r0 = value, r5 = object base) -> nothing */
 Next battleObject_setUseCounter_803BB7C(void) {
-    store_object_field_28(R5, R0);
+    store_object_field_28(G(BattleObject, R5), R0);
     RETURN_TO_CALLER();
 }
 
@@ -12842,7 +12843,7 @@ void build_text_records(void) {
     const Rec_off_803BF18 *record = off_803BF18;
 
     while (record->unk_00 != 0) {
-        u32 out = record->unk_00;
+        u32 out = (u32)(uintptr_t)record->unk_00;
         /* Script start = base + halfword offset from the offset table. */
         u32 scriptIndex = record->unk_04;
         u32 cursor = A_TextScript87E36F8 + TextScript87E36F8[scriptIndex];
@@ -12906,7 +12907,7 @@ Next sub_803BF70(void) {
 }
 
 /* ── list_applyTableOpToIndexedEntry_803BFA0 ── */
-u32 dispatch_table_ops(u16 *key_ptr, u32 op_list, u32 r2_in);
+u32 dispatch_table_ops(u16 *key_ptr, TableOpPair *op_list, u32 r2_in);
 
 /* First bytes of a list entry that hold nothing to operate on. */
 enum {
@@ -12981,10 +12982,10 @@ static inline void call_copy_tableEntryHalfword(u32 index, Rec_copy_table_entry_
  * pointer after an apply, else the last lookup's r2 (or the entry r2 if no
  * lookup ran). r4 and r7 are restored by the original's pop, so they are not
  * written here. */
-u32 dispatch_table_ops(u16 *key_ptr, u32 op_list, u32 r2_in) {
+u32 dispatch_table_ops(u16 *key_ptr, TableOpPair *op_list, u32 r2_in) {
     u32 table = A_off_803C208;
     u32 r2 = r2_in;
-    u32 pos = op_list;
+    u32 pos = (u32)(uintptr_t)op_list;
 
     while (LD8(pos) != 0xFF) {
         u32 lookup_op = LD8(pos);
@@ -13005,7 +13006,7 @@ u32 dispatch_table_ops(u16 *key_ptr, u32 op_list, u32 r2_in) {
 /* dispatchTableOp: r0 = key pointer, r1 = op list pointer, r2 = entry r2.
  * Writes only r2; r4 and r7 are left as on entry. */
 Next dispatchTableOp(void) {
-    R2 = dispatch_table_ops(G(u16, R0), R1, R2);
+    R2 = dispatch_table_ops(G(u16, R0), G(TableOpPair, R1), R2);
     RETURN_TO_CALLER();
 }
 
@@ -14014,13 +14015,18 @@ static inline u32 call_sub_8049D7C(void) {
     return read_word_2001800_halfword();
 }
 
+enum {
+    /* main jumptable index during which the halfword at word_2006770 is used instead */
+    MAIN_INDEX_USING_2006770 = 0x18
+};
+
 /* Returns the halfword at word_2006770 when the main jumptable index is 0x18.
  * Otherwise calls getHalfword2001800_8049D7C and returns its result. */
 u32 run_leaf_unless_jumptable_18(void) {
     u32 halfword = word_2006770.unk_00;
-    u32 jumptable_index = LD8(eToolkit.MainJumptableIndexPtr);
 
-    if (jumptable_index == 0x18)
+    if (*eToolkit.MainJumptableIndexPtr
+        == MAIN_INDEX_USING_2006770)
         return halfword;
     return call_sub_8049D7C();
 }
@@ -15325,7 +15331,7 @@ Next rfu_setFlag2(void) {
 /* rfu_stepLinkState: 0803C86A-0803C888 THUMB, bn6f asm03_1_1.s:8413 */
 
 void step_link_setup_state(Rec_poll_link_state_link *linkState);
-void update_link_manager(u32 r7);
+void update_link_manager(Rec_poll_link_state_link *r7);
 void rfu_link_dispatch(u32 r7);
 
 /* Link state steps: byte offsets into the handler table off_803C87C. */
@@ -15337,7 +15343,7 @@ enum {
 
 /* Run the handler for the current link state. */
 static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_stepLinkState_link_state *link_state,
-                                              Rec_poll_link_state_link *setup_link, u32 link_address) {
+                                              Rec_poll_link_state_link *setup_link, Rec_poll_link_state_link *link_address) {
     switch (link_state->unk_03) {
     case LINK_STEP_SETUP:
         step_link_setup_state(setup_link);
@@ -15346,7 +15352,7 @@ static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_step
         update_link_manager(link_address);
         break;
     case LINK_STEP_DISPATCH:
-        rfu_link_dispatch(link_address);
+        rfu_link_dispatch((u32)(uintptr_t)link_address);
         break;
     default: /* past the handler table: out of domain */
         break;
@@ -15358,7 +15364,7 @@ static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_step
 Next rfu_stepLinkState(void) {
     u32 return_address = LR;
     step_link_state_rfu_stepLinkState(G(Rec_step_link_state_rfu_stepLinkState_link_state, R7),
-                                      G(Rec_poll_link_state_link, R7), R7);
+                                      G(Rec_poll_link_state_link, R7), G(Rec_poll_link_state_link, R7));
     LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -15398,7 +15404,7 @@ static inline call_rfu_pollLinkState_result_rfu_stepLinkSetupState_803C888 call_
 void step_link_setup_state(Rec_poll_link_state_link *linkState) {
     /* Prepare the link setup request. */
     dword_200AF94 = 4;
-    dword_200AF8C = A_unk_200FE70;
+    dword_200AF8C = G(u8, A_unk_200FE70);
 
     if (call_sub_8146D40(A_byte_200AF80).r0 == 0) {
         /* Setup succeeded. Advance to link state 4. */
@@ -15467,13 +15473,13 @@ static void leave_mode_check_flags(u32 mode) {
  * drop disconnected slots, start the new link phase if one is pending, then poll.
  * r7 is handed through to the poll. The results and flags of the poll are what
  * the caller sees. */
-void update_link_manager(u32 r7) {
+void update_link_manager(Rec_poll_link_state_link *r7) {
     u32 manager = A_byte_200AF80;
     call_rfu_clearDisconnectedSlots_result_rfu_updateLinkManager cleared = call_rfu_clearDisconnectedSlots_rfu_updateLinkManager(manager);
     u32 mode = byte_200AF81;
 
     /* mode is 1 and the byte it watches (through the pointer) is set */
-    if (mode == 1 && LD8(dword_200AF8C) != 0) {
+    if (mode == 1 && LD8((u32)(uintptr_t)dword_200AF8C) != 0) {
         call_rfu_setLinkState(manager, 1);
         call_rfu_setLinkPhase_rfu_updateLinkManager(0x22);
         call_rfu_setLinkCommand_rfu_updateLinkManager(0);   /* its C/V go on into the poll */
@@ -15486,7 +15492,7 @@ void update_link_manager(u32 r7) {
 
 /* rfu_updateLinkManager(r7) -> r0-r3 and flags as left by rfu_pollLinkState */
 Next rfu_updateLinkManager(void) {
-    update_link_manager(R7);
+    update_link_manager(G(Rec_poll_link_state_link, R7));
     RETURN_TO_CALLER();
 }
 
@@ -15584,7 +15590,7 @@ LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRec
     if (!byte_2010280)
         return result;
 
-    RfuStateBytes state = read_rfu_state_bytes(saved);
+    RfuStateBytes state = read_rfu_state_bytes((RfuSavedRecord *)saved);
     result.link_flag_address = A_byte_2010280;
     result.carry = state.current_state >= state.saved_state;
     result.overflow = false;    /* comparing two bytes cannot overflow */
@@ -16276,7 +16282,7 @@ u32 set_main_state_1c_with_arg(u32 argument, u32 *state_index_ptr) {
     call_ZeroFillByWord_t1_setMainState1cWithArg(A_byte_2008978, 8);
     dword_200897C = argument;
 
-    *state_index_ptr = eToolkit.MainJumptableIndexPtr;
+    *state_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(*state_index_ptr, 0x1C);
     return 0x1C;
 }
@@ -16545,7 +16551,7 @@ static inline void call_ZeroFillGFX30025c0_copyData_803CC60(void) {
 }
 
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     TILEMAP_HEADER_BYTES_copyData_803CC60 = 4,
@@ -16564,7 +16570,7 @@ u32 load_background_graphics(void) {
 
     /* Skip the tilemap header and fill the visible screen area. */
     CopyTilesResult copy = copy_background_tile_block(0, 0, BACKGROUND_BLOCK_INDEX,
-                                                      A_byte_2017A00 + TILEMAP_HEADER_BYTES_copyData_803CC60,
+                                                      (u16 *)((u8 *)byte_2017A00 + TILEMAP_HEADER_BYTES_copyData_803CC60),
                                                       VISIBLE_WIDTH_TILES, VISIBLE_HEIGHT_TILES);
     return copy.offset;
 }
@@ -16614,7 +16620,7 @@ static inline void call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(u
  * it in r1). */
 u32 battle_resetStateAndSetMainJump(void) {
     call_ZeroFillByWord_battle_resetStateAndSetMainJump_803CCC0(A_byte_2009790, 8);
-    u8 *mainJumpIndexPtr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *mainJumpIndexPtr = eToolkit.MainJumptableIndexPtr;
     ST8((u32)(uintptr_t)mainJumpIndexPtr, 0x20);
     return (u32)(uintptr_t)mainJumpIndexPtr;
 }
@@ -16827,23 +16833,20 @@ Next clearVramAndTilemap(void) {
 }
 
 /* ── RunTextScriptCommError_803CD64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run the selected communication error message in the chatbox. */
 void run_comm_error_script(u32 script_index) {
-    call_chatbox_runScript(A_TextScriptCommError873B9E0, script_index);
+    chatbox_runScript_impl(TextScriptCommError873B9E0, script_index);
 }
 
 Next RunTextScriptCommError_803CD64(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_comm_error_script(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -16891,7 +16894,7 @@ enum {
 KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 workPtr, u32 workIndex, u32 auxPtr,
                                                                u32 listPtr, u32 listEnd) {
     /* Clear the whole key item inventory buffer. */
-    u32 keyItemsBuffer = eToolkit.KeyItemsPtr;
+    u32 keyItemsBuffer = (u32)(uintptr_t)eToolkit.KeyItemsPtr;
     call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(keyItemsBuffer, KEY_ITEMS_BUFFER_BYTES);
 
     /* Grant the scenario starter key item, quantity 4. */
@@ -16985,7 +16988,7 @@ u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u3
     /* Copy/decrypt item data into toolkit working buffer (side-effect; R0/R1 restored after) */
     call_encryption_copy(item_id, quantity);
 
-    u8 *key_ptr = G(u8, eToolkit.KeyItemsPtr);
+    u8 *key_ptr = eToolkit.KeyItemsPtr;
 
     /* Determine maximum stack size for this item slot */
     u32 max_count = 0xFF;
@@ -17056,7 +17059,7 @@ static inline call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8 c
  * GiveItem's results stay in the registers, so nothing is returned here. */
 void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
                                      u32 r11, u32 r12) {
-    u8 *key_items = G(u8, eToolkit.KeyItemsPtr);
+    u8 *key_items = eToolkit.KeyItemsPtr;
     key_items[item_index] = 0;
     call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(item_index, r1, r5, r7, r9, r11, r12);
 }
@@ -17079,9 +17082,10 @@ enum {
 
 
 /* Try to take `amount` items from the key item slot `index` of the toolkit.
- * The count is always written back, as the original does. */
+ * The count is always written back, as the original does.
+ * Also returns the address of the key item array. */
 TakeItemResult take_item(u32 index, u32 amount) {
-    u8 *keyItems = G(u8, eToolkit.KeyItemsPtr);
+    u8 *keyItems = eToolkit.KeyItemsPtr;
     u32 count = keyItems[index];
     u32 result;
     u32 newCount;
@@ -17140,7 +17144,7 @@ CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex) {
 
     /* Look up the key-item table through the toolkit and read the flag byte. */
     {
-        u8 *keyItems = G(u8, eToolkit.KeyItemsPtr);
+        u8 *keyItems = eToolkit.KeyItemsPtr;
         out.r0 = keyItems[keyIndex];
         out.r1 = (uintptr_t)keyItems;
     }
@@ -17206,7 +17210,7 @@ void sync_active_navi_max_hp(void) {
         return;
 
     u32 hpBonus = call_GetCurPETNaviStatsHword(0, NAVI_STAT_HP_BONUS);
-    u16 *statsBlock = G(u16, eToolkit.Unk2004334_Ptr);
+    u16 *statsBlock = eToolkit.Unk2004334_Ptr;
     u32 baseHp = *statsBlock;
     u32 newMaxHp = baseHp + hpBonus;
     call_SetCurPETNaviStatsHword(0, NAVI_STAT_MAX_HP, newMaxHp);
@@ -17290,7 +17294,7 @@ static inline call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusC
 void set_stat42_to_stat3e_plus_counter(void) {
     u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4();
     u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E);
-    u16 *counter_ptr = G(u16, eToolkit.Unk2004334_Ptr);
+    u16 *counter_ptr = eToolkit.Unk2004334_Ptr;
     u32 counter = *counter_ptr;
     call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x42, counter + stat3e);
 }
@@ -17353,17 +17357,24 @@ static inline void call_SetCurPETNaviStatsHword_pet_recalcCurrentNaviHp(u32 navi
     set_cur_pet_navi_stats_hword(navi, field_offset, value);
 }
 
+/* NaviStats fields this function reads and writes */
+enum {
+    NAVI_STAT_BASE_HP = 0x3E,
+    NAVI_STAT_TOTAL_HP = 0x42
+};
+
+/* Set the current Navi's total HP to its base HP plus the global HP modifier. */
 static void recalc_current_navi_hp(void) {
     u32 navi = call_GetCurPETNavi_pet_recalcCurrentNaviHp();
-    u32 base_hp = call_GetCurPETNaviStatsHword_pet_recalcCurrentNaviHp(navi, 0x3E);
-    u32 hp_bonus = LD16(eToolkit.Unk2004334_Ptr);
-    u32 hp = base_hp + hp_bonus;
+    u32 base_hp = call_GetCurPETNaviStatsHword_pet_recalcCurrentNaviHp(navi, NAVI_STAT_BASE_HP);
+    u32 hp_bonus = *eToolkit.Unk2004334_Ptr;
+    s32 hp = base_hp + hp_bonus;
 
     /* Keep the current Navi at a minimum of 1 HP. */
-    if ((s32)hp < 1)
+    if (hp < 1)
         hp = 1;
 
-    call_SetCurPETNaviStatsHword_pet_recalcCurrentNaviHp(navi, 0x42, hp);
+    call_SetCurPETNaviStatsHword_pet_recalcCurrentNaviHp(navi, NAVI_STAT_TOTAL_HP, hp);
 }
 
 Next pet_recalcCurrentNaviHp(void) {
@@ -17686,12 +17697,6 @@ enum {
 
 /* The result code, plus the other values TakeZenny hands back to its caller: the
  * new balance, the game state address and a second copy of the result code. */
-typedef struct {
-    u32 status;
-    u32 zenny;
-    u32 game_state_address;
-    u32 status_copy;
-} TakeZennyResult;
 
 /* Spend `amount` zenny. The balance is left unchanged if the player cannot afford it.
  * The other three arguments come back unchanged if the protection check fails. */
@@ -18152,19 +18157,26 @@ Next keyItem_checkFromQuadSlotResult_803D170(void) {
 
 /* ── battleObject_findActiveQuadSlot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_battleObject_findActiveQuadSlot(u32 index) {
+static inline u8 *call_battleObject_getByIndex_813B780_battleObject_findActiveQuadSlot(u32 index) {
     return battle_object_slot_address(index);
 }
 
+enum {
+    SLOT_NUMBER_BASE = 0x90,  /* slot number that corresponds to descriptor index 0 */
+    SLOTS_PER_GROUP = 4
+};
+
 /* Return the first active slot in a group of four, or 0 if all are inactive. */
 u32 find_active_quad_slot(u32 firstSlot) {
-    u32 firstIndex = firstSlot - 0x90;
+    u32 firstIndex = firstSlot - SLOT_NUMBER_BASE;
 
-    for (u32 offset = 0; offset < 4; ++offset) {
-        u32 object = call_battleObject_getByIndex_813B780_battleObject_findActiveQuadSlot(firstIndex + offset);
-        if (LD8(object + 3) != 0)
+    for (u32 offset = 0; offset < SLOTS_PER_GROUP; ++offset) {
+        ObjectHeader *slotAddress = (ObjectHeader *)call_battleObject_getByIndex_813B780_battleObject_findActiveQuadSlot(firstIndex + offset);
+
+        ObjectHeader *slot = slotAddress;
+        if (slot->ListIndex != 0)
             return firstSlot + offset;
     }
 
@@ -18205,7 +18217,7 @@ LogoInitResult logo_screen_begin(u8 state) {
     eLogoScreenState.AltFadeFlag = state;
 
     /* Ask the main loop to switch to the logo dispatcher. */
-    u32 jump_index_ptr = eToolkit.MainJumptableIndexPtr;
+    u32 jump_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(jump_index_ptr, MAIN_STATE_LOGO_DISPATCH);
 
     LogoInitResult result = { MAIN_STATE_LOGO_DISPATCH, jump_index_ptr };
@@ -18524,7 +18536,7 @@ static inline void call_ZeroFillGFX30025c0(void) {
 }
 
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     TILEMAP_HEADER_BYTES = 4,
@@ -18549,12 +18561,12 @@ u32 draw_logo_screen(void) {
     process_copy_list(A_initRefs803D2F0, 0, 0);
 
     /* Draw the Capcom logo, skipping the tilemap header. */
-    copy_background_tile_block(0, 0, CAPCOM_LOGO_TILE_BLOCK, A_eDecompBuffer2013A00 + TILEMAP_HEADER_BYTES,
+    copy_background_tile_block(0, 0, CAPCOM_LOGO_TILE_BLOCK, (u16 *)((u8 *)eDecompBuffer2013A00 + TILEMAP_HEADER_BYTES),
                                CAPCOM_LOGO_WIDTH, CAPCOM_LOGO_HEIGHT);
 
     /* Draw the license message below the logo. */
     CopyTilesResult license = copy_background_tile_block(LICENSE_COLUMN, LICENSE_ROW, LICENSE_TILE_BLOCK,
-                                                         A_CapcomLogoLicenseTilemap_86C41B4,
+                                                         (u16 *)CapcomLogoLicenseTilemap_86C41B4,
                                                          LICENSE_WIDTH, LICENSE_HEIGHT);
     return license.offset;
 }
@@ -18635,9 +18647,9 @@ void camera_init_sub_803DCE8(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
         const Rec_off_803DC78 *cfg = &off_803DC78[layout_ix];
         u32 v;
 
-        v = cfg->unk_00;  eLinkState.BlockSourcePtr = v;
-        v = cfg->unk_04;  ST32(A_eLinkState + oCamera_unk_88, v);
-        v = cfg->unk_08;  ST32(A_eLinkState + oCamera_unk_8C, v);
+        v = cfg->unk_00;  eLinkState.BlockSourcePtr = G(u8, v);
+        v = (u32)(uintptr_t)cfg->unk_04;  ST32(A_eLinkState + oCamera_unk_88, v);
+        v = (u32)(uintptr_t)cfg->unk_08;  ST32(A_eLinkState + oCamera_unk_8C, v);
         v = cfg->unk_0C;
         eLinkState.State = v;
         ST8(A_eLinkState + oCamera_unk_51, v);
@@ -19473,7 +19485,7 @@ BlockCopy copy_block_16(u32 dst, LinkState *obj) {
     BlockCopy result;
     u32 offset;
 
-    result.source = obj->BlockSourcePtr;
+    result.source = (u32)(uintptr_t)obj->BlockSourcePtr;
     result.last_halfword = 0;
     for (offset = 0; offset < BLOCK_COPY_BYTES; offset += 2) {
         result.last_halfword = LD16(result.source + offset);
@@ -19493,7 +19505,7 @@ Next link_copy16BytesFromPtr34_803E198(void) {
 
 u32 copy_eight_halfwords(LinkState *base, u32 dst) {
     u32 res;
-    u32 src = base->BlockSourcePtr;
+    u32 src = (u32)(uintptr_t)base->BlockSourcePtr;
     u32 offset = 0;
     u32 last = 0;
 
@@ -22434,10 +22446,10 @@ Next sub_803EBB8(void) {
 enum { ESTRUCT200BC30_SIZE_resetAndInitStruct200BC30_803EBC8 = 0x20 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void store_link_state_34(u32 value);
+void store_link_state_34(u8 *value);
 /* generated wrapper: linkState_setWord34_803EF84 calls its typed function store_link_state_34 directly (C values, no guest registers) */
 static inline void call_sub_803EF84(u32 value) {
-    store_link_state_34(value);
+    store_link_state_34(G(u8, value));
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -22561,10 +22573,10 @@ static inline call_rfu_getRecvQueueFillState_result call_rfu_getRecvQueueFillSta
     return (call_rfu_getRecvQueueFillState_result){ R1, R3, R5 };
 }
 
-u32 read_link_state_word_34(void);
+u8 *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C_sub_803EC1C(void) {
-    return read_link_state_word_34();
+    return (u32)(uintptr_t)read_link_state_word_34();
 }
 
 void copy_into_ring_slot(u32 src, u32 size);
@@ -22664,10 +22676,10 @@ static inline call_rfu_getRecvQueueFillState_result_sub_803EC54 call_rfu_getRecv
     return (call_rfu_getRecvQueueFillState_result_sub_803EC54){ R1, R3, G(Rec_record_outgoing_entry_state, R5) };
 }
 
-u32 read_link_state_word_34(void);
+u8 *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C_sub_803EC54(void) {
-    return read_link_state_word_34();
+    return (u32)(uintptr_t)read_link_state_word_34();
 }
 
 /* register form: generated wrapper: sub_813D91C has no typed C interface yet */
@@ -22772,10 +22784,10 @@ Next link_buildAndQueueTransferBuffer_803EC54(void) {
 
 /* ── rfu_queueMarkedBlockToRing_803ECFC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_link_state_word_34(void);
+u8 *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C_rfu_queueMarkedBlockToRing_803ECFC(void) {
-    return read_link_state_word_34();
+    return (u32)(uintptr_t)read_link_state_word_34();
 }
 
 /* register form: generated wrapper: copyIntoRingSlot has no typed C interface yet */
@@ -23116,9 +23128,9 @@ static inline u32 call_eLinkState_setWaitTimeout(u32 entry_r2, Rec_set_wait_time
     return entry_r2;
 }
 
-u32 read_link_state_word_34(void);
+u8 *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
-static inline u32 call_sub_803EF7C_link_syncInputs(void) {
+static inline u8 *call_sub_803EF7C_link_syncInputs(void) {
     return read_link_state_word_34();
 }
 
@@ -23140,22 +23152,48 @@ static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef(void) {
     return G(Rec_eStruct200BC30, eStruct200BC30_address());
 }
 
-/* eLinkState fields used here */
-#define LINK_STATE_STREAM_SIZE   0x20  /* bytes to unpack into each player's buffer */
-#define LINK_STATE_FIRST_BUFFER  0x38  /* pointer: first active player's data */
-#define LINK_STATE_SECOND_BUFFER 0x3C  /* pointer: second active player's data */
+enum {
+    LINK_SLOT_COUNT_link_syncInputs = 4,  /* one halfword per slot in each received frame */
+    LINK_HALFWORD_BYTES = 2,              /* stream bytes each player gets per frame */
+    LINK_HEADER_MASK = 0xFC               /* a first byte of 0xFC..0xFF marks a command */
+};
 
-#define LINK_SLOT_COUNT_link_syncInputs   4
-#define LINK_FRAME_SIZE   (LINK_SLOT_COUNT_link_syncInputs * 2)  /* one halfword per slot */
-#define LINK_HEADER_MASK  0xFC
+/* eLinkState, layout as this function uses it */
+typedef struct {
+    u8 pad_00[0x20];
+    s32 StreamSize;      /* bytes to unpack into each player's buffer */
+    u8 pad_24[0x14];
+    u16 *FirstBuffer;    /* first active player's data */
+    u16 *SecondBuffer;   /* second active player's data */
+} LinkStreamState;
 
+/* outgoing packet, layout as this function uses it */
+typedef struct {
+    u8 HeldButtons;      /* high byte of the held joypad bits */
+    u8 Sequence;
+    u8 pad_02[0xC];
+    u8 unk_0E;
+    u8 unk_0F;
+} LinkPacket;
+
+/* eStruct200BC30, layout as this function uses it */
+typedef struct {
+    u8 pad_00[7];
+    u8 PacketSequence;
+} LinkSequenceRecord;
+
+typedef struct {
+    u32 sequence;        /* sequence number of the outgoing packet */
+    u32 lastReceived;    /* last halfword unpacked for the second player */
+    u16 *firstEnd;       /* end of the data unpacked for the first player */
+} LinkSyncOutput;
 
 /* Split the received link data into the two active players' buffers, handle
  * any command header in them, then fill in this frame's outgoing packet. */
-LinkSyncResult link_sync_inputs(u32 callerR5) {
-    LinkSyncResult result;
-    u32 firstOffset = 0;
-    u32 secondOffset = 0;
+LinkSyncOutput link_sync_inputs(void) {
+    LinkSyncOutput result;
+    u32 firstColumn = 0;
+    u32 secondColumn = 0;
     bool foundFirst = false;
 
     /* Find which halfword of each received frame belongs to each active player. */
@@ -23163,72 +23201,72 @@ LinkSyncResult link_sync_inputs(u32 callerR5) {
         if (call_link_isSlotTimerEnabled_803E78C(slot + 1))
             continue;
         if (!foundFirst) {
-            firstOffset = slot * 2;
+            firstColumn = slot;
             foundFirst = true;
         } else {
-            secondOffset = slot * 2;
+            secondColumn = slot;
         }
     }
 
-    u32 first = LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER);
-    u32 second = LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER);
-    s32 remaining = LD32(A_eLinkState + LINK_STATE_STREAM_SIZE);
-    u32 received = A_unk_2009480;
+    LinkStreamState *link = (LinkStreamState *)&eLinkState;
+    u16 *first = link->FirstBuffer;
+    u16 *second = link->SecondBuffer;
+    s32 remaining = link->StreamSize;
+    u16 *frame = unk_2009480;
     u32 halfword;
     bool more;
 
     /* De-interleave the received frames (always at least one halfword each). */
     do {
-        ST16(first, LD16(received + firstOffset));
-        halfword = LD16(received + secondOffset);
-        ST16(second, halfword);
-        received += LINK_FRAME_SIZE;
-        first += 2;
-        second += 2;
-        more = remaining > 2;
-        remaining -= 2;
+        *first = frame[firstColumn];
+        halfword = frame[secondColumn];
+        *second = halfword;
+        frame += LINK_SLOT_COUNT_link_syncInputs;
+        first++;
+        second++;
+        more = remaining > LINK_HALFWORD_BYTES;
+        remaining -= LINK_HALFWORD_BYTES;
     } while (more);
 
-    result.r2 = halfword;
+    result.lastReceived = halfword;
     result.firstEnd = first;
 
-    /* A header of 0xFC..0xFF at the start of a buffer is a command. */
-    u8 *buffer = G(u8, LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER));
-    if ((*buffer & LINK_HEADER_MASK) == LINK_HEADER_MASK) {
-        BattleObject *data = G(BattleObject, LD32(A_eLinkState + LINK_STATE_FIRST_BUFFER));
-        result.r2 = call_link_setStateFromObjectCoords(result.r2, data);
+    /* Handle a command header at the start of either buffer. */
+    const u8 *header = (const u8 *)link->FirstBuffer;
+    if ((*header & LINK_HEADER_MASK) == LINK_HEADER_MASK) {
+        BattleObject *data = (BattleObject *)link->FirstBuffer;
+        result.lastReceived = call_link_setStateFromObjectCoords(result.lastReceived, data);
     }
 
-    buffer = G(u8, LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER));
-    if ((*buffer & LINK_HEADER_MASK) == LINK_HEADER_MASK) {
-        Rec_set_wait_timeout_record *data = G(Rec_set_wait_timeout_record, LD32(A_eLinkState + LINK_STATE_SECOND_BUFFER));
-        result.r2 = call_eLinkState_setWaitTimeout(result.r2, data);
+    header = (const u8 *)link->SecondBuffer;
+    if ((*header & LINK_HEADER_MASK) == LINK_HEADER_MASK) {
+        Rec_set_wait_timeout_record *data = (Rec_set_wait_timeout_record *)link->SecondBuffer;
+        result.lastReceived = call_eLinkState_setWaitTimeout(result.lastReceived, data);
     }
 
     /* Build the outgoing packet: held buttons (high byte), sequence, status. */
-    u32 packet = call_sub_803EF7C_link_syncInputs();
-    ST8(packet + 0xE, call_sub_8144D18());
-    ST8(packet + 0xF, call_sub_8144D24());
 
-    u32 sequenceRef = (u32)(uintptr_t)call_eStruct200BC30_getRef();
+    LinkPacket *packet = (LinkPacket *)call_sub_803EF7C_link_syncInputs();
+    packet->unk_0E = call_sub_8144D18();
+    packet->unk_0F = call_sub_8144D24();
+
+    LinkSequenceRecord *record = (LinkSequenceRecord *)call_eStruct200BC30_getRef();
     Joypad *joypad = eToolkit.JoypadPtr;
-    ST8(packet, joypad->Held >> 8);
+    packet->HeldButtons = joypad->Held >> 8;
 
-    u32 sequence = LD8(sequenceRef + 7) + 1;
-    ST8(sequenceRef + 7, sequence);
-    ST8(packet + 1, sequence);
+    u32 sequence = record->PacketSequence + 1;
+    record->PacketSequence = sequence;
+    packet->Sequence = sequence;
 
     result.sequence = sequence;
-    result.r5 = callerR5;
     return result;
 }
 
 Next link_syncInputs(void) {
-    LinkSyncResult result = link_sync_inputs(R5);
+    LinkSyncOutput result = link_sync_inputs();
     R0 = result.sequence;
-    R2 = result.r2;
-    R3 = result.firstEnd;
-    R5 = result.r5;  /* the header-handler wrappers load r5 with their argument */
+    R2 = result.lastReceived;
+    R3 = (u32)(uintptr_t)result.firstEnd;
     SET_FLAGS_ADD(result.sequence - 1, 1);
     RETURN_TO_CALLER();
 }
@@ -23279,12 +23317,12 @@ Next eStruct200BC30_getByte0D_803EF54(void) {
 /* Byte size of the link state buffer that gets cleared. */
 enum { STATE_BUFFER_BYTES = 0x100 };
 
-u32 read_link_state_word_34(void);
+u8 *read_link_state_word_34(void);
 void zero_fill_by_eight_words(u32 dest, u32 size);
 
 /* Clear the link buffer whose address is held in the link state. */
 void zero_fill_after_setup(void) {
-    u32 state_buffer = read_link_state_word_34();
+    u32 state_buffer = (u32)(uintptr_t)read_link_state_word_34();
     zero_fill_by_eight_words(state_buffer, STATE_BUFFER_BYTES);
 }
 
@@ -23318,25 +23356,25 @@ Next get_eLinkStateUnk38(void) {
 /* ── link_getBufferPtr_803EF7C ── */
 /* Returns the 32-bit word at offset 0x34 of the link state (eLinkState.Unk_34).
  * The symbols database labels it the camera's "end" value (eCamera.unk_84). */
-u32 read_link_state_word_34(void) {
+u8 *read_link_state_word_34(void) {
     return eLinkState.BlockSourcePtr;
 }
 
 /* link_getBufferPtr_803EF7C(lr) -> r0 = eLinkState.Unk_34 */
 Next link_getBufferPtr_803EF7C(void) {
-    R0 = read_link_state_word_34();
+    R0 = (u32)(uintptr_t)read_link_state_word_34();
     RETURN_TO_CALLER();
 }
 
 /* ── linkState_setWord34_803EF84 ── */
 /* Store the value in eLinkState.Unk_34 (eCamera.unk_84 in the camera view of the same address). */
-void store_link_state_34(u32 value) {
+void store_link_state_34(u8 *value) {
     eLinkState.BlockSourcePtr = value;
 }
 
 /* linkState_setWord34_803EF84(r0 = value) -> nothing; r1 is clobbered (scratch, as in the original). */
 Next linkState_setWord34_803EF84(void) {
-    store_link_state_34(R0);
+    store_link_state_34(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
@@ -25891,7 +25929,7 @@ static inline void call_ZeroFillByWord_sub_803FB28(u32 dest, u32 size) {
  * `toolkit` is the toolkit pointer the caller passed in r10. */
 static void trigger_s200f348_state(void) {
     call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
-    u8 *jumptable_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *jumptable_index_ptr = eToolkit.MainJumptableIndexPtr;
     ST8(jumptable_index_ptr, 0x14);
 }
 
@@ -26197,7 +26235,7 @@ void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(voi
 void init_battle_fade_gfx_state(void);
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 void zero_fill_bg_tile_id_blocks(void);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 /* Clear VRAM, work buffers, palettes and render info for a fresh scene. */
 void reset_all_graphics_state(void) {
@@ -26231,9 +26269,9 @@ void copy_tile_data(void) {
     process_copy_list(A_initRefs803FCA4, 0, 0);
     zero_fill_bg_tile_id_blocks();
 
-    copy_background_tile_block(0, 0, FIRST_MAP_TILE_BLOCK, A_eTileIds2018A04,
+    copy_background_tile_block(0, 0, FIRST_MAP_TILE_BLOCK, eTileIds2018A04,
                                FIRST_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
-    copy_background_tile_block(0, 0, SECOND_MAP_TILE_BLOCK, A_eTileIds2017A04,
+    copy_background_tile_block(0, 0, SECOND_MAP_TILE_BLOCK, eTileIds2017A04,
                                SECOND_MAP_WIDTH_TILES, MAP_HEIGHT_TILES);
 }
 

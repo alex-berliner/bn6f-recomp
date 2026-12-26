@@ -65,3 +65,15 @@ def test_held_fields_override_the_rule(monkeypatch):
     monkeypatch.setattr(gs, "HOLD_U32", {"A"})
     monkeypatch.setattr(gs, "HOLD_TYPED", {"B"})
     assert gs.typable_pointer_fields([T()]) == {"B"}
+
+
+def test_named_field_types_and_views_are_in_the_header():
+    for field, pointee in gs.FIELD_TYPES.items():
+        struct, name = field.split(".")
+        body = re.search(rf"^(?:typedef )?struct {struct} \{{\n(.*?)^\}}", HEADER, re.M | re.S)
+        assert body and re.search(rf"^\s+{pointee} \*{name}(?:\[\w+\])?;", body[1], re.M), field
+    for field, views in gs.FIELD_VIEWS.items():
+        struct, name = field.split(".")
+        for pointee, view in views:                            # a view is the same word: same offset as the field
+            at = {m[1]: m[2] for m in re.finditer(rf"offsetof\({struct}, (\w+)\) == (0x[0-9A-Fa-f]+)", HEADER)}
+            assert at[view] == at[name], f"{field}: {pointee} *{view}"

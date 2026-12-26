@@ -601,7 +601,7 @@ void reqbbs_draw_step(ReqBBSGui *gui) {
     /* Find the request entry under the cursor and clear its event flag if it is set.
      * (The original also re-stores byte [gui+5] unchanged here; that write is a no-op.) */
     u32 entry_index = gui->PagePos + gui->CursorPos;
-    u32 text_base = LD32(gui->TwoTextRelatedPointers + 0xC);
+    u32 text_base = LD32((u32)(uintptr_t)gui->TwoTextRelatedPointers + 0xC);
     u32 flag = reqBBS_eRequestEntriesIDs[entry_index] + text_base;
     if (!call_TestEventFlag_reqBBS_draw_813E2AC(flag)) {
         call_ClearEventFlag_reqBBS_draw_813E2AC(flag);
@@ -1398,7 +1398,7 @@ ReqBBSGui *reqBBS_rebuild_request_entries(ReqBBSGui *gui) {
     }
 
     /* Count the request event flags that are set. */
-    flagBase = LD32(gui->TwoTextRelatedPointers + 0xC);
+    flagBase = LD32((u32)(uintptr_t)gui->TwoTextRelatedPointers + 0xC);
     flagCount = 0;
     if (gui->NumRequests != 0) {
         for (i = 0; i < 0x30; i++) {
@@ -1424,10 +1424,10 @@ Next reqBBS_813E834(void) {
 
 /* ── reqBBS_813E890 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_813E890(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
@@ -1436,20 +1436,39 @@ static inline void call_call_sub_3005EBA_reqBBS_813E890(u32 x, u32 y, u32 backgr
     fill_background_rect(x, y, background, tile, width, height);
 }
 
+enum {
+    LIST_LAYER_COLUMN = 5,
+    LIST_LAYER_ROW = 3,
+    LIST_LAYER_BLOCK = 2,
+    LIST_LAYER_WIDTH = 23,
+    LIST_LAYER_HEIGHT = 16,
+    BACK_LAYER_BLOCK = 1,
+    FILL_LAYER_BLOCK = 3,
+    SCREEN_WIDTH_IN_TILES = 30,
+    SCREEN_HEIGHT_IN_TILES = 20
+};
+
+/* Data the BBS screen points to; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u32 BackLayerTileIds;
+} ReqBBSTextData;
+
 /* Loads the BBS background: one tile block from the BBS tile list, a second
- * layer whose tile list is reached through the object, and then the
- * bg_fillTilemapRect_3005EBA setup pass. `object` is the caller's r5 on entry. */
-void load_bbs_background(ReqBBSGui *object) {
-    /* Main layer: 0x17 x 0x10 tiles from the BBS tile list, block 2. */
-    call_CopyBackgroundTiles_reqBBS_813E890(5, 3, 2, A_tileIds_813DBE4, 0x17, 0x10);
+ * layer whose tile list is reached through the screen's data, and then a
+ * screen-sized fill of a third block with tile 0. */
+void load_bbs_background(ReqBBSGui *gui) {
+    /* Main layer from the BBS tile list. */
+    call_CopyBackgroundTiles_reqBBS_813E890(LIST_LAYER_COLUMN, LIST_LAYER_ROW, LIST_LAYER_BLOCK, A_tileIds_813DBE4,
+                                            LIST_LAYER_WIDTH, LIST_LAYER_HEIGHT);
 
-    /* Second layer: tile list at *(object + 0x28) + 0x1C, block 1,
-     * 0x1E x 0x14 tiles from the origin. Read after the first copy. */
-    u32 layer_tiles = LD32(object->TwoTextRelatedPointers + 0x1C);
-    call_CopyBackgroundTiles_reqBBS_813E890(0, 0, 1, layer_tiles, 0x1E, 0x14);
+    /* Second layer, covering the screen from the origin. Its tile list is read after the first copy. */
+    ReqBBSTextData *text_data = ((ReqBBSTextData *)gui->TwoTextRelatedPointers);
+    call_CopyBackgroundTiles_reqBBS_813E890(0, 0, BACK_LAYER_BLOCK, text_data->BackLayerTileIds,
+                                            SCREEN_WIDTH_IN_TILES, SCREEN_HEIGHT_IN_TILES);
 
-    /* Block 3 setup over the same 0x1E x 0x14 area. */
-    call_call_sub_3005EBA_reqBBS_813E890(0, 0, 3, 0, 0x1E, 0x14);
+    /* Fill the same screen area of the third block. */
+    call_call_sub_3005EBA_reqBBS_813E890(0, 0, FILL_LAYER_BLOCK, 0, SCREEN_WIDTH_IN_TILES, SCREEN_HEIGHT_IN_TILES);
 }
 
 /* reqBBS_813E890: r5 is the object on entry. The generated wrappers overwrite
@@ -1529,39 +1548,47 @@ static inline bool call_TestEventFlag_reqBBS_dead_813E910(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* Request-block fields used by the dead-state tile fill. */
-#define REQ_ENTRY_OFFSET      0x24  /* halfword: offset into the entry-ID table */
-#define REQ_OWNER             0x28  /* word: pointer to the owning block */
-#define OWNER_FLAG_BASE       0x0C  /* word: base event-flag number for the entries */
+enum {
+    DEAD_TILE_BYTES  = 0x40,  /* size of the tile buffer that is cleared */
+    DEAD_SLOT_COUNT  = 8,     /* one slot per entry ID */
+    FRAME_INDEX_MASK = 0x1F   /* low 5 bits of the current frame halfword */
+};
 
-#define DEAD_TILE_HALFWORDS   0x40  /* size of the tile buffer that is cleared */
-#define DEAD_SLOT_COUNT       8     /* one slot per entry ID */
-#define FRAME_INDEX_MASK      0x1F  /* low 5 bits of the current frame halfword */
+/* The block that owns a request, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0C];
+    u32 FlagBase;       /* base event-flag number for the entries */
+} DeadRequestOwner;
+
+/* One slot of the tile buffer: four tile IDs, written as two words. */
+typedef struct {
+    u32 first_tiles;
+    u32 second_tiles;
+} DeadTileSlot;
 
 /* Table row for the toolkit's current frame. */
 static u32 current_frame_index(void) {
-    return LD16(eToolkit.CurFramePtr) & FRAME_INDEX_MASK;
+    return *eToolkit.CurFramePtr & FRAME_INDEX_MASK;
 }
 
-/* Write the two tile words for one slot, chosen by the current frame.
- * Each slot owns 8 bytes of the tile buffer. */
+/* Write the two tile words for one slot, chosen by the current frame. */
 static void write_slot_tiles(u32 slot) {
-    u32 frame_offset = current_frame_index() * 4;  /* 4-byte table entries */
-    u32 dest = A_eTileIds2018A04 + slot * 8;
-    ST32(dest, byte_813E990[frame_offset / sizeof(*byte_813E990)]);
-    ST32(dest + 4, byte_813EA10[frame_offset / sizeof(*byte_813EA10)]);
+    u32 frame_offset = current_frame_index() * sizeof(u32);  /* one word per table row */
+    DeadTileSlot *slots = (DeadTileSlot *)eTileIds2018A04;
+    slots[slot].first_tiles = byte_813E990[frame_offset / sizeof(*byte_813E990)];
+    slots[slot].second_tiles = byte_813EA10[frame_offset / sizeof(*byte_813EA10)];
 }
 
-/* Clear the tile buffer, then fill in each slot whose event flag is set.
- * The original's r3 pointer from the fill is never read, so it is not kept. */
+/* Clear the tile buffer, then fill in each slot whose event flag is set. */
 static void fill_dead_request_tiles(Rec_fill_dead_request_tiles_request *request) {
-    call_ZeroFillByHalfword(A_eTileIds2018A04, DEAD_TILE_HALFWORDS);
+    call_ZeroFillByHalfword(A_eTileIds2018A04, DEAD_TILE_BYTES);
 
-    u8 *entry_ids = &reqBBS_eRequestEntriesIDs[(u32)request->unk_24];
-    u32 flag_base = request->unk_28->unk_0C;
+    u8 *entry_ids = &reqBBS_eRequestEntriesIDs[request->unk_24];
+    const DeadRequestOwner *owner = ((DeadRequestOwner *)request->unk_28);
+    u32 flag_base = owner->FlagBase;
 
     for (u32 slot = 0; slot < DEAD_SLOT_COUNT; slot++) {
-        u32 event_flag = (u32)entry_ids[slot] + flag_base;
+        u32 event_flag = entry_ids[slot] + flag_base;
         /* TestEventFlag: Z clear when the flag is set */
         if (!call_TestEventFlag_reqBBS_dead_813E910(event_flag))
             write_slot_tiles(slot);
@@ -1583,10 +1610,10 @@ static inline bool call_TestEventFlag_reqBBS_static_813EA94(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_static_813EA94(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
@@ -1602,7 +1629,7 @@ static inline void call_call_sub_3005EBA_reqBBS_static_813EA94(u32 x, u32 y, u32
 ReqBBSGui *reqBBS_draw_tiles(ReqBBSGui *gui) {
     u16 page_pos = gui->PagePos;
     /* Frame counter selects one of 32 tile sets (4 bytes each). */
-    u32 frame_index = (LD16(eToolkit.CurFramePtr) & 0x1F) << 2;
+    u32 frame_index = (LD16((u32)(uintptr_t)eToolkit.CurFramePtr) & 0x1F) << 2;
 
     for (u32 j = 0; j < 8; j++) {
         Rec_reqBBS_draw_tiles_text_ptrs *text_ptrs = G(Rec_reqBBS_draw_tiles_text_ptrs, gui->TwoTextRelatedPointers);           /* reqBBS_GUI.reqBBS_textualPointers */
@@ -1787,10 +1814,10 @@ Next reqBBS_static_813EC6C(void) {
 
 /* ── reqBBS_draw_chatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_draw_chatbox(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -1849,10 +1876,10 @@ Next reqBBS_dead_813ECD8(void) {
 
 /* ── dead_813ECF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_dead_813ECF4(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Where the tile map goes, and its size in tiles. */
@@ -1892,7 +1919,7 @@ void draw_header_text(ReqBBSGui *gui) {
     u32 entry_index = page_pos + cursor_pos;
 
     u32 request_entry_id = reqBBS_eRequestEntriesIDs[entry_index];
-    u32 text_ptr = LD32(gui->TwoTextRelatedPointers);   /* reqBBS_GUI.reqBBS_textualPointers, then its first entry */
+    u32 text_ptr = LD32((u32)(uintptr_t)gui->TwoTextRelatedPointers);   /* reqBBS_GUI.reqBBS_textualPointers, then its first entry */
 
     /* Render the text into VRAM at 0x6008400 with font 0x17 settings, in palette bank 1. */
     call_renderTextGfx_8045F8C_reqBBS_drawHeaderText(text_ptr,
@@ -1931,7 +1958,7 @@ static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(u32 src,
 
 /* Queue the BBS graphics at byte_813DEC4 for transfer into the BG tile ID blocks. */
 void queue_bbs_tile_transfer(void) {
-    u32 tile_id_blocks = eToolkit.iBGTileIdBlocks_Ptr;
+    u32 tile_id_blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
 
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(A_byte_813DEC4,
                                           tile_id_blocks + BBS_TILE_BLOCK_OFFSET,
@@ -1970,15 +1997,22 @@ static inline bool call_TestEventFlag_reqBBS_813ED60(u32 flag) {
 /* Cursor stops at the last row of the visible window; any extra rows scroll the page. */
 #define REQBBS_CURSOR_MAX 7
 
+/* Data the request board GUI points to; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xC];
+    u32 EntryFlagOffset;    /* added to the flag base to get the entry's event flag */
+} ReqBBSBoardInfo;
+
 /* Places the cursor and page for the selected request entry.
- * entry_id is the entry's address in reqBBS_eRequestEntriesIDs (r7 on entry).
+ * entry_id is the entry's address in reqBBS_eRequestEntriesIDs.
  * Only runs when the GUI has entries and the entry's event flag (flag_base + the
  * flag offset stored in the GUI's sub-object) is set. */
 void reqbbs_update_cursor(ReqBBSGui *gui, u32 flag_base, u32 entry_id) {
     if (gui->NumRequests == 0)
         return;
 
-    u32 flag = flag_base + LD32(gui->TwoTextRelatedPointers + 0xC);
+
+    u32 flag = flag_base + ((ReqBBSBoardInfo *)gui->TwoTextRelatedPointers)->EntryFlagOffset;
     if (call_TestEventFlag_reqBBS_813ED60(flag))     /* flag not set: leave the cursor alone */
         return;
 
@@ -2224,10 +2258,10 @@ Next reqBBS_813EEF4(void) {
 
 /* ── reqBBS_drawRequestBBS ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_drawRequestBBS(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -2293,7 +2327,7 @@ u32 reqBBS_reset_gui_for_entry(u32 index) {
     eReqBBSGui.Unk_04 = index;
 
     /* Point the entry pointer at this index's text. */
-    eReqBBSGui.TwoTextRelatedPointers = A_reqBBS_textualPointers + index * REQ_BBS_TEXTUAL_ENTRY_SIZE;
+    eReqBBSGui.TwoTextRelatedPointers = (ReqBBSTextPointers *)((u8 *)reqBBS_textualPointers + index * REQ_BBS_TEXTUAL_ENTRY_SIZE);
 
     return A_reqBBS_textualPointers;
 }
@@ -2932,7 +2966,7 @@ static void reqbbs_step(ReqBBSGui *req) {
     if (!call_chatbox_mask_eFlags2009F38_reqBBS_813F65C(8)) {
         u32 index = request_entry_index(req);
         u32 flagId = reqBBS_eRequestEntriesIDs[index]
-                   + LD32(req->TwoTextRelatedPointers + 0xC);
+                   + LD32((u32)(uintptr_t)req->TwoTextRelatedPointers + 0xC);
 
         /* If the request's event flag is set, clear it. The original then
          * re-stores the flags byte unchanged (its "add #0" is a no-op). */
@@ -4125,7 +4159,7 @@ u32 bbs_request(ReqBBSGui *board_state);
 /* generated wrapper: reqBBS_81408F0 calls its typed function bbs_request directly (C values, no guest registers) */
 static inline call_reqBBS_81408F0_result call_reqBBS_81408F0(ReqBBSGui *r5) {
     u32 result = bbs_request(r5);
-    return (call_reqBBS_81408F0_result){ result, G(ReqBBSGui, ((u32)(uintptr_t)r5)) };
+    return (call_reqBBS_81408F0_result){ result, r5 };
 }
 
 typedef struct { u32 r2, r3, r4; OverworldNPCObject *r5; u32 r6, r7; bool v; } call_chatbox_runScript_result_reqBBS_813FC8C;
@@ -4464,7 +4498,7 @@ void load_request_entries(ReqBBSGui *menu) {
         slot++;
     }
 
-    u32 first_flag = LD32(menu->TwoTextRelatedPointers + BOARD_FIRST_FLAG);
+    u32 first_flag = LD32((u32)(uintptr_t)menu->TwoTextRelatedPointers + BOARD_FIRST_FLAG);
     u32 flagged = 0;
     if (menu->NumRequests != 0) {
         for (u32 i = 0; i < REQUEST_SLOTS; i++) {
@@ -4483,10 +4517,10 @@ Next reqBBS_813FE54(void) {
 
 /* ── reqBBS_813FEB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_813FEB0(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
@@ -4593,10 +4627,10 @@ static inline bool call_TestEventFlag_reqBBS_anim_814004C(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_anim_814004C(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
@@ -4605,28 +4639,42 @@ static inline void call_call_sub_3005EBA_reqBBS_anim_814004C(u32 x, u32 y, u32 b
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-/* For each of 8 BBS request entries on the current sub-screen, check its
- * event flag: if set, draw the entry's 2x2 tile block; if clear, blank it.
- * Then redraw the bottom border row. The BBS state object (r5) is returned
- * unchanged; all other registers are restored by the adapter. */
-Rec_draw_bbs_request_tiles_bbs_state *draw_bbs_request_tiles(Rec_draw_bbs_request_tiles_bbs_state *bbs_state) {
-    u32 entry_base = bbs_state->unk_24;
-    u32 frame = LD16(eToolkit.CurFramePtr);
-    u32 palette_off = (frame & 0x1F) << 2;
-    u32 tile_ids = pt_81400C8[palette_off / sizeof(*pt_81400C8)];
+enum {
+    REQUEST_ENTRIES_PER_PAGE = 8,
+    ANIM_FRAME_MASK = 0x1F,         /* the tile animation repeats every 32 frames */
+    BBS_TILE_BLOCK = 2,             /* 32 by 32 background tile block of the BBS screen */
+    ICON_SIZE_TILES = 2,            /* each icon is a square of this side */
+    ENTRY_ICON_COLUMN = 2,
+    ENTRY_ICON_FIRST_ROW = 3,
+    ENTRY_ROW_SPACING = 2,
+    EXTRA_ICON_COLUMN = 0x15,
+    EXTRA_ICON_ROW = 0
+};
 
-    for (u32 i = 0; i < 8; i++) {
+/* For each of the 8 BBS request entries from the current page position, check
+ * its event flag: if set, draw the entry's animated 2x2 icon; if clear, blank
+ * it. Then draw one more copy of the icon in the top row. The BBS state object
+ * is returned unchanged. */
+Rec_draw_bbs_request_tiles_bbs_state *draw_bbs_request_tiles(Rec_draw_bbs_request_tiles_bbs_state *bbs_state) {
+    u32 page_pos = bbs_state->unk_24;
+    u32 anim_frame = *eToolkit.CurFramePtr & ANIM_FRAME_MASK;
+    u32 tile_ids = pt_81400C8[anim_frame];
+
+    for (u32 i = 0; i < REQUEST_ENTRIES_PER_PAGE; i++) {
         u32 flag_base = bbs_state->unk_28->unk_0C;
-        u32 event_flag = LD8(A_reqBBS_eRequestEntriesIDs + entry_base + i) + flag_base;
+        u32 event_flag = reqBBS_eRequestEntriesIDs[page_pos + i] + flag_base;
+        u32 row = ENTRY_ROW_SPACING * i + ENTRY_ICON_FIRST_ROW;
 
         if (!call_TestEventFlag_reqBBS_anim_814004C(event_flag))
-            call_CopyBackgroundTiles_reqBBS_anim_814004C(2, 2 * i + 3, 2, tile_ids, 2, 2);
+            call_CopyBackgroundTiles_reqBBS_anim_814004C(ENTRY_ICON_COLUMN, row, BBS_TILE_BLOCK, tile_ids,
+                                                         ICON_SIZE_TILES, ICON_SIZE_TILES);
         else
-            call_call_sub_3005EBA_reqBBS_anim_814004C(2, 2 * i + 3, 2, 0, 2, 2);
+            call_call_sub_3005EBA_reqBBS_anim_814004C(ENTRY_ICON_COLUMN, row, BBS_TILE_BLOCK, 0,
+                                                      ICON_SIZE_TILES, ICON_SIZE_TILES);
     }
 
-    /* Bottom border row */
-    call_CopyBackgroundTiles_reqBBS_anim_814004C(0x15, 0, 2, tile_ids, 2, 2);
+    call_CopyBackgroundTiles_reqBBS_anim_814004C(EXTRA_ICON_COLUMN, EXTRA_ICON_ROW, BBS_TILE_BLOCK, tile_ids,
+                                                 ICON_SIZE_TILES, ICON_SIZE_TILES);
 
     return bbs_state;
 }
@@ -4647,45 +4695,54 @@ static inline bool call_TestEventFlag_reqBBS_renderRequestStatus(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_renderRequestStatus(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
-#define REQUEST_ROWS 8
-
 enum {
-    oReqBBSGui_TextualPointers = 0x28,
-    /* Event-flag base numbers in the board's pointer table; a request's ID is added to them. */
-    oReqBBSPointers_SecondStatusFlags = 0x10,
-    oReqBBSPointers_FirstStatusFlags = 0x14
+    REQUEST_ROWS = 8,
+    MARK_TILE_COLUMN = 2,
+    MARK_FIRST_TILE_ROW = 3,
+    MARK_TILE_ROW_SPACING = 2,
+    MARK_TILE_BLOCK = 2,
+    MARK_WIDTH_TILES = 2,
+    MARK_HEIGHT_TILES = 2
 };
 
-/* True if the status flag for the request listed at `entry` is set, using the
- * flag base found at `flagBaseOffset` in the board's pointer table. */
-static bool request_status_flag_set(ReqBBSGui *gui_addr, u32 entry, u32 flagBaseOffset) {
-    ReqBBSGui *gui = gui_addr;
-    u32 flagBase = LD32(gui->TwoTextRelatedPointers + flagBaseOffset);
-    u32 requestId = reqBBS_eRequestEntriesIDs[entry];
+/* The request board's pointer table, layout as this function uses it:
+ * event-flag base numbers to which a request's ID is added. */
+typedef struct {
+    u8 pad_00[0x10];
+    u32 SecondStatusFlagBase;
+    u32 FirstStatusFlagBase;
+} ReqBBSPointers;
 
-    return !call_TestEventFlag_reqBBS_renderRequestStatus(requestId + flagBase);
+/* True if the status flag of the request listed at `entry` is set, counting from `flag_base`. */
+static bool request_status_flag_set(u32 flag_base, u32 entry) {
+    u32 request_id = reqBBS_eRequestEntriesIDs[entry];
+
+    return !call_TestEventFlag_reqBBS_renderRequestStatus(request_id + flag_base);
 }
 
 /* Draw the 2x2-tile status mark next to each of the eight visible requests.
  * The first status takes priority over the second; rows with neither are left alone.
- * Returns the GUI pointer, which stays in r5. */
+ * Returns the GUI pointer unchanged. */
 ReqBBSGui *render_request_status(ReqBBSGui *gui) {
-    u32 pagePos = gui->PagePos;
+    u32 page_pos = gui->PagePos;
 
     for (u32 row = 0; row < REQUEST_ROWS; row++) {
-        u32 entry = pagePos + row;
-        u32 tileY = row * 2 + 3;
+        u32 entry = page_pos + row;
+        u32 tile_row = row * MARK_TILE_ROW_SPACING + MARK_FIRST_TILE_ROW;
 
-        if (request_status_flag_set(gui, entry, oReqBBSPointers_FirstStatusFlags))
-            call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140238, 2, 2);
-        else if (request_status_flag_set(gui, entry, oReqBBSPointers_SecondStatusFlags))
-            call_CopyBackgroundTiles_reqBBS_renderRequestStatus(2, tileY, 2, A_byte_8140244, 2, 2);
+
+        if (request_status_flag_set((gui->TwoTextRelatedPointers)->FirstStatusFlagBase, entry))
+            call_CopyBackgroundTiles_reqBBS_renderRequestStatus(MARK_TILE_COLUMN, tile_row, MARK_TILE_BLOCK,
+                                                                A_byte_8140238, MARK_WIDTH_TILES, MARK_HEIGHT_TILES);
+        else if (request_status_flag_set((gui->TwoTextRelatedPointers)->SecondStatusFlagBase, entry))
+            call_CopyBackgroundTiles_reqBBS_renderRequestStatus(MARK_TILE_COLUMN, tile_row, MARK_TILE_BLOCK,
+                                                                A_byte_8140244, MARK_WIDTH_TILES, MARK_HEIGHT_TILES);
     }
     return gui;
 }
@@ -4713,10 +4770,10 @@ static inline void call_call_sub_3005EBA(u32 x, u32 y, u32 background, u32 tile,
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_renderRankStars(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* reqBBS_renderRankStars: render rank-star overlays on the request BBS page.
@@ -4768,10 +4825,10 @@ Next reqBBS_renderRankStars(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 reqBBS_selected_entry_id(ReqBBSGui *board_state);
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_81402CC(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -4811,10 +4868,10 @@ Next reqBBS_81402CC(void) {
 
 /* ── reqBBS_814030C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_814030C(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Placement of the tile strips on the BBS screen. */
@@ -5150,10 +5207,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Copies the 2018A04 chat box tile IDs into tile block 1 at (column 2, row 5), size 26 x 10. */
@@ -5175,10 +5232,10 @@ Next reqBBS_drawChatbox_dup1(void) {
 
 /* ── reqBBS_drawSelectChatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_reqBBS_drawSelectChatbox(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* reqBBS_drawSelectChatbox: copies the select-chatbox tile ids (unk_201BA04)
@@ -5373,7 +5430,7 @@ enum { BBS_TILE_BLOCK_BYTES = 0x80 };
 /* Queue an 8-word-aligned GFX transfer of the BBS tile block from the
  * toolkit's iBGTileIdBlocks table into VRAM. Source is the byte_813F22C table. */
 void queue_bbs_tile_block_transfer(void) {
-    u32 dest = eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_TABLE_OFFSET;
+    u32 dest = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_TABLE_OFFSET;
     call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, BBS_TILE_BLOCK_BYTES);
 }
 
@@ -5400,7 +5457,7 @@ static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(u32 src,
  * starting 0x180 bytes into that block. */
 void request_bbs_tile_transfer(void) {
     u32 bbs_tile_rom = A_byte_813F2AC;
-    u32 bbs_tile_dest = eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_OFFSET_reqBBS_81405A4;
+    u32 bbs_tile_dest = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_OFFSET_reqBBS_81405A4;
     call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(bbs_tile_rom, bbs_tile_dest, BBS_TILE_TRANSFER_SIZE);
 }
 
@@ -5439,10 +5496,10 @@ Next reqBBS_81405C0(void) {
 
 /* ── reqBBS_81405E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Layout of the BBS (bulletin board) background block: an 8x2 run of tiles
@@ -6468,7 +6525,7 @@ static inline call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI call_chat
 /* Run script `script_idx` from the "Who Am I" text script archive selected by `archive_idx`.
  * The archive pointer is looked up in the TextScriptWhoAmIPtr table. */
 void run_whoami_text_script(u32 archive_idx, u32 script_idx) {
-    u32 archive = TextScriptWhoAmIPtr[archive_idx];
+    u32 archive = (u32)(uintptr_t)TextScriptWhoAmIPtr[archive_idx];
     call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(archive, script_idx);
 }
 

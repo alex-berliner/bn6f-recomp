@@ -1275,10 +1275,10 @@ Next battleObject_beastSpAdvanceAndDrawTiles_8119A48(void) {
 
 /* ── copyBgTilesFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Each call copies one rectangle of tile IDs, TILE_RECT_WIDTH tiles wide and
@@ -1582,7 +1582,7 @@ typedef struct { BattleObject *sprite_struct; bool z; } call_getStructFrom200845
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_object_setSpritePosition_8119BE8 call_getStructFrom2008450_object_setSpritePosition_8119BE8(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_object_setSpritePosition_8119BE8){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_object_setSpritePosition_8119BE8){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -2316,7 +2316,7 @@ void setup_object_sprite_sub_8119E60(S2008450 *obj) {
     /* Priority, slot list entry, and palette settings from the layout tables. */
     call_sprite_setPriority_8002E14_sub_8119E60(dword_811A024[layout * 4], obj);
 
-    slotValue = LD32(off_8119FD0[layout] + variant * 4);
+    slotValue = LD32((u32)(uintptr_t)off_8119FD0[layout] + variant * 4);
     call_slotList_storeHalfwordAndClearField_800306C_sub_8119E60(slotValue, obj);
 
     call_sprite_setSubEntryPaletteBank_800304A_sub_8119E60(
@@ -2422,7 +2422,7 @@ ChipDescRegs draw_chip_description(u32 r4, S2008450 *menu, u32 r6, u32 r7, u32 r
     {
         u32 offset = (chipId - 0x140) * 5 + (u32)menu->Animation;
         u32 dest = off_8119FF0[slot / sizeof(*off_8119FF0)];
-        tileBase = (LD32(off_8119FD0[slot / sizeof(*off_8119FD0)]) << 5) + A_vObjectTiles;
+        tileBase = (LD32((u32)(uintptr_t)off_8119FD0[slot / sizeof(*off_8119FD0)]) << 5) + A_vObjectTiles;
         call_renderTextGfx_8045F8C_menu_drawChipDescription(A_chipDescClearTileBuffer, offset, dest, tileBase,
                                    9, 5, A_dword_86B7AE0, 0);
     }
@@ -2432,7 +2432,7 @@ ChipDescRegs draw_chip_description(u32 r4, S2008450 *menu, u32 r6, u32 r7, u32 r
                                       : A_TextScriptChipDescriptions0;
     {
         u32 dest = off_8119FE8[slot / sizeof(*off_8119FE8)];
-        tileBase = (LD32(off_8119FD0[slot / sizeof(*off_8119FD0)] + 8) << 5) + A_vObjectTiles;
+        tileBase = (LD32((u32)(uintptr_t)off_8119FD0[slot / sizeof(*off_8119FD0)] + 8) << 5) + A_vObjectTiles;
         call_renderTextGfx_8045F8C_result_menu_drawChipDescription res =
             call_renderTextGfx_8045F8C_menu_drawChipDescription(textScript, chipId & 0xFF, dest, tileBase,
                                        9, 4, A_textFontGlyphTiles_86A5D60, 0);
@@ -2462,33 +2462,35 @@ static inline void call_ZeroFillByEightWords_sub_8119F88(u32 dest, u32 size) {
     zero_fill_by_eight_words(dest, size);
 }
 
-/* Address of one VRAM tile block for this object. The object's byte at +5 selects
- * an entry in the table at off_8119FD0; the word at that entry's target + entry_offset
- * gives the block index, which is scaled by 32 bytes and offset from vObjectTiles. */
-static u32 object_tile_address_sub_8119F88(S2008450 *object, u32 entry_offset) {
-    u32 table_index = object->Param2 << 2;
-    u32 table_entry = off_8119FD0[table_index / sizeof(*off_8119FD0)];
-    u32 block_index = LD32(table_entry + entry_offset);
-    return (block_index << 5) + A_vObjectTiles;
+enum {
+    FIRST_TILE_BLOCK_BYTES = 0xA00,
+    SECOND_TILE_BLOCK_BYTES = 0x780
+};
+
+
+/* The tile block record of this object: its Param2 selects the entry of the table at off_8119FD0. */
+static ObjectTileBlocks *object_tile_blocks_sub_8119F88(S2008450 *object) {
+
+    return off_8119FD0[object->Param2];
 }
 
-/* Zero the object's two tile blocks: 0xA00 bytes at the first block, then
- * 0x780 bytes at the second. The second address is read after the first clear.
- * The ZeroFill calls clobber r0, so the caller's r0 is passed in and returned
- * unchanged (the original saves and restores it with push/pop). */
-u32 clear_object_tiles(S2008450 *object, u32 saved_r0) {
-    u32 first_block = object_tile_address_sub_8119F88(object, 0);
-    call_ZeroFillByEightWords_sub_8119F88(first_block, 0xA00);
+/* Address of a tile in object VRAM (32 bytes per tile). */
+static u32 object_tile_address_sub_8119F88(u32 tile) {
+    return (tile << 5) + A_vObjectTiles;
+}
 
-    u32 second_block = object_tile_address_sub_8119F88(object, 8);
-    call_ZeroFillByEightWords_sub_8119F88(second_block, 0x780);
+/* Zero the object's two tile blocks in object VRAM. The second block is looked up after the first clear. */
+void clear_object_tiles(S2008450 *object) {
+    u32 first_block = object_tile_address_sub_8119F88(object_tile_blocks_sub_8119F88(object)->FirstTile);
+    call_ZeroFillByEightWords_sub_8119F88(first_block, FIRST_TILE_BLOCK_BYTES);
 
-    return saved_r0;
+    u32 second_block = object_tile_address_sub_8119F88(object_tile_blocks_sub_8119F88(object)->SecondTile);
+    call_ZeroFillByEightWords_sub_8119F88(second_block, SECOND_TILE_BLOCK_BYTES);
 }
 
 /* object_clearVramTileBlocks_8119F88(r5 = object, r0 preserved) -> no results */
 Next object_clearVramTileBlocks_8119F88(void) {
-    R0 = clear_object_tiles(G(S2008450, R5), R0);
+    clear_object_tiles(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2661,7 +2663,7 @@ ObjectHeader *sprite_scaleShrinkStep(S2008450 *sprite);
 /* generated wrapper: sprite_scaleShrinkStep_811A160 calls its typed function sprite_scaleShrinkStep directly (C values, no guest registers) */
 static inline call_sprite_scaleShrinkStep_811A160_result call_sprite_scaleShrinkStep_811A160(S2008450 *r5) {
     ObjectHeader *result = sprite_scaleShrinkStep(r5);
-    return (call_sprite_scaleShrinkStep_811A160_result){ G(ObjectHeader, ((u32)(uintptr_t)result)) };
+    return (call_sprite_scaleShrinkStep_811A160_result){ result };
 }
 
 /* Results of stateObj_advanceToState0x10: the object pointer and the two registers
@@ -2974,51 +2976,39 @@ Next setSlotFieldsFromStartTo3_811A1F4(void) {
 }
 
 /* ── sprite_moveSlotGroupXY_811A220 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct { u32 entry; bool z; } call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220;
-/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
-static inline call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(u32 index) {
-    StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220){ result.address, result.flagByte == 0 };
-}
-
-typedef struct { u32 result; } call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220 call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(u32 x, u32 y, u32 slot_entry) {
-    R0 = x;
-    R1 = y;
-    R5 = slot_entry;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_sprite_moveSlotGroupXY_811A220){ R3 };
-}
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
 /* Number of consecutive sprite slots in one group. */
 #define SPRITE_GROUP_SLOT_COUNT 4
 
-/* Move every live slot in a group of SPRITE_GROUP_SLOT_COUNT slots, starting at
- * first_slot, to (x, y). Slots that getStructFrom2008450 reports as empty (Z set)
- * are skipped. The slot loop's inputs are plain parameters, so no spill is needed. */
-void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
+/* Move every in-use slot of the group starting at first_slot to (x, y); empty slots are skipped.
+ * Returns the sprite sub-block of the last slot moved, or previous_block if none was. */
+static u32 move_live_slots(u32 x, u32 y, u32 first_slot, u32 previous_block) {
+    u32 block = previous_block;
     s32 slot = first_slot;
     s32 end = (s32)first_slot + SPRITE_GROUP_SLOT_COUNT;
 
     do {
-        call_getStructFrom2008450_result_sprite_moveSlotGroupXY_811A220 found = call_getStructFrom2008450_sprite_moveSlotGroupXY_811A220(slot);
-        if (!found.z) {
-            call_sprite_setCoordinates_sprite_moveSlotGroupXY_811A220(x, y, found.entry);
+        StructEntryLookup found = lookup_struct_entry(slot);
+        if (found.flagByte != 0) {
+
+            block = set_sprite_coordinates(x, y, found.address).block;
         }
         slot++;
     } while (slot < end);
+
+    return block;
 }
 
-/* sprite_moveSlotGroupXY_811A220(x, y, first slot); the callees leave the second result unused.
- * The callees overwrite the object pointer register, so its entry value is saved here
- * and restored before returning, as the original's pop does. */
+/* Move the group of sprite slots starting at first_slot to (x, y). */
+void move_slot_group_xy(u32 x, u32 y, u32 first_slot) {
+    move_live_slots(x, y, first_slot, 0);
+}
+
+/* sprite_moveSlotGroupXY_811A220(x, y, first slot) -> sprite sub-block of the last slot moved */
 Next sprite_moveSlotGroupXY_811A220(void) {
-    u32 saved_object_ptr = R5;
-    move_slot_group_xy(R0, R1, R2);
-    R5 = saved_object_ptr;
+    R3 = move_live_slots(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -3976,7 +3966,7 @@ typedef struct { ObjectHeader *address; u32 offset; bool z; bool v; } call_getSt
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sprite_setEntityAnimation call_getStructFrom2008450_sprite_setEntityAnimation(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_setEntityAnimation){ G(ObjectHeader, result.address), result.offset, result.flagByte == 0, ((~((u32)((u32)A_eStructArr2008450) ^ (u32)result.offset) & ((u32)((u32)A_eStructArr2008450) ^ ((u32)((u32)A_eStructArr2008450) + (u32)result.offset))) >> 31) != 0 };
+    return (call_getStructFrom2008450_result_sprite_setEntityAnimation){ ((ObjectHeader *)result.address), result.offset, result.flagByte == 0, ((~((u32)((u32)A_eStructArr2008450) ^ (u32)result.offset) & ((u32)((u32)A_eStructArr2008450) ^ ((u32)((u32)A_eStructArr2008450) + (u32)result.offset))) >> 31) != 0 };
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -5015,7 +5005,7 @@ static ObjOamAttrResult apply_obj_oam_attr(u32 attrIndex, u32 structIndex, Objec
     StructEntryLookup entry = lookup_struct_entry(structIndex);
     ObjectHeader *object = &entries[structIndex].header;
     SpriteSlot slot = store_script_param(object, byte_811A938[attrIndex]);
-    return (ObjOamAttrResult){ object->Flags, entry.address, entry.offset,
+    return (ObjOamAttrResult){ object->Flags, (u32)(uintptr_t)entry.address, entry.offset,
                                slot.sprite_addr, slot.sprite_offset };
 }
 
@@ -5079,7 +5069,7 @@ static SpriteAnimationStart start_sprite_animation(Struct2008450Entry *entries, 
         result.spriteValue = UNK2C_CLEARED;
         result.spriteAddress = slot.sprite_addr;
         result.flagAddLhs = slot.sprite_offset;
-        result.flagAddRhs = entry.address;
+        result.flagAddRhs = (u32)(uintptr_t)entry.address;
     } else {
         result.spriteValue = shadow.flags;
         result.spriteAddress = (u32)shadow.sprite;
@@ -5107,7 +5097,7 @@ void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 
 /* Look up the sprite struct for `index`, then clear its scale counter and make it unscalable. */
 void make_sprite_unscalable_by_index(u32 index) {
-    clear_scale_counter_and_make_unscalable(lookup_struct_entry(index).address);
+    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)lookup_struct_entry(index).address);
 }
 
 /* sprite_makeUnscalableByIndex(r0 = index); r3 is left as the callees leave it, r4 and r5 are
@@ -5924,7 +5914,7 @@ typedef struct { BattleObject *address; bool z; } call_getStructFrom2008450_resu
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_object_setPositionIfEntryActive call_getStructFrom2008450_object_setPositionIfEntryActive(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_object_setPositionIfEntryActive){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_object_setPositionIfEntryActive){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -6233,7 +6223,7 @@ typedef struct { ObjectHeader *address; u32 offset; bool z; } call_getStructFrom
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result){ G(ObjectHeader, result.address), result.offset, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result){ ((ObjectHeader *)result.address), result.offset, result.flagByte == 0 };
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -6845,33 +6835,20 @@ Next object_clearSpriteScaleState_811B464(void) {
 }
 
 /* ── sprite_setCoordsIfExists_811B46C ── */
-/* register form: calls getStructFrom2008450 outside this file, which has no typed C interface yet.
- * Returns the struct pointer (R1) if found (Z clear), or 0 if not found. */
-static BattleObject *lookup_struct(u32 sprite_id) {
-    R0 = sprite_id;
-    GUEST_CALL(getStructFrom2008450);
-    if (ZERO_FLAG())
-        return 0;
-    return G(BattleObject, R1);
-}
-
+StructEntryLookup lookup_struct_entry(u32 index);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
-/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_set_coords(u32 x, u32 y, BattleObject *struct_ptr) {
-    set_sprite_coordinates(x, y, struct_ptr);
-}
 
-/* Look up the sprite by id; if found, set its screen coordinates. */
-static void set_sprite_coords_if_found(u32 x, u32 y, u32 sprite_id) {
-    BattleObject *struct_ptr = lookup_struct(sprite_id);
-    if (struct_ptr == 0)
+/* Look up the sprite by id; if its entry is in use, set its screen coordinates. */
+void set_sprite_coords_if_found(u32 x, u32 y, u32 sprite_id) {
+    StructEntryLookup entry = lookup_struct_entry(sprite_id);
+    if (entry.flagByte == 0)
         return;
-    call_sprite_set_coords(x, y, struct_ptr);
+
+    set_sprite_coordinates(x, y, entry.address);
 }
 
-/* sprite_setCoordsIfExists_811B46C(r0 = x, r1 = y, r2 = sprite_id, r4-r7 preserved):
- * conditionally update a sprite's position. Outputs r1, r2 from callees;
- * r4, r5, r6 restored to input (pop in original); flags c, v from last callee. */
+/* sprite_setCoordsIfExists_811B46C(r0 = x, r1 = y, r2 = sprite id):
+ * move a sprite only if the id resolves to a live entry. */
 Next sprite_setCoordsIfExists_811B46C(void) {
     u32 saved_r5 = R5;
     set_sprite_coords_if_found(R0, R1, R2);
@@ -7773,34 +7750,26 @@ Next battle_loadQueuedTextGlyph(void) {
 }
 
 /* ── text_renderListEntry ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_text_renderListEntry;
-/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result_text_renderListEntry call_renderTextGfx_8045F8C_text_renderListEntry(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result_text_renderListEntry){ R2, R3, R8, R9, R10, R11, R12 };
-}
+RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
-/* Registers the original saves on entry and restores with its pop (r4-r7). */
+enum {
+    LIST_ROW_BIAS = 2,             /* subtracted from scroll + row byte to get the list index */
+    LIST_ENTRY_TEXT_INDEX = 0x46,  /* entry of the text script drawn for a list row */
+    LIST_ENTRY_TEXT_WIDTH = 1,
+    LIST_ENTRY_TEXT_LINES = 1
+};
 
 /* Draw one text list entry if its index is in range.
- * `list_entry` is the list row (r5); its byte at +4 selects the text script and palette row. */
-text_entry_regs text_render_list_entry(u32 r4, S2008450 *list_entry, u32 r6, u32 r7) {
-    text_entry_regs kept = { r4, list_entry, r6, r7 };
+ * `list_entry` is the list row; its Param1 byte selects the row's position and graphics table entry.
+ * The three carried values and the row pointer are handed back unchanged. */
+text_entry_regs text_render_list_entry(u32 carried_a, S2008450 *list_entry, u32 carried_b, u32 carried_c) {
+    text_entry_regs kept = { carried_a, list_entry, carried_b, carried_c };
 
-    /* Row index = list scroll offset + row byte - 2; skip if it is negative or past the end. */
-    u32 row = word_20377A4 + (u32)list_entry->Param1;
-    if (row < 2)
+    /* List index = list scroll offset + row byte - bias; skip if it is negative or past the end. */
+    u32 row = word_20377A4 + list_entry->Param1;
+    if (row < LIST_ROW_BIAS)
         return kept;
-    u32 index = row - 2;
+    u32 index = row - LIST_ROW_BIAS;
     if (index >= word_203779E)
         return kept;
 
@@ -7808,12 +7777,13 @@ text_entry_regs text_render_list_entry(u32 r4, S2008450 *list_entry, u32 r6, u32
     u16 slot_value = word_2023FA0[index].unk_02;
     eToolkit.Unk200a220_Ptr->Unk_08 = slot_value;
 
-    /* Pick the script and graphics table entry for this row's kind, then render it. */
+    /* Pick the graphics table entries for this row's kind, then render the text. */
     u32 kind_offset = list_entry->Param1 << 2;
-    call_renderTextGfx_8045F8C_text_renderListEntry(A_eTextScript201BA20, 0x46,
-                               off_811B878[kind_offset / sizeof(*off_811B878)],
-                               byte_811B8A4[kind_offset / sizeof(*byte_811B8A4)],
-                               1, 1, A_dword_86B7AE0, 0);
+    /* the text script has no typed global, only its address label */
+    render_text_entry(eTextScript201BA20, LIST_ENTRY_TEXT_INDEX,
+                      off_811B878[kind_offset / sizeof(*off_811B878)],
+                      byte_811B8A4[kind_offset / sizeof(*byte_811B8A4)],
+                      LIST_ENTRY_TEXT_WIDTH, LIST_ENTRY_TEXT_LINES, A_dword_86B7AE0, 0);
     return kept;
 }
 
@@ -7961,7 +7931,7 @@ static void update_flash_shader(S2008450 *sprite) {
 
     flash_counter = word_20377A0 + 2;
     if (flash_counter == sprite->Param1) {
-        frame_ptr = G(u16, eToolkit.CurFramePtr);
+        frame_ptr = eToolkit.CurFramePtr;
         frame_flags = *frame_ptr;
         table_index = ((frame_flags & 0xF) >> 1) << 1;
         color = byte_811B904[table_index / sizeof(*byte_811B904)];
@@ -8539,28 +8509,39 @@ Next sprite_callClearScaleAndMakeUnscalable_811BAEC(void) {
 
 /* ── battleObject_getByte0cPlusSlotFlag_811BAF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_sub_811BAF4(u32 index) {
+static inline u8 *call_battleObject_getByIndex_813B780_sub_811BAF4(u32 index) {
     return battle_object_slot_address(index);
 }
 
-/* Returns the owner's counter byte at +0xC, plus 1 when the battle object
- * found from the table cell for `entity` has a nonzero byte at +1.
- * The cell index is the sum of two u16 fields of entity; the table
- * (word_2023FA0) has 4-byte entries, and each entry's u16 minus 0x90 is
- * the battle object index. */
+/* 0x10-byte battle object slot, layout as this function uses it */
+typedef struct BattleObjectSlot_battleObject_getByte0cPlusSlotFlag_811BAF4 {
+    u8 unk_00;
+    u8 unk_01;
+    u8 pad_02[14];
+} BattleObjectSlot_battleObject_getByte0cPlusSlotFlag_811BAF4;
+
+enum {
+    /* table entry value that stands for battle object slot 0 */
+    SLOT_TABLE_ENTRY_BASE = 0x90
+};
+
+/* Returns the owner's counter byte, plus 1 when the battle object slot
+ * found from the table cell for `entity` has its second byte set.
+ * The cell index is the sum of two u16 fields of entity, and the cell's
+ * u16 gives the slot index. */
 u32 counter_with_target_bonus(S2008450 *owner, Rec_counter_with_target_bonus_entity *entity) {
     u32 cellIndex = entity->unk_3C + entity->unk_3E;
-    u32 tableEntry = word_2023FA0[cellIndex].unk_00;
-    u32 targetIndex = tableEntry - 0x90;
+    u32 slotIndex = word_2023FA0[cellIndex].unk_00 - SLOT_TABLE_ENTRY_BASE;
 
-    u32 target = call_battleObject_getByIndex_813B780_sub_811BAF4(targetIndex);
+    /* The slot lookup returns its address as a u32, not yet as a typed pointer. */
+    BattleObjectSlot_battleObject_getByte0cPlusSlotFlag_811BAF4 *slotAddress = (BattleObjectSlot_battleObject_getByte0cPlusSlotFlag_811BAF4 *)call_battleObject_getByIndex_813B780_sub_811BAF4(slotIndex);
 
-    /* The counter is read after the call, as the original does. */
+    /* The counter is read after the call. */
     u32 counter = owner->Animation;
-    if (LD8(target + 1) != 0)
-        counter += 1;
+    if (slotAddress->unk_01 != 0)
+        counter++;
     return counter;
 }
 
@@ -8572,23 +8553,35 @@ Next battleObject_getByte0cPlusSlotFlag_811BAF4(void) {
 
 /* ── battle_getAdjustedCountFromObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
+static inline u8 *call_battleObject_getByIndex_813B780(u32 index) {
     return battle_object_slot_address(index);
 }
+
+enum {
+    FIRST_SLOT_CHIP_INDEX = 0x90  /* chip index that maps to descriptor slot 0 */
+};
+
+/* 0x10-byte battle object descriptor slot, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 CountBonusFlag;  /* nonzero adds 1 to the count */
+    u8 pad_02[14];
+} BattleObjectSlot;
 
 /* battle_getAdjustedCountFromObject: adds 1 to the object's count byte
  * when the battle object looked up from its index has its flag byte set.
  * Returns the adjusted count. */
 u32 adjusted_count_from_object(S2008450 *obj) {
-    /* Index is the 16-bit field at +0xE minus 0x90 (wraps as in the original). */
-    u32 index = obj->ChipIndex - 0x90;
-    u32 target = call_battleObject_getByIndex_813B780(index);
+    /* The slot index is the chip index relative to the first slot (wraps as in the original). */
+    u32 index = obj->ChipIndex - FIRST_SLOT_CHIP_INDEX;
+
+    BattleObjectSlot *slot = (BattleObjectSlot *)call_battleObject_getByIndex_813B780(index);
     /* Read the count only after the lookup, as the original does. */
     u32 count = obj->Animation;
-    if (LD8(target + 1) != 0)
-        count += 1;
+    if (slot->CountBonusFlag != 0)
+        count++;
     return count;
 }
 
@@ -8600,9 +8593,9 @@ Next battle_getAdjustedCountFromObject(void) {
 
 /* ── sprite_setPaletteFromObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_sprite_setPaletteFromObject(u32 index) {
+static inline u8 *call_battleObject_getByIndex_813B780_sprite_setPaletteFromObject(u32 index) {
     return battle_object_slot_address(index);
 }
 
@@ -8612,17 +8605,29 @@ static inline void call_sprite_setPalette_sprite_setPaletteFromObject(u32 palett
     set_sprite_palette(palette, header);
 }
 
-/* sprite_setPaletteFromObject: 0811BB30-0811BB50 THUMB
- * Looks up the battle object at index ((field 0x3E + field 0x3C) * 4 + word_2023FA0),
- * then sets the sprite palette to that object's palette index minus one.
- * sprite_arg is passed through unchanged in r5. */
-void sprite_set_palette_from_object(Rec_clear_flagged_bits_object *battle_obj, ObjectHeader *sprite_arg) {
-    u32 table_offset = ((u32)battle_obj->unk_3E + (u32)battle_obj->unk_3C) << 2;
-    u16 *entry_addr = G(u16, A_word_2023FA0 + table_offset);
-    u32 object_index = (u32)*entry_addr - 0x90;
+enum {
+    OBJECT_INDEX_BIAS = 0x90,     /* subtracted from the table entry to get the slot index */
+    PALETTE_ENTRY_STRIDE = 4      /* bytes between the entries looked up in word_2023FA0 */
+};
 
-    u32 object = call_battleObject_getByIndex_813B780_sprite_setPaletteFromObject(object_index);
-    u32 palette = LD8(object + 3) - 1;
+/* 0x10-byte battle object slot, layout as this function uses it */
+typedef struct BattleObjectSlot_sprite_setPaletteFromObject {
+    u8 pad_00[3];
+    u8 PaletteNumber;             /* one more than the sprite palette index */
+    u8 pad_04[12];
+} BattleObjectSlot_sprite_setPaletteFromObject;
+
+/* sprite_setPaletteFromObject: 0811BB30-0811BB50 THUMB
+ * Picks the word_2023FA0 entry numbered by the sum of the object's two fields at
+ * 0x3E and 0x3C, looks up the battle object slot it names, and gives the sprite
+ * that slot's palette number minus one. */
+void sprite_set_palette_from_object(Rec_clear_flagged_bits_object *battle_obj, ObjectHeader *sprite_arg) {
+    u32 table_offset = (battle_obj->unk_3E + battle_obj->unk_3C) * PALETTE_ENTRY_STRIDE;
+    u32 object_index = word_2023FA0[table_offset / sizeof(word_2023FA0[0])].unk_00 - OBJECT_INDEX_BIAS;
+
+    /* the slot lookup returns the slot's address as a number */
+    BattleObjectSlot_sprite_setPaletteFromObject *slot_address = (BattleObjectSlot_sprite_setPaletteFromObject *)call_battleObject_getByIndex_813B780_sprite_setPaletteFromObject(object_index);
+    u32 palette = slot_address->PaletteNumber - 1;
     call_sprite_setPalette_sprite_setPaletteFromObject(palette, sprite_arg);
 }
 
@@ -8634,9 +8639,9 @@ Next sprite_setPaletteFromObject(void) {
 
 /* ── sprite_setPaletteFromBattleObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_sprite_setPaletteFromBattleObject(u32 index) {
+static inline u8 *call_battleObject_getByIndex_813B780_sprite_setPaletteFromBattleObject(u32 index) {
     return battle_object_slot_address(index);
 }
 
@@ -8646,16 +8651,27 @@ static inline void call_sprite_setPalette_sprite_setPaletteFromBattleObject(u32 
     set_sprite_palette(palette, header);
 }
 
+/* 0x10-byte battle object descriptor slot, layout as this function uses it */
+typedef struct {
+    u8 pad_00[3];
+    u8 PaletteNumber; /* one-based */
+    u8 pad_04[12];
+} BattleObjectSlot_sprite_setPaletteFromBattleObject;
+
+enum {
+    FIRST_BATTLE_OBJECT_ID = 0x90 /* entity's stored id of the descriptor in slot 0 */
+};
+
 /* sprite_setPaletteFromBattleObject: 0811BB50-0811BB64 THUMB
  * Looks up the battle object whose index is stored in the entity and
  * applies its palette (stored one-based) to the sprite. */
 void set_palette_from_battle_object(S2008450 *entity) {
-    /* Battle object index is at +0x0E, offset by 0x90 into the object table. */
-    u32 objectIndex = (u32)entity->ChipIndex - 0x90;
-    u32 battleObject = call_battleObject_getByIndex_813B780_sprite_setPaletteFromBattleObject(objectIndex);
+    u32 slotIndex = entity->ChipIndex - FIRST_BATTLE_OBJECT_ID;
+    /* the lookup returns the slot's address as a number */
+    BattleObjectSlot_sprite_setPaletteFromBattleObject *slot =
+        (BattleObjectSlot_sprite_setPaletteFromBattleObject *)call_battleObject_getByIndex_813B780_sprite_setPaletteFromBattleObject(slotIndex);
 
-    /* Palette byte at +3 of the battle object is one-based. */
-    u32 paletteIndex = LD8(battleObject + 3) - 1;
+    u32 paletteIndex = slot->PaletteNumber - 1;
     call_sprite_setPalette_sprite_setPaletteFromBattleObject(paletteIndex, (ObjectHeader *)entity);
 }
 
@@ -8815,7 +8831,7 @@ typedef struct { BattleObject *sprite; bool notFound; } call_getStructFrom200845
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists call_getStructFrom2008450_sprite_setCoordinatesIfEntityExists(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -9460,7 +9476,7 @@ typedef struct { BattleObject *entry; bool z; } call_getStructFrom2008450_result
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC call_getStructFrom2008450_sprite_setPositionByStructIndex_811BDFC(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sprite_setPositionByStructIndex_811BDFC){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -10050,7 +10066,7 @@ Next object_initCenteredSprite(void) {
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline SpriteUpdateResult call_sprite_update_object_updateSpriteTimerState8(BattleObject *object_addr) {
-    return sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)object_addr)));
+    return sprite_update_frame(((ObjectHeader *)object_addr));
 }
 
 #define OBJ_STATE_TIMER_EXPIRED 8
@@ -10402,7 +10418,7 @@ typedef struct {
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sprite_updateAnimPassthrough_811C22C call_sprite_update_sprite_updateAnimPassthrough_811C22C(S2008450 *sprite) {
-    SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)sprite)));
+    SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
     return (call_sprite_update_result_sprite_updateAnimPassthrough_811C22C){ result.r2, result.r3, (u32)(uintptr_t)sprite };
 }
 
@@ -10453,7 +10469,7 @@ typedef struct { BattleObject *spriteStruct; bool z; } call_getStructFrom2008450
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sprite_setPositionById_811C23C call_getStructFrom2008450_sprite_setPositionById_811C23C(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_setPositionById_811C23C){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sprite_setPositionById_811C23C){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -10584,7 +10600,7 @@ typedef struct { u32 address; bool z; } call_getStructFrom2008450_result_sub_811
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sub_811C2A8 call_getStructFrom2008450_sub_811C2A8(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sub_811C2A8){ result.address, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sub_811C2A8){ (u32)(uintptr_t)result.address, result.flagByte == 0 };
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);

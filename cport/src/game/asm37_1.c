@@ -855,7 +855,7 @@ static void beast_spawnObjectsAndSetup(void) {
     /* Spawn an overworld object for each map group whose flag is clear.
      * r2 is carried from one spawn call to the next, starting from saved_a. */
     u32 group_index = call_battle_getEnemyIndexFromMapGroup_8142080_beast_spawnObjectsAndSetup_8141F7C().r0;
-    u32 entry = off_8141B18[group_index];
+    u32 entry = (u32)(uintptr_t)off_8141B18[group_index];
     u32 carried_r2 = saved_a;
     for (u32 group = 0; LD32(entry) != 0; group++, entry += 4) {
         u32 map_group_base = call_beast_getMapGroupIdBase(group);
@@ -927,17 +927,14 @@ static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080(void) {
 
 /* battle_getAIDataForEnemyIndex_8142050: 08142050-08142068 THUMB, bn6f asm37_1.s:684 */
 
-/* Returns the AI data pointer for an enemy index. The map group comes from
- * battle_getEnemyIndexFromMapGroup, and the per-index offset is index * 4.
- * The original keeps r4 (the index * 4 offset) live across the call, so the
- * offset is computed here and the callee's returned r4 is not used. */
+/* Returns the AI data pointer for an enemy index: the current map group picks
+ * a table, and the enemy index picks the entry in it. */
 u32 battle_ai_data_for_enemy_index(u32 enemy_index) {
-    u32 index_offset = enemy_index << 2;
     u32 map_group = call_battle_getEnemyIndexFromMapGroup_8142080();
 
-    /* Table of per-group pointers, then the per-enemy-index entry. */
-    u32 group_table = off_8141B18[map_group];
-    return LD32(group_table + index_offset);
+
+    const u32 *group_table = off_8141B18[map_group];
+    return group_table[enemy_index];
 }
 
 /* Thin adapter: r0 = enemy index -> r7 = AI data pointer.
@@ -2591,7 +2588,7 @@ u32 init_player_offset_matrix(void) {
     u32 table_index = read_scenario_effect_state_byte();
 
     /* Table of pointers at off_8142A1C, one record list per effect */
-    u32 table_base = off_8142A1C[table_index];
+    u32 table_base = (u32)(uintptr_t)off_8142A1C[table_index];
 
     /* Facing masked to even (0,2,4,6) picks the sub-record */
     u32 facing = call_GetOWPlayerFacingDirection();
@@ -3176,7 +3173,7 @@ enum {
 /* Deal `damage` to the player's current Navi: subtract it from the Navi's HP (floored at 0),
  * clamp the result to the Navi's cap, then spawn the hit effect at the player's position,
  * shake the camera and play the hit sounds. Returns what the camera shake setup returned. */
-static u32 deal_damage_to_current_navi(s32 damage) {
+u32 deal_damage_to_current_navi(s32 damage) {
     u32 navi = call_GetCurPETNavi();
     s32 current_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
 
@@ -3277,7 +3274,7 @@ static inline call_sub_8142DA0_result call_sub_8142DA0(u32 r0) {
 
 /* Resolve a map-tile data pointer: combines the tile offset returned by
  * map_resolveTileAddress_8142DA0 with the tile-array base inside the MapTilesState (0x200BE70). */
-u32 resolve_map_tile_address(void) {
+u16 *resolve_map_tile_address(void) {
     /* register form: call_sub_8142D58's wrapper reads R5 for the MapTilesState pointer */
     R5 = A_eMapTilesState200be70;
 
@@ -3292,70 +3289,86 @@ u32 resolve_map_tile_address(void) {
     Rec_resolve_map_tile_address_tile_table *tile_table   = G(Rec_resolve_map_tile_address_tile_table, LD32((u32)(uintptr_t)tiles_state + 0xC));   /* dword_200BE7C */
     u32 tile_array   = LD32((u32)(uintptr_t)tile_table + 8) + (u32)(uintptr_t)tile_table;
 
-    return step2.r0 + tile_array;
+    return G(u16, step2.r0 + tile_array);
 }
 
 /* battle_resolveMapTileAddr_8142CB0(r10 = battle context) -> r0 (absolute tile address); r5-r7 preserved */
 Next battle_resolveMapTileAddr_8142CB0(void) {
     u32 saved_r5 = R5;
-    R0 = resolve_map_tile_address();
+    R0 = (u32)(uintptr_t)resolve_map_tile_address();
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
 /* ── ow_stampMapTileTemplate ── */
-/* Row stride in u16 units of the tile template data tables. */
-#define TEMPLATE_ROW_STRIDE 8
+enum {
+    /* Width in cells of each tile template. */
+    TEMPLATE_ROW_STRIDE = 8,
 
-/* Byte offset of one u16 cell in a grid of rows that are row_stride cells wide. */
-static u32 cell_byte_offset(u32 row_stride, u32 row, u32 col) {
-    return (row_stride * row + col) << 1;
+    /* The two cells of row 0 that are stamped. */
+    HEADER_ROW = 0,
+    HEADER_LEFT_COLUMN = 3,
+    HEADER_RIGHT_COLUMN = 4,
+
+    /* Rows 1 and 2 are stamped over the wide column span. */
+    UPPER_BODY_ROW = 1,
+    LOWER_BODY_ROW = 2,
+    BODY_FIRST_COLUMN = 1,
+    BODY_END_COLUMN = 7,
+
+    /* Row 3 is stamped over the narrow column span. */
+    BOTTOM_ROW = 3,
+    BOTTOM_FIRST_COLUMN = 3,
+    BOTTOM_END_COLUMN = 5
+};
+
+/* Index of one cell in a grid of rows that are row_stride cells wide. */
+static u32 cell_index(u32 row_stride, u32 row, u32 col) {
+    return row_stride * row + col;
 }
 
 /* Stamp a tile template onto a map-tile destination buffer.
- *   dest      – address of the map tile entry to write
+ *   dest      – address of the map tile buffer to stamp
  *   tile_type – index (0 or 1) selecting the template table entry
  *
- * Reads the destination row width from the global map-tiles state byte,
- * then copies a u16 header pair and three groups of columns from the
- * selected template into the destination at the appropriate row offsets. */
-void stamp_map_tile_template(u32 dest, u32 tile_type) {
+ * Reads the destination row width from the global map-tiles state,
+ * then copies two cells of row 0 and three rows of column spans from the
+ * selected template into the destination at the matching positions.
+ * Row 0 uses the same position in both, so it does not depend on the width. */
+void stamp_map_tile_template(u16 *dest, u32 tile_type) {
     u32 dest_row_width = eMapTilesState200be70.MapWidth;
-    u32 template = off_8142D44[tile_type];
+    /* The destination address and the template table entries are plain numbers. */
+    const u16 *template_cells = off_8142D44[tile_type];
+    u16 *dest_cells = dest;
 
-    /* Copy the two u16 header fields. They sit in row 0, columns 3 and 4
-     * of the template grid, which is byte offsets 6 and 8. */
-    u32 header_first = cell_byte_offset(TEMPLATE_ROW_STRIDE, 0, 3);
-    u32 header_second = cell_byte_offset(TEMPLATE_ROW_STRIDE, 0, 4);
-    ST16(dest + header_first, LD16(template + header_first));
-    ST16(dest + header_second, LD16(template + header_second));
+    u32 header_left = cell_index(TEMPLATE_ROW_STRIDE, HEADER_ROW, HEADER_LEFT_COLUMN);
+    u32 header_right = cell_index(TEMPLATE_ROW_STRIDE, HEADER_ROW, HEADER_RIGHT_COLUMN);
+    dest_cells[header_left] = template_cells[header_left];
+    dest_cells[header_right] = template_cells[header_right];
 
-    /* Row 1: columns 1 through 6. */
-    for (u32 col = 1; col < 7; col++) {
-        u32 src_off = cell_byte_offset(TEMPLATE_ROW_STRIDE, 1, col);
-        u32 dst_off = cell_byte_offset(dest_row_width, 1, col);
-        ST16(dest + dst_off, LD16(template + src_off));
+    for (u32 col = BODY_FIRST_COLUMN; col < BODY_END_COLUMN; col++) {
+        u32 src = cell_index(TEMPLATE_ROW_STRIDE, UPPER_BODY_ROW, col);
+        u32 dst = cell_index(dest_row_width, UPPER_BODY_ROW, col);
+        dest_cells[dst] = template_cells[src];
     }
 
-    /* Row 2: columns 1 through 6. */
-    for (u32 col = 1; col < 7; col++) {
-        u32 src_off = cell_byte_offset(TEMPLATE_ROW_STRIDE, 2, col);
-        u32 dst_off = cell_byte_offset(dest_row_width, 2, col);
-        ST16(dest + dst_off, LD16(template + src_off));
+    for (u32 col = BODY_FIRST_COLUMN; col < BODY_END_COLUMN; col++) {
+        u32 src = cell_index(TEMPLATE_ROW_STRIDE, LOWER_BODY_ROW, col);
+        u32 dst = cell_index(dest_row_width, LOWER_BODY_ROW, col);
+        dest_cells[dst] = template_cells[src];
     }
 
-    /* Row 3: columns 3 through 4. */
-    for (u32 col = 3; col < 5; col++) {
-        u32 src_off = cell_byte_offset(TEMPLATE_ROW_STRIDE, 3, col);
-        u32 dst_off = cell_byte_offset(dest_row_width, 3, col);
-        ST16(dest + dst_off, LD16(template + src_off));
+    for (u32 col = BOTTOM_FIRST_COLUMN; col < BOTTOM_END_COLUMN; col++) {
+        u32 src = cell_index(TEMPLATE_ROW_STRIDE, BOTTOM_ROW, col);
+        u32 dst = cell_index(dest_row_width, BOTTOM_ROW, col);
+        dest_cells[dst] = template_cells[src];
     }
 }
 
 /* ow_stampMapTileTemplate(dest address, tile type) – only guest memory is modified;
  * the callee-saved registers are left as the caller set them. */
 Next ow_stampMapTileTemplate(void) {
-    stamp_map_tile_template(R0, R1);
+    stamp_map_tile_template(G(u16, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -3865,31 +3878,32 @@ static inline void call_SetEventFlag(u32 flag) {
     story_flag_set(flag);
 }
 
-#define REWARD_FLAG_BASE   0x16F1   /* event flag of reward slot 1 */
-#define REWARD_ENTRY_SIZE  8
+enum {
+    REWARD_FLAG_BASE = 0x16F1,                 /* event flag of reward slot 1 */
+    REWARD_TABLE_STRIDE = sizeof(u32)          /* bytes per slot of the reward table */
+};
 
-/* Each area has a list of 8-byte reward entries, ended by a slot byte of 0:
- *   byte 0: reward slot (1-based)
- *   word 4: value stored into that slot of the reward table
+
+/* Each area has a list of reward entries, ended by a slot of 0.
  * Every entry stores its value, then sets its slot's event flag.
- * Returns 4 if any entry was processed (the original's r2), else r2_unchanged. */
-u32 process_completed_rewards(u32 r2_unchanged) {
+ * Returns the reward table stride if any entry was processed, else unchanged_value. */
+u32 process_completed_rewards(u32 unchanged_value) {
     call_reqBBS_setFlag_e17b0f7_8140A00_reqBBS_processCompletedRewards();
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_reqBBS_processCompletedRewards();
 
-    u32 entry = off_8143168[area];
+
+    const RewardEntry *entry = off_8143168[area];
     bool any_processed = false;
-    while (LD8(entry) != 0) {
-        u32 slot = LD8(entry);
-        unk_2011EA0[slot] = LD32(entry + 4);
-        call_SetEventFlag(REWARD_FLAG_BASE + slot - 1);
-        entry += REWARD_ENTRY_SIZE;
+    while (entry->slot != 0) {
+        unk_2011EA0[entry->slot] = entry->value;
+        call_SetEventFlag(REWARD_FLAG_BASE + entry->slot - 1);
+        entry++;
         any_processed = true;
     }
 
     if (any_processed)
-        return 4;
-    return r2_unchanged;
+        return REWARD_TABLE_STRIDE;
+    return unchanged_value;
 }
 
 /* reqBBS_processCompletedRewards (0x081430F4): r2 out, r4-r7 preserved. */
@@ -3945,7 +3959,7 @@ static CrowFlagClearResult clear_crow_lesson_flags(u32 entry_r2, u32 entry_r4, u
     area = call_ow_crowLessonGetAreaIndex_8143088_sub_814312C();
 
     /* Walk the 8-byte records of this area until the zero terminator. */
-    record = off_8143168[area];
+    record = (u32)(uintptr_t)off_8143168[area];
     while (LD8(record) != 0) {
         u32 slot = LD8(record);
         unk_2011EA0[slot] = 0;
@@ -5271,34 +5285,34 @@ static inline u32 call_GetGroundmanMinigameMapIndex_GetGroundmanMinigameProgGrid
     return find_groundman_minigame_map_index();
 }
 
-/* Result of the lookup: r1 = text script index, r2 = prog grid coordinate. */
+/* Result of the lookup: text script index and prog grid coordinate. */
 
-/* Looks up the text script index and grid coordinate for a position on the
- * current Groundman minigame map. The position is the caller's r0; the
- * original keeps it in r4 across the map-index call, so the callee's r4
- * output is not used here. */
+enum {
+    PROG_GRID_COORD_BASE = 0x14 /* grid coordinate of the prog whose flag is EVENT_D98 */
+};
+
+/* Looks up the text script index and grid coordinate for a prog's flag number
+ * on the current Groundman minigame map. */
 groundman_grid_lookup_result groundman_prog_grid_lookup(u32 position) {
     u32 map = call_GetGroundmanMinigameMapIndex_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex();
 
-    /* Each map has one 4-byte entry in the active-flags and script tables. */
-    u32 table_offset = map << 2;
+    /* Each map has one word in the active-flags and script tables. */
+    s32 delta = position - groundmanMinigameMapActiveFlags_8143bf0[map];
 
-    u32 map_origin = groundmanMinigameMapActiveFlags_8143bf0[table_offset / sizeof(*groundmanMinigameMapActiveFlags_8143bf0)];
-    u32 delta = position - map_origin;
-
-    /* Halfword table of script indices for this map, indexed by delta. */
-    u32 script_table = off_814380C[table_offset / sizeof(*off_814380C)];
+    /* Halfword table of script indices for this map, indexed by delta.
+     * The header still types the entries of off_814380C as numbers, so this
+     * cast stays until that table is typed as a table of pointers. */
+    const u16 *script_indices = off_814380C[map];
 
     groundman_grid_lookup_result result;
-    result.text_script_index = LD16(script_table + (delta << 1));
+    result.text_script_index = script_indices[delta];
 
-    /* Grid coordinate: offset from EVENT_D98, plus 0x14. */
-    result.grid_coord = position - EVENT_D98 + 0x14;
+    /* Grid coordinate, counted from EVENT_D98. */
+    result.grid_coord = position - EVENT_D98 + PROG_GRID_COORD_BASE;
     return result;
 }
 
-/* Returns r1 = text script index and r2 = grid coordinate. r0 is clobbered,
- * and r5/r6/r4/r7 are left as the original leaves them. */
+/* Hands the script index and grid coordinate back to the caller. */
 Next GetGroundmanMinigameProgGridCoordsAndTextScriptIndex(void) {
     groundman_grid_lookup_result lookup = groundman_prog_grid_lookup(R0);
     R1 = lookup.text_script_index;
@@ -5330,7 +5344,7 @@ static inline call_TestEventFlag_result_sub_8143BB0 call_TestEventFlag_sub_8143B
 /* Returns 1 if the first row matching key has its event flag clear, else 0. */
 u32 groundman_minigame_flag_clear(u32 key) {
     u32 offset = call_GetGroundmanMinigameMapIndex_sub_8143BB0() << 2;
-    u32 row = off_814380C[offset / sizeof(*off_814380C)];
+    u32 row = (u32)(uintptr_t)off_814380C[offset / sizeof(*off_814380C)];
     u32 flag = groundmanMinigameMapActiveFlags_8143bf0[offset / sizeof(*groundmanMinigameMapActiveFlags_8143bf0)];
 
     for (; LD16(row) != GROUNDMAN_ROW_END; row += 2, flag += 1) {
@@ -5507,7 +5521,7 @@ enum {
 void switch_groundman_npc_list(void) {
     call_GetGroundmanMinigameMapIndex_result_ow_switchGroundmanNpcList map = call_GetGroundmanMinigameMapIndex_ow_switchGroundmanNpcList();
     /* Table of NPC list pointers, one per groundman minigame map */
-    u32 npc_spawn_list = off_8143C80[map.map_index];
+    u32 npc_spawn_list = (u32)(uintptr_t)off_8143C80[map.map_index];
     call_npc_freeAllObjectsThenSpawnObjectsFromList(npc_spawn_list, map.kept_a, map.kept_b, map.kept_c);
     call_SetEventFlagFromImmediate_ow_switchGroundmanNpcList(GROUNDMAN_NPC_EVENT_FLAG_HIGH, GROUNDMAN_NPC_EVENT_FLAG_LOW);
 }
@@ -5564,7 +5578,7 @@ u32 save_groundman_minigame_data(u32 r2_on_entry) {
 
     /* The map index selects this map's record list from the pointer table. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_saveGroundmanMinigameData();
-    u32 record = off_8143D0C[map_index];
+    u32 record = (u32)(uintptr_t)off_8143D0C[map_index];
 
     while (LD8(record) != 0) {
         u32 slot = LD8(record);
@@ -5636,7 +5650,7 @@ static u32 clear_groundman_minigame_state(u32 r2_in) {
     call_ClearEventFlagFromImmediate_clearGroundmanMinigameState(1, EVENT_1BB);
 
     map_index = call_GetGroundmanMinigameMapIndex_clearGroundmanMinigameState();
-    entry = off_8143D0C[map_index];
+    entry = (u32)(uintptr_t)off_8143D0C[map_index];
 
     while (LD8(entry) != 0) {
         u32 slot = LD8(entry);

@@ -997,25 +997,14 @@ Next ExpoSite_EnterMapGroup(void) {
 }
 
 /* ── ExpoSite_LoadGFXAnims ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims;
-/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
-static inline call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims call_LoadGFXAnims_ExpoSite_LoadGFXAnims(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnims);
-    return (call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* generated wrapper of the game function it calls (tools/abi/gen.py):
- * LoadGFXAnims: r0 = guest address of the GFXAnimScript pointer list -> r1..r12 c v */
-call_LoadGFXAnims_result_ExpoSite_LoadGFXAnims call_LoadGFXAnims_ExpoSite_LoadGFXAnims(u32 r0);
+u32 load_gfx_anim_list(u32 *gfxAnimList);
 
 /* Load the graphics animations used by one Expo site area.
  * off_8062B78 holds one list of GFX anim scripts per area, each ending in 0xFFFFFFFF. */
 static void expo_site_load_gfx_anims(u32 area) {
-    u32 anim_list = off_8062B78[area];
-
-    call_LoadGFXAnims_ExpoSite_LoadGFXAnims(anim_list);
+    /* The entries of off_8062B78 are still typed u32, so this G() stays until the table
+     * is declared as a table of pointers. */
+    load_gfx_anim_list(off_8062B78[area]);
 }
 
 /* ExpoSite_LoadGFXAnims(r1 = area index) -> r1 = whatever LoadGFXAnims leaves there */
@@ -1208,68 +1197,55 @@ Next RobotControlComp_LoadGFXAnims(void) {
 }
 
 /* ── RobotControlComp_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_RobotControlComp_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_RobotControlComp_LoadBGAnim call_SetBGScrollCallbacks_RobotControlComp_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_RobotControlComp_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim call_LoadBGAnimData_RobotControlComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: LoadBGAnimData leaves r1 as it found it on some paths, and callers
- * see it, so r1 must hold the pointer table offset at the call */
-static void load_bg_anim_data_RobotControlComp_LoadBGAnim(u32 bg_anim_data, u32 table_offset) {
-    R1 = table_offset;
-    call_LoadBGAnimData_RobotControlComp_LoadBGAnim(bg_anim_data);
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up the Robot Control Comp's animated background for the current map:
  * install its scroll callbacks, turn on the LCD control bits it needs and
- * load its background animation. */
-void load_robot_control_comp_bg_anim(void) {
+ * load its background animation. The two extra values are handed through
+ * the callback installation, and what comes back goes on to the loader. */
+static BGAnimLoadResult load_map_bg_anim_RobotControlComp_LoadBGAnim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
 
     /* Per-map table of scroll callbacks and LCD control flags */
     const Rec_off_80664D4 *scroll_data = &off_80664D4[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_RobotControlComp_LoadBGAnim(scroll_data->Callback0,
-                              scroll_data->Callback1,
-                              scroll_data->HBlankCallback);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_data->Callback0,
+                                                    scroll_data->Callback1,
+                                                    scroll_data->HBlankCallback,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(lcd_control | scroll_data->LCDControlFlags);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_data->LCDControlFlags);
 
-    /* Per-map table of BG animation data pointers */
+    /* Per-map table of BG animation data addresses; the loader also takes the
+     * table offset of the entry */
     u32 map = game_state->MapNumber;
-    load_bg_anim_data_RobotControlComp_LoadBGAnim(off_80664F8[map], map * 4);
+
+    return load_bg_anim_data_LoadBGAnimData(off_80664F8[map],
+                                            map * sizeof(off_80664F8[0]),
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* RobotControlComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left as LoadBGAnimData leaves them */
+void load_robot_control_comp_bg_anim(void) {
+    load_map_bg_anim_RobotControlComp_LoadBGAnim(0, 0);
+}
+
+/* RobotControlComp_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData leaves them */
 Next RobotControlComp_LoadBGAnim(void) {
-    load_robot_control_comp_bg_anim();
+    BGAnimLoadResult result = load_map_bg_anim_RobotControlComp_LoadBGAnim(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1412,7 +1388,7 @@ static CameraSavedRegisters aquarium_comp_enter_map_group(GameState *state, u32 
     /* byte offset of this map's entry in the warp-data table, also handed to the coord-event setup */
     u32 warp_table_offset = map_number << 2;
     /* no struct: map warp-data pointer table, indexed by map number */
-    u32 warp_data = off_80676E8[map_number];
+    WarpDataEntry *warp_data = off_80676E8[map_number];
     warp_state->WarpDataPtr = warp_data;
 
     call_AquariumComp_LoadBGAnim();
@@ -1482,74 +1458,54 @@ Next AquariumComp_LoadGFXAnims(void) {
 }
 
 /* ── AquariumComp_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result call_SetBGScrollCallbacks(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Per-map BG scroll setup for the Aquarium Comp area: three scroll callbacks
- * plus the LCD control bits to OR in (16 bytes per map). */
-#define AQUARIUM_SCROLL_ENTRY_SIZE   16
-#define SCROLL_ENTRY_CALLBACK0       0x0
-#define SCROLL_ENTRY_CALLBACK1       0x4
-#define SCROLL_ENTRY_CALLBACK2       0x8
-#define SCROLL_ENTRY_LCD_BITS        0xC
-
-/* register form: r1 is an output and LoadBGAnimData can return it as it received it,
- * but its wrapper passes only r0, so r1 (the table offset) must be set before the call */
-static void load_bg_anim_data(u32 anim_data, u32 table_offset) {
-    R1 = table_offset;
-    call_LoadBGAnimData(anim_data);
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Install the current map's BG scroll callbacks, enable its extra LCD control
- * bits, then load the map's BG animation data. */
-void aquarium_comp_load_bg_anim(void) {
+ * bits, then load the map's BG animation data. The two extra values are passed
+ * through the scroll callback setup. */
+static BGAnimLoadResult load_aquarium_map_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
+    /* Per map: three scroll callbacks, then the LCD control bits to OR in. */
     const Rec_off_8067CC0 *scroll_entry = &off_8067CC0[map_number];
 
-    call_SetBGScrollCallbacks(scroll_entry->unk_00,
-                              scroll_entry->unk_04,
-                              scroll_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
+                                                    scroll_entry->unk_04,
+                                                    scroll_entry->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl();
-    call_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is re-read here, as the original does. */
     map_number = game_state->MapNumber;
-    load_bg_anim_data(off_8067CF4[map_number], map_number << 2);
+
+    return load_bg_anim_data_LoadBGAnimData(off_8067CF4[map_number],
+                                            map_number << 2,
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* AquariumComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left by LoadBGAnimData */
+/* Set up the current Aquarium Comp map's background. */
+void aquarium_comp_load_bg_anim(void) {
+    load_aquarium_map_background(0, 0);
+}
+
+/* AquariumComp_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next AquariumComp_LoadBGAnim(void) {
-    aquarium_comp_load_bg_anim();
+    BGAnimLoadResult result = load_aquarium_map_background(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -1782,16 +1738,7 @@ Next JudgeTreeComp_LoadGFXAnims(void) {
 }
 
 /* ── JudgeTreeComp_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_JudgeTreeComp_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_JudgeTreeComp_LoadBGAnim call_SetBGScrollCallbacks_JudgeTreeComp_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_JudgeTreeComp_LoadBGAnim){ R2, R3, R4 };
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
 
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
@@ -1799,47 +1746,46 @@ static inline u32 call_GetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_JudgeTreeComp_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_JudgeTreeComp_LoadBGAnim call_LoadBGAnimData_JudgeTreeComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_JudgeTreeComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Size of one entry in the per-map BG scroll table (off_8069178). */
-#define BG_SCROLL_ENTRY_SIZE 16
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up the Judge Tree computer area's background for the current map:
  * install that map's BG scroll callbacks, OR its extra bits into the LCD
- * control value, then load its BG animation data. */
-void judge_tree_comp_load_bg_anim(void) {
+ * control value, then load its BG animation data. The two extra values are
+ * handed on to the scroll callback setup. Returns what the BG animation load
+ * leaves behind. */
+static BGAnimLoadResult load_judge_tree_bg(u32 scroll_extra_a, u32 scroll_extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
     /* Per-map entry: { scroll cb 0, scroll cb 1, scroll cb 2, LCD control bits } */
     const Rec_off_8069178 *entry = &off_8069178[map_number];
-    call_SetBGScrollCallbacks_JudgeTreeComp_LoadBGAnim(entry->unk_00, entry->unk_04, entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(entry->unk_00, entry->unk_04, entry->unk_08,
+                                                    scroll_extra_a, scroll_extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(lcd_control | entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | entry->unk_0C);
 
     /* Per-map BG animation data pointer table (off_80691AC).
      * Map number is re-read, as the original does. */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_JudgeTreeComp_LoadBGAnim(off_80691AC[map_number]);
-    /* r0-r3 and flags are left as LoadBGAnimData leaves them. */
+
+    return load_bg_anim_data_LoadBGAnimData(off_80691AC[map_number],
+                                            map_number << 2, /* table byte offset */
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
+}
+
+void judge_tree_comp_load_bg_anim(void) {
+    load_judge_tree_bg(0, 0);
 }
 
 /* JudgeTreeComp_LoadBGAnim(r10 = toolkit) */
 Next JudgeTreeComp_LoadBGAnim(void) {
-    judge_tree_comp_load_bg_anim();
+    BGAnimLoadResult result = load_judge_tree_bg(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -2094,77 +2040,58 @@ Next MrWeatherComp_LoadGFXAnims(void) {
 }
 
 /* ── MrWeatherComp_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_MrWeatherComp_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_MrWeatherComp_LoadBGAnim call_SetBGScrollCallbacks_MrWeatherComp_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_MrWeatherComp_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused_toolkit);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim call_LoadBGAnimData_MrWeatherComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: LoadBGAnimData can return with r1 untouched and r1 is an output here,
- * so it must hold the table offset at the call; the generated wrapper only takes r0 */
-static inline void set_bg_anim_table_offset_register(u32 offset) {
-    R1 = offset;
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Per-map background setup for Mr. Weather's computer area.
- * Each map has a 16-byte entry in off_806A158:
- *   +0x0, +0x4, +0x8  arguments for SetBGScrollCallbacks
- *   +0xC              bits to OR into the LCD control value
- * off_806A18C holds one BG animation data pointer per map. */
-#define BG_SETUP_ENTRY_SIZE      16
-#define BG_SETUP_SCROLL_ARG0     0x0
-#define BG_SETUP_SCROLL_ARG1     0x4
-#define BG_SETUP_SCROLL_ARG2     0x8
-#define BG_SETUP_LCDCONTROL_BITS 0xC
-
-void mr_weather_comp_load_bg_anim(void) {
+ * Each map has an entry in off_806A158: the three SetBGScrollCallbacks arguments,
+ * then the bits to OR into the LCD control value.
+ * off_806A18C holds one BG animation data address per map.
+ * The extra values are handed through the scroll callback setup; the result is
+ * what the animation load hands back. */
+static BGAnimLoadResult load_map_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     const Rec_off_806A158 *setup = &off_806A158[map_number];
 
     /* Install this map's background scroll callbacks */
-    call_SetBGScrollCallbacks_MrWeatherComp_LoadBGAnim(setup->unk_00,
-                              setup->unk_04,
-                              setup->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(setup->unk_00,
+                                                    setup->unk_04,
+                                                    setup->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     /* Enable this map's extra display-control bits */
     u32 lcd_control = call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(lcd_control | setup->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | setup->unk_0C);
 
     /* Start this map's background animation */
     map_number = game_state->MapNumber;
-    set_bg_anim_table_offset_register(map_number << 2);
-    call_LoadBGAnimData_MrWeatherComp_LoadBGAnim(off_806A18C[map_number]);
+    u32 table_offset = map_number << 2;
+
+    return load_bg_anim_data_LoadBGAnimData(off_806A18C[map_number],
+                                            table_offset,
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
+}
+
+void mr_weather_comp_load_bg_anim(void) {
+    load_map_background(0, 0);
 }
 
 /* MrWeatherComp_LoadBGAnim(r10 = toolkit) -> r1..r3 as left by LoadBGAnimData */
 Next MrWeatherComp_LoadBGAnim(void) {
-    mr_weather_comp_load_bg_anim();
+    BGAnimLoadResult result = load_map_background(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -2419,66 +2346,53 @@ Next PavilionComp_LoadGFXAnims(void) {
 }
 
 /* ── PavilionComp_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_PavilionComp_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused_toolkit);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_PavilionComp_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnimData_PavilionComp_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_PavilionComp_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Per-map entry of the scroll table: three scroll callbacks and the LCD control bits to turn on */
-#define SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim      0x10
-#define SCROLL_ENTRY_CALLBACK0_PavilionComp_LoadBGAnim 0x0
-#define SCROLL_ENTRY_CALLBACK1_PavilionComp_LoadBGAnim 0x4
-#define SCROLL_ENTRY_CALLBACK2_PavilionComp_LoadBGAnim 0x8
-#define SCROLL_ENTRY_LCD_BITS_PavilionComp_LoadBGAnim  0xC
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up the animated, scrolling background for the current Pavilion comp map:
- * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-void load_pavilion_comp_bg_anim(void) {
+ * install its BG scroll callbacks, enable its LCD control bits and load its BG animation.
+ * The two extra values are handed on to the callback installer. Returns what the BG animation load leaves. */
+static BGAnimLoadResult load_current_pavilion_bg(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_806ABCC *scroll_entry = &off_806ABCC[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(scroll_entry->unk_00,
-                              scroll_entry->unk_04,
-                              scroll_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
+                                                    scroll_entry->unk_04,
+                                                    scroll_entry->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again for the BG animation table */
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_PavilionComp_LoadBGAnim(off_806AC20[map_number]);
+    u32 table_offset = map_number * sizeof(off_806AC20[0]);
+
+    return load_bg_anim_data_LoadBGAnimData(off_806AC20[map_number],
+                                            table_offset,
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
+}
+
+void load_pavilion_comp_bg_anim(void) {
+    load_current_pavilion_bg(0, 0);
 }
 
 /* PavilionComp_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData leaves them */
 Next PavilionComp_LoadBGAnim(void) {
-    u32 saved_r4 = R4; /* SetBGScrollCallbacks changes r4, which this function preserves */
-    load_pavilion_comp_bg_anim();
+    u32 saved_r4 = R4; /* this function preserves r4 */
+    BGAnimLoadResult result = load_current_pavilion_bg(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -2751,10 +2665,11 @@ static inline void call_LoadGFXAnims_HomePages_LoadGFXAnims(u32 *gfxAnimList) {
 }
 
 /* Start the background/tile animations of one HomePage.
- * table_offset is the HomePage index * 4. The table holds, per HomePage, a
- * 0xFFFFFFFF-terminated list of GFX anim scripts (entry 4 is null). */
+ * table_offset is the byte offset of the HomePage's entry in the table (HomePage index * 4).
+ * The table holds, per HomePage, a 0xFFFFFFFF-terminated list of GFX anim scripts (entry 4 is null). */
 static void load_home_page_gfx_anims(u32 table_offset) {
-    u32 *anim_script_list = G(u32, off_806C2F4[table_offset / sizeof(*off_806C2F4)]);
+    /* off_806C2F4 is still an untyped table: its entries need a pointer type before this cast can go */
+    u32 *anim_script_list = off_806C2F4[table_offset / sizeof(*off_806C2F4)];
 
     call_LoadGFXAnims_HomePages_LoadGFXAnims(anim_script_list);
 }
@@ -2769,16 +2684,9 @@ Next HomePages_LoadGFXAnims(void) {
 }
 
 /* ── HomePages_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_HomePages_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_HomePages_LoadBGAnim call_SetBGScrollCallbacks_HomePages_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_HomePages_LoadBGAnim){ R2, R3, R4 };
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
@@ -2786,58 +2694,46 @@ static inline u32 call_GetRenderInfoLCDControl_HomePages_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_HomePages_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_HomePages_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_HomePages_LoadBGAnim call_LoadBGAnimData_HomePages_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_HomePages_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Each home page map has a 16-byte entry: three BG scroll callbacks and the
- * extra LCD control bits it needs (0x800 = BG3 enabled). */
-#define HOMEPAGE_BG_ENTRY_SIZE      16
-#define HOMEPAGE_BG_SCROLL_CB0      0x0
-#define HOMEPAGE_BG_SCROLL_CB1      0x4
-#define HOMEPAGE_BG_SCROLL_CB2      0x8
-#define HOMEPAGE_BG_LCD_CONTROL     0xC
-
-/* register form: LoadBGAnimData can return with r1 as it found it, and r1 is an
- * output, so the original's table offset has to be in r1 at the call. */
-static void load_bg_anim_data_HomePages_LoadBGAnim(u32 bgAnimData, u32 tableOffset) {
-    R1 = tableOffset;
-    call_LoadBGAnimData_HomePages_LoadBGAnim(bgAnimData);
-}
-
 /* Set up the animated background of the current home page map: install its
  * BG scroll callbacks, enable the BG layers it uses in the LCD control
- * register, and start its BG animation data. */
-void homepages_load_bg_anim(void) {
+ * register, and start its BG animation data. The two extra values are handed
+ * through the scroll callback installer; the result is that of the animation
+ * loader. */
+static BGAnimLoadResult load_home_page_bg_anim(u32 extraA, u32 extraB) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
+    /* Per map: three BG scroll callbacks and the extra LCD control bits. */
     const Rec_JumpTable806C394 *entry = &JumpTable806C394[mapNumber];
 
-    call_SetBGScrollCallbacks_HomePages_LoadBGAnim(entry->unk_00,
-                              entry->unk_04,
-                              entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(entry->unk_00,
+                                                    entry->unk_04,
+                                                    entry->unk_08,
+                                                    extraA,
+                                                    extraB);
 
     u32 lcdControl = call_GetRenderInfoLCDControl_HomePages_LoadBGAnim();
-    call_SetRenderInfoLCDControl_HomePages_LoadBGAnim(lcdControl | entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcdControl | entry->unk_0C);
 
     /* Map number is reread, as the original does. */
     mapNumber = gameState->MapNumber;
-    load_bg_anim_data_HomePages_LoadBGAnim(off_806C408[mapNumber], mapNumber << 2);
+    u32 tableOffset = mapNumber << 2;
+
+    return load_bg_anim_data_LoadBGAnimData(off_806C408[mapNumber],
+                                            tableOffset,
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* HomePages_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
+void homepages_load_bg_anim(void) {
+    load_home_page_bg_anim(0, 0);
+}
+
+/* HomePages_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next HomePages_LoadBGAnim(void) {
-    homepages_load_bg_anim();
+    BGAnimLoadResult result = load_home_page_bg_anim(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -3244,68 +3140,54 @@ Next Comps1_LoadGFXAnims(void) {
 }
 
 /* ── Comps1_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_Comps1_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_Comps1_LoadBGAnim call_SetBGScrollCallbacks_Comps1_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_Comps1_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Comps1_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_Comps1_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_Comps1_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_Comps1_LoadBGAnim call_LoadBGAnimData_Comps1_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_Comps1_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Per-map entry of the scroll table: three callbacks for SetBGScrollCallbacks,
- * then the bits to turn on in the LCD control value. */
-enum {
-    SCROLL_ENTRY_SIZE = 0x10,
-    SCROLL_ENTRY_CALLBACK0_Comps1_LoadBGAnim = 0x0,
-    SCROLL_ENTRY_CALLBACK1_Comps1_LoadBGAnim = 0x4,
-    SCROLL_ENTRY_CALLBACK2_Comps1_LoadBGAnim = 0x8,
-    SCROLL_ENTRY_LCD_BITS_Comps1_LoadBGAnim = 0xC,
-};
-
-/* Set up the background scrolling and animation for the current Comps1 map. */
-void load_comps1_bg_anim(void) {
+/* Set up the background scrolling and animation for the current Comps1 map.
+ * The two extra values are passed through the scroll callback setup to the
+ * animation loader, whose result is returned. */
+static BGAnimLoadResult load_map_bg_anim_Comps1_LoadBGAnim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    Rec_off_806DA90 *scroll_entry = G(Rec_off_806DA90, A_off_806DA90 + map_number * SCROLL_ENTRY_SIZE);
+    /* Per-map entry: three scroll callbacks, then the bits to turn on in the LCD control value. */
+    const Rec_off_806DA90 *scroll_entry = &off_806DA90[map_number];
 
-    call_SetBGScrollCallbacks_Comps1_LoadBGAnim(scroll_entry->unk_00,
-                              scroll_entry->unk_04,
-                              scroll_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
+                                                    scroll_entry->unk_04,
+                                                    scroll_entry->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Comps1_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Comps1_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again, then used to pick the map's animation list. */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_Comps1_LoadBGAnim(off_806DB94[map_number]);
+    u32 anim_table_offset = map_number << 2;
+
+    return load_bg_anim_data_LoadBGAnimData(off_806DB94[map_number],
+                                            anim_table_offset,
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* Comps1_LoadBGAnim(r10 = toolkit); r0-r3, flags and lr are left as LoadBGAnimData sets them. */
+void load_comps1_bg_anim(void) {
+    load_map_bg_anim_Comps1_LoadBGAnim(0, 0);
+}
+
+/* Comps1_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData sets them. */
 Next Comps1_LoadBGAnim(void) {
-    load_comps1_bg_anim();
+    BGAnimLoadResult result = load_map_bg_anim_Comps1_LoadBGAnim(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -3633,62 +3515,53 @@ Next Comps2_LoadGFXAnims(void) {
 }
 
 /* ── Comps2_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_Comps2_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_Comps2_LoadBGAnim call_SetBGScrollCallbacks_Comps2_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_Comps2_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Comps2_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_Comps2_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_Comps2_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_Comps2_LoadBGAnim call_LoadBGAnimData_Comps2_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_Comps2_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Per-map scroll setup: 16-byte entries of { three BG scroll callbacks, LCD control bits }. */
-#define SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim   0x10
-#define SCROLL_ENTRY_LCDCNT 0xC
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up the current Comps2 (computer area) map's background: install its BG
- * scroll callbacks, enable its extra LCD control bits and load its BG animation. */
-void load_comps2_bg_anim(void) {
+ * scroll callbacks, enable its extra LCD control bits and load its BG animation.
+ * The two extra values are handed through the scroll callback installation. */
+static BGAnimLoadResult setup_comps2_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
+    /* Per-map entry: three BG scroll callbacks and LCD control bits. */
     const Rec_off_806FD8C *scroll_entry = &off_806FD8C[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_Comps2_LoadBGAnim(scroll_entry->unk_00,
-                              scroll_entry->unk_04,
-                              scroll_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
+                                                    scroll_entry->unk_04,
+                                                    scroll_entry->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Comps2_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Comps2_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_Comps2_LoadBGAnim(off_806FE90[map]);
+
+    return load_bg_anim_data_LoadBGAnimData(off_806FE90[map],
+                                            map * sizeof(u32),
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* Comps2_LoadBGAnim(r10 = toolkit); r0-r3 and the flags are left as LoadBGAnimData returns them. */
+/* Set up the current Comps2 map's background, for callers that use none of the leftover values. */
+void load_comps2_bg_anim(void) {
+    setup_comps2_background(0, 0);
+}
+
+/* Comps2_LoadBGAnim(r10 = toolkit) -> r1-r3 as LoadBGAnimData returns them. */
 Next Comps2_LoadBGAnim(void) {
-    load_comps2_bg_anim();
+    BGAnimLoadResult result = setup_comps2_background(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -3971,7 +3844,7 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralAr
 #define UNCOMP_SPRITE_STATE_BUFFER      A_eT4BattleObject20_LinkedList_Prev
 
 static void central_area_enter_map_group(GameState *game_state) {
-    const u32 *warp_data_table = CENTRAL_AREA_WARP_DATA_TABLE;
+    WarpDataEntry *const *warp_data_table = CENTRAL_AREA_WARP_DATA_TABLE;
     const u32 *sprite_load_table = CENTRAL_AREA_SPRITE_LOAD_TABLE;
     u32 map_number = game_state->MapNumber;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
@@ -4049,68 +3922,55 @@ Next CentralArea_LoadGFXAnims(void) {
 }
 
 /* ── CentralArea_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_CentralArea_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_CentralArea_LoadBGAnim call_SetBGScrollCallbacks_CentralArea_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_CentralArea_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_CentralArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_CentralArea_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_CentralArea_LoadBGAnim call_LoadBGAnimData_CentralArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_CentralArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Central Area per-map BG scroll setup: 16-byte entries indexed by map number. */
-#define CENTRAL_BG_SCROLL_ENTRY_SIZE   16
-#define BG_SCROLL_ENTRY_CALLBACK_A     0x0   /* first scroll callback (nullsub_39) */
-#define BG_SCROLL_ENTRY_CALLBACK_B     0x4   /* second scroll callback (diagonal BG3 scroll) */
-#define BG_SCROLL_ENTRY_PARAM          0x8   /* third argument to SetBGScrollCallbacks */
-#define BG_SCROLL_ENTRY_LCD_BITS       0xC   /* bits OR'd into the LCD control value */
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Install the current Central Area map's background scroll callbacks,
- * enable its extra LCD control bits and start its animated-background data.
- * The final LoadBGAnimData call leaves r0-r3 and the flags as the original returns them. */
-void central_area_load_bg_anim(void) {
+ * enable its extra LCD control bits and load its animated-background data.
+ * The two extra values are only handed through the scroll callback setup;
+ * the result is that of the background animation load. */
+static BGAnimLoadResult load_central_area_bg(u32 extraA, u32 extraB) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
 
+    /* Per-map entry: two scroll callbacks, the HBlank callback and the LCD control bits. */
     const Rec_off_8071C68 *scrollEntry = &off_8071C68[mapNumber];
-    call_SetBGScrollCallbacks_CentralArea_LoadBGAnim(scrollEntry->unk_00,
-                              scrollEntry->unk_04,
-                              scrollEntry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scrollEntry->unk_00,
+                                                    scrollEntry->unk_04,
+                                                    scrollEntry->unk_08,
+                                                    extraA,
+                                                    extraB);
 
     u32 lcdControl = call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_CentralArea_LoadBGAnim(lcdControl | scrollEntry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcdControl | scrollEntry->unk_0C);
 
     /* The map number is re-read, as the original does. */
     mapNumber = gameState->MapNumber;
-    u32 bgAnimData = off_8071C9C[mapNumber];
-    call_LoadBGAnimData_CentralArea_LoadBGAnim(bgAnimData);
+    /* The animation table holds plain u32 addresses. */
+    Rec_load_bg_anim_data_anim *anim = off_8071C9C[mapNumber];
+    return load_bg_anim_data_LoadBGAnimData(anim,
+                                            mapNumber << 2, /* byte offset into the animation table */
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* CentralArea_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
+void central_area_load_bg_anim(void) {
+    load_central_area_bg(0, 0);
+}
+
+/* CentralArea_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next CentralArea_LoadBGAnim(void) {
-    central_area_load_bg_anim();
+    BGAnimLoadResult result = load_central_area_bg(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -4660,61 +4520,53 @@ Next GreenArea_LoadGFXAnims(void) {
 }
 
 /* ── GreenArea_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_GreenArea_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_GreenArea_LoadBGAnim call_SetBGScrollCallbacks_GreenArea_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_GreenArea_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_GreenArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_GreenArea_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_GreenArea_LoadBGAnim call_LoadBGAnimData_GreenArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_GreenArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Size of one per-map scroll setup entry: three scroll callbacks and the LCD control bits. */
-#define GREEN_AREA_SCROLL_ENTRY_SIZE 0x10
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up a Green Area map's background: install its BG scroll callbacks,
- * turn on its extra LCD control bits and start its background tile animation. */
-void green_area_load_bg_anim(void) {
+ * turn on its extra LCD control bits and start its background tile animation.
+ * The two extra values are handed through the callback installation; the result
+ * is what loading the animation leaves behind. */
+static BGAnimLoadResult load_green_area_background(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_8077E18 *scroll_setup = &off_8077E18[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_GreenArea_LoadBGAnim(scroll_setup->unk_00,
-                              scroll_setup->unk_04,
-                              scroll_setup->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_setup->unk_00,
+                                                    scroll_setup->unk_04,
+                                                    scroll_setup->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_GreenArea_LoadBGAnim(lcd_control | scroll_setup->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_setup->unk_0C);
 
     /* The map number is read again to pick the map's animation list. */
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_GreenArea_LoadBGAnim(off_8077E3C[map_number]);
+
+    return load_bg_anim_data_LoadBGAnimData(off_8077E3C[map_number],
+                                            map_number * sizeof(off_8077E3C[0]),
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
 }
 
-/* GreenArea_LoadBGAnim(r10 = toolkit). r0-r3 and the flags are left as LoadBGAnimData sets them. */
+/* Set up the current Green Area map's background. */
+void green_area_load_bg_anim(void) {
+    load_green_area_background(0, 0);
+}
+
+/* GreenArea_LoadBGAnim(r10 = toolkit). r1-r3 are left as LoadBGAnimData sets them. */
 Next GreenArea_LoadBGAnim(void) {
-    green_area_load_bg_anim();
+    BGAnimLoadResult result = load_green_area_background(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -4941,63 +4793,41 @@ Next Underground_LoadGFXAnims(void) {
 }
 
 /* ── Underground_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_Underground_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_Underground_LoadBGAnim call_SetBGScrollCallbacks_Underground_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_Underground_LoadBGAnim){ R2, R3, R4 };
-}
-
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
 u16 get_render_info_lcd_control(u32 unused);
-/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
-static inline u32 call_GetRenderInfoLCDControl_Underground_LoadBGAnim(void) {
-    return get_render_info_lcd_control(A_eToolkit);
-}
-
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_Underground_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_Underground_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_Underground_LoadBGAnim call_LoadBGAnimData_Underground_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_Underground_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Per-map background settings: three scroll callbacks, then extra LCD control bits */
-enum {
-    UNDERGROUND_BG_ENTRY_SIZE = 0x10,
-    UNDERGROUND_BG_LCD_BITS = 0xC,
-};
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 incoming_dest, u32 incoming_size, u32 incoming_height);
 
 /* Set up the background of the current Underground map: install its scroll
- * callbacks, enable its LCD control bits and load its BG tile animation. */
-void load_underground_bg_anim(void) {
+ * callbacks, enable its LCD control bits and load its BG tile animation.
+ * The incoming extra values are only handed on to the callees. */
+static BGAnimLoadResult setup_underground_background(u32 extra_in_a, u32 extra_in_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     Rec_off_8079420 *bg_entry = &off_8079420[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_Underground_LoadBGAnim(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08,
+                                                    extra_in_a, extra_in_b);
 
-    u32 lcd_control = call_GetRenderInfoLCDControl_Underground_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Underground_LoadBGAnim(lcd_control | bg_entry->unk_0C);
+    u32 lcd_control = get_render_info_lcd_control(A_eToolkit);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | bg_entry->unk_0C);
 
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_Underground_LoadBGAnim(off_8079444[map_number]);
+
+    return load_bg_anim_data_LoadBGAnimData(off_8079444[map_number],
+                                            map_number * sizeof(u32), scroll.previous_handler, scroll.extra_a);
+}
+
+void load_underground_bg_anim(void) {
+    setup_underground_background(0, 0);
 }
 
 Next Underground_LoadBGAnim(void) {
-    /* SetBGScrollCallbacks changes r4, which this function must preserve.
-     * r0-r3 and the flags are left as LoadBGAnimData returns them. */
+    /* r4 must be preserved; r1-r3 are left as the animation load returns them. */
     u32 saved_r4 = R4;
-    load_underground_bg_anim();
+    BGAnimLoadResult result = setup_underground_background(R3, saved_r4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -5207,61 +5037,48 @@ Next SkyACDCArea_LoadGFXAnims(void) {
 }
 
 /* ── SkyACDCArea_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_SkyACDCArea_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_SkyACDCArea_LoadBGAnim call_SetBGScrollCallbacks_SkyACDCArea_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_SkyACDCArea_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
-/* Per-map tables for the Sky/ACDC areas, indexed by the current map number. */
-#define SKYACDC_SCROLL_ENTRY_SIZE 16   /* { scroll cb 0, scroll cb 1, scroll cb 2, LCD control bits } */
-
-/* register form: LoadBGAnimData can return without writing r1, which is an output here, so r1
- * must hold the animation table offset at the call, as in the original */
-static void load_bg_anim_data_SkyACDCArea_LoadBGAnim(u32 bg_anim_data, u32 table_offset) {
-    R0 = bg_anim_data;
-    R1 = table_offset;
-    GUEST_CALL(LoadBGAnimData);
-}
-
-/* Set up the BG scroll callbacks and LCD control bits for the current map,
- * then load its BG animation data. */
-void skyacdc_area_load_bg_anim(void) {
+/* Set up the BG scroll callbacks and LCD control bits for the current Sky/ACDC
+ * area map, then load its BG animation data. The extra values are handed through
+ * the callback setup; the result is what the animation loader leaves. */
+static BGAnimLoadResult load_map_bg_effects(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
     /* Scroll callbacks and extra LCD control bits for this map */
     const Rec_off_807AA34 *entry = &off_807AA34[map_number];
-    call_SetBGScrollCallbacks_SkyACDCArea_LoadBGAnim(entry->unk_00, entry->unk_04, entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(entry->unk_00, entry->unk_04, entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(lcd_control | entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | entry->unk_0C);
 
-    /* BG animation data for this map; registers and flags are left as it leaves them */
+    /* BG animation data for this map. The loader may leave the table offset
+     * and the callback setup's values as they are, so they are passed on. */
     map_number = game_state->MapNumber;
-    load_bg_anim_data_SkyACDCArea_LoadBGAnim(off_807AA68[map_number], map_number << 2);
+
+    return load_bg_anim_data_LoadBGAnimData(off_807AA68[map_number],
+                                            map_number << 2, scroll.previous_handler, scroll.extra_a);
 }
 
-/* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
+void skyacdc_area_load_bg_anim(void) {
+    load_map_bg_effects(0, 0);
+}
+
+/* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r1-r3 as left by LoadBGAnimData */
 Next SkyACDCArea_LoadBGAnim(void) {
-    skyacdc_area_load_bg_anim();
+    BGAnimLoadResult result = load_map_bg_effects(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5309,7 +5126,7 @@ static void setup_map_background(void) {
 
     /* The original re-reads the map number for the tile table lookup. */
     map_number = game_state->MapNumber;
-    u32 tile_data = off_807AA68[map_number];
+    u32 tile_data = (u32)(uintptr_t)off_807AA68[map_number];
     call_bg_decompressAndQueueTiles(tile_data);
 }
 
@@ -5492,8 +5309,8 @@ static u32 undernet_enter_map_group(GameState *gameState) {
 
     /* point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    const u32 *warpDataByMap = off_807C82C;
-    u32 warpData = warpDataByMap[gameState->MapNumber];
+    WarpDataEntry *const *warpDataByMap = off_807C82C;
+    WarpDataEntry *warpData = warpDataByMap[gameState->MapNumber];
     warp->WarpDataPtr = warpData;
 
     call_Undernet_LoadBGAnim();
@@ -5565,16 +5382,9 @@ Next Undernet_LoadGFXAnims(void) {
 }
 
 /* ── Undernet_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim call_SetBGScrollCallbacks_Undernet_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim){ R2, R3, R4 };
-}
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
@@ -5582,45 +5392,40 @@ static inline u32 call_GetRenderInfoLCDControl_Undernet_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_Undernet_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData_Undernet_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_Undernet_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Bytes per map in the scroll-callback table: three callbacks and the LCD control bits. */
-#define SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim 0x10
-
 /* Set up the animated background of the current Undernet map: install its BG
- * scroll callbacks, enable its extra LCD control bits and load its BG animations. */
-void load_undernet_bg_anim(void) {
+ * scroll callbacks, enable its extra LCD control bits and load its BG animations.
+ * The two extra values are handed through the scroll callback installation. */
+static BGAnimLoadResult install_undernet_bg_anim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_807CF5C *scroll_entry = &off_807CF5C[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_Undernet_LoadBGAnim(scroll_entry->unk_00,
-                              scroll_entry->unk_04,
-                              scroll_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00,
+                                                    scroll_entry->unk_04,
+                                                    scroll_entry->unk_08,
+                                                    extra_a,
+                                                    extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Undernet_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* One BG animation list pointer per map. */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_Undernet_LoadBGAnim(off_807CFA0[map]);
+
+    return load_bg_anim_data_LoadBGAnimData(off_807CFA0[map],
+                                            map * sizeof(off_807CFA0[0]),
+                                            scroll.previous_handler,
+                                            scroll.extra_a);
+}
+
+void load_undernet_bg_anim(void) {
+    install_undernet_bg_anim(0, 0);
 }
 
 Next Undernet_LoadBGAnim(void) {
-    u32 saved_r4 = R4;              /* SetBGScrollCallbacks overwrites r4 */
-    load_undernet_bg_anim();     /* r0-r3 and flags are LoadBGAnimData's */
-    R4 = saved_r4;
+    BGAnimLoadResult result = install_undernet_bg_anim(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5884,61 +5689,51 @@ Next GraveyardImmortalArea_LoadGFXAnims(void) {
 }
 
 /* ── GraveyardImmortalArea_LoadBGAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim;
-/* register form: generated wrapper: SetBGScrollCallbacks has no typed C interface yet */
-static inline call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetBGScrollCallbacks);
-    return (call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim){ R2, R3, R4 };
-}
-
 u16 get_render_info_lcd_control(u32 unused);
 /* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(void) {
     return get_render_info_lcd_control(A_eToolkit);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-/* register form: LoadBGAnimData can return with r1 untouched and r1 is an output of the caller,
- * so r1 must hold the animation table offset at the call */
-static inline void load_bg_anim_data_GraveyardImmortalArea_LoadBGAnim(u32 anim_data, u32 table_offset) {
-    R0 = anim_data;
-    R1 = table_offset;
-    GUEST_CALL(LoadBGAnimData);
-}
-
-/* Size of one per-map entry in the scroll table: three callbacks and the LCD control bits. */
-#define SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim 0x10
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1, u32 hblank_callback, u32 extra_in_a, u32 extra_in_b);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3);
 
 /* Set up the animated background of the current Graveyard / Immortal Area map:
- * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
-void load_graveyard_bg_anim(void) {
+ * install its BG scroll callbacks, enable its LCD control bits and load its BG animation.
+ * The two extra values are handed to the callback installer, which may give them back. */
+static BGAnimLoadResult load_map_bg_anim(u32 extra_a, u32 extra_b) {
     GameState *game_state = eToolkit.GameStatePtr;
     const Rec_off_807EE0C *scroll_entry = &off_807EE0C[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08);
+    BGScrollResult scroll = set_bg_scroll_callbacks(scroll_entry->unk_00, scroll_entry->unk_04,
+                                                    scroll_entry->unk_08, extra_a, extra_b);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
+    set_render_info_lcd_control_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again to pick this map's animation data. */
     u32 map_number = game_state->MapNumber;
-    load_bg_anim_data_GraveyardImmortalArea_LoadBGAnim(off_807EE40[map_number], map_number << 2);
+    /* The loader can hand the table offset and the callback installer's values back to the caller. */
+    u32 table_offset = map_number << 2;
+
+    return load_bg_anim_data_LoadBGAnimData(off_807EE40[map_number],
+                                            table_offset, scroll.previous_handler, scroll.extra_a);
+}
+
+/* Load the current map's animated background when no leftover values are needed. */
+void load_graveyard_bg_anim(void) {
+    load_map_bg_anim(0, 0);
 }
 
 /* GraveyardImmortalArea_LoadBGAnim(r10 = toolkit)
- * r0-r3 and the flags are left as LoadBGAnimData returns them. */
+ * r1-r3 are left as LoadBGAnimData returns them. */
 Next GraveyardImmortalArea_LoadBGAnim(void) {
-    u32 caller_r4 = R4; /* SetBGScrollCallbacks changes r4; the original restores it */
-    load_graveyard_bg_anim();
+    u32 caller_r4 = R4; /* the original restores r4 */
+    BGAnimLoadResult result = load_map_bg_anim(R3, R4);
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }

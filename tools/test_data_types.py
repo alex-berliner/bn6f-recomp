@@ -317,3 +317,8 @@ def test_one_width_and_a_wider_stride_is_a_table_of_records():
 
 def test_an_odd_data_address_is_a_symbol():
     assert dt.elf_symbols()[0]["byte_2000781"] == 0x02000781
+
+
+def test_a_table_of_typed_pointers_is_a_declaration():
+    line = "#define off_8067CF4 ((T *const *)(uintptr_t)A_off_8067CF4)   /* 0x08067CF4 array, 3 entries */"
+    assert dt.DECL.search(line) and dt.DECL.search(line.replace("*const *", "**"))

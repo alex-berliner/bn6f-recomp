@@ -334,6 +334,51 @@ PTR_OVERRIDES = {
 }
 
 
+# Fields that hold an address of elements or of a layout record (cport/include/bn6f_records.h), as `STRUCT.FIELD`: always a
+# C pointer, whatever bn6f calls the field (`ptr` or `u32`). The evidence is in the code that reads them.
+FIELD_TYPES: dict[str, str] = {
+    "AIData.BubbleSourceObjectPtr": "BattleObject",
+    "BattleState.BattleSettings": "BattleSettingsRecord",
+    "LinkState.BlockSourcePtr": "u8",
+    "OWObjectInteractionArea.InteractionFlagsPtr": "u32",
+    "ObjectSprite.AnimFrameDataPtr": "u8",
+    "ObjectSprite.AnimationSubFramePtr": "Rec_get_shadow_offset_subframe",
+    "ReqBBSGui.TwoTextRelatedPointers": "ReqBBSTextPointers",
+    "Toolkit.CurFramePtr": "u16",
+    "Toolkit.KeyItemsPtr": "u8",
+    "Toolkit.MainJumptableIndexPtr": "u8",
+    "Toolkit.S_Chip_2002178_Ptr": "u8",
+    "Toolkit.Unk200414c_Ptr": "u8",
+    "Toolkit.Unk2004190_Ptr": "u8",
+    "Toolkit.Unk200431c_Ptr": "u8",
+    "Toolkit.Unk2004334_Ptr": "u16",
+    "Toolkit.Unk2004a8c_Ptr": "u8",
+    "Toolkit.Unk2004c20_Ptr": "u8",
+    "Toolkit.Unk2005028_Ptr": "u32",
+    "Toolkit.Unk2005030_Ptr": "u32",
+    "Toolkit.iBGTileIdBlocks_Ptr": "u16",
+    "Warp2011bb0.WarpDataPtr": "WarpDataEntry",
+}
+# Words that hold a different address in each kind of object: the word keeps its name, and a union gives it one more name per
+# pointer type, `STRUCT.FIELD` -> [(type, name)]. Code uses the member of the type that its object keeps there.
+FIELD_VIEWS: dict[str, list[tuple[str, str]]] = {
+    "BattleObject.ExtraWord60": [("BattleObject", "ExtraObject60"), ("u8", "ExtraBytes60"), ("u32", "ExtraWords60")],
+    "BattleObject.ExtraWord64": [("BattleObject", "ExtraObject64"), ("u8", "ExtraBytes64")],
+    "BattleObject.ExtraWord68": [("BattleObject", "ExtraObject68"), ("u8", "ExtraBytes68")],
+    "BattleObject.ExtraWord6c": [("BattleObject", "ExtraObject6c")],
+    "BattleObject.ExtraWord70": [("BattleObject", "ExtraObject70"), ("u32", "ExtraWords70")],
+    "BattleObject.ExtraWord78": [("BattleObject", "ExtraObject78")],
+    "AIAttackVars.ScratchVarWord": [("u32", "ScratchWords"), ("BattleObject", "ScratchObject")],
+    "AIAttackVars.ScratchPointerOrPanel": [("BattleObject", "ScratchObjectPtr")],
+    "AIAttackVars.PanelChooseCallback": [("BattleObject", "PanelChooseObject")],
+    "CutsceneState.DefaultScriptTable": [("Rec_step_phase_table_table", "DefaultPhaseTable")],
+    "CutsceneState.TextArchivePtr": [("u16", "TextArchive")],
+    "Camera.PositionSrcPtr": [("Rec_camera_load_position_from_source_source", "PositionSrc")],
+    "OWPlayerObject.interactedNPCObject_58": [("OverworldNPCObject", "interactedNPC")],
+    "S2001c04.OptCurBattleDataPtr": [("BattleState", "OptCurBattleData")],
+}
+
+
 def pointee(field_name: str) -> str:
     if field_name in PTR_OVERRIDES:
         return PTR_OVERRIDES[field_name]
@@ -573,6 +618,12 @@ class Layout:
                     ct.asserts += [(al, off) for al in alias]
                 else:
                     ct.lines.append(f"    {text:<40} /* 0x{off:02X} */")
+                if views := FIELD_VIEWS.get(f"{name}.{item.name}"):  # type: ignore[union-attr]
+                    word = ct.lines.pop().strip()
+                    ct.lines += ["    union {", "        " + word]
+                    ct.lines += [f"        {t + ' *' + n + ';':<36} /* 0x{off:02X}: the same word */" for t, n in views]
+                    ct.lines.append("    };")
+                    ct.asserts += [(n, off) for _, n in views]
                 ct.asserts.append((item.name, off))  # type: ignore[union-attr]
                 loc = off + item.size  # type: ignore[union-attr]
             elif kind == "union":
@@ -613,6 +664,9 @@ class Layout:
             if len(fs) == 1 and fs[0].offset == un.base:
                 text, a = self.decl(fs[0], un.base, un.size)
                 ct.lines.append(f"        {text:<36} /* 0x{fs[0].offset:02X} */")
+                for t, n in FIELD_VIEWS.get(f"{ct.name}.{fs[0].name}", ()):
+                    ct.lines.append(f"        {t + ' *' + n + ';':<36} /* 0x{fs[0].offset:02X}: the same word */")
+                    ct.asserts.append((n, fs[0].offset))
                 ct.align = max(ct.align, a)
             else:
                 ct.lines.append("        struct {")
@@ -621,7 +675,13 @@ class Layout:
                     if f.offset > loc:
                         ct.lines.append(f"            u8 pad_{loc:02X}[0x{f.offset - loc:X}];")
                     text, a = self.decl(f, un.base, un.size)
-                    ct.lines.append(f"            {text:<32} /* 0x{f.offset:02X} */")
+                    if views := FIELD_VIEWS.get(f"{ct.name}.{f.name}"):
+                        ct.lines += ["            union {", f"                {text:<28} /* 0x{f.offset:02X} */"]
+                        ct.lines += [f"                {t + ' *' + n + ';':<28} /* 0x{f.offset:02X}: the same word */" for t, n in views]
+                        ct.lines.append("            };")
+                        ct.asserts += [(n, f.offset) for _, n in views]
+                    else:
+                        ct.lines.append(f"            {text:<32} /* 0x{f.offset:02X} */")
                     ct.align = max(ct.align, a)
                     loc = f.offset + f.size
                 ct.lines.append("        };")
@@ -730,6 +790,13 @@ _Static_assert(sizeof(void *) == 4, "guest pointers are 4 bytes: build the host 
 """
 
 
+def typed_field(struct: str, line: str) -> str:
+    """LINE of STRUCT with the pointer type FIELD_TYPES gives its field."""
+    m = re.match(r"(\s*)(?:\w+ \*|u32 )(\w+);(\s*)(/\* 0x\w+).*$", line)
+    t = FIELD_TYPES.get(f"{struct}.{m[2]}") if m else None
+    return f"{m[1]}{f'{t} *{m[2]};':<40} {m[4]} -> {t} */" if m and t else line
+
+
 def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict[str, int],
            instances: list[tuple[str, str, int]], used_aligned: set[str]) -> str:
     names = {ct.name for ct in types}
@@ -760,6 +827,9 @@ def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict
     out.append("/* Forward declarations: pointer fields name structs defined later. */")
     for ct in types:
         out.append(f"typedef struct {ct.name} {ct.name};")
+    records = {t for t in FIELD_TYPES.values()} | {t for vs in FIELD_VIEWS.values() for t, _ in vs}
+    for t in sorted(records - names - set(aliases) - {"u8", "s8", "u16", "s16", "u32", "s32"}):
+        out.append(f"typedef struct {t} {t};   /* bn6f_records.h */")
     out.append("")
     if used_aligned:
         out.append("/* Fields the assembler placed off their natural alignment: byte/halfword access. */")
@@ -777,7 +847,7 @@ def render(types: list[CType], aliases: dict[str, tuple[str, str]], consts: dict
     for ct in types:
         out.append(f"/* {ct.exp.prefix}: {ct.exp.macro} (bn6f/include/structs/{ct.exp.file}) */")
         out.append(f"struct {ct.name} {{")
-        out += [resolve(l) for l in ct.lines]
+        out += [typed_field(ct.name, resolve(l)) for l in ct.lines]
         out.append("};")
         for d, off in ct.asserts:
             out.append(f'_Static_assert(offsetof({ct.name}, {d}) == 0x{off:X}, "{ct.name}.{d}");')

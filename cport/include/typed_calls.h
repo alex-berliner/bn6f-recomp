@@ -119,7 +119,7 @@ typedef struct {
 
 /* GetBattleNaviStatsAddr */
 typedef struct {
-    u32 entry_address;  /* stats entry address (r0) */
+    u8 *entry_address;  /* stats entry address (r0) */
     u32 entry_offset;   /* navi index * entry size */
     u32 table_base;     /* table base address (r1) */
 } NaviStatsAddr;
@@ -330,7 +330,7 @@ typedef struct {
 
 /* UpdateBattleObjectLinkedList */
 typedef struct {
-    u32 object;
+    BattleObjectsLinkedListSentinel *object;
     BattleObjectsLinkedListSentinel *sentinel;
     BattleObject *prev;
 } BattleObjectLink;
@@ -1055,7 +1055,7 @@ typedef struct {
 
 /* chip_SelectNameTextTable_8027D10 */
 typedef struct {
-    u32 text_table;
+    u16 *text_table;
     u32 index;
 } NameTextTableSelection;
 
@@ -1113,7 +1113,7 @@ typedef struct {
 
 /* enemy_getStruct2 */
 typedef struct {
-    u32 r0;   /* address of the version record */
+    u8 *r0;   /* address of the version record */
     u32 r3;   /* record size, left in r3 by the original */
 } Struct2Lookup;
 
@@ -1138,13 +1138,13 @@ typedef struct {
 
 /* getBattleHandAddr_8010018 */
 struct BattleHandAddr {
-    u32 entry_address;   /* address of the battle hand entry */
+    BattleHand *entry_address;   /* address of the battle hand entry */
     u32 table_base;      /* start of the battle hand table */
 };
 
 /* getChip8021DA8 */
 typedef struct {
-    u32 addr;    /* r0: address of the chip entry */
+    ChipRecord *addr;    /* r0: address of the chip entry */
     u32 base;    /* r1: start of the chip data array */
     u32 stride;  /* r2: bytes per chip entry */
     u32 offset;  /* first operand of the final add (sets C and V) */
@@ -1152,7 +1152,7 @@ typedef struct {
 
 /* getCurChipInBattleHand_8010004 */
 typedef struct {
-    u32 hand;     /* hand block address (r2) */
+    BattleHand *hand;     /* hand block address (r2) */
     u32 offset;   /* byte offset of the chip entry, 2 * count + 2 (r1) */
     u32 doubled;  /* 2 * count, the operand of the final add (sets flags) */
     u16 chip;     /* chip entry read from the hand (r0) */
@@ -1161,7 +1161,7 @@ typedef struct {
 /* getEntryPtr_2036120_1D0_802E070 */
 typedef struct {
     u32 product;  /* index * ENTRY_STRIDE, the first ADD operand */
-    u32 sum;      /* product + table base: the entry address */
+    BattleAllianceEntry *sum;      /* product + table base: the entry address */
 } EntrySlotAddr;
 
 /* getFlaggedSubId */
@@ -1175,7 +1175,7 @@ typedef struct {
 
 /* getNextEntryAddress_800AAAE */
 typedef struct {
-    u32 entry_address;
+    u8 *entry_address;
     u32 table_base;
 } NextEntryAddress;
 
@@ -1195,7 +1195,7 @@ typedef struct {
 /* getStructFrom2008450 */
 typedef struct {
     u32 flagByte;   /* first byte of the entry */
-    u32 address;    /* address of the entry */
+    BattleObject *address;    /* address of the entry */
     u32 offset;     /* byte offset of the entry from the array base */
 } StructEntryLookup;
 
@@ -2018,7 +2018,7 @@ typedef struct {
 
 /* toolkit_getUnk2004190EntryPtr_813B9FC */
 typedef struct {
-    u32 entry_ptr;
+    u8 *entry_ptr;
     u32 entry_stride;
 } Unk2004190Lookup;
 
@@ -2585,7 +2585,7 @@ typedef struct {
 
 /* getLocOfActiveChips_8027E1C */
 typedef struct {
-    u32 entry;   /* address of the requested slot's entry */
+    ActiveChipEntry *entry;   /* address of the requested slot's entry */
     u32 entries; /* base address of the active-chip list */
 } ActiveChipLoc;
 
@@ -6134,7 +6134,7 @@ typedef struct {
 
 /* battle_spawnObjectC1 */
 typedef struct {
-    u32 object;   /* the new type-3 object, or 0 if none could be spawned */
+    ObjectHeader *object;   /* the new type-3 object, or 0 if none could be spawned */
     u32 parent;
 } SpawnObjectC1Result;
 
@@ -6396,7 +6396,7 @@ typedef struct {
 
 /* battle_tryEncounter_80AA4C0 */
 typedef struct {
-    u32 result;   /* r0 */
+    Rec_get_battle_effects_from_settings_settings *result;   /* r0 */
     u32 out_r2;   /* r2 */
 } EncounterResult;
 
@@ -8012,7 +8012,7 @@ typedef struct {
 
 /* pickBattleSettingsEntry_80AA5F4 */
 typedef struct {
-    u32 entry;   /* result in r0 */
+    BattleState *entry;   /* result in r0 */
     u32 r4;      /* entry values of r4-r7, restored on return */
     u32 r5;
     u32 r6;
@@ -13908,5 +13908,124 @@ typedef struct {
     u32 panelXOrInitValue;  /* the initializer's result, or panelX if nothing was spawned */
     u32 element;
 } BStrikeOutcome;
+
+/* TakeZenny */
+typedef struct {
+    u32 status;
+    u32 zenny;
+    u32 game_state_address;
+    u32 status_copy;
+} TakeZennyResult;
+
+/* aiAttack_spawnEffectThenForEachObject_80EFCD8 */
+typedef struct {
+    u32 kept_bits;
+    u32 new_bits;
+} AttackStepResult_aiAttack_spawnEffectThenForEachObject_80EFCD8;
+
+/* ai_CheckSpecialFlagPair_802DCEC */
+typedef struct {
+    u32 has_flag;
+    AIData *ai_data;
+} SpecialFlagPairCheck;
+
+/* ai_chargeAttackLaunch */
+typedef struct {
+    u32 panelXOrZero;        /* 0 after a launch, else the target panel X */
+    u32 panelYOrFieldWord;   /* last copied word of the related object after a launch, else the target panel Y */
+} ChargeLaunchResult;
+
+/* ai_dispatchPanelArmAttackStep_81116D2 */
+typedef struct {
+    u32 panel_x;
+    u32 panel_y;
+    u32 quotient_or_forbidden; /* left by the random pick, otherwise the incoming value */
+} PanelArmStepResult;
+
+/* battleObject_checkAIUnk0x48Flag0x80_801597C */
+typedef struct {
+    u32 value;        /* 1 if the flag bit is set, else 0 (also 0 for a null object) */
+    u32 flag_copy;    /* same as value; the entry value for a null object */
+    AIData *ai_data;  /* the object's AI data; the entry value for a null object */
+} AIUnk0x48FlagCheck;
+
+/* battleObject_processCollisionResultsByMode_801AAC0 */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} CollisionResultsRegs;
+
+/* battleObject_runPerFrameUpdate_801AA48 */
+typedef struct {
+    u32 resultWord;        /* first result word */
+    u32 resultDetail;      /* second result word */
+    u32 collisionWord;     /* collision word the caller sees */
+    u32 scratchWord;       /* scratch word the caller sees */
+    u32 objectWord;        /* object the caller sees */
+    u32 nzValue;           /* value whose N/Z the update leaves in the flags */
+    u32 carryLhs;          /* an addition that reproduces the wanted C and V */
+    u32 carryRhs;
+} PerFrameUpdateResult;
+
+/* battleObject_scanHitboxesAndSetFlags_80466D8 */
+typedef struct {
+    u32 flags;
+    u32 laterMask;
+    u32 mirrorX;
+    u32 mirrorY;
+    s32 originY;
+} HitboxScan;
+
+/* battle_findFarthestClearPanelColumn */
+typedef struct { u32 column; bool left_field; } FarthestClearColumn;
+
+/* battle_findPlayerByAlliance_800EB6C */
+typedef struct {
+    u32 result;  /* 0 if the opposing player is blinded, else 1 */
+    bool carry;  /* carry flag the lookup ends with */
+} BlindLookup;
+
+/* battle_isObjectInSpecialAiState_80159A2 */
+typedef struct {
+    bool is_special;
+    AIData *ai_data;   /* AI data of the last flag lookup */
+} SpecialAiStateResult;
+
+/* battle_selectOpposingAliveActor */
+typedef struct {
+    u32 panel_x;
+    u32 panel_y;
+    u32 target;
+    u32 attacker;
+} OpposingActorChoice;
+
+/* battle_syncEffectSlotBetweenBuffers_802C9EA */
+typedef struct {
+    RandomChipResult picker;    /* the chip picker's result, or the values left when it does not run */
+    bool carry, overflow;
+} EffectSlotSync;
+
+/* sprite_updateFlipFromDirection */
+typedef struct {
+    u32 flipMask;      /* flip bit mask, or 0 for a null object */
+    u32 frame;         /* new CurFrame value of the sprite */
+    u32 flip;          /* flip bits now set on the sprite */
+    u32 sprite;        /* address of the object's sprite data */
+    u32 flagsValue;    /* value the N/Z flags reflect */
+    bool carry;
+    bool overflow;
+} UpdateFlipResult;
+
+/* startScreen_runTriggerHandler_802FC9C */
+typedef struct {
+    u8 pad_00[0xA];
+    u16 StateFlags;
+} StartScreen_startScreen_runTriggerHandler_802FC9C;
+
+/* subsystem_launchChipTrader */
+typedef struct {
+    u32 status;
+    ScreenFadeResult fade;
+} ChipTraderLaunchResult;
 
 #endif

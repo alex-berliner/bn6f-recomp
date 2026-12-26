@@ -807,10 +807,15 @@ def convert(task: str, name: str, model: str, rounds: int = 2) -> dict[str, Any]
     return r
 
 
-def session() -> float:
-    """Percent used of Claude's 5-hour window."""
+def session(model: str = "sonnet") -> float:
+    """Percent used of the 5-hour window of MODEL's subscription; 100 when its week is over its pace (models.period_budget)."""
     out = subprocess.run([sys.executable, str(ROOT / "tools/models.py"), "usage"], capture_output=True, text=True, timeout=90).stdout
-    m = re.search(r"session (\d+)%", out)
+    if model.startswith("codex"):
+        m = re.search(r"^codex: 5-hour ([\d.]+)%, weekly ([\d.]+)% \(resets (\d+-\d+-\d+ \d+:\d+)", out, re.M)
+        if m and float(m[2]) >= backends.period_budget(time.mktime(time.strptime(m[3], "%Y-%m-%d %H:%M")), 7):
+            return 100.0
+    else:
+        m = re.search(r"session (\d+)%", out)
     if not m:
         raise SystemExit(f"cannot read the meter: {out[-300:]}")
     return float(m[1])
@@ -883,9 +888,9 @@ def cmd_run(a: argparse.Namespace) -> None:
     with pool(a.jobs) as ex:
         while jobs or (sent < len(todo) and not stopped):
             while len(jobs) < a.jobs and sent < len(todo) and not stopped:
-                if sent % 40 == 0:                    # the meter is read before each run of 40
+                if sent % (8 if a.model.startswith("codex") else 40) == 0:   # the meter is read before each run of 40 (Codex: 8 are about 1% of its week)
                     while True:
-                        used = session()
+                        used = session(a.model)
                         if (STORE / "stop").exists():     # a new limit while a run goes on
                             a.stop = float((STORE / "stop").read_text())
                         if used < a.stop or not a.wait:

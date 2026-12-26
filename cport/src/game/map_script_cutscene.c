@@ -1110,7 +1110,7 @@ static MapScriptJumpResult_MapScriptCmd_jump_if_game_state_44_equals jump_if_sav
     u32 savedMapId = gameState->SavedRealWorldMapId;
     MapScriptJumpResult_MapScriptCmd_jump_if_game_state_44_equals result;
 
-    MapScriptHalfword expected = read_map_script_halfword(script + MAP_ID_OPERAND_OFFSET);
+    MapScriptHalfword expected = read_map_script_halfword((u8 *)script + MAP_ID_OPERAND_OFFSET);
     if (savedMapId == expected.halfword) {
         MapScriptWord target = map_script_word_at(JUMP_TARGET_OPERAND_OFFSET_MapScriptCmd_jump_if_game_state_44_equals, (uintptr_t)script);
         result.nextScript = target.word;
@@ -1170,7 +1170,7 @@ static MapScriptJump jump_if_saved_map_differs(const u8 *script, u32 script_addr
     u32 saved_map = game_state->SavedRealWorldMapId;
     MapScriptJump jump;
 
-    MapScriptHalfword map_id = read_map_script_halfword(&script[CMD_MAP_ID_OFFSET]);
+    MapScriptHalfword map_id = read_map_script_halfword((u8 *)&script[CMD_MAP_ID_OFFSET]);
 
     if (saved_map == map_id.halfword) {
         jump.next_script = script_address + CMD_LENGTH;
@@ -3618,13 +3618,13 @@ static const u8 *cutscene_camera_simple_scroll(const u8 *script, CutsceneCameraI
 
     if (*initialized == 0) {
         *initialized = TRUE;
-        info->Timer = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(script + SCRIPT_TICKS_OFFSET);
+        info->Timer = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword((u8 *)script + SCRIPT_TICKS_OFFSET);
     }
 
     Camera *camera = eToolkit.CameraPtr;
-    scroll_axis(&camera->X, script, SCRIPT_DELTA_X_OFFSET);
-    scroll_axis(&camera->Y, script, SCRIPT_DELTA_Y_OFFSET);
-    scroll_axis(&camera->Z, script, SCRIPT_DELTA_Z_OFFSET);
+    scroll_axis(&camera->X, (u8 *)script, SCRIPT_DELTA_X_OFFSET);
+    scroll_axis(&camera->Y, (u8 *)script, SCRIPT_DELTA_Y_OFFSET);
+    scroll_axis(&camera->Z, (u8 *)script, SCRIPT_DELTA_Z_OFFSET);
 
     /* The sign test uses the full result, not the halfword that is stored. */
     s32 ticks_left = info->Timer - 1;
@@ -3683,7 +3683,7 @@ static u32 cutscene_camera_wait(const u8 *script, CutsceneCameraInfo *camera)
     if (*initialized == 0) {
         *initialized = TRUE;
         camera->Timer = read_cutscene_camera_script_halfword_ReadCutsceneCameraScriptHalfword(
-            script + WAIT_DURATION_OFFSET);
+            (u8 *)script + WAIT_DURATION_OFFSET);
     }
 
     /* The timer underflows on the run that finds it already at zero. */
@@ -5590,7 +5590,7 @@ typedef struct {
 /* Hold the cutscene script on this command until its event flag is set. */
 static CutsceneWaitResult_CutsceneCmd_wait_if_flag_clear cutscene_wait_if_flag_clear(const u8 *script, u32 script_address) {
     CutsceneWaitResult_CutsceneCmd_wait_if_flag_clear out;
-    out.operand = read_map_script_halfword(script + FLAG_OPERAND_OFFSET);
+    out.operand = read_map_script_halfword((u8 *)script + FLAG_OPERAND_OFFSET);
     out.flag = story_flag_test(out.operand.halfword);
 
     if ((out.flag.value & out.flag.mask) == 0) {
@@ -5651,7 +5651,7 @@ static CutsceneWaitResult_CutsceneCmd_wait_if_flag_set cutscene_wait_if_flag_set
     CutsceneWaitResult_CutsceneCmd_wait_if_flag_set out;
 
     /* Read the flag id that follows the command, then test it. */
-    MapScriptHalfword operand = read_map_script_halfword(script + FLAG_OPERAND_OFFSET_CutsceneCmd_wait_if_flag_set);
+    MapScriptHalfword operand = read_map_script_halfword((u8 *)script + FLAG_OPERAND_OFFSET_CutsceneCmd_wait_if_flag_set);
     EventFlagByte flag = story_flag_test(operand.halfword);
 
     *flag_id = operand.halfword;
@@ -6467,14 +6467,7 @@ static inline call_ReadMapScriptByte_result_CutsceneCmd_run_text_script call_Rea
     return (call_ReadMapScriptByte_result_CutsceneCmd_run_text_script){ result, base };
 }
 
-typedef struct { u32 leftover_a, leftover_b, leftover_c, operand, cutscene, leftover_d, script_pos; } call_chatbox_runScript_result;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* CutsceneCmd_run_text_script (0x08037A42, bn6f map_script_cutscene.s:4697)
  *
@@ -6482,8 +6475,8 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
  * it is an offset into the cutscene's data where the text script index is stored
  * (2-byte command). If it is the marker, the next operand is the script index
  * itself (3-byte command). Runs the text script from the cutscene's text archive
- * and returns the advanced script position. The last operand read from the
- * script is handed back through last_operand. */
+ * and returns the size of the command, by which the script position advances.
+ * The last operand read from the script is handed back through last_operand. */
 #define TEXT_SCRIPT_OPERAND_INDIRECT 0xFF
 
 enum {
@@ -6500,27 +6493,31 @@ static u32 cutscene_run_text_script(CutsceneState *cutscene, u8 *script_pos, u32
     if (source.operand != TEXT_SCRIPT_OPERAND_INDIRECT) {
         /* the operand picks which byte of the cutscene state holds the script index */
         const u8 *cutscene_bytes = (const u8 *)cutscene;
-        u32 archive = cutscene->TextArchivePtr;
+
+        u16 *archive = cutscene->TextArchive;
         u8 script_idx = cutscene_bytes[source.operand];
-        call_chatbox_runScript_result run = call_chatbox_runScript(archive, script_idx);
+        chatbox_runScript_impl(archive, script_idx);
         *last_operand = source.operand;
-        return run.script_pos + TEXT_SCRIPT_SHORT_CMD_SIZE;
+        return TEXT_SCRIPT_SHORT_CMD_SIZE;
     }
 
     call_ReadMapScriptByte_result_CutsceneCmd_run_text_script immediate =
         call_ReadMapScriptByte_CutsceneCmd_run_text_script(TEXT_SCRIPT_INDEX_OPERAND, source.script_pos);
-    u32 archive = cutscene->TextArchivePtr;
-    call_chatbox_runScript_result run = call_chatbox_runScript(archive, immediate.operand);
+
+    u16 *archive = cutscene->TextArchive;
+    chatbox_runScript_impl(archive, immediate.operand);
     *last_operand = immediate.operand;
-    return run.script_pos + TEXT_SCRIPT_LONG_CMD_SIZE;
+    return TEXT_SCRIPT_LONG_CMD_SIZE;
 }
 
 /* r5 = cutscene state, r7 = script position -> r7 advanced, r4 = last script operand read;
  * N/Z set to 1 (result of mov r0, #1) */
 Next CutsceneCmd_run_text_script(void) {
+    u32 cutscene = R5, script_pos = R7;
     u32 last_operand;
-    R7 = cutscene_run_text_script(G(CutsceneState, R5), G(u8, R7), &last_operand);
+    R7 = script_pos + cutscene_run_text_script(G(CutsceneState, cutscene), G(u8, script_pos), &last_operand);
     R4 = last_operand;
+    R5 = cutscene;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -7384,9 +7381,9 @@ static NaviTransformStep transform_player_navi_sprite(CutsceneState *state, u8 *
         }
 
         /* Three signed parameters for the offset. */
-        horizontal_delta = read_map_script_signed_byte_ReadMapScriptSignedByte(cursor, OFFSET_HORIZONTAL_OPERAND);
-        vertical_delta = read_map_script_signed_byte_ReadMapScriptSignedByte(cursor, OFFSET_VERTICAL_OPERAND);
-        rotation_delta = read_map_script_signed_byte_ReadMapScriptSignedByte(cursor, OFFSET_ROTATION_OPERAND);
+        horizontal_delta = read_map_script_signed_byte_ReadMapScriptSignedByte((s8 *)cursor, OFFSET_HORIZONTAL_OPERAND);
+        vertical_delta = read_map_script_signed_byte_ReadMapScriptSignedByte((s8 *)cursor, OFFSET_VERTICAL_OPERAND);
+        rotation_delta = read_map_script_signed_byte_ReadMapScriptSignedByte((s8 *)cursor, OFFSET_ROTATION_OPERAND);
         *transform_result = add_owplayer_navi_offsets(horizontal_delta, vertical_delta, rotation_delta);
         *vertical_value = vertical_delta;
         *rotation_value = rotation_delta;
@@ -7622,8 +7619,8 @@ Next CutsceneCmd_set_player_coords_anim_facing_as_npc(void) {
 /* ── CutsceneCmd_spawn_free_ow_map_object_specials ── */
 u8 read_map_script_byte(u8 *base, u32 offset);
 OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state_addr, u32 slot, u8 *command);
-u32 spawn_map_object_near_player(u32 slot_arg, u32 cutscene_state_addr, u32 script);
-SpawnRelativeResult spawn_map_object_relative_to_npc(u32 slot_sel, u32 cutscene_state_addr, u8 *script_cursor);
+u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_addr, u8 *script);
+SpawnRelativeResult spawn_map_object_relative_to_npc(u32 slot_sel, CutsceneState *cutscene_state_addr, u8 *script_cursor);
 FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, u32 script_pos, u32 pass, u32 offset);
 FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr, u32 pass_or_after, u32 offset_or_mask);
 
@@ -7653,8 +7650,8 @@ static void run_cutscene_special(u8 *script, CutsceneState *state,
     u32 nibble_bits = script_byte & SUBCMD_SELECT_MASK;
     u32 table_offset = nibble_bits >> 2;    /* 4 bytes per table entry */
     u32 handler = off_8037E38[table_offset / sizeof(*off_8037E38)];
-    u32 state_addr = *state_address;
-    u32 command = *script_pos;
+    CutsceneState *state_addr = state;
+    u8 *command = script;
 
     /* what every sub-command starts with; some keep part of it */
     *selected_nibble = nibble_bits;
@@ -7664,7 +7661,7 @@ static void run_cutscene_special(u8 *script, CutsceneState *state,
 
     switch (table_offset) {
     case SUBCMD_SPAWN: {
-        OwMapObjectSpawnResult spawned = spawn_ow_map_object_from_script(state_addr, script_byte, script);
+        OwMapObjectSpawnResult spawned = spawn_ow_map_object_from_script((u32)(uintptr_t)state_addr, script_byte, script);
         *map_param = spawned.word_param;
         *state_address = spawned.cutscene_state;
         *script_pos = spawned.next_command;
@@ -7672,7 +7669,7 @@ static void run_cutscene_special(u8 *script, CutsceneState *state,
     }
     case SUBCMD_SPAWN_NEAR_PLAYER:
         *script_pos = spawn_map_object_near_player(script_byte, state_addr, command);
-        *state_address = state_addr;
+        *state_address = (u32)(uintptr_t)state_addr;
         break;
     case SUBCMD_SPAWN_NEAR_NPC: {
         SpawnRelativeResult spawned = spawn_map_object_relative_to_npc(script_byte, state_addr, script);
@@ -7680,12 +7677,12 @@ static void run_cutscene_special(u8 *script, CutsceneState *state,
         *selected_offset = spawned.y;
         *selected_handler = spawned.z;
         *map_param = spawned.arg_word;
-        *state_address = state_addr;
-        *script_pos = command + SPAWN_NEAR_NPC_COMMAND_BYTES;
+        *state_address = (u32)(uintptr_t)state_addr;
+        *script_pos = (u32)(uintptr_t)command + SPAWN_NEAR_NPC_COMMAND_BYTES;
         break;
     }
     case SUBCMD_FREE_ONE: {
-        FreedMapObjectSlot freed = free_cutscene_map_object(script_byte, state, command, table_offset, handler);
+        FreedMapObjectSlot freed = free_cutscene_map_object(script_byte, state, (u32)(uintptr_t)command, table_offset, handler);
         *selected_nibble = freed.free_mask;
         *selected_offset = freed.free_pass;
         *selected_handler = freed.free_offset;
@@ -7694,7 +7691,7 @@ static void run_cutscene_special(u8 *script, CutsceneState *state,
         break;
     }
     case SUBCMD_FREE_ALL: {
-        FreeMapObjectsLeftovers freed = free_map_object_slots(state, command, nibble_bits, table_offset, handler);
+        FreeMapObjectsLeftovers freed = free_map_object_slots(state, (u32)(uintptr_t)command, nibble_bits, table_offset, handler);
         *selected_nibble = freed.mask_or_addr;
         *selected_offset = freed.pass_or_after;
         *selected_handler = freed.offset_or_mask;
@@ -7858,14 +7855,14 @@ enum {
 /* Spawn an overworld map object at an offset from the overworld player, and
  * keep its pointer in one of the cutscene's 16 map object slots.
  * Returns the script pointer advanced past this command. */
-u32 spawn_map_object_near_player(u32 slot_arg, u32 cutscene_state_addr, u32 script) {
-    CutsceneState *cutscene_state = G(CutsceneState, cutscene_state_addr);
-    u32 *slot = G(u32, cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44 + ((slot_arg & 0xF) << 2));
+u32 spawn_map_object_near_player(u32 slot_arg, CutsceneState *cutscene_state_addr, u8 *script) {
+    CutsceneState *cutscene_state = cutscene_state_addr;
+    u32 *slot = G(u32, (u32)(uintptr_t)cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44 + ((slot_arg & 0xF) << 2));
 
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
 
     /* The script's offsets are whole units; coordinates are 16.16 fixed point */
-    call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player x_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_X_OFFSET, script);
+    call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player x_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_X_OFFSET, (u32)(uintptr_t)script);
     call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player y_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_Y_OFFSET, x_offset.r7);
     call_ReadMapScriptHalfword_result_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player z_offset = call_ReadMapScriptHalfword_MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(ARG_Z_OFFSET, y_offset.r7);
     u32 x = player.r0 + (x_offset.r4 << 16);
@@ -7887,7 +7884,7 @@ u32 spawn_map_object_near_player(u32 slot_arg, u32 cutscene_state_addr, u32 scri
  * r7 = script pointer) -> r7; r5 is kept, Z clear (continue the script) */
 Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player(void) {
     u32 cutscene_state = R5;    /* spawning leaves the new object in r5 */
-    R7 = spawn_map_object_near_player(R4, cutscene_state, R7);
+    R7 = spawn_map_object_near_player(R4, G(CutsceneState, cutscene_state), G(u8, R7));
     R5 = cutscene_state;
     R0 = 1;
     SET_FLAGS_NZ(R0);
@@ -7948,11 +7945,11 @@ static u32 spawn_overworld_map_object_MapScriptSubCmd_spawn_ow_map_object_relati
  *   halfword 8  z offset
  *   word   0xA  extra argument passed to the spawner in r4 */
 SpawnRelativeResult spawn_map_object_relative_to_npc(
-        u32 slot_sel, u32 cutscene_state_addr, u8 *script_cursor)
+        u32 slot_sel, CutsceneState *cutscene_state_addr, u8 *script_cursor)
 {
-    CutsceneState *cutscene_state = G(CutsceneState, cutscene_state_addr);
+    CutsceneState *cutscene_state = cutscene_state_addr;
     /* low nibble of the selector picks one of 16 pointer slots in the state */
-    u32 *slot_addr = G(u32, cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44
+    u32 *slot_addr = G(u32, (u32)(uintptr_t)cutscene_state_addr + oCutsceneState_owMapObjectPtrs_44
                   + (slot_sel & 0xF) * 4);
 
     u32 npc_index = call_read_script_byte(2, (u32)(uintptr_t)slot_addr, script_cursor);
@@ -7991,7 +7988,7 @@ SpawnRelativeResult spawn_map_object_relative_to_npc(
  *    c/v from the cursor addition, nz from the final r0 = 1. */
 Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(void) {
     u32 saved_r5 = R5, script_cursor = R7;
-    SpawnRelativeResult r = spawn_map_object_relative_to_npc(R4, R5, G(u8, script_cursor));
+    SpawnRelativeResult r = spawn_map_object_relative_to_npc(R4, G(CutsceneState, R5), G(u8, script_cursor));
     R0 = 1, R1 = r.x, R2 = r.y, R3 = r.z;
     R4 = r.arg_word, R5 = saved_r5, R6 = r.slot_addr, R7 = script_cursor + 0xE;
     SET_FLAGS_ADD(script_cursor, 0xE);   /* `adds r7, r7, #0xE` cursor advance */
@@ -8417,7 +8414,7 @@ enum {
 
 /* Play the sound effect whose ID follows the opcode; returns that ID. */
 static u32 cutscene_play_sound(const u8 *command, u32 sound_param) {
-    MapScriptHalfword operand = read_map_script_halfword(command + 1);
+    MapScriptHalfword operand = read_map_script_halfword((u8 *)command + 1);
 
     play_sound_effect(operand.halfword, sound_param);
     return operand.halfword;
@@ -9480,7 +9477,7 @@ enum {
 /* Encryption cutscene command: reads the pack index from the script and
  * re-encrypts that byte of the pack. Returns the operand that was read. */
 static MapScriptHalfword encryption_cmd(const u8 *script) {
-    MapScriptHalfword index = read_map_script_halfword(script + PACK_INDEX_OPERAND_OFFSET);
+    MapScriptHalfword index = read_map_script_halfword((u8 *)script + PACK_INDEX_OPERAND_OFFSET);
     encryption_apply_pack_byte(index.halfword);
     return index;
 }

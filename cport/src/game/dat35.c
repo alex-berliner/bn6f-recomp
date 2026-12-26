@@ -765,11 +765,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0){ R0, R1, R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F2D0;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F2D0 call_camera_copyLinkStateToEnd_sub_812F2D0(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_sub_812F2D0){ result, false, false };
 }
 
@@ -988,11 +988,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchMod
     return (call_link_dispatchModeHandler_803EAE4_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool z; bool n; bool c; bool v; } call_camera_copyLinkStateToEnd_result;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result call_camera_copyLinkStateToEnd(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result){ result, result == 0, (s32)result < 0, false, false };
 }
 
@@ -1017,11 +1017,11 @@ static inline call_sub_81323B0_result call_sub_81323B0(u32 r0, u32 r5) {
     return (call_sub_81323B0_result){ R0, R2, R3, R6, R7 };
 }
 
-LinkCompareResult compare_link_states(u32 list, u32 entry_r7);
+LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 entry_r7);
 typedef struct { u32 value; u32 value2; } call_e_compareLinkStates_result_sub_812F390;
 /* generated wrapper: e_compareLinkStates calls its typed function compare_link_states directly (C values, no guest registers) */
 static inline call_e_compareLinkStates_result_sub_812F390 call_e_compareLinkStates_sub_812F390(u32 list) {
-    LinkCompareResult result = compare_link_states(list, 0);
+    LinkCompareResult result = compare_link_states(G(LinkEntry_e_compareLinkStates, list), 0);
     return (call_e_compareLinkStates_result_sub_812F390){ result.r0, result.r3 };
 }
 
@@ -1257,11 +1257,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F494 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F494){ R0, R1, R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F494;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F494 call_camera_copyLinkStateToEnd_sub_812F494(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_sub_812F494){ result, false };
 }
 
@@ -1812,11 +1812,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F628 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F628){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F628;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F628 call_camera_copyLinkStateToEnd_sub_812F628(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_sub_812F628){ result, false, false };
 }
 
@@ -2155,11 +2155,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F7C8;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F7C8 call_camera_copyLinkStateToEnd_sub_812F7C8(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_sub_812F7C8){ result, false, false };
 }
 
@@ -2390,11 +2390,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F858 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F858){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F858;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copyLinkStateToEnd_sub_812F858(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_sub_812F858){ result, false, false };
 }
 
@@ -2408,7 +2408,7 @@ LinkState *eLinkState_address(void);
 /* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
 static inline LinkState *call_link_getELinkStateAddress_803E8F8_sub_812F858(void) {
     LinkState *result = eLinkState_address();
-    return G(LinkState, ((u32)(uintptr_t)result));
+    return result;
 }
 
 u32 get_link_state_unk38(void);
@@ -2656,11 +2656,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F920 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F920){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F920;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F920 call_camera_copyLinkStateToEnd_sub_812F920(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_sub_812F920){ result, false, false };
 }
 
@@ -3301,7 +3301,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 
 /* Pointer to the chip list of one slot. */
 static u32 chip_slot_base(u32 slot) {
-    return eToolkit.S_Chip_2002178_Ptr + slot * CHIP_SLOT_SIZE;
+    return (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr + slot * CHIP_SLOT_SIZE;
 }
 
 /* Take every chip listed in one slot. Returns the chip-list pointer the callee left in r7. */
@@ -4265,10 +4265,10 @@ static inline u32 call_sub_803DD60_sub_812FFA0(void) {
     return check_mode_or_link_state().is_set;
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd_sub_812FFA0(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 u32 set_entry_value0c_wrap(u32 entry_index_raw, u32 value);

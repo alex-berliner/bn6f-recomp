@@ -975,49 +975,47 @@ Next battle_ai_updatePowerAttackCharge_8012EBC(void) {
 }
 
 /* ── returnBoolIfAIDataFlagsAreSet_8012F3E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flags; u32 aux; } call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E;
-/* register form: generated wrapper: GetAIData_Unk_44_Flag has no typed C interface yet */
-static inline call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E call_GetAIData_Unk_44_Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(GetAIData_Unk_44_Flag);
-    return (call_GetAIData_Unk_44_Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E){ R0, R3 };
-}
+AIDataFlags read_ai_data_flags(BattleObject *battle_object);
+struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x48Flag(BattleObject *battle_object);
 
-typedef struct { u32 flags; u32 ai_data; } call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E;
-/* register form: generated wrapper: GetAIDataUnk0x48Flag has no typed C interface yet */
-static inline call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E call_GetAIDataUnk0x48Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(GetAIDataUnk0x48Flag);
-    return (call_GetAIDataUnk0x48Flag_result_returnBoolIfAIDataFlagsAreSet_8012F3E){ R0, R3 };
-}
-
-/* AI flag masks checked by ai_data_flags_are_set */
+/* AI flag masks checked by check_ai_data_flags */
 static const u32 AI_FLAGS_44_BLOCK_MASK = 0x1000002Fu; /* any of these set in the first flag word rejects */
 static const u32 AI_FLAGS_48_BLOCK_BIT  = 0x200u;      /* set in the second flag word rejects */
 static const u32 AI_FLAGS_48_NEEDED_BIT = 0x10u;       /* must be set in the second flag word (A button held) */
 
-/* Returns 1 if the AI data flags that gate this action are all in the expected
+/* Outcome of the flag check, with the AI data that the flags were read from */
+typedef struct { u32 is_set; AIData *ai_data; } AIDataFlagCheck;
+
+/* is_set is 1 if the AI data flags that gate this action are all in the expected
  * state, else 0. Checks the block mask on the first flag word, then the block bit
- * and the needed bit on the second. Any set bit in the first two checks rejects. */
-u32 ai_data_flags_are_set(u32 ai_data) {
-    u32 flags_44 = call_GetAIData_Unk_44_Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(ai_data).flags;
-    if (flags_44 & AI_FLAGS_44_BLOCK_MASK)
-        return 0;
+ * and the needed bit on the second. */
+static AIDataFlagCheck check_ai_data_flags(BattleObject *battle_object) {
+    AIDataFlags first = read_ai_data_flags(battle_object);
+    if (first.flags & AI_FLAGS_44_BLOCK_MASK)
+        return (AIDataFlagCheck){ 0, first.ai_data };
 
-    u32 flags_48 = call_GetAIDataUnk0x48Flag_returnBoolIfAIDataFlagsAreSet_8012F3E(ai_data).flags;
-    if (flags_48 & AI_FLAGS_48_BLOCK_BIT)
-        return 0;
-    if (!(flags_48 & AI_FLAGS_48_NEEDED_BIT))
-        return 0;
+    struct AIDataFlagsResult_GetAIDataUnk0x48Flag second =
+        read_ai_data_flags_GetAIDataUnk0x48Flag(battle_object);
+    if (second.flags & AI_FLAGS_48_BLOCK_BIT)
+        return (AIDataFlagCheck){ 0, second.ai_data };
+    if (!(second.flags & AI_FLAGS_48_NEEDED_BIT))
+        return (AIDataFlagCheck){ 0, second.ai_data };
 
-    return 1;
+    return (AIDataFlagCheck){ 1, second.ai_data };
 }
 
-/* returnBoolIfAIDataFlagsAreSet_8012F3E(r5 = AI data) -> r0, flags from r0.
- * r3 is left as the last callee set it. */
+/* The exported interface takes the battle object's address as a number, because
+ * callers in other files pass it that way; it is converted to a pointer here. */
+u32 ai_data_flags_are_set(BattleObject *battle_object_address) {
+    return check_ai_data_flags(battle_object_address).is_set;
+}
+
+/* returnBoolIfAIDataFlagsAreSet_8012F3E(r5 = battle object) -> r0, flags from r0,
+ * r3 = the object's AI data. */
 Next returnBoolIfAIDataFlagsAreSet_8012F3E(void) {
-    R0 = ai_data_flags_are_set(R5);
+    AIDataFlagCheck check = check_ai_data_flags(G(BattleObject, R5));
+    R0 = check.is_set;
+    R3 = (u32)(uintptr_t)check.ai_data;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1464,7 +1462,7 @@ Next pwrAtkRelated_readsFromJoypad_8012FC8(void) {
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u32 call_getChip8021DA8_ai_tryUseChipFromHand_8013236(u32 which_chip) {
-    return chip_data_ptr_getChip8021DA8(which_chip).addr;
+    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_ai_tryUseChipFromHand_8013236;
@@ -1596,7 +1594,7 @@ enum {
     NO_CHIP_IN_HAND = 0xFFFF,
 };
 
-u32 ai_data_flags_are_set(u32 ai_data);
+u32 ai_data_flags_are_set(BattleObject *ai_data);
 CurChipLookup lookup_current_chip(BattleObject *battle_object);
 u32 ai_try_use_chip_from_hand(s32 chip_id, BattleObject *battle_object);
 
@@ -1612,7 +1610,7 @@ ChipSelectResult try_select_chip_from_hand(u32 ctx4, BattleObject *battleObject,
         return result;
 
     /* The AI's flag check must pass. */
-    if (ai_data_flags_are_set((uintptr_t)battleObject) == 0)
+    if (ai_data_flags_are_set(battleObject) == 0)
         return result;
 
     u32 chip = lookup_current_chip(battleObject).chip;
@@ -1636,7 +1634,7 @@ Next aiTrySelectChipFromHand_801336C(void) {
 }
 
 /* ── aiAttackingBuster_8013396 ── */
-u32 ai_data_flags_are_set(u32 ai_data);
+u32 ai_data_flags_are_set(BattleObject *ai_data);
 
 enum {
     BPWR_ATK_NONE = 0xFF, /* AIData.BPwrAtk value for which no buster attack is reported */
@@ -1650,7 +1648,7 @@ u32 ai_attacking_buster(BattleObject *battle_object) {
     if (ai_data->BPwrAtk == BPWR_ATK_NONE)
         return 0;
     /* the flag check takes the battle object's address */
-    return ai_data_flags_are_set((uintptr_t)battle_object) != 0;
+    return ai_data_flags_are_set(battle_object) != 0;
 }
 
 /* aiAttackingBuster_8013396: r5 = battle object, lr = return -> nz c v r0 */
@@ -1925,14 +1923,14 @@ NaviStatsAddr navi_stats_addr(u32 navi_index) {
     NaviStatsAddr s;
     s.entry_offset = navi_index * sizeof(NaviStats);
     s.table_base = A_eBattleNaviStats0;
-    s.entry_address = s.entry_offset + s.table_base;
+    s.entry_address = (u8 *)&eBattleNaviStats0 + s.entry_offset;
     return s;
 }
 
 /* GetBattleNaviStatsAddr(r0 = index) -> r0 = entry address, r1 = table base */
 Next GetBattleNaviStatsAddr(void) {
     NaviStatsAddr s = navi_stats_addr(R0);
-    R0 = s.entry_address;
+    R0 = (u32)(uintptr_t)s.entry_address;
     R1 = s.table_base;
     SET_FLAGS_ADD(s.entry_offset, s.table_base);
     RETURN_TO_CALLER();
@@ -2004,7 +2002,7 @@ Next GetBattleNaviStats2034A60Addr(void) {
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
 static inline u8 *call_GetBattleNaviStatsAddr_SetBattleNaviStatsByte(u32 navi_index) {
-    return G(u8, navi_stats_addr(navi_index).entry_address);
+    return navi_stats_addr(navi_index).entry_address;
 }
 
 /* Store the low byte of `value` at byte offset `offset` inside the NaviStats block
@@ -2368,7 +2366,7 @@ Next SetBattleNaviStatsByte_AllianceFromBattleObject(void) {
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
 static inline u32 call_GetBattleNaviStatsAddr_SetBattleNaviStatsHword_AllianceFromBattleObject(u32 navi_index) {
-    return navi_stats_addr(navi_index).entry_address;
+    return (u32)(uintptr_t)navi_stats_addr(navi_index).entry_address;
 }
 
 /* Write one halfword field of the NaviStats belonging to the battle object's side
@@ -3399,8 +3397,8 @@ typedef struct { BattleObject *r5; } call_SpawnCounterPinkRingMaybe_80C4C12_resu
 BattleObject *spawn_counter_pink_ring(u32 x, u32 y, u32 z, u32 params, BattleObject *owner, u32 *slot_addr_addr);
 /* generated wrapper: SpawnCounterPinkRingMaybe_80C4C12 calls its typed function spawn_counter_pink_ring directly (C values, no guest registers) */
 static inline call_SpawnCounterPinkRingMaybe_80C4C12_result call_SpawnCounterPinkRingMaybe_80C4C12(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 *r7) {
-    BattleObject *result = spawn_counter_pink_ring(r1, r2, r3, r4, G(BattleObject, r5), G(u32, ((u32)(uintptr_t)r7)));
-    return (call_SpawnCounterPinkRingMaybe_80C4C12_result){ G(BattleObject, ((u32)(uintptr_t)result)) };
+    BattleObject *result = spawn_counter_pink_ring(r1, r2, r3, r4, G(BattleObject, r5), r7);
+    return (call_SpawnCounterPinkRingMaybe_80C4C12_result){ result };
 }
 
 /* If the player's battle object is alive, is a player-type actor with a low AI index,
@@ -4558,7 +4556,7 @@ static void apply_battle_effect(u32 index, BattleObject *battle_object) {
     }
 }
 
-static void run_battle_effect_handler(BattleObject *battle_object) {
+void run_battle_effect_handler(BattleObject *battle_object) {
     u32 effects = get_battle_effects_GetBattleEffects();
     /* The mode is only queried without this effect bit; its value changes nothing. */
     if ((effects & SKIP_MODE_CHECK_EFFECT) == 0)
@@ -13247,11 +13245,6 @@ struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x4
 /* Flag bit tested on the AI data word returned by GetAIDataUnk0x48Flag. */
 #define AI_UNK0X48_FLAG_80 0x80
 
-typedef struct {
-    u32 value;        /* 1 if the flag bit is set, else 0 (also 0 for a null object) */
-    u32 flag_copy;    /* same as value; the entry value for a null object */
-    AIData *ai_data;  /* the object's AI data; the entry value for a null object */
-} AIUnk0x48FlagCheck;
 
 /* Null-safe test of flag 0x80 in the battle object's AI flags word. */
 AIUnk0x48FlagCheck check_ai_unk0x48_flag0x80(BattleObject *battle_object, u32 entry_flag_copy, AIData *entry_ai_data) {
@@ -13312,14 +13305,10 @@ AIDataFlags read_ai_data_flags(BattleObject *battle_object);
 #define AI_FLAG_48_SPECIAL 0x100
 #define AI_FLAG_44_SPECIAL 0x40
 
-typedef struct {
-    bool is_special;
-    AIData *ai_data;   /* AI data of the last flag lookup */
-} SpecialAiStateResult;
 
 /* Tells whether the battle object's AI data has either "special state" flag set.
  * A null object is never in a special state and leaves the AI data pointer as it was. */
-static SpecialAiStateResult is_object_in_special_ai_state(BattleObject *object, AIData *ai_data) {
+SpecialAiStateResult is_object_in_special_ai_state(BattleObject *object, AIData *ai_data) {
     struct AIDataFlagsResult_GetAIDataUnk0x48Flag flags_48;
     AIDataFlags flags_44;
 
@@ -13479,7 +13468,7 @@ void set_navi_stats_byte_for_object(BattleObject *battle_object, u32 offset, u8 
  * clear, the navi state is not one of the pausing ones, and the status kind is in the ticking
  * range.  A NULL battle object, or an already-empty timer, does nothing.
  * Returns the new timer value if one was stored, else `untouched_value` as it was passed in. */
-static u32 tick_navi_countdown_timer(BattleObject *battle_object, u32 untouched_value) {
+u32 tick_navi_countdown_timer(BattleObject *battle_object, u32 untouched_value) {
     if (battle_object == NULL)
         return untouched_value;
 
@@ -13966,7 +13955,7 @@ typedef struct { u32 entry_address; u32 table_base; bool z; bool n; bool c; bool
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
 static inline call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC call_GetBattleNaviStatsAddr_battle_setPlayerNaviStatsField0E_8015BEC(u32 navi_index) {
     NaviStatsAddr result = navi_stats_addr(navi_index);
-    return (call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC){ result.entry_address, result.table_base, (u32)result.entry_offset + (u32)result.table_base == 0, (s32)((u32)result.entry_offset + (u32)result.table_base) < 0, (u32)result.entry_offset + (u32)result.table_base < (u32)result.entry_offset, ((~((u32)result.entry_offset ^ (u32)result.table_base) & ((u32)result.entry_offset ^ ((u32)result.entry_offset + (u32)result.table_base))) >> 31) != 0 };
+    return (call_GetBattleNaviStatsAddr_result_battle_setPlayerNaviStatsField0E_8015BEC){ (u32)(uintptr_t)result.entry_address, result.table_base, (u32)result.entry_offset + (u32)result.table_base == 0, (s32)((u32)result.entry_offset + (u32)result.table_base) < 0, (u32)result.entry_offset + (u32)result.table_base < (u32)result.entry_offset, ((~((u32)result.entry_offset ^ (u32)result.table_base) & ((u32)result.entry_offset ^ ((u32)result.entry_offset + (u32)result.table_base))) >> 31) != 0 };
 }
 
 /* Combinations that no subtraction can produce (N=0 C=0 V=1, and N=C=V=1) fall back to 0 - 0 and are
@@ -15254,7 +15243,7 @@ UniqueAddResult list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(u32 listAr
 u32 read_alliance_permission_flags(u32 unused_arg);
 u32 is_current_turn_battle_object(u32 object_handle, u32 turn_id);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-void set_sprite_alpha_blend(u32 alpha_level, u32 object);
+void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object);
 
 enum {
     JOIN_INIT_DONE = 4,            /* PhaseInitialized once an opposing object is listed */
@@ -15272,7 +15261,7 @@ enum {
  * reset the sprite alpha and advance the phase; otherwise keep the object hidden.
  * flagMaskOut receives the visibility flag mask on every path except the join, where it is left
  * as the callees leave it. */
-static void join_ally_update(BattleObject *obj, u32 objAddr, u32 *flagMaskOut) {
+static void join_ally_update(BattleObject *obj, ObjectHeader *objAddr, u32 *flagMaskOut) {
     if (obj->PhaseInitialized == 0) {
         BattleState *battleState = eToolkit.BattleStatePtr;
         u8 playerSide = battleState->PlayerSide;
@@ -15283,10 +15272,10 @@ static void join_ally_update(BattleObject *obj, u32 objAddr, u32 *flagMaskOut) {
             *flagMaskOut = OBJECT_FLAG_VISIBLE;
             return;
         }
-        list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, objAddr);
+        list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, (u32)(uintptr_t)objAddr);
         obj->PhaseInitialized = JOIN_INIT_DONE;
     } else if ((read_alliance_permission_flags(A_eToolkit) & 1) != 0) {
-        u32 isCurrentTurn = is_current_turn_battle_object(0, objAddr);
+        u32 isCurrentTurn = is_current_turn_battle_object(0, (u32)(uintptr_t)objAddr);
 
         if (isCurrentTurn != 0) {
             play_sound_effect(ALLY_JOIN_SOUND, isCurrentTurn);
@@ -15303,7 +15292,7 @@ static void join_ally_update(BattleObject *obj, u32 objAddr, u32 *flagMaskOut) {
 }
 
 Next battleObject_joinAlly_80163B4(void) {
-    join_ally_update(G(BattleObject, R5), R5, &R1);
+    join_ally_update(G(BattleObject, R5), G(ObjectHeader, R5), &R1);
     RETURN_TO_CALLER();
 }
 

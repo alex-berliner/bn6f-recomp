@@ -16,10 +16,10 @@ static inline u32 call_battle_testFlag0x40_800A8F8(void) {
     return is_battle_flag_0x40_set();
 }
 
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 u32 battle_get_chip_use_frame_counter(void);
@@ -6166,7 +6166,7 @@ Next battleObject_resetCollisionState_801A2B0(void) {
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
 /* Clear the chip selection on a battle object whose collision flags include 0x10.
@@ -8045,7 +8045,7 @@ static inline call_object_spawnHiteffect_result_battleObject_processCollisionRes
  * Some callees hand back a different object pointer, so the current one is
  * carried from call to call. Returns the object pointer as it stands at the end.
  * entry_r4 is the caller's r4, which object_removeCollisionData receives as is. */
-static u32 process_collision_results_battleObject_processCollisionResults_801A9B8(BattleObject *object, u32 entry_r4) {
+u32 process_collision_results_battleObject_processCollisionResults_801A9B8(BattleObject *object, u32 entry_r4) {
     call_sprite_clearFinalPalette_battleObject_processCollisionResults_801A9B8(((ObjectHeader *)object));
     u32 collision = (uintptr_t)object->CollisionDataPtr;
 
@@ -8282,16 +8282,6 @@ typedef struct {
     u32 objectWord;
 } PerFrameLeftovers;
 
-typedef struct {
-    u32 resultWord;        /* first result word */
-    u32 resultDetail;      /* second result word */
-    u32 collisionWord;     /* collision word the caller sees */
-    u32 scratchWord;       /* scratch word the caller sees */
-    u32 objectWord;        /* object the caller sees */
-    u32 nzValue;           /* value whose N/Z the update leaves in the flags */
-    u32 carryLhs;          /* an addition that reproduces the wanted C and V */
-    u32 carryRhs;
-} PerFrameUpdateResult;
 
 /* Build the result, encoding the wanted C and V flags as operands of an addition. */
 static PerFrameUpdateResult per_frame_result(u32 resultWord, u32 resultDetail, u32 nzValue,
@@ -8329,7 +8319,7 @@ static void leave_in_r3(u32 value) {
 /* Per-frame upkeep of a battle object: statuses, panel effects, incoming hits,
  * damage, timers and finally the hit effect. Its outputs are the values the
  * last guest call left in each register. */
-static PerFrameUpdateResult run_per_frame_update(u32 removeContext, BattleObject *object_addr, u32 entryCollisionWord) {
+PerFrameUpdateResult run_per_frame_update(u32 removeContext, BattleObject *object_addr, u32 entryCollisionWord) {
     BattleObject *object = object_addr;
     call_sprite_clearFinalPalette_result palette = call_sprite_clearFinalPalette_battleObject_runPerFrameUpdate_801AA48(((ObjectHeader *)object_addr));
     CollisionData *collisionData = object->CollisionDataPtr;
@@ -8597,16 +8587,12 @@ static inline call_object_spawnHiteffect_result_battleObject_processCollisionRes
     return (call_object_spawnHiteffect_result_battleObject_processCollisionResultsByMode_801AAC0){ R0, R1, R2, R3, G(BattleObject, R5), R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 r4;
-    u32 r5;
-} CollisionResultsRegs;
 
 /* Process the results of a collision for one battle object: remove its collision data,
  * then (if the battle is still running and the object isn't flagged) apply barrier, panel,
  * impact, buff, damage and hit-effect handling in order.
  * r4 is restored by the original's pop; r5 is returned as the callees leave it. */
-static CollisionResultsRegs process_collision_results(u32 r4, BattleObject *r5) {
+CollisionResultsRegs process_collision_results(u32 r4, BattleObject *r5) {
     CollisionResultsRegs out;
     u32 r7, r2;
     out.r4 = r4;
@@ -8852,7 +8838,7 @@ static inline call_object_spawnHiteffect_result_battleObject_handleCollisionAndS
 /* Per-frame collision and status processing for one battle object: drops its old
  * collision data, ticks barrier/panel/timer statuses, applies whatever hit it took
  * this frame and finally spawns the hit effect. Returns the battle object. */
-static u32 handle_collision_and_status_tick(u32 removal_context, BattleObject *object) {
+u32 handle_collision_and_status_tick(u32 removal_context, BattleObject *object) {
     CollisionData *collision;
 
     call_sprite_clearFinalPalette_battleObject_handleCollisionAndStatusTick_801AB40(((ObjectHeader *)object));
@@ -12645,20 +12631,24 @@ static inline u32 call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(Batt
     return object_read_flags(object);
 }
 
-/* Kills the object (HP = 0) when its bubble source has flag 0x100 set,
- * but only while its AI data has DisableCounterDecrement == 1.
+enum {
+    BUBBLE_SOURCE_BUBBLED_FLAG = 0x100 /* object flag: bubbled */
+};
+
+/* Kills the object (HP = 0) when its bubble source is bubbled,
+ * but only while its AI data has IsUncountedActor == 1.
  * Returns the object pointer unchanged. */
 u32 battleObject_killIfBubbleFlag(BattleObject *object) {
     AIData *aiData = object->AIDataPtr;
-    if (aiData == 0)
+    if (aiData == NULL)
         return (uintptr_t)object;
     if (aiData->IsUncountedActor != 1)
         return (uintptr_t)object;
-    BattleObject *bubbleSource = G(BattleObject, aiData->BubbleSourceObjectPtr);
-    if (bubbleSource == 0)
+    BattleObject *bubbleSource = aiData->BubbleSourceObjectPtr;
+    if (bubbleSource == NULL)
         return (uintptr_t)object;
     u32 flags = call_object_getFlag_battleObject_killIfBubbleFlag_801B9BC(bubbleSource);
-    if ((flags & 0x100) == 0)
+    if ((flags & BUBBLE_SOURCE_BUBBLED_FLAG) == 0)
         return (uintptr_t)object;
     object->HP = 0;
     return (uintptr_t)object;

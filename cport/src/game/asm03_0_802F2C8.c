@@ -48,7 +48,7 @@ void startScreen_clear_and_reset_index(void) {
     call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
     /* Write 0 to the main jump-table index byte, selecting the render step */
-    u8 *index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *index_ptr = eToolkit.MainJumptableIndexPtr;
     ST8(index_ptr, 0);
 }
 
@@ -1030,23 +1030,19 @@ static inline void call_scriptListRun_8001158_startScreen_runTriggerHandler_802F
 }
 
 /* Start screen state, layout as this function uses it. */
-typedef struct {
-    u8 pad_00[0xA];
-    u16 StateFlags;
-} StartScreen;
 
 enum {
     START_SCREEN_FLAG_RUN_TRIGGER = 0x200
 };
 
 /* Run the start screen's trigger script when its trigger flag is set. */
-void run_start_screen_trigger(const StartScreen *startScreen) {
+void run_start_screen_trigger(const StartScreen_startScreen_runTriggerHandler_802FC9C *startScreen) {
     if (startScreen->StateFlags & START_SCREEN_FLAG_RUN_TRIGGER)
         call_scriptListRun_8001158_startScreen_runTriggerHandler_802FC9C(A_byte_802FCB4);
 }
 
 Next startScreen_runTriggerHandler_802FC9C(void) {
-    run_start_screen_trigger(G(StartScreen, R5));
+    run_start_screen_trigger(G(StartScreen_startScreen_runTriggerHandler_802FC9C, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1075,10 +1071,10 @@ Next startScreen_initGfx_802FCC0(void) {
 
 /* ── copyBGTiles_802FD3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -1837,7 +1833,8 @@ Next nullsub_7(void) {
  * The source pointer is read once, before any field is written, as the
  * original does. */
 void camera_load_position_from_source(Camera *camera) {
-    Rec_camera_load_position_from_source_source *source = G(Rec_camera_load_position_from_source_source, camera->PositionSrcPtr);
+
+    Rec_camera_load_position_from_source_source *source = camera->PositionSrc;
 
     camera->X = source->unk_00;
     camera->Y = source->unk_04;
@@ -2431,7 +2428,7 @@ Next nullsub_60(void) {
  * height, the palette and tileset pointers, and the address of the buffer the
  * tilemap will be decompressed into. */
 void init_map_tiles_state(u32 map_group, u32 map_number) {
-    const u32 *descriptor_table;
+    Rec_init_map_tiles_state_descriptor *const *descriptor_table;
     u32 *callback_table;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
@@ -2445,7 +2442,7 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
         map_group -= INTERNET_MAP_GROUP_START;
     }
 
-    Rec_init_map_tiles_state_descriptor *descriptor = G(Rec_init_map_tiles_state_descriptor, descriptor_table[map_group]
+    Rec_init_map_tiles_state_descriptor *descriptor = (Rec_init_map_tiles_state_descriptor *)((u8 *)descriptor_table[map_group]
                    + map_number * oMapBGDescriptor_Size);
     eMapTilesState200be70.MapBGDescriptorPtr = (u32)(uintptr_t)descriptor;
 
@@ -2458,7 +2455,7 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
              callbacks[i]);
     }
 
-    Rec_init_map_tiles_state_tilemap *tilemap = G(Rec_init_map_tiles_state_tilemap, descriptor->unk_08);
+    Rec_init_map_tiles_state_tilemap *tilemap = descriptor->unk_08;
     u32 decomp_buffer = A_eDecompBuffer2013A00;
 
     eMapTilesState200be70.MapWidth = tilemap->unk_00;
@@ -2756,7 +2753,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
     call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((uintptr_t)anim->TilemapSrc + TILEMAP_LZ77_OFFSET,
                                                           A_eDecompressionBuf2034A00);
     u32 dest_offset = anim->TilemapDestOffset;
-    u32 tilemap_base = eToolkit.iBGTileIdBlocks_Ptr;
+    u32 tilemap_base = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     u32 tilemap_dest = dest_offset + tilemap_base;
     Rec_load_bg_anim_data_tilemap *tilemap = anim->TilemapSrc;
     u32 width = tilemap->unk_00;
@@ -2944,11 +2941,20 @@ Next getMapCellTileIds_80305E4(void) {
 }
 
 /* ── setBGTileIdsBlocks1And2_8030628 ── */
-/* Size of one BG tile id block: 32 rows of 32 u16 entries. */
-enum { BG_TILE_ID_BLOCK_SIZE = 0x800 };
+enum {
+    BG_TILE_ID_ROWS = 32,
+    BG_TILE_ID_COLUMNS = 32,
+    FIRST_WRITTEN_BLOCK = 1,
+    LAST_WRITTEN_BLOCK = 2
+};
+
+/* One BG tile id block (a screen of tile ids), layout as this function uses it. */
+typedef struct {
+    u16 TileIds[BG_TILE_ID_ROWS][BG_TILE_ID_COLUMNS];
+} BGTileIdBlock;
 
 typedef struct {
-    u32 endBlock;  /* block index after the last one written (always 3) */
+    u32 endBlock;  /* block index after the last one written */
     u32 rowOffset; /* byte offset of the written row within a block */
 } SetBGTileIdsResult;
 
@@ -2958,11 +2964,11 @@ static SetBGTileIdsResult set_bg_tile_ids_blocks_1_and_2(u32 tileId1, u32 tileId
     u32 rowOffset = row << 6; /* 32 u16 entries per row */
     u32 block;
 
-    for (block = 1; block <= 2; block++) {
-        u32 blocks = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
-        u32 column = blocks + block * BG_TILE_ID_BLOCK_SIZE + (col << 1);
+    for (block = FIRST_WRITTEN_BLOCK; block <= LAST_WRITTEN_BLOCK; block++) {
 
-        ST16(column + rowOffset, block == 1 ? tileId1 : tileId2);
+        BGTileIdBlock *blocks = ((BGTileIdBlock *)eToolkit.iBGTileIdBlocks_Ptr);
+
+        blocks[block].TileIds[row][col] = block == FIRST_WRITTEN_BLOCK ? tileId1 : tileId2;
     }
 
     return (SetBGTileIdsResult){ block, rowOffset };
@@ -3789,7 +3795,7 @@ static u32 scan_collision_list(u32 obj) {
     Rec_dword_2011A20 *base = G(Rec_dword_2011A20, COLL_BASE_ADDR);
     u32 acc = 0;   /* the r12 accumulator, updated by handler calls */
 
-    COLL_OBJECT_PTR = obj;
+    COLL_OBJECT_PTR = G(Rec_camera_move_by_delta_camera, obj);
     base->unk_0B = 0;
 
     for (;;) {   /* one pass over the id list; a handler result may restart it */
@@ -4611,7 +4617,7 @@ CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6
 
     res.r3 = 1;
     res.r4 = A_dword_200F3E0;
-    camera = G(Rec_camera_move_by_delta_camera, dword_200F3D0);
+    camera = dword_200F3D0;
 
     /* X position: add the delta and the limits-block offset. */
     x = camera->unk_00 + dx;
@@ -6628,10 +6634,10 @@ RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_targe
     u32 target_y2 = target->unk_10 << 1;
 
     /* Store the current and next positions relative to the target. */
-    block[POS_X] = read_coord_units(&positions[POS_X]) - target_x2;
-    block[POS_Y] = read_coord_units(&positions[POS_Y]) - target_y2;
-    block[NEXT_POS_X] = read_coord_units(&positions[NEXT_POS_X]) - target_x2;
-    u32 next_y = read_coord_units(&positions[NEXT_POS_Y]) - target_y2;
+    block[POS_X] = read_coord_units((u32 *)&positions[POS_X]) - target_x2;
+    block[POS_Y] = read_coord_units((u32 *)&positions[POS_Y]) - target_y2;
+    block[NEXT_POS_X] = read_coord_units((u32 *)&positions[NEXT_POS_X]) - target_x2;
+    u32 next_y = read_coord_units((u32 *)&positions[NEXT_POS_Y]) - target_y2;
     block[NEXT_POS_Y] = next_y;
 
     return (RelPosResult){ block, source, next_y };
@@ -6757,7 +6763,7 @@ typedef struct {
 
 static EntryOffsetResult compute_entry_offset(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_803178A(source, target);
-    u32 inside = half_plane_test(rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
+    u32 inside = half_plane_test((u32 *)rel_pos, EDGE_X0, EDGE_X1, EDGE_Y0, EDGE_Y1).inside;
     EntryHeaderRegs header = get_current_entry_header(inside);
 
     EntryOffsetResult out;
@@ -7985,7 +7991,7 @@ CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *c
     CoordinateTrigger trigger = { 0, 0, 0 };
     u32 cell, entry;
 
-    dword_200F3D0 = (uintptr_t)coords;
+    dword_200F3D0 = (Rec_camera_move_by_delta_camera *)coords;
     cell = call_getOWObjectGridCellIndex_80316F8(coords, G(Rec_dword_2011A20, A_dword_2013920)).r1;
     entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, G(Rec_dword_2011A20, A_dword_2013920)).r2;
     if (entry == 0)
@@ -8152,7 +8158,7 @@ enum {
  * then pass the side flag on as the mode of the cursor blink state query. */
 static ChatboxBlinkResult battleObject_checkCollisionWithTarget(u32 object, Rec_calc_rel_pos_to_target_target *target) {
     const u32 *relativePoint = call_battle_calcRelPosToTarget_803172E(object, target);
-    struct HalfPlaneTest sideTest = half_plane_test(relativePoint,
+    struct HalfPlaneTest sideTest = half_plane_test((u32 *)relativePoint,
                                                     HIT_EDGE_LINE_P,
                                                     HIT_EDGE_LINE_Q,
                                                     HIT_EDGE_LINE_R,
@@ -8584,7 +8590,7 @@ static ChatboxBlinkResult cursor_blink_on_negative_side(u32 source, Rec_calc_rel
      * the header names it after a register, so it is read through the result's address. */
     const u32 *rel_pos_block = *(u32 **)&rel_pos;
     struct HalfPlaneTest test = half_plane_test(
-        rel_pos_block,
+        (u32 *)rel_pos_block,
         HALF_PLANE_EDGE_START_X,
         HALF_PLANE_EDGE_START_Y,
         HALF_PLANE_EDGE_END_X,

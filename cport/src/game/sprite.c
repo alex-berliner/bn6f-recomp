@@ -614,18 +614,18 @@ Next uncompSprite_8002906(void) {
 }
 
 /* ── lookupValueForIdInTableAt_200DCA0_8002986 ── */
-/* Table at byte_200DCA0: 12 entries, each with a u16 id at +4 + 2*i and a u32 value at +0x1C + 4*i.
- * Returns the value of the first entry whose id matches, or 0 if none does. */
-#define ID_TABLE_BASE A_byte_200DCA0
-#define ID_TABLE_COUNT 12
-#define ID_TABLE_ID_OFFSET 4
-#define ID_TABLE_VALUE_OFFSET 0x1C
+/* Table of ids and their 32-bit values, searched by id; layout as this function uses it. */
+enum { ID_TABLE_COUNT = 12 };
 
+
+/* Returns the value of the first entry whose id matches, or 0 if none does. */
 u32 lookup_value_for_id(u32 id) {
+    /* byte_200DCA0 has no typed global in the headers */
+    const IdValueTable *table = byte_200DCA0;
+
     for (u32 i = 0; i < ID_TABLE_COUNT; i++) {
-        u16 entry_id = LD16(ID_TABLE_BASE + ID_TABLE_ID_OFFSET + i * 2);
-        if (id == entry_id)
-            return LD32(ID_TABLE_BASE + ID_TABLE_VALUE_OFFSET + i * 4);
+        if (id == table->ids[i])
+            return table->values[i];
     }
     return 0;
 }
@@ -1156,14 +1156,14 @@ static inline call_sprite_setAlpha_result call_sprite_setAlpha(u32 r0, u32 r2, u
 
 /* Switch the object's sprite to alpha blending at the given alpha level.
  * sprite_setAlpha sets the sprite's mode bits and writes the toolkit's blend block. */
-void set_sprite_alpha_blend(u32 alpha_level, u32 object) {
-    call_sprite_setAlpha(alpha_level, SPRITE_ALPHA_MODE_BLEND, object);
+void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object) {
+    call_sprite_setAlpha(alpha_level, SPRITE_ALPHA_MODE_BLEND, (u32)(uintptr_t)object);
 }
 
 /* sprite_setAlpha_8002c7a(r0 = alpha level, r5 = object)
  * The result registers and flags are the ones sprite_setAlpha leaves behind. */
 Next sprite_setAlpha_8002c7a(void) {
-    set_sprite_alpha_blend(R0, R5);
+    set_sprite_alpha_blend(R0, G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 

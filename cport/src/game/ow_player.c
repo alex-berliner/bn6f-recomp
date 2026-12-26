@@ -1497,7 +1497,7 @@ static void trigger_npc_chat_inner(OWPlayerObject *player) {
 
     player->AnimationSelect = player->FacingDirection;
 
-    OverworldNPCObject *npc = G(OverworldNPCObject, player->interactedNPCObject_58);
+    OverworldNPCObject *npc = player->interactedNPC;
     if (npc->InteractionLocked != 0)
         return;
 
@@ -1528,7 +1528,7 @@ Next owPlayer_triggerNpcChat(void) {
 /* If the NPC the player just interacted with is in the talk-ready movement state,
  * put the player into the counter-talk action sub-state. */
 void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
-    OverworldNPCObject *npc_obj = G(OverworldNPCObject, player_obj->interactedNPCObject_58);
+    OverworldNPCObject *npc_obj = player_obj->interactedNPC;
     u8 npc_movement_flag = npc_obj->ActionStep;
 
     if (npc_movement_flag == NPC_MOVEMENT_FLAG_TALK_READY)
@@ -2267,64 +2267,51 @@ Next event_TestPlayerAdvanceForward_809DB50(void) {
 }
 
 /* ── owPlayerInputTick_809DB60 ── */
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool event_flag_set_u16(u16 bank, u16 flag) {
-    R0 = bank;
-    R1 = flag;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();          /* !Z if the flag is set */
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_area_ptr *area, u32 *output_handle, const OWPlayerObject *player);
 
-/* register form: calls createOWPlayerInteractionArea_809DBC4 outside this file, which has no typed C interface yet */
-static void call_809DBC4(u32 r0, u32 *r1) {
-    R0 = r0;
-    R1 = (u32)(uintptr_t)r1;
-    GUEST_CALL(createOWPlayerInteractionArea_809DBC4);
-}
+/* Run the player's overworld input tick:
+ *  - build an interaction area from the base template, its handle in Unk_34;
+ *  - if the slip-run event is set, or arrows are held, build the area for the facing direction
+ *    from off_809DCEC, its handle in FacingAreaHitFlags;
+ *  - if a coordinate interaction is triggered, build the area for the facing direction from
+ *    off_809DC0C, its handle in FacingInteractionFlags;
+ *  - clear all three handle slots on the player object.
+ * Returns what the last area setup returned. */
+static u32 ow_player_input_tick(OWPlayerObject *player) {
+    u32 area_result = setup_ow_player_interaction_area(
+        byte_809DBF4, &player->Unk_34, player);
 
-/* Run the player's overworld input/animation tick:
- *  - prime Unk_34 from a small ROM blob;
- *  - if the slip-run event is set, or arrows are held, refresh Unk_50 from the table at off_809DCEC
- *    indexed by facing;
- *  - if game-state byte 0x11 is set, refresh Unk_48 from the table at off_809DC0C indexed by facing;
- *  - always clear Unk_34, Unk_48 and Unk_50 on the player object. */
-static void ow_player_input_tick(OWPlayerObject *player_r5) {
-    /* Prime Unk_34 with the base animation data. */
-    call_809DBC4(A_byte_809DBF4, &player_r5->Unk_34);
+    EventFlagByte slip_run = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE >> 8,
+                                                            EVENT_IN_SLIPRUN_STATE & 0xFF);
 
-    /* Skip arrows check when the slip-run event is active. */
-    bool slip = event_flag_set_u16(0x17, 0x3D); /* EVENT_IN_SLIPRUN_STATE */
-    Joypad *joypad_ptr = eToolkit.JoypadPtr;
-    u32 held = joypad_ptr->Held;               /* oJoypad_Held */
-    bool arrows_held = (held & JOYPAD_ARROWS) != 0;
-
-    if (slip || arrows_held) {
-        u32 facing = player_r5->FacingDirection;
-        u32 ptr = off_809DCEC[facing];
-        call_809DBC4(ptr, &player_r5->FacingAreaHitFlags);
+    /* The held buttons are only looked at outside a slip run. */
+    if ((slip_run.value & slip_run.mask) != 0 || (eToolkit.JoypadPtr->Held & JOYPAD_ARROWS) != 0) {
+        /* The table entries are still plain numbers. */
+        area_result = setup_ow_player_interaction_area(
+            off_809DCEC[player->FacingDirection],
+            &player->FacingAreaHitFlags, player);
     }
 
-    GameState *gamestate_ptr = eToolkit.GameStatePtr;
-    if (gamestate_ptr->CoordInteractionTriggered != 0) {
-        u32 facing = player_r5->FacingDirection;
-        u32 ptr = off_809DC0C[facing];
-        call_809DBC4(ptr, &player_r5->FacingInteractionFlags);
+    if (eToolkit.GameStatePtr->CoordInteractionTriggered != 0) {
+        area_result = setup_ow_player_interaction_area(
+            off_809DC0C[player->FacingDirection],
+            &player->FacingInteractionFlags, player);
     }
 
-    /* Always clear the three animation slots on the player object. */
-    player_r5->Unk_34 = 0;
-    player_r5->FacingInteractionFlags = 0;
-    player_r5->FacingAreaHitFlags = 0;
+    player->Unk_34 = 0;
+    player->FacingInteractionFlags = 0;
+    player->FacingAreaHitFlags = 0;
+    return area_result;
 }
 
 Next owPlayerInputTick_809DB60(void) {
-    /* r5 must be preserved (per contract). */
-    ow_player_input_tick(G(OWPlayerObject, R5));
+    R4 = ow_player_input_tick(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── createOWPlayerInteractionArea_809DBC4 ── */
-InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags);
+InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags);
 
 /* Clear the caller's output handle, then create an interaction area at the player's
  * world position shifted by the template's offsets. Returns the template's first flag
@@ -2345,7 +2332,7 @@ u32 setup_ow_player_interaction_area(const Rec_setup_ow_player_interaction_area_
     /* the last argument is the address of the output handle */
     create_ow_object_interaction_area(world_x, world_y, world_z,
                                       radius_and_reach, area_flags, interaction_mask,
-                                      (uintptr_t)output_handle);
+                                      output_handle);
     return area_flags;
 }
 
@@ -2469,26 +2456,24 @@ Next endSlipRunState_809DE30(void) {
 }
 
 /* ── ow_initSlipRunDirs ── */
+
 /* Load the slip-run vectors for the player's facing direction into the player object.
- * Map groups from 0x80 upward take the table-list offset from a byte of eStruct2000aa0;
- * other groups use the first table. Each table entry is 12 bytes: facing*12 selects the entry,
- * and its second and third words are the two run vectors. */
+ * Map groups from MAP_GROUP_REAL_WORLD_START upward take the table-list offset from a byte of
+ * eStruct2000aa0; other groups use the first table. The facing direction selects the entry. */
 void init_slip_run_dirs(OWPlayerObject *player) {
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 table_offset = 0;
+    u32 table_offset = 0; /* byte offset into the two-entry table list */
     if (game_state->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
-        u8 *table_selector = &eStruct2000aa0.OWPlayerNaviInternetFlag; /* byte 3: which slip-run table to use */
-        table_offset = *table_selector;
+        table_offset = eStruct2000aa0.OWPlayerNaviInternetFlag; /* which slip-run table to use */
     }
 
     u32 facing = player->FacingDirection;
-    u32 table = LD32(A_off_809DE90 + table_offset);
-    u32 entry = table + facing * 12;
+    /* the table list holds the tables' addresses as plain words, so the address is converted here */
+    const SlipRunDirEntry *table = off_809DE90[table_offset / sizeof(u32)];
+    const SlipRunDirEntry *entry = &table[facing];
 
-    u32 *first_vector = G(u32, entry + 4);  /* second word of the entry */
-    u32 *second_vector = G(u32, entry + 8); /* third word of the entry */
-    player->Unk_38 = *first_vector;
-    player->VelocityY = *second_vector;
+    player->Unk_38 = entry->RunDelta38;
+    player->VelocityY = entry->RunVelocityY;
 }
 
 /* ow_initSlipRunDirs: inputs r5 (player object), r10 (toolkit); no outputs. */
@@ -4385,10 +4370,10 @@ Next owPlayer_writeS200aec0_Unk20_809e496(void) {
 
 /* ── owPlayer_setAlpha_8002c7a_809e4a0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void set_sprite_alpha_blend(u32 alpha_level, u32 object);
+void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object);
 /* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
 static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, u32 object) {
-    set_sprite_alpha_blend(alpha_level, object);
+    set_sprite_alpha_blend(alpha_level, G(ObjectHeader, object));
 }
 
 /* Set the alpha-blend level of the overworld player's sprite. */
@@ -4564,7 +4549,7 @@ typedef struct { bool v; } call_sprite_update_result_sub_809E4F8;
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4F8(OWPlayerObject *r5) {
-    SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)r5)));
+    SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)r5));
     return (call_sprite_update_result_sub_809E4F8){ (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 

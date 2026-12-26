@@ -2833,7 +2833,7 @@ Next npc_chipTraderStep(void) {
 }
 
 /* ── menu_drawTraderTilesAndText_809A80C ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 
 enum {
@@ -2864,12 +2864,12 @@ void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_trade
     buffer->Unk_08 = trader->unk_70;
 
     /* Large panel at the given column. */
-    copy_background_tile_block(tile_column, TRADER_PANEL_ROW, TRADER_TILE_BLOCK, A_tileIds86C5790,
+    copy_background_tile_block(tile_column, TRADER_PANEL_ROW, TRADER_TILE_BLOCK, (u16 *)tileIds86C5790,
                                TRADER_PANEL_WIDTH, TRADER_PANEL_HEIGHT);
 
     /* Small inset over it. */
     copy_background_tile_block(tile_column + TRADER_INSET_COLUMN_OFFSET, TRADER_INSET_ROW, TRADER_TILE_BLOCK,
-                               A_tileIds8099E78, TRADER_INSET_WIDTH, TRADER_INSET_HEIGHT);
+                               (u16 *)tileIds8099E78, TRADER_INSET_WIDTH, TRADER_INSET_HEIGHT);
 
     render_text_entry(trader_text_archive, TRADER_TEXT_ENTRY, A_unk_200EF40, TRADER_TEXT_VRAM,
                       TRADER_TEXT_WIDTH, TRADER_TEXT_LINES, A_textFontGlyphTiles_86A5D60,
@@ -4548,127 +4548,99 @@ Next object_setEventFlagsLoadRecord(void) {
 }
 
 /* ── cutscene_stepMoveByPhaseTableThenSound_809B890 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; Rec_add_phase_table_step_obj *r6; } call_cutscene_addPhaseTableStepToXY_809B9EC_result;
-/* register form: generated wrapper: cutscene_addPhaseTableStepToXY_809B9EC has no typed C interface yet */
-static inline call_cutscene_addPhaseTableStepToXY_809B9EC_result call_cutscene_addPhaseTableStepToXY_809B9EC(u32 r3, u32 r4, u32 r6) {
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(cutscene_addPhaseTableStepToXY_809B9EC);
-    return (call_cutscene_addPhaseTableStepToXY_809B9EC_result){ R1, R2, R3, G(Rec_add_phase_table_step_obj, R6) };
-}
+StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(const Rec_add_phase_table_step_entry *table, u32 step_index, Rec_add_phase_table_step_obj *obj);
+SubEntryAttr read_sub_entry_attr(ObjectHeader *obj);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r3; bool z, n; } call_checkSubEntryHiddenFlag_8002E04_result;
-/* register form: generated wrapper: checkSubEntryHiddenFlag_8002E04 has no typed C interface yet */
-static inline call_checkSubEntryHiddenFlag_8002E04_result call_checkSubEntryHiddenFlag_8002E04(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(checkSubEntryHiddenFlag_8002E04);
-    return (call_checkSubEntryHiddenFlag_8002E04_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
-typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890 call_PlaySoundEffect_cutscene_stepMoveByPhaseTableThenSound_809B890(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Offsets in the object (r5) and its phase-table control block (obj + 0x70). */
-#define PHASE_OBJ_FRAME_COUNTER   0x14  /* object's frame counter */
-#define PHASE_OBJ_TABLE_PTR       0x34  /* pointer to the phase table */
-#define PHASE_OBJ_CTRL_BLOCK      0x70  /* offset of the control block from the object */
-#define PHASE_CTRL_COUNTDOWN      0x14  /* control block: frames until the next step */
-#define PHASE_CTRL_SUB_ENTRY_PTR  0x10  /* control block: sub-entry for the hidden-flag check */
-#define PHASE_CTRL_SOUND_PLAYED   0x1C  /* control block: sound already triggered */
-#define PHASE_TABLE_THRESHOLD_0   0x18  /* phase table: end frame of phase 0 */
-#define PHASE_TABLE_THRESHOLD_1   0x1A  /* phase table: end frame of phase 1 */
-#define PHASE_TABLE_THRESHOLD_2   0x1C  /* phase table: end frame of phase 2 */
-#define PHASE_SOUND_EFFECT_ID     0x18C /* 0x8D + 0xFF */
-
-/* Values the adapter writes back to the guest registers. */
-struct PhaseStepOut {
-    u32 r0;  /* 0 = all phases done, 1 = step queued */
-    u32 r3;  /* left by the last call; the frame counter when no step was queued */
-    u32 r4;  /* restored to entry value */
-    u32 r5;  /* the object, restored */
-    u32 r6;  /* restored to entry value */
-    u32 r7;  /* restored to entry value */
+enum {
+    PHASE_FIRST = 0,
+    PHASE_SECOND = 1,
+    PHASE_THIRD = 2,
+    SUB_ENTRY_ATTR_HIDDEN_MASK = 0x08,  /* the attribute bit the hidden check tests */
+    MOVER_HIDDEN_SOUND = 0x18C          /* sound played once the mover's sprite is hidden */
 };
 
-/* Advances the object's frame counter and countdown, queues the current
- * phase-table step, and plays the sound once when the sub-entry check passes.
- * The original restores r4-r7 on every exit, so the entry values are passed in
- * and returned unchanged. */
-static struct PhaseStepOut step_phase_table(Rec_step_phase_table_obj *obj, u32 savedR4, u32 savedR6, u32 savedR7) {
+/* The mover record inside the cutscene state, layout as this function uses it. */
+typedef struct {
+    Rec_add_phase_table_step_obj position;  /* 0x00: x, y and the step table row */
+    ObjectHeader *sprite;                   /* 0x10 */
+    s32 countdown;                          /* 0x14: counts down to zero, one per frame */
+    u8 pad_18[4];                           /* 0x18 */
+    u32 soundPlayed;                        /* 0x1C */
+} PhaseMover_cutscene_stepMoveByPhaseTableThenSound_809B890;
+
+struct PhaseStepOut {
+    u32 queued;              /* 0 = all phases done, 1 = step queued */
+    u32 xOrHiddenMask;       /* new X position, or the hidden mask after the sprite check */
+    u32 yDelta;              /* scaled Y delta of the step */
+    u32 frameYOrEntry;       /* frame counter, new Y position, or checked sprite sub-entry address */
+};
+
+/* Advances the frame counter and countdown, moves the mover by the current
+ * phase's step, and plays the sound once when the mover's sprite is hidden.
+ * When all phases are done, the X and Y delta passed in are returned unchanged. */
+static struct PhaseStepOut step_phase_table(CutsceneState *state, const Rec_add_phase_table_step_entry *stepTable,
+                                            u32 untouchedX, u32 untouchedYDelta) {
     struct PhaseStepOut out;
-    Rec_step_phase_table_table *table = obj->unk_34;
-    u32 ctrl = (u32)(uintptr_t)obj + PHASE_OBJ_CTRL_BLOCK;
-    u32 frame;
-    s32 countdown;
+
+    Rec_step_phase_table_table *table = state->DefaultPhaseTable;
+    PhaseMover_cutscene_stepMoveByPhaseTableThenSound_809B890 *mover = (PhaseMover_cutscene_stepMoveByPhaseTableThenSound_809B890 *)state->pad_70;
+    /* This step uses the two long pause timers at this place as one 32-bit frame counter. */
+    u32 *frameCounter = (u32 *)&state->CutsceneScript1LongPauseTimer;
+    s32 frame;
     u32 phase;
-    call_cutscene_addPhaseTableStepToXY_809B9EC_result step;
+    StepResult_cutscene_addPhaseTableStepToXY_809B9EC step;
 
-    out.r4 = savedR4;
-    out.r5 = (u32)(uintptr_t)obj;
-    out.r6 = savedR6;
-    out.r7 = savedR7;
+    /* Advance the frame counter. */
+    frame = ++*frameCounter;
 
-    /* Advance the object's frame counter. */
-    frame = obj->unk_14 + 1;
-    obj->unk_14 = frame;
-
-    /* Count the control block's countdown down, but never below zero. */
-    countdown = LD32(ctrl + PHASE_CTRL_COUNTDOWN);
-    if (countdown >= 1)
-        ST32(ctrl + PHASE_CTRL_COUNTDOWN, countdown - 1);
+    /* Count the mover's countdown down, but never below zero. */
+    if (mover->countdown >= 1)
+        mover->countdown--;
 
     /* Pick the phase from the frame counter. */
-    if ((s32)frame < (s32)table->unk_18) {
-        phase = 0;
-    } else if ((s32)frame < (s32)table->unk_1A) {
-        phase = 1;
-    } else if ((s32)frame < (s32)table->unk_1C) {
-        phase = 2;
+    if (frame < table->unk_18) {
+        phase = PHASE_FIRST;
+    } else if (frame < table->unk_1A) {
+        phase = PHASE_SECOND;
+    } else if (frame < table->unk_1C) {
+        phase = PHASE_THIRD;
     } else {
-        /* All phases finished: nothing queued, r3 still holds the frame counter. */
-        out.r0 = 0;
-        out.r3 = frame;
+        /* All phases finished: nothing queued. */
+        out.queued = 0;
+        out.xOrHiddenMask = untouchedX;
+        out.yDelta = untouchedYDelta;
+        out.frameYOrEntry = frame;
         return out;
     }
 
-    /* Queue this phase's movement step. */
-    step = call_cutscene_addPhaseTableStepToXY_809B9EC(A_byte_809B8F0, phase, ctrl);
-    out.r0 = 1;
-    out.r3 = step.r3;
+    /* Apply this phase's movement step. */
+    step = add_phase_table_step(stepTable, phase, &mover->position);
+    out.queued = 1;
+    out.xOrHiddenMask = step.x;
+    out.yDelta = step.dy;
+    out.frameYOrEntry = step.y;
 
-    /* The callee hands back r6, and the original continues with that value. */
-    ctrl = (u32)(uintptr_t)step.r6;
-
-    /* Play the sound once, after the sub-entry check passes. */
-    if (LD32(ctrl + PHASE_CTRL_SOUND_PLAYED) == 0) {
-        call_checkSubEntryHiddenFlag_8002E04_result sub =
-            call_checkSubEntryHiddenFlag_8002E04(LD32(ctrl + PHASE_CTRL_SUB_ENTRY_PTR));
-        out.r3 = sub.r3;
-        if (!sub.z) {
-            call_PlaySoundEffect_result_cutscene_stepMoveByPhaseTableThenSound_809B890 sound;
-            ST32(ctrl + PHASE_CTRL_SOUND_PLAYED, 1);
-            /* r2 is the value left by the step call. */
-            sound = call_PlaySoundEffect_cutscene_stepMoveByPhaseTableThenSound_809B890(PHASE_SOUND_EFFECT_ID, step.r2);
-            out.r3 = sound.r3;
+    /* Play the sound once, after the sprite check passes. */
+    if (mover->soundPlayed == 0) {
+        SubEntryAttr sub = read_sub_entry_attr(mover->sprite);
+        out.xOrHiddenMask = SUB_ENTRY_ATTR_HIDDEN_MASK;
+        out.frameYOrEntry = (uintptr_t)mover->sprite + sub.entry_offset;
+        if (sub.hidden != 0) {
+            mover->soundPlayed = 1;
+            play_sound_effect(MOVER_HIDDEN_SOUND, step.dy);
         }
     }
     return out;
 }
 
-/* cutscene_stepMoveByPhaseTableThenSound_809B890 (r5 = object) -> r0, nz.
- * Entry r4, r6, r7 are read first, since the callees may change them. */
+/* cutscene_stepMoveByPhaseTableThenSound_809B890 (r5 = cutscene state) -> r0, nz. */
 Next cutscene_stepMoveByPhaseTableThenSound_809B890(void) {
-    struct PhaseStepOut out = step_phase_table(G(Rec_step_phase_table_obj, R5), R4, R6, R7);
-    R0 = out.r0, R3 = out.r3, R4 = out.r4, R5 = out.r5;
-    R6 = out.r6, R7 = out.r7;
+    u32 saved_r4 = R4, object = R5, saved_r6 = R6, saved_r7 = R7;
+    struct PhaseStepOut out = step_phase_table(G(CutsceneState, R5),
+                                               G(Rec_add_phase_table_step_entry, A_byte_809B8F0), R1, R2);
+    R0 = out.queued, R1 = out.xOrHiddenMask, R2 = out.yDelta, R3 = out.frameYOrEntry;
+    R4 = saved_r4, R5 = object, R6 = saved_r6, R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5077,7 +5049,7 @@ static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const R
     for (u32 phase = 0; phase < PHASE_COUNT; phase++) {
         if ((s32)counter < table->PhaseEndFrame[phase]) {
             StepResult_cutscene_addPhaseTableStepToXY_809B9EC step =
-                add_phase_table_step(steps, phase, (Rec_add_phase_table_step_obj *)mover);
+                add_phase_table_step((Rec_add_phase_table_step_entry *)steps, phase, (Rec_add_phase_table_step_obj *)mover);
             return (PhaseStepResult){ 1, step.x, step.dy, step.y };
         }
     }
@@ -5556,34 +5528,39 @@ static inline call_ow_getPlayerPosition_result call_ow_getPlayerPosition(void) {
     return (call_ow_getPlayerPosition_result){ result.x, result.y, result.z };
 }
 
-/* Result of the cutscene direction offset: r1/r2/r3 carry the adjusted
- * tile coordinates (each sum shifted back into the high half, as the
- * original does), r5 passes through untouched. */
+enum {
+    COORD_FRACTION_BITS = 16 /* positions are 16.16 fixed point */
+};
 
-/* Read the player's position, add the per-direction offset selected by
- * the cutscene state's facing byte, and hand the result back in tile
- * coordinates. The actor byte at +4 selects one of the 8-byte offset
- * slots inside the chosen direction's table row. */
+/* The object the cutscene state points to for the facing direction (layout as this function uses it). */
+typedef struct {
+    u8 pad_00[0x0C];
+    u8 Facing;
+} CutsceneFacingSource;
+
+
+/* Read the player's position, add the offset selected by the cutscene's
+ * facing direction and the actor's slot byte, and return the sum in 16.16
+ * fixed point with the fraction cleared. The actor is passed through. */
 CutsceneDirOffsetResult cutscene_dir_offset(OverworldMapObject *actor) {
     CutsceneDirOffsetResult res;
 
     call_ow_getPlayerPosition_result pos = call_ow_getPlayerPosition();
-    u32 px = pos.x >> 16; /* high halfword: tile x */
-    u32 py = pos.y >> 16; /* high halfword: tile y */
-    u32 pz = pos.z >> 16; /* high halfword: tile z */
+    u32 playerX = pos.x >> COORD_FRACTION_BITS;
+    u32 playerY = pos.y >> COORD_FRACTION_BITS;
+    u32 playerZ = pos.z >> COORD_FRACTION_BITS;
 
-    /* Cutscene state -> current facing direction (0-3). */
-    Rec_cutscene_dir_offset_state *state = G(Rec_cutscene_dir_offset_state, LD32(A_eCutsceneState + 0x70));
-    u32 dir = state->unk_0C;
+    /* The pointer to the facing source lies in an unnamed part of the cutscene state. */
+    CutsceneFacingSource *facingSource = *(CutsceneFacingSource **)eCutsceneState.pad_70;
+    u32 facing = facingSource->Facing;
 
-    /* Pick the direction's offset row, then the slot within it. */
-    u32 row = off_809C8CC[dir];
-    u32 slot = actor->Param1 << 3;
-    Rec_cutscene_dir_offset_offsets *offsets = G(Rec_cutscene_dir_offset_offsets, row + slot);
+    /* One row of offsets per facing direction, one entry per actor slot. */
 
-    res.x = (px + (u32)offsets->unk_00) << 16;
-    res.y = (py + (u32)offsets->unk_02) << 16;
-    res.z = (pz + (u32)offsets->unk_04) << 16;
+    const CutsceneDirOffset *offset = &off_809C8CC[facing][actor->Param1];
+
+    res.x = (playerX + offset->X) << COORD_FRACTION_BITS;
+    res.y = (playerY + offset->Y) << COORD_FRACTION_BITS;
+    res.z = (playerZ + offset->Z) << COORD_FRACTION_BITS;
     res.actor = actor;
     return res;
 }

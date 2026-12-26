@@ -334,10 +334,10 @@ Next mysteryData_InitMapGroupTables_809FAF4(void) {
 }
 
 /* ── clearMysteryDataEventFlags_809FB04 ── */
-MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag);
+MysteryDataRewards get_mystery_data_rewards(u32 type, MysteryDataRewardEntry *list1, MysteryDataRewardEntry *list2, u32 flag);
 /* generated wrapper: getMysteryDataRewards calls its typed function get_mystery_data_rewards directly (C values, no guest registers) */
 static inline void call_sub_809FB4C(u32 kind, u32 placements, u32 contents, u16 eventFlag, u32 *kindR, u32 *placementR) {
-    MysteryDataRewards result = get_mystery_data_rewards(kind, placements, contents, eventFlag);
+    MysteryDataRewards result = get_mystery_data_rewards(kind, G(MysteryDataRewardEntry, placements), G(MysteryDataRewardEntry, contents), eventFlag);
     *kindR = result.r0;
     *placementR = result.r1;
 }
@@ -433,16 +433,16 @@ static u32 clamp_to_list(s32 limit, s32 count) {
 /* Returns the two reward indices (list 1 in .r0, list 2 in .r1) for a Mystery Data.
  * If the event flag is set, the stored values from mysteryData_getFlagEntryAddr_809FADE are used directly. */
 
-MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag) {
+MysteryDataRewards get_mystery_data_rewards(u32 type, MysteryDataRewardEntry *list1, MysteryDataRewardEntry *list2, u32 flag) {
     MysteryDataRewards out;
     s32 count;
     Rec_set_record_byte_pair_record *data;
 
     if (type == UNK_MYSTERY_DATA_2 || type == UNK_MYSTERY_DATA_4) {
         /* Fixed variants: always pick the first entry (or -1 if the list is empty) */
-        count = count_reward_entries(list1);
+        count = count_reward_entries((u32)(uintptr_t)list1);
         out.r0 = clamp_to_list(0, count);
-        count = count_reward_entries(list2);
+        count = count_reward_entries((u32)(uintptr_t)list2);
         out.r1 = clamp_to_list(0, count);
         return out;
     }
@@ -455,11 +455,11 @@ MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 
         return out;
     }
 
-    count = count_reward_entries(list1);
+    count = count_reward_entries((u32)(uintptr_t)list1);
     data = call_sub_809FADE(flag);
     out.r0 = clamp_to_list((u32)data->unk_00 + 1, count);
 
-    count = count_reward_entries(list2);
+    count = count_reward_entries((u32)(uintptr_t)list2);
     data = call_sub_809FADE(flag);
     out.r1 = clamp_to_list((u32)data->unk_01 + 1, count);
     return out;
@@ -467,7 +467,7 @@ MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 
 
 /* getMysteryDataRewards(r0 = type, r1 = list1, r2 = list2, r3 = event flag) -> r0, r1 */
 Next getMysteryDataRewards(void) {
-    MysteryDataRewards rewards = get_mystery_data_rewards(R0, R1, R2, R3);
+    MysteryDataRewards rewards = get_mystery_data_rewards(R0, G(MysteryDataRewardEntry, R1), G(MysteryDataRewardEntry, R2), R3);
     R0 = rewards.r0;
     R1 = rewards.r1;
     RETURN_TO_CALLER();

@@ -64,7 +64,7 @@ static InterruptedState handle_interrupt(void) {
 
     ST16(IRQ_IME_ADDRESS, 0);
     u32 pending = saved.ie_if & (saved.ie_if >> 16);
-    const u8 *order = LD32(A_dword_3001D60) != 0 ? flagged_order : normal_order;
+    const u8 *order = LD32(A_dword_3001D60) != 0 ? G(u8, flagged_order) : G(u8, normal_order);
 
     u32 irq = 0;
     u32 table_offset = 13 * 4; /* also used if nothing is pending */
@@ -518,12 +518,12 @@ Next disableInterrupts(void) {
  * source pointer still advances past their ids. The source pointer is not
  * reset between rows, so ids are consumed in one continuous sequence. */
 CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index,
-                                             u32 tile_ids_addr, u32 width, u32 height) {
+                                             u16 *tile_ids_addr, u32 width, u32 height) {
     u32 end_col = start_col + width;
     u32 end_row = start_row + height;
     /* Block base: toolkit's tile-id block pointer plus 2048 bytes per block index. */
-    u32 block = eToolkit.iBGTileIdBlocks_Ptr + (block_index << 11);
-    u32 tile_ptr = tile_ids_addr;
+    u32 block = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + (block_index << 11);
+    u32 tile_ptr = (u32)(uintptr_t)tile_ids_addr;
     u32 row = start_row;
     u32 offset = 0;
     u32 last = 0;
@@ -563,7 +563,7 @@ CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_in
  * inside the function, so the typed version passes it as a parameter and
  * does not reproduce that scratch slot. r0 is left untouched. */
 Next iCopyBackgroundTiles(void) {
-    CopyTilesResult res = copy_background_tiles(R0, R1, R2, R3, R4, R5);
+    CopyTilesResult res = copy_background_tiles(R0, R1, R2, G(u16, R3), R4, R5);
     R1 = res.row, R2 = res.offset, R3 = res.tile_ptr, R4 = res.end_col,
     R5 = res.end_row, R6 = res.block, R7 = res.last;
     /* The last flag-setting instruction is the loop's cmp r1, r5. */
@@ -590,7 +590,7 @@ typedef struct {
 static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
                                         u32 width, u32 height) {
     FillRectResult out;
-    u32 tilemap = eToolkit.iBGTileIdBlocks_Ptr + layer * TILEMAP_LAYER_STRIDE;
+    u32 tilemap = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + layer * TILEMAP_LAYER_STRIDE;
     u32 x_end = x0 + width;
     u32 y_end = y0 + height;
     u32 x, y = y0;
@@ -814,7 +814,7 @@ typedef struct {
 
 /* Source palette for this object: ((obj+0x1C)->+4 + 4) + obj+0x18 + 32*(obj+4 + obj+5). */
 static u32 object_palette_source(ObjectSprite *object) {
-    u32 base = LD32(object->AnimationSubFramePtr + 4) + 4;
+    u32 base = LD32((u32)(uintptr_t)object->AnimationSubFramePtr + 4) + 4;
     u32 row  = (object->PaletteIndex + object->PaletteRowIndex) * PALETTE_SLOT_BYTES;
     return base + object->AnimationResourcePtr + row;
 }
@@ -1346,22 +1346,22 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     if ((sprite->SpriteFlags2 & 0x80) == 0) {
         /* Normal sprites: the sub-frame is the first entry of the resource. */
         subframe = G(Rec_load_animation_frame_subframe, resource + LD32(resource));
-        sprite->AnimationSubFramePtr = (u32)(uintptr_t)subframe;
+        sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, (u32)(uintptr_t)subframe);
 
         frame_table = resource + subframe->unk_08;
         frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table + anim_offset));
-        sprite->AnimFrameDataPtr = (u32)(uintptr_t)frame;
+        sprite->AnimFrameDataPtr = G(u8, (u32)(uintptr_t)frame);
         sprite->AnimFrameTimer = frame->unk_01;
         sprite->FrameFlags = frame->unk_02;
     } else {
         /* Flagged sprites: the sub-frame is selected by the animation index,
          * and duration and attributes come from the sub-frame header. */
         subframe = G(Rec_load_animation_frame_subframe, resource + LD32(resource + anim_offset));
-        sprite->AnimationSubFramePtr = (u32)(uintptr_t)subframe;
+        sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, (u32)(uintptr_t)subframe);
 
         frame_table = resource + subframe->unk_08;
         frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table));
-        sprite->AnimFrameDataPtr = (u32)(uintptr_t)frame;
+        sprite->AnimFrameDataPtr = G(u8, (u32)(uintptr_t)frame);
         sprite->AnimFrameTimer = subframe->unk_10;
         sprite->FrameFlags = subframe->unk_12;
     }
@@ -1455,26 +1455,26 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
         u32 frame_flags;
         if ((sprite->SpriteFlags2 & SPRITE_FLAG2_SUB_FRAME) == 0) {
             /* Plain frame list: step to the next 3-byte entry. */
-            u32 frame = sprite->AnimFrameDataPtr;
+            u32 frame = (u32)(uintptr_t)sprite->AnimFrameDataPtr;
             frame_flags = LD8(frame + 2);
             if ((frame_flags & FRAME_FLAG_END) == 0) {
                 frame += FRAME_SIZE;
-                sprite->AnimFrameDataPtr = frame;
+                sprite->AnimFrameDataPtr = G(u8, frame);
                 sprite->AnimFrameTimer = LD8(frame + 1);
                 sprite->FrameFlags = LD8(frame + 2);
                 continue;
             }
         } else {
             /* Sub-frame list: step to the next record and point at its frame data. */
-            u32 sub_frame = sprite->AnimationSubFramePtr;
+            u32 sub_frame = (u32)(uintptr_t)sprite->AnimationSubFramePtr;
             r3 = sub_frame;
             frame_flags = LD8(sub_frame + 0x12);
             if ((frame_flags & FRAME_FLAG_END) == 0) {
                 sub_frame += SUB_FRAME_SIZE;
                 r3 = sub_frame;
-                sprite->AnimationSubFramePtr = sub_frame;
+                sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, sub_frame);
                 u32 table = sprite->AnimationResourcePtr + LD32(sub_frame + 8);
-                sprite->AnimFrameDataPtr = table + LD32(table);
+                sprite->AnimFrameDataPtr = G(u8, table + LD32(table));
                 sprite->AnimFrameTimer = LD8(sub_frame + 0x10);
                 sprite->FrameFlags = LD8(sub_frame + 0x12);
                 continue;
@@ -1489,8 +1489,8 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     }
 
     /* Look up the current frame's record and take its palette row (high nibble). */
-    u32 index = LD8(sprite->AnimFrameDataPtr);
-    u32 table_offset = LD32(sprite->AnimationSubFramePtr + 0xC);
+    u32 index = LD8((u32)(uintptr_t)sprite->AnimFrameDataPtr);
+    u32 table_offset = LD32((u32)(uintptr_t)sprite->AnimationSubFramePtr + 0xC);
     u32 table = sprite->AnimationResourcePtr + table_offset;
     u32 record = table + LD32(table + index * 4);
     u32 palette_row = LD8(record + 4) >> 4;
@@ -1947,7 +1947,7 @@ static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, 
 
     /* Signed compare: keep skipping while the row index is below the count. */
     while (rowIndex < rowCount) {
-        lastRowValue = chatbox_add_offset_to_row(srcRow, dstRow);
+        lastRowValue = chatbox_add_offset_to_row((u32 *)srcRow, dstRow);
         dstRow += CHATBOX_ROW_WORDS_chatbox_skipRows;
         dstAdvance += CHATBOX_ROW_BYTES;
         rowIndex++;

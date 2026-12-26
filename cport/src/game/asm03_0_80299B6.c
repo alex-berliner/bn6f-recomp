@@ -259,7 +259,7 @@ static void driver_step_inner(S20364C0 *obj) {
         return;
 
     /* Look up the script archive pointer, then run the script. */
-    u32 archive_entry = TextScriptFirstBattleTutorials[step];
+    u32 archive_entry = (u32)(uintptr_t)TextScriptFirstBattleTutorials[step];
     chatbox_runScript_register_form(archive_entry, next_step);
 
     /* Snapshot the chatbox state byte, set new state to 0x34, clear timer. */
@@ -460,7 +460,7 @@ static u32 tutorial_text_update_inner(S20364C0 *work) {
 
     /* The table at TextScriptFirstBattleTutorials holds one text archive
      * per step; the checker picked the script inside that archive. */
-    chatbox_show_script(TextScriptFirstBattleTutorials[step], script);
+    chatbox_show_script((u32)(uintptr_t)TextScriptFirstBattleTutorials[step], script);
 
     /* Save the old state byte and put the task into its post-text wait. */
     work->Unk_0d = work->CustMenuState;
@@ -716,11 +716,11 @@ Next battleObject_chipSelectAnimTick_8029C08(void) {
 
 /* ── customScreen_redrawChipSlot_8029CD4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 typedef struct { u32 offset; u32 tile_ptr; } call_CopyBackgroundTiles_result;
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles_customScreen_redrawChipSlot_8029CD4(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    CopyTilesResult result = copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    CopyTilesResult result = copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
     return (call_CopyBackgroundTiles_result){ result.offset, result.tile_ptr };
 }
 
@@ -878,10 +878,10 @@ static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 
     queue_eight_word_transfer(src, dest, size);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 #define BEAST_IMAGE_BYTES       0x240       /* 9x2 tiles, 4bpp */
@@ -1935,7 +1935,7 @@ Next sound_playFadeSoundStep(void) {
 ActiveChipLoc locate_active_chip(u32 slot);
 /* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
 static inline u32 call_getLocOfActiveChips_8027E1C_chipSelect_selectedSlotChipHasAttr20_802A394(u32 slot) {
-    return locate_active_chip(slot).entry;
+    return (u32)(uintptr_t)locate_active_chip(slot).entry;
 }
 
 u32 get_chip_id(u32 chip_id);
@@ -2434,14 +2434,21 @@ Next battle_isBeastOverEnabled_802A5A0(void) {
 }
 
 /* ── battle_checkActiveSlot8NaviStatReady_802A5DA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u8 *r0; } call_getLocOfActiveChips_8027E1C_result_battle_checkActiveSlot8NaviStatReady_802A5DA;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_battle_checkActiveSlot8NaviStatReady_802A5DA call_getLocOfActiveChips_8027E1C_battle_checkActiveSlot8NaviStatReady_802A5DA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_battle_checkActiveSlot8NaviStatReady_802A5DA){ G(u8, R0) };
-}
+/* layout as this function uses it: one 12-byte entry of the active-chip list */
+
+enum {
+    CHECKED_CHIP_SLOT = 8,
+    EMPTY_CHIP_ENTRY = 8,            /* first byte of a slot that holds no chip */
+    REGULAR_BATTLE_MODE_A = 0,       /* the battle modes that check the navi's stats */
+    REGULAR_BATTLE_MODE_B = 5,
+    REGULAR_BATTLE_MODE_C = 8,
+    REGULAR_BATTLE_MODE_D = 10,
+    REGULAR_BATTLE_MODE_E = 11,
+    NAVI_STATS_READY_OFFSET = 0x60,  /* byte of the NaviStats record */
+    NAVI_STATS_READY = 1
+};
+
+ActiveChipLoc locate_active_chip(u32 slot);
 
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
@@ -2455,25 +2462,27 @@ static inline u32 call_GetBattleNaviStatsByte_battle_checkActiveSlot8NaviStatRea
     return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
-/* Battle modes in which an active Navi's ready status is checked: 0, 5, 8, 10, 11. */
+/* Whether an active Navi's ready status is checked in this battle mode. */
 static bool battle_mode_checks_navi_stats(u32 mode) {
-    return mode == 0 || mode == 5 || mode == 8 || mode == 10 || mode == 11;
+    return mode == REGULAR_BATTLE_MODE_A || mode == REGULAR_BATTLE_MODE_B || mode == REGULAR_BATTLE_MODE_C
+        || mode == REGULAR_BATTLE_MODE_D || mode == REGULAR_BATTLE_MODE_E;
 }
 
-/* Returns 1 if the slot-8 chip's navi is ready in a battle mode that checks navi stats,
- * else 0. toolkit is the battle toolkit pointer (guest r10). */
+/* Returns 1 if active chip slot 8 holds a chip, the battle mode checks navi stats
+ * and the player side's navi stats mark it ready, else 0. */
 u32 check_active_slot8_navi_ready(void) {
-    u8 *chip_loc = call_getLocOfActiveChips_8027E1C_battle_checkActiveSlot8NaviStatReady_802A5DA(8).r0;
-    if (*chip_loc == 8)
+    ActiveChipLoc loc = locate_active_chip(CHECKED_CHIP_SLOT);
+
+    ActiveChipEntry *chip = loc.entry;
+    if (chip->unk_00 == EMPTY_CHIP_ENTRY)
         return 0;
 
     if (!battle_mode_checks_navi_stats(call_GetBattleMode_battle_checkActiveSlot8NaviStatReady_802A5DA()))
         return 0;
 
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 player_side = battle_state->PlayerSide;
-    u32 navi_stat = call_GetBattleNaviStatsByte_battle_checkActiveSlot8NaviStatReady_802A5DA(player_side, 0x60);
-    return navi_stat == 1;
+    u32 player_side = eToolkit.BattleStatePtr->PlayerSide;
+    u32 navi_stat = call_GetBattleNaviStatsByte_battle_checkActiveSlot8NaviStatReady_802A5DA(player_side, NAVI_STATS_READY_OFFSET);
+    return navi_stat == NAVI_STATS_READY;
 }
 
 /* battle_checkActiveSlot8NaviStatReady_802A5DA: inputs r10 lr; outputs r0 (r4 is preserved).
@@ -2485,47 +2494,42 @@ Next battle_checkActiveSlot8NaviStatReady_802A5DA(void) {
 }
 
 /* ── battle_clearActiveChipState2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2, r3, r4; } call_battle_countFolderChips_8027D58_result;
-/* register form: generated wrapper: battle_countFolderChips_8027D58 has no typed C interface yet */
-static inline call_battle_countFolderChips_8027D58_result call_battle_countFolderChips_8027D58(void) {
-    GUEST_CALL(battle_countFolderChips_8027D58);
-    return (call_battle_countFolderChips_8027D58_result){ R0, R2, R3, R4 };
-}
+FolderScan scan_folder_chips(void);
+ActiveChipLoc locate_active_chip(u32 slot);
 
-typedef struct { Rec_clear_active_chip_state2_chip *r0; } call_getLocOfActiveChips_8027E1C_result;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result call_getLocOfActiveChips_8027E1C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result){ G(Rec_clear_active_chip_state2_chip, R0) };
-}
+enum {
+    CHIP_STATE_TO_CLEAR = 2   /* active-chip state byte value that is reset to 0 */
+};
 
-/* Walk the active chip slots and reset any slot whose state byte (+7) is 2.
- * The number of slots visited is the folder chip count, capped by the byte at owner+6.
- * The first slot is always visited, even if that limit is 0. */
-void clear_active_chip_state2(S20364C0 *owner) {
-    call_battle_countFolderChips_8027D58_result folder = call_battle_countFolderChips_8027D58();
-    s32 chipCount = folder.r0;
+/* Walk the active chip slots and reset any slot in the state to clear.
+ * The number of slots visited is the folder chip count, capped by the owner's slot limit.
+ * The first slot is always visited, even if that limit is 0.
+ * Returns the folder scan. */
+static FolderScan clear_active_chip_state2(S20364C0 *owner) {
+    FolderScan folder = scan_folder_chips();
+    s32 chipCount = folder.count;
     s32 slotLimit = owner->Unk_06;
     s32 numSlots = chipCount < slotLimit ? chipCount : slotLimit;
-    s32 slot = folder.r4;   /* r4 as the count routine leaves it (entered as 0) */
+    s32 slot = 0;
 
     do {
-        Rec_clear_active_chip_state2_chip *chip = call_getLocOfActiveChips_8027E1C(slot).r0;
-        if (chip->unk_07 == 2)
+        /* the slot lookup yields the entry's address as a plain number */
+        ActiveChipEntry *chip =
+            locate_active_chip(slot).entry;
+        if (chip->unk_07 == CHIP_STATE_TO_CLEAR)
             chip->unk_07 = 0;
         slot++;
     } while (slot < numSlots);
+
+    return folder;
 }
 
-/* battle_clearActiveChipState2(r5 = owner of the chip limit); r2/r3 are left as the callees set them */
+/* battle_clearActiveChipState2(r5 = owner of the chip limit) -> r2, r3 as the folder scan leaves them */
 Next battle_clearActiveChipState2(void) {
-    /* register form: the chip-count callee is entered with r4 = 0 and its r4 result is the
-     * first slot index, so r4 is set up here and the caller's value restored afterwards */
     u32 savedR4 = R4;
-    R4 = 0;
-    clear_active_chip_state2(G(S20364C0, R5));
+    FolderScan folder = clear_active_chip_state2(G(S20364C0, R5));
+    R2 = folder.entryAddr;
+    R3 = folder.slotsLeft;
     R4 = savedR4;
     RETURN_TO_CALLER();
 }
@@ -3577,10 +3581,10 @@ static inline call_sub_8002ADE_result call_sub_8002ADE(void) {
     return (call_sub_8002ADE_result){ R1, R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void object_set_flag_80000(u32 object);
+void object_set_flag_80000(BattleObject *object);
 /* generated wrapper: object_setFlag80000 calls its typed function object_set_flag_80000 directly (C values, no guest registers) */
 static inline void call_object_setFlag80000_sub_802AD84(u32 object) {
-    object_set_flag_80000(object);
+    object_set_flag_80000(G(BattleObject, object));
 }
 
 /* Per-frame update for one enemy entry. The first time an entry is seen (flag byte +3 clear),
@@ -3702,7 +3706,7 @@ static inline BattleObject *call_battle_getEnemySpriteBySlot_ow_chatboxWaitStep(
     return get_enemy_sprite_by_slot(object);
 }
 
-void object_set_flag_80000(u32 object);
+void object_set_flag_80000(BattleObject *object);
 
 u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
@@ -3737,7 +3741,7 @@ void wait_for_chatbox(S20364C0 *waiter) {
         waiter->NumChipsSelected = sprite->PanelX; /* saved panel column */
         waiter->Unk_09 = sprite->PanelY;           /* saved panel row */
         sprite->PanelXY = 0;
-        object_set_flag_80000((uintptr_t)sprite);
+        object_set_flag_80000(sprite);
 
         waiter->CustMenuState = WAITER_STEP_AFTER_SETUP;
         waiter->StateHandledAndCustMenuStep = WAITER_SUBSTEP_AFTER_SETUP;
@@ -4088,14 +4092,14 @@ static inline call_object_setFlag2_result call_object_setFlag2(u32 r0, u32 r5) {
 #define OBJECT_FLAG_80000 0x80000
 
 /* Set object flag 0x80000 on a battle object. */
-void object_set_flag_80000(u32 object) {
-    call_object_setFlag2(OBJECT_FLAG_80000, object);
+void object_set_flag_80000(BattleObject *object) {
+    call_object_setFlag2(OBJECT_FLAG_80000, (u32)(uintptr_t)object);
 }
 
 /* object_setFlag80000(r0 = battle object); the caller's r5 is kept */
 Next object_setFlag80000(void) {
     u32 saved_r5 = R5;
-    object_set_flag_80000(R0);
+    object_set_flag_80000(G(BattleObject, R0));
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -4277,7 +4281,7 @@ Next ow_scrollBg2LeftWriteTiles(void) {
 }
 
 /* ── ow_wipeBg2Columns ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     WIPE_STATE_RUNNING = 4,
@@ -4313,7 +4317,7 @@ WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe) {
     do {
         u32 column = wipe->unk_3C;
         wipe->unk_3C = column + 1;
-        frame.last_copy = copy_background_tile_block(column, 0, WIPE_TILE_BLOCK, A_byte_802B024,
+        frame.last_copy = copy_background_tile_block(column, 0, WIPE_TILE_BLOCK, (u16 *)byte_802B024,
                                                      WIPE_COLUMN_WIDTH, WIPE_COLUMN_HEIGHT);
         columns--;
     } while (columns != 0);
@@ -5441,7 +5445,7 @@ typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027
 /* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
 static inline call_chip_SelectNameTextTable_8027D10_result call_chip_SelectNameTextTable_8027D10(u32 chip_id) {
     NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result){ result.text_table, result.index };
+    return (call_chip_SelectNameTextTable_8027D10_result){ (u32)(uintptr_t)result.text_table, result.index };
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_chipAnimFolderCycle;
@@ -5716,7 +5720,7 @@ typedef struct { u32 text_table; u32 index; } call_chip_SelectNameTextTable_8027
 /* generated wrapper: chip_SelectNameTextTable_8027D10 calls its typed function select_name_text_table directly (C values, no guest registers) */
 static inline call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip call_chip_SelectNameTextTable_8027D10_chip_previewShowSelectedChip(u32 chip_id) {
     NameTextTableSelection result = select_name_text_table(chip_id);
-    return (call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip){ result.text_table, result.index };
+    return (call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip){ (u32)(uintptr_t)result.text_table, result.index };
 }
 
 typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip;
@@ -6569,7 +6573,7 @@ u32 pick_object_anim_state(S20364C0 *object) {
         r7_value = A_dword_2036820 + 8;
         call_battle_drawChipSelectRowTilemapBlock_802C810(0);
     } else {
-        u16 *frame = G(u16, eToolkit.CurFramePtr);
+        u16 *frame = eToolkit.CurFramePtr;
         u32 row = (*frame & 8) >> 3;
 
         r7_value = (u32)(uintptr_t)frame;
@@ -6638,7 +6642,7 @@ static inline void call_decode_packed_id(u32 packed, u32 *type, u32 *sub_id) {
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u32 call_get_chip_data_sub_802BF6C(u32 chip_id) {
-    return chip_data_ptr_getChip8021DA8(chip_id).addr;
+    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(chip_id).addr;
 }
 
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
@@ -8220,7 +8224,7 @@ static u32 draw_meter_blocks(S20364C0 *object, u32 r7) {
     if (object->PulsePhase == 0)
         return r7;
 
-    u16 *frame = G(u16, eToolkit.CurFramePtr);
+    u16 *frame = eToolkit.CurFramePtr;
     u16 frame_flags = *frame;
     /* Bit 4 selects the second tile-block set; each table entry is 4 bytes. */
     u32 table_index = (frame_flags & 0x10) ? 4 : 0;
@@ -8637,16 +8641,12 @@ typedef struct {
     } Slot;
 } SideEffectSlot;
 
-typedef struct {
-    RandomChipResult picker;    /* the chip picker's result, or the values left when it does not run */
-    bool carry, overflow;
-} EffectSlotSync;
 
 /* If the battle effect bit is set, copy the slot from the source buffer to the
  * destination buffer. If the source slot is empty, refill the destination slot
  * with a random chip. The buffers swap roles by loser side.
  * Values that a path does not change are passed in and handed back. */
-static EffectSlotSync sync_effect_slot(u32 leftover_a, u32 leftover_b,
+EffectSlotSync sync_effect_slot(u32 leftover_a, u32 leftover_b,
                                        u32 *source_address, u32 *dest_address,
                                        bool carry_in, bool overflow_in) {
     EffectSlotSync out;
@@ -11300,13 +11300,13 @@ ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState 
 
     CurChipLookup lookup = lookup_current_chip(obj);
     result.detail = lookup.offset;
-    *chipExtra = lookup.hand;
+    *chipExtra = (u32)(uintptr_t)lookup.hand;
     result.last = NO_CHIP;
 
     if (lookup.chip != NO_CHIP) {
         set_ai_data_flags(AI_FLAG_CHIP_ATTACK, obj);
 
-        AttackChipResult attack = try_execute_attack_chip(obj, lookup.hand, searchedTarget, heldOther,
+        AttackChipResult attack = try_execute_attack_chip(obj, (u32)(uintptr_t)lookup.hand, searchedTarget, heldOther,
                                                           callerCollision, callerPointer,
                                                           callerValueA, callerValueB);
         result.detail = attack.damage;
@@ -12157,20 +12157,20 @@ u32 tick_state(Rec_tick_state_base *base) {
     u8 gate = base->unk_03;
 
     if (gate == 0) {
-        u32 a = base->unk_08;
+        u32 a = (u32)(uintptr_t)base->unk_08;
         if (call_sub_802DD1E_typed(a) != 0)
             sub_802DD10_typed(a);
 
-        u32 b = base->unk_0C;
+        u32 b = (u32)(uintptr_t)base->unk_0C;
         if (call_sub_802DD1E_typed(b) != 0)
             sub_802DD10_typed(b);
 
         base->unk_03 = 4;
     } else {
-        u32 a = base->unk_08;
+        u32 a = (u32)(uintptr_t)base->unk_08;
         if (sub_802DD4A_typed(a) != 0)
             return base->unk_04;
-        u32 c = base->unk_0C;
+        u32 c = (u32)(uintptr_t)base->unk_0C;
         if (sub_802DD4A_typed(c) != 0)
             return base->unk_04;
         base->unk_04 = 0;
@@ -12396,7 +12396,7 @@ static inline call_battle_getObjectNameID_8011020_result call_battle_getObjectNa
 NaviStatsAddr navi_stats_addr(u32 navi_index);
 /* generated wrapper: GetBattleNaviStatsAddr calls its typed function navi_stats_addr directly (C values, no guest registers) */
 static inline u32 call_GetBattleNaviStatsAddr(u32 navi_index) {
-    return navi_stats_addr(navi_index).entry_address;
+    return (u32)(uintptr_t)navi_stats_addr(navi_index).entry_address;
 }
 
 CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
@@ -13545,10 +13545,6 @@ struct AIDataFlagsResult_GetAIDataUnk0x48Flag read_ai_data_flags_GetAIDataUnk0x4
 AIDataFlags read_ai_data_flags(BattleObject *battle_object);
 
 /* The answer, plus the AI data pointer of the last flag read, which the original also hands back. */
-typedef struct {
-    u32 has_flag;
-    AIData *ai_data;
-} SpecialFlagPairCheck;
 
 /* ai_data is returned unchanged when there is no object. */
 SpecialFlagPairCheck check_special_flag_pair(BattleObject *battle_object, AIData *ai_data) {
@@ -14378,10 +14374,10 @@ Next battle_startChipAttack_802DF8C(void) {
 
 /* ── battle_setupAllianceEntryKind3_802DFC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_battle_setupAllianceEntryKind3_802DFC8(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 void zero_fill_by_word(u32 dest, u32 size);
@@ -14522,10 +14518,10 @@ Next zeroFill_802E014(void) {
 
 /* ── battle_addCappedCounter ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_battle_addCappedCounter(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 enum {
@@ -14693,18 +14689,18 @@ Next copy_readEntryHalfword28_802E066(void) {
 
 /* Both values of the final ADD are kept so the adapter can set C and V from it. */
 
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base) {
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base) {
     EntrySlotAddr result;
     result.product = index * ENTRY_STRIDE;
-    result.sum = result.product + table_base;
+    result.sum = (BattleAllianceEntry *)(table_base + result.product);
     return result;
 }
 
 /* getEntryPtr_2036120_1D0_802E070(r0 = index) -> r0 = &unk_2036120[index],
  * r1 = table base. The final add is ADDS, so N/Z/C/V come from product + base. */
 Next getEntryPtr_2036120_1D0_802E070(void) {
-    EntrySlotAddr slot = entry_slot_address(R0, A_unk_2036120);
-    R0 = slot.sum;
+    EntrySlotAddr slot = entry_slot_address(R0, (u8 *)&unk_2036120);
+    R0 = (u32)(uintptr_t)slot.sum;
     R1 = A_unk_2036120;
     SET_FLAGS_ADD(slot.product, A_unk_2036120);
     RETURN_TO_CALLER();
@@ -14712,10 +14708,10 @@ Next getEntryPtr_2036120_1D0_802E070(void) {
 
 /* ── battle_initAllianceEntryDefaults ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_battle_initAllianceEntryDefaults(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 /* One 0x1D0-byte alliance-pool entry, layout as this function uses it. */
@@ -15040,10 +15036,10 @@ static inline bool call_TestBattleFlag_0x40_battle_updateCustGaugeFromAI_802E156
     return result.masked == 0;
 }
 
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline Rec_update_cust_gauge_from_ai_entry *call_getEntryPtr_2036120_1D0_802E070(u32 index) {
-    return G(Rec_update_cust_gauge_from_ai_entry, entry_slot_address(index, A_unk_2036120).sum);
+    return G(Rec_update_cust_gauge_from_ai_entry, entry_slot_address(index, (u8 *)&unk_2036120).sum);
 }
 
 SetCustGaugeResult set_cust_gauge(u32 requested);
@@ -15135,10 +15131,10 @@ Next battle_setEntryFieldBAndTimer(void) {
 
 /* ── battle_DecrementAllianceTimer_802E1D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_battle_DecrementAllianceTimer_802E1D8(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 /* One per-alliance record of the table at unk_2036120; layout as this function uses it. */
@@ -15170,10 +15166,10 @@ Next battle_DecrementAllianceTimer_802E1D8(void) {
 
 /* ── ai_clearAllianceState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u8 *call_getEntryPtr_2036120_1D0_802E070_ai_clearAllianceState(u32 index) {
-    return G(u8, entry_slot_address(index, A_unk_2036120).sum);
+    return G(u8, entry_slot_address(index, (u8 *)&unk_2036120).sum);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
@@ -15875,13 +15871,13 @@ Next battle_copyIntoRecordByIndex_802E45E(void) {
 #define BATTLE_RECORD_SIZE 0x42
 
 /* Address of record number `index` in the battle record table. */
-u32 battle_recordAddress(u32 index) {
-    return index * BATTLE_RECORD_SIZE + A_byte_203CA80;
+u8 *battle_recordAddress(u32 index) {
+    return byte_203CA80 + index * BATTLE_RECORD_SIZE;
 }
 
 /* battle_lookupRecordByIndex_802E490(r0 = record index) -> r0 = record address */
 Next battle_lookupRecordByIndex_802E490(void) {
-    R0 = battle_recordAddress(R0);
+    R0 = (u32)(uintptr_t)battle_recordAddress(R0);
     RETURN_TO_CALLER();
 }
 
@@ -15949,10 +15945,10 @@ Next battle_resetAIAttackState(void) {
 
 /* ── battle_getAllianceEntryStatus_802E4B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_battle_getAllianceEntryStatus_802E4B8(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 /* One alliance's entry in the record block at unk_2036120; layout as this function uses it. */
@@ -16000,73 +15996,66 @@ Next battle_getAllianceEntryStatus_802E4B8(void) {
 #define AIDATA_FLAG_TIMER  0x02000000u /* literal "timer_2000000" in the disassembly */
 #define AIDATA_FLAG_INVULN 0x20000000u /* drives the permanent-invulnerability branch */
 
-/* register form: calls getEntryPtr_2036120_1D0_802E070 outside this file, which has no typed C interface yet */
-static Rec_handle_ai_data_flag_triggers_entry *alliance_entry_ptr(u32 alliance) {
-    R0 = alliance;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return G(Rec_handle_ai_data_flag_triggers_entry, R0);
-}
+enum {
+    ENTRY_COUNTDOWN_FRAMES = 480,     /* loaded into the alliance entry's timer */
+    PERMANENT_INVULN_FRAMES = 0xFFFF  /* effectively unlimited invulnerability */
+};
 
-/* register form: calls GetAIData_Unk_44_Flag outside this file, which has no typed C interface yet */
-static u32 ai_data_flags(void) {
-    GUEST_CALL(GetAIData_Unk_44_Flag);
-    return R0;
-}
-
-/* register form: calls ClearAIData_Unk_44_Flag outside this file, which has no typed C interface yet */
-static void clear_ai_data_flags(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(ClearAIData_Unk_44_Flag);
-}
-
-/* register form: calls ai_clearAllianceState outside this file, which has no typed C interface yet */
-static void post_entry_write_update(void) {
-    /* the original runs this right after each entry-field write below */
-    GUEST_CALL(ai_clearAllianceState);
-}
-
-/* register form: calls object_setInvulnerableTime outside this file, which has no typed C interface yet */
-static void set_invulnerable_time(u32 frames) {
-    R0 = frames;
-    GUEST_CALL(object_setInvulnerableTime);
-}
-
-/* register form: calls battle_clearAIDataStateBlock outside this file, which has no typed C interface yet */
-static void post_invulnerability_update(void) {
-    /* the original runs this only after granting invulnerability below */
-    GUEST_CALL(battle_clearAIDataStateBlock);
-}
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+AIDataFlags read_ai_data_flags(BattleObject *battle_object);
+ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
+ClearAllianceStateResult clear_alliance_state(BattleObject *object);
+void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 frames);
+u32 clear_ai_state_block(BattleObject *object);
 
 /* Consume two one-shot AI-data flag bits on behalf of a battle object, applying
  * each one to the entry for the object's alliance (0x1D0-byte entries, table at
  * 0x2036120):
- *   AIDATA_FLAG_TIMER:  entry byte 0x50 = 1, then the entry post-update.
- *   AIDATA_FLAG_INVULN: entry byte 0x54 = 1, post-update, load the entry's 0x30
- *                       halfword timer with 0x1E0 (480), make the object
- *                       invulnerable indefinitely, then the follow-up update.
- * Both bits are checked even if the first one already fired. */
-void handle_ai_data_flag_triggers(BattleObject *object) {
-    Rec_handle_ai_data_flag_triggers_entry *entry = alliance_entry_ptr(object->Alliance);
+ *   AIDATA_FLAG_TIMER:  set the entry's first marker byte, then reset the
+ *                       alliance state.
+ *   AIDATA_FLAG_INVULN: set the entry's second marker byte, reset the alliance
+ *                       state, start the entry's countdown, make the object
+ *                       invulnerable indefinitely and clear its AI state block.
+ * Both bits are checked even if the first one already fired.
+ * last_cleared_offset receives the offset reported by each alliance state reset,
+ * before any later call. Returns the address of the AI data last looked at. */
+static u32 consume_ai_timer_flags(BattleObject *object, u32 *last_cleared_offset) {
+    EntrySlotAddr slot = entry_slot_address(object->Alliance, (u8 *)&unk_2036120);
+    /* the entry table has no typed global: the entry's address is a number */
+    BattleAllianceEntry *entry = slot.sum;
 
-    if (ai_data_flags() & AIDATA_FLAG_TIMER) {
-        clear_ai_data_flags(AIDATA_FLAG_TIMER);
+    if (read_ai_data_flags(object).flags & AIDATA_FLAG_TIMER) {
+        clear_ai_data_flags_ClearAIData_Unk_44_Flag(AIDATA_FLAG_TIMER, object);
         entry->unk_50 = 1;
-        post_entry_write_update();
+        *last_cleared_offset = clear_alliance_state(object).last_entry_offset;
     }
 
-    if (ai_data_flags() & AIDATA_FLAG_INVULN) {
-        clear_ai_data_flags(AIDATA_FLAG_INVULN);
+    AIDataFlags ai_flags = read_ai_data_flags(object);
+    u32 ai_data_address = (uintptr_t)ai_flags.ai_data;
+
+    if (ai_flags.flags & AIDATA_FLAG_INVULN) {
+        clear_ai_data_flags_ClearAIData_Unk_44_Flag(AIDATA_FLAG_INVULN, object);
         entry->unk_54 = 1;
-        post_entry_write_update();
-        entry->unk_30 = 0x1E0;      /* 480-frame timer */
-        set_invulnerable_time(0xFFFF);  /* effectively unlimited */
-        post_invulnerability_update();
+        ClearAllianceStateResult reset = clear_alliance_state(object);
+        *last_cleared_offset = reset.last_entry_offset;
+        ai_data_address = reset.ai_data;
+        entry->unk_30 = ENTRY_COUNTDOWN_FRAMES;
+        set_invulnerable_time_object_setInvulnerableTime(object, PERMANENT_INVULN_FRAMES);
+        clear_ai_state_block(object);
     }
+
+    return ai_data_address;
 }
 
-/* battleObject_tickAITimerFlags_802E4E4(r5 = battle object) -> r2, r3 (leftovers from the last callee above) */
+void handle_ai_data_flag_triggers(BattleObject *object) {
+    u32 last_cleared_offset;
+
+    consume_ai_timer_flags(object, &last_cleared_offset);
+}
+
+/* battleObject_tickAITimerFlags_802E4E4(r5 = battle object) -> r2 (last alliance state reset offset), r3 (AI data) */
 Next battleObject_tickAITimerFlags_802E4E4(void) {
-    handle_ai_data_flag_triggers(G(BattleObject, R5));
+    R3 = consume_ai_timer_flags(G(BattleObject, R5), &R2);
     RETURN_TO_CALLER();
 }
 
@@ -16095,10 +16084,10 @@ Next zeroFill_802E544(void) {
 
 /* ── battle_getValidChipIdAtR7_802E558 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline void call_getEntryPtr_2036120_1D0_802E070_sub_802E558(u32 index) {
-    entry_slot_address(index, A_unk_2036120);
+    entry_slot_address(index, (u8 *)&unk_2036120);
 }
 
 typedef struct { u32 r0, r2; } call_sub_802E1B4_result;
@@ -16322,10 +16311,10 @@ Next battle_handAddChip(void) {
 
 /* ── queueRecordHalfwordEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_queueRecordHalfwordEntry(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 typedef struct { u32 r7; } call_battle_recordMoveHeadEntryToSlot_802E674_result;
@@ -16369,10 +16358,10 @@ Next queueRecordHalfwordEntry(void) {
 
 /* ── battle_setEntryFieldAndAIDataFlag ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_battle_setEntryFieldAndAIDataFlag(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 EventFlagByte story_flag_set(u32 flag);
@@ -16444,16 +16433,16 @@ Next battle_setEntryFieldAndAIDataFlag(void) {
 
 /* ── battle_recordMoveHeadEntryToSlot_802E674 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_recordAddress(u32 index);
+u8 *battle_recordAddress(u32 index);
 /* generated wrapper: battle_lookupRecordByIndex_802E490 calls its typed function battle_recordAddress directly (C values, no guest registers) */
 static inline u32 call_battle_lookupRecordByIndex_802E490(u32 index) {
-    return battle_recordAddress(index);
+    return (u32)(uintptr_t)battle_recordAddress(index);
 }
 
-void compact_halfword_array_skip_ffff(u32 array, u32 count);
+void compact_halfword_array_skip_ffff(u16 *array, u32 count);
 /* generated wrapper: compactHalfwordArraySkipFFFF calls its typed function compact_halfword_array_skip_ffff directly (C values, no guest registers) */
 static inline void call_compactHalfwordArraySkipFFFF(u32 array, u32 count) {
-    compact_halfword_array_skip_ffff(array, count);
+    compact_halfword_array_skip_ffff(G(u16, array), count);
 }
 
 /* Move the head entry of a record into a numbered slot and free the head.
@@ -16535,10 +16524,10 @@ Next battle_getChipUseDelay_802E69C(void) {
 
 /* ── battle_shuffleRecordHwordList_802E6EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_recordAddress(u32 index);
+u8 *battle_recordAddress(u32 index);
 /* generated wrapper: battle_lookupRecordByIndex_802E490 calls its typed function battle_recordAddress directly (C values, no guest registers) */
 static inline u32 call_battle_lookupRecordByIndex_802E490_sub_802E6EC(u32 index) {
-    return battle_recordAddress(index);
+    return (u32)(uintptr_t)battle_recordAddress(index);
 }
 
 u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
@@ -16547,10 +16536,10 @@ static inline void call_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_valu
     fill_halfwords_HalfwordFill(dest, halfword_count, fill_value);
 }
 
-void shuffle_hword_pair(u32 base, u32 divisor, u32 count);
+void shuffle_hword_pair(u16 *base, u32 divisor, u32 count);
 /* generated wrapper: ShuffleHwordList_PrimaryRNG calls its typed function shuffle_hword_pair directly (C values, no guest registers) */
 static inline void call_ShuffleHwordList_PrimaryRNG(u32 base, u32 divisor, u32 count) {
-    shuffle_hword_pair(base, divisor, count);
+    shuffle_hword_pair(G(u16, base), divisor, count);
 }
 
 #define HWORD_EMPTY 0xFFFF   /* empty record slot, and the end marker of the list */
@@ -19271,26 +19260,28 @@ Next battle_checkPanelTypeMatch(void) {
 }
 
 /* ── getBattleObjectEntryField44 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_read_battle_object_entry_field44_entry *r0; u32 r1; bool c, v; } call_getEntryPtr_2036120_1D0_802E070_result_getBattleObjectEntryField44;
-/* register form: generated wrapper: getEntryPtr_2036120_1D0_802E070 has no typed C interface yet */
-static inline call_getEntryPtr_2036120_1D0_802E070_result_getBattleObjectEntryField44 call_getEntryPtr_2036120_1D0_802E070_getBattleObjectEntryField44(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getEntryPtr_2036120_1D0_802E070);
-    return (call_getEntryPtr_2036120_1D0_802E070_result_getBattleObjectEntryField44){ G(Rec_read_battle_object_entry_field44_entry, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
+
+typedef struct {
+    u32 value;      /* field 0x44 of the battle object's entry */
+    u32 product;    /* offset of the entry within the table */
+    u32 table_base; /* start of the entry table */
+} BattleObjectEntryField;
+
+/* Looks up the battle object's entry and returns its field at offset 0x44. */
+static BattleObjectEntryField read_battle_object_entry_field44(u32 battle_object) {
+    EntrySlotAddr slot = entry_slot_address(battle_object, (u8 *)&unk_2036120);
+    /* The lookup gives the entry's address only as a number: the table has no typed global yet. */
+    BattleAllianceEntry *entry = slot.sum;
+    return (BattleObjectEntryField){ entry->unk_44, slot.product, A_unk_2036120 };
 }
 
-/* getBattleObjectEntryField44: 0802EFEE-0802EFF8 THUMB, bn6f asm03_0.s:20068
- * Looks up the battle object's entry and returns its field at offset 0x44.
- * The original's push/pop of lr is handled by RETURN_TO_CALLER(). */
-u32 read_battle_object_entry_field44(u32 battle_object) {
-    Rec_read_battle_object_entry_field44_entry *entry = call_getEntryPtr_2036120_1D0_802E070_getBattleObjectEntryField44(battle_object).r0;
-    return entry->unk_44;
-}
-
-/* getBattleObjectEntryField44(r0 = battle object) -> r0 */
+/* getBattleObjectEntryField44(r0 = battle object) -> r0, r1 = table base, flags of the address add */
 Next getBattleObjectEntryField44(void) {
-    R0 = read_battle_object_entry_field44(R0);
+    BattleObjectEntryField field = read_battle_object_entry_field44(R0);
+    R0 = field.value;
+    R1 = field.table_base;
+    SET_FLAGS_ADD(field.product, field.table_base);
     RETURN_TO_CALLER();
 }
 
@@ -19303,10 +19294,10 @@ typedef struct {
 } Entry2036120;
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070_sub_802EFF8(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 /* Look up entry number `key`, then store `value` into its word at +0x44.

@@ -10,10 +10,10 @@
 
 /* ── bg_copyTwoRegionsToTileBlock1_812D378 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_sub_812D378(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -123,10 +123,10 @@ static inline void call_sub_8120194(u32 firstEntry, Rec_word_2023FA0 *chipList, 
     draw_chip_list_names(firstEntry, chipList, tileDest, palette, (s32)r5);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 void load_folder_chip_gfx(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, s32 count);
@@ -135,10 +135,10 @@ static inline void call_battle_loadFolderChipGfx_8120390(u32 first_entry, Rec_wo
     load_folder_chip_gfx(first_entry, (u32)(uintptr_t)entry_array, dest, template_src, gfx_slots, (s32)r5);
 }
 
-void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
+void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base, ChipTilePair *out_list, u32 slot_base, u32 count);
 /* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
 static inline void call_battle_buildChipFolderOamPack_81203E4(u32 entry_index, Rec_word_2023FA0 *entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
-    build_chip_slot_list(entry_index, (u32)(uintptr_t)entry_base, out_list, slot_base, count);
+    build_chip_slot_list(entry_index, G(ChipFolderEntry, (u32)(uintptr_t)entry_base), G(ChipTilePair, out_list), slot_base, count);
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
@@ -159,10 +159,10 @@ static inline void call_battle_fillChipPackEntries_81204C4(u32 first_index, Rec_
     fill_chip_pack_entries(first_index, (u32)(uintptr_t)records, entries, pack_arg, (s32)r5);
 }
 
-void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 dst, u32 src_base, u32 count);
+void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 *dst, u32 src_base, u32 count);
 /* generated wrapper: battle_decodePanelTiles_8120618 calls its typed function decode_panels directly (C values, no guest registers) */
 static inline void call_battle_decodePanelTiles_8120618(u32 first, Rec_word_2023FA0 *table_base, u32 *dst, u32 src_base, u32 count) {
-    decode_panels(first, table_base, (u32)(uintptr_t)dst, src_base, count);
+    decode_panels(first, table_base, dst, src_base, count);
 }
 
 void place_chip_pack_sprite_triple(void);
@@ -429,7 +429,7 @@ typedef struct { BattleObject *address; bool z; } call_getStructFrom2008450_resu
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -1045,10 +1045,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Copy the 8-by-17 tile patch buffered in RAM to background block 0 at column 21, row 2. */
@@ -1663,7 +1663,7 @@ Next chatbox_expandStringFromRamTable_812D934(void) {
 
 /* ── submenu_drawTileStrip_812D954 ── */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     STRIP_COUNT      = 2,   /* byte_812D9E0 holds every strip's home x, then every strip's home y */
@@ -1678,7 +1678,7 @@ enum {
  * horizontally by the menu's page scroll value.
  * Returns the tile source pointer as the copy leaves it. */
 u32 draw_tile_strip_sub_812D954(u32 strip, SubMenu *state) {
-    u32 tile_ids = off_812D9D4[strip];
+    u16 *tile_ids = off_812D9D4[strip];
     u32 home_x = byte_812D9E0[strip];
     u32 draw_x = home_x;
     u32 y;
@@ -1898,70 +1898,54 @@ Next npc_runDialog41(void) {
 }
 
 /* ── rfu_finishCommScreenStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_screenFade_80062C8_result_rfu_finishCommScreenStep;
-/* register form: generated wrapper: screenFade_80062C8 has no typed C interface yet */
-static inline call_screenFade_80062C8_result_rfu_finishCommScreenStep call_screenFade_80062C8_rfu_finishCommScreenStep(void) {
-    GUEST_CALL(screenFade_80062C8);
-    return (call_screenFade_80062C8_result_rfu_finishCommScreenStep){ R0 };
-}
+ScreenFadeBytes read_screen_fade_bytes(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+JumpOffsetResult read_jump_offset00(void);
+call_SWI_CpuSet_result reset_comm_hardware(void);
+u32 init_wait_timer(S200BC50 *self, u32 *status);
+pack_all_folder_result add_all_folder_chips_to_pack(void);
 
-typedef struct { u32 r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    FADE_MODE_NEEDS_RESTART = 0xC,
+    RESTART_FADE_ID = 8,
+    RESTART_FADE_TIMER = 0x10,
+    COMM_SCREEN_STATE_AFTER_FINISH = 0x1C
+};
 
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result call_eStruct200BC30_getJumpOffset00(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result){ R0 };
-}
+/* Finish a communication screen step: restart the fade if needed, reset the link or start
+ * the wait timer, move the screen to its next state, then return all folder chips to the pack. */
+static pack_all_folder_result finish_step_and_return_chips(Rec_finish_comm_screen_step_commScreen *commScreen,
+                                                           S200BC50 *battle) {
+    if (read_screen_fade_bytes().fade_mode == FADE_MODE_NEEDS_RESTART)
+        set_screen_fade(RESTART_FADE_ID, RESTART_FADE_TIMER, 0, 0, 0);
 
-typedef struct { u32 r3, r4, r5; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
-/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
-static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
-    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
-    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R3, R4, R5 };
-}
-
-/* register form: generated wrapper: battle_initWaitTimer has no typed C interface yet */
-static inline void call_battle_initWaitTimer(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(battle_initWaitTimer);
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_pack_addAllFolderChipsToPack_result;
-/* register form: generated wrapper: pack_addAllFolderChipsToPack has no typed C interface yet */
-static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChipsToPack(void) {
-    GUEST_CALL(pack_addAllFolderChipsToPack);
-    return (call_pack_addAllFolderChipsToPack_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, u32 battle) {
-    if (call_screenFade_80062C8_rfu_finishCommScreenStep().r0 == 0xC)
-        call_SetScreenFade(8, 0x10);
-
-    if (call_eStruct200BC30_getJumpOffset00().r0 == 0)
-        call_link_resetHardwareAndClearLinkBuffers_81440D8();
-    else
-        call_battle_initWaitTimer(battle);
+    if (read_jump_offset00().offset_byte == 0) {
+        reset_comm_hardware();
+    } else {
+        u32 waitStatus;
+        /* the callers pass the timer object's address as a number */
+        init_wait_timer(battle, &waitStatus);
+    }
 
     /* Advance the communication screen and clear its step state. */
-    commScreen->unk_02 = 0x1C;
+    commScreen->unk_02 = COMM_SCREEN_STATE_AFTER_FINISH;
     commScreen->unk_0C = 0;
     commScreen->unk_03 = 0;
 
-    call_pack_addAllFolderChipsToPack();
+    return add_all_folder_chips_to_pack();
+}
+
+void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, S200BC50 *battle) {
+    finish_step_and_return_chips(commScreen, battle);
 }
 
 Next rfu_finishCommScreenStep(void) {
     u32 savedR0 = R0;
-    finish_comm_screen_step(G(Rec_finish_comm_screen_step_commScreen, R5), R7);
+    pack_all_folder_result res = finish_step_and_return_chips(G(Rec_finish_comm_screen_step_commScreen, R5), G(S200BC50, R7));
     R0 = savedR0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.last_count, 1);
     RETURN_TO_CALLER();
 }

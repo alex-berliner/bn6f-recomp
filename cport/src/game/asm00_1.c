@@ -99,7 +99,7 @@ void run_battle_object_logic(void) {
         if (node == A_eBattleObjectsLinkedListSentinel_Prev)
             break;
 
-        eUnkBattleObjectLinkedList.Prev = G(BattleObjectsLinkedListSentinel, (uintptr_t)node);
+        eUnkBattleObjectLinkedList.Prev = (BattleObjectsLinkedListSentinel *)node;
 
         BattleObject *objectCore = G(BattleObject, (uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
         u8 flags = objectCore->Flags;
@@ -638,10 +638,10 @@ static inline u32 call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 obj
     return spawn_battle_object_from_record(obj_type, record).r5;
 }
 
-void push_battle_object_front(u32 battleObject);
+void push_battle_object_front(BattleObjectsLinkedListSentinel *battleObject);
 /* generated wrapper: battle_objectListPushFront calls its typed function push_battle_object_front directly (C values, no guest registers) */
 static inline void call_battle_objectListPushFront(u32 battleObject) {
-    push_battle_object_front(battleObject);
+    push_battle_object_front(G(BattleObjectsLinkedListSentinel, battleObject));
 }
 
 #define OBJECT_TYPE_FOUR 4
@@ -656,7 +656,7 @@ static u32 link_spawned_battle_object(u32 battleObject) {
 
 /* Spawn a type-4 battle object from the five-word spawn record and link it at
  * the front of the active object list. Returns the object (0 if none was free). */
-static u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
     Rec_spawn_battle_object_ctx_stack record = { index, x, y, z, params };
     u32 battleObject = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, &record);
 
@@ -676,7 +676,7 @@ typedef struct { u32 object; u32 value; u32 value2; bool z; bool n; bool c; bool
 /* generated wrapper: UpdateBattleObjectLinkedList calls its typed function append_battle_object directly (C values, no guest registers) */
 static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(u32 linkField) {
     BattleObjectLink result = append_battle_object(linkField);
-    return (call_UpdateBattleObjectLinkedList_result){ result.object, (u32)(uintptr_t)result.sentinel, (u32)(uintptr_t)result.prev, (u32)linkField == (u32)oBattleObject_LinkedList_Size, (s32)((u32)linkField - (u32)oBattleObject_LinkedList_Size) < 0, (u32)linkField >= (u32)oBattleObject_LinkedList_Size, ((((u32)linkField ^ (u32)oBattleObject_LinkedList_Size) & ((u32)linkField ^ ((u32)linkField - (u32)oBattleObject_LinkedList_Size))) >> 31) != 0 };
+    return (call_UpdateBattleObjectLinkedList_result){ (u32)(uintptr_t)result.object, (u32)(uintptr_t)result.sentinel, (u32)(uintptr_t)result.prev, (u32)linkField == (u32)oBattleObject_LinkedList_Size, (s32)((u32)linkField - (u32)oBattleObject_LinkedList_Size) < 0, (u32)linkField >= (u32)oBattleObject_LinkedList_Size, ((((u32)linkField ^ (u32)oBattleObject_LinkedList_Size) & ((u32)linkField ^ ((u32)linkField - (u32)oBattleObject_LinkedList_Size))) >> 31) != 0 };
 }
 
 /* object_attachToEUnkBattleObjectLinkedList_8003400 (08003400)
@@ -778,17 +778,17 @@ BattleObjectLink append_battle_object(u32 linkField) {
     BattleObjectLink link;
 
     /* The object's base address is the link field minus the field's offset. */
-    link.object = linkField - oBattleObject_LinkedList_Size;
+    link.object = G(BattleObjectsLinkedListSentinel, linkField - oBattleObject_LinkedList_Size);
     link.sentinel = &eBattleObjectsLinkedListSentinel;
 
     /* The current last element is the sentinel's previous pointer. */
     link.prev = G(BattleObject, link.sentinel->Prev);
 
     /* Splice the object in: prev <-> object <-> sentinel. */
-    ST32((uintptr_t)link.prev + oBattleObject_LinkedList_Next, link.object);
-    ST32(link.object + oBattleObject_LinkedList_Prev, link.prev);
-    ST32(link.object + oBattleObject_LinkedList_Next, link.sentinel);
-    ST32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev, link.object);
+    ST32((uintptr_t)link.prev + oBattleObject_LinkedList_Next, (u32)(uintptr_t)link.object);
+    ST32((u32)(uintptr_t)link.object + oBattleObject_LinkedList_Prev, link.prev);
+    ST32((u32)(uintptr_t)link.object + oBattleObject_LinkedList_Next, link.sentinel);
+    ST32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev, (u32)(uintptr_t)link.object);
 
     return link;
 }
@@ -798,7 +798,7 @@ BattleObjectLink append_battle_object(u32 linkField) {
  * Flags are those of the original SUBS r0, r5, #Size (r5 - Size). */
 Next UpdateBattleObjectLinkedList(void) {
     BattleObjectLink link = append_battle_object(R5);
-    R0 = link.object;
+    R0 = (u32)(uintptr_t)link.object;
     R1 = (u32)(uintptr_t)link.sentinel;
     R2 = (u32)(uintptr_t)link.prev;
     SET_FLAGS_CMP(R5, oBattleObject_LinkedList_Size);
@@ -808,23 +808,26 @@ Next UpdateBattleObjectLinkedList(void) {
 /* ── battle_objectListPushFront ── */
 /* Insert a battle object at the front of the battle object list, right after the
  * list head. Each object's list node (prev/next links) sits just before the
- * object itself in memory. */
-void push_battle_object_front(u32 battleObject) {
-    BattleObject *node = G(BattleObject, battleObject - oBattleObject_LinkedList_Size);
+ * object itself in memory.
+ * The interface shared with other files passes the object as a u32 address, so
+ * finding its list node still needs one address-to-pointer conversion. That
+ * conversion can only go once the parameter and its callers use a pointer type. */
+void push_battle_object_front(BattleObjectsLinkedListSentinel *battleObject) {
+    BattleObjectsLinkedListSentinel *node = battleObject - 1;
     BattleObjectsLinkedListSentinel *oldFirst = eBattleObjectsLinkedListStart.Next;
 
     /* head -> node -> old first */
-    eBattleObjectsLinkedListStart.Next = G(BattleObjectsLinkedListSentinel, (uintptr_t)node);
-    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, (u32)(uintptr_t)oldFirst);
+    eBattleObjectsLinkedListStart.Next = node;
+    node->Next = oldFirst;
 
     /* head <- node <- old first */
-    ST32(node + oBattleObject_LinkedList_Prev, A_eBattleObjectsLinkedListStart);
-    ST32((u32)(uintptr_t)oldFirst + oBattleObject_LinkedList_Prev, node);
+    node->Prev = &eBattleObjectsLinkedListStart;
+    oldFirst->Prev = node;
 }
 
 /* battle_objectListPushFront(r5 = battle object) */
 Next battle_objectListPushFront(void) {
-    push_battle_object_front(R5);
+    push_battle_object_front(G(BattleObjectsLinkedListSentinel, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1185,7 +1188,7 @@ static void call_object_free_routine(u32 routine, u32 object, u32 index, u32 typ
  * at least once once the type's bit is set, as the original's do-while does. */
 static void free_all_objects_of_type(u32 type_slot) {
     u32 index = 0;
-    u32 object = ObjectMemoryPointers[type_slot / sizeof(*ObjectMemoryPointers)];
+    u32 object = (u32)(uintptr_t)ObjectMemoryPointers[type_slot / sizeof(*ObjectMemoryPointers)];
 
     do {
         u32 *bitfield = ActiveObjectBitfieldPointers[type_slot / sizeof(*ActiveObjectBitfieldPointers)];
@@ -1437,7 +1440,7 @@ static u32 round_fixed_coord(u32 coord) {
  * list is already full. The packed words are returned either way. */
 InteractionAreaPacked create_ow_object_interaction_area(
     u32 x, u32 y, u32 z, u32 radiusAndReach,
-    u32 flags, u32 interactionFlagMask, u32 interactionFlags) {
+    u32 flags, u32 interactionFlagMask, u32 *interactionFlags) {
     u32 xyPacked = (round_fixed_coord(y) << 16) | round_fixed_coord(x);
     InteractionAreaPacked packed;
     packed.radiusReach = radiusAndReach << 16;
@@ -1462,7 +1465,7 @@ InteractionAreaPacked create_ow_object_interaction_area(
  *     r4 = flags, r5 = interaction flag mask, r6 = interaction flags) -> r2, r3 */
 Next createOWObjectInteractionArea_80037ac(void) {
     InteractionAreaPacked packed =
-        create_ow_object_interaction_area(R0, R1, R2, R3, R4, R5, R6);
+        create_ow_object_interaction_area(R0, R1, R2, R3, R4, R5, G(u32, R6));
     R2 = packed.zRadiusReach;
     R3 = packed.radiusReach;
     RETURN_TO_CALLER();
@@ -1470,7 +1473,7 @@ Next createOWObjectInteractionArea_80037ac(void) {
 
 /* ── checkOWObjectInteractions_80037f4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r2; } call_checkOWObjectInteractionAreasOverlap_8003894_result;
+typedef struct { u32 overlap, scratch; } call_checkOWObjectInteractionAreasOverlap_8003894_result;
 AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB);
 /* generated wrapper: checkOWObjectInteractionAreasOverlap_8003894 calls its typed function check_interaction_areas_overlap directly (C values, no guest registers) */
 static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_checkOWObjectInteractionAreasOverlap_8003894(OWObjectInteractionArea *r0, OWObjectInteractionArea *r1) {
@@ -1478,87 +1481,74 @@ static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_chec
     return (call_checkOWObjectInteractionAreasOverlap_8003894_result){ result.overlap, result.scratch };
 }
 
-/* Scan all ordered pairs (i, j) of OW interaction areas registered for this frame.
- * When areas i and j have overlapping mask bits AND their hitboxes overlap,
- * OR the combined bits into each area's event-flag word, and if area i carries
- * the snap-player flag (0x200000 in Unk_08), copy area j's X/Y/Z to the player.
- * Clears eNumOWObjectInteractionAreas to 0 before returning. */
-
-
-OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
-    u32 num = eNumOWObjectInteractionAreas;
-    if ((s32)num <= 1) {
+/* Scan all ordered pairs of OW interaction areas registered for this frame.
+ * When an area's interaction mask shares bits with the other area's flags AND their
+ * hitboxes overlap, OR the shared bits into each area's event-flag word, and if the
+ * first area carries the snap-player flag, copy the other area's X/Y/Z to the player.
+ * Clears the area count before returning.
+ * Also hands back the last "other" area visited, the outer pass count and the final
+ * inner index; all three are the values passed in when there is no pair to scan. */
+OWPairResult scan_ow_pairs(u32 last_other_in, u32 passes_in, u32 other_index_in) {
+    u32 count = eNumOWObjectInteractionAreas;
+    if ((s32)count <= 1) {
         eNumOWObjectInteractionAreas = 0;
-        OWPairResult passthrough = { r4_in, r6_in, r7_in };
-        return passthrough;
+        OWPairResult untouched = { last_other_in, passes_in, other_index_in };
+        return untouched;
     }
 
-    u32 base = A_eOWObjectInteractionAreas;
-    u32 r4 = r4_in;
-    u32 r6 = 0;
-    u32 r7 = r7_in;
+    u32 last_other = last_other_in;
+    u32 passes = 0;
+    u32 last_other_index = other_index_in;
 
-    /* Outer loop: i = 0 .. num-1 */
-    for (u32 i = 0; i < num; i++) {
-        OWObjectInteractionArea *outer = G(OWObjectInteractionArea, base + i * sizeof(OWObjectInteractionArea));
+    for (u32 i = 0; i < count; i++) {
+        OWObjectInteractionArea *area = &eOWObjectInteractionAreas[i];
 
-        /* Inner loop: j = 0 .. num-1, skip j == i */
         u32 j;
-        for (j = 0; j < num; j++) {
+        for (j = 0; j < count; j++) {
             if (i == j)
                 continue;
-            OWObjectInteractionArea *inner = G(OWObjectInteractionArea, base + j * sizeof(OWObjectInteractionArea));
-            r4 = (uintptr_t)inner;
+            OWObjectInteractionArea *other = &eOWObjectInteractionAreas[j];
+            last_other = (uintptr_t)other;
 
-            /* Quick reject: shared bits between outer Unk_0c and inner Unk_08 */
-            u32 outer_mask = outer->InteractionFlagMask;
-            u32 inner_mask = inner->Flags;
-            if ((outer_mask & inner_mask) == 0)
+            /* quick reject: no shared interaction bits */
+            u32 area_mask = area->InteractionFlagMask;
+            u32 other_flags = other->Flags;
+            if ((area_mask & other_flags) == 0)
                 continue;
 
-            /* Full hitbox overlap test */
-            OWPairResult dummy; /* not used, just for type; actual call below */
-            (void)dummy;
-            call_checkOWObjectInteractionAreasOverlap_8003894_result ov =
-                call_checkOWObjectInteractionAreasOverlap_8003894(outer, inner);
-            if (ov.r0 == 0)
+            /* full hitbox overlap test */
+            if (call_checkOWObjectInteractionAreasOverlap_8003894(area, other).overlap == 0)
                 continue;
 
-            /* OR combined mask into outer area's event-flag word (*Unk_10) */
-            u32 combined = outer_mask & inner_mask;
-            u32 *outer_evt = G(u32, outer->InteractionFlagsPtr);
-            *outer_evt = combined | *outer_evt;
+            u32 *area_events = area->InteractionFlagsPtr;
+            *area_events |= area_mask & other_flags;
 
-            /* If outer has the snap-player flag, copy inner coords to player */
-            u32 outer_unk08 = outer->Flags;
-            if (outer_unk08 & OW_OBJECT_INTERACTION_AREA_FLAG_0x200000) {
-                eOWPlayerObject.TouchedX = inner->X;
-                eOWPlayerObject.TouchedY = inner->Y;
-                eOWPlayerObject.Unk_76 = inner->Z;
+            u32 area_flags = area->Flags;
+            if (area_flags & OW_OBJECT_INTERACTION_AREA_FLAG_0x200000) {
+                /* snap-player area: record the touched object's position */
+                eOWPlayerObject.TouchedX = other->X;
+                eOWPlayerObject.TouchedY = other->Y;
+                eOWPlayerObject.Unk_76 = other->Z;
             }
 
-            /* OR (outer Unk_08) & (inner Unk_0c) into inner area's event word */
-            u32 inner_mask2 = inner->InteractionFlagMask;
-            u32 combined2 = outer_unk08 & inner_mask2;
-            u32 *inner_evt = G(u32, inner->InteractionFlagsPtr);
-            *inner_evt = combined2 | *inner_evt;
+            u32 other_mask = other->InteractionFlagMask;
+            u32 *other_events = other->InteractionFlagsPtr;
+            *other_events |= area_flags & other_mask;
         }
 
-        r6 = i + 1;
-        r7 = j;     /* r7 is left holding the inner index after its last pass */
+        passes = i + 1;
+        last_other_index = j;
     }
 
     eNumOWObjectInteractionAreas = 0;
-    OWPairResult out = { r4, r6, r7 };
-    return out;
+    OWPairResult scanned = { last_other, passes, last_other_index };
+    return scanned;
 }
 
 /* checkOWObjectInteractions_80037f4() -> r4 r6 r7 (r5 preserved) */
 Next checkOWObjectInteractions_80037f4(void) {
-    u32 saved_r5 = R5;
     OWPairResult result = scan_ow_pairs(R4, R6, R7);
     R4 = result.r4;
-    R5 = saved_r5;
     R6 = result.r6;
     R7 = result.r7;
     RETURN_TO_CALLER();
@@ -5665,7 +5655,7 @@ void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 entry_r11,
     call_sub_8021D36();
 
     /* Zero chip record table */
-    u32 chip_mem = eToolkit.S_Chip_2002178_Ptr;
+    u32 chip_mem = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     call_zero_fill_word(chip_mem, CHIP_RECORD_BYTES);
 
     call_zero_fill_e2002230();
@@ -6802,7 +6792,7 @@ static u32 scene_update(u32 gamestate) {
     call_clear_work_buffer();
 
     /* Set main jump table index to 8 (next scene) */
-    ST8(eToolkit.MainJumptableIndexPtr, 8);
+    ST8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr, 8);
 
     call_reset_all_graphics((uintptr_t)&eToolkit);
     call_run_setup_step();
@@ -7215,7 +7205,7 @@ u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
 
     /* Write the next main state through the toolkit's jumptable index pointer. */
     Toolkit *toolkit = reloaded.r10;
-    u8 *jumptable_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *jumptable_index_ptr = toolkit->MainJumptableIndexPtr;
     *jumptable_index_ptr = MAIN_STATE_AFTER_RESET;
 
     return MAIN_STATE_AFTER_RESET;
@@ -7451,7 +7441,7 @@ static void update_frame_and_teardown_inner(u32 entry_r4, u32 entry_r5, u32 entr
                                          randomized.r6, randomized.r7,
                                          freed.r9, freed.r11, freed.r12);
 
-    ST8(eToolkit.MainJumptableIndexPtr, MAIN_STATE_AFTER_TEARDOWN);
+    ST8((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr, MAIN_STATE_AFTER_TEARDOWN);
 }
 
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
@@ -7708,7 +7698,7 @@ static OverworldStepRegs overworld_scene_step_inner(u32 entry_r4, u32 entry_r5, 
     /* Set the main jumptable state to 0x44 through the toolkit's pointer.
      * (The original's load of the game-state pointer into r5 is dead and omitted.) */
     toolkit = reloaded.r10;
-    ST8(toolkit->MainJumptableIndexPtr, 0x44);
+    ST8((u32)(uintptr_t)toolkit->MainJumptableIndexPtr, 0x44);
 
     out.r8 = reloaded.r8;
     out.r9 = reloaded.r9;
@@ -7945,7 +7935,7 @@ static struct ScenarioRestartResult restart_scenario_inner(u32 r5_in, u32 r7_in,
 
     /* park the game state pointer and step the main jumptable */
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 main_jumptable_index = eToolkit.MainJumptableIndexPtr;
+    u32 main_jumptable_index = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(main_jumptable_index, MAIN_STATE_SCENARIO_RESTART);
 
     res.r0 = main_jumptable_index;
@@ -8208,7 +8198,7 @@ static void tick_frame_and_handle_fade_transition_inner(u32 entry_r4, u32 entry_
                                              freed.r9, freed.r11, freed.r12);
 
     /* Switch the main loop to the post-fade state. */
-    u8 *main_index_ptr = G(u8, reloaded.r10->MainJumptableIndexPtr);
+    u8 *main_index_ptr = reloaded.r10->MainJumptableIndexPtr;
     *main_index_ptr = MAIN_STATE_AFTER_FADE;
 }
 
@@ -8448,7 +8438,7 @@ static void reload_during_fade_tick_inner(u32 entry_r4, u32 entry_r5, u32 entry_
                                          freed.r9, freed.r11, freed.r12);
 
     /* Read the toolkit's game state and jumptable index, then set the index to 0x3C. */
-    u32 mainJumptableIndexPtr = eToolkit.MainJumptableIndexPtr;
+    u32 mainJumptableIndexPtr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(mainJumptableIndexPtr, 0x3C);
 }
 
@@ -9161,7 +9151,7 @@ static void pet_tickWithFadeReset_inner(u32 entry_r4, u32 entry_r5, u32 entry_r6
                                          freed.r9, freed.r11, freed.r12);
 
     /* Ask the main state machine to switch to the fade-reset state. */
-    u32 jumptableIndexPtr = eToolkit.MainJumptableIndexPtr;
+    u32 jumptableIndexPtr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(jumptableIndexPtr, FADE_RESET_MAIN_STATE);
 }
 
@@ -9196,134 +9186,129 @@ Next pet_perFrameTickWithFadeReset(void) {
  * state), the player's coordinates are matched against the current map's
  * warp triggers.  When one fires and its "warp seen" event flag is still
  * clear, the warp is armed in the oWarp2011bb0 state block and the cutscene
- * handler matching the warp's type is started via JumpTable8005948.
+ * handler matching the warp's type is started.
  *
- * The jump table is indexed by the warp's type *byte* (ldr r0,[r0,r1] with no
- * shift), so warp types 0,4,8,...,0x20 select its nine entries:
- *   0x00 gameState_beginEndingSequence_800596C  fade to black warp
- *   0x04 gamestate_setEventFlagsAndFadeOut                            fade to white warp
- *   0x08 map_onMapWarpCutscene_80059B4          jack out anim, fade to black,
- *                                               fade from black, jack in anim,
- *                                               walk in direction
- *   0x0C startInMapWarpCutscene_80059D0         jack out anim, auto camera
- *                                               scroll to another area in the
- *                                               same map, jack in anim, walk in
- *                                               direction
- *   0x10 ow_startJackOutMapEnterCutscene                            jack out warp
- *   0x14 startBeastSpCutscene                            levbus warp
- *   0x18 start_cutsceneWithFlagSwap                            underground warp
- *   0x1C start_setEventsAndFade                            like 0x00, but with a delay +
- *                                               plays a hardcoded sound
- *   0x20 gameState_fadeToOverworldAfterEvent                            same as above, different delay
+ * The warp's type byte is a byte offset into the handler table, so warp types
+ * 0,4,8,...,0x20 select its nine entries:
+ *   0x00 fade to black warp
+ *   0x04 fade to white warp
+ *   0x08 jack out anim, fade to black, fade from black, jack in anim,
+ *        walk in direction
+ *   0x0C jack out anim, auto camera scroll to another area in the same map,
+ *        jack in anim, walk in direction
+ *   0x10 jack out warp
+ *   0x14 levbus warp
+ *   0x18 underground warp
+ *   0x1C like 0x00, but with a delay + plays a hardcoded sound
+ *   0x20 same as above, different delay
  * ------------------------------------------------------------------------- */
 
-/* oGameState_SubsystemIndex value while the map update gamestate is running. */
-#define SUBSYSTEM_ON_MAP_UPDATE 4
-/* Highest trigger index checkCoordinateTrigger_8031a7a may report. */
-#define WARP_TRIGGER_MAX 0xF
+OwBusyQuery owPlayer_queryBusy(void);
+u32 read_warp_state(void);
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+u32 screen_fade_active_flag(void);
+u32 cutscene_script_position(void);
+CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_coords *coords);
+EventFlagByte story_flag_test(u32 flag);
+void gameState_beginEndingSequence(GameState *game_state);
+void set_event_flags_and_fade_out(u8 *game_state);
+void start_map_warp_cutscene(void);
+void start_in_map_warp_cutscene(void);
+void ow_startJackOutMapEnterCutscene_impl(void);
+void start_beast_sp_cutscene(void);
+void start_cutscene_with_flag_swap(void);
+void start_events_and_fade_body(GameState *state);
+void fade_to_overworld_after_event(GameState *state);
 
-/* register form: calls owPlayer_isBusyOrCutsceneActive_809E462 outside this file, which has no typed C interface yet.
- * Answers in flags: Z set means the on-map update is ready for a warp to be checked. */
-static bool on_map_update_ready(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return ZERO_FLAG();
-}
+enum {
+    /* oGameState_SubsystemIndex value while the map update gamestate is running. */
+    SUBSYSTEM_ON_MAP_UPDATE = 4,
+    /* Highest warp trigger value the coordinate check may report. */
+    WARP_TRIGGER_MAX = 0xF,
+    /* PET menu data flag that must be clear for a warp to start. */
+    PET_MENU_FLAG_BLOCKS_WARP = 1
+};
 
-/* register form: calls warp_LoadCurrentAndReadUnk10_8005F28 outside this file, which has no
- * typed C interface yet.  Answers in flags: Z set means the warp state block is free to arm. */
-static bool warp_state_ready(void) {
-    GUEST_CALL(warp_LoadCurrentAndReadUnk10_8005F28);
-    return ZERO_FLAG();
-}
+/* Warp types: byte offsets of the handlers in the warp cutscene table. */
+enum {
+    WARP_TYPE_ENDING_SEQUENCE = 0x00,
+    WARP_TYPE_FADE_TO_WHITE = 0x04,
+    WARP_TYPE_ON_MAP = 0x08,
+    WARP_TYPE_IN_MAP = 0x0C,
+    WARP_TYPE_JACK_OUT = 0x10,
+    WARP_TYPE_LEVBUS = 0x14,
+    WARP_TYPE_UNDERGROUND = 0x18,
+    WARP_TYPE_DELAYED_FADE_WITH_SOUND = 0x1C,
+    WARP_TYPE_FADE_AFTER_EVENT = 0x20
+};
 
-/* register form: calls TestPETMenuDataFlag outside this file, which has no typed C interface yet.
- * Z set if the flag is clear. */
-static bool pet_menu_data_flag_set_sub_80058D0(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return !ZERO_FLAG();
-}
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet.
- * Answers in flags: Z set while a screen fade is running. */
-static bool screen_fade_active_sub_80058D0(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return ZERO_FLAG();
-}
-
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface
- * yet.  Answers in flags: Z clear while a cutscene script is running. */
-static bool cutscene_script_non_null_sub_80058D0(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG();
-}
-
-/* register form: calls checkCoordinateTrigger_8031a7a outside this file, which has no typed C
- * interface yet.  Returns the trigger index delivered in r1; the original also copies it into
- * r4 (mov r4, r1) and that copy must stay live in guest r4 through later calls and early
- * returns up to the function's exit, which a typed C function cannot express. */
-static s32 check_coordinate_trigger(u32 coords) {
-    R0 = coords;
-    GUEST_CALL(checkCoordinateTrigger_8031a7a);
-    R4 = R1;
-    return (s32)R1;
-}
-
-/* register form: calls TestEventFlag outside this file, which has no typed C interface yet.
- * Z set if the flag is clear. */
-static bool event_flag_set(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestEventFlag);
-    return !ZERO_FLAG();
-}
-
-/* register form: the warp cutscene handler is fetched from JumpTable8005948 at runtime and
- * reached through `mov lr, pc; bx r0`, so no typed wrapper exists for it.  Plants the register
- * state the original hands each handler at that call: r0 = handler address, r1 = jump table,
- * r2 = this warp's data entry, r4 = its byte offset into the warp data array, r5 = game state
- * (the handlers' self pointer).  The handler's leftover register state (including r8-r12,
- * which this function outputs) is left in the guest registers by the call itself. */
-static u32 start_warp_cutscene(u32 handler, u32 warp_data, u32 data_offset, u32 game_state) {
-    R0 = handler;
-    R1 = A_JumpTable8005948;
-    R2 = warp_data;
-    R4 = data_offset;
-    R5 = game_state;
-    GUEST_CALL_ADDR(handler);
-    return R0;
+/* Start the cutscene that belongs to a warp type. */
+static void start_warp_cutscene(u32 warp_type, GameState *game_state) {
+    switch (warp_type) {
+    case WARP_TYPE_ENDING_SEQUENCE:
+        gameState_beginEndingSequence(game_state);
+        break;
+    case WARP_TYPE_FADE_TO_WHITE:
+        set_event_flags_and_fade_out((u8 *)game_state);
+        break;
+    case WARP_TYPE_ON_MAP:
+        start_map_warp_cutscene();
+        break;
+    case WARP_TYPE_IN_MAP:
+        start_in_map_warp_cutscene();
+        break;
+    case WARP_TYPE_JACK_OUT:
+        ow_startJackOutMapEnterCutscene_impl();
+        break;
+    case WARP_TYPE_LEVBUS:
+        start_beast_sp_cutscene();
+        break;
+    case WARP_TYPE_UNDERGROUND:
+        start_cutscene_with_flag_swap();
+        break;
+    case WARP_TYPE_DELAYED_FADE_WITH_SOUND:
+        start_events_and_fade_body(game_state);
+        break;
+    case WARP_TYPE_FADE_AFTER_EVENT:
+        fade_to_overworld_after_event(game_state);
+        break;
+    default: /* not a warp type in the table */
+        break;
+    }
 }
 
 /* Check the player's position against the map's warp triggers and start the matching warp
- * cutscene when one fires.  Returns entry_r5 unchanged; the original's push/pop keeps r5
- * intact across every path, so the adapter writes it back. */
-static u32 check_map_warp_start(u32 entry_r5) {
+ * cutscene when one fires. */
+static void check_map_warp_start(void) {
     GameState *game_state = eToolkit.GameStatePtr;
 
     /* Warp triggers are only honoured while the on-map-update gamestate is active. */
     if (game_state->SubsystemIndex != SUBSYSTEM_ON_MAP_UPDATE)
-        return entry_r5;
+        return;
 
     /* Bail out while anything else rules out starting a warp. */
-    if (!on_map_update_ready())
-        return entry_r5;
-    if (!warp_state_ready())
-        return entry_r5;
-    if (pet_menu_data_flag_set_sub_80058D0(1)) /* PET menu data flag 1 must be clear */
-        return entry_r5;
-    if (screen_fade_active_sub_80058D0())
-        return entry_r5;
-    if (cutscene_script_non_null_sub_80058D0())
-        return entry_r5;
+    if (owPlayer_queryBusy().busy != 0)
+        return;
+    if (read_warp_state() != 0)
+        return;
+    if (test_pet_menu_flag(PET_MENU_FLAG_BLOCKS_WARP).result != 0)
+        return;
+    if (screen_fade_active_flag() == 1)
+        return;
+    if (cutscene_script_position() != 0)
+        return;
 
     /* Which warp trigger, if any, is the player standing on? */
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
-    s32 warp_index = check_coordinate_trigger((u32)(uintptr_t)player + oOWPlayerObject_Coords);
+    s32 warp_index = find_coordinate_trigger((Rec_check_player_interaction_coords *)&player->Coords).result;
     if (warp_index < 1 || warp_index > WARP_TRIGGER_MAX)
-        return entry_r5;
+        return;
 
     /* Each trigger has a "warp seen" flag; ignore warps already taken. */
-    if (event_flag_set(EVENT_16F0 + warp_index))
-        return entry_r5;
+    EventFlagByte seen = story_flag_test(EVENT_16F0 + warp_index);
+    if ((seen.value & seen.mask) != 0)
+        return;
 
     /* Arm the warp in the shared warp state block. */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
@@ -9331,23 +9316,21 @@ static u32 check_map_warp_start(u32 entry_r5) {
     warp->WarpIndex = warp_index;
     warp->MapGroupTransitionType = 0;
 
-    /* Hand control to the cutscene for this warp's type, pointed at its data entry.  The
-     * type byte indexes the jump table directly, one 4-byte word per type. */
-    u32 data_offset = (warp_index - 1) * oWarpData_Size;
-    Rec_check_map_warp_start_warp_data *warp_data = G(Rec_check_map_warp_start_warp_data, warp->WarpDataPtr + data_offset);
-    u32 warp_type = warp_data->unk_02;
-    u32 handler = JumpTable8005948[warp_type / sizeof(*JumpTable8005948)];
-    start_warp_cutscene(handler, (u32)(uintptr_t)warp_data, data_offset, (u32)(uintptr_t)game_state);
-    return entry_r5;
+    /* Hand control to the cutscene for this warp's type.  Triggers count from 1. */
+    WarpDataEntry *warp_data =
+        &warp->WarpDataPtr[warp_index - 1];
+    start_warp_cutscene(warp_data->header.unk_02, game_state);
 }
 
-/* owMap_checkWarpTrigger_80058D0(r10 = toolkit) -> r1..r12; r5 preserved on every path.
- * r1/r2/r3/r4 on exit are whatever the last guest callee left behind (or the armed warp
- * values handed to the cutscene handler), which the GUEST_CALLs above already put in place.
- * r8-r12 are the original's outputs: unchanged on the early paths, and on the warp path
- * whatever the cutscene handler left, which the guest calls already left in place. */
+/* owMap_checkWarpTrigger_80058D0(r10 = toolkit)
+ * r5 is preserved, and r8, r9 and r12 end as they were at entry. */
 Next owMap_checkWarpTrigger_80058D0(void) {
-    R5 = check_map_warp_start(R5);
+    u32 object = R5, high8 = R8, high9 = R9, high12 = R12;
+    check_map_warp_start();
+    R5 = object;
+    R8 = high8;
+    R9 = high9;
+    R12 = high12;
     RETURN_TO_CALLER();
 }
 

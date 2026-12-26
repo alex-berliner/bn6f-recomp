@@ -568,11 +568,11 @@ struct ShadowOffset get_shadow_offset(ObjectHeader *sprite_object, u32 target_fr
     ObjectSprite *sprite_data = object_sprite(sprite_object);
 
     /* Index into the animation-resource table by current anim frame. */
-    u8 *frame_data = G(u8, sprite_data->AnimFrameDataPtr);
+    u8 *frame_data = sprite_data->AnimFrameDataPtr;
     u32 frame_idx  = (u32)*frame_data << 2;  /* byte → word-array offset */
 
     /* Base address = resource_ptr + subframe offset + frame entry (relative ptr). */
-    Rec_get_shadow_offset_subframe *subframe  = G(Rec_get_shadow_offset_subframe, sprite_data->AnimationSubFramePtr);
+    Rec_get_shadow_offset_subframe *subframe  = sprite_data->AnimationSubFramePtr;
     u32 sub_off   = subframe->unk_0C;
     u32 resource  = sprite_data->AnimationResourcePtr + sub_off;
     u32 entry     = resource + LD32(resource + frame_idx);

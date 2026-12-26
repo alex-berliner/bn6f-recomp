@@ -1080,7 +1080,7 @@ Next FillByEightWords(void) {
  * First waits for any transfer still running on that channel to finish. */
 void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control) {
     /* The channel's register block base comes from the DMA source-address table. */
-    Rec_dma_program_channel_regs *regs = G(Rec_dma_program_channel_regs, off_80009EC[channel]);
+    Rec_dma_program_channel_regs *regs = off_80009EC[channel];
 
     /* Wait until the channel's enable bit clears. */
     while (LD32((u32)(uintptr_t)regs + DMA_CNT_OFFSET) & DMA_CNT_ENABLE) {
@@ -1968,24 +1968,24 @@ static inline u32 call_GetPositiveSignedRNG_ShuffleHwordList_PrimaryRNG(void) {
  * The RNG value is positive, so the signed modulo matches the original. */
 static u32 random_slot_index(u32 divisor) {
     u32 rng = call_GetPositiveSignedRNG_ShuffleHwordList_PrimaryRNG();
-    return (u32)((s32)rng % (s32)divisor);
+    return (s32)rng % (s32)divisor;
 }
 
 /* Swap two randomly chosen halfwords of a list, `count` times.
  * base = list address, divisor = slot count, count = number of swaps.
  * The loop is do-while on purpose: count == 0 wraps and loops, as the original's sub/bne does. */
-void shuffle_hword_pair(u32 base, u32 divisor, u32 count) {
+void shuffle_hword_pair(u16 *base, u32 divisor, u32 count) {
+    /* the interface takes the list address as a number */
+    u16 *list = base;
+
     do {
         u32 indexA = random_slot_index(divisor);
         u32 indexB = random_slot_index(divisor);
 
-        u16 *addrA = G(u16, base + indexA * 2);   /* halfword slots */
-        u16 *addrB = G(u16, base + indexB * 2);
-
-        u16 valueA = *addrA;
-        u16 valueB = *addrB;
-        *addrA = valueB;             /* swap the two halfwords */
-        *addrB = valueA;
+        u16 valueA = list[indexA];
+        u16 valueB = list[indexB];
+        list[indexA] = valueB;       /* swap the two halfwords */
+        list[indexB] = valueA;
     } while (--count != 0);
 }
 
@@ -1994,7 +1994,7 @@ void shuffle_hword_pair(u32 base, u32 divisor, u32 count) {
 Next ShuffleHwordList_PrimaryRNG(void) {
     u32 base = R0;
     u32 divisor = R1;
-    shuffle_hword_pair(base, divisor, R2);
+    shuffle_hword_pair(G(u16, base), divisor, R2);
     R0 = base;
     R1 = divisor;
     RETURN_TO_CALLER();
@@ -2363,7 +2363,7 @@ weighted_pick pick_weighted_index(u8 *table, s32 count)
 {
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
-    u32 frame = LD16(eToolkit.CurFramePtr);
+    u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
     s32 extra_draws = (rng >> 30) + (frame & 3);
 
     do {
@@ -2457,30 +2457,31 @@ Next unused_8000E90(void) {
  * The loop runs at least once, as in the original do-while. */
 #define EMPTY_HALFWORD 0xFFFF
 
-void compact_halfword_array_skip_ffff(u32 array, u32 count) {
-    u32 read = array;
-    u32 write = array;
-    u32 end = array + count * 2;
+void compact_halfword_array_skip_ffff(u16 *array, u32 count) {
+
+    u16 *read = array;
+    u16 *write = read;
+    u16 *end = read + count;
 
     do {
-        u16 value = LD16(read);
+        u16 value = *read;
         if (value != EMPTY_HALFWORD) {
-            ST16(write, value);
-            write += 2;
+            *write = value;
+            write++;
         }
-        read += 2;
+        read++;
     } while (--count != 0);
 
     /* Fill the slots vacated by skipped entries with the empty marker. */
     while (write != end) {
-        ST16(write, EMPTY_HALFWORD);
-        write += 2;
+        *write = EMPTY_HALFWORD;
+        write++;
     }
 }
 
-/* compactHalfwordArraySkipFFFF(r0 = array, r1 = count) */
+/* compactHalfwordArraySkipFFFF(array, count) */
 Next compactHalfwordArraySkipFFFF(void) {
-    compact_halfword_array_skip_ffff(R0, R1);
+    compact_halfword_array_skip_ffff(G(u16, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -2832,7 +2833,7 @@ enum {
  * packedPosition: low byte = list position, upper halfword = the queue's r2 argument. */
 void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile,
                                  u32 packedPosition) {
-    u32 frame = LD16(eToolkit.CurFramePtr);
+    u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
     u32 attr01 = (x << 16) | attrLow | attrExtra;
     u32 tile = baseTile + ((frame & BLINK_FRAME_BIT) >> 2);
     u32 layer = packedPosition >> 16;
@@ -3142,7 +3143,7 @@ static ScriptListRun walk_script_list(const u32 *list, u32 attr2, u32 layer, u32
 /* Queues every sprite of the list and returns the index of the last entry
  * queued, or 0 if the list is empty. */
 u32 run_script_list(const u32 *list) {
-    return walk_script_list(list, 0, 0, 0).last_index;
+    return walk_script_list((u32 *)list, 0, 0, 0).last_index;
 }
 
 /* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
@@ -3787,8 +3788,8 @@ static u32 copy_words_backward(const u32 *src, u32 *dst, u32 size) {
  * Returns the count before the final decrement. */
 u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src) {
     if (dst_above_src)
-        return copy_words_backward(src, dst, size);
-    return copy_words_forward(src, dst, size);
+        return copy_words_backward((u32 *)src, dst, size);
+    return copy_words_forward((u32 *)src, dst, size);
 }
 
 /* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
@@ -4047,10 +4048,10 @@ static inline void call_FillByEightWords(u32 dest, u32 size, u32 value) {
 
 static void copy_and_clear_bg_tile_blocks(void) {
     /* The buffer pointer is read from the toolkit before each call, as the original does. */
-    u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
+    u32 blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     call_CopyByEightWords(blocks, BG_TILE_ID_VRAM_DEST, BG_TILE_ID_COPY_SIZE);
 
-    blocks = eToolkit.iBGTileIdBlocks_Ptr;
+    blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     call_FillByEightWords(blocks, BG_TILE_ID_FILL_SIZE, BG_TILE_ID_FILL_VALUE);
 }
 
@@ -4108,7 +4109,7 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_apply
  * internet table, with the start subtracted first. Parameters are full 32-bit register values
  * because the original compares and indexes with all of them. */
 void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
-    const u32 *table;
+    u8 *const *table;
     u32 index;
     u8 *group_row;
     u32 map_id;
@@ -4122,7 +4123,7 @@ void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
     }
 
     /* Each table entry is a pointer to that group's array of map IDs. */
-    group_row = G(u8, table[index]);
+    group_row = table[index];
     map_id = group_row[map_number];
 
     call_toolkit_applyOverlayPalette_80015FC(map_id);
@@ -4420,7 +4421,7 @@ enum {
 
 /* Zero the toolkit's BG tile ID block buffer, resetting the background tilemap data. */
 void zero_fill_bg_tile_id_blocks(void) {
-    u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
+    u32 blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, BG_TILE_ID_BLOCKS_SIZE);
 }
 
@@ -4475,7 +4476,7 @@ TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
 
     result.screen_offset = screen << 11;
     result.offset = (column << 1) + (row << 6) + result.screen_offset;
-    result.map_base = eToolkit.iBGTileIdBlocks_Ptr;
+    result.map_base = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     result.address = G(u16, result.map_base + result.offset);
     *result.address = tile_id;
     return result;
@@ -4501,10 +4502,10 @@ Next bgmap_WriteTileIdAtBlock_800187C(void) {
  * destination moves down one 64-byte row. The loop runs `rows` times
  * (at least once). */
 
-BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
+BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u16 *src,
                                     u32 width, u32 rows) {
     BgCopyResult res;
-    u32 row_start = eToolkit.iBGTileIdBlocks_Ptr;
+    u32 row_start = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     row_start += layer << 11;
     row_start += tileX << 1;
     row_start += tileY << 6;
@@ -4515,8 +4516,8 @@ BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
         s32 col = 0;
         /* Copy one row: do-while, so at least one halfword is always copied. */
         do {
-            ST16(dst, LD16(src));
-            src += 2;
+            ST16(dst, LD16((u32)(uintptr_t)src));
+            src = (u16 *)((u8 *)src + 2);
             dst += 2;
             col++;
         } while (col < (s32)width);
@@ -4526,28 +4527,28 @@ BgCopyResult copy_tile_block(u32 tileX, u32 tileY, u32 layer, u32 src,
     } while ((s32)rows_left > 0);
 
     res.col_reset = 0;
-    res.src_end = src;
+    res.src_end = (u32)(uintptr_t)src;
     return res;
 }
 
 Next bgTileIdBlit_8001890(void) {
-    BgCopyResult res = copy_tile_block(R0, R1, R2, R3, R4, R5);
+    BgCopyResult res = copy_tile_block(R0, R1, R2, G(u16, R3), R4, R5);
     R2 = res.col_reset;
     R3 = res.src_end;
     RETURN_TO_CALLER();
 }
 
 /* ── CopyBackgroundTiles ── */
-CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tiles(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height) {
     return copy_background_tiles(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* CopyBackgroundTiles(j, i, which_tile_block_32x32, tile_ids, j_size, i_size): copies a block of background tiles
  * (iCopyBackgroundTiles, in IWRAM in the original). r6 and r7 come back as they went in. */
 Next CopyBackgroundTiles(void) {
-    CopyTilesResult copy = copy_background_tile_block(R0, R1, R2, R3, R4, R5);
+    CopyTilesResult copy = copy_background_tile_block(R0, R1, R2, G(u16, R3), R4, R5);
     R1 = copy.row;
     R2 = copy.offset;
     R3 = copy.tile_ptr;
@@ -4604,7 +4605,7 @@ Next call_sub_3005EBA(void) {
  * and stops). */
 BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count)
 {
-    u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
+    u32 blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     u16 *dst = G(u16, blocks + (layer << 11) + (row << 6));
 
     u32 column = startColumn & 0x1F;

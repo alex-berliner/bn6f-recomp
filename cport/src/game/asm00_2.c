@@ -36,7 +36,7 @@ static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_battle_getSelectedChipFo
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_getBattleHandAddr_8010018_battle_getSelectedChipForUse_800ED90(u32 slot) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg, BattleObject *battle_object);
@@ -126,7 +126,7 @@ static inline u32 call_unpackVerActorTyAndAIIdx_800F29C_getBattleObjectStateInfo
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
 ChipBonus_battle_chipElementWeaknessBonus_800EF34 chip_element_weakness_bonus(u32 chip, u32 style_arg, BattleObject *battle_object);
@@ -241,7 +241,7 @@ static inline call_battle_chipElementWeaknessBonus_800EF34_result_battle_getEnem
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u32 call_getChip8021DA8_battle_getEnemyChipAttackParams(u32 which_chip) {
-    return chip_data_ptr_getChip8021DA8(which_chip).addr;
+    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 typedef struct { u32 r0, r4, r5; Rec_enemy_chip_attack_params_entry *r6; u32 r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result;
@@ -398,7 +398,7 @@ static inline call_PlaySoundEffect_result_battle_applyEnemyChipDeduction call_Pl
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u32 call_getChip8021DA8_battle_applyEnemyChipDeduction(u32 which_chip) {
-    return chip_data_ptr_getChip8021DA8(which_chip).addr;
+    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 /* Enemy-object fields used by the chip-deduction code. */
@@ -930,13 +930,13 @@ Struct2Lookup lookup_enemy_struct2(u32 enemy_idx) {
     u32 ai_index = header->unk_02;
 
     /* Table of per-actor-type tables (the literal pool word is the table's address) */
-    u32 *actor_type_table = off_800F260[actor_type];
+    u8 **actor_type_table = (u8 **)off_800F260[actor_type];
 
     /* Per-actor-type table of AI tables */
-    u32 ai_table = actor_type_table[ai_index];
+    u8 *ai_table = actor_type_table[ai_index];
 
     /* Version records are VERSION_RECORD_SIZE bytes each */
-    u32 record_address = ai_table + version * VERSION_RECORD_SIZE;
+    u8 *record_address = ai_table + version * VERSION_RECORD_SIZE;
 
     /* Record address, then record size */
     return (Struct2Lookup){ record_address, VERSION_RECORD_SIZE };
@@ -945,7 +945,7 @@ Struct2Lookup lookup_enemy_struct2(u32 enemy_idx) {
 /* enemy_getStruct2(r0 = enemy_idx) -> r0 = record address, r3 = record size */
 Next enemy_getStruct2(void) {
     Struct2Lookup result = lookup_enemy_struct2(R0);
-    R0 = result.r0;
+    R0 = (u32)(uintptr_t)result.r0;
     R3 = result.r3;
     RETURN_TO_CALLER();
 }
@@ -3461,10 +3461,10 @@ static inline u32 call_object_getFrontDirection(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
 }
 
-SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_and_init_type3(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, u32 preserved_a, u32 preserved_b);
+SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_and_init_type3(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, BattleObject *preserved_a, u32 preserved_b);
 /* generated wrapper: battle_SpawnAndInitObjectType3_80C4FFE calls its typed function spawn_and_init_type3 directly (C values, no guest registers) */
 static inline void call_battle_SpawnAndInitObjectType3_80C4FFE(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, u32 preserved_a, u32 preserved_b) {
-    spawn_and_init_type3(init_arg0, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4, preserved_a, preserved_b);
+    spawn_and_init_type3(init_arg0, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4, G(BattleObject, preserved_a), preserved_b);
 }
 
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
@@ -3980,7 +3980,7 @@ typedef struct { u32 entry_address; u32 table_base; } call_getBattleHandAddr_801
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C call_getBattleHandAddr_8010018_battle_drawCardToHand_800FC7C(u32 slot) {
     struct BattleHandAddr result = get_battle_hand_addr_getBattleHandAddr_8010018(slot);
-    return (call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C){ result.entry_address, result.table_base };
+    return (call_getBattleHandAddr_8010018_result_battle_drawCardToHand_800FC7C){ (u32)(uintptr_t)result.entry_address, result.table_base };
 }
 
 /* battle_drawCardToHand_800FC7C: 0800FC7C-0800FC9E THUMB, bn6f asm00_2.s:2352
@@ -4447,13 +4447,13 @@ enum { DEFAULT_COUNTER_TIME_FRAMES = 0x10 };
 
 /* object_setDefaultCounterTime: sets an object's counter to the default time.
  * The callee's results and flags are left as the wrapper call leaves them. */
-void set_object_default_counter_time(u32 object) {
-    call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, object);
+void set_object_default_counter_time(BattleObject *object) {
+    call_object_setCounterTime(DEFAULT_COUNTER_TIME_FRAMES, (u32)(uintptr_t)object);
 }
 
 /* object_setDefaultCounterTime(r5 = object) -> r0..r3, c, v as left by object_setCounterTime */
 Next object_setDefaultCounterTime(void) {
-    set_object_default_counter_time(R5);
+    set_object_default_counter_time(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4496,39 +4496,35 @@ Next setChipsForPlayerObjects_800FDC0(void) {
 }
 
 /* ── setChipsForPlayerObject_800FDEA ── */
-typedef struct {
-    u32 handAddress;
-} call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA;
-
-/* register form: generated wrapper: getBattleHandAddr_8010018 has no typed C interface yet */
-static inline call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getBattleHandAddr_8010018);
-    return (call_getBattleHandAddr_8010018_result_setChipsForPlayerObject_800FDEA){ R0 };
-}
+struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 
 enum {
     CHIP_LIST_END = 0xFFFF
 };
 
+/* One battle hand slot, layout as this function uses it: the position of the
+ * first remaining chip, then the chip IDs ending in CHIP_LIST_END. */
+typedef struct {
+    u8 FirstIndex;
+    u8 pad_01[1];
+    u16 Chips[];
+} BattleHandSlot;
+
 /* Record the remaining chip count and first chip in the player's hand. */
 void set_chips_for_player_object(BattleObject *object) {
-    BattleObject *player = (BattleObject *)(uintptr_t)object;
-    u32 handAddress = call_getBattleHandAddr_8010018_setChipsForPlayerObject_800FDEA(player->Alliance).handAddress;
+    BattleHandSlot *handAddress = ((BattleHandSlot *)get_battle_hand_addr_getBattleHandAddr_8010018(object->Alliance).entry_address);
 
-    /* The first byte indexes the chip array following the hand header. */
-    const volatile u8 *hand = (const volatile u8 *)(uintptr_t)handAddress;
-    u8 firstIndex = hand[0];
-    const volatile u16 *chips = (const volatile u16 *)hand + 1;
-    const volatile u16 *remaining = &chips[firstIndex];
+    /* The hand lookup returns its address only as a number. */
+    const BattleHandSlot *hand = handAddress;
+    const u16 *remaining = &hand->Chips[hand->FirstIndex];
     u16 firstChip = remaining[0];
 
     u32 chipCount = 0;
     while (remaining[chipCount] != CHIP_LIST_END)
         chipCount++;
 
-    player->ChipsHeld = chipCount;
-    player->Chip = firstChip;
+    object->ChipsHeld = chipCount;
+    object->Chip = firstChip;
 }
 
 Next setChipsForPlayerObject_800FDEA(void) {
@@ -4539,30 +4535,39 @@ Next setChipsForPlayerObject_800FDEA(void) {
 /* ── battle_aiGetVersionedTableEntry_800FE12 ── */
 /* Versioned AI table lookup.
  * Reads the AI data block from the battle object. Version 4 uses the
- * difficulty tier to scale an entry at table+8. Other versions index the
- * table by version * 2. */
+ * difficulty tier to scale the table's entry 4. Other versions index the
+ * table by the version itself. */
 
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object) {
-    TableEntryResult res;
+enum {
+    AI_VERSION_TIER_SCALED = 4, /* AI version whose value grows with the difficulty tier */
+    TIER_SCALED_ENTRY = 4       /* table entry that the tier multiplies */
+};
+
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object) {
     AIData *ai_data = battle_object->AIDataPtr;
     u32 version = ai_data->Version_16;
+    /* The exported signature takes the table's address as a number, as its callers
+     * pass it, so it still has to be turned into a pointer here. */
+    const u16 *entries = table;
+    u32 value;
+    u32 lookup_key; /* byte offset of the entry, or the difficulty tier that scaled it */
 
-    res.r1 = (uintptr_t)ai_data;
-    if (version != 4) {
-        u32 offset = version + version;
-        res.r0 = LD16(table + offset);
-        res.r2 = offset;
+    if (version != AI_VERSION_TIER_SCALED) {
+        value = entries[version];
+        lookup_key = version * sizeof(u16);
     } else {
         u32 tier = ai_data->AiDifficultyTier;
-        res.r0 = LD16(table + 8) * tier;
-        res.r2 = tier;
+        value = entries[TIER_SCALED_ENTRY] * tier;
+        lookup_key = tier;
     }
-    return res;
+
+    /* the value, the AI data block's address, then the lookup key */
+    return (TableEntryResult){ value, (uintptr_t)ai_data, lookup_key };
 }
 
 /* battle_aiGetVersionedTableEntry_800FE12(r0 = table, r5 = battle object) -> r0, r1, r2 */
 Next battle_aiGetVersionedTableEntry_800FE12(void) {
-    TableEntryResult res = lookup_versioned_table_entry(R0, G(BattleObject, R5));
+    TableEntryResult res = lookup_versioned_table_entry(G(u16, R0), G(BattleObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -4570,28 +4575,34 @@ Next battle_aiGetVersionedTableEntry_800FE12(void) {
 }
 
 /* ── ai_getTableByteByDifficultyTier_800FE28 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 tier, scratch; bool z, n, c, v; } call_battle_getAiDifficultyTier_800FE36_result;
-/* register form: generated wrapper: battle_getAiDifficultyTier_800FE36 has no typed C interface yet */
-static inline call_battle_getAiDifficultyTier_800FE36_result call_battle_getAiDifficultyTier_800FE36(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_getAiDifficultyTier_800FE36);
-    return (call_battle_getAiDifficultyTier_800FE36_result){ R0, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
+
+/* The table byte for the tier, plus everything the tier lookup reported. */
+typedef struct { u32 value; AiTierResult lookup; } AiTierByte;
+
+/* Picks the entry of a per-tier byte table that matches the enemy AI's difficulty tier. */
+static AiTierByte look_up_ai_tier_byte(const u8 *valuesByTier, BattleObject *enemy, u32 incomingDifficulty) {
+    AiTierByte result;
+    result.lookup = get_ai_difficulty_tier(enemy, incomingDifficulty);
+    result.value = valuesByTier[result.lookup.tier];
+    return result;
 }
 
-/* Picks the entry of a per-tier byte table that matches the enemy AI's difficulty tier.
- * The callee's scratch value and flags are left as the callee set them. */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source) {
-    call_battle_getAiDifficultyTier_800FE36_result difficulty = call_battle_getAiDifficultyTier_800FE36(tier_source);
-    return valuesByTier[difficulty.tier];
+/* The same lookup for callers that only want the byte; the lookup's difficulty value is not used. */
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source) {
+    /* the callers hand over the enemy object as its address */
+    return look_up_ai_tier_byte(valuesByTier, tier_source, 0).value;
 }
 
-/* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = tier source) -> r0 = table byte, r1 = table.
- * Flags, r2 and lr come from the callee, as in the original. */
+/* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = enemy object) -> r0 = table byte, r1 = table.
+ * r2 and the flags are what the tier lookup leaves. */
 Next ai_getTableByteByDifficultyTier_800FE28(void) {
     u32 table = R0;
-    R0 = read_ai_tier_byte(G(u8, table), R5);
+    AiTierByte result = look_up_ai_tier_byte(G(u8, table), G(BattleObject, R5), R2);
+    R0 = result.value;
     R1 = table;
+    R2 = result.lookup.difficulty;
+    SET_FLAGS_CMP(result.lookup.flagLhs, result.lookup.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -5007,7 +5018,7 @@ Next GetAIData_Unk_44_Flag(void) {
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_getBattleHandAddr_8010018_getCurChipInBattleHand_8010004(u32 slot) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
 /* Battle hand layout: byte 0 is the chip count; entry i is a halfword at
@@ -5017,10 +5028,10 @@ CurChipLookup lookup_current_chip(BattleObject *battle_object) {
     CurChipLookup out;
     u32 alliance = battle_object->Alliance;
 
-    out.hand = call_getBattleHandAddr_8010018_getCurChipInBattleHand_8010004(alliance);
-    out.doubled = LD8(out.hand) * 2;
+    out.hand = G(BattleHand, call_getBattleHandAddr_8010018_getCurChipInBattleHand_8010004(alliance));
+    out.doubled = LD8((u32)(uintptr_t)out.hand) * 2;
     out.offset = out.doubled + 2;
-    out.chip = LD16(out.hand + out.offset);
+    out.chip = LD16((u32)(uintptr_t)out.hand + out.offset);
     return out;
 }
 
@@ -5030,7 +5041,7 @@ Next getCurChipInBattleHand_8010004(void) {
     CurChipLookup lookup = lookup_current_chip(G(BattleObject, R5));
     R0 = lookup.chip;
     R1 = lookup.offset;
-    R2 = lookup.hand;
+    R2 = (u32)(uintptr_t)lookup.hand;
     SET_FLAGS_ADD(lookup.doubled, 2);
     RETURN_TO_CALLER();
 }
@@ -5045,7 +5056,7 @@ enum { BATTLE_HAND_ENTRY_SIZE = 0x50 };   /* bytes per battle hand entry */
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot) {
     struct BattleHandAddr result;
     u32 table_base = A_byte_20349C0;
-    result.entry_address = slot * BATTLE_HAND_ENTRY_SIZE + table_base;
+    result.entry_address = (BattleHand *)((u8 *)byte_20349C0 + slot * BATTLE_HAND_ENTRY_SIZE);
     result.table_base = table_base;
     return result;
 }
@@ -5053,7 +5064,7 @@ struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot) {
 /* Slot in, entry address and table base out. */
 Next getBattleHandAddr_8010018(void) {
     struct BattleHandAddr result = get_battle_hand_addr_getBattleHandAddr_8010018(R0);
-    R0 = result.entry_address;
+    R0 = (u32)(uintptr_t)result.entry_address;
     R1 = result.table_base;
     RETURN_TO_CALLER();
 }
@@ -6461,10 +6472,10 @@ typedef struct {
     u16 DamageTally[(HIT_RECORD_SIZE - HIT_TALLY_OFFSET) / sizeof(u16)];
 } HitTallyRecord;
 
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_getEntryPtr_2036120_1D0_802E070(u32 index) {
-    return entry_slot_address(index, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(index, (u8 *)&unk_2036120).sum;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -7458,10 +7469,10 @@ static inline bool call_battle_is_time_stopped(void) {
     return !(result == 0);
 }
 
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline u32 call_get_alliance_entry(u8 alliance) {
-    return entry_slot_address(alliance, A_unk_2036120).sum;
+    return (u32)(uintptr_t)entry_slot_address(alliance, (u8 *)&unk_2036120).sum;
 }
 
 /* One 0x1D0-byte per-alliance record of the array at unk_2036120; layout as this function uses it. */
@@ -7690,7 +7701,7 @@ Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_getBattleHandAddr_8010018_battle_processChipRangeInHand(u32 slot) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
 call_sub_8010940_result sweep_slots(u32 start, AIAttackVars *r7);
@@ -8252,8 +8263,8 @@ Next battle_getHalfMaxHPofTarget(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline u32 call_battle_findPlayer_battle_chargePwrAtk_8010C50(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance).actor;
+static inline BattleObject *call_battle_findPlayer_battle_chargePwrAtk_8010C50(u32 alliance) {
+    return find_player_actor(alliance).actor;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -8262,7 +8273,7 @@ static inline Rec_charge_power_attack_chip *call_getChip8021DA8_battle_chargePwr
     return G(Rec_charge_power_attack_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
 
 enum {
     /* subtracted from the chip's value at 0x1A to get the index of its power-attack base entry */
@@ -8273,9 +8284,9 @@ enum {
  * power-attack base selected by the chip and return the new total; with no
  * player object, return 0. */
 u32 charge_power_attack(u32 alliance, u32 chip_id) {
-    u32 player = call_battle_findPlayer_battle_chargePwrAtk_8010C50(alliance);
+    BattleObject *player = call_battle_findPlayer_battle_chargePwrAtk_8010C50(alliance);
     if (player == 0)
-        return player;
+        return (u32)(uintptr_t)player;
 
     Rec_charge_power_attack_chip *chip = call_getChip8021DA8_battle_chargePwrAtk_8010C50(chip_id);
     u32 base_index = chip->unk_1A - CHARGE_ATTACK_INDEX_BASE;
@@ -8347,7 +8358,7 @@ Next getChipScaleOrRaw(void) {
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u32 call_getChip8021DA8_getChipField1AOrTableLookup(u32 which_chip) {
-    return chip_data_ptr_getChip8021DA8(which_chip).addr;
+    return (u32)(uintptr_t)chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 /* getChipField1AOrTableLookup: 08010CE0-08010D04 THUMB, bn6f asm00_2.s:4868
@@ -8381,11 +8392,11 @@ Next getChipField1AOrTableLookup(void) {
 }
 
 /* ── battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 /* Looks up the beast power-Atk entry for `index` (two bytes: base damage and scale) and adds the
  * scaled base to the running damage total for the given battle object. */
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object) {
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object) {
     const Rec_beastPwrAtkScaledBaseTable_80212D4 *entry = &beastPwrAtkScaledBaseTable_80212D4[index];
     u32 base = entry->unk_00;
     u32 scale = entry->unk_01;
@@ -8396,7 +8407,7 @@ BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object) {
 /* battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(r0 = index, r5 = battle object)
  * -> r0 = total, r1 = addend, flags of the addition */
 Next battle_beastPwrAtk_addScaledBaseFromIndex_8010D04(void) {
-    BeastScaledPower power = add_scaled_base_from_index(R0, R5);
+    BeastScaledPower power = add_scaled_base_from_index(R0, G(BattleObject, R5));
     SET_FLAGS_ADD(power.base, power.addend);
     R0 = power.total;
     R1 = power.addend;
@@ -12068,11 +12079,11 @@ Next greatfireAPwrAtk_init_8011BD0(void) {
 
 /* ── ai_setupBeastOutAttackDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 /* generated wrapper: battle_beastPwrAtk_addScaledBase_8012642 calls its typed function add_scaled_base directly (C values, no guest registers) */
 static inline u32 call_battle_beastPwrAtk_addScaledBase_8012642_ai_setupBeastOutAttackDamage(u32 base, u32 scale, u32 r5) {
     u32 battle_object;
-    BeastScaledPower result = add_scaled_base(base, scale, r5, &battle_object);
+    BeastScaledPower result = add_scaled_base(base, scale, G(BattleObject, r5), &battle_object);
     return result.total;
 }
 
@@ -12174,7 +12185,7 @@ Next ai_initBeastPwrAtkAttack(void) {
 }
 
 /* ── battle_beastPwrAtkInitAttackVars ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     BEAST_POWER_INITIAL_DAMAGE = 30,
@@ -12188,7 +12199,7 @@ enum {
 
 /* Scale the Beast Mode attack damage and initialize its timing and attack steps.
  * Returns the damage scaling terms. */
-static BeastScaledPower init_beast_power_attack_vars(u32 battle_object, AIAttackVars *attack_vars) {
+static BeastScaledPower init_beast_power_attack_vars(BattleObject *battle_object, AIAttackVars *attack_vars) {
     const u32 boost_word = BEAST_POWER_INITIAL_BOOST_WORD;
     u32 unchanged_object; /* the scaling hands the same battle object back */
     BeastScaledPower power = add_scaled_base(
@@ -12204,7 +12215,7 @@ static BeastScaledPower init_beast_power_attack_vars(u32 battle_object, AIAttack
 }
 
 Next battle_beastPwrAtkInitAttackVars(void) {
-    BeastScaledPower power = init_beast_power_attack_vars(R5, G(AIAttackVars, R7));
+    BeastScaledPower power = init_beast_power_attack_vars(G(BattleObject, R5), G(AIAttackVars, R7));
     SET_FLAGS_ADD(power.base, power.addend);
     R0 = BEAST_POWER_INITIAL_TIMER;
     R1 = power.addend;
@@ -12305,7 +12316,7 @@ enum {
     BEAST_POWER_ATTACK_BOOST2 = 0xD,
 };
 
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 /* Initializes the AI state for the SpoutCross beast-power attack:
  * computes the attack's damage (base 20, power modifier 10, scaled by
@@ -12314,7 +12325,7 @@ BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *ba
  * The original stores AttackBoost2 as one 32-bit word, which also
  * zeroes the three bytes after it; the same bytes are written here
  * as separate fields, in the same order. */
-static void spoutcrossBPwrAtk_init(AIAttackVars *vars, u32 battle_object) {
+static void spoutcrossBPwrAtk_init(AIAttackVars *vars, BattleObject *battle_object) {
     u32 battle_object_out; /* the helper hands the same battle object back */
     BeastScaledPower scaled =
         add_scaled_base(BEAST_POWER_BASE_DAMAGE_spoutcrossBPwrAtk_init_8011C5E, BEAST_POWER_MODIFIER,
@@ -12332,13 +12343,13 @@ static void spoutcrossBPwrAtk_init(AIAttackVars *vars, u32 battle_object) {
 }
 
 Next spoutcrossBPwrAtk_init_8011C5E(void) {
-    spoutcrossBPwrAtk_init(G(AIAttackVars, R7), R5);
+    spoutcrossBPwrAtk_init(G(AIAttackVars, R7), G(BattleObject, R5));
     R0 = 0x25; /* action id: SpoutCross beast-power attack */
     RETURN_TO_CALLER();
 }
 
 /* ── battle_initBeastPwrAttackVars_8011C88 ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     BEAST_ATTACK_BASE_DAMAGE = 0x28,
@@ -12347,7 +12358,7 @@ enum {
 };
 
 /* Initialize the AI attack with damage scaled by the Beast Out multiplier. */
-static u32 init_beast_scaled_attack_vars(AIAttackVars *attack_vars, u32 battle_object) {
+static u32 init_beast_scaled_attack_vars(AIAttackVars *attack_vars, BattleObject *battle_object) {
     /* the helper's battle object hand-back is not needed: the caller keeps its own */
     u32 unused_battle_object;
     u32 damage = add_scaled_base(
@@ -12363,7 +12374,7 @@ static u32 init_beast_scaled_attack_vars(AIAttackVars *attack_vars, u32 battle_o
 }
 
 Next battle_initBeastPwrAttackVars_8011C88(void) {
-    R0 = init_beast_scaled_attack_vars(G(AIAttackVars, R7), R5);
+    R0 = init_beast_scaled_attack_vars(G(AIAttackVars, R7), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12731,13 +12742,13 @@ enum {
     AI_NEXT_STATE_BEAST_PWR_INIT = 0x4A,
 };
 
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 /* Beast Out power attack: reset the AI's per-attack state and compute the
  * attack's base damage. The attack-vars block holds the persistent state;
  * the battle object is read by the damage-scaling helper. Returns the next
  * AI state. */
-static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 battle_object) {
+static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, BattleObject *battle_object) {
     /* Clear the persistent attack state. */
     attack_vars->ChargeReadyFlag = 0;
     attack_vars->ChipUseDelay = 0;
@@ -12761,13 +12772,13 @@ static u32 init_beast_pwr_attack_vars(AIAttackVars *attack_vars, u32 battle_obje
  * object register is left as it was on entry. */
 Next ai_initBeastPwrAttackVars(void) {
     u32 battle_object = R5;
-    R0 = init_beast_pwr_attack_vars(G(AIAttackVars, R7), battle_object);
+    R0 = init_beast_pwr_attack_vars(G(AIAttackVars, R7), G(BattleObject, battle_object));
     R5 = battle_object;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_initChargeAttackVars_8011D54 ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     CHARGE_ATTACK_BASE_DAMAGE = 0x5A,
@@ -12776,7 +12787,7 @@ enum {
 };
 
 /* Reset charge state and set up damage for the Beast Power attack. */
-static u32 init_attack_vars_8011d54(AIAttackVars *attackVars, u32 battle_object) {
+static u32 init_attack_vars_8011d54(AIAttackVars *attackVars, BattleObject *battle_object) {
     u32 helper_battle_object; /* handed back by the damage helper, not needed here */
 
     attackVars->ChargeReadyFlag = 0;
@@ -12798,13 +12809,13 @@ static u32 init_attack_vars_8011d54(AIAttackVars *attackVars, u32 battle_object)
 /* battle_initChargeAttackVars_8011D54(r5 = battle object, r7 = attack vars) -> r0 */
 Next battle_initChargeAttackVars_8011D54(void) {
     u32 object = R5;
-    R0 = init_attack_vars_8011d54(G(AIAttackVars, R7), object);
+    R0 = init_attack_vars_8011d54(G(AIAttackVars, R7), G(BattleObject, object));
     R5 = object;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_beastPwrAtk_initAttackVars_8011D74 ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     BEAST_PWR_ATK_BASE_DAMAGE = 10,
@@ -12813,7 +12824,7 @@ enum {
 };
 
 /* Set up the B+power attack with damage scaled by the beast-out multiplier. */
-static u32 init_attack_vars_8011D74(u32 object, AIAttackVars *attackVars) {
+static u32 init_attack_vars_8011D74(BattleObject *object, AIAttackVars *attackVars) {
     u32 sameObject; /* the damage helper hands the battle object back unchanged */
     BeastScaledPower power = add_scaled_base(
         BEAST_PWR_ATK_BASE_DAMAGE, BEAST_PWR_ATK_BASE_DAMAGE, object, &sameObject);
@@ -12834,7 +12845,7 @@ static u32 init_attack_vars_8011D74(u32 object, AIAttackVars *attackVars) {
 
 /* battle_beastPwrAtk_initAttackVars_8011D74(r5 = object, r7 = AIAttackVars) -> r0 */
 Next battle_beastPwrAtk_initAttackVars_8011D74(void) {
-    R0 = init_attack_vars_8011D74(R5, G(AIAttackVars, R7));
+    R0 = init_attack_vars_8011D74(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -12920,7 +12931,7 @@ Next aiAttack_initBPwrAtkStepA_8011D9C(void) {
 }
 
 /* ── ai_setupBeastPwrAtkVars ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     BEAST_PWR_ATK_DAMAGE_BASE  = 0x32,
@@ -12936,7 +12947,7 @@ typedef struct {
 } BeastPwrAtkSetup;
 
 /* Reset the charge, delay and boost state for a Beast Out power attack and compute its damage. */
-static BeastPwrAtkSetup setup_beast_pwr_atk_vars(u32 battle_object, AIAttackVars *attack_vars) {
+static BeastPwrAtkSetup setup_beast_pwr_atk_vars(BattleObject *battle_object, AIAttackVars *attack_vars) {
     BeastPwrAtkSetup setup;
     BeastScaledPower power;
     u32 returned_object; /* the helper hands back the same battle object; not needed here */
@@ -12959,7 +12970,7 @@ static BeastPwrAtkSetup setup_beast_pwr_atk_vars(u32 battle_object, AIAttackVars
 }
 
 Next ai_setupBeastPwrAtkVars(void) {
-    BeastPwrAtkSetup setup = setup_beast_pwr_atk_vars(R5, G(AIAttackVars, R7));
+    BeastPwrAtkSetup setup = setup_beast_pwr_atk_vars(G(BattleObject, R5), G(AIAttackVars, R7));
     R0 = setup.result;
     R1 = setup.addend;
     SET_FLAGS_ADD(setup.running_total, setup.addend);
@@ -13046,7 +13057,7 @@ Next battle_aiAtkInitBeastOutVars(void) {
 }
 
 /* ── battle_initBeastPwrAtkVars ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     BEAST_PWR_ATK_BASE_DAMAGE_battle_initBeastPwrAtkVars = 0x50,      /* starting total of the damage calculation */
@@ -13058,7 +13069,7 @@ enum {
  * Clears the charge and chip-delay state, sets the extra damage of the beast special,
  * computes the base damage scaled by the object's Beast Out multiplier, and marks the
  * variables as initialised. Returns the scaled damage calculation. */
-static BeastScaledPower init_beast_pwr_atk_vars(AIAttackVars *vars, u32 battle_object) {
+static BeastScaledPower init_beast_pwr_atk_vars(AIAttackVars *vars, BattleObject *battle_object) {
     u32 handed_back_object; /* the caller keeps its own battle object */
 
     vars->ChargeReadyFlag = 0;
@@ -13076,7 +13087,7 @@ static BeastScaledPower init_beast_pwr_atk_vars(AIAttackVars *vars, u32 battle_o
 
 /* battle_initBeastPwrAtkVars(r5 = battle object, r7 = attack vars) -> r0 = 0x50; c, v from the damage addition */
 Next battle_initBeastPwrAtkVars(void) {
-    BeastScaledPower power = init_beast_pwr_atk_vars(G(AIAttackVars, R7), R5);
+    BeastScaledPower power = init_beast_pwr_atk_vars(G(AIAttackVars, R7), G(BattleObject, R5));
     SET_FLAGS_ADD(power.base, power.addend);
     R0 = BEAST_PWR_ATK_INIT_RETURN;
     R1 = power.addend;
@@ -13084,7 +13095,7 @@ Next battle_initBeastPwrAtkVars(void) {
 }
 
 /* ── ai_beastSpAtkInit ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 /* Named values for the Beast-Out special attack setup. */
 enum {
@@ -13098,7 +13109,7 @@ enum {
  * are passed in: clear the charge/delay bookkeeping, seed the extra damage,
  * compute the damage with the attacker's Beast-Out multiplier, and mark the
  * attack as initialised. Returns the next AI-script opcode. */
-static u32 beast_sp_atk_init(AIAttackVars *aiVars, u32 battleObject) {
+static u32 beast_sp_atk_init(AIAttackVars *aiVars, BattleObject *battleObject) {
     aiVars->ChargeReadyFlag = 0;
     aiVars->ChipUseDelay = 0;
     aiVars->AttackBoost = 0;
@@ -13118,7 +13129,7 @@ static u32 beast_sp_atk_init(AIAttackVars *aiVars, u32 battleObject) {
 /* ai_beastSpAtkInit(r5 = battle object, r7 = AI attack vars, r10 = toolkit)
  * -> r0 = next script opcode (0x52); r5 is left unchanged */
 Next ai_beastSpAtkInit(void) {
-    R0 = beast_sp_atk_init(G(AIAttackVars, R7), R5);
+    R0 = beast_sp_atk_init(G(AIAttackVars, R7), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13505,7 +13516,7 @@ Next aiAttack_initBPwrAtkStepB_8011F44(void) {
 }
 
 /* ── ai_initBeastPowerAtkVars ── */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out);
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out);
 
 enum {
     BEAST_POWER_ATK_INITIAL_DAMAGE = 0x32,
@@ -13514,7 +13525,7 @@ enum {
 };
 
 /* Scale the Beast power attack's damage and reset its charge and boost state. */
-static u32 init_beast_power_atk_vars(AIAttackVars *attack_vars, u32 battle_object) {
+static u32 init_beast_power_atk_vars(AIAttackVars *attack_vars, BattleObject *battle_object) {
     u32 unused_battle_object; /* the caller keeps its own battle object */
     BeastScaledPower power = add_scaled_base(
         BEAST_POWER_ATK_INITIAL_DAMAGE,
@@ -13535,7 +13546,7 @@ static u32 init_beast_power_atk_vars(AIAttackVars *attack_vars, u32 battle_objec
 
 /* ai_initBeastPowerAtkVars(r5 = battle object, r7 = AI attack vars) -> r0 */
 Next ai_initBeastPowerAtkVars(void) {
-    R0 = init_beast_power_atk_vars(G(AIAttackVars, R7), R5);
+    R0 = init_beast_power_atk_vars(G(AIAttackVars, R7), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -14547,10 +14558,10 @@ Next battle_aiAtkInitBeastPwrDamageVars(void) {
  * register it leaves behind (r5), so the entry can hand that value on. */
 typedef struct { u32 damage; u32 battle_object_after; } beast_power_lookup_result;
 
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
 /* generated wrapper: battle_beastPwrAtk_addScaledBaseFromIndex_8010D04 calls its typed function add_scaled_base_from_index directly (C values, no guest registers) */
 static inline beast_power_lookup_result call_lookup_beast_power_base(u32 table_entry, u32 battle_object_addr) {
-    BeastScaledPower result = add_scaled_base_from_index(table_entry, battle_object_addr);
+    BeastScaledPower result = add_scaled_base_from_index(table_entry, G(BattleObject, battle_object_addr));
     return (beast_power_lookup_result){ result.total, battle_object_addr };
 }
 
@@ -14584,7 +14595,7 @@ Next battle_setupBeastPwrAttackVars(void) {
 /* ── battle_aiAtkESetupDamageVars ── */
 /* battle_aiAtkESetupDamageVars: stores the beast-power base damage and a fixed extra damage
  * into the AI attack vars, then clears the init flag. */
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
 
 enum {
     SETUP_DAMAGE_BEAST_POWER_ENTRY = 0xE,  /* beast-power Atk base table entry used by this attack */
@@ -14598,7 +14609,7 @@ typedef struct {
     u32 scaled_addend;  /* amount the attacker's multiplier added */
 } AiAttackDamageSetup;
 
-static AiAttackDamageSetup setup_ai_attack_damage_vars(u32 battle_object,
+static AiAttackDamageSetup setup_ai_attack_damage_vars(BattleObject *battle_object,
                                                        Rec_setup_ai_attack_damage_vars_attack_vars *attack_vars) {
     BeastScaledPower power = add_scaled_base_from_index(SETUP_DAMAGE_BEAST_POWER_ENTRY, battle_object);
 
@@ -14610,7 +14621,7 @@ static AiAttackDamageSetup setup_ai_attack_damage_vars(u32 battle_object,
 }
 
 Next battle_aiAtkESetupDamageVars(void) {
-    AiAttackDamageSetup setup = setup_ai_attack_damage_vars(R5, G(Rec_setup_ai_attack_damage_vars_attack_vars, R7));
+    AiAttackDamageSetup setup = setup_ai_attack_damage_vars(G(BattleObject, R5), G(Rec_setup_ai_attack_damage_vars_attack_vars, R7));
     R0 = setup.result;
     R1 = setup.scaled_addend;
     SET_FLAGS_ADD(setup.base_power, setup.scaled_addend);
@@ -14762,7 +14773,7 @@ Next battle_bPwrAtk_setScaledDamageStep2_8012240(void) {
 }
 
 /* ── tomahawkmanBPwrAtk_init_8012258 ── */
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
 
 enum {
     TOMAHAWK_BPWR_DAMAGE_INDEX = 0xC,     /* entry in the beast power attack base damage table */
@@ -14775,7 +14786,7 @@ enum {
  * the beast power extra damage, the init flag, the attack boost and the timer.
  * The damage lookup's breakdown is handed back through `power`.
  * Returns the next step id. */
-static u32 tomahawkman_bpwr_init_body(u32 battleObject, Rec_tomahawkman_bpwr_init_body_attackVars *attackVars,
+static u32 tomahawkman_bpwr_init_body(BattleObject *battleObject, Rec_tomahawkman_bpwr_init_body_attackVars *attackVars,
                                       BeastScaledPower *power) {
     *power = add_scaled_base_from_index(TOMAHAWK_BPWR_DAMAGE_INDEX, battleObject);
 
@@ -14791,7 +14802,7 @@ static u32 tomahawkman_bpwr_init_body(u32 battleObject, Rec_tomahawkman_bpwr_ini
 /* tomahawkmanBPwrAtk_init_8012258(r5 = battle object, r7 = attack vars) -> r0, r1, c, v */
 Next tomahawkmanBPwrAtk_init_8012258(void) {
     BeastScaledPower power;
-    R0 = tomahawkman_bpwr_init_body(R5, G(Rec_tomahawkman_bpwr_init_body_attackVars, R7), &power);
+    R0 = tomahawkman_bpwr_init_body(G(BattleObject, R5), G(Rec_tomahawkman_bpwr_init_body_attackVars, R7), &power);
     SET_FLAGS_ADD(power.base, power.addend);
     R1 = power.addend;
     RETURN_TO_CALLER();
@@ -14964,7 +14975,7 @@ Next ai_setBeastAtkDamage(void) {
 }
 
 /* ── aiAttack_setupBeastPowerVars_80122C2 ── */
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
 
 /* Arguments of the attack set up here */
 enum {
@@ -14975,7 +14986,7 @@ enum {
 /* Fill in the attack variables for a Beast power attack: damage scaled from
  * the attacking object's base, a fixed extra-damage value, and cleared hit
  * element flags. The parts of the damage scaling are returned through power. */
-static u32 setup_beast_power_attack(u32 battle_object, AIAttackVars *attack_vars, BeastScaledPower *power) {
+static u32 setup_beast_power_attack(BattleObject *battle_object, AIAttackVars *attack_vars, BeastScaledPower *power) {
     *power = add_scaled_base_from_index(BASE_POWER_INDEX, battle_object);
 
     attack_vars->Damage = power->total;
@@ -14989,7 +15000,7 @@ Next aiAttack_setupBeastPowerVars_80122C2(void) {
     u32 object = R5;
     BeastScaledPower power;
 
-    R0 = setup_beast_power_attack(object, G(AIAttackVars, R7), &power);
+    R0 = setup_beast_power_attack(G(BattleObject, object), G(AIAttackVars, R7), &power);
     R1 = power.addend;
     SET_FLAGS_ADD(power.base, power.addend);
     R5 = object;
@@ -14997,7 +15008,7 @@ Next aiAttack_setupBeastPowerVars_80122C2(void) {
 }
 
 /* ── battle_aiAttackSetBeastPwrDamage ── */
-BeastScaledPower add_scaled_base_from_index(u32 index, u32 battle_object);
+BeastScaledPower add_scaled_base_from_index(u32 index, BattleObject *battle_object);
 
 enum {
     BEAST_POWER_ATK_BASE_INDEX = 0x10, /* entry of the Beast Power attack in the base damage table */
@@ -15012,7 +15023,7 @@ typedef struct {
 
 /* Beast Power attack setup: store the scaled base damage and the Beast Power
  * extra damage, and clear the init flag in the AI attack variables. */
-static BeastPowerDamageSetup set_beast_power_damage(u32 battle_object, Rec_set_beast_power_damage_attack_vars *attack_vars) {
+static BeastPowerDamageSetup set_beast_power_damage(BattleObject *battle_object, Rec_set_beast_power_damage_attack_vars *attack_vars) {
     /* Scaled base damage for the Beast Power attack, using the object's alliance */
     BeastScaledPower power = add_scaled_base_from_index(BEAST_POWER_ATK_BASE_INDEX, battle_object);
 
@@ -15025,7 +15036,7 @@ static BeastPowerDamageSetup set_beast_power_damage(u32 battle_object, Rec_set_b
 /* battle_aiAttackSetBeastPwrDamage(r5 = battle object, r7 = AI attack vars) -> r0 = next state,
  * r1 = added damage, c and v from the damage addition */
 Next battle_aiAttackSetBeastPwrDamage(void) {
-    BeastPowerDamageSetup setup = set_beast_power_damage(R5, G(Rec_set_beast_power_damage_attack_vars, R7));
+    BeastPowerDamageSetup setup = set_beast_power_damage(G(BattleObject, R5), G(Rec_set_beast_power_damage_attack_vars, R7));
     SET_FLAGS_ADD(setup.base_damage, setup.added_damage);
     R0 = setup.next_state;
     R1 = setup.added_damage;
@@ -18438,34 +18449,24 @@ Next battle_bpwrSetupAiAttackVarsStep_801263A(void) {
 }
 
 /* ── battle_beastPwrAtk_addScaledBase_8012642 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 damage_cap, scratch_a, scratch_b, battle_object, scratch_c; } call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642;
-/* register form: generated wrapper: computeBeastDamageCap_801265A has no typed C interface yet */
-static inline call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642 call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(computeBeastDamageCap_801265A);
-    return (call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642){ R0, R3, R4, R5, R6 };
-}
+u32 compute_beast_damage_cap(BattleObject *battle_object);
 
 /* The beast-out damage multiplier is clamped to this value. */
 enum {
     BEAST_OUT_MULTI_MAX = 5
 };
 
-/* Result of the scaled-base computation. The adapter needs the original base
- * and the addend to set the flags from the ADDS operands. */
-
 /* Caps the beast's damage multiplier at BEAST_OUT_MULTI_MAX (signed compare),
- * then returns base + scale * capped. The battle object value left behind by
- * the cap computation is passed back through battle_object_out. */
-BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *battle_object_out) {
+ * then returns base + scale * capped. The battle object is passed back through
+ * battle_object_out. */
+BeastScaledPower add_scaled_base(u32 base, u32 scale, BattleObject *battle_object, u32 *battle_object_out) {
     BeastScaledPower out;
-    call_computeBeastDamageCap_801265A_result_battle_beastPwrAtk_addScaledBase_8012642 cap_result =
-        call_computeBeastDamageCap_801265A_battle_beastPwrAtk_addScaledBase_8012642(battle_object);
-    u32 capped = cap_result.damage_cap;
+    /* The G() cast remains: battle_object is u32 in the signature shared with
+     * other files. It should become BattleObject * there and in those callers. */
+    u32 capped = compute_beast_damage_cap(battle_object);
     if ((s32)capped > BEAST_OUT_MULTI_MAX)
         capped = BEAST_OUT_MULTI_MAX;
-    *battle_object_out = cap_result.battle_object;
+    *battle_object_out = (uintptr_t)battle_object;
     out.base = base;
     out.capped = capped;
     out.addend = scale * capped;
@@ -18475,7 +18476,7 @@ BeastScaledPower add_scaled_base(u32 base, u32 scale, u32 battle_object, u32 *ba
 
 Next battle_beastPwrAtk_addScaledBase_8012642(void) {
     u32 battle_object;
-    BeastScaledPower p = add_scaled_base(R0, R1, R5, &battle_object);
+    BeastScaledPower p = add_scaled_base(R0, R1, G(BattleObject, R5), &battle_object);
     SET_FLAGS_ADD(p.base, p.addend);
     R0 = p.total;
     R1 = p.addend;

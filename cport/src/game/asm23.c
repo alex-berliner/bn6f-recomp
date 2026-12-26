@@ -347,7 +347,7 @@ static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overfl
 /* Pick the frame's sprite list (first list if the frame index is below 8),
  * run it, then run the fixed trailing list. Returns the flags of the last run. */
 CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
-    u16 *frame_ptr = G(u16, eToolkit.CurFramePtr);
+    u16 *frame_ptr = eToolkit.CurFramePtr;
     u32 frame_index = *frame_ptr & 0x1F;
 
     u32 first_list = A_byte_80892A4;
@@ -686,10 +686,10 @@ static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_b
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void start_cutscene_script(CutsceneState *cameraState, u32 mapObjectTrio);
+void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
 /* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
 static inline void call_camera_startCutsceneScript(CutsceneState *cameraState, u32 mapObjectTrio) {
-    start_cutscene_script(cameraState, mapObjectTrio);
+    start_cutscene_script(cameraState, G(u32, mapObjectTrio));
 }
 
 typedef struct { u32 scratch1, scratch2, scratch3, stateObject; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
@@ -1399,10 +1399,10 @@ static inline call_ow_countEntriesAdjacentToPlayer_8142ADA_result call_ow_countE
     return (call_ow_countEntriesAdjacentToPlayer_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void start_cutscene_script(CutsceneState *cameraState, u32 mapObjectTrio);
+void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio);
 /* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
 static inline void call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(CutsceneState *cameraState, u32 mapObjectTrio) {
-    start_cutscene_script(cameraState, mapObjectTrio);
+    start_cutscene_script(cameraState, G(u32, mapObjectTrio));
 }
 
 static u32 init_beast_mode_ai_phase(CutsceneState *aiData, u32 context) {
@@ -3039,17 +3039,17 @@ static inline call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript
 
 /* Point the camera state at the cutscene script, mark it active, free the
  * map object trio, and reset the AI chip queue. */
-void start_cutscene_script(CutsceneState *cameraState, u32 mapObjectTrio) {
+void start_cutscene_script(CutsceneState *cameraState, u32 *mapObjectTrio) {
     cameraState->CutsceneCameraScriptPtr = A_byte_808948A;   /* script pointer */
     call_SetCutsceneCameraScript(A_byte_808948A);
     cameraState->CutsceneCameraScriptActive = 1;                 /* cutscene active flag */
-    call_ow_freeMapObjectTrio(mapObjectTrio);
+    call_ow_freeMapObjectTrio((u32)(uintptr_t)mapObjectTrio);
     call_battle_initAIChipQueueSlot3_camera_startCutsceneScript();
 }
 
 /* Thin adapter: r5 = camera state, r7 = map object trio. */
 Next camera_startCutsceneScript(void) {
-    start_cutscene_script(G(CutsceneState, R5), R7);
+    start_cutscene_script(G(CutsceneState, R5), G(u32, R7));
     RETURN_TO_CALLER();
 }
 

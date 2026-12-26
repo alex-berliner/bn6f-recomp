@@ -67,7 +67,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
 
     /* Warp table indices start at one. */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    u32 warp_entry = warp->WarpDataPtr
+    u32 warp_entry = (u32)(uintptr_t)warp->WarpDataPtr
         + (warp->WarpIndex - 1) * WARP_ENTRY_BYTES;
     call_copy_words(warp_entry, (uintptr_t)warp, WARP_ENTRY_BYTES);
 
@@ -348,10 +348,6 @@ enum {
 };
 
 /* Outcome of trying to open the chip trader, plus what the last step leaves for the caller. */
-typedef struct {
-    u32 status;
-    ScreenFadeResult fade;
-} ChipTraderLaunchResult;
 
 /* Open the chip trader if the player has at least `requiredChips` chips to offer.
  * The status is CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
@@ -1083,7 +1079,7 @@ Next subsystem_launchMail(void) {
 enum { WARP_STATE_PENDING = 1 };
 
 /* Arm a map warp and convert the target index to one-based numbering. */
-void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
+void arm_pending_transition(WarpDataEntry *warp_data_ptr, u32 map_index,
                             u32 transition_type) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
@@ -1094,16 +1090,16 @@ void arm_pending_transition(u32 warp_data_ptr, u32 map_index,
 }
 
 Next warp_ArmPendingTransition_8005EEC(void) {
-    arm_pending_transition(R0, R1, R2);
+    arm_pending_transition(G(WarpDataEntry, R0), R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_setSubsystemIndexTo0x10AndOthers_8005f00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void arm_pending_transition(u32 warp_data_ptr, u32 map_index, u32 transition_type);
+void arm_pending_transition(WarpDataEntry *warp_data_ptr, u32 map_index, u32 transition_type);
 /* generated wrapper: warp_ArmPendingTransition_8005EEC calls its typed function arm_pending_transition directly (C values, no guest registers) */
 static inline void call_warp_ArmPendingTransition_8005EEC(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
-    arm_pending_transition(warp_data_ptr, map_index, transition_type);
+    arm_pending_transition(G(WarpDataEntry, warp_data_ptr), map_index, transition_type);
 }
 
 TickResult tick_countdown_table(void);
@@ -1133,12 +1129,12 @@ Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
 /* Subsystem index the main loop switches to for the warp. */
 enum { SUBSYSTEM_INDEX_WARP_warp_setSubsystemIndexTo0x14AndOthers_8005f14 = 0x14 };
 
-void arm_pending_transition(u32 warp_data_ptr, u32 map_index, u32 transition_type);
+void arm_pending_transition(WarpDataEntry *warp_data_ptr, u32 map_index, u32 transition_type);
 TickResult tick_countdown_table(void);
 
 /* Arm the pending warp transition, switch the game to the warp subsystem and tick
  * the countdown table. Returns the value the countdown tick produces. */
-u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+u32 arm_warp_and_set_subsystem_0x14(WarpDataEntry *warp_data_ptr, u32 map_index, u32 transition_type) {
     arm_pending_transition(warp_data_ptr, map_index, transition_type);
 
     /* Read the game state after arming, as the original does. */
@@ -1149,7 +1145,7 @@ u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32 transi
 
 /* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 -> r3 */
 Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
-    R3 = arm_warp_and_set_subsystem_0x14(R0, R1, R2);
+    R3 = arm_warp_and_set_subsystem_0x14(G(WarpDataEntry, R0), R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1178,7 +1174,7 @@ WarpEntry get_current_warp_entry(void) {
     WarpEntry entry;
     Warp2011bb0 *warpState = eToolkit.Warp2011bb0_Ptr;
 
-    entry.warpData = warpState->WarpDataPtr;
+    entry.warpData = (u32)(uintptr_t)warpState->WarpDataPtr;
     entry.warpIndex = warpState->WarpIndex - 1;
     entry.transitionType = warpState->MapGroupTransitionType;
     return entry;
@@ -1372,7 +1368,7 @@ u32 reset_to_opening_state(void) {
     call_clear_chatbox_flag_block(0x40);
 
     /* Main jumptable back to step 4. */
-    u8 *jumptable_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *jumptable_index_ptr = eToolkit.MainJumptableIndexPtr;
     *jumptable_index_ptr = 4;
 
     /* Game state back to kind 0, phase 8. */
@@ -2968,7 +2964,7 @@ static inline u32 call_get_rng_RandomizeExtraToolkitPointers(void) {
 u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src);
 /* generated wrapper: copyWords_80014EC calls its typed function copy_words_copyWords_80014EC directly (C values, no guest registers) */
 static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 *src, u32 *dest, u32 size) {
-    copy_words_copyWords_80014EC(src, dest, size, G(u32, (s32)(u32)(uintptr_t)src) < G(u32, (s32)(u32)(uintptr_t)dest));
+    copy_words_copyWords_80014EC(src, dest, size, src < dest);
 }
 
 /* Refill the extra toolkit pointer slots at the end of the ToolkitPointers
@@ -3278,10 +3274,9 @@ enum { TABLE_XOR_KEY = 0x6F };
 /* Copy one byte of the table byte_20004E0 into the toolkit's scratch buffer at
  * offset `index`, XORed with TABLE_XOR_KEY. */
 static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
-    /* no struct: toolkit scratch buffer (raw bytes, pointer field is still untyped) */
-    u32 toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
+    u8 *toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
     u8 table_byte = byte_20004E0[index];
-    ST8(toolkit_buffer + index, table_byte ^ TABLE_XOR_KEY);
+    toolkit_buffer[index] = table_byte ^ TABLE_XOR_KEY;
 }
 
 /* Entry point: the byte index arrives in the first argument register. The toolkit
@@ -3293,36 +3288,27 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
 }
 
 /* ── encryption_navicustMaybe_8006e50 ── */
-/* Navicust table bytes are stored XORed with this key. */
-#define NAVICUST_BYTE_XOR_KEY 0x6F
+/* encryption_navicustMaybe_8006e50: compares a navicust table byte, decoded with
+ * an XOR key, with the byte at the same index of a second table found through the
+ * toolkit. The result is 0 for a match and 1 for a mismatch; callers only branch
+ * on its N/Z flags (Z set on a match). */
 
-/* encryption_navicustMaybe_8006e50: compares a navicust table byte (XORed with NAVICUST_BYTE_XOR_KEY)
- * with the toolkit table byte at the same index.
- * Match: the index is returned unchanged and the flags come from an equal compare (Z set, N clear).
- * Mismatch: 1 is returned, and the flags are those of a MOVS of 1
- * (N clear, Z clear), which overwrites the compare flags. */
+enum {
+    NAVICUST_BYTE_XOR_KEY = 0x6F
+};
 
-NavicustByteCheck navicust_check_byte(u32 index) {
-    NavicustByteCheck check;
+u32 navicust_check_byte(u32 index) {
     u32 navicust_byte = byte_20004E0[index] ^ NAVICUST_BYTE_XOR_KEY;
-    u32 toolkit_table = eToolkit.Unk2004a8c_Ptr;
-    /* no struct: byte table behind Unk2004a8c_Ptr, element type not typed yet */
-    u32 toolkit_byte = LD8(toolkit_table + index);
+    u8 *toolkit_table = eToolkit.Unk2004a8c_Ptr;
+    u32 toolkit_byte = toolkit_table[index];
 
-    if (navicust_byte == toolkit_byte) {
-        check.value = index;
-        check.flag_result = 0;   /* equal bytes: difference is 0, so N clear and Z set */
-    } else {
-        check.value = 1;
-        check.flag_result = 1;   /* result 1: N clear and Z clear */
-    }
-    return check;
+    return navicust_byte != toolkit_byte;
 }
 
-/* encryption_navicustMaybe_8006e50(index) -> index or 1, N/Z from flag_result */
+/* encryption_navicustMaybe_8006e50(index) -> N/Z from the comparison result */
 Next encryption_navicustMaybe_8006e50(void) {
-    NavicustByteCheck check = navicust_check_byte(R0);
-    SET_FLAGS_NZ(check.flag_result);
+    u32 mismatch = navicust_check_byte(R0);
+    SET_FLAGS_NZ(mismatch);
     RETURN_TO_CALLER();
 }
 
@@ -3330,17 +3316,17 @@ Next encryption_navicustMaybe_8006e50(void) {
 /* Key byte XORed into each pack byte before it is written to the toolkit buffer. */
 #define PACK_XOR_KEY 0x81
 
-/* For one pack byte: read it from the key table at byte_20008A0, XOR it with
- * PACK_XOR_KEY, and store it at buffer + index, where buffer is the pointer
- * stored in the toolkit at oToolkit_Unk2004c20_Ptr. */
+/* Re-encrypt one byte of the pack data: take the byte at the given index of the
+ * table byte_20008A0, XOR it with PACK_XOR_KEY, and store it at the same index
+ * of the pack buffer that the toolkit points to. */
 void encryption_apply_pack_byte(u32 index) {
-    u8 *buffer = G(u8, eToolkit.Unk2004c20_Ptr);
+
+    u8 *buffer = eToolkit.Unk2004c20_Ptr;
     u8 table_byte = byte_20008A0[index];
     buffer[index] = table_byte ^ PACK_XOR_KEY;
 }
 
-/* encryption_applyPack_8006e70(r0 = index).
- * Registers r1-r7 are preserved, so the adapter writes no outputs. */
+/* encryption_applyPack_8006e70: takes the pack byte index; the adapter writes no outputs. */
 Next encryption_applyPack_8006e70(void) {
     encryption_apply_pack_byte(R0);
     RETURN_TO_CALLER();
@@ -3354,11 +3340,14 @@ Next encryption_applyPack_8006e70(void) {
  * Mismatch: 1 is returned and the flags come from MOVS #1 (Z clear).
  * The original's push/pop of the other saved registers is not reproduced. */
 
+enum {
+    PACK_BYTE_XOR_KEY = 0x81    /* obfuscation key of the checked copy of the pack bytes */
+};
 
 PackByteCheck check_pack_byte(u32 index) {
     PackByteCheck result;
-    u8 *pack_ptr = G(u8, eToolkit.Unk2004c20_Ptr);
-    u32 expected = byte_20008A0[index] ^ 0x81;
+    u8 *pack_ptr = eToolkit.Unk2004c20_Ptr;
+    u32 expected = byte_20008A0[index] ^ PACK_BYTE_XOR_KEY;
     u32 stored = pack_ptr[index];
 
     if (expected == stored) {
@@ -3371,7 +3360,7 @@ PackByteCheck check_pack_byte(u32 index) {
     return result;
 }
 
-/* encryption_testPack_8006e84(index) -> return value, flags NZ.
+/* encryption_testPack_8006e84(index) -> flags NZ.
  * The other saved registers are restored by the original, so the adapter leaves them alone. */
 Next encryption_testPack_8006e84(void) {
     PackByteCheck check = check_pack_byte(R0);
@@ -3568,8 +3557,8 @@ Next chip_isChipCodeAcceptable_8006F1E(void) {
 /* encryption_zenny_8006f54: 08006F54-08006F78 THUMB, bn6f asm00_1.s:8540.
  * Refreshes the Zenny checksum mirror (when the anti-tamper bit 0 is clear),
  * then XORs the protected Zenny value with the key at dword_2000060 and stores
- * the result through the toolkit's output pointer. The original saves and
- * restores the caller's registers, so none change here. */
+ * the result through the toolkit's output pointer. None of the caller's
+ * values change here. */
 void update_zenny_checksum_encryption_zenny_8006f54(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_zenny = game_state->ProtectedZenny;
@@ -3581,12 +3570,12 @@ void update_zenny_checksum_encryption_zenny_8006f54(void) {
 
     /* Encrypt the Zenny value with the global key and publish it. */
     u32 key = dword_2000060;
-    u32 *out_ptr = G(u32, eToolkit.Unk2005028_Ptr);
-    *out_ptr = protected_zenny ^ key;
+    u32 *encrypted_zenny = eToolkit.Unk2005028_Ptr;
+    *encrypted_zenny = protected_zenny ^ key;
 }
 
-/* Thin adapter. No register outputs are written, so the caller's
- * registers and flags are left as they were. */
+/* Thin adapter. No outputs are written, so the caller's values and flags are
+ * left as they were. */
 Next encryption_zenny_8006f54(void) {
     update_zenny_checksum_encryption_zenny_8006f54();
     RETURN_TO_CALLER();
@@ -3602,14 +3591,12 @@ u32 check_zenny_encryption(void) {
     u32 protected_zenny = game_state->ProtectedZenny;
     u32 checksum_mirror = game_state->ZennyChecksumMirror;
 
-    if (protected_zenny != ~checksum_mirror) {
-        u32 flags = game_state->AntiTamperFlags;
-        game_state->AntiTamperFlags = flags | 1;
-    }
+    if (protected_zenny != ~checksum_mirror)
+        game_state->AntiTamperFlags |= 1;
 
     u32 key = dword_2000060;
     u32 decrypted_zenny = protected_zenny ^ key;
-    u32 expected_zenny = LD32(eToolkit.Unk2005028_Ptr);
+    u32 expected_zenny = *eToolkit.Unk2005028_Ptr;
 
     if (decrypted_zenny == expected_zenny)
         return 0;
@@ -3627,30 +3614,29 @@ Next encryption_zenny_8006f78(void) {
 }
 
 /* ── encryption_bugfrags_8006fac ── */
-/* Anti-tamper flag bit that keeps the obfuscated copy from being refreshed. */
-#define ANTI_TAMPER_KEEP_OBFUSCATED_BIT (1u << 1)
+enum {
+    /* Anti-tamper flag bit that suppresses refreshing the obfuscated bugfrags copy. */
+    ANTI_TAMPER_KEEP_BUGFRAGS_COPY = 1 << 1
+};
 
 /* Re-encrypt the protected bugfrags counter into the toolkit's output slot.
- * Refreshes the obfuscated copy (~value) unless the keep-obfuscated bit of the
- * anti-tamper flags is set. Then writes (protected bugfrags XOR the key at
- * dword_20018B8) to the address stored in the toolkit's output pointer field. */
+ * Refreshes the obfuscated copy (~value) unless the anti-tamper flag that keeps it is set.
+ * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
+ * stored at the toolkit's output pointer field. */
 void encryption_bugfrags(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_bugfrags = game_state->ProtectedBugfrags;
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
-    /* Refresh the obfuscated copy unless the anti-tamper bit is set. */
-    if ((anti_tamper_flags & ANTI_TAMPER_KEEP_OBFUSCATED_BIT) == 0)
+    if ((anti_tamper_flags & ANTI_TAMPER_KEEP_BUGFRAGS_COPY) == 0)
         game_state->ProtectedBugfragsObfuscated = ~protected_bugfrags;
 
     u32 key = dword_20018B8;
-    u32 output_ptr = eToolkit.Unk2005030_Ptr;
-    /* no struct: output slot at the address held by Unk2005030_Ptr */
-    ST32(output_ptr, protected_bugfrags ^ key);
+    u32 *output_ptr = eToolkit.Unk2005030_Ptr;
+    *output_ptr = protected_bugfrags ^ key;
 }
 
-/* encryption_bugfrags_8006fac(lr = return address). The toolkit is always A_eToolkit.
- * The saved and restored general registers are left unchanged by the original's push/pop. */
+/* Entry point: the toolkit is always eToolkit, and there are no arguments or results. */
 Next encryption_bugfrags_8006fac(void) {
     encryption_bugfrags();
     RETURN_TO_CALLER();
@@ -3661,6 +3647,11 @@ Next encryption_bugfrags_8006fac(void) {
  * (cmp_a vs cmp_b) and then the mismatch flag, so N/Z come from the mismatch and
  * C/V from the compare. */
 
+enum {
+    /* bit of the anti-tamper flags: the two stored bugfrag copies disagree */
+    ANTI_TAMPER_BUGFRAG_COPY_MISMATCH = 2
+};
+
 /* Verifies the protected bugfrags against their obfuscated copy and the XOR key.
  * If the two stored copies disagree, the anti-tamper flag (bit 1) is set. */
 BugfragCheck verify_protected_bugfrags(void) {
@@ -3670,14 +3661,13 @@ BugfragCheck verify_protected_bugfrags(void) {
 
     /* The protected copy must be the bitwise inverse of the obfuscated copy. */
     if (protected_frags != ~obfuscated) {
-        u32 anti_tamper = game_state->AntiTamperFlags;
-        game_state->AntiTamperFlags = anti_tamper | 2;
+        game_state->AntiTamperFlags |= ANTI_TAMPER_BUGFRAG_COPY_MISMATCH;
     }
 
     /* Decode with the global key and compare against the toolkit's expected value. */
     u32 key = dword_20018B8;
     u32 decoded = protected_frags ^ key;
-    u32 expected = LD32(eToolkit.Unk2005030_Ptr);
+    u32 expected = *eToolkit.Unk2005030_Ptr;
 
     BugfragCheck check;
     check.decoded_frags = decoded;
@@ -3686,8 +3676,8 @@ BugfragCheck verify_protected_bugfrags(void) {
     return check;
 }
 
-/* encryption_bugfrags_8006fd0: r10 = toolkit. Result is only in the flags;
- * r0-r7 are restored by the original's pop and so are left unchanged. */
+/* encryption_bugfrags_8006fd0: the result is only in the flags; the low registers
+ * are restored by the original's pop and so are left unchanged. */
 Next encryption_bugfrags_8006fd0(void) {
     BugfragCheck check = verify_protected_bugfrags();
     SET_FLAGS_CMP(check.decoded_frags, check.expected_frags);
@@ -5719,7 +5709,7 @@ u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
     object->FuturePanelX = panelX;
     object->FuturePanelY = panelY;
 
-    G(AIData, aiData)->BubbleSourceObjectPtr = bubbleSource;
+    G(AIData, aiData)->BubbleSourceObjectPtr = G(BattleObject, bubbleSource);
     object->Chip = 0xFFFF;
     G(AIData, aiData)->AISubordinateSlot = 0xFF;
 
@@ -7634,7 +7624,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
     Toolkit *toolkit = call_musicGameState_8000784(music_r0, music_r2).r10;
 
     S2001c04 *s2001c04 = G(Toolkit, toolkit)->S2001c04_Ptr;
-    u32 main_jumptable = toolkit->MainJumptableIndexPtr;
+    u32 main_jumptable = (u32)(uintptr_t)toolkit->MainJumptableIndexPtr;
     GameState *game_state = G(Toolkit, toolkit)->GameStatePtr;
 
     /* Custom-screen restart handling */
@@ -7675,7 +7665,7 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, BattleState *battle_st
             call_setByte_200AD04_803F4EC(0);
             if (!call_TestEventFlagFromImmediate(0x17, 0x33).z) {   /* EVENT_1733 set */
                 clear_battle_screen();
-                restart_battle_80071FE(battle_state->BattleSettings,
+                restart_battle_80071FE((u32)(uintptr_t)battle_state->BattleSettings,
                                        main_jumptable, (u32)(uintptr_t)game_state);
                 return;
             }

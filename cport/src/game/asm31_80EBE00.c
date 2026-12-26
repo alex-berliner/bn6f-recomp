@@ -2703,10 +2703,10 @@ static inline call_ai_clearAttackVar_result_sub_80EC7C0 call_ai_clearAttackVar_s
     return (call_ai_clearAttackVar_result_sub_80EC7C0){ R3, R4, G(BattleObject, R5), R6, G(AIAttackVars, R7), R8, R9 };
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_sub_80EC7C0(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 typedef struct { u32 out1, out2; } call_object_setFlag1_result_sub_80EC7C0;
@@ -2887,7 +2887,7 @@ static void finish_ai_attack(u32 battleObject, AIAttackVars *aiVars) {
     /* The callee also takes the table entry address in r4. Its returned r5, r6 and r7
      * are the values the rest of the routine works with. */
     call_battleObject_applyHPAndHandleSpecial_800E2FC_result hit =
-        call_battleObject_applyHPAndHandleSpecial_800E2FC(amount, 1, entryAddr, battleObject);
+        call_battleObject_applyHPAndHandleSpecial_800E2FC(amount, 1, (u16 *)entryAddr, battleObject);
     BattleObject *target = hit.r5;
     u32 attackPos = hit.r6;
     u32 attackVars = hit.r7;
@@ -3362,7 +3362,7 @@ Next aiAttackDispatch_80ECA34(void) {
 /* ── aiAttack_runBusterShot_80ECA50 ── */
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
 void clear_attack_var(BattleObject *actor_addr);
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 FrontDirection front_direction_of(BattleObject *obj);
 u32 spawn_and_copy_panel(u32 panel_x, u32 panel_y, u32 spawn_context_a, u32 spawn_context_b, u32 spawn_context_c, BattleObject *source);
@@ -3385,7 +3385,7 @@ void buster_shot_attack(u32 *spawn_result, u32 *spawn_unused, u32 *shot_params, 
         /* First entry: begin the fire animation and seed the timer at 0. */
         set_object_animation_object_setAnimation(actor, BUSTER_SHOT_ANIMATION_aiAttack_runBusterShot_80ECA50);
         clear_attack_var(actor);
-        set_object_default_counter_time((uintptr_t)actor);
+        set_object_default_counter_time(actor);
 
         vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         vars->StepTimer = 0;
@@ -5117,7 +5117,7 @@ PanelColumnSearch find_filtered_panel_column_ahead(BattleObject *object, const u
     PanelColumnSearch result;
 
     while (column != 0 && (s32)column < FIELD_LAST_COLUMN + 1) {
-        PanelParamPair filter = get_alliance_dependent_panel_param_args(filter_table, object);
+        PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)filter_table, object);
 
         if (count_filtered_panels_in_column(column, filter) != 0) {
             result.column = column;
@@ -5935,10 +5935,10 @@ static inline call_PlaySoundEffect_result_ai_attackSpawnFrontPanelTick call_Play
     return (call_PlaySoundEffect_result_ai_attackSpawnFrontPanelTick){ R1, R2, R3, R4, G(BattleObject, R5), R6, R7, R10 };
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_ai_attackSpawnFrontPanelTick(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackSpawnFrontPanelTick;
@@ -6872,10 +6872,10 @@ static inline void call_PlaySoundEffect_sub_80ED668(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_sub_80ED668(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
@@ -9418,10 +9418,10 @@ static inline void call_object_setAnimation_sub_80EDE98(u32 r0, u32 r5) {
     GUEST_CALL(object_setAnimation);
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_sub_80EDE98(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag1_result_sub_80EDE98;
@@ -13508,10 +13508,10 @@ static inline void call_PlaySoundEffect_ai_initChargedAttackState(u32 sound_id, 
     play_sound_effect(sound_id, sound_param);
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_ai_initChargedAttackState(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 frames);
@@ -14261,7 +14261,7 @@ Next ai_dispatchHitAttackByElement_80EEC70(void) {
 
 /* ── aiAttack_windupTick_80EEC90 ── */
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 
 /* Animation IDs played by the windup tick (the IDs are the game's own). */
@@ -14296,7 +14296,7 @@ u32 ai_attack_windup_tick_sub_80EEC90(BattleObject *object, AIAttackVars *vars, 
     if (vars->AttackElement == 0) {
         /* Not charged yet: start the charge-up sequence. */
         set_object_animation_object_setAnimation(object, AI_ATTACK_ANIM_CHARGE_UP);
-        set_object_default_counter_time((uintptr_t)object);
+        set_object_default_counter_time(object);
         SetFlagResult flagResult = object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object);
         vars->StepTimer = AI_ATTACK_STEP_TIMER_CHARGE_START;
         vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
@@ -16221,7 +16221,7 @@ Next aiAttack_runHitElementStateHandler_80EF1EC(void) {
 
 /* ── aiAttack_beginWindupAnimation_80EF208 ── */
 SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
 struct sprite_frame_params_sprite_getFrameParameters read_sprite_frame_params(ObjectHeader *object);
 
@@ -16239,7 +16239,7 @@ enum {
 u32 windup_attack_animation(AIAttackVars *attackVars, BattleObject *object, u32 *frameSprite) {
     if (attackVars->AttackElement == 0) {
         set_object_animation_object_setAnimation(object, ANIM_WINDUP_POSE);
-        set_object_default_counter_time((uintptr_t)object);
+        set_object_default_counter_time(object);
         object_set_flag1(1u << OBJECT_FLAGS_UNK_BIT_22_BIT, object);
         SetFlagResult slideLock = object_set_flag1(OBJECT_FLAGS_CANNOT_SLIDE, object);
         attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
@@ -16815,10 +16815,10 @@ static inline void call_object_setAnimation_ai_stepJumpAttack(u32 animation, Bat
     set_object_animation_object_setAnimation(object, animation);
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_ai_stepJumpAttack(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 SetFlagResult object_set_flag1(u32 flagBits, BattleObject *object);
@@ -17248,10 +17248,10 @@ static inline void call_object_setAnimation_ai_attackStepShoot(u32 r0, u32 r5) {
     GUEST_CALL(object_setAnimation);
 }
 
-void set_object_default_counter_time(u32 object);
+void set_object_default_counter_time(BattleObject *object);
 /* generated wrapper: object_setDefaultCounterTime calls its typed function set_object_default_counter_time directly (C values, no guest registers) */
 static inline void call_object_setDefaultCounterTime_ai_attackStepShoot(u32 object) {
-    set_object_default_counter_time(object);
+    set_object_default_counter_time(G(BattleObject, object));
 }
 
 typedef struct { u32 r1, r2; } call_object_setFlag1_result_ai_attackStepShoot;
@@ -19372,10 +19372,6 @@ enum {
 };
 
 /* How a tick changes the value it hands back: the bits of the old value to keep, then the bits to add. */
-typedef struct {
-    u32 kept_bits;
-    u32 new_bits;
-} AttackStepResult;
 
 /* Begin an attack: set the pose, spawn the effect, play the sound. Returns the effect's new flags. */
 static u8 start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(BattleObject *battle_object, AIAttackVars *attack_vars) {
@@ -19409,8 +19405,8 @@ static u8 start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(BattleObjec
 }
 
 /* One step of the attack. The handed-back value is replaced only on the tick that starts the attack. */
-AttackStepResult attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(u32 callback, BattleObject *battle_object, AIAttackVars *attack_vars) {
-    AttackStepResult result = { -1, 0 };    /* keep every bit of the old value, add none */
+AttackStepResult_aiAttack_spawnEffectThenForEachObject_80EFCD8 attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(u32 callback, BattleObject *battle_object, AIAttackVars *attack_vars) {
+    AttackStepResult_aiAttack_spawnEffectThenForEachObject_80EFCD8 result = { -1, 0 };    /* keep every bit of the old value, add none */
 
     if (attack_vars->AttackElement == 0) {
         result.new_bits = start_attack_aiAttack_spawnEffectThenForEachObject_80EFCD8(battle_object, attack_vars);
@@ -19431,7 +19427,7 @@ AttackStepResult attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(u32 c
 Next aiAttack_spawnEffectThenForEachObject_80EFCD8(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    AttackStepResult result = attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(R2, G(BattleObject, R5), G(AIAttackVars, R7));
+    AttackStepResult_aiAttack_spawnEffectThenForEachObject_80EFCD8 result = attack_step_aiAttack_spawnEffectThenForEachObject_80EFCD8(R2, G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = (R1 & result.kept_bits) | result.new_bits;
     R4 = saved_r4;
     R5 = saved_r5;
@@ -21448,10 +21444,10 @@ static inline call_sub_802F068_result call_sub_802F068(u32 r5) {
     return (call_sub_802F068_result){ R1, R3 };
 }
 
-EntrySlotAddr entry_slot_address(u32 index, u32 table_base);
+EntrySlotAddr entry_slot_address(u32 index, u8 *table_base);
 /* generated wrapper: getEntryPtr_2036120_1D0_802E070 calls its typed function entry_slot_address directly (C values, no guest registers) */
 static inline Rec_ai_handle_normal_turn_entry *call_getEntryPtr_2036120_1D0_802E070(u32 index) {
-    return G(Rec_ai_handle_normal_turn_entry, entry_slot_address(index, A_unk_2036120).sum);
+    return G(Rec_ai_handle_normal_turn_entry, entry_slot_address(index, (u8 *)&unk_2036120).sum);
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_playerAI_sub_80F0354;
@@ -21684,7 +21680,7 @@ typedef struct { u32 addr; u32 stride; } call_getChip8021DA8_result_playerAI_sub
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline call_getChip8021DA8_result_playerAI_sub_80F0354 call_getChip8021DA8_playerAI_sub_80F0354(u32 which_chip) {
     ChipDataPtr result = chip_data_ptr_getChip8021DA8(which_chip);
-    return (call_getChip8021DA8_result_playerAI_sub_80F0354){ result.addr, result.stride };
+    return (call_getChip8021DA8_result_playerAI_sub_80F0354){ (u32)(uintptr_t)result.addr, result.stride };
 }
 
 typedef struct { u32 r4; BattleObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_submenu_refreshChipListLine_result;
@@ -22116,7 +22112,7 @@ static inline u32 call_battle_getObjectAllianceTeam_800F49E(BattleObject *battle
 struct BattleHandAddr get_battle_hand_addr_getBattleHandAddr_8010018(u32 slot);
 /* generated wrapper: getBattleHandAddr_8010018 calls its typed function get_battle_hand_addr_getBattleHandAddr_8010018 directly (C values, no guest registers) */
 static inline u32 call_getBattleHandAddr_8010018(u32 slot) {
-    return get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
+    return (u32)(uintptr_t)get_battle_hand_addr_getBattleHandAddr_8010018(slot).entry_address;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -31898,51 +31894,31 @@ Next ai_dispatchAttackHitElementTick_80F20F8(void) {
 }
 
 /* ── aiAttack_startAttackStepSetHitElement_80F2124 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; BattleObject *r5; u32 r6; AIAttackVars *r7; u32 r10; bool c, v; } call_PlaySoundEffect_result_sub_80F2124;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_80F2124 call_PlaySoundEffect_sub_80F2124(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_80F2124){ R2, R3, R4, G(BattleObject, R5), R6, G(AIAttackVars, R7), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { BattleObject *r5; AIAttackVars *r7; } call_sub_80DFE1C_result;
-/* register form: generated wrapper: battle_setWord60ToOneIfNonNull_80DFE1C has no typed C interface yet */
-static inline call_sub_80DFE1C_result call_sub_80DFE1C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_setWord60ToOneIfNonNull_80DFE1C);
-    return (call_sub_80DFE1C_result){ G(BattleObject, R5), G(AIAttackVars, R7) };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void set_charge_attack_stage_1(BattleObject *obj);
 
 enum {
-    SFX_80F2124 = 0xAD,
-    ANIM_80F2124 = 0x1C,
-    OBJECT_HALFWORD_76 = 0x76,   /* battle object field set to 1 here */
-    HIT_ELEMENT_80F2124 = 4
+    ATTACK_STEP_SOUND_aiAttack_startAttackStepSetHitElement_80F2124 = 0xAD,
+    ATTACK_STEP_ANIM_aiAttack_startAttackStepSetHitElement_80F2124 = 0x1C,
+    ATTACK_STEP_HIT_ELEMENT = 4,
+    ATTACK_MARK_FIELD_OFFSET = 0x76   /* offset of the battle object field set to 1 here */
 };
 
 /* Starts this attack step: plays its sound, switches the object's animation,
- * runs battle_setWord60ToOneIfNonNull_80DFE1C on the object stored in ExtraVars+0x10, and sets the
- * attack's hit element.
- * Returns the field offset 0x76, which the original leaves in r1. */
-u32 start_attack_step(u32 r2, BattleObject *object, AIAttackVars *attack_vars) {
-    call_PlaySoundEffect_result_sub_80F2124 sound = call_PlaySoundEffect_sub_80F2124(SFX_80F2124, r2);
-    object = sound.r5;
-    attack_vars = sound.r7;
+ * sets the charge attack stage of the object linked in ExtraVars+0x10, marks
+ * the attacking object and sets the attack's hit element.
+ * Returns the offset of the marked field, which the original leaves behind. */
+u32 start_attack_step(u32 sound_param, BattleObject *object, AIAttackVars *attack_vars) {
+    play_sound_effect(ATTACK_STEP_SOUND_aiAttack_startAttackStepSetHitElement_80F2124, sound_param);
 
-    object->CurAnim = ANIM_80F2124;
+    object->CurAnim = ATTACK_STEP_ANIM_aiAttack_startAttackStepSetHitElement_80F2124;
 
-    call_sub_80DFE1C_result linked =
-        call_sub_80DFE1C(object->ExtraWord70);
-    object = linked.r5;
-    attack_vars = linked.r7;
+    set_charge_attack_stage_1(object->ExtraObject70);
 
     object->ExtraHalf76 = 1;
-    attack_vars->StepAndInitFlag = HIT_ELEMENT_80F2124;
+    attack_vars->StepAndInitFlag = ATTACK_STEP_HIT_ELEMENT;
 
-    return OBJECT_HALFWORD_76;
+    return ATTACK_MARK_FIELD_OFFSET;
 }
 
 /* aiAttack_startAttackStepSetHitElement_80F2124(r2 = passed to PlaySoundEffect, r5 = battle object, r7 = attack vars) -> r1 */
@@ -32721,7 +32697,7 @@ Next battleObject_runTableDrivenAiTick_80F2354(void) {
 /* ── nullsub_106 ── */
 /* Empty function: just returns to the caller. The typed helper exists only
  * to give the thin adapter something to call without touching registers. */
-static void nullsub_106_impl(void) {
+void nullsub_106_impl(void) {
     /* no-op */
 }
 
@@ -32842,13 +32818,13 @@ Next ai_clearScriptId_80F2A16(void) {
 /* ai_emptyFunc_80F2A1E (080F2A1E): a bare return stub. The original pushes LR and pops it
  * straight into PC, so it does nothing except return to the caller. The data
  * tables after it belong to other code and are not part of this function. */
-static void return_immediately(void) {
+void return_immediately_ai_emptyFunc_80F2A1E(void) {
     /* Intentionally empty: the caller's return address is already in LR. */
 }
 
 /* ai_emptyFunc_80F2A1E(lr = return address) -> nothing */
 Next ai_emptyFunc_80F2A1E(void) {
-    return_immediately();
+    return_immediately_ai_emptyFunc_80F2A1E();
     RETURN_TO_CALLER();
 }
 
@@ -33344,7 +33320,7 @@ Next loc_80F2C92(void) {
 }
 
 /* ── battle_getAttackDuration ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 u32 object_read_flags(BattleObject *object);
 
 enum {
@@ -33361,7 +33337,7 @@ enum {
  * difficulty tier, plus an extension if the object has one of the extending
  * flags. The object is passed back unchanged through object_after. */
 u32 get_attack_duration_battle_getAttackDuration(BattleObject *object, u32 *object_after) {
-    u32 duration = read_ai_tier_byte(dword_80F2CE0, (uintptr_t)object);
+    u32 duration = read_ai_tier_byte(dword_80F2CE0, object);
 
     if (object_read_flags(object) & ATTACK_EXTENDING_FLAGS)
         duration += ATTACK_EXTENSION;
@@ -33380,10 +33356,10 @@ Next battle_getAttackDuration(void) {
 
 /* ── ai_getAttackDurationFrames_80F2CE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2CE4(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -33416,7 +33392,7 @@ Next ai_getAttackDurationFrames_80F2CE4(void) {
 }
 
 /* ── ai_getDifficultyValueWithBonus_80F2D08 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 u32 object_read_flags(BattleObject *object_addr);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -33434,7 +33410,7 @@ static inline u32 call_object_getFlag_sub_80F2D08(BattleObject *object_addr) {
 /* Pick this object's value for its AI difficulty tier, adding 60 if the
  * object has either of the bonus flags set. */
 u32 get_flag_adjusted_value(BattleObject *battle_object) {
-    u32 difficulty_value = read_ai_tier_byte(dword_80F2D28, (uintptr_t)battle_object);
+    u32 difficulty_value = read_ai_tier_byte(dword_80F2D28, battle_object);
 
     if (call_object_getFlag_sub_80F2D08(battle_object) & SUB_80F2D08_BONUS_FLAGS)
         difficulty_value += SUB_80F2D08_BONUS;
@@ -33451,10 +33427,10 @@ Next ai_getDifficultyValueWithBonus_80F2D08(void) {
 /* ── ai_lookupTierCycleWithFlagBonus_80F2D2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tier_value: the table byte ai_getTableByteByDifficultyTier_800FE28 looked up; scratch: the second result, clobbered by the callee and unused here */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2D2C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -33489,10 +33465,10 @@ Next ai_lookupTierCycleWithFlagBonus_80F2D2C(void) {
 
 /* ── ai_readAltDifficultyTierByte_80F2D50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2D50(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for this object with the 4-byte table at dword_80F2D60
@@ -33555,10 +33531,10 @@ Next ai_lookupByteByLowHp_80F2D88(void) {
 
 /* ── ai_getDifficultyTierByte30_80F2DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F2DAC(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up this object's entry in a 4-byte table through ai_getTableByteByDifficultyTier_800FE28.
@@ -33647,10 +33623,10 @@ Next checkAllEntriesZero(void) {
 
 /* ── ai_loadAttackDamageFromTables_80F2DDC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80F2DDC(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { DAMAGE_TABLE_BYTES_PER_LEVEL = 8 };
@@ -35830,7 +35806,7 @@ static attack_step_result ai_attack_step_target_panel(BattleObject *battleObj, A
 
     /* Optionally link the reservation into the scratch record. R3 is set
      * on this path (the adapter writes it). */
-    scratchPtr = G(u32, aiVars->ScratchVarWord);
+    scratchPtr = aiVars->ScratchWords;
     scratch = *scratchPtr;
     res.takeR3 = 1;
     res.r3 = scratch;
@@ -36176,7 +36152,7 @@ static RowSweepResult row_sweep_step(BattleObject *battleObj, AIAttackVars *atta
             u32 timerShifted = attackVars->TimerOrCycles << 8;
             u32 tierWord = attackVars->AttackVariant | timerShifted;
             u32 damage = attackVars->DamageAndExtraDamage;
-            u32 *scratch = G(u32, attackVars->ScratchVarWord);
+            u32 *scratch = attackVars->ScratchWords;
 
             call_battleObject_spawnChildOnPanel_80C8F74(spawnMode, panelY, initFlag,
                                                         timerShifted, tierWord,
@@ -37383,10 +37359,10 @@ Next battle_initAiDifficulty(void) {
 
 /* ── ai_getDifficultyTierDefault_80F3B7A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F3B7A(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the difficulty tier for the object in the 4-byte tier table (every byte is 0x1E)
@@ -37403,10 +37379,10 @@ Next ai_getDifficultyTierDefault_80F3B7A(void) {
 
 /* ── ai_getAttackMoveIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackMoveIndex(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -37441,10 +37417,10 @@ Next ai_getAttackMoveIndex(void) {
 
 /* ── ai_getTierValueWithFlagBonus_80F3BB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F3BB0(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -37475,7 +37451,7 @@ Next ai_getTierValueWithFlagBonus_80F3BB0(void) {
 }
 
 /* ── ai_getTierValueWithFlagBonus_80F3BD4 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 u32 object_read_flags(BattleObject *object_addr);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -37488,8 +37464,8 @@ static inline u32 call_object_getFlag_sub_80F3BD4(BattleObject *object_addr) {
 
 /* Pick the object's value from the byte table by enemy AI difficulty tier
  * (40, 30, 25, 20), and add 60 if the object has either of the 0xA000 flags. */
-u32 get_flag_adjusted_value_sub_80F3BD4(const u8 *values_by_tier, BattleObject *object, u32 tier_source) {
-    u32 value = read_ai_tier_byte(values_by_tier, tier_source);
+u32 get_flag_adjusted_value_sub_80F3BD4(const u8 *values_by_tier, BattleObject *object, BattleObject *tier_source) {
+    u32 value = read_ai_tier_byte((u8 *)values_by_tier, tier_source);
 
     if (call_object_getFlag_sub_80F3BD4(object) & BONUS_OBJECT_FLAGS)
         value += FLAGGED_BONUS;
@@ -37498,16 +37474,16 @@ u32 get_flag_adjusted_value_sub_80F3BD4(const u8 *values_by_tier, BattleObject *
 
 /* ai_getTierValueWithFlagBonus_80F3BD4(battle object) -> tier value */
 Next ai_getTierValueWithFlagBonus_80F3BD4(void) {
-    R0 = get_flag_adjusted_value_sub_80F3BD4(G(u8, A_dword_80F3BF4), G(BattleObject, R5), R5);
+    R0 = get_flag_adjusted_value_sub_80F3BD4(G(u8, A_dword_80F3BF4), G(BattleObject, R5), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_getTierByteWithFlagBonus_80F3BF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F3BF8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -37563,10 +37539,10 @@ Next ai_getObjectPtr60Byte5_80F3C1C(void) {
 
 /* ── ai_setAttackVarsDamagePair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_ai_setAttackVarsDamagePair(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { AI_DAMAGE_TABLE_ENTRY_SIZE = 8 };
@@ -39367,7 +39343,7 @@ static u32 setup_attack_element(BattleObject *obj, AIAttackVars *attackVars) {
         obj->CurAnim = CUR_ANIM_DASH;
     }
 
-    u32 *scratchPtr = G(u32, attackVars->ScratchVarWord);
+    u32 *scratchPtr = attackVars->ScratchWords;
     u32 value = *scratchPtr;
     if (value != 0)
         return value;
@@ -41163,10 +41139,10 @@ Next object_resetCollisionState(void) {
 
 /* ── ai_getBusterHoldDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getBusterHoldDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -41204,7 +41180,7 @@ Next ai_getBusterHoldDuration(void) {
 }
 
 /* ── ai_getTierValueWithFlagBonus_80F49D4 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 u32 object_read_flags(BattleObject *object_addr);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -41220,7 +41196,7 @@ static inline u32 call_object_getFlag_sub_80F49D4(BattleObject *object_addr) {
  * (0x1E, 0x1E, 0x18, 0x12), then add the bonus if the object has either of the
  * 0xA000 flags set. */
 u32 get_flag_adjusted_value_sub_80F49D4(BattleObject *object, const u8 *values_by_tier) {
-    u32 value = read_ai_tier_byte(values_by_tier, (uintptr_t)object);
+    u32 value = read_ai_tier_byte((u8 *)values_by_tier, object);
 
     if (call_object_getFlag_sub_80F49D4(object) & BONUS_OBJECT_FLAGS_sub_80F49D4)
         value += BONUS_AMOUNT;
@@ -41237,10 +41213,10 @@ Next ai_getTierValueWithFlagBonus_80F49D4(void) {
 /* ── battle_lookupAiTierBytePair_80F49F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tier_byte: the looked-up tier byte. lookup_aux: the second output of ai_getTableByteByDifficultyTier_800FE28, unused here. */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F49F8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Byte distance between the two tier table entries looked up below. */
@@ -41272,10 +41248,10 @@ Next battle_lookupAiTierBytePair_80F49F8(void) {
 /* ── ai_getDifficultyTierByteA_80F4A1C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* ai_getTableByteByDifficultyTier_800FE28 returns the looked-up tier byte and one more value that this part never reads. */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F4A1C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 on this object with the 4-byte table at dword_80F4A2C
@@ -41291,7 +41267,7 @@ Next ai_getDifficultyTierByteA_80F4A1C(void) {
 }
 
 /* ── ai_getDifficultyTierByteBonusFlag_80F4A30 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 u32 object_read_flags(BattleObject *object_addr);
 
 enum {
@@ -41306,7 +41282,7 @@ enum {
 /* Pick the object's duration for its AI difficulty tier, then lengthen it
  * if the object has either of the bonus flags. */
 u32 get_flag_adjusted_value_sub_80F4A30(BattleObject *object) {
-    u32 duration = read_ai_tier_byte(dword_80F4A50, (uintptr_t)object);
+    u32 duration = read_ai_tier_byte(dword_80F4A50, object);
 
     if (object_read_flags(object) & LONG_DURATION_OBJECT_FLAGS)
         duration += LONG_DURATION_BONUS;
@@ -41322,10 +41298,10 @@ Next ai_getDifficultyTierByteBonusFlag_80F4A30(void) {
 
 /* ── battle_aiAttackGetParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiAttackGetParam(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -41362,10 +41338,10 @@ Next battle_aiAttackGetParam(void) {
 
 /* ── aiAttack_loadDifficultyTierByte_80F4A78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F4A78(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for the object at `object` with the 4-byte table
@@ -41504,7 +41480,7 @@ StartAiAttackResult start_ai_attack_a(BattleObject *battle_object, AIAttackVars 
     result.damage_vars = load_attack_damage(0, battle_object);
 
     /* Attack duration, then the boost and timer/cycle values for this tier. */
-    ai_vars->AttackDuration = get_flag_adjusted_value_sub_80F49D4(battle_object, duration_by_tier);
+    ai_vars->AttackDuration = get_flag_adjusted_value_sub_80F49D4(battle_object, (u8 *)duration_by_tier);
 
     tier_bytes = lookup_two_table_entries((uintptr_t)battle_object);
     ai_vars->AttackBoost2 = tier_bytes.first_tier_byte;
@@ -41686,10 +41662,10 @@ Next battle_initAiAttack(void) {
 
 /* ── battle_aiLoadAttackDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackDamage(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { AI_TABLE_ENTRY_SIZE = 8 };
@@ -45428,10 +45404,10 @@ static inline call_ai_loadBossAttackDamagePair_result call_ai_loadBossAttackDama
     return (call_ai_loadBossAttackDamagePair_result){ R3, R6 };
 }
 
-u32 lookup_object_table_value_sub_80F5A8C(u32 object);
+u32 lookup_object_table_value_sub_80F5A8C(BattleObject *object);
 /* generated wrapper: ai_getDifficultyTierValue60to30_80F5A8C calls its typed function lookup_object_table_value_sub_80F5A8C directly (C values, no guest registers) */
 static inline u32 call_sub_80F5A8C(u32 object) {
-    return lookup_object_table_value_sub_80F5A8C(object);
+    return lookup_object_table_value_sub_80F5A8C(G(BattleObject, object));
 }
 
 typedef struct { BattleObject *r0; u32 r4; BattleObject *r5; AIState *r6; } call_battle_findPlayer_result_ai_decideAttackPattern;
@@ -45737,10 +45713,10 @@ Next battle_endAttack(void) {
 /* ── battle_pickTableDelay ── */
 PositiveRngResult step_positive_rng(void);
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_pickTableDelay(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -45781,19 +45757,19 @@ Next battle_pickTableDelay(void) {
 }
 
 /* ── ai_getDifficultyTierValue60to30_80F5A8C ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80F5A9C has one byte for each enemy AI difficulty tier, lowest first:
  * 60, 50, 40, 30. An AI version above the last tier reads the bytes after it. */
 
 /* Look up the turn limit for this object's AI difficulty tier. */
-u32 lookup_object_table_value_sub_80F5A8C(u32 object) {
+u32 lookup_object_table_value_sub_80F5A8C(BattleObject *object) {
     return read_ai_tier_byte(dword_80F5A9C, object);
 }
 
 /* ai_getDifficultyTierValue60to30_80F5A8C(object) -> boss turn limit for the current difficulty */
 Next ai_getDifficultyTierValue60to30_80F5A8C(void) {
-    R0 = lookup_object_table_value_sub_80F5A8C(R5);
+    R0 = lookup_object_table_value_sub_80F5A8C(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -45867,10 +45843,10 @@ Next ai_initBossAttack2PanelTarget(void) {
 
 /* ── ai_loadBossAttackDamagePair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_ai_loadBossAttackDamagePair(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { BOSS_ATTACK_TABLE_ENTRY_SIZE = 8 };
@@ -48653,10 +48629,10 @@ static inline void call_battle_initAiAttackVars(BattleObject *battleObject, AIAt
     init_ai_attack_vars_battle_initAiAttackVars(battleObject, attackVars);
 }
 
-void init_ai_attack2(u32 battle_object, AIAttackVars *attack_vars);
+void init_ai_attack2(BattleObject *battle_object, AIAttackVars *attack_vars);
 /* generated wrapper: battle_aiAttack2Init calls its typed function init_ai_attack2 directly (C values, no guest registers) */
 static inline void call_battle_aiAttack2Init(u32 battle_object, AIAttackVars *attack_vars) {
-    init_ai_attack2(battle_object, attack_vars);
+    init_ai_attack2(G(BattleObject, battle_object), attack_vars);
 }
 
 void init_ai_attack_turn_vars_and_target(BattleObject *battleObj, AIAttackVars *attackVars);
@@ -48765,7 +48741,7 @@ Next object_savePanelPosAndRefreshCollision(void) {
 
 /* Set the object's future panel to the panel held in its first two extra variables, and set the AI's
  * collision freeze timer. */
-static void reserve_saved_panel_and_freeze_collision(BattleObject *obj) {
+void reserve_saved_panel_and_freeze_collision(BattleObject *obj) {
     u32 panelX = obj->ExtraWord60;
     u32 panelY = obj->ExtraWord64;
     AIData *aiData;
@@ -48798,7 +48774,7 @@ enum {
  * tier: below it, clear a group of ObjectFlags2 bits; otherwise set one.
  * Returns the collision data address when there is no damage, the result of the
  * clearing call below the threshold, else the bit that was set. */
-static u32 check_ai_tier(BattleObject *object, u32 incomingDifficulty) {
+u32 check_ai_tier(BattleObject *object, u32 incomingDifficulty) {
     CollisionData *collision = object->CollisionDataPtr;
     u16 damage = collision->FinalDamage;
 
@@ -48924,10 +48900,10 @@ Next battleObject_initCollisionAndStatusSlot_80F6560(void) {
 
 /* ── battle_getAiAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getAiAttackDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* How long (in frames) the AI-controlled object's attack lasts. ai_getTableByteByDifficultyTier_800FE28 picks the entry
@@ -49181,30 +49157,30 @@ enum {
 /* Set up AI attack 2: record the difficulty tier, load the attack's parameters,
  * install its panel-choosing callback and start the object's attack.
  * r3/r6 (parameters) and r1/r2/C/V (attack setup) are left behind by the callees. */
-void init_ai_attack2(u32 battle_object, AIAttackVars *attack_vars) {
-    u32 difficulty_tier = call_battle_getAiDifficultyTier_800FE36_battle_aiAttack2Init(battle_object).r0;
+void init_ai_attack2(BattleObject *battle_object, AIAttackVars *attack_vars) {
+    u32 difficulty_tier = call_battle_getAiDifficultyTier_800FE36_battle_aiAttack2Init((u32)(uintptr_t)battle_object).r0;
 
     attack_vars->AttackVariant = difficulty_tier;
     attack_vars->HitElementFlags = 0;
 
-    call_battle_loadAiAttackParams_battle_aiAttack2Init(AI_ATTACK2_PARAMS_INDEX, battle_object);
+    call_battle_loadAiAttackParams_battle_aiAttack2Init(AI_ATTACK2_PARAMS_INDEX, (u32)(uintptr_t)battle_object);
     attack_vars->PanelChooseCallback = A_battle_aiAttackCalcFacingOffset_80F70A0 + 1;
 
-    call_object_setAttack0_battle_aiAttack2Init(AI_ATTACK2_ATTACK_ID, battle_object);
+    call_object_setAttack0_battle_aiAttack2Init(AI_ATTACK2_ATTACK_ID, (u32)(uintptr_t)battle_object);
 }
 
 /* battle_aiAttack2Init(r5 = battle object, r7 = AI attack vars) */
 Next battle_aiAttack2Init(void) {
-    init_ai_attack2(R5, G(AIAttackVars, R7));
+    init_ai_attack2(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_loadAiAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_battle_loadAiAttackParams(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 /* battle_loadAiAttackParams: 080F663C-080F66EC THUMB, bn6f asm31.s:143537
@@ -50796,7 +50772,7 @@ static DashAttackResult_ai_dashAttackUpdate dash_attack_update(u32 r2, BattleObj
         {
             call_battle_deactivateObject_result_ai_dashAttackUpdate off;
 
-            call_object_deleteIfNotNull_ai_dashAttackUpdate(G(BattleObject, vars->ScratchVarWord));
+            call_object_deleteIfNotNull_ai_dashAttackUpdate(vars->ScratchObject);
             off = call_battle_deactivateObject_ai_dashAttackUpdate((uintptr_t)obj);
             vars->StepAndInitFlag = DASH_HIT_END;
             return result_nz(DASH_HIT_END, off.value, off.slot, off.remaining, off.c, off.v);
@@ -52130,7 +52106,7 @@ static CyclerExit cycler_step(u32 r2_in, BattleObject *object, AIAttackVars *var
     }
 
     /* Timer expired: release the attack's objects and flags. */
-    call_object_deleteIfNotNull_battle_aiRandomElementCycler(G(BattleObject, vars->ScratchVarWord));
+    call_object_deleteIfNotNull_battle_aiRandomElementCycler(vars->ScratchObject);
     call_battle_deactivateObject_battle_aiRandomElementCycler((uintptr_t)object);
     call_object_clearFlag_battle_aiRandomElementCycler(0x40, (uintptr_t)object);
     call_object_setFlag1_battle_aiRandomElementCycler(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (uintptr_t)object);
@@ -52282,7 +52258,7 @@ static AttackTimeoutResult_battle_attackTimeoutToHiddenHitbox attack_timeout_to_
     }
 
     /* Timer expired: finish the attack. */
-    call_object_deleteIfNotNull_battle_attackTimeoutToHiddenHitbox(G(BattleObject, attackVars->ScratchVarWord));
+    call_object_deleteIfNotNull_battle_attackTimeoutToHiddenHitbox(attackVars->ScratchObject);
     call_battle_deactivateObject_battle_attackTimeoutToHiddenHitbox((uintptr_t)battleObj);
     call_object_clearFlag_battle_attackTimeoutToHiddenHitbox(0x40, (uintptr_t)battleObj);
     call_object_setFlag1_battle_attackTimeoutToHiddenHitbox(1u << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT, (uintptr_t)battleObj);
@@ -53668,10 +53644,10 @@ Next ai_abortAttack(void) {
 
 /* ── ai_spoutmanGetTierByte_80F7732 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F7732(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* ai_spoutmanGetTierByte_80F7732: look up one byte of the AI difficulty tier table for the given index.
@@ -53696,10 +53672,10 @@ static inline u32 call_object_getFlag_getFlaggedSubId(BattleObject *object) {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_getFlaggedSubId(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* getFlaggedSubId: 080F7744-080F7768 THUMB, bn6f asm31.s:142659
@@ -53736,10 +53712,10 @@ Next getFlaggedSubId(void) {
 
 /* ── ai_findObjectWithFlagVariant ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_findObjectWithFlagVariant(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -53777,10 +53753,10 @@ Next ai_findObjectWithFlagVariant(void) {
 
 /* ── ai_getSpoutManAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getSpoutManAttackParams(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Attack parameters for the SpoutMan AI: two lookups by AI difficulty tier,
@@ -53816,7 +53792,7 @@ static inline u32 call_object_getFlag_battle_getChargeAttackDuration(BattleObjec
     return object_read_flags(object);
 }
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Charge-attack duration: the base duration is picked from a table by the enemy AI
  * difficulty tier. The bonus is added when the object's flags have any bit of
@@ -53833,7 +53809,7 @@ enum {
 
 ChargeAttackDuration charge_attack_duration(BattleObject *object) {
     ChargeAttackDuration result;
-    result.duration = read_ai_tier_byte(dword_80F77D0, (uintptr_t)object);
+    result.duration = read_ai_tier_byte(dword_80F77D0, object);
     result.object = (uintptr_t)object;
     if (call_object_getFlag_battle_getChargeAttackDuration(object) & CHARGE_BONUS_FLAG_MASK)
         result.duration += CHARGE_BONUS_DURATION;
@@ -53849,19 +53825,19 @@ Next battle_getChargeAttackDuration(void) {
 }
 
 /* ── ai_getTierByte2Or3_80F77D4 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80F77E4 has one byte for each enemy AI difficulty tier, lowest first:
  * 2, 3, 3, 3. An AI version above the last tier reads the bytes after it. */
 
 /* Returns this function's table byte for the AI difficulty tier of the object
  * identified by tier_index. */
-u32 sub_80F77D4_impl(u32 tier_index) {
+u32 sub_80F77D4_impl(BattleObject *tier_index) {
     return read_ai_tier_byte(dword_80F77E4, tier_index);
 }
 
 Next ai_getTierByte2Or3_80F77D4(void) {
-    R0 = sub_80F77D4_impl(R5);
+    R0 = sub_80F77D4_impl(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -54180,10 +54156,10 @@ static inline u32 call_battle_getChargeAttackDuration(u32 object) {
     return charge_attack_duration(G(BattleObject, object)).duration;
 }
 
-u32 sub_80F77D4_impl(u32 tier_index);
+u32 sub_80F77D4_impl(BattleObject *tier_index);
 /* generated wrapper: ai_getTierByte2Or3_80F77D4 calls its typed function sub_80F77D4_impl directly (C values, no guest registers) */
 static inline u32 call_sub_80F77D4(u32 tier_index) {
-    return sub_80F77D4_impl(tier_index);
+    return sub_80F77D4_impl(G(BattleObject, tier_index));
 }
 
 FindPlayerResult find_player_actor(u32 alliance);
@@ -54233,10 +54209,10 @@ Next aiAttack_startAttack0CAtPanel_80F78C4(void) {
 
 /* ── aiAttack_storeDamagePairFromTable_80F78FA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80F78FA(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { DAMAGE_TABLE_ENTRY_SIZE = 8 };
@@ -55305,7 +55281,7 @@ static u32 step_charge_attack(BattleObject *attacker, AIAttackVars *attack, u32 
         attacker->CurAnim = CUR_ANIM_COUNTDOWN;
     } else if (remaining == 0x1B) {
         /* Signal the linked object when the charge ends. */
-        u32 *link = G(u32, attack->ScratchVarWord);
+        u32 *link = attack->ScratchWords;
         Rec_step_charge_attack_object *object = G(Rec_step_charge_attack_object, LD32((u32)(uintptr_t)link));
         if (object != 0) {
             object->unk_0B = 1;
@@ -56507,10 +56483,10 @@ static inline u32 call_battle_aiLoadAttackVarsFromTables(u32 entryIndex, u32 bat
     return load_attack_vars(entryIndex, G(BattleObject, battleObject));
 }
 
-u32 sub_80F85D4_body(u32 tier_index);
+u32 sub_80F85D4_body(BattleObject *tier_index);
 /* generated wrapper: battle_getAiTierByte_80F85D4 calls its typed function sub_80F85D4_body directly (C values, no guest registers) */
 static inline u32 call_sub_80F85D4(u32 tier_index) {
-    return sub_80F85D4_body(tier_index);
+    return sub_80F85D4_body(G(BattleObject, tier_index));
 }
 
 u32 set_attack_zero(u32 attack, u32 object);
@@ -56519,10 +56495,10 @@ static inline void call_object_setAttack0_battle_aiEnemyAiActionHandler_80F8448(
     set_attack_zero(attack, object);
 }
 
-u32 get_random_attack_duration(u32 battle_object);
+u32 get_random_attack_duration(BattleObject *battle_object);
 /* generated wrapper: battle_getRandomAttackDuration calls its typed function get_random_attack_duration directly (C values, no guest registers) */
 static inline u32 call_battle_getRandomAttackDuration(u32 battle_object) {
-    return get_random_attack_duration(battle_object);
+    return get_random_attack_duration(G(BattleObject, battle_object));
 }
 
 u32 lookup_object_value_80F860C(u32 object);
@@ -56812,10 +56788,10 @@ Next sub_80F857C(void) {
 
 /* ── battle_aiGetAttackIndex ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiGetAttackIndex(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -56856,45 +56832,45 @@ Next battle_aiGetAttackIndex(void) {
 }
 
 /* ── battle_getAiTierByte_80F85D4 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80F85E4 has one byte for each enemy AI difficulty tier, lowest first:
  * 38, 30, 24, 16. An AI version above the last tier reads the bytes after it. */
 
 /* ai_lookupDifficultyTierEntry: the table byte for the enemy AI difficulty tier
  * of the given battle object. */
-u32 sub_80F85D4_body(u32 tier_source) {
+u32 sub_80F85D4_body(BattleObject *tier_source) {
     return read_ai_tier_byte(dword_80F85E4, tier_source);
 }
 
 Next battle_getAiTierByte_80F85D4(void) {
-    R0 = sub_80F85D4_body(R5);
+    R0 = sub_80F85D4_body(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getRandomAttackDuration ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80F85F8 has one byte for each enemy AI difficulty tier, lowest first:
  * 20, 16, 8, 0. An AI version above the last tier reads the bytes after it. */
 
 /* Attack duration for the battle object, chosen by its enemy AI difficulty tier. */
-u32 get_random_attack_duration(u32 battle_object) {
+u32 get_random_attack_duration(BattleObject *battle_object) {
     return read_ai_tier_byte(dword_80F85F8, battle_object);
 }
 
 /* battle_getRandomAttackDuration(r5 = battle object) -> r0 = duration */
 Next battle_getRandomAttackDuration(void) {
-    R0 = get_random_attack_duration(R5);
+    R0 = get_random_attack_duration(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_getAiTierByte80F860C_80F85FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F85FC(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up this object's entry for the 4-byte table at dword_80F860C
@@ -56959,10 +56935,10 @@ Next battle_getSignedDistanceToOpposingBattler_80F8610(void) {
 
 /* ── battle_aiLoadAttackVarsFromTables ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackVarsFromTables(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 /* Each table entry is 8 bytes; the two tables are read at fixed offsets from their base. */
@@ -57701,7 +57677,7 @@ Next ai_attackLaunch(void) {
 /* If the word the attack's scratch pointer refers to is zero, set the
  * attack's hit element to 0x18; otherwise leave it alone. */
 static void set_hit_element_if_scratch_clear(AIAttackVars *attack_vars) {
-    u32 *scratch_ptr = G(u32, attack_vars->ScratchVarWord);
+    u32 *scratch_ptr = attack_vars->ScratchWords;
 
     if (*scratch_ptr == 0)
         attack_vars->StepAndInitFlag = AI_ATTACK_STEP_HIT;
@@ -59477,10 +59453,10 @@ Next battleObject_initCollisionAndStatusSlot_80F9088(void) {
 }
 
 /* ── ai_tenguPickAnimationIndex_80F90BA ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F90BA(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -59536,10 +59512,10 @@ Next ai_tenguPickAnimationIndex_80F90BA(void) {
 
 /* ── ai_tenguGetInitAttackByteByTier_80F9104 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9104(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Read the attack difficulty byte for tier_index: run ai_getTableByteByDifficultyTier_800FE28 with this routine's
@@ -59555,26 +59531,26 @@ Next ai_tenguGetInitAttackByteByTier_80F9104(void) {
 }
 
 /* ── ai_tenguRollAttackDuration ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Look up the duration of TenguMan's Tengu Roll attack for this battle object:
  * the table entry for the enemy AI's difficulty tier. */
-u32 tengu_roll_attack_duration(const u8 *duration_by_tier, u32 battle_object) {
-    return read_ai_tier_byte(duration_by_tier, battle_object);
+u32 tengu_roll_attack_duration(const u8 *duration_by_tier, BattleObject *battle_object) {
+    return read_ai_tier_byte((u8 *)duration_by_tier, battle_object);
 }
 
 /* ai_tenguRollAttackDuration(battle object) -> attack duration */
 Next ai_tenguRollAttackDuration(void) {
-    R0 = tengu_roll_attack_duration(G(u8, A_off_80F9128), R5);
+    R0 = tengu_roll_attack_duration(G(u8, A_off_80F9128), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_tenguRollAttackBoost ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_tenguRollAttackBoost(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Tengu Roll attack boost: let ai_getTableByteByDifficultyTier_800FE28 work out the boost for this attacker
@@ -59592,10 +59568,10 @@ Next ai_tenguRollAttackBoost(void) {
 /* ── ai_tenguGetSetupAttackByteByTier_80F9140 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tier_byte: the table byte ai_getTableByteByDifficultyTier_800FE28 returns; extra_output: its second output, not used here */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9140(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for the object using this routine's 4-byte parameter table
@@ -59863,10 +59839,10 @@ Next ai_tenguSetupAttackAndTarget_80F91F6(void) {
 
 /* ── ai_tenguLoadAttackDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_ai_tenguLoadAttackDamage(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum {
@@ -62093,7 +62069,7 @@ Next spawn_illusionObject(void) {
 }
 
 /* ── sub_80F9D74 ── */
-AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, BattleObject *r5, u32 r7);
+AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, BattleObject *r5, AIAttackVars *r7);
 
 /* The object's AI data, layout as this function uses it: the script state, then the handler's variables. */
 typedef struct {
@@ -62118,7 +62094,7 @@ static AttackCycleResult_ai_attackCycleTick run_ai_script_sub_80F9D74(BattleObje
 
     switch (record->script.State.ScriptId) {
     case SCRIPT_ATTACK_CYCLE:
-        result = ai_attack_cycle(&record->script.State, incomingValue, object, (uintptr_t)record->Vars);
+        result = ai_attack_cycle(&record->script.State, incomingValue, object, (AIAttackVars *)record->Vars);
         break;
     default: /* past the end of the handler table: out of domain */
         break;
@@ -62183,7 +62159,7 @@ static inline call_ai_setupAttackWithPanelChoice_result call_ai_setupAttackWithP
  */
 
 
-AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, BattleObject *r5, u32 r7) {
+AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, BattleObject *r5, AIAttackVars *r7) {
     AttackCycleResult_ai_attackCycleTick out;
     u8 turn = ai_state->TurnCounter;
 
@@ -62191,7 +62167,7 @@ AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, 
         /* Early in the turn: count the turn and set up the panel choice. */
         ai_state->TurnCounter = turn + 1;
         call_ai_setupAttackWithPanelChoice_result setup =
-            call_ai_setupAttackWithPanelChoice((u32)(uintptr_t)r5, r7);
+            call_ai_setupAttackWithPanelChoice((u32)(uintptr_t)r5, (u32)(uintptr_t)r7);
         out.r1 = setup.r1;
         out.r3 = r3;               /* this step leaves r3 unchanged */
         out.r5 = setup.r5;
@@ -62205,7 +62181,7 @@ AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, 
     if (attack < 2) {
         /* Attack still in progress: count it and run the sub-step. */
         ai_state->AttackCounter = attack + 1;
-        call_sub_80F9F44_result mid = call_sub_80F9F44(r5, r7);
+        call_sub_80F9F44_result mid = call_sub_80F9F44(r5, (u32)(uintptr_t)r7);
         out.r1 = mid.r1;
         out.r3 = mid.r3;
         out.r5 = mid.r5;
@@ -62218,14 +62194,14 @@ AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, 
     ai_state->StepCounter = 1 ^ step;
 
     if (step != 0) {
-        call_sub_80F9FA6_result last = call_sub_80F9FA6((u32)(uintptr_t)r5, r7);
+        call_sub_80F9FA6_result last = call_sub_80F9FA6((u32)(uintptr_t)r5, (u32)(uintptr_t)r7);
         out.r1 = last.r1;
         out.r3 = last.r3;
         out.r5 = last.r5;
     } else {
         /* Start of a new panel attack turn; r5 is left unchanged. */
         call_ai_initPanelAttackTurn_result start =
-            call_ai_initPanelAttackTurn((u32)(uintptr_t)r5, r7);
+            call_ai_initPanelAttackTurn((u32)(uintptr_t)r5, (u32)(uintptr_t)r7);
         out.r1 = start.r1;
         out.r3 = start.r3;
         out.r5 = (u32)(uintptr_t)r5;
@@ -62235,7 +62211,7 @@ AttackCycleResult_ai_attackCycleTick ai_attack_cycle(AIState *ai_state, u32 r3, 
 
 /* ai_attackCycleTick(r3, r5, r6 = AI state, r7) -> r1 r3 r5 */
 Next ai_attackCycleTick(void) {
-    AttackCycleResult_ai_attackCycleTick result = ai_attack_cycle(G(AIState, R6), R3, G(BattleObject, R5), R7);
+    AttackCycleResult_ai_attackCycleTick result = ai_attack_cycle(G(AIState, R6), R3, G(BattleObject, R5), G(AIAttackVars, R7));
     R1 = result.r1;
     R3 = result.r3;
     R5 = result.r5;
@@ -62385,10 +62361,10 @@ Next loc_80F9DF4(void) {
 
 /* ── sub_80F9E34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9E34(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -62420,19 +62396,19 @@ Next sub_80F9E34(void) {
 }
 
 /* ── sub_80F9E58 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80F9E68 has one byte for each enemy AI difficulty tier, lowest first:
  * 24, 20, 18, 16. An AI version above the last tier reads the bytes after it. */
 
 /* Return the timing value for the AI difficulty tier of this object. */
-u32 select_from_table_80F9E68(u32 object) {
+u32 select_from_table_80F9E68(BattleObject *object) {
     return read_ai_tier_byte(dword_80F9E68, object);
 }
 
 /* sub_80F9E58(r5 = object) -> r0 */
 Next sub_80F9E58(void) {
-    R0 = select_from_table_80F9E68(R5);
+    R0 = select_from_table_80F9E68(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -62445,10 +62421,10 @@ static inline u32 call_object_getFlag_sub_80F9E6C(BattleObject *object) {
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9E6C(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Bits of the object flags that lengthen the looked-up value (either one is enough). */
@@ -62479,10 +62455,10 @@ Next sub_80F9E6C(void) {
 
 /* ── ai_getPanelAttackTurnBoost ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getPanelAttackTurnBoost(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Panel attack turn boost for the battle object at `obj`: ai_getTableByteByDifficultyTier_800FE28 picks the
@@ -62503,10 +62479,10 @@ Next ai_getPanelAttackTurnBoost(void) {
 #define PANEL_ATTACK_EXTEND_FRAMES 60
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getPanelAttackTurnDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -62532,10 +62508,10 @@ Next ai_getPanelAttackTurnDuration(void) {
 
 /* ── ai_getTierByte_80F9EC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9EC8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 on the table at A_dword_80F9ED8 for the given object, using this
@@ -62553,10 +62529,10 @@ Next ai_getTierByte_80F9EC8(void) {
 
 /* ── ai_getAttackTimingForDifficulty ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackTimingForDifficulty(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* byte_80F9EF8 holds two 4-entry timing tables, back to back. */
@@ -62583,10 +62559,10 @@ Next ai_getAttackTimingForDifficulty(void) {
 
 /* ── ai_getTierValueWithFlagBonus_80F9F00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80F9F00(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -62672,10 +62648,10 @@ static inline u32 call_sub_80F9E6C(BattleObject *object) {
     return get_flag_adjusted_table_value(object).value;
 }
 
-u32 select_from_table_80F9E68(u32 object);
+u32 select_from_table_80F9E68(BattleObject *object);
 /* generated wrapper: sub_80F9E58 calls its typed function select_from_table_80F9E68 directly (C values, no guest registers) */
 static inline u32 call_sub_80F9E58(u32 object) {
-    return select_from_table_80F9E68(object);
+    return select_from_table_80F9E68(G(BattleObject, object));
 }
 
 typedef struct { BattleObject *r0; u32 r4; BattleObject *r5; u32 r6; } call_battle_findPlayer_result_sub_80F9F44;
@@ -62873,10 +62849,10 @@ Next ai_initAttackVarsAndSetAttack0xC_80F9FA6(void) {
 
 /* ── sub_80F9FEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80F9FEC(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { DAMAGE_TABLE_BYTES_PER_PATTERN = 8 };
@@ -62901,10 +62877,10 @@ Next sub_80F9FEC(void) {
 
 /* ── aiAttack_getVersionedParamPair_80FA01A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80FA01A(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 enum { AI_PARAM_ROW_BYTES = 8 };
@@ -63154,7 +63130,7 @@ Next ai_waitAttackDuration(void) {
 
 /* ── ai_attackPhaseDispatchStep_80FA1AE ── */
 void update_attack_disappearance(BattleObject *object, AIAttackVars *attack);
-u32 charge_panel_attack_step(u32 attacker, AIAttackVars *attack, u32 previousResult);
+u32 charge_panel_attack_step(BattleObject *attacker, AIAttackVars *attack, u32 previousResult);
 u32 update_lunge_break_panels(BattleObject *object, AIAttackVars *attack, u32 soundArg);
 u32 attack_fly_off_step(BattleObject *object, AIAttackVars *attackVars, u32 previousR1);
 void update_attack_landing(BattleObject *object, AIAttackVars *attack);
@@ -63173,7 +63149,7 @@ enum {
 /* Run the step handler of the current attack phase. The dispatch result starts as the
  * handler's table entry and is set before the step runs, because a step without a result
  * of its own may still replace it while running. */
-static void dispatch_attack_phase_ai_attackPhaseDispatchStep_80FA1AE(u32 attacker, BattleObject *object,
+static void dispatch_attack_phase_ai_attackPhaseDispatchStep_80FA1AE(BattleObject *attacker, BattleObject *object,
                                                                      AIAttackVars *attackVars, u32 exitParam,
                                                                      u32 soundArg, u32 *dispatchResult) {
     /* The attack phase is stored as a byte offset into the handler table. */
@@ -63208,7 +63184,7 @@ static void dispatch_attack_phase_ai_attackPhaseDispatchStep_80FA1AE(u32 attacke
 
 Next ai_attackPhaseDispatchStep_80FA1AE(void) {
     u32 attackVars = R7;
-    dispatch_attack_phase_ai_attackPhaseDispatchStep_80FA1AE(R5, G(BattleObject, R5), G(AIAttackVars, R7), R6, R2, &R1);
+    dispatch_attack_phase_ai_attackPhaseDispatchStep_80FA1AE(G(BattleObject, R5), G(BattleObject, R5), G(AIAttackVars, R7), R6, R2, &R1);
     R7 = attackVars;
     RETURN_TO_CALLER();
 }
@@ -63302,14 +63278,14 @@ static inline u32 call_object_highlightPanel_ai_chargePanelAttackStep(u32 panel,
     return highlight_panel(panel, arg1).r1;
 }
 
-void spawn_attack_collision_region(u32 x, u32 y, u32 battle_object, AIAttackVars *attack_vars);
+void spawn_attack_collision_region(u32 x, u32 y, BattleObject *battle_object, AIAttackVars *attack_vars);
 
 enum {
     HIGHLIGHT_OFF_CYCLE_BIT = 4 /* the panel is not highlighted while this bit of the cycle count is set */
 };
 
 /* Lock the target's panel, flash it while charging, then release the attack on it. */
-u32 charge_panel_attack_step(u32 attacker, AIAttackVars *attack, u32 previousResult) {
+u32 charge_panel_attack_step(BattleObject *attacker, AIAttackVars *attack, u32 previousResult) {
     if (attack->AttackElement == 0) {
         attack->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
 
@@ -63353,7 +63329,7 @@ u32 charge_panel_attack_step(u32 attacker, AIAttackVars *attack, u32 previousRes
 
 Next ai_chargePanelAttackStep(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R1 = charge_panel_attack_step(R5, G(AIAttackVars, R7), R1);
+    R1 = charge_panel_attack_step(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -65218,18 +65194,18 @@ static inline call_object_spawnCollisionRegion_result_sub_80FAB2C call_object_sp
 /* Spawn the attack's collision region for the battle object.
  * x and y are passed straight through from the caller; the attack's
  * init flag byte is handed to the spawner as its third argument. */
-void spawn_attack_collision_region(u32 x, u32 y, u32 battle_object, AIAttackVars *attack_vars) {
+void spawn_attack_collision_region(u32 x, u32 y, BattleObject *battle_object, AIAttackVars *attack_vars) {
     u8 init_flag = attack_vars->HitElementFlags;
 
     call_object_spawnCollisionRegion_sub_80FAB2C(x, y, init_flag, 0,
-                                     ATTACK_REGION_PARAMS, battle_object, 0, 0);
+                                     ATTACK_REGION_PARAMS, (u32)(uintptr_t)battle_object, 0, 0);
 }
 
 /* battle_aiAttackSpawnCollisionRegion_80FAB2C(r0, r1, r5 = battle object, r7 = AI attack vars)
  * r4, r6 and r7 carry arguments to the spawner, so they are restored afterwards. */
 Next battle_aiAttackSpawnCollisionRegion_80FAB2C(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_attack_collision_region(R0, R1, R5, G(AIAttackVars, R7));
+    spawn_attack_collision_region(R0, R1, G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -65669,12 +65645,12 @@ Next battleObject_doNothingStub_80FAE54(void) {
 
 /* ── battleObject_doNothingStub_80FAE5C ── */
 /* Empty stub in the original game: does nothing. */
-static void do_nothing(void) {
+void do_nothing_battleObject_doNothingStub_80FAE5C(void) {
 }
 
 /* battleObject_doNothingStub_80FAE5C() */
 Next battleObject_doNothingStub_80FAE5C(void) {
-    do_nothing();
+    do_nothing_battleObject_doNothingStub_80FAE5C();
     RETURN_TO_CALLER();
 }
 
@@ -65746,7 +65722,7 @@ static SetupCollisionResult setup_object_collision_sub_80FAE60(BattleObject *obj
     result.collisionData = (u32)(uintptr_t)collisionData;
     result.carry = (damageWord >> 15) & 1;
 
-    linkedEntity = G(BattleObject, obj->ExtraWord60);
+    linkedEntity = obj->ExtraObject60;
     if (linkedEntity != 0) {
         result.r1 = call_entity_resetTimerAndCounter_80E5410_sub_80FAE60(linkedEntity);
         obj->ExtraWord60 = 0;
@@ -65767,10 +65743,10 @@ Next battleObject_reinitCollisionAndClearExtraVars_80FAE60(void) {
 
 /* ── battleGetPanelChooseDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battleGetPanelChooseDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Typed interface of object_getFlag: returns the first object-flag word of the object.
@@ -65805,10 +65781,10 @@ Next battleGetPanelChooseDuration(void) {
 
 /* ── ai_getAttackBoostAndCycleDefaults ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackBoostAndCycleDefaults(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Offset of the cycle default within the table; the attack-boost default is at offset 0. */
@@ -65835,10 +65811,10 @@ Next ai_getAttackBoostAndCycleDefaults(void) {
 
 /* ── ai_getTierValueFlagOffsetA_80FAEE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FAEE8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -65878,10 +65854,10 @@ Next ai_getTierValueFlagOffsetA_80FAEE8(void) {
  * adapter does not need to write R5. */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FAF0C(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -65915,10 +65891,10 @@ Next ai_getTierTableValuePlus60IfFlagged_80FAF0C(void) {
 
 /* ── battle_getDefaultAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getDefaultAttackBoost2(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the default attack boost for the battle object, using this function's
@@ -65935,10 +65911,10 @@ Next battle_getDefaultAttackBoost2(void) {
 
 /* ── battle_aiAttackLoadTierParams_80FAF44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FAF44(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Byte offsets of the three tier entries inside the AI difficulty table at byte_80FAF70. */
@@ -65970,7 +65946,7 @@ Next battle_aiAttackLoadTierParams_80FAF44(void) {
 }
 
 /* ── battle_aiAttackDurationFromTierOrFlag ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 u32 object_read_flags(BattleObject *object_addr);
 
 enum {
@@ -65985,7 +65961,7 @@ enum {
  * tier, plus 60 frames if the object has one of the long-attack flags.
  * The object is also handed back to the caller unchanged through object_out. */
 u32 attack_duration(BattleObject *object, u32 *object_out) {
-    u32 duration = read_ai_tier_byte(dword_80FAF9C, (uintptr_t)object);
+    u32 duration = read_ai_tier_byte(dword_80FAF9C, object);
 
     if (object_read_flags(object) & LONG_ATTACK_FLAGS)
         duration += LONG_ATTACK_BONUS_FRAMES;
@@ -66265,10 +66241,10 @@ Next battle_aiAttackInit(void) {
 
 /* ── aiAttack_loadDamageFromVersionedTable_80FB062 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80FB062(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { AI_TABLE_ENTRY_SIZE_sub_80FB062 = 8 };
@@ -68376,7 +68352,7 @@ Next battle_aiSetScriptByDifficulty(void) {
 PositiveRngResult step_positive_rng(void);
 void init_proto_man_attack_0A(AIAttackVars *attack_vars, BattleObject *object);
 void init_ai_attack_vars_ai_protoManInitAttack(AIAttackVars *attackVars, BattleObject *battleObj);
-void start_proto_attack3(AIAttackVars *vars, u32 attack_param);
+void start_proto_attack3(AIAttackVars *vars, BattleObject *attack_param);
 
 void start_panel_choose_attack_ai_startPanelChooseAttack(u32 obj, AIAttackVars *attackVars);
 /* generated wrapper: ai_startPanelChooseAttack calls its typed function start_panel_choose_attack_ai_startPanelChooseAttack directly (C values, no guest registers) */
@@ -68431,7 +68407,7 @@ static u32 proto_man_ai_turn(BattleObject *battleObject, AIState *aiState, AIAtt
     if (aiState->AttackCounter >= ATTACKS_BEFORE_ATTACK3) {
         /* Third attack in the cycle: reset the attack count and start the follow-up attack. */
         aiState->AttackCounter = 0;
-        start_proto_attack3(attackVars, (uintptr_t)battleObject);
+        start_proto_attack3(attackVars, battleObject);
     } else {
         aiState->AttackCounter++;
 
@@ -69104,10 +69080,10 @@ Next battle_finishAttack(void) {
 /* ── ai_getStartPanelChooseAttackTierByte_80FBCF2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_value; } call_sub_800FE28_result_sub_80FBCF2;
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline call_sub_800FE28_result_sub_80FBCF2 call_sub_800FE28_sub_80FBCF2(u8 *tier_params, u32 object) {
-    u32 result = read_ai_tier_byte(tier_params, object);
+    u32 result = read_ai_tier_byte(tier_params, G(BattleObject, object));
     return (call_sub_800FE28_result_sub_80FBCF2){ result };
 }
 
@@ -69124,29 +69100,29 @@ Next ai_getStartPanelChooseAttackTierByte_80FBCF2(void) {
 }
 
 /* ── ai_getProtoManAttack0ATierByte_80FBD04 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80FBD14 has one byte for each enemy AI difficulty tier, lowest first:
  * 20, 16, 14, 12. An AI version above the last tier reads the bytes after it. */
 
 /* Pick the ProtoMan attack 0A value for the AI difficulty tier of the given
  * battle object. */
-u32 lookup_with_fixed_params(u32 tier_source) {
+u32 lookup_with_fixed_params(BattleObject *tier_source) {
     return read_ai_tier_byte(dword_80FBD14, tier_source);
 }
 
 /* ai_getProtoManAttack0ATierByte_80FBD04(object in R5) -> R0 */
 Next ai_getProtoManAttack0ATierByte_80FBD04(void) {
-    R0 = lookup_with_fixed_params(R5);
+    R0 = lookup_with_fixed_params(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_getProtoManAttack0aTableByte_80FBD18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD18(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the difficulty-tier table byte for the given object, using this
@@ -69164,10 +69140,10 @@ Next ai_getProtoManAttack0aTableByte_80FBD18(void) {
 /* ── sound_playCue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tierByte: the AI difficulty tier byte; lookupScratch: left behind by the lookup, unused here */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sound_playCue(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* sound_playCue: 080FBD2C-080FBD40 THUMB, bn6f asm31.s:155292.
@@ -69185,10 +69161,10 @@ Next sound_playCue(void) {
 
 /* ── ai_protoManReadDifficultyParamA_80FBD40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD40(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Reads one byte of the AI difficulty tier table for tier_index, passing the fixed
@@ -69206,10 +69182,10 @@ Next ai_protoManReadDifficultyParamA_80FBD40(void) {
 
 /* ── battle_rollAiAttackRandomDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_rollAiAttackRandomDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Looks up one byte of the AI difficulty tier table for the given tier index.
@@ -69226,10 +69202,10 @@ Next battle_rollAiAttackRandomDuration(void) {
 
 /* ── ai_getProtoManInitAttackTierByte_80FBD68 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD68(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 on this object with the 4-byte table at dword_80FBD78
@@ -69246,10 +69222,10 @@ Next ai_getProtoManInitAttackTierByte_80FBD68(void) {
 
 /* ── ai_protoManGetInitAttackTierByte_80FBD7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD7C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Calls ai_getTableByteByDifficultyTier_800FE28 for the object, passing it the 4-byte parameter
@@ -69266,10 +69242,10 @@ Next ai_protoManGetInitAttackTierByte_80FBD7C(void) {
 
 /* ── ai_protoManGetAttack3TierByteA_80FBD90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBD90(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Read the AI difficulty tier byte for the battle object from this
@@ -69287,10 +69263,10 @@ Next ai_protoManGetAttack3TierByteA_80FBD90(void) {
 /* ── ai_protoManGetAttack3TierByteB_80FBDA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 tier_byte; } call_sub_800FE28_result_sub_80FBDA4;
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline call_sub_800FE28_result_sub_80FBDA4 call_sub_800FE28_sub_80FBDA4(u8 *table_addr, u32 index) {
-    u32 result = read_ai_tier_byte(table_addr, index);
+    u32 result = read_ai_tier_byte(table_addr, G(BattleObject, index));
     return (call_sub_800FE28_result_sub_80FBDA4){ result };
 }
 
@@ -69308,10 +69284,10 @@ Next ai_protoManGetAttack3TierByteB_80FBDA4(void) {
 
 /* ── aiAttack_getTierByte_80FBDB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FBDB8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the difficulty tier byte for the object, using this routine's own
@@ -69328,10 +69304,10 @@ Next aiAttack_getTierByte_80FBDB8(void) {
 
 /* ── ai_getAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackBoost2(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Look up an AI attack boost for the actor, using the four-byte table
@@ -69348,10 +69324,10 @@ Next ai_getAttackBoost2(void) {
 
 /* ── ai_rollAttackTimerCycles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_rollAttackTimerCycles(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Roll the number of attack-timer cycles for this AI.
@@ -69448,10 +69424,10 @@ static inline call_ai_loadVersionedAttackParams_result_ai_initProtoManAttack0A c
     return (call_ai_loadVersionedAttackParams_result_ai_initProtoManAttack0A){ R3, R6 };
 }
 
-u32 lookup_with_fixed_params(u32 table_index);
+u32 lookup_with_fixed_params(BattleObject *table_index);
 /* generated wrapper: ai_getProtoManAttack0ATierByte_80FBD04 calls its typed function lookup_with_fixed_params directly (C values, no guest registers) */
 static inline u32 call_sub_80FBD04(u32 table_index) {
-    return lookup_with_fixed_params(table_index);
+    return lookup_with_fixed_params(G(BattleObject, table_index));
 }
 
 u32 lookup_from_table_80FBD28(u32 object);
@@ -69723,27 +69699,27 @@ static inline call_object_setAttack0_result_ai_startProtoAttack3 call_object_set
 
 /* ai_startProtoAttack3 (0x080FBF24): set up the proto-attack AI variables for one object.
  * vars is the AI attack-vars block (r7), attack_param is the r5 value on entry. */
-void start_proto_attack3(AIAttackVars *vars, u32 attack_param) {
-    u32 difficulty_tier = call_battle_getAiDifficultyTier_800FE36_ai_startProtoAttack3(attack_param).r0;
+void start_proto_attack3(AIAttackVars *vars, BattleObject *attack_param) {
+    u32 difficulty_tier = call_battle_getAiDifficultyTier_800FE36_ai_startProtoAttack3((u32)(uintptr_t)attack_param).r0;
     vars->AttackVariant = difficulty_tier;
     vars->HitElementFlags = 0;
 
     /* Loads the versioned params for attack 3; the callee leaves r3 and r6 set. */
-    call_ai_loadVersionedAttackParams_ai_startProtoAttack3(3, attack_param);
+    call_ai_loadVersionedAttackParams_ai_startProtoAttack3(3, (u32)(uintptr_t)attack_param);
 
     vars->PanelChooseCallback = A_battle_findFrontPanelLineForObject + 1;
-    vars->AttackDuration = call_sub_80FBD90(attack_param);
-    vars->AttackBoost2 = call_sub_80FBDA4(attack_param);
+    vars->AttackDuration = call_sub_80FBD90((u32)(uintptr_t)attack_param);
+    vars->AttackBoost2 = call_sub_80FBDA4((u32)(uintptr_t)attack_param);
 
-    vars->ScratchVarWord = 0x64 + attack_param;
+    vars->ScratchVarWord = 0x64 + (u32)(uintptr_t)attack_param;
 
     /* The callee leaves r2 set. */
-    call_object_setAttack0_ai_startProtoAttack3(0xD, attack_param);
+    call_object_setAttack0_ai_startProtoAttack3(0xD, (u32)(uintptr_t)attack_param);
 }
 
 /* ai_startProtoAttack3: r7 = attack vars, r5 = attack param; returns through lr. */
 Next ai_startProtoAttack3(void) {
-    start_proto_attack3(G(AIAttackVars, R7), R5);
+    start_proto_attack3(G(AIAttackVars, R7), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -69841,10 +69817,10 @@ Next aiAttack_initVarsAndTarget_80FBF54(void) {
 
 /* ── ai_loadVersionedAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_ai_loadVersionedAttackParams(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { ATTACK_VERSION_TABLE_BYTES = 8 };
@@ -73540,14 +73516,7 @@ Next aiAttack_waitAttackDurationStep_80FCC02(void) {
 }
 
 /* ── ai_attackElementChargeStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_clearWordIfNonNull_result_ai_attackElementChargeStep;
-/* register form: generated wrapper: clearWordIfNonNull has no typed C interface yet */
-static inline call_clearWordIfNonNull_result_ai_attackElementChargeStep call_clearWordIfNonNull_ai_attackElementChargeStep(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(clearWordIfNonNull);
-    return (call_clearWordIfNonNull_result_ai_attackElementChargeStep){ R1 };
-}
+u32 clear_word_if_non_null(u32 *word, u32 current_value);
 
 enum {
     CHARGE_STARTED_MARK  = 4,    /* written to AttackElement once the charge has begun */
@@ -73556,40 +73525,56 @@ enum {
     CHARGE_DONE_HIT_ELEM = 0x18  /* written to HitElement when the timer runs out */
 };
 
-/* register form: C/V must come from the countdown's subtraction on that path but stay
- * untouched on the start path, which the branch-free adapter cannot express. */
-static void set_countdown_flags_ai_attackElementChargeStep(u32 timer) {
-    SET_FLAGS_CMP(timer, 1);
-}
+typedef struct {
+    u32 value;          /* timer value, or the hit element once the timer has expired */
+    u32 scratch_value;  /* passed through, or what the scratch word clear leaves */
+    bool carry;
+    bool overflow;
+} ChargeStepResult_ai_attackElementChargeStep;
 
 /* One frame of the element charge. The first call starts the animation and timer;
  * later calls count the timer down and set HitElement once it expires.
- * Returns the value the original leaves in r0 (its N/Z flags match it on every path). */
-u32 attack_element_charge_step(BattleObject *object, AIAttackVars *attack_vars) {
+ * Carry and overflow stay as passed in on the first call; later they are those of
+ * the countdown subtraction. */
+ChargeStepResult_ai_attackElementChargeStep attack_element_charge_step(BattleObject *object, AIAttackVars *attack_vars,
+                                            u32 scratch_value, bool carry, bool overflow) {
+    ChargeStepResult_ai_attackElementChargeStep result = { 0, scratch_value, carry, overflow };
+
     if (attack_vars->AttackElement == 0) {
         attack_vars->AttackElement = CHARGE_STARTED_MARK;
         object->CurAnim = CHARGE_ANIM_ai_attackElementChargeStep;
-        call_clearWordIfNonNull_ai_attackElementChargeStep(attack_vars->ScratchVarWord);
+
+        result.scratch_value = clear_word_if_non_null(attack_vars->ScratchWords, scratch_value);
         attack_vars->StepTimer = CHARGE_STEP_FRAMES_ai_attackElementChargeStep;
-        return CHARGE_STEP_FRAMES_ai_attackElementChargeStep;
+        result.value = CHARGE_STEP_FRAMES_ai_attackElementChargeStep;
+        return result;
     }
 
     u32 timer = attack_vars->StepTimer;
     u32 remaining = timer - 1;
     attack_vars->StepTimer = remaining;
-    set_countdown_flags_ai_attackElementChargeStep(timer);
+    result.carry = timer >= 1;
+    result.overflow = false;  /* a 16-bit timer minus one cannot overflow */
 
-    if ((s32)remaining > 0)
-        return remaining;
+    if ((s32)remaining > 0) {
+        result.value = remaining;
+        return result;
+    }
 
     attack_vars->StepAndInitFlag = CHARGE_DONE_HIT_ELEM;
-    return CHARGE_DONE_HIT_ELEM;
+    result.value = CHARGE_DONE_HIT_ELEM;
+    return result;
 }
 
-/* ai_attackElementChargeStep(r5 = battle object, r7 = AI attack vars) -> r0, nz, c, v */
+/* ai_attackElementChargeStep(r5 = battle object, r7 = AI attack vars) -> r0, r1, nz, c, v */
 Next ai_attackElementChargeStep(void) {
-    R0 = attack_element_charge_step(G(BattleObject, R5), G(AIAttackVars, R7));
-    SET_FLAGS_NZ(R0);
+    ChargeStepResult_ai_attackElementChargeStep result = attack_element_charge_step(G(BattleObject, R5), G(AIAttackVars, R7),
+                                                         R1, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.value;
+    R1 = result.scratch_value;
+    SET_FLAGS_NZ(result.value);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -74808,10 +74793,10 @@ Next nullReturn_80FD240(void) {
 
 /* ── sub_80FD27A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD27A(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -74846,10 +74831,10 @@ Next sub_80FD27A(void) {
 
 /* ── sub_80FD29C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD29C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -74895,10 +74880,10 @@ Next sub_80FD29C(void) {
 #define FLAGGED_OBJECT_MASK 0xA000
 #define FLAGGED_BASE_BONUS 0x3C
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 lookup_difficulty_tier_sub_80FD2C0(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -74928,10 +74913,10 @@ Next battle_getAiTierByteWithFlagBonus_80FD2C0(void) {
 
 /* ── battle_getAiTierByte_80FD2E4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD2E4(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Looks up the byte for tier_index in the AI difficulty tier table dword_80FD2F4
@@ -74947,7 +74932,7 @@ Next battle_getAiTierByte_80FD2E4(void) {
 }
 
 /* ── ai_blastManAttackInterval ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 u32 object_read_flags(BattleObject *object_addr);
 
 /* Attack-interval tuning: the base delay between attacks depends on the AI
@@ -74965,7 +74950,7 @@ enum {
  * Starts from the base interval for the object's difficulty tier, then adds the
  * extra frames when the object's flags have an extend bit set. */
 u32 blast_man_attack_interval(BattleObject *object) {
-    u32 interval = read_ai_tier_byte(dword_80FD318, (uintptr_t)object);
+    u32 interval = read_ai_tier_byte(dword_80FD318, object);
     u32 flags = object_read_flags(object);
     if ((flags & ATTACK_INTERVAL_EXTEND_FLAG_MASK) != 0)
         interval += ATTACK_INTERVAL_EXTRA_FRAMES;
@@ -75048,10 +75033,10 @@ static inline u32 call_GetPositiveSignedRNG_sub_80FD376(void) {
     return step_positive_rng().value;
 }
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FD376(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 enum {
@@ -75091,10 +75076,10 @@ Next aiAttack_rollDifficultyWeightedValue_80FD376(void) {
 
 /* ── aiAttack_storeDamageFromTables_80FD3CC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80FD3CC(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum {
@@ -77434,10 +77419,10 @@ static inline u32 call_sub_80FDFD0(u32 tier_index) {
     return run_with_config_table(tier_index);
 }
 
-u32 forward_to_sub_800FE28(u32 arg);
+u32 forward_to_sub_800FE28(BattleObject *arg);
 /* generated wrapper: aiDiveMan_getTierByteZero_80FDF4C calls its typed function forward_to_sub_800FE28 directly (C values, no guest registers) */
 static inline u32 call_sub_80FDF4C(u32 arg) {
-    return forward_to_sub_800FE28(arg);
+    return forward_to_sub_800FE28(G(BattleObject, arg));
 }
 
 void start_attack4(u32 action, u32 object);
@@ -77645,7 +77630,7 @@ static void update_panel_cache(BattleObject *obj) {
 }
 
 /* Mark the object as about to act when requested by its AI, then track its panel. */
-static void sync_object_panel(BattleObject *obj) {
+void sync_object_panel(BattleObject *obj) {
     if (call_GetAIDataUnk0x48Flag(obj) & AI_FLAG_ABOUT_TO_ACT)
         call_object_setFlag1_sub_80FDEFC(OBJECT_FLAGS_UNK_4, obj);
 
@@ -77694,29 +77679,29 @@ Next battleObject_clearObjectAndAiFlags_80FDF38(void) {
 }
 
 /* ── aiDiveMan_getTierByteZero_80FDF4C ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80FDF5C has one byte for each enemy AI difficulty tier, lowest first:
  * 0, 0, 0, 0. An AI version above the last tier reads the bytes after it. */
 
 /* aiDiveMan_getTierByteZero_80FDF4C: looks up the byte for the enemy AI difficulty tier of the given
  * battle object in the all-zero tier table. */
-u32 forward_to_sub_800FE28(u32 tier_source) {
+u32 forward_to_sub_800FE28(BattleObject *tier_source) {
     return read_ai_tier_byte(dword_80FDF5C, tier_source);
 }
 
 /* aiDiveMan_getTierByteZero_80FDF4C(r5 = battle object) -> r0 = tier byte */
 Next aiDiveMan_getTierByteZero_80FDF4C(void) {
-    R0 = forward_to_sub_800FE28(R5);
+    R0 = forward_to_sub_800FE28(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_ai_getFlagAdjustedTierValue_80FDF60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDF60(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -77753,10 +77738,10 @@ Next battle_ai_getFlagAdjustedTierValue_80FDF60(void) {
 
 /* ── aiDiveMan_getTierByteAll2_80FDF84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDF84(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* ai_getTableByteByDifficultyTier_800FE28(r0 = &dword_80FDF94, r5 = r5) -> r0.
@@ -77774,10 +77759,10 @@ Next aiDiveMan_getTierByteAll2_80FDF84(void) {
 
 /* ── aiDiveMan_getTierByte42To24_80FDF98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDF98(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Calls ai_getTableByteByDifficultyTier_800FE28 with the address of the word 0x181E242A (dword_80FDFA8) as its
@@ -77794,10 +77779,10 @@ Next aiDiveMan_getTierByte42To24_80FDF98(void) {
 
 /* ── ai_selectTierOffsetByObjectFlags_80FDFAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDFAC(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -77835,10 +77820,10 @@ Next ai_selectTierOffsetByObjectFlags_80FDFAC(void) {
 
 /* ── aiDiveMan_getTierByte20_80FDFD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FDFD0(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* aiDiveMan_getTierByte20_80FDFD0: look up the difficulty tier byte for the given tier index,
@@ -77897,10 +77882,10 @@ Next battle_setAIAttackDamage_80FDFE4(void) {
 
 /* ── ai_lookupPackedTableEntryPair_80FE05C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_80FE05C(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 /* Each versioned table entry is 8 bytes (the original scales the index by 8). */
@@ -79657,7 +79642,7 @@ Next battle_highlightTargetColumns(void) {
 
 /* ── ai_dispatchScriptStateStep_80FE8C4 ── */
 /* CircusMan AI step handler, implemented in its own part. */
-void circus_man_advance_attack(u32 battleObj_addr, AIState *aiState, u32 r7Arg);
+void circus_man_advance_attack(BattleObject *battleObj_addr, AIState *aiState, AIAttackVars *r7Arg);
 
 /* Offsets of the script jump table, in bytes. */
 enum {
@@ -79678,7 +79663,7 @@ static void run_ai_script_sub_80FE8C4(BattleObject *battle_obj) {
 
     switch (ai_state->ScriptId) {
     case STEP_ADVANCE_ATTACK:
-        circus_man_advance_attack((uintptr_t)battle_obj, ai_state, (uintptr_t)&ai_data->ScriptData);
+        circus_man_advance_attack(battle_obj, ai_state, (AIAttackVars *)&ai_data->ScriptData);
         break;
     default: /* past the end of the table: not a valid script ID */
         break;
@@ -79740,21 +79725,21 @@ static void toggle_flag_bit0(u32 *addr) {
 /* Advance the circus man's attack sequence and start the next attack routine.
  * battleObj = r5, aiState = r6, r7Arg = r7 (passed to the attack routines).
  * Each RNG roll returns a new r7, which the original passes on to the next call. */
-void circus_man_advance_attack(u32 battleObj_addr, AIState *aiState, u32 r7Arg) {
-    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+void circus_man_advance_attack(BattleObject *battleObj_addr, AIState *aiState, AIAttackVars *r7Arg) {
+    BattleObject *battleObj = battleObj_addr;
     u32 attackCounter = aiState->AttackCounter;
 
     if (attackCounter >= 5) {
         /* Attack sequence finished: reset it and start the next attack. */
         aiState->AttackCounter = 0;
         toggle_flag_bit0(&battleObj->ExtraWord70);
-        call_ai_circusmanInitAttackState(battleObj_addr, r7Arg);
+        call_ai_circusmanInitAttackState((u32)(uintptr_t)battleObj_addr, (u32)(uintptr_t)r7Arg);
         return;
     }
 
     /* Roll 0..15; on 0..13 count up the attack counter. */
     call_GetPositiveSignedRNG_result_sub_80FE8E4 roll = call_GetPositiveSignedRNG_sub_80FE8E4();
-    r7Arg = roll.r7;
+    r7Arg = G(AIAttackVars, roll.r7);
     if ((roll.r0 & 0xF) < 14)
         aiState->AttackCounter = aiState->AttackCounter + 1;
 
@@ -79762,23 +79747,23 @@ void circus_man_advance_attack(u32 battleObj_addr, AIState *aiState, u32 r7Arg) 
         /* A step is pending: reset it and run the step routine. */
         aiState->StepCounter = 0;
         toggle_flag_bit0(&battleObj->ExtraWord6c);
-        call_sub_80FEB64(battleObj_addr, r7Arg);
+        call_sub_80FEB64((u32)(uintptr_t)battleObj_addr, (u32)(uintptr_t)r7Arg);
         return;
     }
 
     /* No step pending: roll again; on 0..7 count up the step counter. */
     roll = call_GetPositiveSignedRNG_sub_80FE8E4();
-    r7Arg = roll.r7;
+    r7Arg = G(AIAttackVars, roll.r7);
     if ((roll.r0 & 0xF) < 8)
         aiState->StepCounter = aiState->StepCounter + 1;
 
     toggle_flag_bit0(&battleObj->ExtraWord68);
-    call_ai_circusManAttackInit(battleObj_addr, r7Arg);
+    call_ai_circusManAttackInit((u32)(uintptr_t)battleObj_addr, (u32)(uintptr_t)r7Arg);
 }
 
 /* aiCircusMan_advanceAttackSequence_80FE8E4: r5 = battle object, r6 = AI state, r7 = argument. */
 Next aiCircusMan_advanceAttackSequence_80FE8E4(void) {
-    circus_man_advance_attack(R5, G(AIState, R6), R7);
+    circus_man_advance_attack(G(BattleObject, R5), G(AIState, R6), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -79976,10 +79961,10 @@ Next ai_getTierByteAddWord64Times32_80FE98A(void) {
 
 /* ── ai_circusManPickAttackOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -80017,10 +80002,10 @@ Next ai_circusManPickAttackOffset(void) {
 
 /* ── ai_getCircusManAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getCircusManAttackParams(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* The table holds one row per attack parameter, with one byte per AI difficulty tier. */
@@ -80044,10 +80029,10 @@ Next ai_getCircusManAttackParams(void) {
 
 /* ── aiCircusMan_getTierValueWithFlagBonus_80FEA08 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FEA08(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -80098,21 +80083,21 @@ enum {
 
 typedef struct { u32 values[TIER_TRIPLE_COUNT]; } TierTriple;
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Three related values live as consecutive rows of a small per-tier table.
  * Fetches this AI's difficulty-tier entry from rows 0, 1 and 2, in order. */
-static TierTriple fetch_table_triple(const u8 *tierTable, u32 tierSource) {
+static TierTriple fetch_table_triple(const u8 *tierTable, BattleObject *tierSource) {
     TierTriple triple;
     for (u32 row = 0; row < TIER_TRIPLE_COUNT; row++) {
-        triple.values[row] = read_ai_tier_byte(&tierTable[row * TIER_ROW_SIZE], tierSource);
+        triple.values[row] = read_ai_tier_byte((u8 *)&tierTable[row * TIER_ROW_SIZE], tierSource);
     }
     return triple;
 }
 
 /* ai_circusManReadDifficultyTriple_80FEA3C: tier source (the AI's object) -> three values returned in the output registers */
 Next ai_circusManReadDifficultyTriple_80FEA3C(void) {
-    TierTriple triple = fetch_table_triple(G(u8, A_byte_80FEA68), R5);
+    TierTriple triple = fetch_table_triple(G(u8, A_byte_80FEA68), G(BattleObject, R5));
     R0 = triple.values[0];
     R1 = triple.values[1];
     R2 = triple.values[2];
@@ -80121,10 +80106,10 @@ Next ai_circusManReadDifficultyTriple_80FEA3C(void) {
 
 /* ── ai_circusmanCalcAttackParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_circusmanCalcAttackParam(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -80163,10 +80148,10 @@ Next ai_circusmanCalcAttackParam(void) {
 /* ── ai_getTierByteAllSixes_80FEAA8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* ai_getTableByteByDifficultyTier_800FE28 result: the tier table byte, and a second result this part ignores */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FEAA8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for the object with this function's constant table
@@ -80204,10 +80189,10 @@ Next ai_getAttackInterval(void) {
 
 /* ── ai_circusmanGetAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_circusmanGetAttackParams(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* The two attack parameters CircusMan's AI picks from its tables. */
@@ -80505,10 +80490,10 @@ Next ai_circusmanInitAttackState(void) {
 
 /* ── ai_circusManLoadAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 /* CircusMan AI: read the version-dependent damage and extra-damage values for a
@@ -83280,7 +83265,7 @@ static inline call_object_getPanelsInColumnIgnoreRowFiltered_result call_object_
     return (call_object_getPanelsInColumnIgnoreRowFiltered_result){ R0, R4, G(BattleObject, R5) };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; } call_object_getPanelsInColumnFiltered_result_sub_80FF614;
+typedef struct { u32 r0, r1, r2, r3, r4; BattleObject *r5; u32 r7; } call_object_getPanelsInColumnFiltered_result_sub_80FF614;
 /* register form: generated wrapper: object_getPanelsInColumnFiltered has no typed C interface yet */
 static inline call_object_getPanelsInColumnFiltered_result_sub_80FF614 call_object_getPanelsInColumnFiltered_sub_80FF614(u32 r0, u32 r2, u32 r3, u32 r7) {
     R0 = r0;
@@ -83288,7 +83273,7 @@ static inline call_object_getPanelsInColumnFiltered_result_sub_80FF614 call_obje
     R3 = r3;
     R7 = r7;
     GUEST_CALL(object_getPanelsInColumnFiltered);
-    return (call_object_getPanelsInColumnFiltered_result_sub_80FF614){ R0, R1, R2, R3, R4, R5, R7 };
+    return (call_object_getPanelsInColumnFiltered_result_sub_80FF614){ R0, R1, R2, R3, R4, G(BattleObject, R5), R7 };
 }
 
 PositiveRngResult step_positive_rng(void);
@@ -83351,7 +83336,7 @@ static PanelPickResult_sub_80FF614 pick_random_panel_in_column(u32 column_r2, u3
         filter = LD8(A_dword_80FF664 + LD8((u32)(uintptr_t)obj + oBattleObject_Alliance));
         second = call_object_getPanelsInColumnFiltered_sub_80FF614(filter, column_r2, column_r3, (u32)(uintptr_t)list);
         count = second.r0;
-        obj = G(BattleObject, second.r5);
+        obj = second.r5;
         if (count != 0) {
             out = pick_random_list_entry(list, count);
         } else {
@@ -83411,7 +83396,7 @@ EndRelatedAnimsResult battle_end_related_object_anims(BattleObject *obj, u32 r1,
         out.r5 = res.r5;
     }
 
-    BattleObject *extra = G(BattleObject, obj->ExtraWord60);
+    BattleObject *extra = obj->ExtraObject60;
     if (extra != 0) {
         call_battle_EndObjectCurrentAnim_80C44D2_result res = call_battle_EndObjectCurrentAnim_80C44D2(extra);
         out.r1 = res.r1;
@@ -83776,16 +83761,16 @@ static inline u32 call_ai_judgeMan_lookupTierTableA_80FFA78(u32 tier_index) {
     return lookup_tier_table_a(tier_index);
 }
 
-u32 sub_80FFA8C_body(u32 tier_index);
+u32 sub_80FFA8C_body(BattleObject *tier_index);
 /* generated wrapper: ai_judgeMan_lookupTierTableB_80FFA8C calls its typed function sub_80FFA8C_body directly (C values, no guest registers) */
 static inline u32 call_sub_80FFA8C(u32 tier_index) {
-    return sub_80FFA8C_body(tier_index);
+    return sub_80FFA8C_body(G(BattleObject, tier_index));
 }
 
-u32 fetch_packed_entry(u32 selector);
+u32 fetch_packed_entry(BattleObject *selector);
 /* generated wrapper: ai_judgeMan_getDifficultyTierByte_80FFAD8 calls its typed function fetch_packed_entry directly (C values, no guest registers) */
 static inline u32 call_sub_80FFAD8(u32 selector) {
-    return fetch_packed_entry(selector);
+    return fetch_packed_entry(G(BattleObject, selector));
 }
 
 u32 sub_80FFA54_typed(BattleObject *object);
@@ -84021,10 +84006,10 @@ Next object_initCollisionSelfDamage(void) {
 #define FLAG_BONUS_VALUE 0x3C               /* 60, added when the object has those bits */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FFA54(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -84055,10 +84040,10 @@ Next ai_judgeManTierValueWithFlagBonus_80FFA54(void) {
 
 /* ── ai_judgeMan_lookupTierTableA_80FFA78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FFA78(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Looks up one byte of the AI difficulty tier table for the given tier index.
@@ -84075,24 +84060,24 @@ Next ai_judgeMan_lookupTierTableA_80FFA78(void) {
 }
 
 /* ── ai_judgeMan_lookupTierTableB_80FFA8C ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table byte_80FFA9C has one byte for each enemy AI difficulty tier, lowest first:
  * 30, 28, 26, 20. An AI version above the last tier reads the bytes after it. */
 
 /* Returns JudgeMan's table B value for the AI difficulty tier of tier_source. */
-u32 sub_80FFA8C_body(u32 tier_source) {
+u32 sub_80FFA8C_body(BattleObject *tier_source) {
     return read_ai_tier_byte(byte_80FFA9C, tier_source);
 }
 
 /* ai_judgeMan_lookupTierTableB_80FFA8C(AI object) -> tier byte */
 Next ai_judgeMan_lookupTierTableB_80FFA8C(void) {
-    R0 = sub_80FFA8C_body(R5);
+    R0 = sub_80FFA8C_body(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_judgeMan_lookupTierValueWithBonus_80FFAA0 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 u32 object_read_flags(BattleObject *object);
 
 /* Battle-object status bits that add the flagged bonus: bit 15 or bit 13. */
@@ -84110,7 +84095,7 @@ u32 object_read_flags(BattleObject *object);
 TierLookupResult lookup_tier_value_with_bonus(BattleObject *object) {
     TierLookupResult result;
 
-    result.value = read_ai_tier_byte(dword_80FFAC0, (uintptr_t)object);
+    result.value = read_ai_tier_byte(dword_80FFAC0, object);
 
     /* the object's first flag word: a bonus bit set adds the tier bonus */
     if (object_read_flags(object) & OBJECT_STATUS_BONUS_FLAG_MASK)
@@ -84129,10 +84114,10 @@ Next ai_judgeMan_lookupTierValueWithBonus_80FFAA0(void) {
 
 /* ── ai_judgeMan_getTierByte_80FFAC4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_80FFAC4(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Loads the address of the 4-byte value 0x12181E24 (a packed list of four
@@ -84151,19 +84136,19 @@ Next ai_judgeMan_getTierByte_80FFAC4(void) {
 }
 
 /* ── ai_judgeMan_getDifficultyTierByte_80FFAD8 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_80FFAE8 has one byte for each enemy AI difficulty tier, lowest first:
  * 24, 20, 18, 16. An AI version above the last tier reads the bytes after it. */
 
 /* Returns the attack value matching the AI difficulty tier of the selector's battle object. */
-u32 fetch_packed_entry(u32 selector) {
+u32 fetch_packed_entry(BattleObject *selector) {
     return read_ai_tier_byte(dword_80FFAE8, selector);
 }
 
 /* ai_judgeMan_getDifficultyTierByte_80FFAD8(r5 = selector) -> r0 */
 Next ai_judgeMan_getDifficultyTierByte_80FFAD8(void) {
-    R0 = fetch_packed_entry(R5);
+    R0 = fetch_packed_entry(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -84182,10 +84167,10 @@ Next battle_objectHasExtraVars(void) {
 
 /* ── battle_aiLoadAttackParamPair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackParamPair(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { ATTACK_PARAM_ENTRY_SIZE = 8 };
@@ -85012,61 +84997,49 @@ Next ai_chargeShotAttackStep(void) {
 /* AI_ATTACK_STEP_TIMER_CHIP_ATTACK: countdown set when a chip attack starts its tick sequence (AIAttackVars.StepTimer). */
 #define AI_ATTACK_STEP_TIMER_CHIP_ATTACK 0x28
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result; } call_sub_80E71B8_result;
-/* register form: generated wrapper: battle_markObjectDead_80E71B8 has no typed C interface yet */
-static inline call_sub_80E71B8_result call_sub_80E71B8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_markObjectDead_80E71B8);
-    return (call_sub_80E71B8_result){ R1 };
-}
+u32 mark_object_destroyed_battle_markObjectDead_80E71B8(BattleObject *object, u32 unchanged_value);
+ExitAttackResult exit_attack_state_object_exitAttackState(BattleObject *battle_object);
 
-typedef struct { u32 status, result, aux0, aux1, context, attack_vars; bool z, n, c, v; } call_object_exitAttackState_result_ai_chipAttackTick;
-/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
-static inline call_object_exitAttackState_result_ai_chipAttackTick call_object_exitAttackState_ai_chipAttackTick(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_exitAttackState);
-    return (call_object_exitAttackState_result_ai_chipAttackTick){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* One tick of the AI's chip-attack state (obj = battle object, context = passed
- * through to the exit routine, ai = AI attack vars).
+/* One tick of the AI's chip-attack state.
  *
  * When the attack element is still unset this is the first tick: pick the
- * element, switch to the wind-up animation and start the step timer.
+ * element, reset the animation, start the step timer and destroy the object
+ * held in the attack vars, if any.
  * Otherwise count the timer down each tick and leave the attack state once
  * it reaches zero.
  *
- * carried_result is the value returned on ticks that call nothing. */
-static u32 chip_attack_tick_impl(u32 carried_result, BattleObject *obj, u32 context, AIAttackVars *ai) {
-    u32 element = ai->AttackElement;
-
-    if (element == 0) {
+ * The result has the shape of the attack exit's result: its first member is
+ * the value handed back to the caller, its last the AI data pointer. Both
+ * keep their incoming values on the paths that do not set them. */
+static ExitAttackResult chip_attack_tick_impl(u32 exit_value, u32 ai_data, BattleObject *obj, AIAttackVars *ai) {
+    if (ai->AttackElement == 0) {
         /* First tick: arm the attack (default element, idle anim, step timer). */
         ai->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         obj->CurAnim = 0;
         ai->StepTimer = AI_ATTACK_STEP_TIMER_CHIP_ATTACK;
 
-        /* 32-bit scratch value at +0x30: ScratchVar is the low half, Unk_32 the high half. */
-        u32 scratch = ai->ScratchVar | ((u32)ai->Unk_32 << 16);
-        if (scratch != 0)
-            return call_sub_80E71B8(scratch).result;
-        return carried_result;
+        BattleObject *doomed = ai->ScratchObject;
+        if (doomed != 0)
+            exit_value = mark_object_destroyed_battle_markObjectDead_80E71B8(
+                doomed, exit_value);
     } else {
         /* Later ticks: tick the timer down; exit the attack when it hits 0. */
-        u32 remaining = (u32)ai->StepTimer - 1;
+        s32 remaining = ai->StepTimer - 1;
         ai->StepTimer = remaining;
-        if ((s32)remaining > 0)
-            return carried_result;
-        return call_object_exitAttackState_ai_chipAttackTick((uintptr_t)obj, context, (uintptr_t)ai).result;
+        if (remaining <= 0) {
+            ExitAttackResult left = exit_attack_state_object_exitAttackState(obj);
+            left.ai_data |= ai_data & left.keep_mask;
+            return left;
+        }
     }
+    return (ExitAttackResult){ exit_value, 0, 0, 0, ai_data };
 }
 
-/* ai_chipAttackTick(r5 = battle object, r6, r7 = AI attack vars) -> r1 */
+/* ai_chipAttackTick(r5 = battle object, r7 = AI attack vars) -> r1, r3 */
 Next ai_chipAttackTick(void) {
-    R1 = chip_attack_tick_impl(R1, G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    ExitAttackResult result = chip_attack_tick_impl(R1, R3, G(BattleObject, R5), G(AIAttackVars, R7));
+    R1 = result.r1;
+    R3 = result.ai_data;
     RETURN_TO_CALLER();
 }
 
@@ -85417,7 +85390,7 @@ static ChargeJudgeResult begin_charge_ai_judgeManChargeAttack(u32 r5, AIAttackVa
     target.r7->ChargeCycles = 0;
 
     /* If the scratch slot points at a non-zero value, pass that value on. */
-    scratchPtr = G(u32, target.r7->ScratchVarWord);
+    scratchPtr = target.r7->ScratchWords;
     scratchValue = G(BattleObject, *scratchPtr);
     out.r3 = timer.r3;
     out.r5 = (u32)(uintptr_t)target.r5;
@@ -86296,7 +86269,7 @@ Next emptyFunc_81003A4(void) {
 
 /* ── battleObject_noOpAiAction_81003A8 ── */
 /* An empty routine: it does nothing and returns straight to its caller. */
-static void do_nothing_81003A8(void) {
+void do_nothing_81003A8(void) {
 }
 
 /* battleObject_noOpAiAction_81003A8() */
@@ -86375,10 +86348,10 @@ static inline u32 call_object_getFlag_sub_81003EA(BattleObject *object) {
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81003EA(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Object flags that extend the value by BONUS_AMOUNT_sub_81003EA when either one is set. */
@@ -86405,28 +86378,28 @@ Next ai_getTierValueWithFlagBonus_81003EA(void) {
 }
 
 /* ── ai_readDifficultyTierByteA_810040C ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_810041C has one byte for each enemy AI difficulty tier, lowest first:
  * 10, 10, 10, 10. An AI version above the last tier reads the bytes after it. */
 
 /* Look up tier byte A at the given object's AI difficulty tier. */
-u32 sub_810040C_lookup(u32 obj) {
+u32 sub_810040C_lookup(BattleObject *obj) {
     return read_ai_tier_byte(dword_810041C, obj);
 }
 
 /* ai_readDifficultyTierByteA_810040C(object) -> difficulty tier byte */
 Next ai_readDifficultyTierByteA_810040C(void) {
-    R0 = sub_810040C_lookup(R5);
+    R0 = sub_810040C_lookup(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_getTierValueWithFlagBonus_8100420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8100420(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -86466,7 +86439,7 @@ Next ai_getTierValueWithFlagBonus_8100420(void) {
 }
 
 /* ── ai_getLowHpTierByte_8100444 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 enum { AI_DIFFICULTY_TIER_COUNT = 4 };
 
@@ -86480,7 +86453,7 @@ u32 hp_threshold_action(BattleObject *battle_object) {
     u32 half_max_hp = battle_object->MaxHP >> 1;
     bool is_low_hp = half_max_hp > battle_object->HP;
 
-    return read_ai_tier_byte(byte_8100464 + (is_low_hp ? AI_DIFFICULTY_TIER_COUNT : 0), (uintptr_t)battle_object);
+    return read_ai_tier_byte((u8 *)byte_8100464 + (is_low_hp ? AI_DIFFICULTY_TIER_COUNT : 0), battle_object);
 }
 
 Next ai_getLowHpTierByte_8100444(void) {
@@ -86490,10 +86463,10 @@ Next ai_getLowHpTierByte_8100444(void) {
 
 /* ── ai_readBossInitTierByte_810046C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_810046C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* ai_readBossInitTierByte_810046C: looks up the boss attack tier byte for tier_index in the
@@ -86510,7 +86483,7 @@ Next ai_readBossInitTierByte_810046C(void) {
 }
 
 /* ── ai_readAttackDurationByFlag_8100480 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 u32 object_read_flags(BattleObject *object_addr);
 
 /* Object flag bits that add the attack duration bonus. */
@@ -86523,7 +86496,7 @@ static const u32 ATTACK_DURATION_BONUS_FRAMES = 0x3C;
 /* Attack duration for the object's AI difficulty tier, plus the bonus frames when the
  * object's flags have the bonus bits set. Otherwise the table duration is returned unchanged. */
 u32 read_attack_duration_by_flag(BattleObject *object) {
-    u32 duration = read_ai_tier_byte(dword_81004A0, (uintptr_t)object);
+    u32 duration = read_ai_tier_byte(dword_81004A0, object);
     u32 flags = object_read_flags(object);
 
     if ((flags & DURATION_BONUS_FLAG_MASK) != 0)
@@ -86541,20 +86514,20 @@ Next ai_readAttackDurationByFlag_8100480(void) {
 /* Offset of the second table from the first, in bytes: one byte per AI difficulty tier. */
 enum { TIER_PAIR_SECOND_OFFSET = 4 };
 
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Two bytes picked by the object's AI difficulty tier, one from each of two
  * adjacent per-tier tables. */
-EntryPair read_table_entry_pair(const u8 *tier_tables, u32 tier_source) {
+EntryPair read_table_entry_pair(const u8 *tier_tables, BattleObject *tier_source) {
     EntryPair pair;
-    pair.first = read_ai_tier_byte(tier_tables, tier_source);
-    pair.second = read_ai_tier_byte(tier_tables + TIER_PAIR_SECOND_OFFSET, tier_source);
+    pair.first = read_ai_tier_byte((u8 *)tier_tables, tier_source);
+    pair.second = read_ai_tier_byte((u8 *)tier_tables + TIER_PAIR_SECOND_OFFSET, tier_source);
     return pair;
 }
 
 /* ai_getTierBytePair_81004A4(r5 = object whose AI tier is used) -> r0 = first entry, r1 = second entry */
 Next ai_getTierBytePair_81004A4(void) {
-    EntryPair pair = read_table_entry_pair(G(u8, A_byte_81004C0), R5);
+    EntryPair pair = read_table_entry_pair(G(u8, A_byte_81004C0), G(BattleObject, R5));
     R0 = pair.first;
     R1 = pair.second;
     RETURN_TO_CALLER();
@@ -86562,10 +86535,10 @@ Next ai_getTierBytePair_81004A4(void) {
 
 /* ── battle_aiComputeAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiComputeAttackDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -86597,10 +86570,10 @@ Next battle_aiComputeAttackDuration(void) {
 
 /* ── ai_readBossAttackTierValue_81004EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81004EC(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for the object with this routine's 4-entry byte table
@@ -86624,10 +86597,10 @@ static inline u32 call_object_getFlag_ai_getBossAttackDelay(BattleObject *object
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getBossAttackDelay(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Object flags that lengthen a boss's attack delay (either bit is enough). */
@@ -86658,10 +86631,10 @@ Next ai_getBossAttackDelay(void) {
 
 /* ── battle_aiGetAttackBoostValue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiGetAttackBoostValue(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the AI's attack boost value for the battle object, using this
@@ -86678,10 +86651,10 @@ Next battle_aiGetAttackBoostValue(void) {
 
 /* ── ai_readTierValueWithFlagBonus_8100538 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_readTierValueWithFlagBonus_8100538(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -86858,10 +86831,10 @@ static inline u32 call_sub_8100444(u32 battle_object) {
     return hp_threshold_action(G(BattleObject, battle_object));
 }
 
-u32 sub_810040C_lookup(u32 obj);
+u32 sub_810040C_lookup(BattleObject *obj);
 /* generated wrapper: ai_readDifficultyTierByteA_810040C calls its typed function sub_810040C_lookup directly (C values, no guest registers) */
 static inline u32 call_sub_810040C(u32 obj) {
-    return sub_810040C_lookup(obj);
+    return sub_810040C_lookup(G(BattleObject, obj));
 }
 
 typedef struct { BattleObject *r0; u32 r4, r5, r6; } call_battle_findPlayer_result_ai_bossInitTargetedAttack_81005A6;
@@ -90572,10 +90545,10 @@ Next battle_resetObjectOnBattleEnd(void) {
 
 /* ── ai_getPanelAttackDurationByTier_8101484 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8101484(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for this object with this routine's four-byte table
@@ -90591,28 +90564,28 @@ Next ai_getPanelAttackDurationByTier_8101484(void) {
 }
 
 /* ── ai_getColonelPanelAttackTierByte_8101498 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The ROM table dword_81014A8 has one byte for each enemy AI difficulty tier, lowest first:
  * 24, 24, 24, 24. An AI version above the last tier reads the bytes after it. */
 
 /* Return the panel attack duration for this object's AI difficulty tier. */
-u32 lookup_with_table_81014A8(u32 object) {
+u32 lookup_with_table_81014A8(BattleObject *object) {
     return read_ai_tier_byte(dword_81014A8, object);
 }
 
 /* ai_getColonelPanelAttackTierByte_8101498(r5 = object) -> r0 */
 Next ai_getColonelPanelAttackTierByte_8101498(void) {
-    R0 = lookup_with_table_81014A8(R5);
+    R0 = lookup_with_table_81014A8(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_colonelPanelAttackSetTimers ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_colonelPanelAttackSetTimers(u32 valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(G(u8, valuesByTier), tier_source);
+    return read_ai_tier_byte(G(u8, valuesByTier), G(BattleObject, tier_source));
 }
 
 /* Set the timers for Colonel's panel attack: pass the packed timer table
@@ -90630,10 +90603,10 @@ Next ai_colonelPanelAttackSetTimers(void) {
 
 /* ── getAiAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_getAiAttackDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up how long this object's AI attack lasts. ai_getTableByteByDifficultyTier_800FE28 selects the value
@@ -90650,10 +90623,10 @@ Next getAiAttackDuration(void) {
 
 /* ── ai_getTierByteAll24_81014D4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81014D4(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 for the object at `object`, using this function's fixed
@@ -90671,10 +90644,10 @@ Next ai_getTierByteAll24_81014D4(void) {
 
 /* ── ai_lookupDifficultyTierByteA_81014E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81014E8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Run ai_getTableByteByDifficultyTier_800FE28 on this function's four-entry byte table {2, 3, 3, 4}
@@ -90690,41 +90663,41 @@ Next ai_lookupDifficultyTierByteA_81014E8(void) {
 }
 
 /* ── ai_getColonelAttackDuration ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Colonel's attack duration: the duration table (one byte per enemy AI difficulty
  * tier: 0x14, 0x10, 0x0C, 0x0A) is read at the tier of the attacking battle object. */
-u32 get_colonel_attack_duration(const u8 *durationByTier, u32 attacker) {
-    return read_ai_tier_byte(durationByTier, attacker);
+u32 get_colonel_attack_duration(const u8 *durationByTier, BattleObject *attacker) {
+    return read_ai_tier_byte((u8 *)durationByTier, attacker);
 }
 
 /* ai_getColonelAttackDuration(r5 = battle object) -> r0 = duration */
 Next ai_getColonelAttackDuration(void) {
-    R0 = get_colonel_attack_duration(G(u8, A_dword_810150C), R5);
+    R0 = get_colonel_attack_duration(G(u8, A_dword_810150C), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_lookupDifficultyTierByteB_8101510 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Return the object's byte from a four-entry difficulty tier table (30, 26, 22, 18),
  * picked by the enemy AI difficulty tier of the object. */
-u32 select_table_value_8101510(const u8 *values_by_tier, u32 object) {
-    return read_ai_tier_byte(values_by_tier, object);
+u32 select_table_value_8101510(const u8 *values_by_tier, BattleObject *object) {
+    return read_ai_tier_byte((u8 *)values_by_tier, object);
 }
 
 /* ai_lookupDifficultyTierByteB_8101510(object) -> the tier byte */
 Next ai_lookupDifficultyTierByteB_8101510(void) {
-    R0 = select_table_value_8101510(G(u8, A_dword_8101520), R5);
+    R0 = select_table_value_8101510(G(u8, A_dword_8101520), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_getColonelAttackTierByte_8101524 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8101524(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the object's tier byte in the 4-entry table at dword_8101534
@@ -90740,26 +90713,26 @@ Next ai_getColonelAttackTierByte_8101524(void) {
 }
 
 /* ── ai_readColonelAttackTierByte_8101538 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Return the Colonel attack's byte for the object's enemy AI difficulty tier,
  * taken from the given 4-entry table. */
-u32 lookup_with_table_8101548(const u8 *values_by_tier, u32 object) {
-    return read_ai_tier_byte(values_by_tier, object);
+u32 lookup_with_table_8101548(const u8 *values_by_tier, BattleObject *object) {
+    return read_ai_tier_byte((u8 *)values_by_tier, object);
 }
 
 /* ai_readColonelAttackTierByte_8101538(object) -> the tier byte */
 Next ai_readColonelAttackTierByte_8101538(void) {
-    R0 = lookup_with_table_8101548(G(u8, A_dword_8101548), R5);
+    R0 = lookup_with_table_8101548(G(u8, A_dword_8101548), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_getColonelPanelAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getColonelPanelAttackParams(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* byte_8101568 holds two consecutive 4-entry byte tables */
@@ -90786,10 +90759,10 @@ Next ai_getColonelPanelAttackParams(void) {
 
 /* ── ai_colonelPanelAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_colonelPanelAttackParams(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Pick Colonel's panel attack parameter from his four-entry table
@@ -90912,10 +90885,10 @@ Next ai_colonelQueueRandomPanelAttack(void) {
 AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
 AIAttackVars *load_colonel_attack_params(u32 attack_id, BattleObject *battle_object);
 
-u32 lookup_with_table_81014A8(u32 object);
+u32 lookup_with_table_81014A8(BattleObject *object);
 /* generated wrapper: ai_getColonelPanelAttackTierByte_8101498 calls its typed function lookup_with_table_81014A8 directly (C values, no guest registers) */
 static inline u32 call_sub_8101498(u32 object) {
-    return lookup_with_table_81014A8(object);
+    return lookup_with_table_81014A8(G(BattleObject, object));
 }
 
 u32 colonel_panel_attack_set_timers(u32 actor);
@@ -91165,7 +91138,7 @@ Next aiAttack_initColonelVarsAndTarget_810168C(void) {
 AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
 AIAttackVars *load_colonel_attack_params(u32 attack_id, BattleObject *battle_object);
 u32 colonel_attack_tier_byte(u32 object);
-u32 lookup_with_table_8101548(const u8 *values_by_tier, u32 object);
+u32 lookup_with_table_8101548(const u8 *values_by_tier, BattleObject *object);
 FindPlayerResult find_player_actor(u32 alliance);
 u32 set_attack_zero(u32 attack, u32 object);
 
@@ -91193,7 +91166,7 @@ static ColonelAttackInitResult init_colonel_attack(BattleObject *battle_obj, AIA
     result.loaded_params = load_colonel_attack_params(COLONEL_PARAMS_ATTACK_ID, battle_obj);
 
     ai_vars->AttackDuration = colonel_attack_tier_byte((uintptr_t)battle_obj);
-    ai_vars->AttackBoost2 = lookup_with_table_8101548(boost_by_tier, (uintptr_t)battle_obj);
+    ai_vars->AttackBoost2 = lookup_with_table_8101548((u8 *)boost_by_tier, battle_obj);
 
     /* The literal pool holds battle_pickRandomPanelInEndColumn_81038FE+1 (the Thumb callback address). */
     ai_vars->PanelChooseCallback = A_battle_pickRandomPanelInEndColumn_81038FE + 1;
@@ -91339,10 +91312,10 @@ Next battle_initObjectCombatState(void) {
 
 /* ── ai_loadColonelAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_ai_loadColonelAttackParams(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { COLONEL_ATTACK_TABLE_ENTRY_SIZE = 8 };
@@ -91368,10 +91341,10 @@ Next ai_loadColonelAttackParams(void) {
 
 /* ── ai_getVersionedTableValuePair_810179C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_810179C(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 enum {
@@ -92362,16 +92335,16 @@ Next aiAttack_loadVarsAndSetAttack0A_8101F2A(void) {
 
 /* ── aiAttack_loadVarsAndSetAttack0B_8101F70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8101F70(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_8101F70(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 u32 set_attack_zero(u32 attack, u32 object);
@@ -92466,16 +92439,16 @@ Next ai_loadTableVarsAndSetAttack0xC_8101FAE(void) {
 
 /* ── aiAttack_loadTableParamsTier1AndStart_8101FE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_aiAttack_loadTableParamsTier1AndStart_8101FE4(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_aiAttack_loadTableParamsTier1AndStart_8101FE4(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 u32 set_attack_zero(u32 attack, u32 object);
@@ -92582,16 +92555,16 @@ Next battle_aiInitAttackVars(void) {
 
 /* ── aiAttack_loadStepParamsAndStart_810205C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_aiAttack_loadStepParamsAndStart_810205C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_aiAttack_loadStepParamsAndStart_810205C(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 u32 set_attack_zero(u32 attack, u32 object);
@@ -96985,7 +96958,7 @@ BattleObject *spawn_sweep_hitbox(u32 sweepIndex, BattleObject *object, AIAttackV
 /* generated wrapper: ai_spawnSweepHitbox calls its typed function spawn_sweep_hitbox directly (C values, no guest registers) */
 static inline call_ai_spawnSweepHitbox_result call_ai_spawnSweepHitbox(u32 r0, u32 r5, AIAttackVars *r7) {
     spawn_sweep_hitbox(r0, G(BattleObject, r5), r7);
-    return (call_ai_spawnSweepHitbox_result){ G(BattleObject, r5), G(AIAttackVars, ((u32)(uintptr_t)r7)) };
+    return (call_ai_spawnSweepHitbox_result){ G(BattleObject, r5), r7 };
 }
 
 typedef struct { u32 r3; BattleObject *r5; AIAttackVars *r7; } call_battle_spawnAlliancePanelEffect_result;
@@ -108932,10 +108905,10 @@ Next battle_jumpAnimStep(void) {
 
 /* ── ai_getTierByteAllOnes_8105648 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8105648(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up a value for this object in this routine's 4-entry table (all entries are 1)
@@ -108952,10 +108925,10 @@ Next ai_getTierByteAllOnes_8105648(void) {
 
 /* ── ai_readFalzarAttackTierParams_810565C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_810565C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 enum {
@@ -108992,10 +108965,10 @@ Next ai_readFalzarAttackTierParams_810565C(void) {
 /* ── ai_readFalzarAttackTierParams3_81056A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* ai_getTableByteByDifficultyTier_800FE28 reads one byte of the AI difficulty tier table: tierValue is that byte. */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_81056A4(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Three tier values, returned together. */
@@ -109029,10 +109002,10 @@ Next ai_readFalzarAttackTierParams3_81056A4(void) {
 /* ── battle_getAiAttackStats ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* tier_byte: the byte looked up in the AI difficulty tier table; lookup_extra: the second result (r2) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getAiAttackStats(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 enum {
@@ -109070,10 +109043,10 @@ Next battle_getAiAttackStats(void) {
 
 /* ── battle_aiGetAttackTimings ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiGetAttackTimings(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* battle_aiGetAttackTimings: reads the three attack timing values for the AI.
@@ -109107,24 +109080,24 @@ Next battle_aiGetAttackTimings(void) {
 }
 
 /* ── battle_aiGetAttack4Timing ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The timing data holds two 4-byte tier tables, one right after the other. */
 #define ATTACK4_TIMING_TABLE_SIZE 4
 
 /* Look up both timing values for the AI's fourth attack. The difficulty tier
  * lookup picks the entry of each table that applies to the battle object. */
-Attack4Timing get_attack4_timing(const u8 *timing_tables, u32 battle_object) {
+Attack4Timing get_attack4_timing(const u8 *timing_tables, BattleObject *battle_object) {
     Attack4Timing timing;
 
-    timing.duration = read_ai_tier_byte(timing_tables, battle_object);
-    timing.boost = read_ai_tier_byte(timing_tables + ATTACK4_TIMING_TABLE_SIZE, battle_object);
+    timing.duration = read_ai_tier_byte((u8 *)timing_tables, battle_object);
+    timing.boost = read_ai_tier_byte((u8 *)timing_tables + ATTACK4_TIMING_TABLE_SIZE, battle_object);
     return timing;
 }
 
 /* battle_aiGetAttack4Timing(battle object) -> first result: duration, second result: boost */
 Next battle_aiGetAttack4Timing(void) {
-    Attack4Timing timing = get_attack4_timing(G(u8, A_byte_8105768), R5);
+    Attack4Timing timing = get_attack4_timing(G(u8, A_byte_8105768), G(BattleObject, R5));
     R0 = timing.duration;
     R1 = timing.boost;
     RETURN_TO_CALLER();
@@ -109428,7 +109401,7 @@ Next aiAttack_startTimingAttack_8105828(void) {
 /* ── battle_aiStartAttack ── */
 AiTierResult get_ai_difficulty_tier(BattleObject *battleObject, u32 incomingDifficulty);
 AIAttackVars *battle_ai_store_attack_damage(u32 attack_index, BattleObject *battle_object);
-Attack4Timing get_attack4_timing(const u8 *timing_tables, u32 battle_object);
+Attack4Timing get_attack4_timing(const u8 *timing_tables, BattleObject *battle_object);
 FindPlayerResult find_player_actor(u32 alliance);
 u32 set_attack_zero(u32 attack, u32 object);
 
@@ -109451,7 +109424,7 @@ AIAttackVars *start_ai_attack_battle_aiStartAttack(BattleObject *object, AIAttac
 
     /* Attack parameters and timing */
     AIAttackVars *paramSlot = battle_ai_store_attack_damage(AI_ATTACK_PARAM_SET, object);
-    Attack4Timing timing = get_attack4_timing(timingTables, (uintptr_t)object);
+    Attack4Timing timing = get_attack4_timing((u8 *)timingTables, object);
     aiVars->AttackDuration = timing.duration;
     aiVars->AttackBoost2 = timing.boost;
 
@@ -109477,10 +109450,10 @@ Next battle_aiStartAttack(void) {
 
 /* ── battle_aiLoadAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_battle_aiLoadAttackParams(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { ATTACK_TABLE_ROW_BYTES = 8 };
@@ -110100,7 +110073,7 @@ static u32 charge_then_spawn_step(u32 r1, u32 r2, u32 r3, BattleObject *r5, AIAt
     r5->CurAnim = 0x18;
     u32 spawned = call_object_spawnLinkedType41Helper_aiAttack_chargeThenSpawnHelper_8105B84(r3, 0, (uintptr_t)r5).r0;
     /* Read the scratch pointer after the spawn call, as the original does. */
-    u32 *scratch = G(u32, r7->ScratchVarWord);
+    u32 *scratch = r7->ScratchWords;
     *scratch = spawned;
     /* The disassembly stores at HitElement's offset, not at r7 itself. */
     r7->StepAndInitFlag = AI_ATTACK_STEP_MOVE;
@@ -113528,10 +113501,10 @@ static inline void call_ai_initAttack(BattleObject *object, AIAttackVars *attack
     ai_init_attack(object, attack_vars);
 }
 
-void init_ai_attack_vars_and_start(u32 battleObject, AIAttackVars *aiVars);
+void init_ai_attack_vars_and_start(BattleObject *battleObject, AIAttackVars *aiVars);
 /* generated wrapper: aiAttack_initVarsAndStartAttack_8106C0E calls its typed function init_ai_attack_vars_and_start directly (C values, no guest registers) */
 static inline void call_aiAttack_initVarsAndStartAttack_8106C0E(u32 battleObject, AIAttackVars *aiVars) {
-    init_ai_attack_vars_and_start(battleObject, aiVars);
+    init_ai_attack_vars_and_start(G(BattleObject, battleObject), aiVars);
 }
 
 void init_panel_target_attack(BattleObject *attackerObj, AIAttackVars *aiVars);
@@ -113861,10 +113834,10 @@ Next battle_checkOpponentPlayerFlagSet_8106A60(void) {
 
 /* ── aiAttack_getFlagBoostedTierValue_8106A84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8106A84(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -114001,10 +113974,10 @@ Next aiAttack_getTierByte_8106ABC(void) {
 
 /* ── aiAttack_getTierByte_8106AD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8106AD0(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up the tier value for the object through this routine's 4-byte table
@@ -114021,10 +113994,10 @@ Next aiAttack_getTierByte_8106AD0(void) {
 
 /* ── battle_getAiAttackBoost2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_getAiAttackBoost2(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Second AI attack boost for the battle object: ai_getTableByteByDifficultyTier_800FE28 derives it from the
@@ -114091,39 +114064,39 @@ Next ai_getTierByte60To30_8106AF8(void) {
 }
 
 /* ── ai_getDifficultyTierSingleByte_8106B0C ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* Return the byte of this routine's 4-byte tier table (14 14 10 10 in hex)
  * that matches the enemy AI difficulty tier of the object. */
-u32 lookup_difficulty_tier(const u8 *valuesByTier, u32 object) {
-    return read_ai_tier_byte(valuesByTier, object);
+u32 lookup_difficulty_tier(const u8 *valuesByTier, BattleObject *object) {
+    return read_ai_tier_byte((u8 *)valuesByTier, object);
 }
 
 /* ai_getDifficultyTierSingleByte_8106B0C(r5 = object) -> r0 */
 Next ai_getDifficultyTierSingleByte_8106B0C(void) {
-    R0 = lookup_difficulty_tier(G(u8, A_dword_8106B1C), R5);
+    R0 = lookup_difficulty_tier(G(u8, A_dword_8106B1C), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ai_getTierBytePair_8106B20 ── */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 
 /* The byte table holds one row per value, each with one entry per AI difficulty tier. */
 enum { AI_TIER_COUNT = 4 };
 
 /* Looks up both rows of a two-row table at the enemy AI difficulty tier of tier_source:
  * first_tier comes from the first row, second_tier from the second. */
-BytePair_sub_8106B20 read_byte_pair(const u8 *tier_table, u32 tier_source) {
+BytePair_sub_8106B20 read_byte_pair(const u8 *tier_table, BattleObject *tier_source) {
     BytePair_sub_8106B20 pair;
 
-    pair.first_tier = read_ai_tier_byte(tier_table, tier_source);
-    pair.second_tier = read_ai_tier_byte(tier_table + AI_TIER_COUNT, tier_source);
+    pair.first_tier = read_ai_tier_byte((u8 *)tier_table, tier_source);
+    pair.second_tier = read_ai_tier_byte((u8 *)tier_table + AI_TIER_COUNT, tier_source);
     return pair;
 }
 
 /* ai_getTierBytePair_8106B20(r5 = object whose AI tier is used) -> r0, r1 */
 Next ai_getTierBytePair_8106B20(void) {
-    BytePair_sub_8106B20 pair = read_byte_pair(G(u8, A_byte_8106B3C), R5);
+    BytePair_sub_8106B20 pair = read_byte_pair(G(u8, A_byte_8106B3C), G(BattleObject, R5));
 
     R0 = pair.first_tier;
     R1 = pair.second_tier;
@@ -114132,10 +114105,10 @@ Next ai_getTierBytePair_8106B20(void) {
 
 /* ── ai_getAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Look up how long this AI's attack lasts. ai_getTableByteByDifficultyTier_800FE28 picks the value for the
@@ -114154,10 +114127,10 @@ Next ai_getAttackDuration(void) {
 
 /* ── ai_getAttackInitTierPair_8106B58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8106B58(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Two results from ai_getTableByteByDifficultyTier_800FE28, one for each of the two per-tier byte lists
@@ -114418,26 +114391,26 @@ static inline call_object_setAttack0_result_aiAttack_initVarsAndStartAttack_8106
 /* Set up this battle object's AI attack variables and start its attack.
  * battleObject is r5; aiVars is the guest address of the attack-state block (r7).
  * The last call (object_setAttack0) leaves its result registers and flags for the caller. */
-void init_ai_attack_vars_and_start(u32 battleObject, AIAttackVars *aiVars) {
-    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_aiAttack_initVarsAndStartAttack_8106C0E(battleObject).r0;
+void init_ai_attack_vars_and_start(BattleObject *battleObject, AIAttackVars *aiVars) {
+    u32 difficultyTier = call_battle_getAiDifficultyTier_800FE36_aiAttack_initVarsAndStartAttack_8106C0E((u32)(uintptr_t)battleObject).r0;
     aiVars->AttackVariant = difficultyTier;
     aiVars->HitElementFlags = 3;
 
-    call_sub_8106CEA_aiAttack_initVarsAndStartAttack_8106C0E(1, battleObject);
+    call_sub_8106CEA_aiAttack_initVarsAndStartAttack_8106C0E(1, (u32)(uintptr_t)battleObject);
 
-    u32 attackDuration = call_sub_8106AD0(battleObject);
+    u32 attackDuration = call_sub_8106AD0((u32)(uintptr_t)battleObject);
     aiVars->AttackDuration = attackDuration;
 
-    u32 attackBoost2 = call_battle_getAiAttackBoost2(battleObject);
+    u32 attackBoost2 = call_battle_getAiAttackBoost2((u32)(uintptr_t)battleObject);
     aiVars->AttackBoost2 = attackBoost2;
 
-    call_object_setAttack0_aiAttack_initVarsAndStartAttack_8106C0E(0xB, battleObject);
+    call_object_setAttack0_aiAttack_initVarsAndStartAttack_8106C0E(0xB, (u32)(uintptr_t)battleObject);
 }
 
 /* aiAttack_initVarsAndStartAttack_8106C0E: r5 = battle object, r7 = AI attack vars.
  * Results (r0-r2 and flags) are left by the final object_setAttack0 call. */
 Next aiAttack_initVarsAndStartAttack_8106C0E(void) {
-    init_ai_attack_vars_and_start(R5, G(AIAttackVars, R7));
+    init_ai_attack_vars_and_start(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -114727,10 +114700,10 @@ Next aiAttack_initTimedPanelTargetAttack_8106CAC(void) {
 
 /* ── aiAttack_setDamageFromVersionTables_8106CEA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_sub_8106CEA(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { AI_DAMAGE_TABLE_ROW_BYTES = 8 };
@@ -114756,10 +114729,10 @@ Next aiAttack_setDamageFromVersionTables_8106CEA(void) {
 
 /* ── aiAttack_getPackedDamageForVersion_8106D18 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_aiAttack_getPackedDamageForVersion_8106D18(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 enum { ATTACK_DAMAGE_ROW_BYTES = 8 };
@@ -119829,7 +119802,7 @@ Next ai_attackSpawnPanelPattern(void) {
  * column = PanelX plus the facing direction (+1/-1), row = PanelY. */
 
 FrontDirection front_direction_of(BattleObject *obj);
-SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_and_init_type3(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, u32 preserved_a, u32 preserved_b);
+SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_and_init_type3(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, BattleObject *preserved_a, u32 preserved_b);
 
 enum {
     FRONT_OBJECT_SPAWN_HEIGHT = 16 << 16, /* fourth spawn argument, 16.0 in 16.16 fixed point */
@@ -119844,7 +119817,7 @@ SpawnInitResult_battle_SpawnAndInitObjectType3_80C4FFE spawn_object_at_front_pan
     u32 scratch = attackVars->ScratchVarWord;
 
     return spawn_and_init_type3(column, row, spawnParam, FRONT_OBJECT_SPAWN_HEIGHT, FRONT_OBJECT_SPAWN_PARAM,
-                                (uintptr_t)object, scratch);
+                                object, scratch);
 }
 
 /* sub_8107B06: r2, r5 (object), r7 (attack vars) in; spawns at the front panel. */
@@ -120471,10 +120444,10 @@ Next loc_8107E74(void) {
 
 /* ── ai_pickAttackValue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_pickAttackValue(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -120515,10 +120488,10 @@ Next ai_pickAttackValue(void) {
 
 /* ── ai_getAttack0DurationFromData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttack0DurationFromData(const u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte((u8 *)valuesByTier, tier_source);
+    return read_ai_tier_byte((u8 *)valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Attack 0 duration for this battle object: the byte in the duration table
@@ -120527,7 +120500,7 @@ static inline u32 call_sub_800FE28_ai_getAttack0DurationFromData(const u8 *value
  * here and not read through a guest-address cast. */
 u32 get_attack0_duration(u32 battleObject) {
     const u8 *attack0DurationTable = (const u8 *)A_dword_8107EF8; /* ROM table of attack-0 durations by AI tier */
-    return call_sub_800FE28_ai_getAttack0DurationFromData(attack0DurationTable, battleObject);
+    return call_sub_800FE28_ai_getAttack0DurationFromData((u8 *)attack0DurationTable, battleObject);
 }
 
 Next ai_getAttack0DurationFromData(void) {
@@ -120537,10 +120510,10 @@ Next ai_getAttack0DurationFromData(void) {
 
 /* ── battle_aiLoadAttack0Data ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_battle_aiLoadAttack0Data(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 load_attack0_data(u32 battleObject) {
@@ -120554,10 +120527,10 @@ Next battle_aiLoadAttack0Data(void) {
 
 /* ── ai_pickAttackDuration ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_pickAttackDuration(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Pick an attack duration from the AI's duration table. */
@@ -120572,10 +120545,10 @@ Next ai_pickAttackDuration(void) {
 
 /* ── ai_getAttackBoostValue ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_getAttackBoostValue(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* byte_8107F40 holds two consecutive per-tier tables of this many entries each. */
@@ -120597,10 +120570,10 @@ Next ai_getAttackBoostValue(void) {
 
 /* ── ai_getDifficultyTierByte_8107F48 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107F48(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 u32 get_object_table_value(u32 object) {
@@ -120614,10 +120587,10 @@ Next ai_getDifficultyTierByte_8107F48(void) {
 
 /* ── ai_getTierBytePair_8107F5C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107F5C(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 enum { AI_TIER_TABLE_SIZE = 4 };
@@ -120639,11 +120612,11 @@ Next ai_getTierBytePair_8107F5C(void) {
 
 /* ── ai_getAttackDurationByTier ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers).
  * The table is passed as its ROM address and converted to a pointer here. */
 static inline u32 call_sub_800FE28_ai_getAttackDurationByTier(u8 *tierTableAddress, u32 tier_source) {
-    return read_ai_tier_byte((const u8 *)tierTableAddress, tier_source);
+    return read_ai_tier_byte((const u8 *)tierTableAddress, G(BattleObject, tier_source));
 }
 
 /* Look up the attack duration for the enemy's difficulty tier.
@@ -120660,10 +120633,10 @@ Next ai_getAttackDurationByTier(void) {
 
 /* ── ai_getTierBytePair_8107F94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107F94(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 enum { AI_TIER_TABLE_SIZE_sub_8107F94 = 4 };
@@ -120684,10 +120657,10 @@ Next ai_getTierBytePair_8107F94(void) {
 
 /* ── ai_getTierByte_8107FB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107FB8(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Return the byte for the enemy's AI difficulty tier from the table at dword_8107FC8,
@@ -120704,10 +120677,10 @@ Next ai_getTierByte_8107FB8(void) {
 
 /* ── ai_getTierByte14_8107FCC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_sub_8107FCC(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Passes the fill pattern 0x14141414 (via its address in ROM) and the caller's r5 to
@@ -120725,10 +120698,10 @@ Next ai_getTierByte14_8107FCC(void) {
 
 /* ── ai_rollAttackTimer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 read_ai_tier_byte(const u8 *valuesByTier, u32 tier_source);
+u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source);
 /* generated wrapper: ai_getTableByteByDifficultyTier_800FE28 calls its typed function read_ai_tier_byte directly (C values, no guest registers) */
 static inline u32 call_sub_800FE28_ai_rollAttackTimer(u8 *valuesByTier, u32 tier_source) {
-    return read_ai_tier_byte(valuesByTier, tier_source);
+    return read_ai_tier_byte(valuesByTier, G(BattleObject, tier_source));
 }
 
 /* Picks the AI's attack timer value: the entry of the byte table at byte_8107FF0
@@ -121169,10 +121142,10 @@ Next ai_initAttack0E_81080E6(void) {
 
 /* ── ai_loadAttackParams ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_ai_loadAttackParams(u32 table, u32 battle_object) {
-    return lookup_versioned_table_entry(table, G(BattleObject, battle_object)).r0;
+    return lookup_versioned_table_entry(G(u16, table), G(BattleObject, battle_object)).r0;
 }
 
 enum { ATTACK_PARAM_ROW_BYTES = 8 };
@@ -121197,10 +121170,10 @@ Next ai_loadAttackParams(void) {
 
 /* ── battle_aiGetDifficultyParamPair ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-TableEntryResult lookup_versioned_table_entry(u32 table, BattleObject *battle_object);
+TableEntryResult lookup_versioned_table_entry(u16 *table, BattleObject *battle_object);
 /* generated wrapper: battle_aiGetVersionedTableEntry_800FE12 calls its typed function lookup_versioned_table_entry directly (C values, no guest registers) */
 static inline u32 call_battle_aiGetVersionedTableEntry_800FE12_battle_aiGetDifficultyParamPair(u32 table, BattleObject *battle_object) {
-    return lookup_versioned_table_entry(table, battle_object).r0;
+    return lookup_versioned_table_entry(G(u16, table), battle_object).r0;
 }
 
 /* Each difficulty row contains four version-specific 16-bit values. */
@@ -124670,7 +124643,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_enemy_applyVersionChange_810
 Struct2Lookup lookup_enemy_struct2(u32 enemy_idx);
 /* generated wrapper: enemy_getStruct2 calls its typed function lookup_enemy_struct2 directly (C values, no guest registers) */
 static inline u32 call_enemy_getStruct2(u32 enemy_idx) {
-    return lookup_enemy_struct2(enemy_idx).r0;
+    return (u32)(uintptr_t)lookup_enemy_struct2(enemy_idx).r0;
 }
 
 /* Apply a version change to an enemy battle object: update palette,
@@ -125024,7 +124997,7 @@ void pick_random_panel_from_offset_list(u32 panel_x, u32 panel_y, u32 required_f
 void pick_random_panel_for_object_pickRandomPanelByAlliance_8109708(u32 panel_x, u32 panel_y, u32 list_index,
                                                                     const u32 *param_table, BattleObject *object) {
     u32 alliance = object->Alliance;
-    PanelParamPair filter = get_alliance_dependent_panel_param_args(param_table, object);
+    PanelParamPair filter = get_alliance_dependent_panel_param_args((u32 *)param_table, object);
 
     pick_random_panel_from_offset_list(panel_x, panel_y, filter.param, filter.args, list_index, alliance);
 }
@@ -126561,7 +126534,7 @@ static AttackTimerResult_battle_attackTimerTick_8109CBC attack_timer_tick_battle
         return out;
 
     /* Timer expired. */
-    u32 *scratch = G(u32, ai->ScratchVarWord);
+    u32 *scratch = ai->ScratchWords;
     if (*scratch != 0) {
         u32 list_entry = object->ExtraWord64;
         call_battleObject_removeFromNextList_800AA40(list_entry, (uintptr_t)object);
@@ -127040,7 +127013,7 @@ static u32 tick_ai_attack_timer(BattleObject *r5, AIAttackVars *r7) {
     extra = r5->ExtraWord64;
     ai_add_unique(extra);
 
-    u32 *attack_ptr = G(u32, r7->ScratchVarWord);
+    u32 *attack_ptr = r7->ScratchWords;
     *attack_ptr = 0;
 
     u32 callee_r0 = ai_exit_attack(0, (u32)(uintptr_t)attack_ptr);
@@ -128169,7 +128142,7 @@ static PanelSearchResult_sub_810A254 find_acceptable_panel_in_column(BattleObjec
         u32 panelX = battleObject->PanelX;
         u32 panelY = battleObject->PanelY + rowDelta;
 
-        PanelParamPair params = get_alliance_dependent_panel_param_args(panelParamTable, battleObject);
+        PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)panelParamTable, battleObject);
 
         PanelCheckResult_object_checkPanelParameters check =
             check_panel_flags(panelX, panelY, params.param, params.args);
@@ -128217,7 +128190,7 @@ static void dispatch_ai_attack_step_battle_aiAttackVars_dispatch_810A3AC(const A
 /* Preserve the address-based interface used by other callers. */
 void run_ai_attack_step(AIAttackVars *attack_vars_addr) {
     const AIAttackVars *attack_vars = (const AIAttackVars *)(uintptr_t)attack_vars_addr;
-    dispatch_ai_attack_step_battle_aiAttackVars_dispatch_810A3AC(attack_vars);
+    dispatch_ai_attack_step_battle_aiAttackVars_dispatch_810A3AC((AIAttackVars *)attack_vars);
 }
 
 Next battle_aiAttackVars_dispatch_810A3AC(void) {
@@ -130850,7 +130823,7 @@ static void pick_random_panel_from_effect_param(BattleObject *effect, const u32 
     u32 panel_x = effect->PanelX;
     u32 panel_y = effect->PanelY;
 
-    PanelParamPair panel_flags = get_alliance_dependent_panel_param_args(param_table, effect);
+    PanelParamPair panel_flags = get_alliance_dependent_panel_param_args((u32 *)param_table, effect);
 
     pick_random_panel_from_offset_list(panel_x, panel_y, panel_flags.param, panel_flags.args,
                                        PANEL_OFFSET_LIST_INDEX, effect->Alliance);
@@ -130875,7 +130848,7 @@ PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forb
  * and run the random panel picker with them. The picker's result is this function's result. */
 PanelPick_sub_8015C94 pick_random_panel_for_alliance(const u32 *alliance_params_table,
                                                             BattleObject *object) {
-    PanelParamPair panel_params = get_alliance_dependent_panel_param_args(alliance_params_table, object);
+    PanelParamPair panel_params = get_alliance_dependent_panel_param_args((u32 *)alliance_params_table, object);
 
     return pick_random_other_panel_sub_8015C94(panel_params.param, panel_params.args, object);
 }
@@ -133411,55 +133384,29 @@ Next ai_swordyTryStepOrFlipDir(void) {
 }
 
 /* ── battle_checkAlliancePanelAtObjectPos ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_checkAlliancePanelAtObjectPos;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkAlliancePanelAtObjectPos call_GetAllianceDependentPanelParamArgs_battle_checkAlliancePanelAtObjectPos(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_checkAlliancePanelAtObjectPos){ R2, R3 };
-}
-
-typedef struct { u32 r0, r2, r3, r4, r5; } call_object_checkPanelParameters_result_battle_checkAlliancePanelAtObjectPos;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_battle_checkAlliancePanelAtObjectPos call_object_checkPanelParameters_battle_checkAlliancePanelAtObjectPos(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_battle_checkAlliancePanelAtObjectPos){ R0, R2, R3, R4, R5 };
-}
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
 /* Check whether the panel a battle object occupies is valid for its side.
  *
- * The panel position is (PanelX, PanelY + ExtraVars[2]); the alliance-dependent
- * panel parameter table byte_810B6E0 supplies the limits via
- * GetAllianceDependentPanelParamArgs, and object_checkPanelParameters validates
- * the position against them. Returns the panel coordinates in r0/r1 with Z
- * clear when the check passed. r0/r1 are the coordinates, not the check's
- * result: the original pushes them before the calls and pops them back over
- * the callee's r0/r1 right after reading the flags. r4/r5 end exactly as
- * object_checkPanelParameters leaves them, as in the original. */
-
-
+ * The panel position is (PanelX, PanelY + vertical offset). The table
+ * byte_810B6E0 supplies the alliance-dependent flag masks, and the panel at
+ * that position is tested against them. Gives the panel coordinates and the
+ * check's result, which is nonzero when the panel passed. */
 PanelCheckResult_battle_checkAlliancePanelAtObjectPos check_alliance_panel_at_object(BattleObject *object) {
     PanelCheckResult_battle_checkAlliancePanelAtObjectPos result;
 
     result.panel_x = object->PanelX;
-    result.panel_y = object->PanelY
-                   + object->ExtraWord68;
+    result.panel_y = object->PanelY + object->ExtraWord68;
 
-    call_GetAllianceDependentPanelParamArgs_result_battle_checkAlliancePanelAtObjectPos params =
-        call_GetAllianceDependentPanelParamArgs_battle_checkAlliancePanelAtObjectPos(A_byte_810B6E0, (uintptr_t)object);
+    PanelParamPair masks = get_alliance_dependent_panel_param_args(byte_810B6E0, object);
 
-    result.check_r0 = call_object_checkPanelParameters_battle_checkAlliancePanelAtObjectPos(
-        result.panel_x, result.panel_y, params.r2, params.r3).r0;
+    result.check_r0 = check_panel_flags(
+        result.panel_x, result.panel_y, masks.param, masks.args).result;
     return result;
 }
 
-/* battle_checkAlliancePanelAtObjectPos(r5 = object) -> nz r0 r1 (r4 r5 pass through) */
+/* battle_checkAlliancePanelAtObjectPos(r5 = object) -> nz r0 r1 (r3 as the panel check leaves it; r4 r5 pass through) */
 Next battle_checkAlliancePanelAtObjectPos(void) {
     PanelCheckResult_battle_checkAlliancePanelAtObjectPos result = check_alliance_panel_at_object(G(BattleObject, R5));
     R0 = result.panel_x;
@@ -133628,10 +133575,10 @@ PanelFlagResult_panelFlagCheck_8015D80 ai_pick_panel_by_team_flag(BattleObject *
     u32 panel_y = battle_object->PanelY;
 
     /* Team-dependent panel parameters, chosen by the object's alliance. */
-    PanelParamPair params = get_alliance_dependent_panel_param_args(param_table, battle_object);
+    PanelParamPair params = get_alliance_dependent_panel_param_args((u32 *)param_table, battle_object);
 
     /* Pick a panel from the relative-offset candidate list, filtered by those parameters. */
-    return panel_flag_check(panel_x, panel_y, params.param, params.args, panel_offsets, battle_object);
+    return panel_flag_check(panel_x, panel_y, params.param, params.args, (s8 *)panel_offsets, battle_object);
 }
 
 /* Thin adapter: r5 = battle object. Returns the flag check's result and flags. */

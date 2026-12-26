@@ -20,7 +20,7 @@
 #define CUTSCENE_BLOCK_SRC      0x10   /* source words start at record+0x10 */
 #define CUTSCENE_BLOCK_DST      0x5C   /* destination words start at base+0x5C */
 
-CutsceneCopyResult copy_cutscene_state(u32 record) {
+CutsceneCopyResult copy_cutscene_state(CutsceneSourceRecord *record) {
     CutsceneCopyResult result;
     /* The state base is loaded through the area state pointer's +4 slot. */
     u32 base = LD32(A_areaStatePointer_8086D18 + 4);
@@ -30,11 +30,11 @@ CutsceneCopyResult copy_cutscene_state(u32 record) {
 
     /* Header: nine bytes, record+5..+0xD to base+1..+9 */
     for (i = 0; i < CUTSCENE_HEADER_BYTES; i++)
-        ST8(base + CUTSCENE_HEADER_DST + i, LD8(record + CUTSCENE_HEADER_SRC + i));
+        ST8(base + CUTSCENE_HEADER_DST + i, LD8((u32)(uintptr_t)record + CUTSCENE_HEADER_SRC + i));
 
     /* Block: 33 words, record+0x10 onward to base+0x5C onward */
     for (i = 0; i < CUTSCENE_BLOCK_WORDS; i++) {
-        ST32(base + dstOffset, LD32(record + srcOffset));
+        ST32(base + dstOffset, LD32((u32)(uintptr_t)record + srcOffset));
         srcOffset += 4;
         dstOffset += 4;
     }
@@ -48,7 +48,7 @@ CutsceneCopyResult copy_cutscene_state(u32 record) {
 
 /* sub_80871F4(r5 = record) -> r1 r2 r3 r4 */
 Next sub_80871F4(void) {
-    CutsceneCopyResult copy = copy_cutscene_state(R5);
+    CutsceneCopyResult copy = copy_cutscene_state(G(CutsceneSourceRecord, R5));
     R1 = copy.srcOffset;
     R2 = copy.dstOffset;
     R3 = copy.base;
@@ -64,36 +64,41 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
     set_event_flag_e17_b0_f7();
 }
 
-/* Save-state trail layout: a 9-byte header is copied from the save state into the
- * trail buffer, then 33 words of trail data follow from offset 0x5C. */
-#define TRAIL_HEADER_BYTES    9
-#define TRAIL_HEADER_SRC_OFS  1     /* first header byte in the save state */
-#define TRAIL_HEADER_DST_OFS  5     /* first header byte in the trail buffer */
-#define TRAIL_WORDS           0x21
-#define TRAIL_WORD_SRC_OFS    0x5C  /* first trail word in the save state */
-#define TRAIL_WORD_DST_OFS    0x10  /* first trail word in the trail buffer */
+enum {
+    TRAIL_HEADER_BYTES = 9,
+    TRAIL_WORDS = 33
+};
 
-/* Copies the player trail from the save state into the trail buffer at `trail`,
- * then sets the trail-copied flag. Returns the save-state offset just past the
- * last copied word (0xE0), which the original leaves in r2. */
-u32 copy_player_trail_from_save(u32 trail) {
-    u32 save = beastStartScreenCutscene_8086D1C;
+
+/* Active player trail buffer, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x5];
+    u8 header[TRAIL_HEADER_BYTES];
+    u8 pad_0E[0x2];
+    u32 words[TRAIL_WORDS];
+} PlayerTrail;
+
+/* Copies the player trail from the save state into the active trail buffer, then
+ * sets the trail-copied event flag. Returns the size of the saved record, which
+ * is the save-state offset just past the last copied word. */
+u32 copy_player_trail_from_save(PlayerTrail *trail) {
+
+    SavedPlayerTrail *save = beastStartScreenCutscene_8086D1C;
     u32 i;
 
     for (i = 0; i < TRAIL_HEADER_BYTES; i++)
-        ST8(trail + TRAIL_HEADER_DST_OFS + i, LD8(save + TRAIL_HEADER_SRC_OFS + i));
+        trail->header[i] = save->header[i];
 
     for (i = 0; i < TRAIL_WORDS; i++)
-        ST32(trail + TRAIL_WORD_DST_OFS + 4 * i,
-             LD32(save + TRAIL_WORD_SRC_OFS + 4 * i));
+        trail->words[i] = save->words[i];
 
     call_reqBBS_setFlag_e17b0f7_8140A00();
-    return TRAIL_WORD_SRC_OFS + 4 * TRAIL_WORDS;
+    return sizeof(SavedPlayerTrail);
 }
 
 /* init_copyPlayerTrailFromSave(r5 = trail buffer) -> r2.
  * r4 and r7 are restored by the original's pop, so they keep their entry values. */
 Next init_copyPlayerTrailFromSave(void) {
-    R2 = copy_player_trail_from_save(R5);
+    R2 = copy_player_trail_from_save(G(PlayerTrail, R5));
     RETURN_TO_CALLER();
 }

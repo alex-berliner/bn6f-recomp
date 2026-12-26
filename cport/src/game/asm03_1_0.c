@@ -1989,7 +1989,7 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
  * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
 void setup_enter_map_after_warp(u32 r4, u32 r6) {
     /* Select the enter-map state in the main jump table. */
-    u8 *main_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *main_index_ptr = eToolkit.MainJumptableIndexPtr;
     *main_index_ptr = MAIN_JUMPTABLE_INDEX_ENTER_MAP;
 
     call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C();
@@ -2258,7 +2258,7 @@ static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviS
 
 MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
     /* Advance the main jumptable to step 4 */
-    u8 *jumptableIndexPtr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *jumptableIndexPtr = toolkit->MainJumptableIndexPtr;
     *jumptableIndexPtr = 4;
 
     /* Clear VRAM and the GFX buffers */
@@ -4144,7 +4144,7 @@ NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_
  * values are passed through to the loader unchanged. */
 NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a,
                                           u32 free_context_b, u32 free_context_c) {
-    return load_npc_list(empty_list, entry_script, free_context_a, free_context_b, free_context_c);
+    return load_npc_list((u32 *)empty_list, entry_script, free_context_a, free_context_b, free_context_c);
 }
 
 /* npc_freeAllObjectsIfDifferentMap_80351b4: the list is the single 0xFF word at dword_80351C4. */
@@ -5010,17 +5010,24 @@ Next claimNextPendingRequest_8035756(void) {
 }
 
 /* ── start_postFadeSceneJump ── */
+enum {
+    MAIN_INDEX_START_SCREEN_RENDER = 4,  /* main loop entry that renders the start screen */
+    POST_FADE_GAME_PROGRESS = 0x65,      /* game progress set for the scene entered after the fade */
+    POST_FADE_MAP_SUB_AREA = 0x62        /* map sub-area set for the scene entered after the fade */
+};
+
 /* After the screen fade: switch the main loop to the start-screen render path and point
  * the game state at map group 0, map 0, so that EnterMap runs from a fresh subsystem. */
 void jump_to_post_fade_scene(void) {
-    ST8(eToolkit.MainJumptableIndexPtr, 4);
+
+    *eToolkit.MainJumptableIndexPtr = MAIN_INDEX_START_SCREEN_RENDER;
 
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->MapGroup = 0;
     game_state->MapNumber = 0;
     game_state->SubsystemIndex = 0;
-    game_state->GameProgress = 0x65;
-    game_state->MapSubArea = 0x62;
+    game_state->GameProgress = POST_FADE_GAME_PROGRESS;
+    game_state->MapSubArea = POST_FADE_MAP_SUB_AREA;
 }
 
 /* start_postFadeSceneJump: the toolkit is always A_eToolkit, so no argument is passed. */

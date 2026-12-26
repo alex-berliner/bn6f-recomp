@@ -19,10 +19,10 @@ static inline void call_ZeroFillByByte_toolkit_resetToolState_813B768(u8 *dst, u
 /* Clear the toolkit's 16-bit counter and zero-fill its 16-byte buffer.
  * `toolkit` is the toolkit structure pointer (r10 on entry). */
 void toolkit_reset_tool_state(void) {
-    u16 *counter_ptr = G(u16, eToolkit.Unk2004334_Ptr);
+    u16 *counter_ptr = eToolkit.Unk2004334_Ptr;
     *counter_ptr = 0;
 
-    u8 *buffer_ptr = G(u8, eToolkit.Unk200431c_Ptr);
+    u8 *buffer_ptr = eToolkit.Unk200431c_Ptr;
     call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, 0x10);
 }
 
@@ -38,13 +38,13 @@ enum { BATTLE_OBJECT_SLOT_SIZE = 0x10 };
 
 /* Address of battle object slot `index`: the table holds BATTLE_OBJECT_SLOT_SIZE-byte
  * entries starting at StructArr_813944C. */
-u32 battle_object_slot_address(u32 index) {
-    return A_StructArr_813944C + index * BATTLE_OBJECT_SLOT_SIZE;
+u8 *battle_object_slot_address(u32 index) {
+    return StructArr_813944C + index * BATTLE_OBJECT_SLOT_SIZE;
 }
 
 /* battleObject_getByIndex_813B780(index) -> slot address, with the slot size as the second result */
 Next battleObject_getByIndex_813B780(void) {
-    R0 = battle_object_slot_address(R0);
+    R0 = (u32)(uintptr_t)battle_object_slot_address(R0);
     R2 = BATTLE_OBJECT_SLOT_SIZE;
     RETURN_TO_CALLER();
 }
@@ -311,8 +311,8 @@ enum {
  * eToolkit.Unk2004190_Ptr and the small block at eToolkit.Unk200414c_Ptr.
  * Both pointers are read before either fill, as the original does. */
 void zero_fill_toolkit_buffers(void) {
-    u32 big_buffer = eToolkit.Unk2004190_Ptr;
-    u32 small_buffer = eToolkit.Unk200414c_Ptr;
+    u32 big_buffer = (u32)(uintptr_t)eToolkit.Unk2004190_Ptr;
+    u32 small_buffer = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr;
 
     call_ZeroFillByWord(big_buffer, BIG_WORK_BUFFER_BYTES);
     call_ZeroFillByWord(small_buffer, SMALL_WORK_BUFFER_BYTES);
@@ -340,7 +340,7 @@ void stamp_area_pattern(u32 area_id, u32 pattern_id, u32 center_x, u32 center_y)
 
     u8 marker = area_id + 1;
     u32 pattern = call_ai_dispatchFromGlobalByte_ai_stampAreaPattern(pattern_id).r0;
-    u32 grid = eToolkit.Unk200414c_Ptr;
+    u32 grid = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr;
 
     for (u32 row = 0; row < GRID_SIZE_ai_stampAreaPattern; ++row) {
         u32 y = center_y - RADIUS + row;
@@ -365,12 +365,17 @@ Next ai_stampAreaPattern(void) {
 }
 
 /* ── battle_checkItemFlagFor_813B9B4 ── */
-/* Reads one byte of the battle item-flag table: the entry at flag_index + slot * 7,
- * where the table pointer lives in the toolkit struct. */
+enum {
+    ITEM_FLAGS_PER_SLOT = 7 /* bytes of the item-flag table that each slot owns */
+};
+
+/* Reads one byte of the battle item-flag table: the entry for flag_index in the
+ * given slot's row. The toolkit holds the pointer to the table. */
 u8 read_item_flag_byte(u32 flag_index, u32 slot) {
-    u8 *table = G(u8, eToolkit.Unk200414c_Ptr);
-    u32 entry_offset = flag_index + slot * 7;
-    return table[entry_offset];
+
+    u8 *table = eToolkit.Unk200414c_Ptr;
+    u32 entry_index = flag_index + slot * ITEM_FLAGS_PER_SLOT;
+    return table[entry_index];
 }
 
 /* battle_checkItemFlagFor_813B9B4(r0 = flag index, r1 = slot) -> r0 = flag byte, r2 = 7
@@ -378,7 +383,7 @@ u8 read_item_flag_byte(u32 flag_index, u32 slot) {
 Next battle_checkItemFlagFor_813B9B4(void) {
     R0 = read_item_flag_byte(R0, R1);
     SET_FLAGS_NZ(R0);
-    R2 = 7;
+    R2 = ITEM_FLAGS_PER_SLOT;
     RETURN_TO_CALLER();
 }
 
@@ -386,7 +391,7 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 /* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
  * Matching entries become 0 (free). */
 void release_matching_slots(u32 id) {
-    u8 *table = G(u8, eToolkit.Unk200414c_Ptr);
+    u8 *table = eToolkit.Unk200414c_Ptr;
     u32 wanted = id + 1;
     u32 i;
 
@@ -426,17 +431,17 @@ enum { UNK2004190_ENTRY_SIZE = 8 };
  * Returns the entry address and the entry size. */
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index) {
     Unk2004190Lookup result;
-    u32 table_base = eToolkit.Unk2004190_Ptr;
+    u8 *table_base = eToolkit.Unk2004190_Ptr;
 
     result.entry_stride = UNK2004190_ENTRY_SIZE;
-    result.entry_ptr = index * result.entry_stride + table_base;
+    result.entry_ptr = table_base + index * result.entry_stride;
     return result;
 }
 
 /* toolkit_getUnk2004190EntryPtr_813B9FC: entry index in, entry address and entry size out */
 Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
     Unk2004190Lookup lookup = toolkit_unk2004190_entry_ptr(R0);
-    R0 = lookup.entry_ptr;
+    R0 = (u32)(uintptr_t)lookup.entry_ptr;
     R2 = lookup.entry_stride;
     RETURN_TO_CALLER();
 }
@@ -451,7 +456,7 @@ Next toolkit_getUnk2004190EntryPtr_813B9FC(void) {
  * read, which the original leaves in r0. */
 u32 req_queueAddEntry_body(u32 attr01, u32 attr2,
                                   u32 layer, u32 position, u32 extra) {
-    u32 entry = eToolkit.Unk2004190_Ptr;
+    u32 entry = (u32)(uintptr_t)eToolkit.Unk2004190_Ptr;
     u32 slot;
     u32 head = 0;
 
@@ -514,10 +519,10 @@ enum {
 /* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
  * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
 void reset_text_script_buffers(void) {
-    copy_words_CopyWords(eToolkit.Unk200414c_Ptr,
+    copy_words_CopyWords((u32)(uintptr_t)eToolkit.Unk200414c_Ptr,
                          A_eTextScript201BA00,
                          TEXT_BUFFER_200414C_SIZE);
-    copy_words_CopyWords(eToolkit.Unk2004190_Ptr,
+    copy_words_CopyWords((u32)(uintptr_t)eToolkit.Unk2004190_Ptr,
                          A_byte_201BA40,
                          TEXT_BUFFER_2004190_SIZE);
 }
@@ -543,8 +548,8 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
  * then the navi customizer table. Each destination is read from the
  * toolkit just before its copy, as the original does. */
 void refill_text_script_buffers(void) {
-    copy_words_CopyWords(A_eTextScript201BA00, eToolkit.Unk200414c_Ptr, TEXT_SCRIPT_BLOCK_SIZE);
-    copy_words_CopyWords(A_byte_201BA40, eToolkit.Unk2004190_Ptr, NAVI_CUST_TABLE_SIZE);
+    copy_words_CopyWords(A_eTextScript201BA00, (u32)(uintptr_t)eToolkit.Unk200414c_Ptr, TEXT_SCRIPT_BLOCK_SIZE);
+    copy_words_CopyWords(A_byte_201BA40, (u32)(uintptr_t)eToolkit.Unk2004190_Ptr, NAVI_CUST_TABLE_SIZE);
 }
 
 /* navicust_copyBuffersToToolkit_813BA80: no arguments, no results. */
@@ -566,10 +571,10 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Copy the two toolkit staging buffers into their fixed work RAM areas. */
 void copy_toolkit_buffers(void) {
-    u32 first_src = eToolkit.Unk200414c_Ptr;
+    u32 first_src = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr;
     copy_words_CopyWords(first_src, A_byte_201BC40, BUFFER_200414C_SIZE);
 
-    u32 second_src = eToolkit.Unk2004190_Ptr;
+    u32 second_src = (u32)(uintptr_t)eToolkit.Unk2004190_Ptr;
     copy_words_CopyWords(second_src, A_byte_201BC80, BUFFER_2004190_SIZE);
 }
 
@@ -592,8 +597,8 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Copies the two fixed scene work areas into the buffers the toolkit points to. */
 void load_toolkit_scene_buffers(void) {
-    copy_words_CopyWords(A_byte_201BC40, eToolkit.Unk200414c_Ptr, SCENE_BUFFER_A_SIZE);
-    copy_words_CopyWords(A_byte_201BC80, eToolkit.Unk2004190_Ptr, SCENE_BUFFER_B_SIZE);
+    copy_words_CopyWords(A_byte_201BC40, (u32)(uintptr_t)eToolkit.Unk200414c_Ptr, SCENE_BUFFER_A_SIZE);
+    copy_words_CopyWords(A_byte_201BC80, (u32)(uintptr_t)eToolkit.Unk2004190_Ptr, SCENE_BUFFER_B_SIZE);
 }
 
 /* t4_loadToolkitSceneBuffers: no inputs or outputs; r3 is preserved across the copies. */
@@ -768,7 +773,7 @@ overlap_result check_piece_overlap(u32 dispatch_arg, u32 col_in, u32 row_in) {
 
     /* grid A = ai_dispatch result; grid B = toolkit table shifted to (col-3, row-3) */
     u32 ptr_a = ai.r0;
-    u32 base_b = ai.r10->Unk200414c_Ptr;
+    u32 base_b = (u32)(uintptr_t)ai.r10->Unk200414c_Ptr;
     s32 col_off = col_in - 3;
     s32 row_off = row_in - 3;
     u32 ptr_b = base_b + (7 * row_off + col_off);
@@ -865,7 +870,7 @@ static inline void call_sub_813C584(u8 *p) {
 /* Initialize the toolkit's battle-related state: zero several buffers, then run the
  * sub-init routines in sequence on the pointer pulled from the toolkit struct. */
 void init_battle_state_battle_initState_813BBD4(void) {
-    u8 *state_ptr = G(u8, eToolkit.Unk200431c_Ptr);
+    u8 *state_ptr = eToolkit.Unk200431c_Ptr;
     call_zero_fill(state_ptr, 0x10);
     call_zero_fill(unk_2006CF8, 0x31);
     call_zero_fill(unk_2006C88, 0x31);
@@ -897,13 +902,13 @@ static inline u32 call_get_random_id(u32 index, u32 count) {
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_get_toolkit_entry_ptr(u32 entry_num) {
-    return toolkit_unk2004190_entry_ptr(entry_num).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(entry_num).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline u32 call_lookup_object_by_flag(u32 flag) {
-    return battle_object_slot_address(flag);
+    return (u32)(uintptr_t)battle_object_slot_address(flag);
 }
 
 /* Categorize seven random IDs into two target arrays, skipping duplicates and
@@ -975,65 +980,75 @@ static inline u32 call_sub_813B9B4(u32 flag_index, u32 slot) {
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BC98(u32 index) {
+static inline u8 *call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BC98(u32 index) {
     return toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_sub_813B780_sub_813BC98(u32 index) {
+static inline u8 *call_sub_813B780_sub_813BC98(u32 index) {
     return battle_object_slot_address(index);
 }
 
-/* Marker byte array the game keeps at 0x2006C88; one slot per scanned entry. */
-#define MARKER_ARRAY unk_2006C88
+/* NaviCust slot entry (8 bytes), layout as this function uses it. */
+typedef struct {
+    u16 ProgramId; /* 0 when the slot is empty */
+    u8 pad_02[6];
+} NaviCustSlotEntry;
 
-/* Scan the 0x31 ally/entry records for the current battle.
+/* NaviCust program descriptor (0x10 bytes), layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 Type; /* 0 for a program, otherwise a plus part */
+    u8 pad_02[2];
+    u8 BugCategory;
+    u8 pad_05[0xB];
+} NaviCustProgramInfo;
+
+enum {
+    COMMAND_LINE_SQUARES = 7, /* columns of the NaviCust command line */
+    COMMAND_LINE_ROW = 3,     /* grid row the command line runs through */
+    NAVICUST_SLOT_COUNT = 0x31
+};
+
+/* One byte per slot: slot + 1 for each plus part found off the command line. */
+#define OFF_LINE_PLUS_PARTS unk_2006C88
+
+/* Check the NaviCust slots that are not on the command line.
  *
- * Seven fixed slots (partners 0..6) reserve their entry ids, taken from
- * battle_checkItemFlagFor_813B9B4(id, 3) - 1, and every scanned id that is reserved is skipped.
- * For each unreserved id the record pointer comes from the toolkit helper; an
- * empty record (first 16-bit word 0) is skipped.  Otherwise battleObject_getByIndex_813B780 maps
- * the record to an item descriptor: a usable item (type byte == 0) bumps the
- * caller's per-index rank counter at [r0 + item index], while any other type
- * marks the entry in the global marker array as (entry + 1).
- *
- * The original's local scratch array lives in its stack frame; it is never
- * passed to a callee, so a plain C array reproduces it.  R5/R7 are restored by
- * the original's pop and therefore leave the call unchanged. */
-void scan_entries_and_count_ranks(u8 *rank_array) {
-    u32 reserved_id[7];
+ * The slots on the command line are collected first (the grid stores slot + 1).
+ * Every other occupied slot is then looked up: a program placed off the line
+ * counts a bug of its category, while a plus part is listed as running. */
+void scan_entries_and_count_ranks(u8 *bug_counts) {
+    u32 command_line_slot[COMMAND_LINE_SQUARES];
 
-    for (u32 partner = 0; partner < 7; partner++)
-        reserved_id[partner] = call_sub_813B9B4(partner, 3) - 1;
+    for (u32 column = 0; column < COMMAND_LINE_SQUARES; column++)
+        command_line_slot[column] = call_sub_813B9B4(column, COMMAND_LINE_ROW) - 1;
 
-    for (u32 entry = 0; entry < 0x31; entry++) {
-        /* Skip ids claimed by the seven fixed partners. */
-        u32 t;
-        for (t = 0; t < 7; t++)
-            if (reserved_id[t] == entry)
+    for (u32 slot = 0; slot < NAVICUST_SLOT_COUNT; slot++) {
+        u32 column;
+        for (column = 0; column < COMMAND_LINE_SQUARES; column++)
+            if (command_line_slot[column] == slot)
                 break;
-        if (t < 7)
+        if (column < COMMAND_LINE_SQUARES)
             continue;
 
-        u32 record = call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BC98(entry);
-        if (LD16(record) == 0)
-            continue;                     /* empty record */
+        /* the slot and program lookups provide their addresses only as u32 numbers */
+        NaviCustSlotEntry *entry = (NaviCustSlotEntry *)call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BC98(slot);
+        u32 program_id = entry->ProgramId;
+        if (program_id == 0)
+            continue;
 
-        u32 item = call_sub_813B780_sub_813BC98(LD16(record));
+        NaviCustProgramInfo *program = (NaviCustProgramInfo *)call_sub_813B780_sub_813BC98(program_id);
 
-        if (LD8(item + 1) == 0) {
-            /* Usable item: bump the rank counter for its index. */
-            u32 idx = LD8(item + 4);
-            rank_array[idx] = (u32)rank_array[idx] + 1;
-        } else {
-            /* Unusable item: flag this entry in the marker array. */
-            MARKER_ARRAY[entry] = entry + 1;
-        }
+        if (program->Type == 0)
+            bug_counts[program->BugCategory]++;
+        else
+            OFF_LINE_PLUS_PARTS[slot] = slot + 1;
     }
 }
 
-/* battle_naviCustScanEntriesAndCountRanks_813BC98(r0 = rank counter array) -> (memory only) */
+/* battle_naviCustScanEntriesAndCountRanks_813BC98(r0 = bug counter array) -> (memory only) */
 Next battle_naviCustScanEntriesAndCountRanks_813BC98(void) {
     scan_entries_and_count_ranks(G(u8, R0));
     RETURN_TO_CALLER();
@@ -1088,7 +1103,7 @@ static inline void call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
 typedef struct { u32 r6, r7; u8 *r8; u32 r9, r10, r11, r12; } call_battleObject_collectTargetsInRegion_813BD90_result;
@@ -1194,7 +1209,7 @@ u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionAr
 
     s32 left = centerX - GRID_HALF;
     s32 y = centerY - GRID_HALF;
-    u32 gridRow = eToolkit.Unk200414c_Ptr + y * GRID_SIZE + left;
+    u32 gridRow = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr + y * GRID_SIZE + left;
 
     for (s32 row = 0; row < GRID_SIZE; row++) {
         if (y >= 0 && y < GRID_SIZE) {
@@ -1231,16 +1246,16 @@ Next battleObject_collectTargetsInRegion_813BD90(void) {
 
 /* ── battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline u32 call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 index) {
-    return battle_object_slot_address(index);
+    return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
 #define byte_2006C50_count 0x31
@@ -1256,7 +1271,7 @@ void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry) {
     u32 self_type = LD8(self_obj_ptr + 3);
 
     /* The counter array is reached through the toolkit at a fixed offset */
-    u8 *counter_base = G(u8, eToolkit.Unk200431c_Ptr);
+    u8 *counter_base = eToolkit.Unk200431c_Ptr;
 
     for (u32 i = 0; i < byte_2006C50_count; i++) {
         u32 slot = byte_2006C50[i];
@@ -1336,13 +1351,13 @@ static inline void call_ByteFill(u8 *buffer, u32 count, u32 value) {
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_813BEA8(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline u32 call_sub_813B780_sub_813BEA8(u32 index) {
-    return battle_object_slot_address(index);
+    return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
 /* Collect unique entry IDs from the toolkit's unknown-entry table into the
@@ -1404,7 +1419,7 @@ Next battle_naviCustCountDistinctColours_813BEA8(void) {
 /* Look up the table byte at index in the toolkit's Unk200431c table and cap it at 3.
  * Returns the capped value (the original computes min(byte, 3) unsigned). */
 static u32 get_unk200431c_byte_capped3(u32 index) {
-    u8 *table = G(u8, eToolkit.Unk200431c_Ptr);
+    u8 *table = eToolkit.Unk200431c_Ptr;
     u32 value = table[index];
     if (value > 3)
         value = 3;
@@ -1564,10 +1579,9 @@ static inline void call_ZeroFillByByte_pet_zeroStatSlotBuffer(u8 *dst, u32 num_b
 
 enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
 
-/* Clear the PET's stat slot buffer (found through the toolkit).
- * The fill's leftover value is left as the fill leaves it. */
+
 static void zero_stat_slot_buffer(void) {
-    u8 *buffer = G(u8, eToolkit.Unk200431c_Ptr);
+    u8 *buffer = eToolkit.Unk200431c_Ptr;
 
     call_ZeroFillByByte_pet_zeroStatSlotBuffer(buffer, STAT_SLOT_BUFFER_SIZE);
 }
@@ -1651,13 +1665,13 @@ static inline u32 call_battle_checkItemFlagFor_813B9B4(u32 flag_index, u32 slot)
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutApplyCrossChanges_813C06C(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline u32 call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(u32 index) {
-    return battle_object_slot_address(index);
+    return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
 typedef struct { u8 *r1; u32 r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
@@ -1678,7 +1692,7 @@ void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
     u32 primaryColors = A_byte_813C188 + variant * 14;
     u32 secondaryColors = A_byte_813C1A4 + variant * 14;
     u32 targetId = call_battle_checkItemFlagFor_813B9B4(item, flag);
-    u8 *slotIds = G(u8, eToolkit.Unk200414c_Ptr);
+    u8 *slotIds = eToolkit.Unk200414c_Ptr;
 
     for (u32 slot = 0; slot < 0x31; ++slot) {
         u32 id = slotIds[slot];
@@ -1730,13 +1744,13 @@ Next battle_beastOutApplyCrossChanges_813C06C(void) {
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_drawBoardTilemap(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline u32 call_battleObject_getByIndex_813B780_navicust_drawBoardTilemap(u32 index) {
-    return battle_object_slot_address(index);
+    return (u32)(uintptr_t)battle_object_slot_address(index);
 }
 
 u8 *beast_out_ap_power_table_entry(void);
@@ -1770,7 +1784,7 @@ static inline u8 *call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
 u32 draw_board_tilemap(u32 arg) {
     u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
     u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
-    u8 *owner_table = G(u8, eToolkit.Unk200414c_Ptr);
+    u8 *owner_table = eToolkit.Unk200414c_Ptr;
     u16 *dest = unk_30019E0;
 
     for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
@@ -2237,82 +2251,80 @@ static inline u32 call_lookup_battle_item(u32 col, u32 row) {
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
-static inline u32 call_get_item_entry_ptr(u32 item_id) {
+static inline u8 *call_get_item_entry_ptr(u32 item_id) {
     return toolkit_unk2004190_entry_ptr(item_id).entry_ptr;
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_resolve_item_object(u32 item_index) {
+static inline u8 *call_resolve_item_object(u32 item_index) {
     return battle_object_slot_address(item_index);
 }
 
-#define ITEM_BUFFER_SIZE   0x31
-#define GRID_DIMENSION     7
-#define GRID_ROW_STRIDE    15
-#define GRID_BASE_ROW      5
-#define GRID_BASE_COL      5
-#define KEY_ITEM_ID        0x71
-#define SLOT_TYPE_MATCH    3
+enum {
+    PROGRAM_LIST_SIZE   = 0x31, /* bytes in each scratch list of program numbers */
+    BOARD_SIZE_battleItems_countByType_813C584          = 7,    /* cells per side of the scanned board */
+    TABLE_ROW_STRIDE    = 15,   /* cells per row of the board table */
+    BOARD_ORIGIN_ROW    = 5,    /* board position inside the board table */
+    BOARD_ORIGIN_COLUMN = 5,
+    BOARD_KEY_ITEM      = 0x71, /* key item that selects the board table */
+    CELL_TYPE_BORDER    = 3
+};
 
-/*
- * Gather battle-network items from a 7x7 grid, sort them by ID,
- * and increment per-type counts in the caller-supplied array.
- *
- * count_array: pointer to a byte-per-type tally array (r0 on entry).
- */
-void gather_and_count_items(u8 *count_array) {
-    /* Clear the two scratch buffers */
-    call_zero_fill_sub_813C584(byte_2006D68, ITEM_BUFFER_SIZE);
-    call_zero_fill_sub_813C584(byte_2006DA0, ITEM_BUFFER_SIZE);
+/* Entry of the installed program array, layout as this function uses it. */
+typedef struct {
+    u16 DataIndex;
+    u8 pad_02[6];
+} ProgramEntry;
 
-    /*
-     * Scan the 7x7 item grid.  Each cell whose type byte equals 3
-     * contributes a battle-item entry (if one exists).
-     */
+/* Program data slot, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[4];
+    u8 BugCategory;
+    u8 pad_05[11];
+} ProgramData;
+
+/* Every program with a cell on a border cell of the board counts one bug of its
+ * category in bug_counts. */
+void gather_and_count_items(u8 *bug_counts) {
+    call_zero_fill_sub_813C584(byte_2006D68, PROGRAM_LIST_SIZE);
+    call_zero_fill_sub_813C584(byte_2006DA0, PROGRAM_LIST_SIZE);
+
+    /* Collect the program number of each occupied border cell. */
     int found_count = 0;
-    for (int row = 0; row < GRID_DIMENSION; row++) {
-        for (int col = 0; col < GRID_DIMENSION; col++) {
-            u32 key_status = call_check_key_item(KEY_ITEM_ID);
-            u8 *table      = call_get_indexed_data_table(key_status);
-            u32 offset     = (row + GRID_BASE_ROW) * GRID_ROW_STRIDE
-                           + (u32)(col + GRID_BASE_COL);
-            if (table[offset] == SLOT_TYPE_MATCH) {
-                u32 entry = call_lookup_battle_item(col, row);
-                if (entry != 0) {
-                    byte_2006D68[found_count] = entry;
+    for (int row = 0; row < BOARD_SIZE_battleItems_countByType_813C584; row++) {
+        for (int col = 0; col < BOARD_SIZE_battleItems_countByType_813C584; col++) {
+            u32 key_status = call_check_key_item(BOARD_KEY_ITEM);
+            u8 *board_table = call_get_indexed_data_table(key_status);
+            u32 cell = (row + BOARD_ORIGIN_ROW) * TABLE_ROW_STRIDE + col + BOARD_ORIGIN_COLUMN;
+            if (board_table[cell] == CELL_TYPE_BORDER) {
+                u32 program = call_lookup_battle_item(col, row);
+                if (program != 0) {
+                    byte_2006D68[found_count] = program;
                     found_count++;
                 }
             }
         }
     }
 
-    /*
-     * Stable counting-sort: for each possible ID value 1..48,
-     * copy the first matching entry from buffer1 into buffer2.
-     */
-    int sorted_count = 0;
-    for (int target = 1; target < ITEM_BUFFER_SIZE; target++) {
-        for (int i = 0; i < ITEM_BUFFER_SIZE; i++) {
-            if (byte_2006D68[i] == (u8)target) {
-                byte_2006DA0[sorted_count] = target;
-                sorted_count++;
+    /* List each collected program number once, in ascending order. */
+    int unique_count = 0;
+    for (int program = 1; program < PROGRAM_LIST_SIZE; program++) {
+        for (int i = 0; i < PROGRAM_LIST_SIZE; i++) {
+            if (byte_2006D68[i] == program) {
+                byte_2006DA0[unique_count] = program;
+                unique_count++;
                 break;
             }
         }
     }
 
-    /*
-     * Walk the sorted list until the first zero sentinel.  For each item,
-     * resolve its object, read the type field (offset 4), and increment
-     * count_array[type].
-     */
+    /* Count the bug category of each listed program, up to the zero terminator.
+     * Both lookups return plain numbers that hold addresses. */
     for (int i = 0; byte_2006DA0[i] != 0; i++) {
-        u32 entry_ptr  = call_get_item_entry_ptr((u32)byte_2006DA0[i] - 1);
-        u16 item_index = LD16(entry_ptr);
-        u32 object     = call_resolve_item_object(item_index);
-        u8 type_field  = LD8(object + 4);
-        count_array[type_field] = (u32)count_array[type_field] + 1;
+        const ProgramEntry *entry = (ProgramEntry *)call_get_item_entry_ptr(byte_2006DA0[i] - 1);
+        const ProgramData *data = (ProgramData *)call_resolve_item_object(entry->DataIndex);
+        bug_counts[data->BugCategory]++;
     }
 }
 
@@ -2344,7 +2356,7 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
 /* Clears the halfword that the toolkit's Unk2004334 pointer refers to.
  * The pointer is loaded from the toolkit struct at `toolkit`; nothing is returned. */
 void clear_toolkit_unk2004334_halfword(void) {
-    u16 *target = G(u16, eToolkit.Unk2004334_Ptr);
+    u16 *target = eToolkit.Unk2004334_Ptr;
     *target = 0;
 }
 
@@ -3680,54 +3692,35 @@ Next navicust_NCP_ChargMAX(void) {
 /* ── navicust_NCP_HPPlus50 ── */
 #define HP_PLUS_50_AMOUNT 0x32
 
-typedef struct {
-    u16 *statsAddr;      /* NaviCust stats block that was updated */
-    u32 oldHPBonus;     /* HP bonus before this program was applied */
-    u32 newHPBonus;     /* untruncated sum; only the low halfword is stored */
-} HPPlusResult;
-
 /* NaviCust program "HP+50": add 50 to the HP bonus, the first halfword of the
  * stats block the toolkit points to. */
-static HPPlusResult apply_hp_plus_50(void) {
-    HPPlusResult result;
+static void apply_hp_plus_50(void) {
 
-    result.statsAddr = G(u16, eToolkit.Unk2004334_Ptr);
-    result.oldHPBonus = *result.statsAddr;
-    result.newHPBonus = result.oldHPBonus + HP_PLUS_50_AMOUNT;
-    *result.statsAddr = result.newHPBonus;
-    return result;
+    u16 *hpBonus = eToolkit.Unk2004334_Ptr;
+
+    *hpBonus += HP_PLUS_50_AMOUNT;
 }
 
-/* navicust_NCP_HPPlus50: returns the stats block and the new HP bonus; the
- * flags come from the add. */
+/* navicust_NCP_HPPlus50 */
 Next navicust_NCP_HPPlus50(void) {
-    HPPlusResult result = apply_hp_plus_50();
+    apply_hp_plus_50();
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_HPPlus100 ── */
 #define HP_PLUS_100_BONUS 100
 
-/* Where the bonus was applied, and the value it held beforehand. */
-typedef struct {
-    u16 *bonusAddr;
-    u32 oldBonus;
-} HPBonusResult;
+/* NaviCust "HP+100" program: raise the HP bonus halfword by 100. */
+static void add_hp_plus_100(void) {
 
-/* NaviCust "HP+100" program: raise the HP bonus halfword in the toolkit by 100. */
-static HPBonusResult add_hp_plus_100(void) {
-    HPBonusResult result;
+    u16 *hpBonus = eToolkit.Unk2004334_Ptr;
 
-    result.bonusAddr = G(u16, eToolkit.Unk2004334_Ptr);
-    result.oldBonus = *result.bonusAddr;
-    *result.bonusAddr = result.oldBonus + HP_PLUS_100_BONUS;
-    return result;
+    *hpBonus += HP_PLUS_100_BONUS;
 }
 
-/* navicust_NCP_HPPlus100 -> bonus address in the first output, new bonus (untruncated) in the second,
- * flags of the add. */
+/* navicust_NCP_HPPlus100: no arguments and no results. */
 Next navicust_NCP_HPPlus100(void) {
-    HPBonusResult result = add_hp_plus_100();
+    add_hp_plus_100();
     RETURN_TO_CALLER();
 }
 
@@ -3745,54 +3738,42 @@ static u32 apply_hp_plus_200(u16 *bonus) {
 
 Next navicust_NCP_HPPlus200(void) {
     /* pointer field Unk2004334_Ptr is still u32 */
-    u32 update = apply_hp_plus_200(G(u16, eToolkit.Unk2004334_Ptr));
+    u32 update = apply_hp_plus_200(eToolkit.Unk2004334_Ptr);
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_HPPlus300 ── */
 #define NCP_HP_PLUS_300_BONUS 0x12C
 
-typedef struct {
-    u32 bonusAddr;   /* where the NaviCust HP bonus halfword lives */
-    u32 oldBonus;    /* HP bonus before this program was applied */
-} HPBonusUpdate_navicust_NCP_HPPlus300;
-
 /* NaviCust program "HP+300": add 300 to the accumulated max HP bonus.
- * eToolkit.Unk2004334_Ptr is declared void, so no struct describes the halfword it points to.
- * The halfword is therefore still read and written by address, with no offset added. */
-static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
-    HPBonusUpdate_navicust_NCP_HPPlus300 update;
+ * Returns the amount added. */
+static u32 add_hp_plus_300(void) {
 
-    update.bonusAddr = eToolkit.Unk2004334_Ptr;
-    /* no struct: NaviCust HP bonus halfword */
-    update.oldBonus = LD16(update.bonusAddr);
-    ST16(update.bonusAddr, update.oldBonus + NCP_HP_PLUS_300_BONUS);
-    return update;
+    u16 *hpBonus = eToolkit.Unk2004334_Ptr;
+
+    *hpBonus += NCP_HP_PLUS_300_BONUS;
+    return NCP_HP_PLUS_300_BONUS;
 }
 
-/* navicust_NCP_HPPlus300 (toolkit = A_eToolkit) -> bonus address, new bonus (untruncated),
- * amount added; flags from the addition */
+/* navicust_NCP_HPPlus300() -> r2 = amount added */
 Next navicust_NCP_HPPlus300(void) {
-    HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300();
-    R2 = NCP_HP_PLUS_300_BONUS;
+    R2 = add_hp_plus_300();
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_HPPlus400 ── */
-/* Navicust program "HP+400": the HP added to the max-HP bonus, in HP. */
-enum { NCP_HP_PLUS_BONUS = 400 };
-
 /* Navicust program "HP+400": add 400 to the current max-HP bonus.
- * The bonus lives in the halfword pointed to by the toolkit's Unk2004334_Ptr field (offset 0).
- * The pointed-to block has no struct yet, so its halfword stays a raw LD16/ST16. */
+ * The bonus is the halfword that the toolkit's Unk2004334_Ptr field points to. */
+enum {
+    MAX_HP_PROGRAM_BONUS = 400     /* max HP granted by this Navicust program */
+};
+
 static void ncp_add_hp_plus_400(void)
 {
-    u32 bonusPtr = eToolkit.Unk2004334_Ptr;
-    /* no struct: halfword at offset 0 of the HP bonus block */
-    u16 hpBonus  = LD16(bonusPtr);
+    /* The G() stays until the header types this field: it is the only source of the bonus address. */
+    u16 *maxHpBonus = eToolkit.Unk2004334_Ptr;
 
-    hpBonus += NCP_HP_PLUS_BONUS;
-    ST16(bonusPtr, hpBonus);
+    *maxHpBonus += MAX_HP_PROGRAM_BONUS;
 }
 
 /* navicust_NCP_HPPlus400() -> nothing */
@@ -3802,33 +3783,19 @@ Next navicust_NCP_HPPlus400(void) {
 }
 
 /* ── navicust_NCP_HPPlus500 ── */
-/* Caveat for the port: the HP bonus lives at the address held in eToolkit.Unk2004334_Ptr,
- * and no bn6f struct is known for that block, so its 16-bit accesses stay as LD16/ST16
- * (no struct: NaviCust HP bonus). Until the field is typed, this part stays at level 2. */
-
 #define NCP_HPPLUS500_BONUS 500
 
-typedef struct {
-    u32 statsAddr;   /* address of the block holding the NaviCust HP bonus */
-    u32 oldBonus;    /* HP bonus before this program */
-    u32 newBonus;    /* untruncated sum; only the low 16 bits are stored */
-} HPPlusResult_navicust_NCP_HPPlus500;
+/* NaviCust program "HP+500": add 500 to the accumulated HP bonus (only the low 16 bits are kept). */
+static void apply_hp_plus_500(void) {
 
-/* NaviCust program "HP+500": add 500 to the accumulated HP bonus. */
-static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
-    HPPlusResult_navicust_NCP_HPPlus500 result;
+    u16 *hp_bonus = eToolkit.Unk2004334_Ptr;
 
-    result.statsAddr = eToolkit.Unk2004334_Ptr;
-    /* no struct: 16-bit NaviCust HP bonus */
-    result.oldBonus = LD16(result.statsAddr);
-    result.newBonus = result.oldBonus + NCP_HPPLUS500_BONUS;
-    ST16(result.statsAddr, result.newBonus);
-    return result;
+    *hp_bonus += NCP_HPPLUS500_BONUS;
 }
 
-/* navicust_NCP_HPPlus500 -> stats block, new bonus, the 500 bonus constant, flags from the old bonus + 500 */
+/* navicust_NCP_HPPlus500 -> the 500 bonus constant */
 Next navicust_NCP_HPPlus500(void) {
-    HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500();
+    apply_hp_plus_500();
     R2 = NCP_HPPLUS500_BONUS;
     RETURN_TO_CALLER();
 }
@@ -5369,7 +5336,7 @@ void check_chip_vs_navi_stat(void) {
         return;
 
     /* locate the u16 chip-ID entry in the pack's data table */
-    u32 chip_table = eToolkit.S_Chip_2002178_Ptr;
+    u32 chip_table = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     u16 *entry_addr = G(u16, (chip_index * 0x3C) + chip_table + (slot_val << 1));
     u16 chip_bitfield = *entry_addr;
 

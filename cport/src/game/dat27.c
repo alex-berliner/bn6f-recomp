@@ -557,62 +557,43 @@ Next cutsceneScript_copyLinkedStateToObject_8098950(void) {
 }
 
 /* ── ow_setPlayerPosAndFacing ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result){ R7 };
-}
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
+u32 set_ow_player_facing_direction(u8 facing);
 
-typedef struct { u32 r3; } call_SetOWPlayerFacingDirection_result;
-/* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
-static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirection(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetOWPlayerFacingDirection);
-    return (call_SetOWPlayerFacingDirection_result){ R3 };
-}
-
-/* Field of the toolkit pointing at the overworld state used here. */
-#define TOOLKIT_OW_STATE_PTR 0x14
-
-/* Fields of that state. */
-#define OW_STATE_PENDING_FLAG  0x10  /* u8, cleared once the player is placed */
-#define OW_STATE_SPAWN_NUMBER  0x11  /* u8, 1-based index into the spawn list */
-#define OW_STATE_SPAWN_LIST    0x14  /* pointer to the spawn entries */
-
-/* Layout of one spawn entry. */
-#define SPAWN_ENTRY_SIZE   0x10
-#define SPAWN_ENTRY_FACING 0x03
-#define SPAWN_ENTRY_X      0x04
-#define SPAWN_ENTRY_Y      0x08
-#define SPAWN_ENTRY_Z      0x0C
+typedef struct {
+    u32 y;
+    u32 z;
+    u32 facing_result;
+} PlacedSpawn;
 
 /* Place the overworld player at the selected spawn entry and turn them to
  * face the direction that entry specifies. */
-static void place_player_at_spawn(void) {
+static PlacedSpawn place_player_at_spawn(void) {
     Warp2011bb0 *state = eToolkit.Warp2011bb0_Ptr;
 
     state->WarpState = 0;
 
-    u32 spawn_number = state->WarpIndex;
-    Rec_place_player_at_spawn_spawn *spawn_list = G(Rec_place_player_at_spawn_spawn, state->WarpDataPtr);
-    Rec_place_player_at_spawn_spawn *spawn = &spawn_list[spawn_number - 1];
+    u32 spawn_number = state->WarpIndex; /* 1-based */
+
+    WarpDataEntry *spawn_list = state->WarpDataPtr;
+    WarpDataEntry *spawn = &spawn_list[spawn_number - 1];
 
     u32 x = spawn->unk_04;
     u32 y = spawn->unk_08;
     u32 z = spawn->unk_0C;
-    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, z);
+    move_overworld_player(x, y, z);
 
-    call_SetOWPlayerFacingDirection(spawn->unk_03);
+    u32 facing_result = set_ow_player_facing_direction(spawn->unk_03);
+
+    return (PlacedSpawn){ y, z, facing_result };
 }
 
 /* ow_setPlayerPosAndFacing(r10 = toolkit); returns with Z set */
 Next ow_setPlayerPosAndFacing(void) {
-    place_player_at_spawn();
+    PlacedSpawn placed = place_player_at_spawn();
+    R1 = placed.y;
+    R2 = placed.z;
+    R3 = placed.facing_result;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

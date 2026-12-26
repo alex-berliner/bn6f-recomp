@@ -978,7 +978,7 @@ static void set_add_operands(AnimSoundResult *result, bool carry, bool overflow)
 /* Count down the object's animation timer. When it expires, start the animation
  * if needed, play the kind's sound effect(s), and restart the timer.
  * spriteAddress is replaced only when the animation is started. */
-static AnimSoundResult tick_anim_sound_and_sprite(ObjectHeader *object, u32 shadowResult, u32 soundParam, u32 *spriteAddress) {
+AnimSoundResult tick_anim_sound_and_sprite(ObjectHeader *object, u32 shadowResult, u32 soundParam, u32 *spriteAddress) {
     S2008450 *animObject = (S2008450 *)object;
     bool carry, overflow;
 
@@ -2823,13 +2823,13 @@ typedef struct { u32 flagByte; BattleObject *address; u32 offset; bool z; } call
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_object_updatePosition call_getStructFrom2008450_object_updatePosition(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_object_updatePosition){ result.flagByte, G(BattleObject, result.address), result.offset, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_object_updatePosition){ result.flagByte, result.address, result.offset, result.flagByte == 0 };
 }
 
-u32 object_move_by_velocity(u32 obj);
+u32 object_move_by_velocity(MovingObject *obj);
 /* generated wrapper: object_moveByVelocity calls its typed function object_move_by_velocity directly (C values, no guest registers) */
 static inline u32 call_object_moveByVelocity(u32 obj) {
-    return object_move_by_velocity(obj);
+    return object_move_by_velocity(G(MovingObject, obj));
 }
 
 typedef struct { u32 r0, r1, r3; } call_object_syncSpritePosition_result;
@@ -2982,33 +2982,26 @@ Next e_setEntryField14Signed(void) {
 }
 
 /* ── object_moveByVelocity ── */
-/* Object position is 8.8 fixed point: X at +0x18, Y at +0x1C.
- * Velocity is a signed halfword per axis: VX at +0x14, VY at +0x16.
- * Each velocity is shifted left by 8 and added to its position. */
-#define OBJ_VEL_X 0x14
-#define OBJ_VEL_Y 0x16
-#define OBJ_POS_X 0x18
-#define OBJ_POS_Y 0x1C
 
-/* Advance one position component by its velocity (signed, 8.8 fixed point). */
-static void add_velocity_to_axis(u32 obj, u32 pos_offset, u32 vel_offset) {
-    s32 velocity = (s32)LDS16(obj + vel_offset);
-    u32 position = LD32(obj + pos_offset);
-    ST32(obj + pos_offset, position + ((u32)velocity << 8));
-}
+enum {
+    VEL_Y_FIELD_OFFSET = 0x16  /* offset of VelY, which the original hands back to its caller */
+};
 
-/* Move the object by its velocity. Returns the Y velocity offset, which the
- * original leaves in r2. */
-u32 object_move_by_velocity(u32 obj) {
-    add_velocity_to_axis(obj, OBJ_POS_X, OBJ_VEL_X);
-    add_velocity_to_axis(obj, OBJ_POS_Y, OBJ_VEL_Y);
-    return OBJ_VEL_Y;
+/* Move the object by its velocity: each signed velocity, shifted left by 8, is
+ * added to the position on its axis. Returns the offset of the Y velocity. */
+u32 object_move_by_velocity(MovingObject *obj) {
+
+    MovingObject *object = obj;
+
+    object->PosX += object->VelX << 8;
+    object->PosY += object->VelY << 8;
+    return VEL_Y_FIELD_OFFSET;
 }
 
 /* object_moveByVelocity: 0811D6CC-0811D6E8 THUMB
  * inputs: r5 (object), lr; outputs: r2 */
 Next object_moveByVelocity(void) {
-    R2 = object_move_by_velocity(R5);
+    R2 = object_move_by_velocity(G(MovingObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4281,7 +4274,7 @@ typedef struct { BattleObject *address; bool z; } call_getStructFrom2008450_resu
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result){ result.address, result.flagByte == 0 };
 }
 
 void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
@@ -4621,7 +4614,7 @@ typedef struct { u32 value0, value1, value2, value3, sprite; bool z, n, c, v; } 
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
 /* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result call_sprite_update(BattleObject *sprite) {
-    SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)sprite)));
+    SpriteUpdateResult result = sprite_update_frame(((ObjectHeader *)sprite));
     return (call_sprite_update_result){ result.r0, result.r1, result.r2, result.r3, ((u32)(uintptr_t)sprite), (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
@@ -8682,7 +8675,7 @@ static void process_battle_state_tick(Rec_process_battle_state_tick_state *state
         }
     }
 
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, cursor_table->table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, (Rec_sub_811F0C8_impl_table *)cursor_table->table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)state);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)state);
     navi_select_scroll_background((Rec_navi_select_scroll_background_work *)state);
@@ -8812,9 +8805,9 @@ static void naviSelect_setupBackgrounds(Rec_navi_select_scroll_background_work *
                                         const CornerArrowOam *top_arrows,
                                         const CornerArrowOam *bottom_arrows,
                                         const Rec_sub_811F0C8_impl_table *pulse_table) {
-    queue_four_corner_arrows(top_arrows, bottom_arrows);
+    queue_four_corner_arrows((CornerArrowOam *)top_arrows, (CornerArrowOam *)bottom_arrows);
     queue_fixed_oam_entries();
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, pulse_table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, (Rec_sub_811F0C8_impl_table *)pulse_table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)work);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)work);
     navi_select_scroll_background(work);
@@ -8909,10 +8902,10 @@ Next initPetSelectScreen_811EF28(void) {
 
 /* ── CopyBackgroundTiles_PET_811EF70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Size of the PET screen background, in tiles. */
@@ -9378,8 +9371,8 @@ static void queue_arrow_block(const CornerArrowOam *block) {
 /* Queue the four corner-arrow OAM entries: the top pair, then the bottom pair. */
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
                                      const CornerArrowOam *bottom_arrows) {
-    queue_arrow_block(top_arrows);
-    queue_arrow_block(bottom_arrows);
+    queue_arrow_block((CornerArrowOam *)top_arrows);
+    queue_arrow_block((CornerArrowOam *)bottom_arrows);
 }
 
 Next startScreen_queueFourCornerArrows_811F1B8(void) {
@@ -9548,7 +9541,7 @@ static inline u32 call_get_cur_pet_navi(void) {
     return read_cur_pet_navi().navi;
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 /* ROM pointer table off_811F5B8: one tile-id array per 32x32 block row. */
 #define TILE_ID_TABLE off_811F5B8
@@ -9828,7 +9821,7 @@ static inline void call_chatbox_clear_eFlags2009F38(u32 mask) {
  * game state, reset the render mode, and clear the overlay and chatbox state. */
 void exit_to_map(void) {
     /* Main loop jumps to the game-state handler (index 4). */
-    u8 *mainJumpIndex = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *mainJumpIndex = eToolkit.MainJumptableIndexPtr;
     *mainJumpIndex = 4;
 
     /* The game-state handler then enters the map (subsystem 0). */
@@ -9897,8 +9890,8 @@ u32 reset_and_init_scene_value(u32 saved_a, u32 scene_arg_in, u32 saved_c, u32 s
     return scene.init_value;
 }
 
-void reset_and_init_scene(u32 saved_a, u32 scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
-    reset_and_init_scene_value(saved_a, scene_arg_in, saved_c, saved_d, saved_e, saved_f, saved_g);
+void reset_and_init_scene(u32 saved_a, Rec_init_battle_scene_sub_8129248_state_r5 *scene_arg_in, u32 saved_c, u32 saved_d, u32 saved_e, u32 saved_f, u32 saved_g) {
+    reset_and_init_scene_value(saved_a, (u32)(uintptr_t)scene_arg_in, saved_c, saved_d, saved_e, saved_f, saved_g);
 }
 
 /* battle_resetAndInitScene: r4 r5 r6 r7 r9 r11 r12 lr in -> r0 r1 nz c v out */
@@ -10539,7 +10532,7 @@ u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
     }
 
     if (row & ROW_BLINK_FLAG) {
-        u32 frame = LD16(eToolkit.CurFramePtr);
+        u32 frame = LD16((u32)(uintptr_t)eToolkit.CurFramePtr);
         if ((frame & 3) == 0) {
             *leftover_r1 = 3;
             return current_row;
@@ -10906,7 +10899,7 @@ static u32 build_pack_from_folder(u32 pack_base, u32 pack_cursor, u32 folder_cur
  * in the toolkit, build the pack, then restore r4-r7 as the original's pop does. */
 u32 build_pack_for_slot(u32 slot, u32 pack, u32 take_skip, Rec_unk_20343E0 *hit_list,
                                u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
-    u32 folder_start = eToolkit.S_Chip_2002178_Ptr + slot * FOLDER_SLOT_BYTES_battle_buildChipPackFromFolderEntries_811FCB8;
+    u32 folder_start = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr + slot * FOLDER_SLOT_BYTES_battle_buildChipPackFromFolderEntries_811FCB8;
     u32 status = build_pack_from_folder(pack, pack, folder_start, folder_start,
                                         take_skip, hit_list, entry_r4, entry_r6);
     sync_guest_regs(entry_r4, entry_r5, entry_r6, entry_r7);
@@ -10957,7 +10950,7 @@ static inline call_split9BitsFromBitfield_8021AE0_result_sub_811FDB8 call_split9
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
 static inline u8 *call_getChip8021DA8_sub_811FDB8(u32 which_chip) {
-    return G(u8, chip_data_ptr_getChip8021DA8(which_chip).addr);
+    return ((u8 *)chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
 struct TakeChipsResult take_chips(u32 chip_idx, u32 chip_code, u32 amount);
@@ -10966,32 +10959,44 @@ static inline void call_TakeChips_sub_811FDB8(u32 chip_idx, u32 chip_code, u32 a
     take_chips(chip_idx, chip_code, amount);
 }
 
-/* Take one copy of each chip in every folder except the selected one.
- * Stop at the first empty slot or invalid chip code. */
-u32 take_chips_from_other_folders(u32 selectedFolder) {
-    enum { FOLDER_SIZE_sub_811FDB8 = 0x3C, CHIP_CODE_COUNT_sub_811FDB8 = 4 };
+enum {
+    FOLDER_CHIP_SLOTS_sub_811FDB8 = 30,
+    CHIP_CODE_COUNT_sub_811FDB8 = 4
+};
 
-    S2001c04 *state = eToolkit.S2001c04_Ptr;
-    u32 folderCount = LD8((uintptr_t)state + 5);
+/* Folder state, layout as this function uses it: only the number of folders. */
+typedef struct {
+    u8 pad_00[5];
+    u8 FolderCount;
+} FolderStateRecord_sub_811FDB8;
+
+/* One chip folder: each slot packs a chip ID and a chip code. */
+typedef struct {
+    u16 Chips[FOLDER_CHIP_SLOTS_sub_811FDB8];
+} ChipFolderRecord_sub_811FDB8;
+
+/* Take one copy of each chip in every folder except the selected one.
+ * Return 1 at the first empty slot or invalid chip code, else 0. */
+u32 take_chips_from_other_folders(u32 selectedFolder) {
+    u32 folderCount = ((FolderStateRecord_sub_811FDB8 *)eToolkit.S2001c04_Ptr)->FolderCount;
     if (folderCount <= 1)
         return 0;
 
-    u32 folders = eToolkit.S_Chip_2002178_Ptr;
+
+    ChipFolderRecord_sub_811FDB8 *folders = ((ChipFolderRecord_sub_811FDB8 *)eToolkit.S_Chip_2002178_Ptr);
     for (u32 folder = 0; folder < folderCount; folder++) {
         if (folder == selectedFolder)
             continue;
 
-        u32 slot = folders + folder * FOLDER_SIZE_sub_811FDB8;
-        u32 end = slot + FOLDER_SIZE_sub_811FDB8;
-        do {
+        for (u32 slot = 0; slot < FOLDER_CHIP_SLOTS_sub_811FDB8; slot++) {
             call_split9BitsFromBitfield_8021AE0_result_sub_811FDB8 chip =
-                call_split9BitsFromBitfield_8021AE0_sub_811FDB8(LD16(slot));
+                call_split9BitsFromBitfield_8021AE0_sub_811FDB8(folders[folder].Chips[slot]);
             u32 chipId = chip.low;
             u32 code = chip.high;
             if (chipId == 0)
                 return 1;
 
-            /* The first four bytes of the chip data list its valid codes. */
+            /* The first bytes of the chip data list its valid codes. */
             u8 *chipData = call_getChip8021DA8_sub_811FDB8(chipId);
             u32 i;
             for (i = 0; i < CHIP_CODE_COUNT_sub_811FDB8; i++) {
@@ -11002,8 +11007,7 @@ u32 take_chips_from_other_folders(u32 selectedFolder) {
                 return 1;
 
             call_TakeChips_sub_811FDB8(chipId, code, 1);
-            slot += 2;
-        } while ((s32)slot < (s32)end);
+        }
     }
 
     return 0;
@@ -11579,7 +11583,7 @@ typedef struct {
     u8 pad_00[0x1C];
     u16 idField;
     u8 pad_1E[2];
-} ChipListEntry;
+} ChipIdFieldEntry;
 
 enum {
     CHIP_ENTRY_ID_SHIFT = 7,
@@ -11597,7 +11601,7 @@ enum {
  * tileDest is the graphics destination of the first row. */
 void draw_chip_list_names(u32 firstEntry, Rec_word_2023FA0 *chipList, u32 tileDest, u32 palette, s32 rowCount) {
     u32 tileAttr = (palette << 12) | NAME_TILE_BASE;
-    ChipListEntry *entry = (ChipListEntry *)chipList + firstEntry;
+    ChipIdFieldEntry *entry = (ChipIdFieldEntry *)chipList + firstEntry;
     u32 topDest = tileDest;
     u32 bottomDest = tileDest + BOTTOM_ROW_OFFSET;
     bool endTextDrawn = false;
@@ -11998,8 +12002,8 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline Rec_build_chip_slot_list_chip *call_getChip8021DA8(u32 which_chip) {
-    return G(Rec_build_chip_slot_list_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
+static inline ChipRecord *call_getChip8021DA8(u32 which_chip) {
+    return chip_data_ptr_getChip8021DA8(which_chip).addr;
 }
 
 u32 pack_entry_slot_from_search_result(u32 search_result);
@@ -12008,59 +12012,53 @@ static inline u32 call_sub_811FF54(u32 search_result) {
     return pack_entry_slot_from_search_result(search_result);
 }
 
-/* battle_buildChipFolderOamPack_81203E4 -- build a packed chip-slot list.
+enum {
+    CHIP_LIST_SIZE = 0x38,        /* bytes zero-filled in the output list */
+    CHIP_ID_SHIFT_battle_buildChipFolderOamPack_81203E4 = 7,            /* the chip ID sits above this bit in an entry's packed halfword */
+    TILES_PER_CHIP = 4,           /* tiles reserved for each pack slot */
+    NEXT_TILE_PAIR = 0x20002      /* advances both packed tile numbers by two */
+};
+
+
+
+/* battle_buildChipFolderOamPack_81203E4 -- build the packed tile list for a run of chips.
  *
- * Zero-fills 0x38 bytes at the output list, then walks `count` consecutive
- * 0x20-byte entries of the table starting at entry_base + entry_index * 0x20.
- * For each entry, the halfword at +0x1C shifted right by 7 tells whether a
- * chip occupies the slot:
- *   - set:    look the chip up, map its id byte through battle_synthesizePackEntryFromChipSearchResult_811FF54 to a
- *             slot number, and store two words built from packed 16-bit
- *             halves (slot_base + slot*4, +1, then +0x20002, +0x20003)
- *             at out_list + 8*i and out_list + 8*i + 4;
- *   - clear:  store two zero words there.
+ * Zero-fills the output list, then walks `count` consecutive table entries
+ * starting at `entry_index`. An entry holding a chip gets the four consecutive
+ * tile numbers of that chip's pack slot; an empty entry gets zeros.
  *
- * The loop is a do-while: the original only tests the counter at the bottom
- * (cmp/blt), so the body always executes at least once, even when the count
- * is zero or negative. r4 is bumped by 0x80 per iteration but never read;
- * r4-r7 are pushed/popped, so the only architectural output is r7, which
- * comes back unchanged.
+ * The loop body always runs at least once, even when the count is zero or
+ * negative.
  */
-
-#define SLOT_ENTRY_SIZE     0x20    /* bytes per entry in the source table */
-#define SLOT_LIST_SIZE      0x38    /* bytes zero-filled in the output list */
-#define SLOT_STATUS_OFFSET  0x1C    /* status halfword within an entry */
-#define CHIP_ID_OFFSET      6       /* id byte within the chip data record */
-#define SLOT_ADDR_SPACING   0x20002 /* constant added to the second word */
-
-void build_chip_slot_list(u32 entry_index, u32 entry_base,
-                                 u32 out_list, u32 slot_base, u32 count)
+void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base,
+                                 ChipTilePair *out_list, u32 slot_base, u32 count)
 {
-    call_ZeroFillByWord(out_list, SLOT_LIST_SIZE);
+    call_ZeroFillByWord((uintptr_t)out_list, CHIP_LIST_SIZE);
 
-    u32 entry = entry_base + entry_index * SLOT_ENTRY_SIZE;
-    u32 out   = out_list;
-    s32 i     = 0;
+    /* both addresses arrive as numbers from the callers */
+    ChipFolderEntry *entry = entry_base + entry_index;
+    ChipTilePair *out = out_list;
+    s32 i = 0;
 
     do {
-        u32 present = LD16(entry + SLOT_STATUS_OFFSET) >> 7;
+        u32 chip_id = entry->PackedChipId >> CHIP_ID_SHIFT_battle_buildChipFolderOamPack_81203E4;
 
-        u32 word_lo, word_hi;
-        if (present != 0) {
-            Rec_build_chip_slot_list_chip *chip = call_getChip8021DA8(present);
+        u32 top_tiles, bottom_tiles;
+        if (chip_id != 0) {
+            ChipRecord *chip = call_getChip8021DA8(chip_id);
             u32 slot = call_sub_811FF54(chip->unk_06);
-            u32 addr = slot_base + slot * 4;
-            word_lo = addr | ((addr + 1) << 16);
-            word_hi = word_lo + SLOT_ADDR_SPACING;
+            u32 tile = slot_base + slot * TILES_PER_CHIP;
+            top_tiles = tile | ((tile + 1) << 16);
+            bottom_tiles = top_tiles + NEXT_TILE_PAIR;
         } else {
-            word_lo = 0;
-            word_hi = 0;
+            top_tiles = 0;
+            bottom_tiles = 0;
         }
-        ST32(out, word_lo);
-        ST32(out + 4, word_hi);
+        out->TopTiles = top_tiles;
+        out->BottomTiles = bottom_tiles;
 
-        entry += SLOT_ENTRY_SIZE;
-        out += 8;               /* r7 gains 4 and the index gains 4: 8 per slot */
+        entry++;
+        out++;
         i++;
     } while (i < (s32)count);
 }
@@ -12068,7 +12066,7 @@ void build_chip_slot_list(u32 entry_index, u32 entry_base,
 /* battle_buildChipFolderOamPack_81203E4(r0 = entry_index, r1 = entry_base, r2 = out_list,
  *             r3 = slot_base, r5 = count) -> r7 (unchanged, preserved) */
 Next battle_buildChipFolderOamPack_81203E4(void) {
-    build_chip_slot_list(R0, R1, R2, R3, R5);
+    build_chip_slot_list(R0, G(ChipFolderEntry, R1), G(ChipTilePair, R2), R3, R5);
     RETURN_TO_CALLER();
 }
 
@@ -12573,14 +12571,14 @@ static void convert_panel(BattleObject *panel_addr, u32 src_base, u32 *dst) {
 /* Decode `count` 0x20-byte panels starting at index `first` in the table at `table_base`.
  * Output is two u32 words per panel at `dst` (stride 8). The loop is do-while: it
  * executes at least once even when count is zero or negative (as signed). */
-void decode_panels(u32 first, u32 table_base, u32 dst,
+void decode_panels(u32 first, u32 table_base, u32 *dst,
                    u32 src_base, u32 count) {
     u32 panel = first * PANEL_STRIDE_BYTES + table_base;
     u32 i = 0;
     do {
-        convert_panel(G(BattleObject, panel), src_base, G(u32, dst));
+        convert_panel(G(BattleObject, panel), src_base, dst);
         panel += PANEL_STRIDE_BYTES;
-        dst   += PANEL_OUTPUT_STRIDE;
+        dst   = (u32 *)((u8 *)dst + PANEL_OUTPUT_STRIDE);
         i++;
     } while ((s32)i < (s32)count);
 }
@@ -12588,7 +12586,7 @@ void decode_panels(u32 first, u32 table_base, u32 dst,
 /* battle_decodePanelTiles_8120618(r0 = first panel index, r1 = table base, r2 = output buffer,
  *             r3 = tile source base, r5 = panel count) */
 Next battle_decodePanelTiles_8120618(void) {
-    decode_panels(R0, R1, R2, R3, R5);
+    decode_panels(R0, R1, G(u32, R2), R3, R5);
     RETURN_TO_CALLER();
 }
 
@@ -12681,41 +12679,45 @@ static inline void call_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_idx, u32
     pack_add_chip_set_library_flag(chip_idx, search_item, count);
 }
 
-#define FOLDER_CHIP_COUNT      30
-#define FOLDER_SIZE_BYTES      (FOLDER_CHIP_COUNT * 2)   /* one halfword per chip */
-#define CHIP_LIST_ENTRY_SIZE   0x20
-#define CHIP_LIST_ID_CODE      0x1C   /* bits 0-6: chip code, bits 7-15: chip ID */
+enum {
+    FOLDER_CHIP_COUNT       = 30,
+    FOLDER_SIZE_BYTES       = FOLDER_CHIP_COUNT * sizeof(u16),   /* one halfword per chip */
+    LIST_CHIP_CODE_MASK     = 0x7F,    /* chip list: bits 0-6 are the chip code */
+    LIST_CHIP_ID_SHIFT      = 7,       /* chip list: the chip ID starts at bit 7 */
+    LIST_CHIP_ID_MASK       = 0x1FF,
+    FOLDER_CHIP_CODE_SHIFT  = 9        /* folder entry: code above the 9-bit chip ID */
+};
+
+/* One record of a chip list; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x1C];
+    u32 IdAndCode;     /* 0x1C: chip ID and code */
+} ChipListRecord;
 
 /* Give the player every chip in a 30-entry chip list (one copy each, marked in
- * the library). If the byte at params+2 is zero, the list is also written into
- * the chip folder numbered folderIndex. Entries with chip ID 0 are skipped, and
- * their folder slot is left as it was. */
-void install_chip_folder(u32 chipList, u32 folderIndex, SubMenu *params) {
-    u32 folderSlot = eToolkit.S_Chip_2002178_Ptr
-                     + folderIndex * FOLDER_SIZE_BYTES;
-    u32 entry = chipList;
+ * the library). If the byte at offset 2 of the submenu is zero, the list is also
+ * written into the chip folder numbered folderIndex. Entries with chip ID 0 are
+ * skipped, and their folder slot is left as it was. */
+void install_chip_folder(const ChipListRecord *chipList, u32 folderIndex, SubMenu *params) {
+    u16 *folder = (u16 *)(eToolkit.S_Chip_2002178_Ptr + folderIndex * FOLDER_SIZE_BYTES);
 
     for (int i = 0; i < FOLDER_CHIP_COUNT; i++) {
-        u32 idAndCode = LD32(entry + CHIP_LIST_ID_CODE);
-        u32 chipId = (idAndCode >> 7) & 0x1FF;
-        u32 chipCode = idAndCode & 0x7F;
+        u32 idAndCode = chipList[i].IdAndCode;
+        u32 chipId = (idAndCode >> LIST_CHIP_ID_SHIFT) & LIST_CHIP_ID_MASK;
+        u32 chipCode = idAndCode & LIST_CHIP_CODE_MASK;
 
         if (chipId != 0) {
             if (params->JumpOffset02 == 0) {
-                /* folder format: code in the high bits, ID in the low 9 */
-                ST16(folderSlot, (chipCode << 9) | chipId);
+                folder[i] = (chipCode << FOLDER_CHIP_CODE_SHIFT) | chipId;
             }
             call_pack_addChipByIdSetLibraryFlag_8021B2A(chipId, chipCode, 1);
         }
-
-        folderSlot += 2;
-        entry += CHIP_LIST_ENTRY_SIZE;
     }
 }
 
 /* pack_installChipFolderFromChipList(r0 = chip list, r1 = folder index, r5 = params, r10 = toolkit) */
 Next pack_installChipFolderFromChipList(void) {
-    install_chip_folder(R0, R1, G(SubMenu, R5));
+    install_chip_folder(G(ChipListRecord, R0), R1, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -12752,7 +12754,7 @@ void re_add_folder_chips(u32 selectedFolder) {
         return;
 
     for (u32 folder = 0; folder < folderCount; folder++) {
-        u32 folders = eToolkit.S_Chip_2002178_Ptr;
+        u32 folders = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
 
         if (folder == selectedFolder)
             continue;
@@ -13054,10 +13056,10 @@ static inline u32 call_bcd_convert(u32 value, u32 tile_map) {
     return result;
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_copy_bg_tiles_sub_8120900(u32 j, u32 i, u32 tile_map, u32 shadow_map) {
-    copy_background_tile_block(j, i, 2, tile_map, 0xB, 2);
+    copy_background_tile_block(j, i, 2, G(u16, tile_map), 0xB, 2);
 }
 
 /*
@@ -13261,29 +13263,37 @@ static inline void call_TakeChips(u32 chip_idx, u32 chip_code, u32 amount) {
     take_chips(chip_idx, chip_code, amount);
 }
 
-#define FOLDER_SLOT_BYTES   0x3C   /* one pack-slot row: 30 u16 chip entries */
+enum {
+    FOLDER_CHIP_COUNT_removeFolderChipsFromPack = 30   /* chip entries in one folder */
+};
 
-/* Remove every chip of the folder from the pack.
- * Walks the folder pages from the last one down to the first, and for each
- * 16-bit entry (9-bit chip id plus count bits) takes the chip out of the pack. */
+/* layout as this function uses it: only the number of folders is known */
+typedef struct { u8 pad_00[5]; u8 FolderCount; } FolderCountRecord_removeFolderChipsFromPack;
+
+/* layout as this function uses it: one folder, each entry a packed 9-bit pair */
+typedef struct { u16 Entries[FOLDER_CHIP_COUNT_removeFolderChipsFromPack]; } FolderChipList;
+
+/* Remove every chip of every folder from the pack.
+ * Walks the folders from the last one down to the first, splits each entry
+ * into its two 9-bit halves and takes one copy of that chip out of the pack. */
 void remove_folder_chips_from_pack(void) {
-    u32 page = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
+    s32 folder_number = ((FolderCountRecord_removeFolderChipsFromPack *)eToolkit.S2001c04_Ptr)->FolderCount;
 
     do {
-        u32 row = eToolkit.S_Chip_2002178_Ptr
-                + (page - 1) * FOLDER_SLOT_BYTES;
-        u32 offset;
 
-        for (offset = 0; offset < FOLDER_SLOT_BYTES; offset += 2) {
+        FolderChipList *folder =
+            &((FolderChipList *)eToolkit.S_Chip_2002178_Ptr)[folder_number - 1];
+        s32 slot;
+
+        for (slot = 0; slot < FOLDER_CHIP_COUNT_removeFolderChipsFromPack; slot++) {
             call_split9BitsFromBitfield_8021AE0_result_removeFolderChipsFromPack split =
-                call_split9BitsFromBitfield_8021AE0_removeFolderChipsFromPack(LD16(row + offset));
+                call_split9BitsFromBitfield_8021AE0_removeFolderChipsFromPack(folder->Entries[slot]);
             call_TakeChips(split.low, split.high, 1);
         }
-        page--;
-    } while ((s32)page > 0);
+    } while (--folder_number > 0);
 }
 
-/* removeFolderChipsFromPack(): r4-r7 are restored by the original's pop, so no results are written. */
+/* removeFolderChipsFromPack(): the original saves and restores the registers it works in, so no results are written. */
 Next removeFolderChipsFromPack(void) {
     remove_folder_chips_from_pack();
     RETURN_TO_CALLER();
@@ -13307,46 +13317,51 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFold
     return (call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack){ result.result, result.outcome, result.count, result.status };
 }
 
-/* Result of the last pack_addChipByIdSetLibraryFlag call, plus the folder count
- * the final SUBS r4, #1 compared. The original's flags come from that subtraction. */
+enum {
+    FOLDER_CHIPS = 30 /* chip entries in one folder record */
+};
 
-/* Each folder's chip record is 30 halfword chip entries. */
-#define FOLDER_CHIP_RECORD_SIZE 0x3C
+/* The toolkit's S2001c04 data, layout as this function uses it: only the number of folders. */
+typedef struct {
+    u8 pad_00[5];
+    u8 folderCount;
+} FolderCountRecord;
+
+/* One folder's packed chip entries, layout as this function uses it. */
+typedef struct {
+    u16 chips[FOLDER_CHIPS];
+} FolderChipRecord;
 
 /* Add every chip of every folder to the pack, counting folders down from the folder count.
- * Returns the registers left by the final pack call and the counter value of the last pass. */
+ * Returns what the final pack call returned and the folder number of the last pass
+ * (the original's flags come from counting that number down). */
 pack_all_folder_result add_all_folder_chips_to_pack(void) {
-    pack_all_folder_result res = {0};
-    u32 folder_count_pack_addAllFolderChipsToPack = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
-    u32 folder = folder_count_pack_addAllFolderChipsToPack;
+    call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack added = {0};
+    s32 folder = ((FolderCountRecord *)eToolkit.S2001c04_Ptr)->folderCount;
+    s32 last_folder;
 
     do {
         /* Folder records are laid out back to back; folder 1 is the first record. */
-        u32 record = eToolkit.S_Chip_2002178_Ptr
-                   + (folder - 1) * FOLDER_CHIP_RECORD_SIZE;
-        u32 offset;
 
-        for (offset = 0; offset < FOLDER_CHIP_RECORD_SIZE; offset += 2) {
-            u32 bits = LD16(record + offset);
-            call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack split = call_split9BitsFromBitfield_8021AE0_pack_addAllFolderChipsToPack(bits);
-            call_pack_addChipByIdSetLibraryFlag_8021B2A_result_pack_addAllFolderChipsToPack added =
-                call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_addAllFolderChipsToPack(split.low, split.high, 1);
+        FolderChipRecord *records = ((FolderChipRecord *)eToolkit.S_Chip_2002178_Ptr);
+        FolderChipRecord *record = &records[folder - 1];
+        s32 slot;
 
-            res.r0 = added.result;
-            res.r1 = added.outcome;
-            res.r2 = added.count;
-            res.r3 = added.status;
+        for (slot = 0; slot < FOLDER_CHIPS; slot++) {
+            call_split9BitsFromBitfield_8021AE0_result_pack_addAllFolderChipsToPack split =
+                call_split9BitsFromBitfield_8021AE0_pack_addAllFolderChipsToPack(record->chips[slot]);
+
+            added = call_pack_addChipByIdSetLibraryFlag_8021B2A_pack_addAllFolderChipsToPack(split.low, split.high, 1);
         }
 
-        res.last_count = folder;
-        folder -= 1;
-    } while ((s32)folder > 0);
+        last_folder = folder;
+    } while (--folder > 0);
 
-    return res;
+    return (pack_all_folder_result){ added.result, added.outcome, added.count, added.status, last_folder };
 }
 
-/* pack_addAllFolderChipsToPack: r0..r3 as left by the last pack call; flags from the final
- * SUBS r4, #1 (compare of the counter with 1). r4..r7 and lr are preserved automatically. */
+/* pack_addAllFolderChipsToPack: returns what the last pack call left; flags from the final
+ * count down of the folder number (compare of the counter with 1). */
 Next pack_addAllFolderChipsToPack(void) {
     pack_all_folder_result res = add_all_folder_chips_to_pack();
     R0 = res.r0;
@@ -13358,67 +13373,61 @@ Next pack_addAllFolderChipsToPack(void) {
 }
 
 /* ── countNaviFolderChipsWithElement_8120AE8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result_countNaviFolderChipsWithElement_8120AE8;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result_countNaviFolderChipsWithElement_8120AE8 call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result_countNaviFolderChipsWithElement_8120AE8){ R0, R3 };
-}
-
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsByte_result_countNaviFolderChipsWithElement_8120AE8;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result_countNaviFolderChipsWithElement_8120AE8 call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result_countNaviFolderChipsWithElement_8120AE8){ R0, R3 };
-}
-
 Bitfield9Split split9BitsFromBitfield(u32 bitfield);
-/* generated wrapper: split9BitsFromBitfield_8021AE0 calls its typed function split9BitsFromBitfield directly (C values, no guest registers) */
-static inline u32 call_split9BitsFromBitfield_8021AE0(u32 bitfield) {
-    return split9BitsFromBitfield(bitfield).low;
-}
+CurPETNaviInfo read_cur_pet_navi(void);
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
+ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 
-typedef struct { u32 r0, r2; } call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8;
-/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
-static inline call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8 call_getChip8021DA8_countNaviFolderChipsWithElement_8120AE8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getChip8021DA8);
-    return (call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8){ R0, R2 };
-}
+enum {
+    NAVI_STATS_FOLDER_BLOCK_FIELD = 0x2D,  /* NaviStats byte: which folder block the navi uses */
+    FOLDER_CHIP_COUNT_countNaviFolderChipsWithElement_8120AE8 = 30
+};
 
-/* Each folder block is 30 chips of 2 bytes (9-bit chip id in a halfword). */
-#define NAVI_FOLDER_BLOCK_BYTES  0x3C
-#define CHIP_ELEMENT_OFFSET      7
+/* One folder block, layout as this function uses it: a packed chip halfword per slot. */
+typedef struct { u16 chips[FOLDER_CHIP_COUNT_countNaviFolderChipsWithElement_8120AE8]; } NaviFolderBlock;
 
-/* Counts the chips in the current Navi's folder block whose element matches.
- * Returns the count. */
-u32 count_navi_folder_chips_with_element(u32 element) {
-    u32 navi = call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8().r0;
-    u32 navi_stat = call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(navi, 0x2D).r0;
+/* Chip database record, layout as this function uses it. */
+
+typedef struct {
+    u32 count;        /* chips of the element in the folder */
+    u32 chip_stride;  /* bytes per chip record, left by the last chip lookup */
+    u32 stats_entry;  /* address of the current navi's NaviStats entry */
+} NaviFolderElementCount;
+
+/* Counts the chips in the current Navi's folder block whose element matches. */
+NaviFolderElementCount count_navi_folder_chips_with_element(u32 element) {
+    CurPETNaviInfo current = read_cur_pet_navi();
+    NaviStatsByteResult folder_index = find_curpet_navi_stats_byte(current.navi, NAVI_STATS_FOLDER_BLOCK_FIELD);
 
     /* The folder pointer is read after the calls above, as the original does. */
-    u32 folder_base = eToolkit.S_Chip_2002178_Ptr;
-    u32 block = folder_base + navi_stat * NAVI_FOLDER_BLOCK_BYTES;
 
-    u32 count = 0;
-    for (u32 offset = 0; offset < NAVI_FOLDER_BLOCK_BYTES; offset += 2) {
-        u32 bitfield = LD16(block + offset);
-        u32 chip_id = call_split9BitsFromBitfield_8021AE0(bitfield);
-        u32 chip_data = call_getChip8021DA8_countNaviFolderChipsWithElement_8120AE8(chip_id).r0;
+    NaviFolderBlock *folders = ((NaviFolderBlock *)eToolkit.S_Chip_2002178_Ptr);
+    NaviFolderBlock *folder = &folders[folder_index.value];
 
-        if (LD8(chip_data + CHIP_ELEMENT_OFFSET) == element)
-            count++;
+    NaviFolderElementCount result;
+    result.count = 0;
+    result.stats_entry = folder_index.entry;
+    for (u32 slot = 0; slot < FOLDER_CHIP_COUNT_countNaviFolderChipsWithElement_8120AE8; slot++) {
+        u32 chip_id = split9BitsFromBitfield(folder->chips[slot]).low;
+        ChipDataPtr found = chip_data_ptr_getChip8021DA8(chip_id);
+
+        ChipRecord *chip = found.addr;
+
+        result.chip_stride = found.stride;
+        if (chip->element == element)
+            result.count++;
     }
-    return count;
+    return result;
 }
 
-/* countNaviFolderChipsWithElement_8120AE8(r0 = element, r10 = toolkit) -> r0 = count.
+/* countNaviFolderChipsWithElement_8120AE8(r0 = element) -> r0 = count.
+ * r2 and r3 end as the chip and stats lookups leave them.
  * r4-r7 are restored by the original's pop, so they are left untouched here. */
 Next countNaviFolderChipsWithElement_8120AE8(void) {
-    R0 = count_navi_folder_chips_with_element(R0);
+    NaviFolderElementCount result = count_navi_folder_chips_with_element(R0);
+    R0 = result.count;
+    R2 = result.chip_stride;
+    R3 = result.stats_entry;
     RETURN_TO_CALLER();
 }
 

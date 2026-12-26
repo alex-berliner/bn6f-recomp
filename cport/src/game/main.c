@@ -169,7 +169,7 @@ static void check_soft_reset(u32 r8, u32 r9, u32 r11) {
     if (!call_test0x200bc50_0x5_813D60C())
         return;
 
-    u8 *main_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *main_index_ptr = eToolkit.MainJumptableIndexPtr;
     if (*main_index_ptr == MAIN_STATE_NO_RESET)
         return;
 
@@ -522,7 +522,7 @@ u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 ca
 
     /* start at the logo screen */
     dword_2009930 = 1;
-    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems(eToolkit.MainJumptableIndexPtr,
+    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems((u32)(uintptr_t)eToolkit.MainJumptableIndexPtr,
                         MAIN_JUMPTABLE_STATE_SIZE);
     call_logoScreen_init_803D1A8();
     call_init_eStartScreenAnimationControl200B1A0_1();

@@ -296,15 +296,14 @@ Next object_dimScreen(void) {
 }
 
 /* ── battle_waitScreenFadeEnd ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; SubMenu *r5; } call_SetScreenFade_result_battle_waitScreenFadeEnd;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_waitScreenFadeEnd call_SetScreenFade_battle_waitScreenFadeEnd(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_waitScreenFadeEnd){ R2, G(SubMenu, R5) };
-}
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+enum {
+    STEP_FADE_ID = 0x78,            /* fade started by this step */
+    STEP_FADE_TIMER = 0x80,         /* timer value handed to that fade */
+    STEP_PHASE_INITIALIZED = 4,     /* PhaseInitialized once the fade has been started */
+    NEXT_ACTION_OFFSET = 4          /* distance to the object's next action */
+};
 
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
@@ -314,27 +313,30 @@ static inline u32 call_IsScreenFadeActive_battle_waitScreenFadeEnd(void) {
 
 /* Battle step: start a screen fade on the first frame, then wait for it to finish
  * and advance the object's current action. */
-void wait_screen_fade_end(u32 obj) {
-    if (G(BattleObject, obj)->PhaseInitialized == 0) {
-        /* The rest of the step uses r5 as SetScreenFade leaves it. */
-        obj = (u32)(uintptr_t)call_SetScreenFade_battle_waitScreenFadeEnd(0x78, 0x80).r5;
-        G(BattleObject, obj)->Timer = 0;
-        G(BattleObject, obj)->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
+void wait_screen_fade_end(BattleObject *obj) {
+    BattleObject *object = obj;
+
+    if (object->PhaseInitialized == 0) {
+        /* The fade index is valid, so the incoming values the fade setup would
+         * only hand back when it starts nothing are passed as zero. */
+        set_screen_fade(STEP_FADE_ID, STEP_FADE_TIMER, 0, (uintptr_t)obj, 0);
+        object->Timer = 0;
+        object->PhaseInitialized = STEP_PHASE_INITIALIZED;
     }
 
-    G(BattleObject, obj)->Timer = G(BattleObject, obj)->Timer + 1;
+    object->Timer++;
 
-    /* IsScreenFadeActive returns zero in r0 once the fade is over. */
+    /* The active flag is zero once the fade is over. */
     if (call_IsScreenFadeActive_battle_waitScreenFadeEnd() == 0) {
-        G(BattleObject, obj)->CurAction = G(BattleObject, obj)->CurAction + 4;
+        object->CurAction += NEXT_ACTION_OFFSET;
         /* Reset both the phase and its initialized flag for the next action. */
-        G(BattleObject, obj)->CurPhaseAndPhaseInitialized = 0;
+        object->CurPhaseAndPhaseInitialized = 0;
     }
 }
 
 /* battle_waitScreenFadeEnd(r5 = battle object) */
 Next battle_waitScreenFadeEnd(void) {
-    wait_screen_fade_end(R5);
+    wait_screen_fade_end(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1722,10 +1724,10 @@ Next panel_800BFC4(void) {
 
 /* ── battle_erasePanelRow ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 #define PANEL_COLUMNS_PER_SIDE 8   /* entries per player side in byte_800C182 */
@@ -8264,10 +8266,6 @@ InvertResult battle_network_invert(u32 value);
 FindPlayerResult find_player_actor(u32 alliance);
 u32 object_read_flags(BattleObject *object);
 
-typedef struct {
-    u32 result;  /* 0 if the opposing player is blinded, else 1 */
-    bool carry;  /* carry flag the lookup ends with */
-} BlindLookup;
 
 /* Looks for a blinded player opposing this alliance. The result is 0 if that
  * player object is found and has OBJECT_FLAGS_BLIND set, and 1 otherwise,
@@ -8277,7 +8275,7 @@ typedef struct {
  * before the player search runs.
  * The original also loads the toolkit's battle state pointer here, but nothing
  * reads that value, so the load is dropped. */
-static BlindLookup look_up_blinded_player(u32 alliance, bool carry, u32 *player_side) {
+BlindLookup look_up_blinded_player(u32 alliance, bool carry, u32 *player_side) {
     BlindLookup lookup = { 1, carry };
 
     InvertResult inverted = battle_network_invert(alliance);

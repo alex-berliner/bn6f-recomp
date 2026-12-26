@@ -212,7 +212,7 @@ typedef struct {
 static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
                                                    const Rec_offset_ow_player_coords_params *params,
                                                    const u32 *goal_cell_ptr) {
-    OWPlayerShift shift = offset_ow_player_coords(params);
+    OWPlayerShift shift = offset_ow_player_coords((Rec_offset_ow_player_coords_params *)params);
 
     /* Still counting down: only the shift happens this frame. */
     if (tick_countdown_e_countdownExpired(&state->CutsceneScript3LongPauseTimer).result == 0)

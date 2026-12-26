@@ -368,36 +368,34 @@ Next sprite_loadBattleHudAssets(void) {
 }
 
 /* ── t4_loadSceneBackground ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result_t4_loadSceneBackground;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_t4_loadSceneBackground call_CopyBackgroundTiles_t4_loadSceneBackground(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_t4_loadSceneBackground){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
+
+enum {
+    SCENE_TILE_BLOCK = 1,         /* BG tile block that receives the scene map */
+    SCENE_MAP_WIDTH_TILES = 30,   /* one screen across */
+    SCENE_MAP_HEIGHT_TILES = 20,  /* one screen down */
+};
+
+/* Copy the whole-screen background map in RAM into the scene's BG tile block. */
+static CopyTilesResult copy_scene_background(void) {
+    /* the RAM tile map has no typed global, so its pointer is made from its address */
+    return copy_background_tile_block(0, 0, SCENE_TILE_BLOCK, unk_201F820,
+                                      SCENE_MAP_WIDTH_TILES, SCENE_MAP_HEIGHT_TILES);
 }
 
-/* CopyBackgroundTiles(j = 0, i = 0, which_tile_block_32x32 = 1, tile_ids = unk_201F820,
- * j_size = 0x1E, i_size = 0x14). The callee leaves r0-r3 and the flags for the caller. */
 void load_scene_background(void) {
-    call_CopyBackgroundTiles_t4_loadSceneBackground(0, 0, 1, A_unk_201F820, 0x1E, 0x14);
+    copy_scene_background();
 }
 
-/* t4_loadSceneBackground: no inputs. The original's pop restores r4-r7 and lr,
- * so save them before the call and put them back after it. */
+/* t4_loadSceneBackground: no inputs. r0 ends as the start column (0); r1-r3 and the flags
+ * are as the tile copy leaves them. */
 Next t4_loadSceneBackground(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_lr = LR;
-    load_scene_background();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-    LR = saved_lr;
+    CopyTilesResult copy = copy_scene_background();
+    R0 = 0;
+    R1 = copy.row;
+    R2 = copy.offset;
+    R3 = copy.tile_ptr;
+    SET_FLAGS_CMP(copy.row, copy.end_row);
     RETURN_TO_CALLER();
 }
 
@@ -655,7 +653,7 @@ typedef struct { BattleObject *address; bool unused; } call_getStructFrom2008450
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_battle_spawnEStructRecordsAtPosition call_getStructFrom2008450_battle_spawnEStructRecordsAtPosition(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_battle_spawnEStructRecordsAtPosition){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_battle_spawnEStructRecordsAtPosition){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -1004,7 +1002,7 @@ Next npc_startDialogScript(void) {
 /* ── battle_initBgAndLayers ── */
 void zero_fill_bg_tile_id_blocks(void);
 void reset_entity_records(void);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 void spawn_estructs_if_slot_empty(void);
 u32 set_entry_value0c_wrap(u32 entry_index_raw, u32 value);
 void spawn_estruct1_if_empty(void);
@@ -1022,7 +1020,7 @@ SubMenu *init_bg_and_layers(SubMenu *context) {
     reset_entity_records();
 
     /* copy a full-screen tilemap to tile block 1 at (0, 0) */
-    copy_background_tile_block(0, 0, 1, A_unk_201F320, BG_SCREEN_COLUMNS, BG_SCREEN_ROWS);
+    copy_background_tile_block(0, 0, 1, unk_201F320, BG_SCREEN_COLUMNS, BG_SCREEN_ROWS);
 
     spawn_estructs_if_slot_empty();
     /* the caller's halfword at 0x2A selects the entry whose value is cleared */
@@ -1423,7 +1421,7 @@ void pack_chip_entry_record(Rec_pack_chip_entry_record_record *record) {
         call_CopyBytes(text.r0, G(u8, buffer), 0x20);
 
         /* Chip data: 30 halfwords, each copied to the buffer and summed into a 32-bit total. */
-        u32 chip_data = eToolkit.S_Chip_2002178_Ptr + slot_index * 0x3C;
+        u32 chip_data = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr + slot_index * 0x3C;
         u32 checksum = 0;
         for (u32 i = 0; i < 0x3C; i += 2) {
             u16 half = LD16(chip_data + i);
@@ -2062,11 +2060,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_rfu_waitLinkRecordsFo
     return (call_link_dispatchModeHandler_803EAE4_result_rfu_waitLinkRecordsForCutscene){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_rfu_waitLinkRecordsForCutscene;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_rfu_waitLinkRecordsForCutscene call_camera_copyLinkStateToEnd_rfu_waitLinkRecordsForCutscene(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_rfu_waitLinkRecordsForCutscene){ result, false, false };
 }
 
@@ -2328,10 +2326,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result call_link_dispatchMod
     return (call_link_dispatchModeHandler_803EAE4_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 JumpOffsetResult read_jump_offset00(void);
@@ -2956,10 +2954,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result_link_syncStateTickMat
     return (call_link_dispatchModeHandler_803EAE4_result_link_syncStateTickMatchRecord_8130C98){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd_link_syncStateTickMatchRecord_8130C98(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 Rec_write_sprite_fields_sub_81317F0_obj *write_sprite_fields_sub_81317F0(Rec_write_sprite_fields_sub_81317F0_dest *dest, Rec_write_sprite_fields_sub_81317F0_obj *obj);
@@ -3155,10 +3153,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result_link_stateTickWaitFad
     return (call_link_dispatchModeHandler_803EAE4_result_link_stateTickWaitFadeThenMessage_8130D40){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd_link_stateTickWaitFadeThenMessage_8130D40(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 LinkState *eLinkState_address(void);
@@ -3324,10 +3322,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_8130DD0 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_8130DD0){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd_sub_8130DD0(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 JumpOffsetResult read_jump_offset00(void);
@@ -3985,10 +3983,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result_e_checkLinkMatchAndSt
     return (call_link_dispatchModeHandler_803EAE4_result_e_checkLinkMatchAndStartCutscene){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd_e_checkLinkMatchAndStartCutscene(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 LinkState *eLinkState_address(void);
@@ -4118,10 +4116,10 @@ static inline call_link_dispatchModeHandler_803EAE4_result_camera_checkLinkEndSy
     return (call_link_dispatchModeHandler_803EAE4_result_camera_checkLinkEndSync){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline u32 call_camera_copyLinkStateToEnd_camera_checkLinkEndSync(void) {
-    return copy_link_state_to_end();
+    return (u32)(uintptr_t)copy_link_state_to_end();
 }
 
 LinkState *eLinkState_address(void);
@@ -4420,23 +4418,35 @@ Next link_tickModeResultAndDelay_8131150(void) {
 
 /* ── dead_81311C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
-static inline u32 call_camera_copyLinkStateToEnd_dead_81311C8(void) {
+static inline u8 *call_camera_copyLinkStateToEnd_dead_81311C8(void) {
     return copy_link_state_to_end();
 }
 
-/* Sets up the camera link state for the object at obj: writes state byte 0x1C
- * at +2, clears the 16-bit field at +0x26 and stores 0xFEDB at +0x2A. The
- * camera link-state block returned by camera_copyLinkStateToEnd gets the same
- * clear at +8 and the same 0xFEDB value at +0xA. */
+enum {
+    CAMERA_LINK_SETUP_STATE = 0x1C,    /* state byte written to the object */
+    CAMERA_LINK_RESET_MARKER = 0xFEDB  /* written to both the object and the link-state block */
+};
+
+/* layout as this function uses it: the block whose address camera_copyLinkStateToEnd returns */
+typedef struct {
+    u8 pad_00[8];
+    u16 unk_08;
+    u16 unk_0A;
+} CameraLinkStateBlock;
+
+/* Sets up the camera link state for the object: writes its setup state, then
+ * clears one halfword and stores the reset marker in another, both in the
+ * object and in the block returned by camera_copyLinkStateToEnd. */
 static void reset_camera_link_state(Rec_reset_camera_link_state_obj *obj) {
-    obj->unk_02 = 0x1C;
-    u32 linkState = call_camera_copyLinkStateToEnd_dead_81311C8();
+    obj->unk_02 = CAMERA_LINK_SETUP_STATE;
+
+    CameraLinkStateBlock *linkState = (CameraLinkStateBlock *)call_camera_copyLinkStateToEnd_dead_81311C8();
     obj->unk_26 = 0;
-    ST16(linkState + 8, 0);
-    obj->unk_2A = 0xFEDB;
-    ST16(linkState + 0xA, 0xFEDB);
+    linkState->unk_08 = 0;
+    obj->unk_2A = CAMERA_LINK_RESET_MARKER;
+    linkState->unk_0A = CAMERA_LINK_RESET_MARKER;
 }
 
 /* dead_81311C8(r5 = object pointer) -> no results */
@@ -5003,10 +5013,10 @@ Next init_loadCutsceneSceneAssets(void) {
 
 /* ── init_loadSceneBackground ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_init_loadSceneBackground(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -5180,37 +5190,46 @@ static inline Rec_unk_2037780 *call_sub_81312EC_init_loadCutsceneTextGlyphs(void
 
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset);
 /* generated wrapper: renderTextGfx_8045F8C calls its typed function render_text_entry directly (C values, no guest registers) */
-static inline void call_renderTextGfx_8045F8C(u32 text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
-    render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
+static inline void call_renderTextGfx_8045F8C(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles, u32 palette_offset) {
+    render_text_entry(text_base, entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
+enum {
+    CAPTION_GLYPH_COUNT = 4,
+    CAPTION_FIRST_GLYPH_CODE = 0x90,
+    CAPTION_GLYPH_SLOT_BYTES = 0x200,  /* per glyph, in both the work buffer and VRAM */
+    CAPTION_VRAM_DEST = 0x600A000,
+    CAPTION_TEXT_WIDTH = 11,
+    CAPTION_TEXT_LINES = 2,
+};
+
 /* init_loadCutsceneTextGlyphs: draws the four cutscene caption glyphs.
- * The caption layout index comes from byte 0xC of the object returned by
+ * The caption layout index comes from the object returned by
  * unk2037780_getAddress_81312EC. That index selects one of three tables of four halfword glyph
- * codes. Each code becomes a column for the glyph renderer, and glyph i goes to
- * its own 0x200-byte slot in the glyph buffer and in VRAM. */
+ * codes. Each code becomes a text entry index for the glyph renderer, and each glyph goes to
+ * its own slot in the glyph buffer and in VRAM. */
 void load_cutscene_text_glyphs(void) {
     Rec_unk_2037780 *caption_obj = call_sub_81312EC_init_loadCutsceneTextGlyphs();
 
     /* Pick one of the three caption layout tables by the object's layout index. */
     u32 layout = caption_obj->unk_0C;
-    u16 *layout_table = G(u16, off_813154C[layout]);
+    u16 *layout_table = off_813154C[layout];
 
-    for (u32 i = 0; i < 4; i++) {
-        /* Glyph code is offset by 0x90 and converted to a column in 4-unit steps. */
+    for (u32 i = 0; i < CAPTION_GLYPH_COUNT; i++) {
+        /* Glyph codes start at the first caption glyph and advance in 4-unit steps. */
         u32 glyph_code = layout_table[i];
-        u32 column = (glyph_code - 0x90u) >> 2;
+        u32 entry_index = (glyph_code - CAPTION_FIRST_GLYPH_CODE) >> 2;
 
-        u32 slot = i * 0x200u;
+        u32 slot = i * CAPTION_GLYPH_SLOT_BYTES;
         call_renderTextGfx_8045F8C(
-            A_TextScript873EA50,           /* text script source */
-            column,                        /* column for this glyph */
+            TextScript873EA50,           /* text script source */
+            entry_index,
             A_byte_2019A00 + slot,         /* glyph buffer slot */
-            0x600A000u + slot,             /* VRAM slot */
-            11,                            /* r4: glyph height/size parameter */
-            2,                             /* r5: palette/mode parameter */
+            CAPTION_VRAM_DEST + slot,      /* VRAM slot */
+            CAPTION_TEXT_WIDTH,
+            CAPTION_TEXT_LINES,
             A_textFontGlyphTiles_86A5D60,  /* font glyph tiles */
-            0);                            /* r7: no extra flags */
+            0);                            /* no palette offset */
     }
 }
 
@@ -5226,10 +5245,10 @@ Next init_loadCutsceneTextGlyphs(void) {
 
 /* ── e_copyBgTileBlock11x3 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_e_copyBgTileBlock11x3(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -6660,7 +6679,7 @@ static void setup_e5rb_scene_after_fade(SubMenu *battle_object) {
     call_initSaveStateBlock_8048F9C(0);
 
     /* Switch the main jump table to state 0x28. */
-    u32 jumptable_index_ptr = eToolkit.MainJumptableIndexPtr;
+    u32 jumptable_index_ptr = (u32)(uintptr_t)eToolkit.MainJumptableIndexPtr;
     ST8(jumptable_index_ptr, 0x28);
 }
 
@@ -7108,11 +7127,11 @@ static inline call_link_dispatchModeHandler_803EAE4_result_submenu_linkResultHan
     return (call_link_dispatchModeHandler_803EAE4_result_submenu_linkResultHandler){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-u32 copy_link_state_to_end(void);
+u8 *copy_link_state_to_end(void);
 typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_submenu_linkResultHandler;
 /* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_submenu_linkResultHandler call_camera_copyLinkStateToEnd_submenu_linkResultHandler(void) {
-    u32 result = copy_link_state_to_end();
+    u32 result = (u32)(uintptr_t)copy_link_state_to_end();
     return (call_camera_copyLinkStateToEnd_result_submenu_linkResultHandler){ result, false, false };
 }
 
@@ -7748,86 +7767,71 @@ Next link_storeRecordsAndGetCounterSlot_81323B0(void) {
 }
 
 /* ── e_compareLinkStates ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result_e_compareLinkStates;
-/* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
-static inline call_sub_803DD60_result_e_compareLinkStates call_sub_803DD60_e_compareLinkStates(void) {
-    GUEST_CALL(link_checkModeByteOrStateBits_803DD60);
-    return (call_sub_803DD60_result_e_compareLinkStates){ R0, R1, R7 };
-}
+/* e_compareLinkStates: ranks the states of two adjacent link entries. */
 
-/* e_compareLinkStates: scans the two link entries at list and list + 0x10 (u16 state at +8).
- * Returns r0 = the selected code, r1 = last state read or the callee's r1, r3 = busy count.
- * r4-r7 are restored by the original, so r7 comes back as it went in. */
+ModeCheckResult check_mode_or_link_state(void);
 
-#define LINK_ENTRY_SIZE       0x10
-#define LINK_ENTRY_STATE      0x8   /* u16 state at entry + 8 */
-#define LINK_STATE_BUSY_ABOVE 2     /* a state above this value counts as busy */
-#define LINK_NO_RESULT        0xFF
+enum {
+    LINK_ENTRY_COUNT       = 2,
+    LINK_STATE_BUSY_ABOVE  = 2,  /* a state above this value counts as busy */
+    LINK_STATE_PAIRED      = 4,  /* ranks only for the non-priority side, or for both sides */
+    LINK_STATE_TOP         = 8,  /* outranks every other state */
+    LINK_RANK_PRIORITY_TOP = 1,
+    LINK_RANK_OTHER_TOP    = 2,
+    LINK_RANK_OTHER_PAIRED = 3,
+    LINK_RANK_BOTH_PAIRED  = 4,
+    LINK_NO_RESULT         = 0xFF
+};
 
 
-/* Picks the code for one ordering. `first` is the entry the callee's r0 pointed at,
- * `second` is the other. Returns `keep` (the callee's r7) when no case matches. */
-static u32 classify_link_pair(u32 first, u32 second, u32 keep) {
-    if (first == 8)
-        return 1;
-    if (second == 8)
-        return 2;
-    if (second == 4) {
-        if (first == 4)
-            return 4;
-        return 3;
+/* Ranks the two states, the priority side's first. */
+static u32 classify_link_pair(u32 priority_state, u32 other_state) {
+    if (priority_state == LINK_STATE_TOP)
+        return LINK_RANK_PRIORITY_TOP;
+    if (other_state == LINK_STATE_TOP)
+        return LINK_RANK_OTHER_TOP;
+    if (other_state == LINK_STATE_PAIRED) {
+        if (priority_state == LINK_STATE_PAIRED)
+            return LINK_RANK_BOTH_PAIRED;
+        return LINK_RANK_OTHER_PAIRED;
     }
-    return keep;
+    return LINK_NO_RESULT;
 }
 
-LinkCompareResult compare_link_states(u32 list, u32 entry_r7) {
-    LinkCompareResult out;
-    u32 end = list + LINK_ENTRY_SIZE;
-    u32 entry = list;
+/* Returns the rank (or LINK_NO_RESULT), the last state read or what decided the
+ * priority side, the number of busy entries, and the caller's value unchanged. */
+LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 incoming_value) {
+
+    LinkEntry_e_compareLinkStates *entries = list;
     u32 busy = 0;
     u32 last_state = 0;
-    u32 state_a;
-    u32 state_b;
+    u32 first_state;
+    u32 second_state;
+    u32 rank;
+    ModeCheckResult priority;
 
-    /* Count busy entries over list and list + 0x10. The original compares the
-     * pointer with a signed test, so the loop keeps that form. */
-    do {
-        last_state = LD16(entry + LINK_ENTRY_STATE);
+    for (s32 i = 0; i < LINK_ENTRY_COUNT; i++) {
+        last_state = entries[i].State;
         if (last_state > LINK_STATE_BUSY_ABOVE)
             busy++;
-        entry += LINK_ENTRY_SIZE;
-    } while ((s32)entry <= (s32)end);
-
-    out.r1 = last_state;
-    out.r3 = busy;
-    out.r7 = entry_r7;
-
-    if (busy == 0) {
-        out.r0 = LINK_NO_RESULT;
-        return out;
     }
 
-    state_a = LD16(list + LINK_ENTRY_STATE);
-    state_b = LD16(list + LINK_ENTRY_SIZE + LINK_ENTRY_STATE);
+    if (busy == 0)
+        return (LinkCompareResult){ LINK_NO_RESULT, last_state, busy, incoming_value };
 
-    /* register form: the original sets r7 = 0xFF right before `bl link_checkModeByteOrStateBits_803DD60`, and
-     * the callee sees that r7 (its lifted contract lists no inputs). The generated
-     * wrapper has no parameter for r7, so the value is written here before the call. */
-    R7 = LINK_NO_RESULT;
-    {
-        call_sub_803DD60_result_e_compareLinkStates c = call_sub_803DD60_e_compareLinkStates();
-        out.r1 = c.r1;
-        if (c.r0 != 0)
-            out.r0 = classify_link_pair(state_a, state_b, c.r7);
-        else
-            out.r0 = classify_link_pair(state_b, state_a, c.r7);
-    }
-    return out;
+    first_state = entries[0].State;
+    second_state = entries[1].State;
+
+    priority = check_mode_or_link_state();
+    if (priority.is_set != 0)
+        rank = classify_link_pair(first_state, second_state);
+    else
+        rank = classify_link_pair(second_state, first_state);
+    return (LinkCompareResult){ rank, priority.decided_by, busy, incoming_value };
 }
 
 Next e_compareLinkStates(void) {
-    LinkCompareResult res = compare_link_states(R0, R7);
+    LinkCompareResult res = compare_link_states(G(LinkEntry_e_compareLinkStates, R0), R7);
     R0 = res.r0;
     R1 = res.r1;
     R3 = res.r3;
@@ -8034,10 +8038,10 @@ static inline LinkState *call_link_getELinkStateAddress_803E8F8(void) {
     return eLinkState_address();
 }
 
-u32 read_link_state_word_34(void);
+u8 *read_link_state_word_34(void);
 /* generated wrapper: link_getBufferPtr_803EF7C calls its typed function read_link_state_word_34 directly (C values, no guest registers) */
 static inline u32 call_sub_803EF7C(void) {
-    return read_link_state_word_34();
+    return (u32)(uintptr_t)read_link_state_word_34();
 }
 
 /* Field offsets in the link state (source) and in link_getBufferPtr_803EF7C's record (destination). */
@@ -8050,18 +8054,18 @@ enum {
 
 /* Copy two fields of the link state into the record that link_getBufferPtr_803EF7C points to.
  * Returns the address of that record. */
-u32 copy_link_state_to_end(void) {
+u8 *copy_link_state_to_end(void) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8();
     u32 endRecord = call_sub_803EF7C();
 
     ST32(endRecord + END_RECORD_WORD_04, linkState->Unk_1c);
     ST16(endRecord + END_RECORD_HALF_02, linkState->LinkModeId);
-    return endRecord;
+    return G(u8, endRecord);
 }
 
 /* camera_copyLinkStateToEnd() -> r0 = destination record; flags describe that address */
 Next camera_copyLinkStateToEnd(void) {
-    R0 = copy_link_state_to_end();
+    R0 = (u32)(uintptr_t)copy_link_state_to_end();
     SET_FLAGS_ADD(R0, 0);   /* last flag-setting instruction: mov r1, r0 (adds #0) */
     RETURN_TO_CALLER();
 }
@@ -8779,10 +8783,10 @@ Next copyHalfword2001800To2023BA0_81328C0(void) {
 
 /* ── gui_loadBackgroundSprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline u32 call_CopyBackgroundTiles_gui_loadBackgroundSprite(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    return copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height).offset;
+    return copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height).offset;
 }
 
 /* gui_loadBackgroundSprite: 08132980-081329C8 THUMB, bn6f asm36.s:5622 */
@@ -9421,10 +9425,10 @@ static inline void call_load_network_text_script(u32 ptr_table, u8 *script_area,
     decompress_navi_graphic(ptr_table, script_area, decomp_buffer);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_copy_background_tiles_saveMenu_config_textscript_8132CB8(u32 j, u32 i, u32 tile_block, u32 tile_ids, u32 j_size, u32 i_size) {
-    copy_background_tile_block(j, i, tile_block, tile_ids, j_size, i_size);
+    copy_background_tile_block(j, i, tile_block, G(u16, tile_ids), j_size, i_size);
 }
 
 /* Build the init-ref list: for each source record, store the pointer found by
@@ -9566,10 +9570,10 @@ Next saveMenu_8132D9C(void) {
 }
 
 /* ── saveMenu_8132EF4 ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_copy_background_tiles_saveMenu_8132EF4(u32 j, u32 i, u32 tile_block_32x32, const u16 *tile_ids, u32 j_size, u32 i_size) {
-    copy_background_tile_block(j, i, tile_block_32x32, (u32)tile_ids, j_size, i_size);
+    copy_background_tile_block(j, i, tile_block_32x32, (u16 *)tile_ids, j_size, i_size);
 }
 
 /* Layout of the save menu's background, in tiles. */
@@ -10473,10 +10477,10 @@ static inline call_submenu_clearBgIfClosed_8134594_result_submenu_handleSelectAF
     return (call_submenu_clearBgIfClosed_8134594_result_submenu_handleSelectAFromList_8133434){ R4, G(SubMenu, R5), R6, R7 };
 }
 
-object_resolve_regs resolve_table_entry_by_index(u32 object);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
 /* generated wrapper: object_resolveTableEntryByIndex_8134538 calls its typed function resolve_table_entry_by_index directly (C values, no guest registers) */
 static inline SubMenu *call_object_resolveTableEntryByIndex_8134538_submenu_handleSelectAFromList_8133434(SubMenu *object) {
-    return resolve_table_entry_by_index((u32)(uintptr_t)object).value_b;
+    return resolve_table_entry_by_index(object).value_b;
 }
 
 typedef struct { u32 r4; SubMenu *r5; u32 r6, r7; } call_battleObject_runBeastStatusEffect_81345B0_result_submenu_handleSelectAFromList_8133434;
@@ -10697,10 +10701,10 @@ static inline u32 call_chatbox_GetState_8045F4C(void) {
     return chatbox_get_state();
 }
 
-u32 reset_battle_object_slots(u32 obj);
+u32 reset_battle_object_slots(SubMenu *obj);
 /* generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 calls its typed function reset_battle_object_slots directly (C values, no guest registers) */
 static inline void call_sub_8134FE0(Chatbox *obj) {
-    reset_battle_object_slots((u32)(uintptr_t)obj);
+    reset_battle_object_slots(G(SubMenu, (u32)(uintptr_t)obj));
 }
 
 /* Highlighted submenu entries */
@@ -11350,10 +11354,10 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submen
     return (call_chatbox_runScript_803FD9C_on_eTextScript2028A20_result_submenu_chatboxInputHandler){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 reset_battle_object_slots(u32 obj);
+u32 reset_battle_object_slots(SubMenu *obj);
 /* generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 calls its typed function reset_battle_object_slots directly (C values, no guest registers) */
 static inline void call_battleObject_resetSlotFieldsAndFlags_8134FE0(SubMenu *obj) {
-    reset_battle_object_slots((u32)(uintptr_t)obj);
+    reset_battle_object_slots(obj);
 }
 
 u32 submenu_state_not_0x20(void);
@@ -11438,7 +11442,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_chatbox_stepRunScript12IfFlag
     return result == 0;
 }
 
-u32 reset_battle_object_slots(u32 obj);
+u32 reset_battle_object_slots(SubMenu *obj);
 void run_eTextScript2028A20_script(u32 scriptIdx, u32 extra_arg_first, u32 extra_arg_second);
 
 enum {
@@ -11454,7 +11458,7 @@ void step_run_script_12_if_flag_80_clear(SubMenu *submenu, u32 script_arg) {
     if (!call_chatbox_mask_eFlags2009F38_chatbox_stepRunScript12IfFlag80Clear(CHATBOX_FLAG_SKIP_SLOT_RESET))
         return;
 
-    reset_battle_object_slots((uintptr_t)submenu);
+    reset_battle_object_slots(submenu);
     submenu->SpawnState = SPAWN_STATE_AFTER_SLOT_RESET;
     run_eTextScript2028A20_script(SLOT_RESET_TEXT_SCRIPT, script_arg, (uintptr_t)submenu);
 }
@@ -11799,10 +11803,10 @@ static inline call_submenu_clearBgIfClosed_8134594_result call_submenu_clearBgIf
     return (call_submenu_clearBgIfClosed_8134594_result){ R4, R5, R6, R7 };
 }
 
-object_resolve_regs resolve_table_entry_by_index(u32 object);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
 /* generated wrapper: object_resolveTableEntryByIndex_8134538 calls its typed function resolve_table_entry_by_index directly (C values, no guest registers) */
 static inline u32 call_sub_8134538(SubMenu *object) {
-    return (u32)(uintptr_t)resolve_table_entry_by_index((u32)(uintptr_t)object).value_b;
+    return (u32)(uintptr_t)resolve_table_entry_by_index(object).value_b;
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_81353DC_result;
@@ -12055,10 +12059,10 @@ static inline u32 call_battleObject_runBeastStatusEffect_81345B0(u32 object) {
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result;
-object_resolve_regs resolve_table_entry_by_index(u32 object);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
 /* generated wrapper: object_resolveTableEntryByIndex_8134538 calls its typed function resolve_table_entry_by_index directly (C values, no guest registers) */
 static inline call_object_resolveTableEntryByIndex_8134538_result call_object_resolveTableEntryByIndex_8134538(SubMenu *r5) {
-    object_resolve_regs result = resolve_table_entry_by_index((u32)(uintptr_t)r5);
+    object_resolve_regs result = resolve_table_entry_by_index(r5);
     return (call_object_resolveTableEntryByIndex_8134538_result){ result.value_a, ((u32)(uintptr_t)result.value_b), result.value_c, result.value_d };
 }
 
@@ -12075,7 +12079,7 @@ void render_folder_and_chips(SubMenu *submenu);
 /* generated wrapper: battleObject_submenuRenderFolderAndChips_81341A0 calls its typed function render_folder_and_chips directly (C values, no guest registers) */
 static inline call_battleObject_submenuRenderFolderAndChips_81341A0_result call_battleObject_submenuRenderFolderAndChips_81341A0(SubMenu *r5) {
     render_folder_and_chips((SubMenu *)(r5));
-    return (call_battleObject_submenuRenderFolderAndChips_81341A0_result){ G(SubMenu, ((u32)(uintptr_t)((SubMenu *)(G(SubMenu, ((u32)(uintptr_t)r5)))))) };
+    return (call_battleObject_submenuRenderFolderAndChips_81341A0_result){ (SubMenu *)(r5) };
 }
 
 typedef struct { SubMenu *r5; } call_battleObject_drawFolderEditScreenGfx_8134310_result;
@@ -12197,7 +12201,7 @@ void copy_background_tiles_813471C(BattleObject *object);
 /* generated wrapper: copyBackgroundTiles_sub_813471C calls its typed function copy_background_tiles_813471C directly (C values, no guest registers) */
 static inline call_copyBackgroundTiles_sub_813471C_result call_copyBackgroundTiles_sub_813471C(SubMenu *r5) {
     copy_background_tiles_813471C(G(BattleObject, ((SubMenu *)(r5))));
-    return (call_copyBackgroundTiles_sub_813471C_result){ G(SubMenu, ((u32)(uintptr_t)((SubMenu *)(G(SubMenu, ((u32)(uintptr_t)r5)))))) };
+    return (call_copyBackgroundTiles_sub_813471C_result){ (SubMenu *)(r5) };
 }
 
 typedef struct { SubMenu *r5; } call_battleObject_submenuRenderAngerGauge_8134740_result;
@@ -12205,7 +12209,7 @@ void process_object_tiles(SubMenu *obj, u32 entry_r5);
 /* generated wrapper: battleObject_submenuRenderAngerGauge_8134740 calls its typed function process_object_tiles directly (C values, no guest registers) */
 static inline call_battleObject_submenuRenderAngerGauge_8134740_result call_battleObject_submenuRenderAngerGauge_8134740(SubMenu *r5) {
     process_object_tiles((SubMenu *)(r5), (u32)(uintptr_t)r5);
-    return (call_battleObject_submenuRenderAngerGauge_8134740_result){ G(SubMenu, ((u32)(uintptr_t)((SubMenu *)(G(SubMenu, ((u32)(uintptr_t)r5)))))) };
+    return (call_battleObject_submenuRenderAngerGauge_8134740_result){ (SubMenu *)(r5) };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_submenu_clearBgIfClosed_8134594_result_battleObject_submenuLoopStep_8133944;
@@ -12224,10 +12228,10 @@ static inline u32 call_battleObject_runBeastStatusEffect_81345B0_battleObject_su
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944;
-object_resolve_regs resolve_table_entry_by_index(u32 object);
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object);
 /* generated wrapper: object_resolveTableEntryByIndex_8134538 calls its typed function resolve_table_entry_by_index directly (C values, no guest registers) */
 static inline call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944 call_object_resolveTableEntryByIndex_8134538_battleObject_submenuLoopStep_8133944(SubMenu *r5) {
-    object_resolve_regs result = resolve_table_entry_by_index((u32)(uintptr_t)r5);
+    object_resolve_regs result = resolve_table_entry_by_index(r5);
     return (call_object_resolveTableEntryByIndex_8134538_result_battleObject_submenuLoopStep_8133944){ result.value_a, ((u32)(uintptr_t)result.value_b), result.value_c, result.value_d };
 }
 
@@ -12244,7 +12248,7 @@ void render_folder_and_chips(SubMenu *submenu);
 /* generated wrapper: battleObject_submenuRenderFolderAndChips_81341A0 calls its typed function render_folder_and_chips directly (C values, no guest registers) */
 static inline call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuLoopStep_8133944 call_battleObject_submenuRenderFolderAndChips_81341A0_battleObject_submenuLoopStep_8133944(SubMenu *r5) {
     render_folder_and_chips((SubMenu *)(r5));
-    return (call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuLoopStep_8133944){ G(SubMenu, ((u32)(uintptr_t)((SubMenu *)(G(SubMenu, ((u32)(uintptr_t)r5)))))) };
+    return (call_battleObject_submenuRenderFolderAndChips_81341A0_result_battleObject_submenuLoopStep_8133944){ (SubMenu *)(r5) };
 }
 
 typedef struct { SubMenu *r5; } call_battleObject_drawFolderEditScreenGfx_8134310_result_battleObject_submenuLoopStep_8133944;
@@ -13607,10 +13611,10 @@ Next object_saveStateAndSetState8_8133E7C(void) {
 
 /* ── bg_redrawScrollingLayers_8133E88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_sub_8133E88(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 void update_battle_sprite_pos(SubMenu *obj_ptr);
@@ -13667,10 +13671,10 @@ static inline void call_sub_8123300(u32 bank_table, u8 *dest_buf, u32 *out_buf) 
     decompress_navi_graphic(bank_table, dest_buf, out_buf);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_sub_8133EC0(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
@@ -13746,7 +13750,7 @@ typedef struct { u32 address; bool z; } call_getStructFrom2008450_result_battle_
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_battle_setupChipSelectEStructs call_getStructFrom2008450_battle_setupChipSelectEStructs(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_battle_setupChipSelectEStructs){ result.address, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_battle_setupChipSelectEStructs){ (u32)(uintptr_t)result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -13807,7 +13811,7 @@ typedef struct { BattleObject *resource_ptr; bool entry_unused; } call_getStruct
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC call_getStructFrom2008450_battle_spawnChipSelectHeaderEntries_81340DC(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC){ G(BattleObject, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_battle_spawnChipSelectHeaderEntries_81340DC){ result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -13976,10 +13980,10 @@ static inline void call_battle_drawChipSelectFighterNames_81200EC_battleObject_s
     draw_chip_select_names(first_index, list, dest, palette, (s32)r5);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_battleObject_submenuRenderFolderAndChips_81341A0(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 void load_folder_chip_gfx(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, s32 count);
@@ -13988,10 +13992,10 @@ static inline void call_battle_loadFolderChipGfx_8120390_battleObject_submenuRen
     load_folder_chip_gfx(first_entry, entry_array, dest, template_src, gfx_slots, (s32)r5);
 }
 
-void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
+void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base, ChipTilePair *out_list, u32 slot_base, u32 count);
 /* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
 static inline void call_battle_buildChipFolderOamPack_81203E4_battleObject_submenuRenderFolderAndChips_81341A0(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
-    build_chip_slot_list(entry_index, entry_base, out_list, slot_base, count);
+    build_chip_slot_list(entry_index, G(ChipFolderEntry, entry_base), G(ChipTilePair, out_list), slot_base, count);
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result_battleObject_submenuRenderFolderAndChips_81341A0;
@@ -14118,10 +14122,10 @@ static inline void call_battle_drawChipSelectFighterNames_81200EC(u32 first_inde
     draw_chip_select_names(first_index, list, dest, palette, (s32)r5);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_battleObject_drawFolderEditScreenGfx_8134310(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 void load_folder_chip_gfx(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, s32 count);
@@ -14130,10 +14134,10 @@ static inline void call_battle_loadFolderChipGfx_8120390(u32 first_entry, u32 en
     load_folder_chip_gfx(first_entry, entry_array, dest, template_src, gfx_slots, (s32)r5);
 }
 
-void build_chip_slot_list(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 count);
+void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base, ChipTilePair *out_list, u32 slot_base, u32 count);
 /* generated wrapper: battle_buildChipFolderOamPack_81203E4 calls its typed function build_chip_slot_list directly (C values, no guest registers) */
 static inline void call_battle_buildChipFolderOamPack_81203E4(u32 entry_index, u32 entry_base, u32 out_list, u32 slot_base, u32 unused_r4, u32 count) {
-    build_chip_slot_list(entry_index, entry_base, out_list, slot_base, count);
+    build_chip_slot_list(entry_index, G(ChipFolderEntry, entry_base), G(ChipTilePair, out_list), slot_base, count);
 }
 
 typedef struct { u32 r7; } call_battle_loadChipIconSlots_8120458_result;
@@ -14154,10 +14158,10 @@ static inline void call_battle_fillChipPackEntries_81204C4(u32 first_index, u32 
     fill_chip_pack_entries(first_index, records, entries, pack_arg, (s32)r5);
 }
 
-void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 dst, u32 src_base, u32 count);
+void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 *dst, u32 src_base, u32 count);
 /* generated wrapper: battle_decodePanelTiles_8120618 calls its typed function decode_panels directly (C values, no guest registers) */
 static inline void call_sub_8120618(u32 first, u32 table_base, u32 *dst, u32 src_base, u32 count) {
-    decode_panels(first, G(Rec_word_2023FA0, table_base), (u32)(uintptr_t)dst, src_base, count);
+    decode_panels(first, G(Rec_word_2023FA0, table_base), dst, src_base, count);
 }
 
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
@@ -14264,7 +14268,7 @@ Next battleObject_drawFolderEditScreenGfx_8134310(void) {
 u32 submenu_state_not_0x20(void);
 void init_folder_name_display_buffer(u32 folderIndex, u16 *bufferBase, u32 paletteBank, u32 rowWidth, u32 rowStride);
 void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile, s32 start, s32 count);
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 CurPETNaviInfo read_cur_pet_navi(void);
 NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 u32 battleObject_drawIndicatorOrStatusIcon(u32 attr01, u32 objectPos, u32 attr2);
@@ -14311,14 +14315,14 @@ void draw_submenu_box(Rec_draw_submenu_box_battle_object *submenu) {
     /* Top strip */
     column = submenu->unk_18;
     copy_background_tile_block(TOP_STRIP_ORIGIN_COLUMN - column, STRIP_ROW, STRIP_TILE_BLOCK,
-                               A_unk_20347D8, TITLE_TILE_COUNT, STRIP_HEIGHT);
+                               unk_20347D8, TITLE_TILE_COUNT, STRIP_HEIGHT);
 
     /* Bottom text and strip */
     init_folder_name_display_buffer(BOTTOM_TEXT_INDEX, unk_2034814, TEXT_PALETTE_BANK,
                                     BOTTOM_ROW_WIDTH, BOTTOM_TILE_COUNT);
     column = submenu->unk_18;
     copy_background_tile_block(BOTTOM_STRIP_ORIGIN_COLUMN - column, STRIP_ROW, STRIP_TILE_BLOCK,
-                               A_unk_2034814, BOTTOM_TILE_COUNT, STRIP_HEIGHT);
+                               unk_2034814, BOTTOM_TILE_COUNT, STRIP_HEIGHT);
 
     /* Icon: fixed while a submenu is open, otherwise taken from the PET navi's stats */
     if (submenu_state_not_0x20() == 0) {
@@ -14372,10 +14376,10 @@ enum {
 
 /* Resolve the table entry for the fixed table index and sub-identifier.
  * The object is passed through to the resolver unchanged. */
-object_resolve_regs resolve_table_entry_by_index(u32 object) {
+object_resolve_regs resolve_table_entry_by_index(SubMenu *object) {
     call_object_resolveTableEntry_8134558_result res =
         call_object_resolveTableEntry_8134558(ENTRY_TABLE_INDEX, ENTRY_SUB_ID,
-                                              ENTRY_LOOKUP_ARG_B, ENTRY_LOOKUP_ARG_C, object);
+                                              ENTRY_LOOKUP_ARG_B, ENTRY_LOOKUP_ARG_C, (u32)(uintptr_t)object);
     object_resolve_regs out = { res.value_a, G(SubMenu, res.value_b), res.value_c, res.value_d };
     return out;
 }
@@ -14383,7 +14387,7 @@ object_resolve_regs resolve_table_entry_by_index(u32 object) {
 /* object_resolveTableEntryByIndex_8134538: inputs the object, outputs four values.
  * Flags and the scratch values are clobbered, so nothing else needs to be set. */
 Next object_resolveTableEntryByIndex_8134538(void) {
-    object_resolve_regs regs = resolve_table_entry_by_index(R5);
+    object_resolve_regs regs = resolve_table_entry_by_index(G(SubMenu, R5));
     R4 = regs.value_a;
     R5 = (u32)(uintptr_t)regs.value_b;
     R6 = regs.value_c;
@@ -14885,10 +14889,10 @@ Next battleObject_updateShieldOrStatusEffect_813468C(void) {
 
 /* ── copyBackgroundTiles_sub_813471C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* copyBackgroundTiles_sub_813471C: 0813471C-08134740 THUMB, bn6f asm36.s:9397 */
@@ -15640,10 +15644,10 @@ static inline call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC c
     return (call_battle_copyStateSlotsAndZeroNext_813527C_result_sub_8134ADC){ R2, R5 };
 }
 
-void chatbox_clamp_scroll_to_text_end(u32 chatbox);
+void chatbox_clamp_scroll_to_text_end(SubMenu *chatbox);
 /* generated wrapper: chatbox_clampScrollToTextEnd_813525C calls its typed function chatbox_clamp_scroll_to_text_end directly (C values, no guest registers) */
 static inline void call_chatbox_clampScrollToTextEnd_813525C_sub_8134ADC(BattleObject *chatbox) {
-    chatbox_clamp_scroll_to_text_end((u32)(uintptr_t)chatbox);
+    chatbox_clamp_scroll_to_text_end(G(SubMenu, (u32)(uintptr_t)chatbox));
 }
 
 u32 bump_matching_slots(u32 key, SubMenu *owner);
@@ -15900,10 +15904,10 @@ static inline call_battle_copyStateSlotsAndZeroNext_813527C_result call_battle_c
     return (call_battle_copyStateSlotsAndZeroNext_813527C_result){ R2, R5 };
 }
 
-void chatbox_clamp_scroll_to_text_end(u32 chatbox);
+void chatbox_clamp_scroll_to_text_end(SubMenu *chatbox);
 /* generated wrapper: chatbox_clampScrollToTextEnd_813525C calls its typed function chatbox_clamp_scroll_to_text_end directly (C values, no guest registers) */
 static inline void call_chatbox_clampScrollToTextEnd_813525C(SubMenu *chatbox) {
-    chatbox_clamp_scroll_to_text_end((u32)(uintptr_t)chatbox);
+    chatbox_clamp_scroll_to_text_end(chatbox);
 }
 
 void folder_retarget_index(SubMenu *obj, u32 new_index, u32 alt_index);
@@ -16321,10 +16325,10 @@ Next battleObject_releaseIfIdMatches_8134F88(void) {
 
 /* ── clearMemberFlags_8134FB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reset_battle_object_slots(u32 obj);
+u32 reset_battle_object_slots(SubMenu *obj);
 /* generated wrapper: battleObject_resetSlotFieldsAndFlags_8134FE0 calls its typed function reset_battle_object_slots directly (C values, no guest registers) */
 static inline u32 call_sub_8134FE0_sub_8134FB0(SubMenu *obj) {
-    return reset_battle_object_slots((u32)(uintptr_t)obj);
+    return reset_battle_object_slots(obj);
 }
 
 enum {
@@ -16374,39 +16378,45 @@ typedef struct { Rec_getStructFrom2008450_result_sub_8134FE0_address *address; b
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sub_8134FE0 call_getStructFrom2008450_sub_8134FE0(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sub_8134FE0){ G(Rec_getStructFrom2008450_result_sub_8134FE0_address, result.address), result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sub_8134FE0){ ((Rec_getStructFrom2008450_result_sub_8134FE0_address *)result.address), result.flagByte == 0 };
 }
 
-/* battleObject_resetSlotFieldsAndFlags_8134FE0(r5 = battle object) -> r2
- * Two rounds over offsets {0, 4}: look up the struct for the id in the byte table
- * (5, then 6). If it is found, set its byte at +8 to 8. Then set the object's field
- * at the offset from the word table (0x5C, then 0x60) to 0xFFFF. After the loop,
- * clear bits 0x60 of the word at +0x4C and zero the word at +0x64.
- * Returns the last field offset used (r2 = 0x60). r4 is saved and restored by the
- * original, so it is not written here. */
-u32 reset_battle_object_slots(u32 obj) {
+enum {
+    SUBMENU_SLOT_COUNT = 2,
+    ENTRY_MARKED = 8,              /* written to a found struct entry */
+    SUBMENU_SLOT_EMPTY = 0xFFFF,
+    SUBMENU_SLOT_FLAGS = 0x60      /* bits of StateFlags dropped by the reset */
+};
+
+/* Reset the submenu's two slots. For each one, mark its struct entry (if in use)
+ * and empty the submenu field listed for it (PendingOperation, then HistoryCursor).
+ * Then clear the slot bits of StateFlags and zero AltFlag.
+ * Returns the offset of the last field emptied. */
+u32 reset_battle_object_slots(SubMenu *obj) {
+    /* The callers of this function hand the submenu over as a plain address. */
+    SubMenu *submenu = obj;
     u32 last_field_offset = 0;
 
-    for (u32 off = 0; off <= 4; off += 4) {
-        u32 struct_id = byte_8135024[off / sizeof(*byte_8135024)];
-        call_getStructFrom2008450_result_sub_8134FE0 found = call_getStructFrom2008450_sub_8134FE0(struct_id);
+    for (u32 slot = 0; slot < SUBMENU_SLOT_COUNT; slot++) {
+        call_getStructFrom2008450_result_sub_8134FE0 found = call_getStructFrom2008450_sub_8134FE0(byte_8135024[slot]);
         if (!found.z)
-            found.address->unk_08 = 8;
+            found.address->unk_08 = ENTRY_MARKED;
 
-        last_field_offset = off_8135018[off / sizeof(*off_8135018)];
-        ST32(obj + last_field_offset, 0xFFFF);
+        last_field_offset = off_8135018[slot];
+        if (last_field_offset == offsetof(SubMenu, PendingOperation))
+            submenu->PendingOperation = SUBMENU_SLOT_EMPTY;
+        else
+            submenu->HistoryCursor = SUBMENU_SLOT_EMPTY;
     }
 
-    /* Clear bits 0x60 of the flags word at +0x4C, then zero the word at +0x64. */
-    u32 flags = LD32(obj + 0x4C);
-    ST32(obj + 0x4C, flags & ~0x60u);
-    ST32(obj + 0x64, 0);
+    submenu->StateFlags &= ~SUBMENU_SLOT_FLAGS;
+    submenu->AltFlag = 0;
 
     return last_field_offset;
 }
 
 Next battleObject_resetSlotFieldsAndFlags_8134FE0(void) {
-    R2 = reset_battle_object_slots(R5);
+    R2 = reset_battle_object_slots(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16784,35 +16794,34 @@ Next tickDualTimer_8135244(void) {
 }
 
 /* ── chatbox_clampScrollToTextEnd_813525C ── */
-/* chatbox struct fields (byte offsets) */
-#define CHATBOX_TEXT_LINES  0x28  /* u16: number of text lines in the box */
-#define CHATBOX_SCROLL_OFS  0x2A  /* u16: accumulated scroll offset */
-#define CHATBOX_TOP_LINE    0x2E  /* u16: first visible text line */
-#define CHATBOX_VIEW_LINES  7     /* lines shown in the chatbox window */
+enum {
+    CHATBOX_VIEW_LINES = 7     /* lines shown in the chatbox window */
+};
 
 /* Keep the view from scrolling past the last line of text. If the text is
- * shorter than the window, or the window already ends at or past the last
+ * shorter than the window, or the window already ends at or before the last
  * line, nothing changes. Otherwise move the top line back by the overshoot
- * and add the same amount to the scroll offset. */
-void chatbox_clamp_scroll_to_text_end(u32 chatbox) {
-    s32 lineCount = LD16(chatbox + CHATBOX_TEXT_LINES);
+ * and add the same amount to the cursor row. */
+void chatbox_clamp_scroll_to_text_end(SubMenu *chatbox) {
+    /* callers pass the chatbox's submenu state as a plain address */
+    SubMenu *menu = chatbox;
+
+    s32 lineCount = menu->PieceXOrCount;
     if (lineCount < CHATBOX_VIEW_LINES)
         return;
 
-    s32 topLine = LD16(chatbox + CHATBOX_TOP_LINE);
-    s32 lastVisibleLine = topLine + CHATBOX_VIEW_LINES;
+    s32 lastVisibleLine = menu->ListTop + CHATBOX_VIEW_LINES;
     if (lastVisibleLine <= lineCount)
         return;
 
     s32 overshoot = lastVisibleLine - lineCount;
-    ST16(chatbox + CHATBOX_TOP_LINE, topLine - overshoot);
-    ST16(chatbox + CHATBOX_SCROLL_OFS,
-         LD16(chatbox + CHATBOX_SCROLL_OFS) + overshoot);
+    menu->ListTop -= overshoot;
+    menu->ListRow += overshoot;
 }
 
 /* chatbox_clampScrollToTextEnd_813525C: inputs r5 (chatbox), lr; no outputs */
 Next chatbox_clampScrollToTextEnd_813525C(void) {
-    chatbox_clamp_scroll_to_text_end(R5);
+    chatbox_clamp_scroll_to_text_end(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -17845,12 +17854,12 @@ static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCurso
     return (call_menu_adjustCursorOrValue_811F7F8_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
 }
 
-u32 navicust_moveDirCode(u32 flagArg, u32 obj);
+u32 navicust_moveDirCode(u32 flagArg, SubMenu *obj);
 /* register form: generated wrapper: navicust_getMoveDir runs its typed function navicust_moveDirCode directly (the adapter's statements, no GUEST_CALL) */
 static inline u32 call_navicust_getMoveDir(u32 r1, u32 r5) {
     R1 = r1;
     R5 = r5;
-    R0 = navicust_moveDirCode(R1, R5);
+    R0 = navicust_moveDirCode(R1, G(SubMenu, R5));
     return R0;
 }
 
@@ -18327,7 +18336,7 @@ static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_81366F4_result;
@@ -18693,10 +18702,10 @@ Next battle_beastSpExitOrFinishBattle_8135B54(void) {
 }
 
 /* ── battle_loadNaviCustomizerGfx ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_battle_loadNaviCustomizerGfx(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
@@ -18736,7 +18745,7 @@ enum {
 
 /* The Navi Customizer object's byte 0xF (FrameCounter) selects the per-Navi
  * tile source. */
-static void load_navi_customizer_gfx(SubMenu *menu) {
+void load_navi_customizer_gfx(SubMenu *menu) {
     u32 src = 0;   /* word index into the key table */
     u32 dest = 0;  /* word index into the list under construction */
 
@@ -19100,57 +19109,46 @@ Next battle_collectKeyItemSurplus(void) {
 }
 
 /* ── navicust_getMoveDir ── */
-/* Direction codes returned by navicust_moveDirCode. */
+/* Codes returned for a Navi Customizer cursor move. */
 enum {
-    MOVE_CODE_NONE = 0,         /* start and destination are equal */
-    MOVE_CODE_INCREASING = 4,   /* destination is after the start */
-    MOVE_CODE_DECREASING = 8,   /* destination is before the start */
-    MOVE_CODE_SKIP = 0xC,       /* flag argument set, or a move of exactly one cursor step */
+    MOVE_CODE_UNCHANGED = 0,      /* the cursor position did not change */
+    MOVE_CODE_DECREASED = 4,      /* the position is below the previous one */
+    MOVE_CODE_INCREASED = 8,      /* the position is above the previous one */
+    MOVE_CODE_FLAG_OR_STEP = 0xC, /* the flag is set, or the position changed by ROW_STEP */
+    ROW_STEP = 4                  /* position distance that gets its own code */
 };
 
-/* Offsets of the cursor's start and destination coordinates (halfwords) in the object. */
-#define CURSOR_START_COORD_OFFSET 0x24
-#define CURSOR_DEST_COORD_OFFSET  0x26
+/* Direction code for the cursor's move from its previous position to its current one.
+ * A nonzero flag argument decides the code without reading the object. */
+u32 navicust_moveDirCode(u32 flagArg, SubMenu *obj_addr) {
+    /* The shared interface passes the menu's address as a number, so it is converted here.
+     * Removing this conversion requires a SubMenu pointer parameter in this function and its callers. */
+    SubMenu *menu = obj_addr;
+    u32 current, previous, distance;
 
-/* Distance, in coordinate units, of one cursor step. */
-#define CURSOR_STEP_UNITS 4
-
-/* Direction code for a move from the start coordinate to the destination coordinate.
- * Returns MOVE_CODE_SKIP when the flag argument is set (the object is not read in that case),
- * MOVE_CODE_SKIP when the move is exactly one cursor step, MOVE_CODE_NONE when the
- * positions are equal, MOVE_CODE_DECREASING when the start is greater, else MOVE_CODE_INCREASING.
- *
- * Note for the idiomatic check: the two coordinate loads stay as LD16 because no
- * bn6f_structs.h struct with halfwords at 0x24/0x26 is identified for this object.
- * Adding one would be an invented type, so the check keeps flagging these two lines. */
-u32 navicust_moveDirCode(u32 flagArg, u32 obj) {
-    u32 startCoord, destCoord, distance;
-
-    /* A nonzero flag argument short-circuits before the object is read. */
     if (flagArg != 0)
-        return MOVE_CODE_SKIP;
+        return MOVE_CODE_FLAG_OR_STEP;
 
-    /* no struct: cursor start and destination coordinates (halfwords) */
-    startCoord = LD16(obj + CURSOR_START_COORD_OFFSET);
-    destCoord = LD16(obj + CURSOR_DEST_COORD_OFFSET);
+    current = menu->CursorB;
+    previous = menu->CursorBPrev;
 
-    if (startCoord >= destCoord)
-        distance = startCoord - destCoord;
+    if (current >= previous)
+        distance = current - previous;
     else
-        distance = destCoord - startCoord;
+        distance = previous - current;
 
-    if (distance == CURSOR_STEP_UNITS)
-        return MOVE_CODE_SKIP;
-    if (startCoord == destCoord)
-        return MOVE_CODE_NONE;
-    if (startCoord > destCoord)
-        return MOVE_CODE_DECREASING;
-    return MOVE_CODE_INCREASING;
+    if (distance == ROW_STEP)
+        return MOVE_CODE_FLAG_OR_STEP;
+    if (current == previous)
+        return MOVE_CODE_UNCHANGED;
+    if (current > previous)
+        return MOVE_CODE_INCREASED;
+    return MOVE_CODE_DECREASED;
 }
 
 /* navicust_getMoveDir(r1 = flag argument, r5 = object) -> r0 */
 Next navicust_getMoveDir(void) {
-    R0 = navicust_moveDirCode(R1, R5);
+    R0 = navicust_moveDirCode(R1, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -19192,10 +19190,10 @@ static inline void call_renderTextGfx_8045F8C_sub_8135F34(u32 text_base, u32 ent
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline u32 call_CopyBackgroundTiles_sub_8135F34(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    return copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height).offset;
+    return copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height).offset;
 }
 
 /* Renders the Navi Customizer text string `text_id` into the GFX buffer, then
@@ -19371,7 +19369,7 @@ static inline call_sub_8135F5C_result_sub_8135FDC call_sub_8135F5C_sub_8135FDC(v
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_sub_8135FDC(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
 typedef struct { u32 r2; SubMenu *r5; u32 r8, r9, r10, r11, r12; } call_navicust_drawLabelText_8135F34_result;
@@ -20149,7 +20147,7 @@ static inline u16 *call_beastsp_getCodeEntry(u32 index) {
     return G(u16, beastsp_code_entry_address(index));
 }
 
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
 static inline ObjectHeader *call_battleObject_getByIndex_813B780(u32 index) {
     return G(ObjectHeader, battle_object_slot_address(index));
@@ -20346,10 +20344,10 @@ static inline call_navicust_getCellProgramId_result_navicust_confirmPartPlacemen
     return (call_navicust_getCellProgramId_result_navicust_confirmPartPlacement){ R4, R5, R8, R9, R10, R11, R12 };
 }
 
-void track_object_in_list(u32 object);
+void track_object_in_list(SubMenu *object);
 /* generated wrapper: battle_trackObjectIdInList calls its typed function track_object_in_list directly (C values, no guest registers) */
 static inline void call_battle_trackObjectIdInList(BattleObject *object) {
-    track_object_in_list((u32)(uintptr_t)object);
+    track_object_in_list(G(SubMenu, (u32)(uintptr_t)object));
 }
 
 call_sprite_writeBeastOutOamAttr0_result upload_beast_sprites(u32 select);
@@ -20598,7 +20596,7 @@ static inline u32 call_battle_checkItemFlagFor_813B9B4_navicust_loadSelectedPart
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_navicust_loadSelectedPartInfo(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
 void reset_text_script_buffers(void);
@@ -20849,23 +20847,34 @@ Next sprite_writeBeastOutOamAttr0(void) {
 
 /* ── battle_trackObjectIdInList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_object_slot_address(u32 index);
+u8 *battle_object_slot_address(u32 index);
 /* generated wrapper: battleObject_getByIndex_813B780 calls its typed function battle_object_slot_address directly (C values, no guest registers) */
-static inline u32 call_battleObject_getByIndex_813B780_battle_trackObjectIdInList(u32 index) {
+static inline u8 *call_battleObject_getByIndex_813B780_battle_trackObjectIdInList(u32 index) {
     return battle_object_slot_address(index);
 }
 
 /* Tag slots in eBattleState_TrackedObjectTags, one byte per tracked object id. */
 #define TRACKED_OBJECT_TAG_SLOTS 6
 
+/* One 0x10-byte battle object descriptor slot, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[3];
+    u8 ObjectId;
+    u8 pad_04[12];
+} TrackedObjectDescriptor;
+
 /* Record a battle object's id in the tracked-tag list. Does nothing if the id is
  * already present. Otherwise claims the first empty (zero) slot, or does nothing
  * if the list is full. */
-void track_object_in_list(u32 object) {
-    /* The object's list index is a halfword at +0x18 of the object struct. */
-    u16 object_index = LD16(object + 0x18);
-    u32 battle_object = call_battleObject_getByIndex_813B780_battle_trackObjectIdInList(object_index);
-    u8 object_id = LD8(battle_object + 3);
+void track_object_in_list(SubMenu *object) {
+    /* The caller's address is still passed as a u32. The descriptor index is the
+     * halfword that the SubMenu layout names ScrollX. */
+    SubMenu *menu = object;
+    u16 object_index = menu->ScrollX;
+
+    TrackedObjectDescriptor *descriptor =
+        (TrackedObjectDescriptor *)call_battleObject_getByIndex_813B780_battle_trackObjectIdInList(object_index);
+    u8 object_id = descriptor->ObjectId;
 
     for (u32 slot = 0; slot < TRACKED_OBJECT_TAG_SLOTS; slot++) {
         u8 tag = eBattleState_TrackedObjectTags[slot];
@@ -20878,9 +20887,9 @@ void track_object_in_list(u32 object) {
     }
 }
 
-/* battle_trackObjectIdInList(r5 = object) -> no outputs */
+/* battle_trackObjectIdInList(object) -> no outputs */
 Next battle_trackObjectIdInList(void) {
-    track_object_in_list(R5);
+    track_object_in_list(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -21106,7 +21115,7 @@ typedef struct { u32 entry_ptr; u32 entry_stride; } call_toolkit_getUnk2004190En
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive call_toolkit_getUnk2004190EntryPtr_813B9FC_object_setState30IfAnyUnk2004190EntryActive(u32 index) {
     Unk2004190Lookup result = toolkit_unk2004190_entry_ptr(index);
-    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive){ result.entry_ptr, result.entry_stride };
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_object_setState30IfAnyUnk2004190EntryActive){ (u32)(uintptr_t)result.entry_ptr, result.entry_stride };
 }
 
 u32 beastsp_code_entry_address(u32 index);
@@ -21393,7 +21402,7 @@ static inline call_battle_checkItemFlagFor_813B9B4_result call_battle_checkItemF
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
 /* generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC calls its typed function toolkit_unk2004190_entry_ptr directly (C values, no guest registers) */
 static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_beastOutStepSlotEvery20Frames_813691C(u32 index) {
-    return toolkit_unk2004190_entry_ptr(index).entry_ptr;
+    return (u32)(uintptr_t)toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
 typedef struct { u32 r2, r3, r4; SubMenu *r5; u32 r6, r7; } call_sub_8046696_result;
@@ -21874,21 +21883,27 @@ static inline void call_battle_beastOutApplyCrossChanges_813C06C(u32 item, u32 f
     apply_beast_out_cross_changes(item, flag, variant);
 }
 
+enum {
+    MAX_CROSS_LEVELS = 7,
+    REAPPLY_CROSS_CHANGE_FLAG = 3    /* flag argument used when reapplying cross changes */
+};
+
+/* Scroll BG2 back by `decrement`, then reapply the beast-out cross changes for each level reached. */
 void reapply_cross_levels(u32 decrement, SubMenu *beastOutState) {
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
-    renderInfo->BG2ScrollX = renderInfo->BG2ScrollX - decrement;
+    renderInfo->BG2ScrollX -= decrement;
 
     /* Alternate the cross effect every eight frames. */
-    u32 frame = LD16(eToolkit.CurFramePtr);
+    u32 frame = *eToolkit.CurFramePtr;
     u32 phase = (frame >> 3) & 1;
     u32 levelCount = beastOutState->JumpOffset03 >> 2;
-    if (levelCount > 7)
-        levelCount = 7;
+    if (levelCount > MAX_CROSS_LEVELS)
+        levelCount = MAX_CROSS_LEVELS;
 
     /* Always apply the first level, even when the count is zero. */
     u32 level = 0;
     do {
-        call_battle_beastOutApplyCrossChanges_813C06C(level, 3, phase);
+        call_battle_beastOutApplyCrossChanges_813C06C(level, REAPPLY_CROSS_CHANGE_FLAG, phase);
         ++level;
     } while (level < levelCount);
 }
@@ -21918,10 +21933,10 @@ Next camera_subScrollOffset(void) {
 
 /* ── copy_loadBackgroundChunk ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_copy_loadBackgroundChunk(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -21991,10 +22006,10 @@ static inline void call_renderTextGfx_8045F8C_renderTextBoxToBg3(u32 text_base, 
     render_text_entry(G(u16, text_base), entry_index, work_buffer, vram_dest, width, lines, glyph_tiles, palette_offset);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_renderTextBoxToBg3(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Where the text box's glyphs are drawn, and where its tiles go on BG3. */
@@ -24893,7 +24908,7 @@ ChipRotation rotate_chip_slots(u32 record, u32 leftover) {
     byte_20018EE = previous;
 
     /* Copy chip record 1 over record 2 in the toolkit's chip table. */
-    u32 chips = eToolkit.S_Chip_2002178_Ptr;
+    u32 chips = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     copy_words_CopyWords(chips + NEW_CHIP_SLOT * CHIP_RECORD_STRIDE,
                          chips + SHIFTED_CHIP_SLOT * CHIP_RECORD_STRIDE,
                          CHIP_RECORD_STRIDE);
@@ -25036,7 +25051,7 @@ void give_folder_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(u32 fol
         slot = LD8((uintptr_t)folderState + 5);
     } else if ((folderId >> 4) == 2) {
         /* Take one copy of each chip in the existing folder. */
-        u32 folders = eToolkit.S_Chip_2002178_Ptr;
+        u32 folders = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
         u32 folder = folders + slot * FOLDER_BYTES;
 
         for (u32 offset = 0; offset < FOLDER_BYTES; offset += 2) {
@@ -25080,7 +25095,7 @@ enum {
 /* Address of S-Chip table entry `index`, counted from the table base,
  * which the toolkit holds. */
 u32 s_chip_entry_address(u32 index) {
-    u32 table_base = eToolkit.S_Chip_2002178_Ptr;
+    u32 table_base = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     return index * S_CHIP_ENTRY_SIZE + table_base;
 }
 
@@ -25690,10 +25705,10 @@ static inline void call_battle_loadTileGridByNavi_8123300(u32 bank_table, u8 *de
     decompress_navi_graphic(bank_table, dest_buf, out_buf);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_battle_loadNaviBackground(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -25917,10 +25932,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_t4_copyNaviChipNameToBg(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Draws a Navi chip name: copies its prepared rectangle of tile IDs into the
@@ -26034,10 +26049,10 @@ Next battle_drawBestTimeRows_8137DE4(void) {
 
 /* ── chatbox_copyTextWindowTiles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_chatbox_copyTextWindowTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 enum {
@@ -26180,10 +26195,10 @@ Next battle_renderTimeBcdDigits(void) {
 
 /* ── copy_bgTilesToBlock2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline void call_CopyBackgroundTiles_copy_bgTilesToBlock2(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
+    copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
 /* Tile-block layout used for the copy: block index 2 of the 32x32 tile blocks,
@@ -26437,7 +26452,7 @@ Next chip_getTableEntryScaleOrRawBcd_813802C(void) {
 }
 
 /* ── sprite_copyGlyphTiles3x14 ── */
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 
 enum {
     GLYPH_TILE_BLOCK = 2,   /* background tile block the glyph is drawn into */
@@ -26447,7 +26462,7 @@ enum {
 
 /* sprite_copyGlyphTiles3x14: copy a 3x14 block of glyph tiles into background tile block 2.
  * start_col and start_row are the origin in the block; tile_ids_addr is the glyph tile ID list. */
-CopyTilesResult copy_glyph_tiles_3x14(u32 start_col, u32 start_row, u32 tile_ids_addr) {
+CopyTilesResult copy_glyph_tiles_3x14(u32 start_col, u32 start_row, u16 *tile_ids_addr) {
     return copy_background_tile_block(start_col, start_row, GLYPH_TILE_BLOCK, tile_ids_addr,
                                       GLYPH_WIDTH_TILES, GLYPH_HEIGHT_TILES);
 }
@@ -26457,7 +26472,7 @@ CopyTilesResult copy_glyph_tiles_3x14(u32 start_col, u32 start_row, u32 tile_ids
  * The original preserves r4 and r5 (push/pop), so the adapter writes the entry values back. */
 Next sprite_copyGlyphTiles3x14(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    CopyTilesResult copy = copy_glyph_tiles_3x14(R0, R1, R2);
+    CopyTilesResult copy = copy_glyph_tiles_3x14(R0, R1, G(u16, R2));
     R2 = copy.offset;
     R3 = copy.tile_ptr;
     R4 = saved_r4;
@@ -26773,7 +26788,7 @@ Next battleObject_animateStepQueueOam(void) {
 
 /* ── submenu_showSelectedFastestTime ── */
 struct PackedBcd playtime_to_bcd(u32 frames, u32 r2_in, u32 r3_in);
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx);
+void chatbox_run_and_queue_next(u16 *archive, u32 scriptIdx);
 
 enum {
     /* unk_201CF00 holds one pair of bytes per menu entry; the second is the time slot. */
@@ -26838,7 +26853,7 @@ u32 show_selected_fastest_time(SubMenu *menu_entry, u32 *conversion_out_a, u32 *
     chatbox->TextParam2 = bcd_pair_to_decimal(time.packed, SECONDS_SHIFT);
     chatbox->TextParam3 = bcd_pair_to_decimal(time.packed, CENTIS_SHIFT);
 
-    chatbox_run_and_queue_next(A_eTextScript201BF00, script_index);
+    chatbox_run_and_queue_next((u16 *)eTextScript201BF00, script_index);
     return 0;
 }
 
@@ -26913,7 +26928,7 @@ void clear_state_and_advance(void) {
     u32 block = call_sub_8138750_sub_8138294();
     call_ZeroFillByWord_sub_8138294(block, CLEARED_STATE_SIZE);
 
-    u8 *jumptableIndexPtr = G(u8, eToolkit.MainJumptableIndexPtr);
+    u8 *jumptableIndexPtr = eToolkit.MainJumptableIndexPtr;
     *jumptableIndexPtr = NEXT_MAIN_JUMPTABLE_INDEX;
 }
 
@@ -28347,21 +28362,25 @@ static inline void call_decompAndCopyData_sub_8138768(u32 entry) {
     process_copy_list(entry, 0, 0);
 }
 
-/* Fill the 0x800-byte BG tile-ID block with blank tile IDs (0x300), halfword by halfword. */
-#define BG_TILE_ID_BLOCK_BYTES  0x800
-#define BG_TILE_ID_BLANK        0x300
+enum {
+    TEXT_VRAM_CLEAR_BYTES   = 0x20,   /* one 4bpp tile */
+    BG_TILE_ID_BLOCK_TILES  = 0x400,  /* halfword tile IDs in one block */
+    BG_TILE_ID_BLANK        = 0x300
+};
 #define BG_TEXT_VRAM_BASE       0x6006000
 
+/* Fill the second BG tile-ID block with blank tile IDs. */
 static void fill_bg_tile_id_block(void) {
-    u32 block = eToolkit.iBGTileIdBlocks_Ptr + BG_TILE_ID_BLOCK_BYTES;
-    /* Walk from the last halfword down to offset 0, inclusive. */
-    for (s32 offset = BG_TILE_ID_BLOCK_BYTES - 2; offset >= 0; offset -= 2)
-        ST16(block + offset, BG_TILE_ID_BLANK);
+    u16 *block = eToolkit.iBGTileIdBlocks_Ptr
+                 + BG_TILE_ID_BLOCK_TILES;
+    /* Walk from the last tile ID down to the first, inclusive. */
+    for (s32 tile = BG_TILE_ID_BLOCK_TILES - 1; tile >= 0; tile--)
+        block[tile] = BG_TILE_ID_BLANK;
 }
 
 /* Clear the text VRAM, reset the tile-ID block, then decompress the text graphics. */
 void init_text_graphics(void) {
-    call_ZeroFillByEightWords_sub_8138768(BG_TEXT_VRAM_BASE, 0x20);
+    call_ZeroFillByEightWords_sub_8138768(BG_TEXT_VRAM_BASE, TEXT_VRAM_CLEAR_BYTES);
     fill_bg_tile_id_block();
     /* The init-refs table at A_off_8138790 holds the address A_off_8138794. */
     call_decompAndCopyData_sub_8138768(A_off_8138794);
@@ -28711,10 +28730,10 @@ static inline void call_call_sub_3005EBA_bg_copyTilesetStrip(u32 x, u32 y, u32 b
     fill_background_rect(x, y, background, tile, width, height);
 }
 
-CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
 static inline u32 call_CopyBackgroundTiles_bg_copyTilesetStrip(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
-    return copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height).offset;
+    return copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height).offset;
 }
 
 /* Build a 2-row strip of 2x2 tile blocks in a stack buffer, upload a palette/tile

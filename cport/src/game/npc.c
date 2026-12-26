@@ -3097,7 +3097,7 @@ Next NPCCommand_remove_transform(void) {
 
 /* ── NPCCommand_set_alpha ── */
 SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr);
-void set_sprite_alpha_blend(u32 alpha_level, u32 object);
+void set_sprite_alpha_blend(u32 alpha_level, ObjectHeader *object);
 
 enum {
     NPC_SET_ALPHA_COMMAND_SIZE = 2
@@ -3105,9 +3105,9 @@ enum {
 
 /* Set or clear the NPC sprite's alpha blending from the script command's parameter byte.
  * Returns the number of script bytes the command occupies. */
-static u32 npc_command_set_alpha(const u8 *script, ObjectHeader *npc, u32 npc_addr) {
+static u32 npc_command_set_alpha(const u8 *script, ObjectHeader *npc, ObjectHeader *npc_addr) {
     /* Clear the previous blend effect. An alpha of zero leaves the NPC opaque. */
-    disable_sprite_alpha(npc, npc_addr);
+    disable_sprite_alpha(npc, (u32)(uintptr_t)npc_addr);
 
     u8 alpha = script[1];
     if (alpha != 0)
@@ -3119,7 +3119,7 @@ static u32 npc_command_set_alpha(const u8 *script, ObjectHeader *npc, u32 npc_ad
 Next NPCCommand_set_alpha(void) {
     u32 npc_addr = R5;
     u32 saved_r7 = R7;
-    R6 += npc_command_set_alpha(G(u8, R6), G(ObjectHeader, npc_addr), npc_addr);
+    R6 += npc_command_set_alpha(G(u8, R6), G(ObjectHeader, npc_addr), G(ObjectHeader, npc_addr));
     R5 = npc_addr;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -4501,11 +4501,11 @@ static inline call_checkZCoordModifiers_8031612_result_npc_createInteractionArea
     return (call_checkZCoordModifiers_8031612_result_npc_createInteractionAreas_809F526){ R0, R7, R8, R9, R10, R11, R12 };
 }
 
-InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags);
+InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags);
 typedef struct { u32 zRadiusReach; u32 radiusReach; } call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526;
 /* generated wrapper: createOWObjectInteractionArea_80037ac calls its typed function create_ow_object_interaction_area directly (C values, no guest registers) */
 static inline call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags) {
-    InteractionAreaPacked result = create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, interactionFlags);
+    InteractionAreaPacked result = create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, G(u32, interactionFlags));
     return (call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526){ result.zRadiusReach, result.radiusReach };
 }
 
@@ -4589,10 +4589,10 @@ Next npc_createInteractionAreas_809F526(void) {
 
 /* ── npc_rebuildInteractionArea_809F5B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags);
+InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 *interactionFlags);
 /* generated wrapper: createOWObjectInteractionArea_80037ac calls its typed function create_ow_object_interaction_area directly (C values, no guest registers) */
 static inline u32 call_createOWObjectInteractionArea_80037ac(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags) {
-    return create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, interactionFlags).zRadiusReach;
+    return create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, G(u32, interactionFlags)).zRadiusReach;
 }
 
 enum {
