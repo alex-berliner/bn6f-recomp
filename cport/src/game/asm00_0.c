@@ -3143,7 +3143,7 @@ static ScriptListRun walk_script_list(const u32 *list, u32 attr2, u32 layer, u32
 /* Queues every sprite of the list and returns the index of the last entry
  * queued, or 0 if the list is empty. */
 u32 run_script_list(const u32 *list) {
-    return walk_script_list((u32 *)list, 0, 0, 0).last_index;
+    return walk_script_list(list, 0, 0, 0).last_index;
 }
 
 /* scriptListRun_8001158(r0 = list pointer) -> C, V, r1, r2, r3, r5 */
@@ -3788,8 +3788,8 @@ static u32 copy_words_backward(const u32 *src, u32 *dst, u32 size) {
  * Returns the count before the final decrement. */
 u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src) {
     if (dst_above_src)
-        return copy_words_backward((u32 *)src, dst, size);
-    return copy_words_forward((u32 *)src, dst, size);
+        return copy_words_backward(src, dst, size);
+    return copy_words_forward(src, dst, size);
 }
 
 /* copyWords_80014EC(r0 = src, r1 = dst, r2 = size) -> r0..r7 unchanged, flags from the last size - 4 */
@@ -4421,7 +4421,7 @@ enum {
 
 /* Zero the toolkit's BG tile ID block buffer, resetting the background tilemap data. */
 void zero_fill_bg_tile_id_blocks(void) {
-    u32 blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
+    u32 blocks = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
     call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, BG_TILE_ID_BLOCKS_SIZE);
 }
 
@@ -5035,17 +5035,17 @@ static void bg1_accel_to_very_fast_down_scroll(void) {
         return;
 
     /* Step the counter toward the fast-scroll limit. */
-    s32 step = (s32)eBGScrollCBCounters.Counter0;
-    step = (s32)((u32)step - BG_SCROLL_ACCEL_STEP);
+    s32 step = eBGScrollCBCounters.Counter0;
+    step = step - BG_SCROLL_ACCEL_STEP;
     if (step < BG_SCROLL_MAX_STEP)
         step = BG_SCROLL_MAX_STEP;
-    eBGScrollCBCounters.Counter0 = (u32)step;
+    eBGScrollCBCounters.Counter0 = step;
 
     /* Apply the integer part of the step to BG1's vertical scroll (16-bit wrap). */
     s32 pixels = step >> 16;
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     u16 scrollY = renderInfo->BG1ScrollY;
-    renderInfo->BG1ScrollY = (u16)(scrollY - pixels);
+    renderInfo->BG1ScrollY = scrollY - pixels;
 }
 
 Next BGScrollCB_BG1AccelToVeryFastDownScroll(void) {

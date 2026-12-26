@@ -8675,7 +8675,7 @@ static void process_battle_state_tick(Rec_process_battle_state_tick_state *state
         }
     }
 
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, (Rec_sub_811F0C8_impl_table *)cursor_table->table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)state, cursor_table->table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)state);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)state);
     navi_select_scroll_background((Rec_navi_select_scroll_background_work *)state);
@@ -8805,9 +8805,9 @@ static void naviSelect_setupBackgrounds(Rec_navi_select_scroll_background_work *
                                         const CornerArrowOam *top_arrows,
                                         const CornerArrowOam *bottom_arrows,
                                         const Rec_sub_811F0C8_impl_table *pulse_table) {
-    queue_four_corner_arrows((CornerArrowOam *)top_arrows, (CornerArrowOam *)bottom_arrows);
+    queue_four_corner_arrows(top_arrows, bottom_arrows);
     queue_fixed_oam_entries();
-    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, (Rec_sub_811F0C8_impl_table *)pulse_table);
+    update_cursor_pulse((Rec_sub_811F0C8_impl_r5 *)work, pulse_table);
     pet_comm_save_init((Rec_pet_comm_save_init_state_addr *)work);
     copy_pet_background_tiles((Rec_copy_pet_background_tiles_pet_state *)work);
     navi_select_scroll_background(work);
@@ -9371,8 +9371,8 @@ static void queue_arrow_block(const CornerArrowOam *block) {
 /* Queue the four corner-arrow OAM entries: the top pair, then the bottom pair. */
 void queue_four_corner_arrows(const CornerArrowOam *top_arrows,
                                      const CornerArrowOam *bottom_arrows) {
-    queue_arrow_block((CornerArrowOam *)top_arrows);
-    queue_arrow_block((CornerArrowOam *)bottom_arrows);
+    queue_arrow_block(top_arrows);
+    queue_arrow_block(bottom_arrows);
 }
 
 Next startScreen_queueFourCornerArrows_811F1B8(void) {
@@ -11850,7 +11850,7 @@ void init_folder_name_display_buffer(u32 folderIndex, u16 *bufferBase,
     /* Expand the folder name into the remaining slots of both rows. */
     u32 nameAddr = A_TextScriptFolderNames + TextScriptFolderNames[folderIndex];
     call_sub_81202B4_chatbox_initFolderNameDisplayBuffer_81202FC(
-        nameAddr, (u32)(uintptr_t)backRow, (u32)(uintptr_t)frontRow,
+        nameAddr, (uintptr_t)backRow, (uintptr_t)frontRow,
         blankTile, rowStride - rowWidth);
 }
 
@@ -11899,8 +11899,8 @@ void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile,
     /* Write the word to both runs. The loop always runs once, then continues
      * while the old remaining count is greater than 1. */
     do {
-        *first_run = (u16)fill_value;
-        *second_run = (u16)fill_value;
+        *first_run = fill_value;
+        *second_run = fill_value;
         first_run++;
         second_run++;
     } while (remaining-- > 1);
@@ -11908,8 +11908,8 @@ void fill_text_rows_and_notify(u32 chatbox_index, u16 *base, u32 tile,
     {
         u32 text =
             call_chatbox_getTextScriptPointerByIndex_804A24C(chatbox_index);
-        call_sub_81202B4(text, (u32)(uintptr_t)first_run,
-                         (u32)(uintptr_t)second_run, fill_value,
+        call_sub_81202B4(text, (uintptr_t)first_run,
+                         (uintptr_t)second_run, fill_value,
                          count - start);
     }
 }

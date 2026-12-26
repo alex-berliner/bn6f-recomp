@@ -1947,7 +1947,7 @@ static ChatboxSkipResult chatbox_skip_rows(u32 scriptCursor, const u32 *srcRow, 
 
     /* Signed compare: keep skipping while the row index is below the count. */
     while (rowIndex < rowCount) {
-        lastRowValue = chatbox_add_offset_to_row((u32 *)srcRow, dstRow);
+        lastRowValue = chatbox_add_offset_to_row(srcRow, dstRow);
         dstRow += CHATBOX_ROW_WORDS_chatbox_skipRows;
         dstAdvance += CHATBOX_ROW_BYTES;
         rowIndex++;

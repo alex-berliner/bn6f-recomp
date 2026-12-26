@@ -2305,7 +2305,7 @@ static CutsceneCopyResult battle_beast_sp_update_step(CutsceneSourceRecord *work
     CutsceneSourceRecord *record = work;
 
     if (call_battle_aiGetCurActionPanelY_8087140() != 0)
-        refresh_coord_history((u32)(uintptr_t)work);
+        refresh_coord_history((uintptr_t)work);
 
     beast_cutscene_transition(transition, cutscene_request);
 

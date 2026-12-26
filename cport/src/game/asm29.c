@@ -1302,13 +1302,13 @@ SpriteSetupResult setup_sprite_from_map(OverworldMapObject *object, u32 caller_f
     call_sub_80A5494_result last;
 
     object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
-    lookup = call_lookupMapEntryPair_80A54A4((u32)(uintptr_t)object);
+    lookup = call_lookupMapEntryPair_80A54A4((uintptr_t)object);
     table = lookup.first_entry;
     entry = lookup.second_entry;
 
     /* Store the entry's two 16-bit values, shifted to the top half of each word. */
-    object->X = (u32)entry->unk_00 << 16;
-    object->Y = (u32)entry->unk_02 << 16;
+    object->X = entry->unk_00 << 16;
+    object->Y = entry->unk_02 << 16;
     object->Z = 0;
 
     sprite = call_sprite_load_sub_80A5448(SPRITE_LOAD_FLAGS_sub_80A5448, table->unk_00, table->unk_01, (ObjectHeader *)object);
@@ -1319,7 +1319,7 @@ SpriteSetupResult setup_sprite_from_map(OverworldMapObject *object, u32 caller_f
     call_sprite_setAnimation_sub_80A5448(anim_id, sprite);
 
     /* The wrapper hands back the same object, so the pointer stays valid. */
-    call_sprite_loadAnimationData_sub_80A5448((u32)(uintptr_t)sprite);
+    call_sprite_loadAnimationData_sub_80A5448((uintptr_t)sprite);
     call_sprite_noShadow_sub_80A5448(sprite);
     call_sprite_setPriority_8002E14(SPRITE_OAM_PRIORITY, sprite);
 
@@ -1328,7 +1328,7 @@ SpriteSetupResult setup_sprite_from_map(OverworldMapObject *object, u32 caller_f
 
     last = call_sub_80A5494(sprite);
 
-    return (SpriteSetupResult){ last.update_value, caller_first_value, (u32)(uintptr_t)object, caller_second_value };
+    return (SpriteSetupResult){ last.update_value, caller_first_value, (uintptr_t)object, caller_second_value };
 }
 
 /* sub_80A5448: r5 = object, returns r2 = result of sprite_runUpdateTrampoline_80A5494. r4 and r6 are passed
@@ -6149,8 +6149,8 @@ static inline void call_sprite_noShadow_battleObject_updateBeastOutSprite_80A704
  * angle from the reference point (fields 0xC/0x10) to the position (0x24/0x28)
  * and, if it differs from the current one (0x2C), switches to it. */
 void update_beast_out_sprite(OverworldMapObject *obj) {
-    u32 dx = obj->Timer - (u32)(u32)obj->X;
-    u32 dy = obj->ExtraWord28 - (u32)(u32)obj->Y;
+    u32 dx = obj->Timer - obj->X;
+    u32 dy = obj->ExtraWord28 - obj->Y;
 
     u32 octant = call_battle_calcAngleOctant_800118A(dx, dy);
     if (octant == 0)
@@ -6162,7 +6162,7 @@ void update_beast_out_sprite(OverworldMapObject *obj) {
         return;
 
     call_sprite_setAnimation_battleObject_updateBeastOutSprite_80A704C(anim, (ObjectHeader *)obj);
-    call_sprite_loadAnimationData_battleObject_updateBeastOutSprite_80A704C((u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_battleObject_updateBeastOutSprite_80A704C((uintptr_t)obj);
     call_sprite_noShadow_battleObject_updateBeastOutSprite_80A704C((ObjectHeader *)obj);
     obj->ExtraWord2c = anim;
 }
@@ -7286,8 +7286,8 @@ static u32 load_map_group_extents(u32 object_addr) {
     Rec_copy_map_group_extents_entry *entry =
         call_get_mapGroupTableEntry(object_addr, &object);
 
-    u32 target_x = (u32)entry->unk_00 << 16;
-    u32 target_y = (u32)entry->unk_02 << 16;
+    u32 target_x = entry->unk_00 << 16;
+    u32 target_y = entry->unk_02 << 16;
 
     object->TargetX = target_x;
     object->TargetY = target_y;
@@ -13717,7 +13717,7 @@ AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mov
     u32 targetAngle = call_calcAngle_800117C_ow_stepAngleTowardTarget(dy, dx) << 8;
 
     /* Signed 16-bit difference, so the turn takes the shorter way round. */
-    s32 diff = (s16)(targetAngle - (u32)state->unk_04);
+    s32 diff = (s16)(targetAngle - state->unk_04);
 
     s32 magnitude = diff < 0 ? -diff : diff;
     if (magnitude > maxStep)
@@ -13725,7 +13725,7 @@ AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mov
 
     AngleStep result;
     result.step = diff < 0 ? 0u - magnitude : magnitude;
-    result.angle = (u32)state->unk_04 + result.step;
+    result.angle = state->unk_04 + result.step;
     state->unk_04 = result.angle;
     return result;
 }
@@ -16631,7 +16631,7 @@ void check_ring_closed(OverworldMapObject *obj, Rec_check_ring_closed_state *sta
 
     if (!call_TestEventFlagFromImmediate_owMapObject_weatherOrb_checkRingClosed_80A979C(EVENT_BE8 >> 8, EVENT_BE8 & 0xFF))
         return;                                   /* already closed */
-    if ((u32)state->unk_06 < RING_MIN_STEP)
+    if (state->unk_06 < RING_MIN_STEP)
         return;
 
     ring_index = obj->Param1;
@@ -18927,7 +18927,7 @@ enum {
  * or 1 if the object was already at the target. */
 ApproachStepResult step_approach_target(OverworldMapObject *object) {
     s32 target = call_sub_80AA134_object_stepApproachTarget(object->Param1);
-    s32 position = (u32)object->Z;
+    s32 position = object->Z;
     u32 step = 1;
 
     if (target != position) {
@@ -18938,7 +18938,7 @@ ApproachStepResult step_approach_target(OverworldMapObject *object) {
     if (object->Param1 == 0) {
         /* The flag is set first, then cleared again unless the object is at the spot. */
         call_SetEventFlagFromImmediate_object_stepApproachTarget(APPROACH_FLAG_HI, APPROACH_FLAG_LO);
-        if (((u32)(u32)object->Z >> 16) != APPROACH_FLAG_PIXEL)
+        if (((u32)object->Z >> 16) != APPROACH_FLAG_PIXEL)
             call_ClearEventFlagFromImmediate_object_stepApproachTarget(APPROACH_FLAG_HI, APPROACH_FLAG_LO);
     }
 
@@ -21826,7 +21826,7 @@ static ChipDropResult roll_chip_drop(u32 table_row, u32 *frame) {
 
     /* Pick a chip category, then find a non-empty tally slot near it. */
     call_pack_sortAndReinitChipAuxData();
-    call_get_tallyOwnedChipsByAttr((u32)(uintptr_t)tally);
+    call_get_tallyOwnedChipsByAttr((uintptr_t)tally);
     s32 first_slot = call_rand_pickTable2bit(*frame);
 
     s32 slot = first_slot;

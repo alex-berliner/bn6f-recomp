@@ -1250,8 +1250,8 @@ void battle_wait30Frames_step(Rec_battle_wait30Frames_step_obj *obj) {
 
     /* Later calls: count the timer down one frame. */
     u32 timer = obj->Timer;
-    s32 remaining = (s32)timer - 1;
-    obj->Timer = (u16)remaining;
+    s32 remaining = timer - 1;
+    obj->Timer = remaining;
 
     if (remaining >= 0) {
         /* Still waiting: flags are those of timer - 1. */
@@ -8163,8 +8163,8 @@ static inline void call_object_setFlag1_sub_800EB18(u32 flagBits, u32 object) {
 
 static void store_value_and_set_flag(u32 value, BattleObject *object) {
     CollisionData *substruct = object->CollisionDataPtr;
-    substruct->StatusEffectTimer8 = (u16)value;
-    call_object_setFlag1_sub_800EB18(OBJECT_FLAG_SET_4000, (u32)(uintptr_t)object);
+    substruct->StatusEffectTimer8 = value;
+    call_object_setFlag1_sub_800EB18(OBJECT_FLAG_SET_4000, (uintptr_t)object);
 }
 
 /* object_setHalf22AndFlag4000_800EB18(r0 = value, r5 = object) -> - */
@@ -8623,7 +8623,7 @@ u32 adjust_enemy_index(u32 enemy_idx) {
     if (actor_type != 0)
         return enemy_idx;
 
-    s32 version_cap = ENCOUNTER_VERSION_CAP_BASE - (u32)info->unk_00;   /* higher version -> smaller cap */
+    s32 version_cap = ENCOUNTER_VERSION_CAP_BASE - info->unk_00;   /* higher version -> smaller cap */
     if (version_cap <= 0)
         return enemy_idx;
 

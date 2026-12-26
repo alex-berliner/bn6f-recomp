@@ -4491,16 +4491,12 @@ u32 tick_ai_attack(Rec_tick_ai_attack_object *object, Rec_tick_ai_attack_vars *v
     u32 watched = *vars->ScratchVar;
 
     if (watched != 0) {
-        u8 sound_delay = (u32)vars->SubStepIndex - 1;
-        vars->SubStepIndex = sound_delay;
-        if (sound_delay == 0) {
+        if (--vars->SubStepIndex == 0) {
             vars->SubStepIndex = ATTACK_TICK_SOUND_PERIOD;
             call_PlaySoundEffect(ATTACK_TICK_SOUND, sound_r2);
         }
 
-        u16 step_timer = (u32)vars->StepTimer - 1;
-        vars->StepTimer = step_timer;
-        if (step_timer != 0)
+        if (--vars->StepTimer != 0)
             return watched;
     }
 

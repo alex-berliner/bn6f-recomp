@@ -4317,7 +4317,7 @@ WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe) {
     do {
         u32 column = wipe->unk_3C;
         wipe->unk_3C = column + 1;
-        frame.last_copy = copy_background_tile_block(column, 0, WIPE_TILE_BLOCK, (u16 *)byte_802B024,
+        frame.last_copy = copy_background_tile_block(column, 0, WIPE_TILE_BLOCK, byte_802B024,
                                                      WIPE_COLUMN_WIDTH, WIPE_COLUMN_HEIGHT);
         columns--;
     } while (columns != 0);
@@ -11300,13 +11300,13 @@ ChipStepOutcome try_attack_chip_on_target(Rec_try_attack_chip_on_target_aiState 
 
     CurChipLookup lookup = lookup_current_chip(obj);
     result.detail = lookup.offset;
-    *chipExtra = (u32)(uintptr_t)lookup.hand;
+    *chipExtra = (uintptr_t)lookup.hand;
     result.last = NO_CHIP;
 
     if (lookup.chip != NO_CHIP) {
         set_ai_data_flags(AI_FLAG_CHIP_ATTACK, obj);
 
-        AttackChipResult attack = try_execute_attack_chip(obj, (u32)(uintptr_t)lookup.hand, searchedTarget, heldOther,
+        AttackChipResult attack = try_execute_attack_chip(obj, (uintptr_t)lookup.hand, searchedTarget, heldOther,
                                                           callerCollision, callerPointer,
                                                           callerValueA, callerValueB);
         result.detail = attack.damage;

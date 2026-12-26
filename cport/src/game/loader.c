@@ -5126,7 +5126,7 @@ static void setup_map_background(void) {
 
     /* The original re-reads the map number for the tile table lookup. */
     map_number = game_state->MapNumber;
-    u32 tile_data = (u32)(uintptr_t)off_807AA68[map_number];
+    u32 tile_data = (uintptr_t)off_807AA68[map_number];
     call_bg_decompressAndQueueTiles(tile_data);
 }
 

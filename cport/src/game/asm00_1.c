@@ -1394,7 +1394,7 @@ static SlotInfo register_object_in_slot(BattleObject *object) {
     u8 *count_ptr = pair->unk_04;
     u8 count = *count_ptr;
 
-    slots[count] = (u32)(uintptr_t)object;
+    slots[count] = (uintptr_t)object;
     *count_ptr = count + 1;
 
     return (SlotInfo){count_ptr, count << 2};

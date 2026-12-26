@@ -10253,7 +10253,7 @@ static void ai_attack_vars_exit_state(BattleObject *ai_data, u32 object, u32 att
 
     /* Tick the step timer; the 32-bit decrement wraps to a negative value
      * when the 16-bit timer was zero, which is what ends the attack. */
-    u32 timer = (u32)attack_vars->StepTimer - 1;
+    u32 timer = attack_vars->StepTimer - 1;
     attack_vars->StepTimer = timer;
     if ((s32)timer >= 0)
         return;
@@ -10263,7 +10263,7 @@ static void ai_attack_vars_exit_state(BattleObject *ai_data, u32 object, u32 att
     call_battle_clearFlags(BATTLE_FLAG_ATTACK_END);
     call_ClearAIDataUnk0x48Flag(AI_UNK48_FLAG_ATTACK_END_B, ai_data);
     call_ClearAIData_Unk_44_Flag(AI_UNK44_FLAG_ATTACK_END, ai_data);
-    call_object_exitAttackState((u32)(uintptr_t)ai_data, object, attack_vars_addr);
+    call_object_exitAttackState((uintptr_t)ai_data, object, attack_vars_addr);
 }
 
 Next object_aiAttackVarsExitState_8014F04(void) {
@@ -11596,7 +11596,7 @@ static void run_attack_timeout(BattleObject *battleObject, u32 exitMode, AIAttac
     call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(ATTACK_END_UNK44_FLAGS, battleObject);
 
     /* flags and the second value are whatever leaving the attack state produced */
-    call_object_exitAttackState_ai_attackStateTimeout((u32)(uintptr_t)battleObject, exitMode, (uintptr_t)attackVars);
+    call_object_exitAttackState_ai_attackStateTimeout((uintptr_t)battleObject, exitMode, (uintptr_t)attackVars);
 }
 
 /* ai_attackStateTimeout(battle object, exit mode, attack vars) -> return value, second value, flags */
@@ -11707,7 +11707,7 @@ static CollisionPanelsResult finish_panel_emerge(BattleObject *obj, AIAttackVars
     related = obj->RelatedObject2Ptr;
     if (related != NULL) {
         related->Param3 = 1;
-        ((ObjectHeader *)related)->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
+        (related)->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
 
     /* advance the attack to its windup step, then to the next step */
@@ -15272,10 +15272,10 @@ static void join_ally_update(BattleObject *obj, ObjectHeader *objAddr, u32 *flag
             *flagMaskOut = OBJECT_FLAG_VISIBLE;
             return;
         }
-        list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, (u32)(uintptr_t)objAddr);
+        list_tryAddUniqueEntry_list_tryAddUniqueEntry_800AA1A(0, (uintptr_t)objAddr);
         obj->PhaseInitialized = JOIN_INIT_DONE;
     } else if ((read_alliance_permission_flags(A_eToolkit) & 1) != 0) {
-        u32 isCurrentTurn = is_current_turn_battle_object(0, (u32)(uintptr_t)objAddr);
+        u32 isCurrentTurn = is_current_turn_battle_object(0, (uintptr_t)objAddr);
 
         if (isCurrentTurn != 0) {
             play_sound_effect(ALLY_JOIN_SOUND, isCurrentTurn);
@@ -17730,7 +17730,7 @@ static inline void call_object_freeMemory_battleObject_destroy_8016C4E(u32 obj) 
  * Returns the object's address, which the caller keeps using. */
 u32 destroy_battle_object_battleObject_destroy_8016C4E(BattleObject *obj) {
     enum { NO_SUBORDINATE_SLOT = 0xFF };
-    u32 object_address = (u32)(uintptr_t)obj;
+    u32 object_address = (uintptr_t)obj;
     AIData *ai_data;
 
     if (obj->PhaseInitialized != 0)

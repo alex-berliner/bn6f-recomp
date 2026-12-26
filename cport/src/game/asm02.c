@@ -22,7 +22,7 @@ ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip) {
     p.stride = CHIP_DATA_STRIDE;
     p.offset = which_chip * p.stride;
     p.base = A_ChipDataArr_8021DA8;
-    p.addr = (ChipRecord *)((u8 *)ChipDataArr_8021DA8 + p.offset);
+    p.addr = (ChipRecord *)(ChipDataArr_8021DA8 + p.offset);
     return p;
 }
 

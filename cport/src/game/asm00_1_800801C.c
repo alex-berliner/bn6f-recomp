@@ -12296,7 +12296,7 @@ BattleEndingCheck check_battle_ending(u32 carried_value) {
     BattleState *state = eToolkit.BattleStatePtr;
     u32 phase = state->BattlePhase;
     out.flag_or_phase = phase;
-    out.state_or_passthrough = (u32)(uintptr_t)state;
+    out.state_or_passthrough = (uintptr_t)state;
     if (phase < BATTLE_PHASE_ENDING) {
         out.is_ending = 0;
     } else {

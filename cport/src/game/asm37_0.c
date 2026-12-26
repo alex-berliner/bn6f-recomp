@@ -311,8 +311,8 @@ enum {
  * eToolkit.Unk2004190_Ptr and the small block at eToolkit.Unk200414c_Ptr.
  * Both pointers are read before either fill, as the original does. */
 void zero_fill_toolkit_buffers(void) {
-    u32 big_buffer = (u32)(uintptr_t)eToolkit.Unk2004190_Ptr;
-    u32 small_buffer = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr;
+    u32 big_buffer = (uintptr_t)eToolkit.Unk2004190_Ptr;
+    u32 small_buffer = (uintptr_t)eToolkit.Unk200414c_Ptr;
 
     call_ZeroFillByWord(big_buffer, BIG_WORK_BUFFER_BYTES);
     call_ZeroFillByWord(small_buffer, SMALL_WORK_BUFFER_BYTES);
@@ -519,10 +519,10 @@ enum {
 /* Copy the two work areas the toolkit points to (Unk200414c and Unk2004190)
  * into the text script buffers at eTextScript201BA00 and byte_201BA40. */
 void reset_text_script_buffers(void) {
-    copy_words_CopyWords((u32)(uintptr_t)eToolkit.Unk200414c_Ptr,
+    copy_words_CopyWords((uintptr_t)eToolkit.Unk200414c_Ptr,
                          A_eTextScript201BA00,
                          TEXT_BUFFER_200414C_SIZE);
-    copy_words_CopyWords((u32)(uintptr_t)eToolkit.Unk2004190_Ptr,
+    copy_words_CopyWords((uintptr_t)eToolkit.Unk2004190_Ptr,
                          A_byte_201BA40,
                          TEXT_BUFFER_2004190_SIZE);
 }
@@ -548,8 +548,8 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
  * then the navi customizer table. Each destination is read from the
  * toolkit just before its copy, as the original does. */
 void refill_text_script_buffers(void) {
-    copy_words_CopyWords(A_eTextScript201BA00, (u32)(uintptr_t)eToolkit.Unk200414c_Ptr, TEXT_SCRIPT_BLOCK_SIZE);
-    copy_words_CopyWords(A_byte_201BA40, (u32)(uintptr_t)eToolkit.Unk2004190_Ptr, NAVI_CUST_TABLE_SIZE);
+    copy_words_CopyWords(A_eTextScript201BA00, (uintptr_t)eToolkit.Unk200414c_Ptr, TEXT_SCRIPT_BLOCK_SIZE);
+    copy_words_CopyWords(A_byte_201BA40, (uintptr_t)eToolkit.Unk2004190_Ptr, NAVI_CUST_TABLE_SIZE);
 }
 
 /* navicust_copyBuffersToToolkit_813BA80: no arguments, no results. */
@@ -571,10 +571,10 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Copy the two toolkit staging buffers into their fixed work RAM areas. */
 void copy_toolkit_buffers(void) {
-    u32 first_src = (u32)(uintptr_t)eToolkit.Unk200414c_Ptr;
+    u32 first_src = (uintptr_t)eToolkit.Unk200414c_Ptr;
     copy_words_CopyWords(first_src, A_byte_201BC40, BUFFER_200414C_SIZE);
 
-    u32 second_src = (u32)(uintptr_t)eToolkit.Unk2004190_Ptr;
+    u32 second_src = (uintptr_t)eToolkit.Unk2004190_Ptr;
     copy_words_CopyWords(second_src, A_byte_201BC80, BUFFER_2004190_SIZE);
 }
 
@@ -597,8 +597,8 @@ CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 /* Copies the two fixed scene work areas into the buffers the toolkit points to. */
 void load_toolkit_scene_buffers(void) {
-    copy_words_CopyWords(A_byte_201BC40, (u32)(uintptr_t)eToolkit.Unk200414c_Ptr, SCENE_BUFFER_A_SIZE);
-    copy_words_CopyWords(A_byte_201BC80, (u32)(uintptr_t)eToolkit.Unk2004190_Ptr, SCENE_BUFFER_B_SIZE);
+    copy_words_CopyWords(A_byte_201BC40, (uintptr_t)eToolkit.Unk200414c_Ptr, SCENE_BUFFER_A_SIZE);
+    copy_words_CopyWords(A_byte_201BC80, (uintptr_t)eToolkit.Unk2004190_Ptr, SCENE_BUFFER_B_SIZE);
 }
 
 /* t4_loadToolkitSceneBuffers: no inputs or outputs; r3 is preserved across the copies. */

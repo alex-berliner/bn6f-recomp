@@ -3107,7 +3107,7 @@ enum {
  * Returns the number of script bytes the command occupies. */
 static u32 npc_command_set_alpha(const u8 *script, ObjectHeader *npc, ObjectHeader *npc_addr) {
     /* Clear the previous blend effect. An alpha of zero leaves the NPC opaque. */
-    disable_sprite_alpha(npc, (u32)(uintptr_t)npc_addr);
+    disable_sprite_alpha(npc, (uintptr_t)npc_addr);
 
     u8 alpha = script[1];
     if (alpha != 0)

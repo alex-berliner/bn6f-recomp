@@ -4455,7 +4455,7 @@ static chatbox_result chatbox_80416C4_body(u8 *entry, Chatbox *chatbox) {
     out.next_entry = (uintptr_t)entry + CHATBOX_MAP_ENTRY_SIZE;
 
     if (script_id != CHATBOX_EMPTY_SCRIPT)
-        out.next_entry = call_chatbox_config_80408D0(script_id, (u32)(uintptr_t)chatbox);
+        out.next_entry = call_chatbox_config_80408D0(script_id, (uintptr_t)chatbox);
 
     return out;
 }
@@ -4510,10 +4510,10 @@ static ChatboxMapScriptResult run_map_group_script(const u8 *entry, Chatbox *cha
 
     if (scriptId != CHATBOX_NO_SCRIPT_chatbox_80416F0) {
         result.next = call_chatbox_config_80408D0_chatbox_80416F0(
-            scriptId, (u32)(uintptr_t)chatbox);
+            scriptId, (uintptr_t)chatbox);
     } else {
         /* An empty script slot skips the entire entry. */
-        result.next = (u32)(uintptr_t)&entry[CHATBOX_ENTRY_SIZE_chatbox_80416F0];
+        result.next = (uintptr_t)&entry[CHATBOX_ENTRY_SIZE_chatbox_80416F0];
     }
     return result;
 }
@@ -7256,7 +7256,7 @@ OpenScriptOutcome open_text_script(Rec_chatbox_open_text_script_cmd *cmd, Chatbo
     /* Copy into the next free slot, then advance the counter. */
     slot_no = chatbox->TextScriptTimer;
     slot_address = A_chatboxTextSlots + slot_no * TEXT_SLOT_BYTES;
-    out.last_copied_byte = copy_bytes_backward((u8 *)(const u8 *)text_base + text_base[text_index],
+    out.last_copied_byte = copy_bytes_backward((const u8 *)text_base + text_base[text_index],
                                                &chatboxTextSlots[slot_no * TEXT_SLOT_BYTES],
                                                TEXT_SLOT_BYTES);
     chatbox->TextScriptTimer++;
@@ -9412,7 +9412,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
 
     switch (script[1]) {
     case F7_SET_CHOICE_CURSOR_GEOMETRY: {
-        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry((u8 *)script, chatbox, (u32 *)cursorSizeTable);
+        ChoiceCursorResult cursor = chatbox_set_choice_cursor_geometry(script, chatbox, cursorSizeTable);
         result.status = cursor.continueScript;
         result.detail = cursor.height;
         result.position = cursor.entryOffset;
@@ -9424,7 +9424,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         result.status = 1;
         break;
     case F7_INIT_FROM_ENTRY: {
-        ChatboxInitResult init = chatbox_init_from_script_entry((u8 *)script, chatbox);
+        ChatboxInitResult init = chatbox_init_from_script_entry(script, chatbox);
         result.status = init.status;
         result.detail = init.columnOffset;
         result.position = init.cursorColumn;
@@ -9436,7 +9436,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         result.status = 1;
         break;
     case F7_COPY_CURSOR_ENTRY:
-        result.nextCommand = scriptAddress + copy_cursor_entry((u8 *)script, chatbox);
+        result.nextCommand = scriptAddress + copy_cursor_entry(script, chatbox);
         result.status = 1;
         break;
     case F7_COPY_RECORD_PAIR: {
@@ -9470,7 +9470,7 @@ static ChatboxF7Result chatbox_F7_dispatch(const u8 *script, Chatbox *chatbox, c
         break;
     }
     case F7_ADD_HALF_REMAINDER_OFFSET: {
-        ChatboxStep step = advance_chatbox_text((u8 *)script, chatbox);
+        ChatboxStep step = advance_chatbox_text(script, chatbox);
         result.status = 1;
         result.detail = step.accum_step;
         result.position = step.char_slot;

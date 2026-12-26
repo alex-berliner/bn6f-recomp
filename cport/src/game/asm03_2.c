@@ -3747,7 +3747,7 @@ enum {
  * staging buffer into the toolkit's BG tile block, then renders the window text
  * into VRAM. Returns the chatbox pointer unchanged. */
 Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox) {
-    u32 tile_block = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + WINDOW_TILE_BLOCK_OFFSET;
+    u32 tile_block = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + WINDOW_TILE_BLOCK_OFFSET;
 
     call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(A_chatboxWindowTileStaging, tile_block, WINDOW_TILE_BYTES);
 
@@ -10138,10 +10138,10 @@ static u8 copy_palette_slices(void) {
     const u8 *source = &eS200A290;
     u8 *buffer = (u8 *)&word_2001800;
 
-    copy_bytes_backward((u8 *)source + SLICE_A_SOURCE_OFFSET,
+    copy_bytes_backward(source + SLICE_A_SOURCE_OFFSET,
                         buffer + SLICE_A_BUFFER_OFFSET,
                         PALETTE_SLICE_BYTES);
-    return copy_bytes_backward((u8 *)source + SLICE_B_SOURCE_OFFSET,
+    return copy_bytes_backward(source + SLICE_B_SOURCE_OFFSET,
                                buffer + SLICE_B_BUFFER_OFFSET,
                                PALETTE_SLICE_BYTES);
 }
@@ -12402,16 +12402,16 @@ void queue_scroll_knob(SubMenu *context);
 void dispatch_anim_state(SubMenu *object, SubMenu *object_address, u32 sound_param) {
     switch (object->JumpOffset01) {
     case ANIM_STATE_SETUP_SPRITES:
-        setup_triple_sprites_from_table((Rec_setup_triple_sprites_from_table_obj *)object, (u32)(uintptr_t)object_address);
+        setup_triple_sprites_from_table((Rec_setup_triple_sprites_from_table_obj *)object, (uintptr_t)object_address);
         break;
     case ANIM_STATE_ADVANCE_STEP:
-        advance_group_step_clamped(object, (u32)(uintptr_t)object_address);
+        advance_group_step_clamped(object, (uintptr_t)object_address);
         break;
     case ANIM_STATE_WAIT_FOR_INPUT:
         play_confirm_sound_if_pressed(object, sound_param);
         break;
     case ANIM_STATE_RISE_OFFSCREEN:
-        object_riseOffscreenAndClear_body(object, (u32)(uintptr_t)object_address);
+        object_riseOffscreenAndClear_body(object, (uintptr_t)object_address);
         break;
     default:
         break; /* past the end of the handler table: out of domain */
@@ -15875,7 +15875,7 @@ CopyTilesResult load_text_window_tiles(void) {
     render_info->LCDControl |= TEXT_WINDOW_BG_ENABLE;
 
     return copy_background_tile_block(TEXT_WINDOW_COLUMN, TEXT_WINDOW_ROW, TEXT_WINDOW_TILE_BLOCK,
-                                      (u16 *)TextWindowTileIds, TEXT_WINDOW_WIDTH, TEXT_WINDOW_HEIGHT);
+                                      TextWindowTileIds, TEXT_WINDOW_WIDTH, TEXT_WINDOW_HEIGHT);
 }
 
 /* t3_loadTextWindowTiles: no register inputs. The scratch registers and flags
@@ -17567,7 +17567,7 @@ u32 load_screen_background_tiles(void) {
     render_info->BG3ScrollY = 0;
     render_info->BG2ScrollX = 0;
 
-    CopyTilesResult copy = copy_background_tile_block(0, 0, FULL_SCREEN_TILE_BLOCK, (u16 *)beastSpBackgroundTilemap_86A39D0,
+    CopyTilesResult copy = copy_background_tile_block(0, 0, FULL_SCREEN_TILE_BLOCK, beastSpBackgroundTilemap_86A39D0,
                                                       FULL_SCREEN_WIDTH_TILES, FULL_SCREEN_HEIGHT_TILES);
     return copy.offset;
 }
@@ -17816,7 +17816,7 @@ CopyTilesResult render_battle_bg_layer3(Rec_init_beastsp_background_state *state
 
     add_drift_to_bg3_scroll((Rec_add_drift_to_bg3_scroll_state *)state);
 
-    return copy_background_tile_block(BG3_START_COLUMN, BG3_START_ROW, BG3_TILE_BLOCK, (u16 *)battleBgLayer3TileMap,
+    return copy_background_tile_block(BG3_START_COLUMN, BG3_START_ROW, BG3_TILE_BLOCK, battleBgLayer3TileMap,
                                       BG3_MAP_WIDTH_TILES, BG3_MAP_HEIGHT_TILES);
 }
 

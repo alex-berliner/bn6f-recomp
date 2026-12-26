@@ -5887,7 +5887,7 @@ void tick_oam_anim_slot(u32 slot) {
 
     /* The advance routine takes the queue call's result and returns the new frame and duration. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 next =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queue_result, (u8 *)&byte_812798A);
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queue_result, &byte_812798A);
     state->unk_00 = next.index;
     state->unk_01 = next.byte;
 }
@@ -14909,11 +14909,11 @@ void load_entry_pair_table(const u8 *list) {
     u32 slot = 0;
 
     call_ZeroFillByWord(A_unk_20251A0, ZERO_FILL_PAIR_TABLE);
-    init_emotion_entry((u8 *)list, 0);
+    init_emotion_entry(list, 0);
     list += ENTRY_SIZE_loadEntryPairTable_812B1DC;
 
     do {
-        u32 result = init_emotion_entry((u8 *)list, slot);
+        u32 result = init_emotion_entry(list, slot);
         unk_20251A0[slot] = result;
         slot++;
         list += ENTRY_SIZE_loadEntryPairTable_812B1DC;

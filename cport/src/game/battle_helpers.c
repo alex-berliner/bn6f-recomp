@@ -36,7 +36,7 @@ Next battle_isTimeStop(void) {
  * returns the battle mode recorded in the toolkit's battle state settings. */
 u32 get_battle_mode_from_settings(u32 settings);
 u32 get_battle_mode(void) {
-    return get_battle_mode_from_settings((u32)(uintptr_t)eToolkit.BattleStatePtr->BattleSettings);
+    return get_battle_mode_from_settings((uintptr_t)eToolkit.BattleStatePtr->BattleSettings);
 }
 
 Next GetBattleMode(void) {

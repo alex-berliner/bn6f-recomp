@@ -2864,12 +2864,12 @@ void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_trade
     buffer->Unk_08 = trader->unk_70;
 
     /* Large panel at the given column. */
-    copy_background_tile_block(tile_column, TRADER_PANEL_ROW, TRADER_TILE_BLOCK, (u16 *)tileIds86C5790,
+    copy_background_tile_block(tile_column, TRADER_PANEL_ROW, TRADER_TILE_BLOCK, tileIds86C5790,
                                TRADER_PANEL_WIDTH, TRADER_PANEL_HEIGHT);
 
     /* Small inset over it. */
     copy_background_tile_block(tile_column + TRADER_INSET_COLUMN_OFFSET, TRADER_INSET_ROW, TRADER_TILE_BLOCK,
-                               (u16 *)tileIds8099E78, TRADER_INSET_WIDTH, TRADER_INSET_HEIGHT);
+                               tileIds8099E78, TRADER_INSET_WIDTH, TRADER_INSET_HEIGHT);
 
     render_text_entry(trader_text_archive, TRADER_TEXT_ENTRY, A_unk_200EF40, TRADER_TEXT_VRAM,
                       TRADER_TEXT_WIDTH, TRADER_TEXT_LINES, A_textFontGlyphTiles_86A5D60,
@@ -5049,7 +5049,7 @@ static PhaseStepResult step_phase_table_until_end(PhaseMoveState *state, const R
     for (u32 phase = 0; phase < PHASE_COUNT; phase++) {
         if ((s32)counter < table->PhaseEndFrame[phase]) {
             StepResult_cutscene_addPhaseTableStepToXY_809B9EC step =
-                add_phase_table_step((Rec_add_phase_table_step_entry *)steps, phase, (Rec_add_phase_table_step_obj *)mover);
+                add_phase_table_step(steps, phase, (Rec_add_phase_table_step_obj *)mover);
             return (PhaseStepResult){ 1, step.x, step.dy, step.y };
         }
     }

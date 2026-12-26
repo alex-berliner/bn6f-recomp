@@ -24908,7 +24908,7 @@ ChipRotation rotate_chip_slots(u32 record, u32 leftover) {
     byte_20018EE = previous;
 
     /* Copy chip record 1 over record 2 in the toolkit's chip table. */
-    u32 chips = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+    u32 chips = (uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     copy_words_CopyWords(chips + NEW_CHIP_SLOT * CHIP_RECORD_STRIDE,
                          chips + SHIFTED_CHIP_SLOT * CHIP_RECORD_STRIDE,
                          CHIP_RECORD_STRIDE);
@@ -25095,7 +25095,7 @@ enum {
 /* Address of S-Chip table entry `index`, counted from the table base,
  * which the toolkit holds. */
 u32 s_chip_entry_address(u32 index) {
-    u32 table_base = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+    u32 table_base = (uintptr_t)eToolkit.S_Chip_2002178_Ptr;
     return index * S_CHIP_ENTRY_SIZE + table_base;
 }
 

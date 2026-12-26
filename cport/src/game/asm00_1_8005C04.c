@@ -67,7 +67,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
 
     /* Warp table indices start at one. */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    u32 warp_entry = (u32)(uintptr_t)warp->WarpDataPtr
+    u32 warp_entry = (uintptr_t)warp->WarpDataPtr
         + (warp->WarpIndex - 1) * WARP_ENTRY_BYTES;
     call_copy_words(warp_entry, (uintptr_t)warp, WARP_ENTRY_BYTES);
 
@@ -1174,7 +1174,7 @@ WarpEntry get_current_warp_entry(void) {
     WarpEntry entry;
     Warp2011bb0 *warpState = eToolkit.Warp2011bb0_Ptr;
 
-    entry.warpData = (u32)(uintptr_t)warpState->WarpDataPtr;
+    entry.warpData = (uintptr_t)warpState->WarpDataPtr;
     entry.warpIndex = warpState->WarpIndex - 1;
     entry.transitionType = warpState->MapGroupTransitionType;
     return entry;

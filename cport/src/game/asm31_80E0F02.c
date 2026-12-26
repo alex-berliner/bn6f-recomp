@@ -6377,8 +6377,8 @@ static void start_haze_cover(BattleObject *obj,
         set_haze_entry(entry, HAZE_OTHER_SIDE_VALUE, obj->Param1);
     }
 
-    queue_haze_gfx((Rec_queue_haze_gfx_table *)first_transfer);
-    queue_haze_gfx((Rec_queue_haze_gfx_table *)second_transfer);
+    queue_haze_gfx(first_transfer);
+    queue_haze_gfx(second_transfer);
 
     obj->Timer = HAZE_DURATION;
     obj->PhaseInitialized = HAZE_PHASE_STARTED;
@@ -6400,7 +6400,7 @@ void update_haze_cover(BattleObject *obj,
                               const Rec_queue_haze_gfx_table *first_transfer,
                               const Rec_queue_haze_gfx_table *second_transfer) {
     if (obj->PhaseInitialized == 0)
-        start_haze_cover(obj, (Rec_queue_haze_gfx_table *)first_transfer, (Rec_queue_haze_gfx_table *)second_transfer);
+        start_haze_cover(obj, first_transfer, second_transfer);
 
     if (!haze_hides_hp_gauge(obj))
         call_sprite_queueHpGaugeEntry(HP_GAUGE_X, HP_GAUGE_Y);
@@ -11044,13 +11044,13 @@ static u32 update_trap_object(BattleObject *battleObject) {
     switch (state) {
     case RUN_OBJECT_TIMEFREEZE_BEGIN_OFF_80E34D4:
         object_timefreeze_begin(battleObject);
-        return (u32)(uintptr_t)battleObject;
+        return (uintptr_t)battleObject;
     case RUN_OBJECT_SCREEN_DIM_UPDATE:
         return screen_dim_update(battleObject);
     case RUN_OBJECT_TIMEFREEZE_END_OFF_80E34D4:
         return end_time_freeze(battleObject);
     default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x4903b500) */
-        return (u32)(uintptr_t)battleObject;
+        return (uintptr_t)battleObject;
     }
 }
 
@@ -21236,7 +21236,7 @@ static u32 run_attack_object_state(BattleObject *object, BattleObject *object_ad
     default: /* past the end of the handler table: not a valid state */
         break;
     }
-    return (u32)(uintptr_t)object_address;
+    return (uintptr_t)object_address;
 }
 
 /* t4_0x43_80E55C0(r5 = battle object) -> r5 */
@@ -21273,7 +21273,7 @@ u32 update_region_attack_object(BattleObject *obj, BattleObject *object_address)
     default:
         break; /* no handler: an action past the table is out of domain */
     }
-    return (u32)(uintptr_t)object_address;
+    return (uintptr_t)object_address;
 }
 
 /* battle_updateRegionAttackObject(r5 = attack object) -> r5 */
@@ -39922,10 +39922,10 @@ PanelPickRegs pick_random_target_panel(BattleObject *object, u32 scratch) {
     call_GetAllianceDependentPanelParamArgs2_result filter;
     call_object_getPanelsFiltered_result found;
 
-    filter = call_GetAllianceDependentPanelParamArgs2(A_byte_80E8D6C, (u32)(uintptr_t)object);
+    filter = call_GetAllianceDependentPanelParamArgs2(A_byte_80E8D6C, (uintptr_t)object);
     found = call_object_getPanelsFiltered(filter.required, filter.excluded, scratch);
     if (found.count == 0) {
-        filter = call_GetAllianceDependentPanelParamArgs2(A_byte_80E8D58, (u32)(uintptr_t)object);
+        filter = call_GetAllianceDependentPanelParamArgs2(A_byte_80E8D58, (uintptr_t)object);
         found = call_object_getPanelsFiltered(filter.required, filter.excluded, scratch);
     }
 

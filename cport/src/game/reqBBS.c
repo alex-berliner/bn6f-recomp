@@ -1958,7 +1958,7 @@ static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(u32 src,
 
 /* Queue the BBS graphics at byte_813DEC4 for transfer into the BG tile ID blocks. */
 void queue_bbs_tile_transfer(void) {
-    u32 tile_id_blocks = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
+    u32 tile_id_blocks = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
 
     call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(A_byte_813DEC4,
                                           tile_id_blocks + BBS_TILE_BLOCK_OFFSET,
@@ -5430,7 +5430,7 @@ enum { BBS_TILE_BLOCK_BYTES = 0x80 };
 /* Queue an 8-word-aligned GFX transfer of the BBS tile block from the
  * toolkit's iBGTileIdBlocks table into VRAM. Source is the byte_813F22C table. */
 void queue_bbs_tile_block_transfer(void) {
-    u32 dest = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_TABLE_OFFSET;
+    u32 dest = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_TABLE_OFFSET;
     call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(A_byte_813F22C, dest, BBS_TILE_BLOCK_BYTES);
 }
 
@@ -5457,7 +5457,7 @@ static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(u32 src,
  * starting 0x180 bytes into that block. */
 void request_bbs_tile_transfer(void) {
     u32 bbs_tile_rom = A_byte_813F2AC;
-    u32 bbs_tile_dest = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_OFFSET_reqBBS_81405A4;
+    u32 bbs_tile_dest = (uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + BBS_TILE_BLOCK_OFFSET_reqBBS_81405A4;
     call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(bbs_tile_rom, bbs_tile_dest, BBS_TILE_TRANSFER_SIZE);
 }
 

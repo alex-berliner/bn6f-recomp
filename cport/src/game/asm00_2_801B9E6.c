@@ -3989,7 +3989,7 @@ static TilePatchResult draw_tile_patch(Rec_draw_tile_patch_obj *obj, u32 prior_o
 
     if (state < STATE_ERASE_START) {
         CopyTilesResult copy = copy_background_tile_block(column, PATCH_ROW_ow_drawTilePatchByState, PATCH_TILE_BLOCK_ow_drawTilePatchByState,
-                                                          (u16 *)byte_801D984, width, PATCH_HEIGHT_ow_drawTilePatchByState);
+                                                          byte_801D984, width, PATCH_HEIGHT_ow_drawTilePatchByState);
         result.row = copy.row;
         result.offset = copy.offset;
         result.tiles = copy.tile_ptr;
@@ -7958,7 +7958,7 @@ static BattleBackgroundResult setup_battle_background(u32 caller_first, u32 call
 
     queue_eight_word_transfer(A_dword_86E1C78, A_iGfxTransferBuffer, BATTLE_BG_GFX_SIZE);
     stamp = copy_background_tile_block(BATTLE_BG_STAMP_X, BATTLE_BG_STAMP_Y, BATTLE_BG_STAMP_BLOCK,
-                                       (u16 *)battleBgStampTileIds_801ED6C,
+                                       battleBgStampTileIds_801ED6C,
                                        BATTLE_BG_STAMP_WIDTH, BATTLE_BG_STAMP_HEIGHT);
     result.status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(BATTLE_BG_ENABLE_FLAG);
 
@@ -8055,7 +8055,7 @@ static TilesetLoadResult load_background_tileset(Rec_load_background_tileset_sce
 
     /* Stamp the tile rectangle into the background tile block. */
     CopyTilesResult copy = copy_background_tile_block(STAMP_START_COLUMN, STAMP_START_ROW, STAMP_TILE_BLOCK,
-                                                      (u16 *)battleBgStampTileIdsAlt_801EDB4, STAMP_WIDTH, STAMP_HEIGHT);
+                                                      battleBgStampTileIdsAlt_801EDB4, STAMP_WIDTH, STAMP_HEIGHT);
 
     TilesetLoadResult result;
     result.flag_bits = TILESET_LOADED_FLAG;
@@ -8754,7 +8754,7 @@ typedef struct {
  * then mark it in the HUD flags. */
 static HudTilesResult copy_hud_tiles(void) {
     CopyTilesResult copy = copy_background_tile_block(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
-                                                      (u16 *)hudFixedTileBlock_801EDFC,
+                                                      hudFixedTileBlock_801EDFC,
                                                       HUD_TILE_WIDTH, HUD_TILE_HEIGHT);
     u32 flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(HUD_FLAG_TILES_DRAWN);
     return (HudTilesResult){ HUD_FLAG_TILES_DRAWN, A_eStruct2035280, flags, copy.tile_ptr };
@@ -9195,9 +9195,9 @@ static WindowBackdropResult draw_window_backdrop(const Rec_draw_window_backdrop_
         tiles_cut = 0;
         /* the layout compare cannot overflow on a byte, so overflow is clear here */
         run_update_handlers_dispatch_801DACC(BACKDROP_FULL_UPDATE_REQUEST, false);
-        tile_ids = (u16 *)windowBackdropFullTileIds_801EE14;
+        tile_ids = windowBackdropFullTileIds_801EE14;
     } else {
-        tile_ids = (u16 *)windowBackdropNarrowTileIds_801EE58;
+        tile_ids = windowBackdropNarrowTileIds_801EE58;
     }
 
     /* half of the cut tiles come off the left side */
@@ -9520,7 +9520,7 @@ typedef struct {
 static DrawPatchResult draw_bg_tiles_and_set_drawn_flag(u32 held_first, u32 held_second) {
     DrawPatchResult result;
     CopyTilesResult copy = copy_background_tile_block(PATCH_COLUMN, PATCH_ROW, PATCH_TILE_BLOCK,
-                                                      (u16 *)owBgTilemapPatchA_801EE78, PATCH_WIDTH, PATCH_HEIGHT);
+                                                      owBgTilemapPatchA_801EE78, PATCH_WIDTH, PATCH_HEIGHT);
 
     result.drawn_flag = 1u << PATCH_DRAWN_BIT;
     result.status_word = set_status_bits_flagSetBits_eStruct2035280_801BEB8(result.drawn_flag);
@@ -9640,7 +9640,7 @@ typedef struct {
 /* Draw the 8x2 overworld tile patch and mark the background for refresh. */
 static TilePatchResult_ow_drawBackgroundTilePatch draw_background_tile_patch(void) {
     CopyTilesResult copy = copy_background_tile_block(PATCH_COLUMN_ow_drawBackgroundTilePatch, PATCH_ROW_ow_drawBackgroundTilePatch, PATCH_TILE_BLOCK_ow_drawBackgroundTilePatch,
-                                                      (u16 *)owBgTilemapPatchB_801EF10, PATCH_WIDTH_ow_drawBackgroundTilePatch, PATCH_HEIGHT_ow_drawBackgroundTilePatch);
+                                                      owBgTilemapPatchB_801EF10, PATCH_WIDTH_ow_drawBackgroundTilePatch, PATCH_HEIGHT_ow_drawBackgroundTilePatch);
     u32 status_flags = set_status_bits_flagSetBits_eStruct2035280_801BEB8(PATCH_STATUS_BIT);
     return (TilePatchResult_ow_drawBackgroundTilePatch){ PATCH_STATUS_BIT, status_flags, copy.tile_ptr };
 }

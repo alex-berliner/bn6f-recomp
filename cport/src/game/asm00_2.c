@@ -8286,7 +8286,7 @@ enum {
 u32 charge_power_attack(u32 alliance, u32 chip_id) {
     BattleObject *player = call_battle_findPlayer_battle_chargePwrAtk_8010C50(alliance);
     if (player == 0)
-        return (u32)(uintptr_t)player;
+        return (uintptr_t)player;
 
     Rec_charge_power_attack_chip *chip = call_getChip8021DA8_battle_chargePwrAtk_8010C50(chip_id);
     u32 base_index = chip->unk_1A - CHARGE_ATTACK_INDEX_BASE;

@@ -5005,7 +5005,7 @@ static ObjOamAttrResult apply_obj_oam_attr(u32 attrIndex, u32 structIndex, Objec
     StructEntryLookup entry = lookup_struct_entry(structIndex);
     ObjectHeader *object = &entries[structIndex].header;
     SpriteSlot slot = store_script_param(object, byte_811A938[attrIndex]);
-    return (ObjOamAttrResult){ object->Flags, (u32)(uintptr_t)entry.address, entry.offset,
+    return (ObjOamAttrResult){ object->Flags, (uintptr_t)entry.address, entry.offset,
                                slot.sprite_addr, slot.sprite_offset };
 }
 
@@ -5069,7 +5069,7 @@ static SpriteAnimationStart start_sprite_animation(Struct2008450Entry *entries, 
         result.spriteValue = UNK2C_CLEARED;
         result.spriteAddress = slot.sprite_addr;
         result.flagAddLhs = slot.sprite_offset;
-        result.flagAddRhs = (u32)(uintptr_t)entry.address;
+        result.flagAddRhs = (uintptr_t)entry.address;
     } else {
         result.spriteValue = shadow.flags;
         result.spriteAddress = (u32)shadow.sprite;
@@ -5097,7 +5097,7 @@ void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 
 /* Look up the sprite struct for `index`, then clear its scale counter and make it unscalable. */
 void make_sprite_unscalable_by_index(u32 index) {
-    clear_scale_counter_and_make_unscalable((u32)(uintptr_t)lookup_struct_entry(index).address);
+    clear_scale_counter_and_make_unscalable((uintptr_t)lookup_struct_entry(index).address);
 }
 
 /* sprite_makeUnscalableByIndex(r0 = index); r3 is left as the callees leave it, r4 and r5 are

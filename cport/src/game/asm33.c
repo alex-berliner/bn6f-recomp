@@ -2507,7 +2507,7 @@ static u32 lookup_spawn_offset(const u32 *spawnOffsets, u32 statusIndex) {
 
 BattleObject *refresh_slot_for_status_index(BattleObject *objectAddr, const u32 *spawnOffsets) {
     u32 statusIndex = call_sub_8123E08_sub_8123D70(objectAddr);
-    u32 spawnOffset = lookup_spawn_offset((u32 *)spawnOffsets, statusIndex);
+    u32 spawnOffset = lookup_spawn_offset(spawnOffsets, statusIndex);
 
     call_sub_8123D98(0, spawnOffset, SPAWN_TABLE_INDEX, SPAWN_SLOT_OFFSET,
                      A_byte_81233CC, objectAddr, SPAWN_REFRESH_FLAG);
@@ -7148,20 +7148,20 @@ CopyTilesResult redraw_object_tiles(SubMenu *obj) {
     CopyTilesResult copy;
 
     copy_background_tile_block(obj->FrameTimer - SEGMENT_0_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
-                               (u16 *)byte_812489C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+                               byte_812489C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
     copy_background_tile_block(obj->FrameTimer - SEGMENT_1_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
-                               (u16 *)byte_81248C0, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+                               byte_81248C0, SEGMENT_WIDTH, SEGMENT_HEIGHT);
     copy_background_tile_block(obj->FrameTimer - SEGMENT_2_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
-                               (u16 *)byte_81248E4, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+                               byte_81248E4, SEGMENT_WIDTH, SEGMENT_HEIGHT);
 
     if (obj->AltFlag == 0) {
         copy = copy_background_tile_block(obj->FrameTimer - SEGMENT_3_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
-                                          (u16 *)byte_812492C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+                                          byte_812492C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
     } else {
         copy_background_tile_block(obj->FrameTimer - SEGMENT_3_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
-                                   (u16 *)byte_8124908, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+                                   byte_8124908, SEGMENT_WIDTH, SEGMENT_HEIGHT);
         copy = copy_background_tile_block(obj->FrameTimer - SEGMENT_4_OFFSET, SEGMENT_ROW, SEGMENT_TILE_BLOCK,
-                                          (u16 *)byte_812492C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
+                                          byte_812492C, SEGMENT_WIDTH, SEGMENT_HEIGHT);
     }
     return copy;
 }
@@ -8648,27 +8648,27 @@ u32 redraw_folder_screen(SubMenu *menu, u32 *icon_vram, u32 kept_value, u32 unch
     u32 nameLayout = numbered ? NAME_LAYOUT_NUMBERED : NAME_LAYOUT_PLAIN;
 
     if (numbered) {
-        menu = draw_bcd_rows(menu->CursorAPrev, (u32)(uintptr_t)tileBuffer, menu);
+        menu = draw_bcd_rows(menu->CursorAPrev, (uintptr_t)tileBuffer, menu);
         draw_tile_strip_3_wide(menu->FrameTimer - FRAME_TIMER_ORIGIN + NUMBER_STRIP_COLUMN,
-                               LIST_TOP_ROW, (u32)(uintptr_t)tileBuffer, NUMBER_STRIP_COUNT_submenu_redrawFolderScreen);
+                               LIST_TOP_ROW, (uintptr_t)tileBuffer, NUMBER_STRIP_COUNT_submenu_redrawFolderScreen);
     }
 
     /* Draw the chip names. */
-    draw_chip_name_tiles(menu->CursorAPrev, (u32)(uintptr_t)chipList, (u32)(uintptr_t)tileBuffer,
+    draw_chip_name_tiles(menu->CursorAPrev, (uintptr_t)chipList, (uintptr_t)tileBuffer,
                          NAME_COLOR_NORMAL, NAME_COLOR_ALT, nameLayout);
     draw_tile_strip_block(menu->FrameTimer - FRAME_TIMER_ORIGIN + NAME_STRIP_COLUMN + columnOffset,
                           LIST_TOP_ROW, tileBuffer, NAME_STRIP_HEIGHT_submenu_redrawFolderScreen, menu);
 
     /* Load and draw the chip icons. */
-    run_chip_row(menu->CursorAPrev, (Rec_run_chip_row_r5 *)dword_201E420, (u32)(uintptr_t)tileBuffer, byte_81249DC,
+    run_chip_row(menu->CursorAPrev, (Rec_run_chip_row_r5 *)dword_201E420, (uintptr_t)tileBuffer, byte_81249DC,
                  icon_vram, nameLayout, kept_value, (uintptr_t)menu);
     call_bg_drawTileRegion2x14_8126484_submenu_redrawFolderScreen(
-        menu->FrameTimer - FRAME_TIMER_ORIGIN + ICON_COLUMN + columnOffset, LIST_TOP_ROW, (u32)(uintptr_t)tileBuffer);
+        menu->FrameTimer - FRAME_TIMER_ORIGIN + ICON_COLUMN + columnOffset, LIST_TOP_ROW, (uintptr_t)tileBuffer);
 
     /* Draw the selection slots beside the chip names. */
-    call_packSelectionSlots_8126494_submenu_redrawFolderScreen(menu->CursorAPrev, chipList, (u32)(uintptr_t)tileBuffer);
+    call_packSelectionSlots_8126494_submenu_redrawFolderScreen(menu->CursorAPrev, chipList, (uintptr_t)tileBuffer);
     return copy_tile_patch_block2(menu->FrameTimer - FRAME_TIMER_ORIGIN + SLOT_COLUMN + columnOffset,
-                                  LIST_TOP_ROW, (u32)(uintptr_t)tileBuffer);
+                                  LIST_TOP_ROW, (uintptr_t)tileBuffer);
 }
 
 Next submenu_redrawFolderScreen(void) {

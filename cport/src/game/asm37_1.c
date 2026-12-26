@@ -516,7 +516,7 @@ static s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
     obj->unk_0B = SPEVO_MODE_STEPPING;
 
     /* Count the timer down; act only when it has run out. */
-    s32 timer = (s32)obj->unk_0C - 1;
+    s32 timer = obj->unk_0C - 1;
     obj->unk_0C = timer;
     if (timer > 0)
         return SPEVO_RETURN;

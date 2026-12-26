@@ -11790,7 +11790,7 @@ void spawn_step_effect(u32 effect, u32 stepIndex, BattleObject *object) {
     u32 position = frontDirection * PANEL_COLUMNS + object->PanelX;
     u32 damageWord = object->DamageAndStaminaDamageCounterDisabler;
 
-    call_sub_80DC4B8(position, effect + 1, STEP_EFFECT_SPAWN_MODE, stepIndex, effect, (u32)(uintptr_t)objectAddr, damageWord);
+    call_sub_80DC4B8(position, effect + 1, STEP_EFFECT_SPAWN_MODE, stepIndex, effect, (uintptr_t)objectAddr, damageWord);
 }
 
 /* battle_objectSpawnStepEffect(r0 = effect, r3 = step index, r5 = battle object)
@@ -15219,7 +15219,7 @@ void slide_x_spawn_dimming_region(BattleObject *object) {
     u32 damage = object->DamageAndStaminaDamageCounterDisabler;
 
     call_object_spawnDimmingCollisionRegion_battle_slideXSpawnDimmingRegion(panel_x, panel_y, element, 0,
-                                            SLIDE_X_REGION_PARAMS, (u32)(uintptr_t)object,
+                                            SLIDE_X_REGION_PARAMS, (uintptr_t)object,
                                             damage, SLIDE_X_REGION_MODE);
 }
 
@@ -29997,9 +29997,9 @@ void update_phase3_to_4_transition(ObjectHeader *objAddr, BattleObject *obj, u32
         obj->PhaseInitialized = TRANSITION_INITIALIZED;
     }
 
-    call_sprite_setBlinkPalette(obj->Timer, (u32)(uintptr_t)objAddr);
+    call_sprite_setBlinkPalette(obj->Timer, (uintptr_t)objAddr);
 
-    framesLeft = (s32)obj->Timer - 1;
+    framesLeft = obj->Timer - 1;
     obj->Timer = framesLeft;
 
     if (framesLeft > 0) {
@@ -42657,7 +42657,7 @@ void despawn_object_object_stateDespawn(BattleObject *object) {
 
         u32 panel_x = object->FuturePanelX;
         u32 panel_y = object->FuturePanelY;
-        call_object_removePanelReserve_object_stateDespawn(panel_x, panel_y, (u32)(uintptr_t)object);
+        call_object_removePanelReserve_object_stateDespawn(panel_x, panel_y, (uintptr_t)object);
 
         object->CurAnim = CUR_ANIM_DESPAWN;
         object->Timer = BATTLE_OBJECT_TIMER_STEP_WAIT;
@@ -47449,7 +47449,7 @@ static inline u32 call_sprite_getFrameParameters_battle_onFrameFlagStartNextPhas
 #define PHASE_NEXT_VALUE         4u      /* value written to CurPhaseAndPhaseInitialized */
 
 u32 battle_start_next_phase_on_flag(BattleObject *object) {
-    u32 params = call_sprite_getFrameParameters_battle_onFrameFlagStartNextPhase((u32)(uintptr_t)object);
+    u32 params = call_sprite_getFrameParameters_battle_onFrameFlagStartNextPhase((uintptr_t)object);
     u32 result;
     u32 masked_flags = params & FRAME_FLAG_START_PHASE;
 
@@ -47868,13 +47868,13 @@ static inline void call_object_freeMemory_battle_destroyObject(u32 obj) {
  * related object 1, clears that object's header flags, then frees the object's memory.
  * Flags, r0..r3 and r5 are left as object_freeMemory leaves them. */
 void destroy_battle_object_battle_destroyObject(BattleObject *object) {
-    call_object_freeCollisionData_battle_destroyObject((u32)(uintptr_t)object->CollisionDataPtr);
+    call_object_freeCollisionData_battle_destroyObject((uintptr_t)object->CollisionDataPtr);
 
     BattleObject *related = object->RelatedObject1Ptr;
     if (related != 0)
         related->Flags = 0;
 
-    call_object_freeMemory_battle_destroyObject((u32)(uintptr_t)object);
+    call_object_freeMemory_battle_destroyObject((uintptr_t)object);
 }
 
 /* battle_destroyObject: 080C3448-080C3460 THUMB, bn6f asm31.s:26977
@@ -48476,7 +48476,7 @@ static inline u32 call_sprite_getFrameParameters_battle_objectPhaseSwitchOnFrame
 #define PHASE_SWITCH_PHASE        0x10  /* phase 0, phase initialized */
 
 void phase_switch_on_frame_flag(BattleObject *object) {
-    u32 frame = call_sprite_getFrameParameters_battle_objectPhaseSwitchOnFrameFlag((u32)(uintptr_t)object);
+    u32 frame = call_sprite_getFrameParameters_battle_objectPhaseSwitchOnFrameFlag((uintptr_t)object);
     u32 requestBits = frame & FRAME_SWITCH_REQUEST_BIT;
 
     if (requestBits == 0) {
@@ -48519,7 +48519,7 @@ static inline call_object_getEnemyDirection_result_battleObject_launchJumpAfterD
 
 void tickJumpTimer(BattleObject *object) {
     u16 timer = object->Timer;
-    u32 remaining = (u32)timer - 1u;          /* flags come from this 32-bit result */
+    u32 remaining = timer - 1u;          /* flags come from this 32-bit result */
 
     object->Timer = remaining;
 
@@ -48621,7 +48621,7 @@ static inline void call_object_freeMemory_battleObject_clearRelatedFlagsAndFree_
 void battleObject_clearRelatedFlagsAndFree(BattleObject *object) {
     BattleObject *related = object->RelatedObject1Ptr;
     related->Flags = 0;
-    call_object_freeMemory_battleObject_clearRelatedFlagsAndFree_80C36A0((u32)(uintptr_t)object);   /* result ignored: the callee's registers and flags are kept */
+    call_object_freeMemory_battleObject_clearRelatedFlagsAndFree_80C36A0((uintptr_t)object);   /* result ignored: the callee's registers and flags are kept */
 }
 
 /* battleObject_clearRelatedFlagsAndFree_80C36A0: r5 = battle object -> (callee's outputs) */
@@ -49512,7 +49512,7 @@ static inline void call_object_freeMemory_battle_freeRelatedObject1(u32 obj) {
 static void free_related_object1(BattleObject *battleObject) {
     BattleObject *relatedObject = battleObject->RelatedObject1Ptr;
     relatedObject->Flags = 0;
-    call_object_freeMemory_battle_freeRelatedObject1((u32)(uintptr_t)battleObject);
+    call_object_freeMemory_battle_freeRelatedObject1((uintptr_t)battleObject);
 }
 
 /* battle_freeRelatedObject1(r5 = battle object) */

@@ -1614,7 +1614,7 @@ enum {
  * Returns the offset of the last cell the copy visited. */
 static u32 load_background_tiles(void) {
     CopyTilesResult copy = copy_background_tile_block(STRIP_START_COLUMN, STRIP_START_ROW, STRIP_TILE_BLOCK,
-                                                      (u16 *)byte_8038700, STRIP_WIDTH, STRIP_HEIGHT);
+                                                      byte_8038700, STRIP_WIDTH, STRIP_HEIGHT);
     return copy.offset;
 }
 
@@ -15352,7 +15352,7 @@ static void step_link_state_rfu_stepLinkState(const Rec_step_link_state_rfu_step
         update_link_manager(link_address);
         break;
     case LINK_STEP_DISPATCH:
-        rfu_link_dispatch((u32)(uintptr_t)link_address);
+        rfu_link_dispatch((uintptr_t)link_address);
         break;
     default: /* past the handler table: out of domain */
         break;
@@ -15590,7 +15590,7 @@ LinkPollResult poll_link_state(Rec_poll_link_state_link *link, const RfuSavedRec
     if (!byte_2010280)
         return result;
 
-    RfuStateBytes state = read_rfu_state_bytes((RfuSavedRecord *)saved);
+    RfuStateBytes state = read_rfu_state_bytes(saved);
     result.link_flag_address = A_byte_2010280;
     result.carry = state.current_state >= state.saved_state;
     result.overflow = false;    /* comparing two bytes cannot overflow */
@@ -18566,7 +18566,7 @@ u32 draw_logo_screen(void) {
 
     /* Draw the license message below the logo. */
     CopyTilesResult license = copy_background_tile_block(LICENSE_COLUMN, LICENSE_ROW, LICENSE_TILE_BLOCK,
-                                                         (u16 *)CapcomLogoLicenseTilemap_86C41B4,
+                                                         CapcomLogoLicenseTilemap_86C41B4,
                                                          LICENSE_WIDTH, LICENSE_HEIGHT);
     return license.offset;
 }
@@ -23322,7 +23322,7 @@ void zero_fill_by_eight_words(u32 dest, u32 size);
 
 /* Clear the link buffer whose address is held in the link state. */
 void zero_fill_after_setup(void) {
-    u32 state_buffer = (u32)(uintptr_t)read_link_state_word_34();
+    u32 state_buffer = (uintptr_t)read_link_state_word_34();
     zero_fill_by_eight_words(state_buffer, STATE_BUFFER_BYTES);
 }
 

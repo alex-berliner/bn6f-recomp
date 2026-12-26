@@ -6765,12 +6765,12 @@ u32 hit_self_and_front_panel(BattleObject *obj, u32 soundArg) {
 
     u32 resultObject = call_sub_80C8806(panelX, panelY, element,
                                         PANEL_EFFECT_OUTGOING, param1 | PANEL_EFFECT_OUTGOING,
-                                        (u32)(uintptr_t)objAddr, disabler);
+                                        (uintptr_t)objAddr, disabler);
     (void)resultObject;
 
     /* Panel one step in the facing direction. */
     u32 direction = call_object_getFrontDirection_battle_hitSelfAndFrontPanel(objAddr);
-    resultObject = (u32)(uintptr_t)objAddr;
+    resultObject = (uintptr_t)objAddr;
     u32 targetX = direction + obj->PanelX;
     u32 targetY = obj->PanelY;
 
@@ -6781,7 +6781,7 @@ u32 hit_self_and_front_panel(BattleObject *obj, u32 soundArg) {
         disabler = obj->DamageAndStaminaDamageCounterDisabler;
 
         resultObject = call_sub_80C8806(targetX, targetY, element,
-                                        0, param1, (u32)(uintptr_t)objAddr, disabler);
+                                        0, param1, (uintptr_t)objAddr, disabler);
     }
 
     /* Transition to DESTROY state. */
@@ -10735,7 +10735,7 @@ panel_attack_result panel_attack(u32 object_id, u32 timer,
         call_object_spawnCollisionRegion_result_sub_80C92F4 region =
             call_object_spawnCollisionRegion_sub_80C92F4(
                 target_x, target_y, element, 0, ADJACENT_HIT_SPAWN_FLAGS,
-                (u32)(uintptr_t)battle_obj, damage, ADJACENT_HIT_COLORS);
+                (uintptr_t)battle_obj, damage, ADJACENT_HIT_COLORS);
 
         region.object->Timer = timer;
         last_result = region.spawn_result;
@@ -14016,7 +14016,7 @@ static inline u32 call_object_clearCollisionRegion_object_destroyOnFrameDeleteFl
  * collision region, then move it to the destroy state. */
 u32 destroy_on_frame_delete_flag(BattleObject *object) {
     u32 out;
-    u32 frame_flags = call_sprite_getFrameParameters_object_destroyOnFrameDeleteFlag((u32)(uintptr_t)object);
+    u32 frame_flags = call_sprite_getFrameParameters_object_destroyOnFrameDeleteFlag((uintptr_t)object);
     u32 masked = frame_flags & FRAME_FLAG_DESTROY_ON_DELETE;
 
     if (masked == 0) {
@@ -14027,7 +14027,7 @@ u32 destroy_on_frame_delete_flag(BattleObject *object) {
     /* Release the panel reservation and collision region, then enter the destroy state. */
     call_object_removePanelReserve_object_destroyOnFrameDeleteFlag(object->FuturePanelX,
                                    object->FuturePanelY,
-                                   (u32)(uintptr_t)object);
+                                   (uintptr_t)object);
     out = call_object_clearCollisionRegion_object_destroyOnFrameDeleteFlag(object);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
 
@@ -16072,7 +16072,7 @@ static inline void call_BasicBattleObjectInitialize_battle_spawnAndInitObject0x3
 SpawnInitResult_battle_spawnAndInitObject0x33_80CA686 spawn_and_init_object_0x33(u32 init_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3,
                                                   u32 spawn_arg4, BattleObject *caller_value, u32 damage) {
     BattleObject *spawned = call_object_spawnType3_battle_spawnAndInitObject0x33_80CA686(SPAWN_TYPE_BATTLE_OBJECT, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4);
-    SpawnInitResult_battle_spawnAndInitObject0x33_80CA686 result = { (u32)(uintptr_t)spawned, (uintptr_t)caller_value };
+    SpawnInitResult_battle_spawnAndInitObject0x33_80CA686 result = { (uintptr_t)spawned, (uintptr_t)caller_value };
 
     /* Initialize only when the spawn produced an object. */
     if (spawned != 0)
@@ -25424,7 +25424,7 @@ void update_wave_flight(BattleObject *obj) {
     u32 baseY = obj->ExtraWord6c;
     obj->YCoord = ((sine * WAVE_AMPLITUDE) << 8) + baseY;
 
-    call_object_setPanelsFromCoordinates_sub_80CC6E8((u32)(uintptr_t)obj);
+    call_object_setPanelsFromCoordinates_sub_80CC6E8((uintptr_t)obj);
     call_object_updateCollisionPanels_sub_80CC6E8(obj);
 
     u32 panelX = obj->PanelX;
@@ -35440,10 +35440,10 @@ static void finish_panel_slide(BattleObject *obj) {
 
     if (obj->Param2 == 1) {
         /* Param3 minus the steps still left = steps actually travelled */
-        u32 steps_taken = (u32)obj->Param3 - obj->ExtraWord60;
-        call_object_restorePanelPositions(obj->RelatedObject1Ptr, steps_taken, (u32)(uintptr_t)obj);
+        u32 steps_taken = obj->Param3 - obj->ExtraWord60;
+        call_object_restorePanelPositions(obj->RelatedObject1Ptr, steps_taken, (uintptr_t)obj);
     } else {
-        u32 steps_taken = (u32)obj->Param3 - obj->ExtraWord60;
+        u32 steps_taken = obj->Param3 - obj->ExtraWord60;
         obj->ExtraWord6c = steps_taken;
         obj->CurAction = CUR_ACTION_WAIT_ANIM;
         obj->CurPhaseAndPhaseInitialized = 0;
@@ -35469,7 +35469,7 @@ static void slide_toward_next_panel(BattleObject *obj) {
 
 /* One frame of an object sliding across panels. */
 void panel_slide_movement_step(BattleObject *obj) {
-    u32 timer = (u32)obj->Timer - 1;
+    u32 timer = obj->Timer - 1;
     obj->Timer = timer;
     if (timer != 0) {
         slide_toward_next_panel(obj);
@@ -35687,7 +35687,7 @@ static inline void call_object_clearCollisionRegion_battle_moveAcrossPanelsThenD
 /* Slide a battle object horizontally, one panel per timer period.
  * oBattleObject_ExtraVars counts the periods left; when it runs out the object is destroyed. */
 void move_across_panels_then_destroy(BattleObject *obj) {
-    u32 timer = (u32)obj->Timer - 1;
+    u32 timer = obj->Timer - 1;
     obj->Timer = timer;
 
     if (timer == 0) {
@@ -43479,7 +43479,7 @@ void spawn_self_element_collision_region(BattleObject *object) {
     u32 damage = object->DamageAndStaminaDamageCounterDisabler;
 
     call_object_spawnCollisionRegion_battle_spawnSelfElementCollisionRegion(panel_x, panel_y, element, 0,
-                                     SELF_REGION_FLAGS, (u32)(uintptr_t)object, damage, 1);
+                                     SELF_REGION_FLAGS, (uintptr_t)object, damage, 1);
 }
 
 /* battle_spawnSelfElementCollisionRegion(r5 = battle object); r4, r6 and r7 are preserved */
@@ -49907,7 +49907,7 @@ static u32 update_by_state_t3_0x6b_80D1B48(BattleObject *obj, BattleObject *obje
     default: /* past the handler table: out of domain */
         break;
     }
-    return (u32)(uintptr_t)object_addr;
+    return (uintptr_t)object_addr;
 }
 
 /* t3_0x6b_80D1B48(r5 = battle object) */
@@ -50186,7 +50186,7 @@ static u32 release_object_and_related(BattleObject *self) {
 
     *(u32 *)(uintptr_t)self->ExtraWord68 = 0;
     call_object_genericDestroy_sub_80D1C44(self);
-    return (u32)(uintptr_t)self;
+    return (uintptr_t)self;
 }
 
 /* object_releaseRelatedAndDestroy_80D1C44(r5 = object) -> r5 */
@@ -55304,7 +55304,7 @@ static inline void call_PlaySoundEffect_battleObject_playSfxOnFrameFlag_80D2FEC(
 /* If the current animation frame has the SFX trigger flag set, play the frame sound effect and start
  * the object's SFX timer. */
 void play_sfx_on_frame_flag(BattleObject *object) {
-    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters_battleObject_playSfxOnFrameFlag_80D2FEC((u32)(uintptr_t)object);
+    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters_battleObject_playSfxOnFrameFlag_80D2FEC((uintptr_t)object);
 
     if ((frame.attr_flags & FRAME_SFX_TRIGGER_FLAG) == 0) {
         /* Flag clear: nothing to do. The flags come from the TST. */
@@ -63781,7 +63781,7 @@ static u32 run_object_state_t3_0x7c_80D4B68(BattleObject *object, u32 collision_
         /* the handler table has only these three states */
         break;
     }
-    return (u32)(uintptr_t)object_addr;
+    return (uintptr_t)object_addr;
 }
 
 /* t3_0x7c_80D4B68(r5 = battle object) */
@@ -66219,7 +66219,7 @@ static void update_collision_object_sub_80D53F4(BattleObject *object, const Debr
     /* Burst into debris if anything has collided with the object. */
     CollisionData *collision = object->CollisionDataPtr;
     if (collision->FlagsFromCollision != 0)
-        spawn_debris_burst(object, (DebrisVelocity *)debris_velocities);
+        spawn_debris_burst(object, debris_velocities);
 
     u32 collision_flags = TIME_STOP_BATTLE_FLAG_sub_80D53F4;
     bool run_action = object->Param2 == 1;
@@ -66846,7 +66846,7 @@ void spawn_front_panel_collision_region(Rec_spawn_front_panel_collision_region_p
 
     BattleObject *region = call_object_spawnCollisionRegion_battle_spawnFrontPanelCollisionRegion(
         panelX, panelY, element, FRONT_PANEL_REGION_SIZE,
-        flags, (u32)(uintptr_t)obj, damage, 1).region;
+        flags, (uintptr_t)obj, damage, 1).region;
 
     if (region != NULL)
         region->Timer = params->unk_01;
@@ -67475,7 +67475,7 @@ enum {
 void update_flight(BattleObject *object) {
     if (object->CurPhase == 0) {
         object->CurPhase = FLIGHT_PHASE_MOVING;
-        call_object_setVelocityTowardPanel((u32)(uintptr_t)object);
+        call_object_setVelocityTowardPanel((uintptr_t)object);
     }
 
     s32 timeLeft = object->Timer - 1;
@@ -86700,7 +86700,7 @@ enum {
 /* Spawn an attack region on the object's panel, facing according to its alliance
  * and Param2. Only a consecutive range of hit types leaves the low bit clear. */
 void spawn_attack_collision_sub_80D9CE4(s32 hit_type, u32 damage, BattleObject *object, CollisionRegionResult *region) {
-    u32 hit_word = (u32)hit_type << 8;
+    u32 hit_word = hit_type << 8;
     if (hit_type < HIT_TYPE_CLEAR_LOW_BIT_FIRST || hit_type > HIT_TYPE_CLEAR_LOW_BIT_LAST)
         hit_word |= 1;
 
@@ -91398,9 +91398,9 @@ PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y
 PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check_by_alliance(u32 panelX, u32 panelY, BattleObject *object,
                                                                     const u32 *allianceParams,
                                                                     const s8 *candidates) {
-    PanelParamPair flagArgs = get_alliance_dependent_panel_param_args((u32 *)allianceParams, object);
+    PanelParamPair flagArgs = get_alliance_dependent_panel_param_args(allianceParams, object);
 
-    return panel_flag_check(panelX, panelY, flagArgs.param, flagArgs.args, (s8 *)candidates, object);
+    return panel_flag_check(panelX, panelY, flagArgs.param, flagArgs.args, candidates, object);
 }
 
 /* battle_panelFlagCheckByAlliance(panel X, panel Y, battle object) -> result */
@@ -118185,7 +118185,7 @@ static inline void call_battle_updateArmAttachedEffectObject(u32 obj) {
  * visible and facing the right way, then run its first update. */
 void init_arm_attached_effect_object(BattleObject *object) {
     const Rec_byte_80E08E4 *sprite_entry = &byte_80E08E4[object->Param1];
-    object->ExtraWord60 = (u32)(uintptr_t)sprite_entry;
+    object->ExtraWord60 = (uintptr_t)sprite_entry;
 
     u32 sprite_category = sprite_entry->unk_00;
     u32 sprite_index = sprite_entry->unk_01;

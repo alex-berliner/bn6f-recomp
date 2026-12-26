@@ -213,7 +213,7 @@ bool all_panels_ahead_pass(u32 x, u32 y, u32 end_x, BattleObject *object) {
 
     do {
         call_GetAllianceDependentPanelParamArgs_result params =
-            call_GetAllianceDependentPanelParamArgs(A_byte_8026544, (u32)(uintptr_t)object);
+            call_GetAllianceDependentPanelParamArgs(A_byte_8026544, (uintptr_t)object);
 
         if (call_object_checkPanelParameters(x, y, params.param, params.args) == 0)
             return false;
@@ -6407,7 +6407,7 @@ ActiveChipLoc locate_active_chip(u32 slot) {
     ActiveChipLoc loc;
 
     loc.entries = A_activeChipEntries;
-    loc.entry = (ActiveChipEntry *)((u8 *)activeChipEntries + slot * ACTIVE_CHIP_ENTRY_SIZE);
+    loc.entry = (ActiveChipEntry *)(activeChipEntries + slot * ACTIVE_CHIP_ENTRY_SIZE);
     return loc;
 }
 
