@@ -246,7 +246,7 @@ ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 ObjectFlip read_object_flip(BattleObject *obj);
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
 void update_action_state(BattleObject *object);
@@ -272,7 +272,7 @@ u32 spawn_init_sprite_state(BattleObject *object) {
     load_sprite_animation_data_sprite_loadAnimationData(header);
     sprite_update_frame(header);
 
-    set_sprite_priority_sprite_setPriority_8002E14(object->DirectionAngle, (uintptr_t)object);
+    set_sprite_priority_sprite_setPriority_8002E14(object->DirectionAngle, (ObjectHeader *)object);
     object->Timer = BATTLE_OBJECT_TIMER_ACTION_WAIT;
 
     /* Mirror the sprite to match the object's facing. */
@@ -419,42 +419,31 @@ Next battleObject_freeMemoryTrampoline_80E107C(void) {
 }
 
 /* ── battle_spawnVelocityParticle ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 object;
-    BattleObject *objectPtr;
-} call_object_spawnType4_result_battle_spawnVelocityParticle;
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
-/* generated wrapper: object_spawnType4 calls its typed function spawn_type4 directly (C values, no guest registers) */
-static inline call_object_spawnType4_result_battle_spawnVelocityParticle call_object_spawnType4_battle_spawnVelocityParticle(u32 index, u32 x, u32 y, u32 z, u32 params) {
-    SpawnedBattleObject result = spawn_type4(index, x, y, z, params);
-    return (call_object_spawnType4_result_battle_spawnVelocityParticle){ (u32)(uintptr_t)result.object, result.object };
-}
 
 /* Object type 4 index of the particle spawned here */
 #define VELOCITY_PARTICLE_INDEX 9
 
 /* Spawn a battle particle at (x, y, z) that flies off with the given velocity.
  * It has no Y velocity. Returns the new object, or 0 if none could be spawned. */
-u32 spawn_velocity_particle(u32 angle, u32 x, u32 y, u32 z, u32 params,
-                                   u32 xVelocity, u32 zVelocity) {
-    call_object_spawnType4_result_battle_spawnVelocityParticle spawned =
-        call_object_spawnType4_battle_spawnVelocityParticle(VELOCITY_PARTICLE_INDEX, x, y, z, params);
-    BattleObject *particle = spawned.objectPtr;
+u32 spawn_velocity_particle(u32 angle, u32 x, u32 y, u32 z, u32 params, u32 xVelocity, u32 zVelocity) {
+    SpawnedBattleObject spawned = spawn_type4(VELOCITY_PARTICLE_INDEX, x, y, z, params);
 
     if (spawned.object != 0) {
+        BattleObject *particle = spawned.object;
+
         particle->DirectionAngle = angle;
         particle->XVelocity = xVelocity;
         particle->YVelocity = 0;
         particle->ZVelocity = zVelocity;
     }
-    return spawned.object;
+    return (uintptr_t)spawned.object;
 }
 
 /* battle_spawnVelocityParticle(r0 = angle, r1 = x, r2 = y, r3 = z, r4 = spawn params,
  *                              r6 = X velocity, r7 = Z velocity) -> r2 = particle, r5 kept */
 Next battle_spawnVelocityParticle(void) {
-    u32 callerObject = R5;   /* the spawn call leaves the new object in r5 */
+    u32 callerObject = R5;   /* the spawn leaves the new object in r5 */
     R2 = spawn_velocity_particle(R0, R1, R2, R3, R4, R6, R7);
     R5 = callerObject;
     RETURN_TO_CALLER();
@@ -1151,10 +1140,10 @@ static inline u32 call_sub_80E0F22(BattleState *obj_addr) {
     return clear_object_field_64(obj_addr);
 }
 
-u32 clear_current_ai_script(u32 object);
+u32 clear_current_ai_script(BattleObject *object);
 /* generated wrapper: battle_aIScriptClearCurrent calls its typed function clear_current_ai_script directly (C values, no guest registers) */
 static inline u32 call_battle_aIScriptClearCurrent(u32 object) {
-    return clear_current_ai_script(object);
+    return clear_current_ai_script(G(BattleObject, object));
 }
 
 /* Each bit set in skipMask leaves out one step of the cleanup. */
@@ -6176,24 +6165,19 @@ Next object_tickMoveLifetime(void) {
 }
 
 /* ── battleObject_spawnType1BChild_80E2388 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
-/* generated wrapper: object_spawnType4 calls its typed function spawn_type4 directly (C values, no guest registers) */
-static inline BattleObject *call_object_spawnType4_sub_80E2388(u32 index, u32 x, u32 y, u32 z, u32 params) {
-    return G(BattleObject, spawn_type4(index, x, y, z, params).object);
-}
-
 /* Type-4 object spawned by this routine */
 enum { SPAWNED_TYPE4_ID = 0x1B };
+
+SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params);
 
 /* Spawn type-4 object 0x1B at (x, y, z) with the given params, and give it the
  * parent's alliance and facing direction. Nothing is copied if the spawn fails. */
 void spawn_type4_for_parent_sub_80E2388(u32 x, u32 y, u32 z, u32 params, BattleObject *parent) {
-    BattleObject *child = call_object_spawnType4_sub_80E2388(SPAWNED_TYPE4_ID, x, y, z, params);
+    SpawnedBattleObject spawned = spawn_type4(SPAWNED_TYPE4_ID, x, y, z, params);
 
-    if (child != NULL) {
-        u16 allianceAndFlip = parent->AllianceAndDirectionFlip;
-        child->AllianceAndDirectionFlip = allianceAndFlip;
+    if (spawned.object != 0) {
+        BattleObject *child = spawned.object;
+        child->AllianceAndDirectionFlip = parent->AllianceAndDirectionFlip;
     }
 }
 
@@ -6261,7 +6245,7 @@ static u32 run_dim_screen_action(BattleObject *obj,
         chip_name_dispatch(obj);
         break;
     case RUN_OBJECT_SET_HAZE_COVER_GFX:
-        update_haze_cover(obj, first_haze_transfer, second_haze_transfer);
+        update_haze_cover(obj, (Rec_queue_haze_gfx_table *)first_haze_transfer, (Rec_queue_haze_gfx_table *)second_haze_transfer);
         break;
     case RUN_OBJECT_UNDIM_SCREEN_80E23C4:
         return undim_battle_object(obj);
@@ -7156,65 +7140,71 @@ Next t4_0x1f_80E28A8(void) {
 }
 
 /* ── battleObject_initDelayedPanelChange_80E28C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r10; } call_sub_80E292C_result;
-/* register form: generated wrapper: battleObject_tickDelayedPanelChange_80E292C has no typed C interface yet */
-static inline call_sub_80E292C_result call_sub_80E292C(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battleObject_tickDelayedPanelChange_80E292C);
-    return (call_sub_80E292C_result){ R5, R10 };
-}
+void update_panel_change(BattleObject *obj, u32 soundR2);
+u32 collect_matching_panels(BattleObject *obj);
+scan_row_result scan_row_for_flagged_panels(BattleObject *battle_object);
+void check_panel_in_front(BattleObject *object);
+void queue_panel_entry(BattleObject *object);
 
-/* Size of one entry in the per-variant parameter table at byte_80E272C. */
-#define VARIANT_ENTRY_SIZE 0x14
+enum {
+    /* The two variants that trade places for objects on the non-zero alliance side. */
+    VARIANT_MIRRORED_A = 0x11,
+    VARIANT_MIRRORED_B = 0x12,
 
-/* Fields of a variant entry. */
-#define VARIANT_SETUP_OFFSET 1  /* byte offset into the setup routine table */
-#define VARIANT_TIMER 3         /* initial value of the object's timer */
+    /* Byte offsets into the panel routine table off_80E291C. */
+    SETUP_COLLECT_MATCHING_PANELS = 0,
+    SETUP_SCAN_ROW = 4,
+    SETUP_CHECK_PANEL_IN_FRONT = 8,
+    SETUP_RECORD_OWN_PANEL = 12
+};
 
-/* register form: calls a setup routine through its address. The routine gets the
- * object in r5 and its variant entry in r4, and r2 carries through it into
- * battleObject_tickDelayedPanelChange_80E292C, so r2 is returned. r4 is restored for our own caller. */
-static u32 run_variant_setup(u32 routine, u32 table, u32 r2, u32 variant, u32 obj) {
-    u32 saved_r4 = R4;
-    R0 = routine;
-    R1 = table;
-    R2 = r2;
-    R4 = variant;
-    R5 = obj;
-    GUEST_CALL_ADDR(routine);
-    R4 = saved_r4;
-    return R2;
-}
-
-/* First-frame initialization of a battle object: pick its variant data, run the
- * variant's setup routine, start the timer and switch to the update state. */
-void init_variant_object_sub_80E28C8(BattleObject *obj, u32 r2) {
-    /* Objects on the non-zero alliance side swap variants 0x11 and 0x12. */
+/* First-frame initialization of a delayed panel change object: pick its variant data,
+ * run the variant's panel routine, start the timer, switch to the update state and run
+ * the first update. */
+void init_variant_object_sub_80E28C8(BattleObject *obj, u32 soundArg) {
+    /* Objects on the non-zero alliance side swap the two mirrored variants. */
     if (obj->Alliance != 0) {
         u32 param = obj->Param1;
-        if (param == 0x11)
-            obj->Param1 = 0x12;
-        else if (param == 0x12)
-            obj->Param1 = 0x11;
+        if (param == VARIANT_MIRRORED_A)
+            obj->Param1 = VARIANT_MIRRORED_B;
+        else if (param == VARIANT_MIRRORED_B)
+            obj->Param1 = VARIANT_MIRRORED_A;
     }
 
     const Rec_byte_80E272C *variant = &byte_80E272C[obj->Param1];
     obj->ExtraWord60 = (uintptr_t)variant;
 
-    u32 routine = off_80E291C[(variant->unk_01) / sizeof(*off_80E291C)];
-    r2 = run_variant_setup(routine, A_off_80E291C, r2, (uintptr_t)variant, (uintptr_t)obj);
+    /* Gather the panels to change; some routines also replace the value handed to the update. */
+    switch (variant->unk_01) {
+    case SETUP_COLLECT_MATCHING_PANELS:
+        soundArg = collect_matching_panels(obj);
+        break;
+    case SETUP_SCAN_ROW:
+        soundArg = scan_row_for_flagged_panels(obj).param2;
+        break;
+    case SETUP_CHECK_PANEL_IN_FRONT:
+        check_panel_in_front(obj);
+        break;
+    case SETUP_RECORD_OWN_PANEL:
+        queue_panel_entry(obj);
+        break;
+    default:
+        break; /* past the routine table: out of domain */
+    }
 
     obj->Timer = variant->unk_03;
     obj->CurState = CUR_STATE_UPDATE;
 
-    call_sub_80E292C(r2, (uintptr_t)obj);
+    update_panel_change(obj, soundArg);
 }
 
-/* battleObject_initDelayedPanelChange_80E28C8(r5 = battle object, r2 = passed on to the setup routine) */
+/* battleObject_initDelayedPanelChange_80E28C8(r5 = battle object, r2 = passed on to the first update) */
 Next battleObject_initDelayedPanelChange_80E28C8(void) {
+    u32 saved_r4 = R4;
+    u32 object = R5;
     init_variant_object_sub_80E28C8(G(BattleObject, R5), R2);
+    R4 = saved_r4;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -10279,7 +10269,7 @@ Next battleObject_dispatchFreezeScreenStep_80E31F8(void) {
 }
 
 /* ── battleObject_timedSpawnFrontPanelVariant_80E321C ── */
-void spawn_paired_variant_at_front_panel(BattleObject *spawner, u32 spawnerAddress, u32 partner);
+void spawn_paired_variant_at_front_panel(BattleObject *spawner, u32 spawnerAddress, BattleObject *partner);
 
 enum {
     SPAWN_PHASE_INITIALIZED = 4, /* PhaseInitialized value once the pair has been spawned */
@@ -10288,7 +10278,7 @@ enum {
 /* Spawns the front-panel pair once, then counts the object's timer down.
  * When the timer runs out, the object moves on to the wait-timer action and phase 0.
  * The spawn step leaves the object in place, so obj stays valid after the call. */
-static void battleObject_tickSpawnTimer(BattleObject *obj, u32 obj_address, u32 partner) {
+static void battleObject_tickSpawnTimer(BattleObject *obj, u32 obj_address, BattleObject *partner) {
     if (obj->PhaseInitialized == 0) {
         obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         spawn_paired_variant_at_front_panel(obj, obj_address, partner);
@@ -10307,7 +10297,7 @@ static void battleObject_tickSpawnTimer(BattleObject *obj, u32 obj_address, u32 
 Next battleObject_timedSpawnFrontPanelVariant_80E321C(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    battleObject_tickSpawnTimer(G(BattleObject, R5), R5, R7);
+    battleObject_tickSpawnTimer(G(BattleObject, R5), R5, G(BattleObject, R7));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -10431,7 +10421,7 @@ static inline void call_battle_spawnPairedVariantObject(u32 panelX, u32 panelY, 
 /* Spawn the paired variant on the first matching panel ahead of the spawner. */
 void spawn_paired_variant_at_front_panel(BattleObject *spawner,
                                                  u32 spawnerAddress,
-                                                 u32 partner) {
+                                                 BattleObject *partner) {
     call_battle_getFirstPanelInFrontByParam_result panel =
         call_battle_getFirstPanelInFrontByParam(spawnerAddress);
 
@@ -10445,13 +10435,13 @@ void spawn_paired_variant_at_front_panel(BattleObject *spawner,
 
     call_battle_spawnPairedVariantObject(panel.panelX, panel.panelY, alliance,
                                          bonusDamage, params,
-                                         baseDamage + bonusDamage, partner);
+                                         baseDamage + bonusDamage, (u32)(uintptr_t)partner);
 }
 
 Next battle_spawnPairedVariantAtFrontPanel(void) {
     u32 savedR4 = R4;
     u32 savedR6 = R6;
-    spawn_paired_variant_at_front_panel(G(BattleObject, R5), R5, R7);
+    spawn_paired_variant_at_front_panel(G(BattleObject, R5), R5, G(BattleObject, R7));
     R4 = savedR4;
     R6 = savedR6;
     RETURN_TO_CALLER();
@@ -16470,35 +16460,32 @@ Next object_fallToGroundAndFreeSelf(void) {
 }
 
 /* ── object_spawnEffect0AndFreeSelf ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_object_spawnEffect0AndFreeSelf;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_object_spawnEffect0AndFreeSelf call_spawn_t1_0x0_EffectObject_object_spawnEffect0AndFreeSelf(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_object_spawnEffect0AndFreeSelf){ R4, R5, R6, R7 };
-}
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+UnscalableResult release_battle_object_memory(BattleObject *obj);
 
-/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
-static inline call_object_freeMemory_result_object_spawnEffect0AndFreeSelf call_object_freeMemory_object_spawnEffect0AndFreeSelf(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_freeMemory);
-    return (call_object_freeMemory_result_object_spawnEffect0AndFreeSelf){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Effect parameters are three words stored inside the object at this offset. */
-#define OBJECT_EFFECT_PARAMS_OFFSET 0x34
-
-/* Spawn effect type 0 from the object's parameter words (flag 1), then free the object.
- * The free call takes the object pointer the spawn call returned in r5, not the entry r5. */
+/* Spawn effect type 0 at the object's position, then free the object's slot.
+ * Returns what the release leaves behind, together with the freed object's address. */
 call_object_freeMemory_result_object_spawnEffect0AndFreeSelf spawn_effect_and_free(T4BattleObject *object) {
-    Rec_spawn_effect_and_free_params *params = G(Rec_spawn_effect_and_free_params, (u32)(uintptr_t)object + OBJECT_EFFECT_PARAMS_OFFSET);
-    u32 spawned_object = call_spawn_t1_0x0_EffectObject_object_spawnEffect0AndFreeSelf(
-        params->unk_00, params->unk_04, params->unk_08, 1).r5;
-    return call_object_freeMemory_object_spawnEffect0AndFreeSelf(spawned_object);
+    /* parameter object is still u32: other files call this function with a number,
+     * so the G() conversion has to stay until the parameter is typed T4BattleObject * */
+    T4BattleObject *self = object;
+    /* three position words, starting at the X coordinate */
+    const Rec_spawn_effect_and_free_params *position = (const Rec_spawn_effect_and_free_params *)&self->XCoord;
+
+    spawn_effect_object_0(position->unk_00, position->unk_04, position->unk_08, 1);
+    UnscalableResult released = release_battle_object_memory((BattleObject *)self);
+
+    /* condition flags of the addition that ends the release */
+    u32 sum = released.flags_a + released.flags_b;
+    bool zero = sum == 0;
+    bool negative = (s32)sum < 0;
+    bool carry = sum < released.flags_a;
+    bool overflow = ((~(released.flags_a ^ released.flags_b) & (released.flags_a ^ sum)) >> 31) != 0;
+
+    return (call_object_freeMemory_result_object_spawnEffect0AndFreeSelf){
+        released.value, released.mask_or_addr, released.pass_or_after, released.offset_or_mask,
+        (uintptr_t)object, zero, negative, carry, overflow
+    };
 }
 
 Next object_spawnEffect0AndFreeSelf(void) {
@@ -23042,7 +23029,7 @@ Param2RecordPtrs get_param2_record_ptr(BattleObject *entry, BattleObject *object
     Param2RecordPtrs out;
 
     out.entry = entry;
-    out.record = (uintptr_t)entry + PARAM2_RECORD_BASE + param2 * PARAM2_RECORD_SIZE;
+    out.record = (Param2SlotList *)((u8 *)entry + PARAM2_RECORD_BASE + param2 * PARAM2_RECORD_SIZE);
     return out;
 }
 
@@ -23051,7 +23038,7 @@ Next battle_getParam2RecordPtr(void) {
     Param2RecordPtrs p = get_param2_record_ptr(G(BattleObject, R0), G(BattleObject, R5));
 
     R4 = (u32)(uintptr_t)p.entry;
-    R6 = p.record;
+    R6 = (u32)(uintptr_t)p.record;
     RETURN_TO_CALLER();
 }
 
@@ -23059,24 +23046,35 @@ Next battle_getParam2RecordPtr(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Param2RecordPtrs get_param2_record_ptr(BattleObject *entry, BattleObject *object);
 /* generated wrapper: battle_getParam2RecordPtr calls its typed function get_param2_record_ptr directly (C values, no guest registers) */
-static inline u32 call_battle_getParam2RecordPtr(BattleObject *entry, BattleObject *object) {
+static inline Param2SlotList *call_battle_getParam2RecordPtr(BattleObject *entry, BattleObject *object) {
     return get_param2_record_ptr(entry, object).record;
 }
 
-#define PARAM2_RECORD_SLOT_COUNT 3
+/* Number of object slots in the record that battle_getParam2RecordPtr returns. */
+enum { PARAM2_RECORD_SLOT_COUNT = 3 };
 
-/* Add the object to the first free slot in its Param2 record, if any. */
+/* The 12-byte per-Param2 record, layout as this function uses it: three object pointers. */
+typedef struct {
+    BattleObject *slots[PARAM2_RECORD_SLOT_COUNT];
+} Param2ObjectRecord;
+
+/* Store the object in the first empty slot of its Param2 record.
+ * If all three slots are in use, nothing is written. */
 void store_first_free_slot_of_3(BattleObject *entry, BattleObject *object) {
-    BattleObject **slots = (BattleObject **)(uintptr_t)call_battle_getParam2RecordPtr(entry, object);
+
+    Param2ObjectRecord *record = (Param2ObjectRecord *)call_battle_getParam2RecordPtr(entry, object);
 
     for (u32 i = 0; i < PARAM2_RECORD_SLOT_COUNT; i++) {
-        if (slots[i] == NULL) {
-            slots[i] = object;
+        if (record->slots[i] == NULL) {
+            record->slots[i] = object;
             return;
         }
     }
 }
 
+/* storeFirstFreeSlotOf3: takes the record argument and the object to store.
+ * No outputs. The original pops r4 and r6 back from its stack frame,
+ * so restore them to their entry values after the callee runs. */
 Next storeFirstFreeSlotOf3(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
@@ -23091,40 +23089,53 @@ Next storeFirstFreeSlotOf3(void) {
 /* ── battle_releaseParam2SlotForObject_80E5BA2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Param2RecordPtrs get_param2_record_ptr(BattleObject *entry, BattleObject *object);
-typedef struct { BattleObject *entry; u32 record; } call_battle_getParam2RecordPtr_result_sub_80E5BA2;
+typedef struct { BattleObject *entry; Param2SlotList *record; } call_battle_getParam2RecordPtr_result_sub_80E5BA2;
 /* generated wrapper: battle_getParam2RecordPtr calls its typed function get_param2_record_ptr directly (C values, no guest registers) */
-static inline call_battle_getParam2RecordPtr_result_sub_80E5BA2 call_battle_getParam2RecordPtr_sub_80E5BA2(BattleObject *entry, u32 object) {
-    Param2RecordPtrs result = get_param2_record_ptr(entry, G(BattleObject, object));
+static inline call_battle_getParam2RecordPtr_result_sub_80E5BA2 call_battle_getParam2RecordPtr_sub_80E5BA2(BattleObject *entry, BattleObject *object) {
+    Param2RecordPtrs result = get_param2_record_ptr(entry, object);
     return (call_battle_getParam2RecordPtr_result_sub_80E5BA2){ result.entry, result.record };
 }
 
-enum { PARAM2_SLOT_COUNT = 3 };
+enum {
+    FIRST_SLOT = 0,
+    LAST_SLOT = 2,
+    SLOT_COUNT = 3
+};
 
-/* Remove the object from its Param2 list and close the gap. */
-void release_param2_slot(BattleObject *entry, BattleObject *object) {
-    call_battle_getParam2RecordPtr_result_sub_80E5BA2 record =
-        call_battle_getParam2RecordPtr_sub_80E5BA2(entry, (uintptr_t)object);
-    BattleObject **slots = (BattleObject **)(uintptr_t)record.record;
+/* One 12-byte record: a list of up to three objects, layout as this function uses it. */
 
-    u32 slot = 0;
-    while (slot < PARAM2_SLOT_COUNT && slots[slot] != object)
-        ++slot;
-    if (slot == PARAM2_SLOT_COUNT)
+/* Remove `object` from the three-slot list selected by its Param2.
+ * Later slots shift down over the gap, the last slot is cleared, and if the
+ * list is now empty, the flag byte for that list in `record_table` is cleared. */
+void release_param2_slot(BattleObject *record_table, BattleObject *object) {
+    call_battle_getParam2RecordPtr_result_sub_80E5BA2 found =
+        call_battle_getParam2RecordPtr_sub_80E5BA2(record_table, object);
+    BattleObject *table = found.entry;
+
+    Param2SlotList *list = found.record;
+
+    u32 slot = FIRST_SLOT;
+    while (slot < SLOT_COUNT && list->Slots[slot] != object)
+        slot++;
+    if (slot == SLOT_COUNT)
+        return;                              /* not in the list: nothing to do */
+
+    /* Shift the later slots down over the removed entry. */
+    if (slot == FIRST_SLOT)
+        list->Slots[FIRST_SLOT] = list->Slots[1];
+    if (slot != LAST_SLOT)
+        list->Slots[1] = list->Slots[LAST_SLOT];
+    list->Slots[LAST_SLOT] = NULL;
+
+    /* If the list is now empty, clear its flag byte (one per Param2, starting at Param1). */
+    if (list->Slots[FIRST_SLOT] != NULL)
         return;
-
-    /* Move subsequent objects forward and clear the last slot. */
-    for (; slot < PARAM2_SLOT_COUNT - 1; ++slot)
-        slots[slot] = slots[slot + 1];
-    slots[PARAM2_SLOT_COUNT - 1] = NULL;
-
-    /* Release the matching flag once the list is empty. */
-    if (slots[0] != NULL)
-        return;
-    u8 *flags = (u8 *)&record.entry->Params;
-    flags[object->Param2] = 0;
+    (&table->Param1)[object->Param2] = 0;
 }
 
-/* battle_releaseParam2SlotForObject_80E5BA2(r0 = entry, r5 = battle object). */
+/* battle_releaseParam2SlotForObject_80E5BA2(r0 = record table, r5 = battle object). Outputs: none.
+ * The wrapper call overwrites r4 and r6 with the callee's results, but the
+ * original restores them from the stack on return, so restore them here. */
 Next battle_releaseParam2SlotForObject_80E5BA2(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
@@ -44513,26 +44524,23 @@ Next setWordAt8To8_80E9C00(void) {
 }
 
 /* ── battle_getEnemyAiClass ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
-/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
-static inline Rec_enemy_ai_class_actorRecord *call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
-    u32 offset;
-    Rec_enemy_ai_class_actorRecord *result = G(Rec_enemy_ai_class_actorRecord, get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset));
-    return result;
-}
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+
+/* Per-enemy actor record, layout as this function uses it. */
 
 /* Enemy AI class of a battle object. The enemy's name ID gives an actor
  * record {version, actor_type, ai_index}. actor_type selects one of three
- * class tables (32-bit pointers, 4 bytes apart), and ai_index selects the
- * class byte within that table. */
+ * class tables, and ai_index selects the class byte within that table. */
 u32 enemy_ai_class(BattleObject *battleObject) {
     BattleObject *relatedObject = battleObject->RelatedObject1Ptr;
     u16 enemyNameId = relatedObject->NameID;
-    Rec_enemy_ai_class_actorRecord *actorRecord = call_GetVerActorTyAndAIIdx_80182B4(enemyNameId);
+    u32 tableOffset;
+    EnemyActorRecord *recordAddress = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemyNameId, &tableOffset);
+    /* the lookup gives the record's address only as a number, so it is still converted with G() */
+    EnemyActorRecord *actorRecord = recordAddress;
 
-    u32 aiIndex = actorRecord->unk_02;
-    u32 actorType = actorRecord->unk_01;
+    u32 aiIndex = actorRecord->aiIndex;
+    u32 actorType = actorRecord->actorType;
     u8 *classTable = off_80E9C24[actorType];
     return classTable[aiIndex];
 }
@@ -45923,7 +45931,7 @@ static inline void call_object_freeMemory_object_freeClearingExternalByte(Battle
 
 /* Clear the byte outside the object that the object's extra word points to, then free the object.
  * (The original also compares Param1 with 0, but never uses the result.) */
-static void free_object_clearing_external_byte(BattleObject *object) {
+void free_object_clearing_external_byte(BattleObject *object) {
     u8 *external_byte = object->ExtraBytes64;
 
     *external_byte = 0;

@@ -326,10 +326,10 @@ static inline bool call_startScreen_IsTitleAnimationFinished_803E928(void) {
     return (u32)result == (u32)2;
 }
 
-u32 update_start_screen_state(u32 start_screen);
+u32 update_start_screen_state(StartScreen *start_screen);
 /* generated wrapper: sub_802FD54 calls its typed function update_start_screen_state directly (C values, no guest registers) */
 static inline void call_sub_802FD54(u32 start_screen) {
-    update_start_screen_state(start_screen);
+    update_start_screen_state(G(StartScreen, start_screen));
 }
 
 typedef struct { u32 r8, r9, r10, r11, r12; } call_menu_onStartPressBeginTransition_802F7E8_result;
@@ -383,17 +383,17 @@ Next sub_802F6B2(void) {
 }
 
 /* ── startScreen_UpdateAndRenderFrame_802F704 ── */
-void handle_menu_selection(u32 menu, u32 soundArg);
+void handle_menu_selection(StartScreen *menu, u32 soundArg);
 u32 update_start_screen_frame(u32 screen);
 
 /* Advance the start screen by one frame: handle the menu input, then redraw the screen. */
-static void update_and_render_start_screen(u32 sound_arg, u32 screen) {
+static void update_and_render_start_screen(u32 sound_arg, StartScreen *screen) {
     handle_menu_selection(screen, sound_arg);
-    update_start_screen_frame(screen);
+    update_start_screen_frame((u32)(uintptr_t)screen);
 }
 
 Next startScreen_UpdateAndRenderFrame_802F704(void) {
-    update_and_render_start_screen(R2, R5);
+    update_and_render_start_screen(R2, G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -529,7 +529,7 @@ static inline void call_SetScreenFade_sub_802F81C(u32 fadeIndex, u32 timer) {
 }
 
 /* Confirm the selection with A or Start, or move the cursor with Up/Down. */
-void handle_menu_selection(u32 menu, u32 soundArg) {
+void handle_menu_selection(StartScreen *menu, u32 soundArg) {
     u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
 
     if (LD16(joypad + oJoypad_Pressed) & 0x09) {
@@ -539,7 +539,7 @@ void handle_menu_selection(u32 menu, u32 soundArg) {
 
         call_musicGameState_8000784_sub_802F81C(fade.result, soundArg);
         call_PlaySoundEffect(0x9D, soundArg);
-        ST8(menu + 1, 0x10);
+        ST8((u32)(uintptr_t)menu + 1, 0x10);
         call_SetScreenFade_sub_802F81C(0x0C, 0x10);
         return;
     }
@@ -547,12 +547,12 @@ void handle_menu_selection(u32 menu, u32 soundArg) {
     u32 previous, selection;
     if (LD16(joypad + 4) & 0x40) {
         /* Wrap upward from the first entry to the last. */
-        previous = LD8(menu + 8);
-        selection = previous ? previous - 1 : LD8(menu + 9) - 1u;
+        previous = LD8((u32)(uintptr_t)menu + 8);
+        selection = previous ? previous - 1 : LD8((u32)(uintptr_t)menu + 9) - 1u;
     } else if (LD16(joypad + 4) & 0x80) {
         /* Wrap downward from the last entry to the first. */
-        previous = LD8(menu + 8);
-        u32 count = LD8(menu + 9);
+        previous = LD8((u32)(uintptr_t)menu + 8);
+        u32 count = LD8((u32)(uintptr_t)menu + 9);
         selection = previous + 1;
         if (selection >= count)
             selection = 0;
@@ -561,13 +561,13 @@ void handle_menu_selection(u32 menu, u32 soundArg) {
         return;
     }
 
-    ST8(menu + 8, selection);
+    ST8((u32)(uintptr_t)menu + 8, selection);
     if (selection != previous)
         call_PlaySoundEffect(SOUND_UNK_66, soundArg);
 }
 
 Next sub_802F81C(void) {
-    handle_menu_selection(R5, R2);
+    handle_menu_selection(G(StartScreen, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -638,52 +638,52 @@ static inline call_startScreen_runTriggerHandler_802FC9C_result call_startScreen
     return (call_startScreen_runTriggerHandler_802FC9C_result){ R5 };
 }
 
-void play_flagged_start_screen_sfx(u32 startScreen);
+void play_flagged_start_screen_sfx(StartScreen *startScreen);
 /* generated wrapper: startScreen_playFlaggedSfx_802FC70 calls its typed function play_flagged_start_screen_sfx directly (C values, no guest registers) */
 static inline void call_startScreen_playFlaggedSfx_802FC70(u32 startScreen) {
-    play_flagged_start_screen_sfx(startScreen);
+    play_flagged_start_screen_sfx(G(StartScreen, startScreen));
 }
 
-void start_screen_play_sound_if_flag_set(u32 self);
+void start_screen_play_sound_if_flag_set(StartScreen *self);
 /* generated wrapper: startScreen_playSoundIfFlagSet_802FB64 calls its typed function start_screen_play_sound_if_flag_set directly (C values, no guest registers) */
 static inline void call_startScreen_playSoundIfFlagSet_802FB64(u32 self) {
-    start_screen_play_sound_if_flag_set(self);
+    start_screen_play_sound_if_flag_set(G(StartScreen, self));
 }
 
-void update_start_screen_fade_out(u32 startScreen);
+void update_start_screen_fade_out(StartScreen *startScreen);
 /* generated wrapper: startScreen_fadeOutUpdateIfFlag40_802FB90 calls its typed function update_start_screen_fade_out directly (C values, no guest registers) */
 static inline void call_startScreen_fadeOutUpdateIfFlag40_802FB90(u32 startScreen) {
-    update_start_screen_fade_out(startScreen);
+    update_start_screen_fade_out(G(StartScreen, startScreen));
 }
 
-void dispatch_start_screen_script(u32 startScreen);
+void dispatch_start_screen_script(StartScreen *startScreen);
 /* generated wrapper: startScreen_dispatchIfFlag20_802FBB4 calls its typed function dispatch_start_screen_script directly (C values, no guest registers) */
 static inline void call_startScreen_dispatchIfFlag20_802FBB4(u32 startScreen) {
-    dispatch_start_screen_script(startScreen);
+    dispatch_start_screen_script(G(StartScreen, startScreen));
 }
 
-void play_start_screen_sound_if_flag_set(u32 startScreen);
+void play_start_screen_sound_if_flag_set(StartScreen *startScreen);
 /* generated wrapper: startScreen_playSoundIfFlagSet_802FBD8 calls its typed function play_start_screen_sound_if_flag_set directly (C values, no guest registers) */
 static inline void call_startScreen_playSoundIfFlagSet_802FBD8(u32 startScreen) {
-    play_start_screen_sound_if_flag_set(startScreen);
+    play_start_screen_sound_if_flag_set(G(StartScreen, startScreen));
 }
 
-void start_screen_print_text_if_flag3(u32 startScreen);
+void start_screen_print_text_if_flag3(StartScreen *startScreen);
 /* generated wrapper: startScreen_printTextIfFlag3_802FBFC calls its typed function start_screen_print_text_if_flag3 directly (C values, no guest registers) */
 static inline void call_startScreen_printTextIfFlag3_802FBFC(u32 startScreen) {
-    start_screen_print_text_if_flag3(startScreen);
+    start_screen_print_text_if_flag3(G(StartScreen, startScreen));
 }
 
-void run_start_screen_status_script(u32 startScreen);
+void run_start_screen_status_script(StartScreen *startScreen);
 /* generated wrapper: startScreen_onStatusBit2_802FC28 calls its typed function run_start_screen_status_script directly (C values, no guest registers) */
 static inline void call_startScreen_onStatusBit2_802FC28(u32 startScreen) {
-    run_start_screen_status_script(startScreen);
+    run_start_screen_status_script(G(StartScreen, startScreen));
 }
 
-void start_screen_play_sfx_if_flag_set(u32 self);
+void start_screen_play_sfx_if_flag_set(StartScreen *self);
 /* generated wrapper: startScreen_playSfxIfFlagSet_802FC4C calls its typed function start_screen_play_sfx_if_flag_set directly (C values, no guest registers) */
 static inline void call_startScreen_playSfxIfFlagSet_802FC4C(u32 self) {
-    start_screen_play_sfx_if_flag_set(self);
+    start_screen_play_sfx_if_flag_set(G(StartScreen, self));
 }
 
 u32 update_start_screen_frame(u32 screen) {
@@ -868,19 +868,25 @@ Next loadTitleBlob_802FB10(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(u32 *list) {
+    run_script_list(list);
 }
 
+
+enum {
+    START_SCREEN_FLAG_PLAY_SOUND = 0x80,
+};
+
 /* Run the start screen sound script when its flag is set. */
-void start_screen_play_sound_if_flag_set(u32 self) {
-    u16 flags = LD16(self + 0xA);
-    if (flags & 0x80)
-        call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(A_byte_802FB7C);
+void start_screen_play_sound_if_flag_set(StartScreen *self) {
+
+    const StartScreen *screen = self;
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SOUND)
+        call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(byte_802FB7C);
 }
 
 Next startScreen_playSoundIfFlagSet_802FB64(void) {
-    start_screen_play_sound_if_flag_set(R5);
+    start_screen_play_sound_if_flag_set(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -888,19 +894,27 @@ Next startScreen_playSoundIfFlagSet_802FB64(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(u32 *list) {
+    run_script_list(list);
 }
 
-/* Run the start screen fade-out script when flag 0x40 is set. */
-void update_start_screen_fade_out(u32 startScreen) {
-    u16 flags = LD16(startScreen + 0xA);
-    if (flags & 0x40)
-        call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(A_byte_802FBA8);
+
+enum {
+    START_SCREEN_FLAG_FADE_OUT = 0x40
+};
+
+/* Run the start screen fade-out script when its fade-out flag is set. */
+void update_start_screen_fade_out(StartScreen *startScreen) {
+    /* The exported interface takes the start screen as a u32 address, so it is converted here;
+     * a StartScreen * parameter requires changing the callers too. */
+    const StartScreen *screen = startScreen;
+
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_FADE_OUT)
+        call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(byte_802FBA8);
 }
 
 Next startScreen_fadeOutUpdateIfFlag40_802FB90(void) {
-    update_start_screen_fade_out(R5);
+    update_start_screen_fade_out(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -908,19 +922,26 @@ Next startScreen_fadeOutUpdateIfFlag40_802FB90(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(u32 *list) {
+    run_script_list(list);
 }
 
-/* Run the start screen script list when flag 0x20 is set. */
-void dispatch_start_screen_script(u32 startScreen) {
-    u16 flags = LD16(startScreen + 0xA);
-    if (flags & 0x20)
-        call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(A_byte_802FBCC);
+
+enum {
+    START_SCREEN_FLAG_RUN_SCRIPT = 0x20
+};
+
+/* Run the start screen script list when the screen's script flag is set. */
+void dispatch_start_screen_script(StartScreen *startScreen) {
+    /* other files pass the start screen object as a u32 address */
+    const StartScreen *screen = startScreen;
+
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_RUN_SCRIPT)
+        call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(byte_802FBCC);
 }
 
 Next startScreen_dispatchIfFlag20_802FBB4(void) {
-    dispatch_start_screen_script(R5);
+    dispatch_start_screen_script(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -928,20 +949,26 @@ Next startScreen_dispatchIfFlag20_802FBB4(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(u32 *list) {
+    run_script_list(list);
 }
 
-/* Run the start screen sound script when the sound flag is set. */
-void play_start_screen_sound_if_flag_set(u32 startScreen) {
-    u16 flags = LD16(startScreen + 0xA);
+enum {
+    START_SCREEN_SPRITE_VISIBLE = 0x10, /* flag bit: queue the start screen's sprite list */
+};
 
-    if (flags & 0x10)
-        call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(A_byte_802FBF0);
+
+/* Queue the start screen's sprite list (OAM entries) when its flag is set. */
+void play_start_screen_sound_if_flag_set(StartScreen *startScreen) {
+
+    const StartScreen *screen = startScreen;
+
+    if (screen->AchievmentFlags & START_SCREEN_SPRITE_VISIBLE)
+        call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(byte_802FBF0);
 }
 
 Next startScreen_playSoundIfFlagSet_802FBD8(void) {
-    play_start_screen_sound_if_flag_set(R5);
+    play_start_screen_sound_if_flag_set(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -949,38 +976,52 @@ Next startScreen_playSoundIfFlagSet_802FBD8(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(u32 *list) {
+    run_script_list(list);
 }
 
-/* Run the start screen text scripts when flag 3 is set. */
-void start_screen_print_text_if_flag3(u32 startScreen) {
-    u16 flags = LD16(startScreen + 0xA);
-    if (flags & (1u << 3))
-        call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(A_byte_802FC14);
+
+enum {
+    START_SCREEN_FLAG_PRINT_TEXT = 1 << 3
+};
+
+/* Queue the start screen's two-entry sprite list while its print-text flag is set. */
+void start_screen_print_text_if_flag3(StartScreen *startScreen) {
+    const StartScreen *screen = startScreen;
+
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PRINT_TEXT)
+        call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(byte_802FC14);
 }
 
 Next startScreen_printTextIfFlag3_802FBFC(void) {
-    start_screen_print_text_if_flag3(R5);
+    start_screen_print_text_if_flag3(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── startScreen_onStatusBit2_802FC28 ── */
+
+enum {
+    START_SCREEN_STATUS_RUN_SCRIPT = 0x04
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(u32 *list) {
+    run_script_list(list);
 }
 
 /* Run the start screen script list when status bit 2 is set. */
-void run_start_screen_status_script(u32 startScreen) {
-    if (LD16(startScreen + 0xA) & 0x04)
-        call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(A_byte_802FC40);
+void run_start_screen_status_script(StartScreen *startScreen) {
+
+    const StartScreen *screen = startScreen;
+
+    if (screen->AchievmentFlags & START_SCREEN_STATUS_RUN_SCRIPT)
+        call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(byte_802FC40);
 }
 
 Next startScreen_onStatusBit2_802FC28(void) {
-    run_start_screen_status_script(R5);
+    run_start_screen_status_script(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -988,19 +1029,26 @@ Next startScreen_onStatusBit2_802FC28(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(u32 *list) {
+    run_script_list(list);
 }
 
+
+enum {
+    START_SCREEN_FLAG_PLAY_SFX = 0x02
+};
+
 /* Run the start screen sound script when the SFX flag is set. */
-void start_screen_play_sfx_if_flag_set(u32 self) {
-    u16 flags = LD16(self + 0xA);
-    if (flags & 0x02)
-        call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(A_byte_802FC64);
+void start_screen_play_sfx_if_flag_set(StartScreen *self) {
+
+    const StartScreen *screen = self;
+
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SFX)
+        call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(byte_802FC64);
 }
 
 Next startScreen_playSfxIfFlagSet_802FC4C(void) {
-    start_screen_play_sfx_if_flag_set(R5);
+    start_screen_play_sfx_if_flag_set(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1008,18 +1056,26 @@ Next startScreen_playSfxIfFlagSet_802FC4C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_script_list(const u32 *list);
 /* generated wrapper: scriptListRun_8001158 calls its typed function run_script_list directly (C values, no guest registers) */
-static inline void call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(u32 list) {
-    run_script_list(G(u32, list));
+static inline void call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(u32 *list) {
+    run_script_list(list);
 }
 
+
+enum {
+    START_SCREEN_FLAG_PLAY_SFX_startScreen_playFlaggedSfx_802FC70 = 0x100,
+};
+
 /* Run the start screen sound script when its playback flag is set. */
-void play_flagged_start_screen_sfx(u32 startScreen) {
-    if (LD16(startScreen + 0xA) & 0x100)
-        call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(A_byte_802FC88);
+void play_flagged_start_screen_sfx(StartScreen *startScreen) {
+
+    const StartScreen *screen = startScreen;
+
+    if (screen->AchievmentFlags & START_SCREEN_FLAG_PLAY_SFX_startScreen_playFlaggedSfx_802FC70)
+        call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(byte_802FC88);
 }
 
 Next startScreen_playFlaggedSfx_802FC70(void) {
-    play_flagged_start_screen_sfx(R5);
+    play_flagged_start_screen_sfx(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1107,17 +1163,17 @@ static inline bool call_startScreen_TstZero_sub_802FD54(void) {
     return result == 0;
 }
 
-u32 update_start_screen_state(u32 start_screen) {
+u32 update_start_screen_state(StartScreen *start_screen) {
     if (!call_startScreen_TstZero_sub_802FD54()) {
-        u8 next_state = LD8(start_screen + 2) ? 3 : 2;
-        ST8(start_screen + 9, next_state);
+        u8 next_state = LD8((u32)(uintptr_t)start_screen + 2) ? 3 : 2;
+        ST8((u32)(uintptr_t)start_screen + 9, next_state);
     }
 
-    return start_screen;
+    return (u32)(uintptr_t)start_screen;
 }
 
 Next sub_802FD54(void) {
-    R5 = update_start_screen_state(R5);
+    R5 = update_start_screen_state(G(StartScreen, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2464,7 +2520,7 @@ void init_map_tiles_state(u32 map_group, u32 map_number) {
     eMapTilesState200be70.MapHeight = tilemap->unk_01;
     eMapTilesState200be70.PalettePtr = descriptor->unk_04;
     eMapTilesState200be70.TilesetPtr = descriptor->unk_00;
-    eMapTilesState200be70.TilemapPtr = decomp_buffer;
+    eMapTilesState200be70.TilemapPtr = G(TilemapHeader, decomp_buffer);
 }
 
 /* initMapTilesState_803037c(r0 = map_group, r1 = map_number) -> ()
@@ -2887,46 +2943,40 @@ Next bg_decompressAndQueueTiles(void) {
 }
 
 /* ── getMapCellTileIds_80305E4 ── */
-/* Map size in cells, at the start of the map tiles state. */
-#define MAP_CELLS_WIDE 0
-#define MAP_CELLS_HIGH 1
-
-/* Offsets of the two tile layers' entries in the tilemap header. Each entry
- * holds the layer's position relative to the header. */
-#define TILEMAP_FIRST_LAYER  4
-#define TILEMAP_SECOND_LAYER 8
 
 typedef struct {
     u32 first;      /* first layer's tile id */
     u32 second;     /* second layer's tile id */
-    u32 tilemap;    /* tilemap the ids were read from */
+    TilemapHeader *tilemap;    /* tilemap the ids were read from */
     u32 row_offset; /* byte offset of the cell's row within a layer */
     u32 row_bytes;  /* size of one row of a layer */
 } CellTileIds;
 
 /* Read one tile id from a tilemap layer (rows of u16 ids). */
-static u32 layer_tile_id(u32 tilemap, u32 layer, u32 x, u32 row_offset) {
-    u32 ids = tilemap + LD32(tilemap + layer);
-    return LD16(ids + x * 2 + row_offset);
+static u32 layer_tile_id(const TilemapHeader *tilemap, u32 layer_offset, u32 x, u32 row_offset) {
+    const u16 *ids = (const u16 *)((const u8 *)tilemap + layer_offset);
+    return ids[x + row_offset / sizeof(u16)];
 }
 
 /* The tile ids of both layers at map cell (x, y).
  * A position off the map reads cell (0, 0) instead. */
-static CellTileIds map_cell_tile_ids_at(u32 map_state, s32 x, s32 y) {
+static CellTileIds map_cell_tile_ids_at(const MapTilesState200be70 *map_state, s32 x, s32 y) {
     CellTileIds cell;
+    const TilemapHeader *tilemap;
 
-    if (x < 0 || x >= (s32)LD8(map_state + MAP_CELLS_WIDE)
-            || y < 0 || y >= (s32)LD8(map_state + MAP_CELLS_HIGH)) {
+    if (x < 0 || x >= map_state->MapWidth
+            || y < 0 || y >= map_state->MapHeight) {
         x = 0;
         y = 0;
     }
 
-    cell.tilemap = LD32(map_state + oMapTilesState200be70_TilemapPtr);
-    cell.row_bytes = LD8(map_state + MAP_CELLS_WIDE) * 2;
+    cell.tilemap = map_state->TilemapPtr;
+    cell.row_bytes = map_state->MapWidth * sizeof(u16);
     cell.row_offset = y * cell.row_bytes;
 
-    cell.second = layer_tile_id(cell.tilemap, TILEMAP_SECOND_LAYER, x, cell.row_offset);
-    cell.first = layer_tile_id(cell.tilemap, TILEMAP_FIRST_LAYER, x, cell.row_offset);
+    tilemap = cell.tilemap;
+    cell.second = layer_tile_id(tilemap, tilemap->SecondLayerOffset, x, cell.row_offset);
+    cell.first = layer_tile_id(tilemap, tilemap->FirstLayerOffset, x, cell.row_offset);
     return cell;
 }
 
@@ -2934,9 +2984,9 @@ static CellTileIds map_cell_tile_ids_at(u32 map_state, s32 x, s32 y) {
  * -> r0 = first layer's tile id (also left in r2), r1 = second layer's tile id.
  * r3, r4, r6 and r7 are left as the original's two-layer loop leaves them. */
 Next getMapCellTileIds_80305E4(void) {
-    CellTileIds cell = map_cell_tile_ids_at(R5, (s32)R0, (s32)R1);
+    CellTileIds cell = map_cell_tile_ids_at(G(MapTilesState200be70, R5), (s32)R0, (s32)R1);
     R0 = R2 = cell.first, R1 = cell.second;
-    R3 = cell.tilemap, R6 = cell.row_offset, R7 = cell.row_bytes;
+    R3 = (u32)(uintptr_t)cell.tilemap, R6 = cell.row_offset, R7 = cell.row_bytes;
     R4 = 0;                /* the layer loop's counter, run down */
     SET_FLAGS_CMP(0, 0);   /* its last compare */
     RETURN_TO_CALLER();
@@ -6609,36 +6659,48 @@ Next getOWObjectGridCellIndex_80316F8(void) {
 }
 
 /* ── battle_calcRelPosToTarget_803172E ── */
+/* battle_calcRelPosToTarget_803172E: 0803172E-08031760 THUMB, bn6f asm03_0.s:25764
+ * Writes the source object's position and next position, relative to the target's
+ * tile coordinates, into the scratch block at dword_200F3E0. Each result is the
+ * 16.16 fixed-point coordinate shifted down by 15 bits (whole units, doubled),
+ * minus the target coordinate times 2.
+ * Returns the block, the source address and the last value written. */
+
+/* Slots of the scratch block. */
 enum {
-    POS_X = 0,
-    POS_Y = 1,
-    NEXT_POS_X = 3,
-    NEXT_POS_Y = 4
+    REL_X = 0,
+    REL_Y = 1,
+    REL_NEXT_X = 3,
+    REL_NEXT_Y = 4
 };
 
-/* Convert a signed 16.16 coordinate to doubled position units. */
-static u32 read_coord_units(const u32 *coord) {
-    return (s32)*coord >> 15;
-}
 
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    const u32 *positions = (const u32 *)(uintptr_t)source;
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+
+    const SourceCoords *coords = source;
     u32 *block = dword_200F3E0;
+    /* Target tile coordinates, doubled. */
     u32 target_x2 = target->unk_0C << 1;
     u32 target_y2 = target->unk_10 << 1;
+    u32 value;
 
-    /* Store the current and next positions relative to the target. */
-    block[POS_X] = read_coord_units(&positions[POS_X]) - target_x2;
-    block[POS_Y] = read_coord_units(&positions[POS_Y]) - target_y2;
-    block[NEXT_POS_X] = read_coord_units(&positions[NEXT_POS_X]) - target_x2;
-    u32 next_y = read_coord_units(&positions[NEXT_POS_Y]) - target_y2;
-    block[NEXT_POS_Y] = next_y;
+    /* Current position. */
+    value = (coords->x >> 15) - target_x2;
+    block[REL_X] = value;
+    value = (coords->y >> 15) - target_y2;
+    block[REL_Y] = value;
 
-    return (RelPosResult){ block, source, next_y };
+    /* Next position. */
+    value = (coords->nextX >> 15) - target_x2;
+    block[REL_NEXT_X] = value;
+    value = (coords->nextY >> 15) - target_y2;
+    block[REL_NEXT_Y] = value;
+
+    return (RelPosResult){ block, (uintptr_t)source, value };
 }
 
 Next battle_calcRelPosToTarget_803172E(void) {
-    RelPosResult res = calc_rel_pos_to_target(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    RelPosResult res = calc_rel_pos_to_target(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = (u32)(uintptr_t)res.r0;
     RETURN_TO_CALLER();
 }
@@ -6724,12 +6786,12 @@ Next returnZero_8031784(void) {
 
 /* ── ow_zModifierHalfPlane_803178A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline const u32 *call_battle_calcRelPosToTarget_803172E_sub_803178A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 /* ow_zModifierHalfPlane_803178A: 0803178A-080317A6 THUMB, bn6f asm03_0.s:26316
@@ -6783,13 +6845,13 @@ Next ow_zModifierHalfPlane_803178A(void) {
 
 /* ── ow_zModifierTest80315B8_80317A6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
 EntryHeaderRegs get_current_entry_header(u32 selector);
 
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline void *call_battle_calcRelPosToTarget_803172E_sub_80317A6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 /* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
@@ -6847,10 +6909,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80317C2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 typedef struct { u32 advance, blink_timer, blink_frame, blink_length; } call_textbox_computeCursorBlinkAdvance_80315B8_result;
@@ -6913,12 +6975,12 @@ Next textbox_sumCursorEntryHeader_80317C2(void) {
 
 /* ── battle_edgeTestGetCurrentTableEntry ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 EntryHeaderRegs get_current_entry_header(u32 selector);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline const void *call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 /* The fixed edge that the relative position is tested against. */
@@ -6989,10 +7051,10 @@ Next table_GetCurrentEntryColumnCount_80317FA(void) {
 
 /* ── ow_computeZModifierShiftedHalf_8031808 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7077,10 +7139,10 @@ Next ow_computeZModifierShiftedHalf_8031808(void) {
 
 /* ── battle_calcPanelDistance_803182A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7187,10 +7249,10 @@ Next battle_calcPanelDistance_803182A(void) {
 
 /* ── battle_calcDistPanelBetween_8031852 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7266,10 +7328,10 @@ Next battle_calcDistPanelBetween_8031852(void) {
 
 /* ── ow_zModifierCalcFromRelPos_8031874 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031874(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 EntryHeaderRegs get_current_entry_header(u32 selector);
@@ -7546,10 +7608,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -7587,10 +7649,10 @@ Next battle_aiActorCountForTargetSide(void) {
 
 /* ── layerRegion_handlerArgs8_8_0_16_80319B6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319B6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -7632,10 +7694,10 @@ Next layerRegion_handlerArgs8_8_0_16_80319B6(void) {
 
 /* ── layerRegion_handlerArgs0_16_8_8_80319CE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319CE(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -7676,10 +7738,10 @@ Next layerRegion_handlerArgs0_16_8_8_80319CE(void) {
 
 /* ── battle_aiActorCountByTargetSide ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -7729,10 +7791,10 @@ Next battle_aiActorCountByTargetSide(void) {
 enum { AI_RANGE_RECT_SIZE = 0x10 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiTargetInRangeActorCount(u32 source, u32 target) {
-    RelPosResult result = calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target));
+    RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
     return (u32)(uintptr_t)result.r0;
 }
 
@@ -7765,10 +7827,10 @@ Next battle_aiTargetInRangeActorCount(void) {
 
 /* ── map_layerRegionEdgeTest_8031A16 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A16(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -7806,10 +7868,10 @@ Next map_layerRegionEdgeTest_8031A16(void) {
 
 /* ── battle_layerRegionHandler16x16_8031A2E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A2E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
@@ -7850,10 +7912,10 @@ Next battle_layerRegionHandler16x16_8031A2E(void) {
 enum { FIELD_DIAGONAL_EXTENT = 0x10 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -8131,10 +8193,10 @@ Next returnZero_8031B94(void) {
 
 /* ── battleObject_checkCollisionWithTarget_8031B9A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline const u32 *call_battle_calcRelPosToTarget_803172E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -8171,10 +8233,10 @@ Next battleObject_checkCollisionWithTarget_8031B9A(void) {
 
 /* ── text_setupTextboxAndStartPrint_8031BB2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_text_setupTextboxAndStartPrint_8031BB2(u32 source, u32 target) {
-    RelPosResult result = calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target));
+    RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
     return (u32)(uintptr_t)result.r0;
 }
 
@@ -8235,10 +8297,10 @@ Next text_setupTextboxAndStartPrint_8031BB2(void) {
 
 /* ── textbox_StepAndRefreshWindow_8031BCA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_textbox_StepAndRefreshWindow_8031BCA(u32 source, u32 target) {
-    RelPosResult result = calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target));
+    RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
     return (u32)(uintptr_t)result.r0;
 }
 
@@ -8300,10 +8362,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 *call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
 }
 
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
@@ -8351,10 +8413,10 @@ Next battleObject_checkInAttackRange_08031BE2(void) {
 
 /* ── battle_aiUpdate_8031BFA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiUpdate_8031BFA(u32 source, u32 target) {
-    RelPosResult result = calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target));
+    RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
     return (u32)(uintptr_t)result.r0;
 }
 
@@ -8508,10 +8570,10 @@ Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
 
 /* ── battle_aiPointLeftOfLineSideTest_8031C42 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(u32 source, u32 target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target)).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target)).r0;
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -8563,7 +8625,7 @@ Next sub_8031C5A(void) {
 }
 
 /* ── battle_getCursorBlinkIfTargetOnNegativeSide ── */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 struct HalfPlaneTest half_plane_test(const u32 *point, u32 line_p, u32 line_q, u32 line_r, u32 line_s);
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
 
@@ -8578,7 +8640,7 @@ enum {
 /* Cursor blink for a target on the negative side: relative position of the target,
  * a half-plane test against a fixed edge, then the blink state.
  * Returns the blink state and the chatbox state base that the chatbox query hands back. */
-static ChatboxBlinkResult cursor_blink_on_negative_side(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static ChatboxBlinkResult cursor_blink_on_negative_side(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
     RelPosResult rel_pos = calc_rel_pos_to_target(source, target);
     /* The first member of the result is the address of the relative-position block;
      * the header names it after a register, so it is read through the result's address. */
@@ -8594,7 +8656,7 @@ static ChatboxBlinkResult cursor_blink_on_negative_side(u32 source, Rec_calc_rel
 
 /* battle_getCursorBlinkIfTargetOnNegativeSide (0x08031C64): source and target -> blink state */
 Next battle_getCursorBlinkIfTargetOnNegativeSide(void) {
-    ChatboxBlinkResult result = cursor_blink_on_negative_side(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    ChatboxBlinkResult result = cursor_blink_on_negative_side(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = result.blink_state;
     R5 = result.state_base;
     RETURN_TO_CALLER();
@@ -8602,10 +8664,10 @@ Next battle_getCursorBlinkIfTargetOnNegativeSide(void) {
 
 /* ── chatbox_renderBattleCursorStep_8031C7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_chatbox_renderBattleCursorStep_8031C7C(u32 source, u32 target) {
-    RelPosResult result = calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target));
+    RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
     return (u32)(uintptr_t)result.r0;
 }
 
@@ -8644,10 +8706,10 @@ Next chatbox_renderBattleCursorStep_8031C7C(void) {
 
 /* ── battle_aiStorySub3_8031C94 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiStorySub3_8031C94(u32 source, u32 target) {
-    RelPosResult result = calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target));
+    RelPosResult result = calc_rel_pos_to_target(G(SourceCoords, source), G(Rec_calc_rel_pos_to_target_target, target));
     return (u32)(uintptr_t)result.r0;
 }
 

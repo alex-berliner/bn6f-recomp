@@ -12,39 +12,6 @@
  * and flag-triggered script lists all live here.
  */
 
-/* oStartScreen: start_screen_struct (bn6f/include/structs/StartScreen.inc) */
-typedef struct StartScreen {
-    u8 JumpTableOff_00;                      /* 0x00 */
-    u8 JumpTableOff_01;                      /* 0x01 */
-    u8 Unk_02;                               /* 0x02 */
-    u8 Unk_03;                               /* 0x03 */
-    u16 LogoShowTimer;                       /* 0x04 */
-    u8 Unk_06;                               /* 0x06 */
-    u8 Unk_07;                               /* 0x07 */
-    u8 CurrCursorPos;                        /* 0x08 */
-    u8 NumChoices;                           /* 0x09 */
-    u16 AchievmentFlags;                     /* 0x0A */
-    u8 Unk_0C;                               /* 0x0C */
-    u8 Und_0D;                               /* 0x0D */
-    u8 Unk_0E;                               /* 0x0E */
-    u8 Unk_0F;                               /* 0x0F */
-    u8 pad_10[0x10];
-} StartScreen;
-_Static_assert(offsetof(StartScreen, JumpTableOff_00) == 0x0, "StartScreen.JumpTableOff_00");
-_Static_assert(offsetof(StartScreen, JumpTableOff_01) == 0x1, "StartScreen.JumpTableOff_01");
-_Static_assert(offsetof(StartScreen, Unk_02) == 0x2, "StartScreen.Unk_02");
-_Static_assert(offsetof(StartScreen, Unk_03) == 0x3, "StartScreen.Unk_03");
-_Static_assert(offsetof(StartScreen, LogoShowTimer) == 0x4, "StartScreen.LogoShowTimer");
-_Static_assert(offsetof(StartScreen, Unk_06) == 0x6, "StartScreen.Unk_06");
-_Static_assert(offsetof(StartScreen, Unk_07) == 0x7, "StartScreen.Unk_07");
-_Static_assert(offsetof(StartScreen, CurrCursorPos) == 0x8, "StartScreen.CurrCursorPos");
-_Static_assert(offsetof(StartScreen, NumChoices) == 0x9, "StartScreen.NumChoices");
-_Static_assert(offsetof(StartScreen, AchievmentFlags) == 0xA, "StartScreen.AchievmentFlags");
-_Static_assert(offsetof(StartScreen, Unk_0C) == 0xC, "StartScreen.Unk_0C");
-_Static_assert(offsetof(StartScreen, Und_0D) == 0xD, "StartScreen.Und_0D");
-_Static_assert(offsetof(StartScreen, Unk_0E) == 0xE, "StartScreen.Unk_0E");
-_Static_assert(offsetof(StartScreen, Unk_0F) == 0xF, "StartScreen.Unk_0F");
-_Static_assert(sizeof(StartScreen) == 0x20, "sizeof StartScreen");
 
 /* Generated wrappers for functions this subsystem calls outside itself. */
 typedef struct { u32 r0, r1; } U32Pair;   /* a result in r0 and r1 */

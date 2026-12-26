@@ -11105,7 +11105,7 @@ static u32 rle_glyph_word(u32 bcd, u32 digits, u32 pattern) {
 
 /* Build and queue the display line of one chip-list entry: the chip name, then its numbers.
  * Returns the result of the last fixed glyph transfer. */
-static GfxQueueResult_QueueEightWordAlignedGFXTransfer render_chip_list_entry(u32 value, u32 second_value, u32 chip_id,
+GfxQueueResult_QueueEightWordAlignedGFXTransfer render_chip_list_entry(u32 value, u32 second_value, u32 chip_id,
                                                                               u32 list_pos,
                                                                               Rec_render_list_entry_chip *chip) {
     /* Reset the entry and store the chip id. */

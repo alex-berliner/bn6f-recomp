@@ -2986,31 +2986,35 @@ Next writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
 }
 
 /* ── GetMaxAndCurHPForCurPETNavi_80010D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80010D4;
-/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
-static inline call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80010D4 call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsHword);
-    return (call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80010D4){ R0, R3 };
-}
+NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
 
-/* GetMaxAndCurHPForCurPETNavi: returns the Navi's current HP (r0) and max HP (r1).
- * r3 is left as the second stat read left it; C and V end up clear. */
-
-NaviHp get_max_and_cur_hp(u32 which_navi) {
+/* Read the PET Navi's max HP, then its current HP.
+ * Also reports where the current HP stat was read from. */
+static NaviHp read_max_and_cur_hp(u32 which_navi, u32 *cur_hp_addr) {
     NaviHp hp;
-    hp.max_hp = call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(which_navi, oNaviStats_MaxHP).r0;
-    hp.cur_hp = call_GetCurPETNaviStatsHword_GetMaxAndCurHPForCurPETNavi_80010D4(which_navi, oNaviStats_CurHP).r0;
+    NaviStatHword max_lookup = get_cur_pet_navi_stats_hword(which_navi, offsetof(NaviStats, MaxHP));
+    NaviStatHword cur_lookup;
+
+    hp.max_hp = max_lookup.value;
+    cur_lookup = get_cur_pet_navi_stats_hword(which_navi, offsetof(NaviStats, CurHP));
+    hp.cur_hp = cur_lookup.value;
+    *cur_hp_addr = cur_lookup.entry_addr;
     return hp;
 }
 
-/* GetMaxAndCurHPForCurPETNavi_80010D4(r0 = which_navi) -> r0 = CurHP, r1 = MaxHP */
+/* Current and max HP of the Navi equipped in the PET. */
+NaviHp get_max_and_cur_hp(u32 which_navi) {
+    u32 cur_hp_addr;
+    return read_max_and_cur_hp(which_navi, &cur_hp_addr);
+}
+
+/* GetMaxAndCurHPForCurPETNavi_80010D4(r0 = which_navi) -> r0 = CurHP, r1 = MaxHP, r3 = CurHP stat address */
 Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
-    NaviHp hp = get_max_and_cur_hp(R0);
+    u32 cur_hp_addr;
+    NaviHp hp = read_max_and_cur_hp(R0, &cur_hp_addr);
     R0 = hp.cur_hp;
     R1 = hp.max_hp;
+    R3 = cur_hp_addr;
     SET_FLAGS_ADD(hp.max_hp, 0);    /* `mov r1, r6` is `adds r1, r6, #0` */
     RETURN_TO_CALLER();
 }
@@ -5947,16 +5951,14 @@ Next palette_fillSoftwareSlot_8002378(void) {
 }
 
 /* ── Terminate_ePalette20097a0_Transform ── */
-/* Palette slots are oPalette20097a0_Size bytes each, starting at ePalette20097a0.
- * Two results come back to the caller: the size of one slot and the address of the
- * slot that was terminated (the original leaves r1 = size and r2 = slot address). */
-
-/* Mark palette slot `slotIndex` inactive and report its location. */
+/* Mark the palette slot inactive and return its size and address. */
 PaletteSlot terminate_palette_slot(u32 slotIndex) {
+    Palette20097a0 *pool = (Palette20097a0 *)ePalette20097a0;
     PaletteSlot slot;
+
     slot.size = sizeof(Palette20097a0);
-    slot.slotAddress = G(Palette20097a0, A_ePalette20097a0 + slotIndex * sizeof(Palette20097a0));
-    ST8((u32)(uintptr_t)slot.slotAddress + oPalette20097a0_ActiveFlag, 0);
+    slot.slotAddress = &pool[slotIndex];
+    slot.slotAddress->ActiveFlag = 0;
     return slot;
 }
 

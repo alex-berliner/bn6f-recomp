@@ -1955,7 +1955,7 @@ Next MapScriptCutsceneCmd_set_event_flag_range(void) {
     SetFlagRangeCommandResult result = cutscene_set_event_flag_range_cmd(G(u8, R7));
     R1 = result.range.last_mask;
     R2 = result.range.remaining;
-    R3 = result.range.last_byte;
+    R3 = (u32)(uintptr_t)result.range.last_byte;
     R4 = result.first_flag;
     R7 += result.command_size;
     SET_FLAGS_NZ(1);
@@ -4928,7 +4928,7 @@ Next CutsceneCmd_end_for_map_reload_maybe_80376dc(void) {
 }
 
 /* ── CutsceneCmd_pause ── */
-u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state);
+u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state);
 void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index);
 void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex);
 u8 read_map_script_byte(u8 *base, u32 offset);
@@ -4965,7 +4965,7 @@ static struct PauseCmdResult cutscene_cmd_pause(CutsceneState *cutscene, u8 *com
     /* The four scripts' pause timers are consecutive bytes. */
     u8 *pause_timer = &cutscene->CutsceneScript1PauseTimer + which;
 
-    if (test_cutscene_flag(pause_flag, (uintptr_t)cutscene) == 0) {
+    if (test_cutscene_flag(pause_flag, cutscene) == 0) {
         /* Pause not armed yet: raise the flag and fetch the length operand. */
         set_cutscene_flag_bit(cutscene, pause_flag);
 
@@ -5012,10 +5012,10 @@ Next CutsceneCmd_pause(void) {
 /* ── CutsceneCmd_long_pause ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestCutsceneFlag_result_CutsceneCmd_long_pause;
-u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state);
+u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state);
 /* generated wrapper: TestCutsceneFlag calls its typed function test_cutscene_flag directly (C values, no guest registers) */
 static inline call_TestCutsceneFlag_result_CutsceneCmd_long_pause call_TestCutsceneFlag_CutsceneCmd_long_pause(u32 r0, CutsceneState *r5) {
-    u32 result = test_cutscene_flag(r0, (u32)(uintptr_t)r5);
+    u32 result = test_cutscene_flag(r0, r5);
     return (call_TestCutsceneFlag_result_CutsceneCmd_long_pause){ (result == 0), ((s32)result < 0) };
 }
 
@@ -6738,20 +6738,20 @@ enum {
  * compressed text archive. Strip the flag, LZ77-decompress it into the shared
  * cutscene buffer, and return the text pointer just past the buffer's header. Any
  * other value is an uncompressed pointer and is returned unchanged. */
-u32 decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
+u16 *decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u16 *archive_ptr) {
     if ((s32)archive_ptr >= 0)
         return archive_ptr;
 
-    u32 compressed_src = archive_ptr & ARCHIVE_POINTER_MASK;  /* clear the compression flag bit */
+    u32 compressed_src = (u32)(uintptr_t)archive_ptr & ARCHIVE_POINTER_MASK;  /* clear the compression flag bit */
     u32 buffer = A_DecompressionBuf2033400;
 
     call_SWI_LZ77UnCompReadNormalWrite8bit_DecompressTextArchiveForCutscene2(compressed_src, buffer);
-    return buffer + ARCHIVE_HEADER_SIZE;
+    return (u16 *)(DecompressionBuf2033400 + ARCHIVE_HEADER_SIZE);
 }
 
 /* r0 = archive pointer (bit 31 set if compressed) -> r0 = text pointer */
 Next DecompressTextArchiveForCutscene2(void) {
-    R0 = decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(R0);
+    R0 = (u32)(uintptr_t)decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(G(u16, R0));
     RETURN_TO_CALLER();
 }
 
@@ -7050,7 +7050,7 @@ Next CutsceneCmd_ow_player_coord_special(void) {
  * half step, negative = left/up. */
 
 u32 get_ow_player_facing_direction(u32 unused);
-u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state);
+u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state);
 void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index);
 void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex);
 u8 read_map_script_byte(u8 *base, u32 offset);
@@ -7109,7 +7109,7 @@ static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene,
 
     u32 facing = get_ow_player_facing_direction(A_eToolkit);
 
-    if (test_cutscene_flag(CUTSCENE_FLAG_8, (uintptr_t)cutscene) == 0) {
+    if (test_cutscene_flag(CUTSCENE_FLAG_8, cutscene) == 0) {
         /* First frame of the glide: mark it active and load the duration. */
         set_cutscene_flag_bit(cutscene, CUTSCENE_FLAG_8);
         u32 duration = read_map_script_byte(scriptPos, PARAM_DURATION_SOURCE);
@@ -7287,7 +7287,7 @@ static inline void call_SetCutsceneFlag_CutsceneCmd_transform_player_navi_sprite
 u8 read_map_script_byte(u8 *base, u32 offset);
 u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compress, u8 rotation);
 u32 store_ow_navi_sprite_transform(u8 horizontal_compress, u8 vertical_compress, u8 rotation);
-u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state);
+u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state);
 s32 read_map_script_signed_byte_ReadMapScriptSignedByte(const s8 *script_pos, u32 operand_offset);
 u32 add_owplayer_navi_offsets(u32 horizontal_delta, u32 vertical_delta, u32 rotation_delta);
 void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex);
@@ -7375,7 +7375,7 @@ static NaviTransformStep transform_player_navi_sprite(CutsceneState *state, u8 *
         u32 timer;
 
         /* First time through (flag clear): claim the flag and read the timer length. */
-        if (test_cutscene_flag(CUTSCENE_FLAG_9, (uintptr_t)state) == 0) {
+        if (test_cutscene_flag(CUTSCENE_FLAG_9, state) == 0) {
             call_SetCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(CUTSCENE_FLAG_9, state);
             state->TransformPlayerNaviSpriteTimer = read_map_script_byte(cursor, OFFSET_DURATION_OPERAND);
         }
@@ -7997,7 +7997,7 @@ Next MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc(void) {
 }
 
 /* ── MapScriptSubCmd_free_ow_map_object ── */
-UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
 /* MapScriptSubCmd_free_ow_map_object: 08037F6E-08037F90 THUMB, bn6f map_script_cutscene.s:5533 */
 
@@ -8026,7 +8026,7 @@ FreedMapObjectSlot free_cutscene_map_object(u32 argument, CutsceneState *state, 
         OverworldMapObject **object_slots = (OverworldMapObject **)((CutsceneState *)object)->owMapObjectPtrs_44;
         object_slots[slot] = NULL;
 
-        UnscalableResult freed = free_overworld_map_object_FreeOverworldMapObject((uintptr_t)object);
+        UnscalableResult freed = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)object);
         result.free_mask = freed.mask_or_addr;
         result.free_pass = freed.pass_or_after;
         result.free_offset = freed.offset_or_mask;
@@ -8048,7 +8048,7 @@ Next MapScriptSubCmd_free_ow_map_object(void) {
 }
 
 /* ── MapScriptSubCmd_free_all_spawned_ow_map_objects ── */
-UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 
 /* The script pointer steps past this sub-command, which is one halfword. */
 enum { SCRIPT_SUBCMD_BYTES = 2 };
@@ -8061,12 +8061,12 @@ enum { SCRIPT_SUBCMD_BYTES = 2 };
 FreeMapObjectsLeftovers free_map_object_slots(CutsceneState *state, u32 script_pos, u32 mask_or_addr,
                                                      u32 pass_or_after, u32 offset_or_mask) {
     FreeMapObjectsLeftovers res;
-    u32 *slots = (u32 *)state->owMapObjectPtrs_44;
+    ObjectHeader **slots = (ObjectHeader **)state->owMapObjectPtrs_44;
     u32 slot_count = sizeof(state->owMapObjectPtrs_44) / sizeof(u32);
     u32 i;
 
     for (i = 0; i < slot_count; i++) {
-        u32 object = slots[i];
+        ObjectHeader *object = slots[i];
         if (object != 0) {
             UnscalableResult freed;
 
@@ -10636,19 +10636,24 @@ Next ClearCutsceneFlag(void) {
 }
 
 /* ── TestCutsceneFlag ── */
+enum {
+    FLAG_WORD_BITS_TestCutsceneFlag = 32
+};
+
 /* Test one flag in the cutscene's flag word.
  * Returns the flag's bit if it is set, else 0. Only the low byte of the flag
  * number counts, and numbers from 32 up match no bit. */
-u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state) {
+u32 test_cutscene_flag(u32 flag_number, CutsceneState *cutscene_state) {
     u32 shift = flag_number & 0xFF;
-    u32 flag_bit = shift < 32 ? 1 << shift : 0;
+    u32 flag_bit = shift < FLAG_WORD_BITS_TestCutsceneFlag ? 1 << shift : 0;
 
-    return LD32(cutscene_state + oCutsceneState_CutsceneFlags) & flag_bit;
+
+    return cutscene_state->CutsceneFlags & flag_bit;
 }
 
 /* TestCutsceneFlag(r0 = flag number, r5 = cutscene state) -> Z clear if the flag is set */
 Next TestCutsceneFlag(void) {
-    u32 masked = test_cutscene_flag(R0, R5);
+    u32 masked = test_cutscene_flag(R0, G(CutsceneState, R5));
     SET_FLAGS_NZ(masked);
     RETURN_TO_CALLER();
 }

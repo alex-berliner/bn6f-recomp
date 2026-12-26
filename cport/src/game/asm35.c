@@ -22,7 +22,7 @@ enum {
 /* Copy a full screen (30x20 tiles) from the tile-ID buffer unk_201EE20 into
  * tile block 1 at background position (0, 0). No typed global for the buffer
  * is available to this part, so its address is converted to a pointer here. */
-static CopyTilesResult copy_screen_tiles_from_buffer(void) {
+CopyTilesResult copy_screen_tiles_from_buffer(void) {
     return copy_background_tile_block(SCREEN_BLOCK_START_COL, SCREEN_BLOCK_START_ROW, SCREEN_TILE_BLOCK,
                                       unk_201EE20, SCREEN_WIDTH_TILES, SCREEN_HEIGHT_TILES);
 }

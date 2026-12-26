@@ -426,10 +426,10 @@ Next battle_beastPwrAtkHitEnemies(void) {
 
 /* ── battle_sortPanelCoords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 reserve_three_panels(u32 object, u32 record);
+u32 reserve_three_panels(ObjectHeader *object, u8 *record);
 /* generated wrapper: sortThreeEntries calls its typed function reserve_three_panels directly (C values, no guest registers) */
 static inline void call_sortThreeEntries(u32 object, u32 record) {
-    reserve_three_panels(object, record);
+    reserve_three_panels(G(ObjectHeader, object), G(u8, record));
 }
 
 enum {
@@ -546,17 +546,7 @@ Next object_transferPanelReserveSlot0To1_8012D64(void) {
 }
 
 /* ── sortThreeEntries ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 reservedPanel, record; } call_object_transferPanelReserve_result;
-/* register form: generated wrapper: object_transferPanelReserve has no typed C interface yet */
-static inline call_object_transferPanelReserve_result call_object_transferPanelReserve(u32 r0, u32 r1, u32 r5, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_transferPanelReserve);
-    return (call_object_transferPanelReserve_result){ R3, R7 };
-}
+u32 transfer_panel_reserve(u8 *record, u32 first_slot, u32 second_slot, ObjectHeader *object);
 
 /* Entries of the three-entry list being sorted. */
 enum {
@@ -566,18 +556,22 @@ enum {
 };
 
 /* Reserve three panels for a transfer: (first, second), (first, third) and (second, third).
- * The record is carried from each reservation into the next.
+ * All three work on the same record.
  * Returns the acting object, which the reservations leave unchanged. */
-u32 reserve_three_panels(u32 object, u32 record) {
-    record = call_object_transferPanelReserve(ENTRY_FIRST, ENTRY_SECOND, object, record).record;
-    record = call_object_transferPanelReserve(ENTRY_FIRST, ENTRY_THIRD, object, record).record;
-    call_object_transferPanelReserve(ENTRY_SECOND, ENTRY_THIRD, object, record);
-    return object;
+u32 reserve_three_panels(ObjectHeader *object, u8 *record) {
+
+    u8 *entries = record;
+    ObjectHeader *actor = object;
+
+    transfer_panel_reserve(entries, ENTRY_FIRST, ENTRY_SECOND, actor);
+    transfer_panel_reserve(entries, ENTRY_FIRST, ENTRY_THIRD, actor);
+    transfer_panel_reserve(entries, ENTRY_SECOND, ENTRY_THIRD, actor);
+    return (uintptr_t)object;
 }
 
 /* sortThreeEntries(r5 = object, r7 = record) -> r5 (object, unchanged), r3 (from the last callee) */
 Next sortThreeEntries(void) {
-    R5 = reserve_three_panels(R5, R7);
+    R5 = reserve_three_panels(G(ObjectHeader, R5), G(u8, R7));
     RETURN_TO_CALLER();
 }
 
@@ -589,11 +583,11 @@ static inline void call_object_reservePanel_object_transferPanelReserve(u32 pane
     reserve_panel(panel_x, panel_y, object);
 }
 
-u32 query_alliance_panels(u32 object);
+u32 query_alliance_panels(BattleObject *object);
 typedef struct { u32 packed_panel; u32 object; } call_sub_8012DB8_result;
 /* generated wrapper: battle_pickRandomAlliancePanel_8012DB8 calls its typed function query_alliance_panels directly (C values, no guest registers) */
 static inline call_sub_8012DB8_result call_sub_8012DB8(u32 object) {
-    u32 result = query_alliance_panels(object);
+    u32 result = query_alliance_panels(G(BattleObject, object));
     return (call_sub_8012DB8_result){ result, object };
 }
 
@@ -640,39 +634,35 @@ Next object_transferPanelReserve(void) {
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result;
 /* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
-static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 table, u32 object) {
-    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDependentPanelParamArgs(u32 *table, BattleObject *object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(table, object);
     return (call_GetAllianceDependentPanelParamArgs_result){ result.param, result.args };
 }
 
-/* panel_x and panel_y are the packed panel coordinates; extra_a..extra_c are
- * values sub_8015C94 leaves in registers that this part does not use. */
 PanelPick_sub_8015C94 pick_random_other_panel_sub_8015C94(u32 required, u32 forbidden, BattleObject *obj);
-typedef struct { u32 panel_x; u32 panel_y; } call_sub_8015C94_result;
-/* generated wrapper: sub_8015C94 calls its typed function pick_random_other_panel_sub_8015C94 directly (C values, no guest registers) */
-static inline call_sub_8015C94_result call_sub_8015C94(u32 required, u32 forbidden, u32 obj) {
-    PanelPick_sub_8015C94 result = pick_random_other_panel_sub_8015C94(required, forbidden, G(BattleObject, obj));
-    return (call_sub_8015C94_result){ result.panel_x, result.panel_y };
-}
+
+/* panel_y sits in the high nibble of the packed panel coordinate byte */
+enum { PANEL_Y_SHIFT_battle_pickRandomAlliancePanel_8012DB8 = 4 };
 
 /* Run the random panel picker with the panel parameters that suit this object's
  * alliance (taken from the table at byte_8012DD4).
  * Returns 0 if no panel was picked (panel_x is 0), otherwise panel_x combined with
- * panel_y shifted up by 4 bits. `object` is the battle object. */
-u32 query_alliance_panels(u32 object) {
+ * panel_y shifted into the high nibble. `object` is the battle object. */
+u32 query_alliance_panels(BattleObject *object) {
     call_GetAllianceDependentPanelParamArgs_result params =
-        call_GetAllianceDependentPanelParamArgs(A_byte_8012DD4, object);
-    call_sub_8015C94_result picked =
-        call_sub_8015C94(params.param_word, params.args_ptr, object);
+        call_GetAllianceDependentPanelParamArgs(byte_8012DD4, object);
+    /* callers pass the battle object as a u32 */
+    PanelPick_sub_8015C94 picked = pick_random_other_panel_sub_8015C94(
+        params.param_word, params.args_ptr, object);
 
     if (picked.panel_x == 0)
         return 0;
-    return picked.panel_x | (picked.panel_y << 4);
+    return picked.panel_x | (picked.panel_y << PANEL_Y_SHIFT_battle_pickRandomAlliancePanel_8012DB8);
 }
 
-/* battle_pickRandomAlliancePanel_8012DB8(r5 = object) -> r0 (r4, r6, r7 as left by sub_8015C94) */
+/* battle_pickRandomAlliancePanel_8012DB8(r5 = object) -> r0 */
 Next battle_pickRandomAlliancePanel_8012DB8(void) {
-    R0 = query_alliance_panels(R5);
+    R0 = query_alliance_panels(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1707,10 +1697,10 @@ Next battle_initSlotsOrderPhaseB_80133EC(void) {
 
 /* ── battle_InitNaviStatsByIndex_8013422 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void init_navi_stats(u32 stats);
+void init_navi_stats(NaviStats *stats);
 /* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
 static inline void call_initNaviStats_WithDefaultStatsMaybe_8013438(NaviStats *stats) {
-    init_navi_stats((u32)(uintptr_t)stats);
+    init_navi_stats(stats);
 }
 
 /* Initialize the Navi battle-stats record at the given index with default stats.
@@ -1733,53 +1723,91 @@ static inline void call_zero_fill_by_word_initNaviStats_WithDefaultStatsMaybe_80
     zero_fill_by_word(mem, size);
 }
 
-/* Initialize a 0x64-byte Navi battle-stats block with default values. */
-void init_navi_stats(u32 stats) {
-    call_zero_fill_by_word_initNaviStats_WithDefaultStatsMaybe_8013438(stats, 0x64);
+enum {
+    NAVI_STATS_SIZE = 0x64,
+    NO_LEFT_ABILITY = 0xFF,
+    DEFAULT_REG_MEMORY = 4,
+    DEFAULT_CUSTOM_LEVEL = 5,
+    DEFAULT_MEGA_CHIP_LIMIT = 5,
+    DEFAULT_MOOD = 0x99,
+    DEFAULT_UNK_12 = 0xFF,
+    DEFAULT_UNK_27 = 0x1F,
+    DEFAULT_BEAST_OUT_COUNTER = 3,
+    DEFAULT_HP = 100,
+    NO_FOLDER_CHIP = 0xFF,
+    FOLDER_REG_BYTES = 3,
+    FOLDER_TAG_BYTES = 6
+};
 
-    /* Core battle / alliance flags */
-    ST8(stats + 0x05, 1);       /* active */
-    ST8(stats + 0x07, 0xFF);    /* sentinel: no alliance override */
-    ST8(stats + 0x08, 0);
-    ST8(stats + 0x09, 4);       /* element type */
-    ST8(stats + 0x0A, 5);       /* attack pattern */
-    ST8(stats + 0x0B, 5);       /* defense pattern */
-    ST8(stats + 0x0C, 1);
-    ST8(stats + 0x0D, 0);
-    ST8(stats + 0x0E, 0x99);    /* default attack power */
-    ST8(stats + 0x12, 0xFF);    /* unassigned support flag */
-    ST8(stats + 0x18, 0);
-    ST8(stats + 0x19, 0);
+/* Bytes of the Navi stats block that NaviStats leaves unnamed; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u8 unk_08;
+    u8 pad_09[4];
+    u8 unk_0D;
+    u8 pad_0E[4];
+    u8 unk_12;
+    u8 pad_13[5];
+    u8 unk_18;
+    u8 pad_19[7];
+    u8 unk_20;
+    u8 pad_21[5];
+    u8 unk_26;
+    u8 unk_27;
+    u8 unk_28;
+    u8 pad_29[4];
+    u8 unk_2D;
+} NaviStatsUnnamed;
 
-    /* Custom chip slot area */
-    ST8(stats + 0x20, 1);       /* slot enabled */
-    ST8(stats + 0x21, 3);       /* slot count */
-    ST8(stats + 0x26, 0);       /* extra chip count */
-    ST8(stats + 0x27, 0x1F);    /* HP cap per chip */
-    ST8(stats + 0x28, 0);
-    ST8(stats + 0x2C, 0);
-    ST8(stats + 0x2D, 0);
+/* Initialize a Navi battle-stats block with default values. */
+void init_navi_stats(NaviStats *stats) {
+    NaviStats *navi = stats;
+    NaviStatsUnnamed *unnamed = (NaviStatsUnnamed *)navi;
+    u8 *folder_regs;
+    u8 *folder_tags;
 
-    /* Ranged-element slots (0x2E–0x30): 0xFF = none */
-    for (u32 off = 0x2E; off <= 0x30; off++)
-        ST8(stats + off, 0xFF);
+    call_zero_fill_by_word_initNaviStats_WithDefaultStatsMaybe_8013438((uintptr_t)stats, NAVI_STATS_SIZE);
 
-    /* HP (halfword): max = current = remaining = 100 */
-    ST16(stats + 0x3E, 0x64);
-    ST16(stats + 0x40, 0x64);
-    ST16(stats + 0x42, 0x64);
+    unnamed->unk_20 = 1;
+    navi->BPwrAtk = 1;
+    navi->BLeftAbility = NO_LEFT_ABILITY;
+    unnamed->unk_18 = 0;
+    navi->CustHPBug = 0;
+    unnamed->unk_08 = 0;
+    navi->RegMemory = DEFAULT_REG_MEMORY;
+    navi->CustomLevel = DEFAULT_CUSTOM_LEVEL;
+    navi->MegaChipLimit = DEFAULT_MEGA_CHIP_LIMIT;
+    navi->GigaLevel = 1;
+    unnamed->unk_0D = 0;
+    unnamed->unk_26 = 0;
+    unnamed->unk_12 = DEFAULT_UNK_12;
+    unnamed->unk_27 = DEFAULT_UNK_27;
+    unnamed->unk_28 = 0;
+    navi->Mood = DEFAULT_MOOD;
 
-    /* Support-chip IDs (0x56–0x5B): 0xFF = none */
-    for (u32 off = 0x56; off <= 0x5B; off++)
-        ST8(stats + off, 0xFF);
+    navi->CurHP = DEFAULT_HP;
+    navi->MaxHP = DEFAULT_HP;
+    navi->MaxBaseHP = DEFAULT_HP;
 
-    /* Re-set slot count after loop (original writes 0x21 last) */
-    ST8(stats + 0x21, 3);
+    navi->Transformation = 0;
+    unnamed->unk_2D = 0;
+
+    /* folder Reg chip slots: none */
+    folder_regs = &navi->Folder1Reg;
+    for (u32 i = 0; i < FOLDER_REG_BYTES; i++)
+        folder_regs[i] = NO_FOLDER_CHIP;
+
+    /* folder tag chip slots: none */
+    folder_tags = &navi->Folder1Tag1;
+    for (u32 i = 0; i < FOLDER_TAG_BYTES; i++)
+        folder_tags[i] = NO_FOLDER_CHIP;
+
+    navi->BeastOutCounter = DEFAULT_BEAST_OUT_COUNTER;
 }
 
 /* initNaviStats_WithDefaultStatsMaybe_8013438(r0 = Navi stats block address) */
 Next initNaviStats_WithDefaultStatsMaybe_8013438(void) {
-    init_navi_stats(R0);
+    init_navi_stats(G(NaviStats, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1801,50 +1829,50 @@ static inline u32 call_GetNaviStatsHword(u32 record, u32 field_offset) {
  * byte fields, query a Navi stat hword into three adjacent slots, then fill
  * two byte ranges with 0xFF sentinel markers.
  * All writes target the block at 'base' (originally r0 held into r4). */
-void init_navi_struct(u32 base) {
-    call_ZeroFillByWord(base, ZERO_FILL_NAVI_DATA);
+void init_navi_struct(NaviStats *base) {
+    call_ZeroFillByWord((u32)(uintptr_t)base, ZERO_FILL_NAVI_DATA);
 
     /* Fixed byte fields */
-    ST8(base + 0x04, 0x46);   /* navi identity */
-    ST8(base + 0x05, 0xFF);
-    ST8(base + 0x07, 0xFF);
-    ST8(base + 0x08, 0x00);
-    ST8(base + 0x09, 0x04);
-    ST8(base + 0x0A, 0x05);
-    ST8(base + 0x0B, 0x05);
-    ST8(base + 0x0C, 0x01);
-    ST8(base + 0x0D, 0x00);
-    ST8(base + 0x0E, 0x99);
-    ST8(base + 0x12, 0xFF);
-    ST8(base + 0x18, 0x00);
-    ST8(base + 0x19, 0x00);
-    ST8(base + 0x26, 0x00);
-    ST8(base + 0x27, 0x1F);
-    ST8(base + 0x28, 0x00);
+    ST8((u32)(uintptr_t)base + 0x04, 0x46);   /* navi identity */
+    ST8((u32)(uintptr_t)base + 0x05, 0xFF);
+    ST8((u32)(uintptr_t)base + 0x07, 0xFF);
+    ST8((u32)(uintptr_t)base + 0x08, 0x00);
+    ST8((u32)(uintptr_t)base + 0x09, 0x04);
+    ST8((u32)(uintptr_t)base + 0x0A, 0x05);
+    ST8((u32)(uintptr_t)base + 0x0B, 0x05);
+    ST8((u32)(uintptr_t)base + 0x0C, 0x01);
+    ST8((u32)(uintptr_t)base + 0x0D, 0x00);
+    ST8((u32)(uintptr_t)base + 0x0E, 0x99);
+    ST8((u32)(uintptr_t)base + 0x12, 0xFF);
+    ST8((u32)(uintptr_t)base + 0x18, 0x00);
+    ST8((u32)(uintptr_t)base + 0x19, 0x00);
+    ST8((u32)(uintptr_t)base + 0x26, 0x00);
+    ST8((u32)(uintptr_t)base + 0x27, 0x1F);
+    ST8((u32)(uintptr_t)base + 0x28, 0x00);
 
     /* One stat query fills three hword slots */
     u32 stat = call_GetNaviStatsHword(1, 0x42);
-    ST16(base + 0x40, stat);
-    ST16(base + 0x42, stat);
-    ST16(base + 0x3E, stat);
+    ST16((u32)(uintptr_t)base + 0x40, stat);
+    ST16((u32)(uintptr_t)base + 0x42, stat);
+    ST16((u32)(uintptr_t)base + 0x3E, stat);
 
     /* Remaining byte fields */
-    ST8(base + 0x29, 0x07);
-    ST8(base + 0x2C, 0x00);
-    ST8(base + 0x2D, 0x00);
+    ST8((u32)(uintptr_t)base + 0x29, 0x07);
+    ST8((u32)(uintptr_t)base + 0x2C, 0x00);
+    ST8((u32)(uintptr_t)base + 0x2D, 0x00);
 
     /* Sentinel range 0x2E..0x30 = 0xFF */
     for (u32 off = 0x2E; off <= 0x30; off++)
-        ST8(base + off, 0xFF);
+        ST8((u32)(uintptr_t)base + off, 0xFF);
 
     /* Sentinel range 0x56..0x5B = 0xFF */
     for (u32 off = 0x56; off <= 0x5B; off++)
-        ST8(base + off, 0xFF);
+        ST8((u32)(uintptr_t)base + off, 0xFF);
 }
 
 /* initBattleNaviData_8013554(r0 = navi struct base, r10 for stats call) -> preserved r4 */
 Next initBattleNaviData_8013554(void) {
-    init_navi_struct(R0);
+    init_navi_struct(G(NaviStats, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1865,51 +1893,69 @@ static inline u32 call_GetNaviStatsHword_battle_initChipSelectState(u32 record, 
 enum {
     CHIP_SELECT_STATE_SIZE = 0x64,
     CHIP_SELECT_NAVI_INDEX = 1,
-    CHIP_SELECT_NAVI_STAT  = 0x42
+    CHIP_SELECT_NAVI_STAT  = oNaviStats_MaxHP,
+
+    FIRST_LIST_SLOTS  = 3,
+    SECOND_LIST_SLOTS = 6,
+    SLOT_EMPTY        = 0xFF,
+
+    INITIAL_UNK_04 = 0x4C,
+    INITIAL_UNK_44 = 0x4B,
+    UNSET_BYTE     = 0xFF,
+    INITIAL_UNK_09 = 4,
+    INITIAL_UNK_0A = 5,
+    INITIAL_UNK_0B = 5,
+    INITIAL_UNK_27 = 0x1F,
+    INITIAL_UNK_0E = 0x99,
+    INITIAL_UNK_29 = 10
 };
 
+
 /* Reset the battle chip select (Custom screen) state block to its starting values. */
-void init_chip_select_state(u32 state) {
-    call_ZeroFillByWord_battle_initChipSelectState(state, CHIP_SELECT_STATE_SIZE);
+void init_chip_select_state(ChipSelectState *state) {
+    call_ZeroFillByWord_battle_initChipSelectState((uintptr_t)state, CHIP_SELECT_STATE_SIZE);
 
-    ST8(state + 0x04, 0x4C);
-    ST8(state + 0x44, 0x4B);
-    ST8(state + 0x05, 0xFF);
-    ST8(state + 0x07, 0xFF);
-    ST8(state + 0x18, 0);
-    ST8(state + 0x19, 0);
-    ST8(state + 0x08, 0);
-    ST8(state + 0x09, 4);
-    ST8(state + 0x0A, 5);
-    ST8(state + 0x0B, 5);
-    ST8(state + 0x0C, 1);
-    ST8(state + 0x0D, 0);
-    ST8(state + 0x26, 0);
-    ST8(state + 0x12, 0xFF);
-    ST8(state + 0x27, 0x1F);
-    ST8(state + 0x28, 0);
-    ST8(state + 0x0E, 0x99);
+    /* The callers pass the block's address as a number. */
+    ChipSelectState *select = state;
 
-    /* The same navi stat seeds three halfword fields. */
-    u32 navi_stat = call_GetNaviStatsHword_battle_initChipSelectState(CHIP_SELECT_NAVI_INDEX, CHIP_SELECT_NAVI_STAT);
-    ST16(state + 0x40, navi_stat);
-    ST16(state + 0x42, navi_stat);
-    ST16(state + 0x3E, navi_stat);
+    select->unk_04 = INITIAL_UNK_04;
+    select->unk_44 = INITIAL_UNK_44;
+    select->unk_05 = UNSET_BYTE;
+    select->unk_07 = UNSET_BYTE;
+    select->unk_18 = 0;
+    select->unk_19 = 0;
+    select->unk_08 = 0;
+    select->unk_09 = INITIAL_UNK_09;
+    select->unk_0A = INITIAL_UNK_0A;
+    select->unk_0B = INITIAL_UNK_0B;
+    select->unk_0C = 1;
+    select->unk_0D = 0;
+    select->unk_26 = 0;
+    select->unk_12 = UNSET_BYTE;
+    select->unk_27 = INITIAL_UNK_27;
+    select->unk_28 = 0;
+    select->unk_0E = INITIAL_UNK_0E;
 
-    ST8(state + 0x2C, 0);
-    ST8(state + 0x29, 0x0A);
-    ST8(state + 0x2D, 0);
+    /* The navi's max HP seeds three halfword fields. */
+    u32 max_hp = call_GetNaviStatsHword_battle_initChipSelectState(CHIP_SELECT_NAVI_INDEX, CHIP_SELECT_NAVI_STAT);
+    select->hp_40 = max_hp;
+    select->hp_42 = max_hp;
+    select->hp_3E = max_hp;
 
-    /* Mark both slot lists as empty (0xFF). */
-    for (u32 offset = 0x2E; offset <= 0x30; offset++)
-        ST8(state + offset, 0xFF);
-    for (u32 offset = 0x56; offset <= 0x5B; offset++)
-        ST8(state + offset, 0xFF);
+    select->unk_2C = 0;
+    select->unk_29 = INITIAL_UNK_29;
+    select->unk_2D = 0;
+
+    /* Mark both slot lists as empty. */
+    for (u32 i = 0; i < FIRST_LIST_SLOTS; i++)
+        select->first_slots[i] = SLOT_EMPTY;
+    for (u32 i = 0; i < SECOND_LIST_SLOTS; i++)
+        select->second_slots[i] = SLOT_EMPTY;
 }
 
 /* battle_initChipSelectState(r0 = state block); r4 is left as on entry */
 Next battle_initChipSelectState(void) {
-    init_chip_select_state(R0);
+    init_chip_select_state(G(ChipSelectState, R0));
     RETURN_TO_CALLER();
 }
 
@@ -2914,10 +2960,10 @@ static inline u32 call_GetNaviStats203CCE0Addr_initNaviStats203CCE0_8013846(u32 
     return navi_stats_addr_of(index).addr;
 }
 
-void init_navi_stats(u32 stats);
+void init_navi_stats(NaviStats *stats);
 /* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
 static inline void call_initNaviStats_WithDefaultStatsMaybe_8013438_initNaviStats203CCE0_8013846(u32 stats) {
-    init_navi_stats(stats);
+    init_navi_stats(G(NaviStats, stats));
 }
 
 /* initNaviStats203CCE0_8013846 (08013846-08013854): look up the default NAVI stats
@@ -11065,7 +11111,7 @@ static u32 start_attack(BattleObject *obj, AIAttackVars *attackVars, const AIDat
     LinkedSpawnRegs_battle_spawnLinkedType4Object linked;
 
     set_ai_data_flag_bits(AI_DATA_FLAG_BEAST_TRANSFORM, obj);
-    version = actor_info_for_alliance(actorRecords, obj->Alliance).actor_type - FIRST_BEAST_ACTOR_TYPE;
+    version = actor_info_for_alliance((AIData *)actorRecords, obj->Alliance).actor_type - FIRST_BEAST_ACTOR_TYPE;
     effectVariant = version << 17;
 
     effectParam = (FIRST_EFFECT_PARAM + version) | (obj->Alliance << 8);
@@ -11094,7 +11140,7 @@ static u32 start_attack(BattleObject *obj, AIAttackVars *attackVars, const AIDat
             obj->YCoord += TRANSFORM_LIFT_Y;
 
             set_indexed_table_byte(obj->Alliance, TRANSFORM_TABLE_OFFSET, 1);
-            actor = actor_info_for_alliance(actorRecords, obj->Alliance);
+            actor = actor_info_for_alliance((AIData *)actorRecords, obj->Alliance);
             sound = (actor.actor_type == FIRST_BEAST_ACTOR_TYPE) ? SOUND_TRANSFORM_FIRST_VERSION
                                                                  : SOUND_TRANSFORM_OTHER_VERSION;
             play_sound_effect(sound, 1);
@@ -11122,7 +11168,7 @@ static void update_attack(u32 soundParam, BattleObject *obj, AIAttackVars *attac
         if (attackVars->StepTimer-- != 0) {
             return;
         }
-        soundParam = start_attack(obj, attackVars, actorRecords);
+        soundParam = start_attack(obj, attackVars, (AIData *)actorRecords);
     }
 
     /* the pulse check compares the whole word that starts at the step timer */
@@ -15943,104 +15989,66 @@ Next battle_objectUpdateDispatchPhase_80165C2(void) {
 }
 
 /* ── battle_teardownObject_80165F8 ── */
-/* register form: calls object_clearCollisionRegion outside this file, which has no typed C interface yet */
-static void clear_collision_region(void) {
-    GUEST_CALL(object_clearCollisionRegion);
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+void clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(BattleObject *battle_object);
+void battle_resetCollisionState(BattleObject *battleObject);
+SlotReleaseResult release_slot_by_value(u32 value);
+void clear_AI_data_and_barrier(BattleObject *battleObject);
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+u32 increment_collision_region(u32 index);
+u32 clear_object_indexed_byte(u32 index);
+u32 remove_actor_from_battle(BattleObject *battle_object);
+DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
 
-/* register form: calls battle_ClearObjectCollisionResult_801A5E2 outside this file, which has no typed C interface yet */
-static void clear_object_collision_result(void) {
-    GUEST_CALL(battle_ClearObjectCollisionResult_801A5E2);
-}
+enum {
+    ACTOR_TYPE_WITH_AI_SLOT = 0,     /* only this actor type releases per-AI-index data */
+    FIRST_HIGH_ENEMY_VERSION = 4     /* versions from here on clear a byte instead of counting */
+};
 
-/* register form: calls battle_resetCollisionState_80101C4 outside this file, which has no typed C interface yet */
-static void reset_collision_state(void) {
-    GUEST_CALL(battle_resetCollisionState_80101C4);
-}
+/* Per-enemy record, layout as this function uses it. */
 
-/* register form: calls releaseSlotByValue_801DC36 outside this file, which has no typed C interface yet */
-static void release_slot_by_value(void) {
-    GUEST_CALL(releaseSlotByValue_801DC36);
-}
+/* Tear down one battle object: clear its collision region and result, release its slot,
+ * blank its chip and related object, clear AI and barrier, do the version-specific
+ * AI-index cleanup, leave the battle if Param2 is 0, post the destroy events and move the
+ * object to the teardown phase.
+ * Returns the value left by the slot release, or by the byte clear when that runs. */
+static u32 teardown_battle_object(BattleObject *obj, u32 object_address) {
+    clear_collision_region_object_clearCollisionRegion(obj);
+    clear_object_collision_result_battle_ClearObjectCollisionResult_801A5E2(obj);
+    battle_resetCollisionState(obj);
+    SlotReleaseResult release = release_slot_by_value(object_address);
+    u32 leftover = release.remaining;
 
-/* register form: calls battle_clearAIDataAndBarrier_801A7F4 outside this file, which has no typed C interface yet */
-static void clear_ai_data_and_barrier(void) {
-    GUEST_CALL(battle_clearAIDataAndBarrier_801A7F4);
-}
+    obj->ChipsHeld = 0;
+    obj->Chip = -1;
+    obj->RelatedObject1Ptr = NULL;
 
-/* register form: calls GetVerActorTyAndAIIdx_80182B4 outside this file, which has no typed C interface yet */
-static const u8 *get_ver_actor_ty_and_ai_idx(u16 enemy_idx) {
-    R0 = enemy_idx;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (const u8 *)(u32)R0;
-}
+    clear_AI_data_and_barrier(obj);
 
-/* register form: calls battleObject_incrementCollisionRegion_802D644 outside this file, which has no typed C interface yet */
-static void dispatch_actor_init_low(u8 ai_index) {
-    R0 = ai_index;
-    GUEST_CALL(battleObject_incrementCollisionRegion_802D644);
-}
+    u32 record_offset;
+    EnemyActorRecord *record_address = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(obj->NameID, &record_offset);
+    /* the lookup only gives the record's address as a number; the table has no typed declaration */
+    const EnemyActorRecord *record = record_address;
 
-/* register form: calls battle_clearObjectIndexedByte outside this file, which has no typed C interface yet */
-static void dispatch_actor_init_high(u8 ai_index) {
-    R0 = ai_index;
-    GUEST_CALL(battle_clearObjectIndexedByte);
-}
-
-/* register form: calls relatedToIsBattleOver_800A11C outside this file, which has no typed C interface yet */
-static void maybe_signal_battle_over(void) {
-    GUEST_CALL(relatedToIsBattleOver_800A11C);
-}
-
-/* register form: calls battle_dispatchDestroyEvents_802EF5C outside this file, which has no typed C interface yet */
-static void post_teardown_hook(void) {
-    GUEST_CALL(battle_dispatchDestroyEvents_802EF5C);
-}
-
-/* Tear down one battle object (r5 = object ptr): clear collision region, drop slot,
- * blank chip/related-object state, clear AI and barrier, dispatch a version-specific
- * actor init based on the enemy's (version, actor_type, ai_index) record, optionally
- * signal the battle is over (when param2 < 1), then run a post-teardown hook and
- * set curPhaseAndPhaseInitialized = 4. Returns 4. */
-static u32 teardown_battle_object(BattleObject *obj_ptr) {
-    clear_collision_region();
-    clear_object_collision_result();
-    reset_collision_state();
-    release_slot_by_value();
-
-    obj_ptr->ChipsHeld = 0;
-    obj_ptr->Chip = 0 - 1;
-    obj_ptr->RelatedObject1Ptr = NULL;
-
-    clear_ai_data_and_barrier();
-
-    u16 name_id = obj_ptr->NameID;
-    const u8 *rec = get_ver_actor_ty_and_ai_idx(name_id);
-
-    u8 version = *rec;
-    u8 actor_type = rec[1];
-
-    if (actor_type == 0) {
-        u8 ai_index = rec[2];
-        if (version < 4) {
-            dispatch_actor_init_low(ai_index);
+    if (record->actorType == ACTOR_TYPE_WITH_AI_SLOT) {
+        if (record->version < FIRST_HIGH_ENEMY_VERSION) {
+            increment_collision_region(record->aiIndex);
         } else {
-            dispatch_actor_init_high(ai_index);
+            leftover = clear_object_indexed_byte(record->aiIndex);
         }
     }
 
-    if ((u32)obj_ptr->Param2 < 1) {
-        maybe_signal_battle_over();
+    if (obj->Param2 == 0) {
+        remove_actor_from_battle(obj);
     }
 
-    post_teardown_hook();
-    obj_ptr->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
-    return 4;
+    dispatch_destroy_events(object_address);
+    obj->CurPhaseAndPhaseInitialized = BATTLE_OBJ_PHASE_TEARDOWN;
+    return leftover;
 }
 
 Next battle_teardownObject_80165F8(void) {
-    R0 = teardown_battle_object(G(BattleObject, R5));
-    SET_FLAGS_NZ(R0);
+    R3 = teardown_battle_object(G(BattleObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -17405,88 +17413,63 @@ Next battleObject_initAndRunAI_8016B02(void) {
 }
 
 /* ── battle_objectStatePendingCommit ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline void call_object_clearFlag_battle_objectStatePendingCommit(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-}
+enum {
+    PENDING_COMMIT_CLEARED_FLAG = 0x100000, /* object flag cleared on first entry into the pending-commit phase */
+    PENDING_COMMIT_HOLD_FLAG = 0x10000,     /* while this object flag is set, the pending state is not committed yet */
+    PENDING_COMMIT_SOUND = 0x118,           /* sound effect played on first entry */
+    PENDING_COMMIT_PHASE_DONE = 4,          /* phase value once the first-entry work has run */
+};
 
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_800F3B0_result;
-/* register form: generated wrapper: battleObject_dispatchAiHandler_800F3B0 has no typed C interface yet */
-static inline call_sub_800F3B0_result call_sub_800F3B0(u32 r4, u32 r5, u32 r7, u32 r8) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(battleObject_dispatchAiHandler_800F3B0);
-    return (call_sub_800F3B0_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+typedef struct {
+    u32 object_flags; /* object flags while held, 0 once committed */
+    bool overflow;    /* overflow flag left by the sound request, else the one passed in */
+} PendingCommitResult;
 
-typedef struct { u32 r2; } call_battle_resetCollisionState_80101C4_result_battle_objectStatePendingCommit;
-/* register form: generated wrapper: battle_resetCollisionState_80101C4 has no typed C interface yet */
-static inline call_battle_resetCollisionState_80101C4_result_battle_objectStatePendingCommit call_battle_resetCollisionState_80101C4_battle_objectStatePendingCommit(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_resetCollisionState_80101C4);
-    return (call_battle_resetCollisionState_80101C4_result_battle_objectStatePendingCommit){ R2 };
-}
-
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_battle_objectStatePendingCommit;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_battle_objectStatePendingCommit call_PlaySoundEffect_battle_objectStatePendingCommit(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_battle_objectStatePendingCommit){ R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* register form: generated wrapper: object_getFlag has no typed C interface yet */
-static inline u32 call_object_getFlag_battle_objectStatePendingCommit(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
-
-/* object flag cleared on first entry into the pending-commit phase */
-#define PENDING_COMMIT_CLEARED_FLAG 0x100000
-/* while this object flag is set, the pending state is not committed yet */
-#define PENDING_COMMIT_HOLD_FLAG    0x10000
-#define PENDING_COMMIT_SOUND        0x118
-#define PENDING_COMMIT_PHASE_DONE   4
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+void dispatch_actor_ai_handler(u32 r4Arg, u32 battleObject, u32 r7Arg, u32 r8Arg);
+void battle_resetCollisionState(BattleObject *battleObject);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+u32 object_read_flags(BattleObject *object);
 
 /* On first entry: reset the object's collision, drop its related object and play a sound.
- * Then, unless the hold flag is set, make the pending state/action the current one.
- * Returns the object flags while held, or 0 once committed. */
-u32 commit_pending_state(u32 r4, BattleObject *object, u32 r7, u32 r8) {
-    u32 object_flags;
+ * Then, unless the hold flag is set, make the pending state/action the current one. */
+static PendingCommitResult commit_pending_state(u32 ai_data, BattleObject *object, u32 ai_state,
+                                                u32 collision_data, bool overflow) {
+    PendingCommitResult result;
+    result.overflow = overflow;
 
     if (object->PhaseInitialized == 0) {
-        call_object_clearFlag_battle_objectStatePendingCommit(PENDING_COMMIT_CLEARED_FLAG, (uintptr_t)object);
-        call_sub_800F3B0(r4, (uintptr_t)object, r7, r8);
-        u32 sound_r2 = call_battle_resetCollisionState_80101C4_battle_objectStatePendingCommit((uintptr_t)object).r2;
+        clear_object_flags(PENDING_COMMIT_CLEARED_FLAG, object);
+        dispatch_actor_ai_handler(ai_data, (uintptr_t)object, ai_state, collision_data);
+        battle_resetCollisionState(object);
+        /* the sound request is handed the object flags as the collision reset leaves them */
+        u32 reset_flags = object_read_flags(object);
         object->RelatedObject1Ptr = NULL;
-        call_PlaySoundEffect_battle_objectStatePendingCommit(PENDING_COMMIT_SOUND, sound_r2);
+        SoundQueueFlags sound = play_sound_effect(PENDING_COMMIT_SOUND, reset_flags);
+        u32 sum = sound.lhs + sound.rhs;
+        result.overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
         object->PhaseInitialized = PENDING_COMMIT_PHASE_DONE;
     }
 
-    object_flags = call_object_getFlag_battle_objectStatePendingCommit((uintptr_t)object);
-    if (object_flags & PENDING_COMMIT_HOLD_FLAG)
-        return object_flags;
+    result.object_flags = object_read_flags(object);
+    if (result.object_flags & PENDING_COMMIT_HOLD_FLAG)
+        return result;
 
     object->CurStateActionPhaseAndPhaseInitialized = object->PendingStateAction;
     object->PendingStateAction = 0;
-    return 0;
+    result.object_flags = 0;
+    return result;
 }
 
 /* battle_objectStatePendingCommit(r5 = battle object; r4, r7, r8 passed on to battleObject_dispatchAiHandler_800F3B0) */
 Next battle_objectStatePendingCommit(void) {
-    R0 = commit_pending_state(R4, G(BattleObject, R5), R7, R8);
+    u32 object = R5;
+    PendingCommitResult result = commit_pending_state(R4, G(BattleObject, object), R7, R8, OVERFLOW_FLAG());
+    R0 = result.object_flags;
     R1 = PENDING_COMMIT_HOLD_FLAG;
-    /* C ends clear (from the shift that built the mask) and V is left as it was:
-     * 0x40000000 + 0x40000000 overflows without carry, 0 + 0 does neither */
-    u32 overflow_operand = (u32)OVERFLOW_FLAG() << 30;
-    SET_FLAGS_ADD(overflow_operand, overflow_operand);
+    R5 = object;
+    /* C ends clear and V is the result's: 0x40000000 + 0x40000000 overflows without carry, 0 + 0 does neither */
+    SET_FLAGS_ADD((u32)result.overflow << 30, (u32)result.overflow << 30);
     SET_FLAGS_NZ(R0 & PENDING_COMMIT_HOLD_FLAG);
     RETURN_TO_CALLER();
 }

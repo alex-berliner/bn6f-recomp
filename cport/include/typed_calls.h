@@ -780,7 +780,7 @@ typedef struct {
 /* battle_getParam2RecordPtr */
 typedef struct {
     BattleObject *entry;   /* the input value, unchanged */
-    u32 record;  /* record address = entry + PARAM2_RECORD_BASE + Param2 * PARAM2_RECORD_SIZE */
+    Param2SlotList *record;  /* record address = entry + PARAM2_RECORD_BASE + Param2 * PARAM2_RECORD_SIZE */
 } Param2RecordPtrs;
 
 /* battle_getPlayerEmotionPriorityThunk_8015B5C */
@@ -2454,7 +2454,7 @@ typedef struct {
 
 /* ReadNPCScriptWord */
 struct NPCScriptWord {
-    u32 value;
+    u16 *value;
     u32 byte0;
     u32 byte1;
     u32 byte2;
@@ -2464,7 +2464,7 @@ struct NPCScriptWord {
 typedef struct {
     u32 last_mask;  /* bit mask of the last flag set */
     u32 remaining;  /* loop counter after the final decrement */
-    u32 last_byte;  /* address of the byte holding the last flag */
+    u8 *last_byte;  /* address of the byte holding the last flag */
 } SetFlagRangeResult;
 
 /* TestEventFlagRange */
@@ -8803,7 +8803,7 @@ typedef struct {
 
 /* sub_803E198 */
 typedef struct {
-    u32 source;
+    u16 *source;
     u32 last_halfword;
 } BlockCopy;
 
@@ -14069,5 +14069,31 @@ typedef struct {
 
 /* returnBoolIfAIDataFlagsAreSet_8012F3E */
 typedef struct { u32 is_set; AIData *ai_data; } AIDataFlagCheck;
+
+/* ai_attackSpawnFrontPanelTick */
+typedef struct {
+    u32 callee_value;  /* name id, collision data or spawn result, whichever came last */
+    u32 spawn_z;       /* z passed through the child spawn */
+} SpawnFrontPanelTickValues;
+
+/* ai_attackStepShoot */
+typedef struct {
+    u32 panelXOrCollision; /* projectile panel X after a shot, collision data address after the attack starts */
+    u32 elementOrFlip;     /* projectile element or owner's alliance/flip after a shot */
+} AttackStepShootOutputs;
+
+/* ai_checkPanelForDirection */
+typedef struct {
+    u32 result;        /* nonzero if the panel meets the requirements; gives N and Z */
+    u32 cmp_lhs;       /* compare operands that give the final C and V */
+    u32 cmp_rhs;
+    u32 row;           /* panel row as the last check passed it back */
+} PanelDirectionCheck;
+
+/* sound_previewPlayIfReady */
+typedef struct {
+    u32 background; /* the fill's result, or the background passed in if nothing was drawn */
+    u32 right;      /* the rectangle's right edge, or the width passed in if nothing was drawn */
+} PreviewFillResult;
 
 #endif

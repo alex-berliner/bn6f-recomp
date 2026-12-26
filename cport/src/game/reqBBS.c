@@ -1678,7 +1678,7 @@ Next reqBBS_static_813EA94(void) {
 /* ── reqBBS_static_813EC10 ── */
 void reqbbs_begin_close(ReqBBSGui *menu_state_addr, u32 incoming_fade_params, u32 menu_address);
 void reqBBS_static_setup(u32 r2, ReqBBSGui *r5);
-MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 
 enum {
     BBS_KEY_CONFIRM = 0x1,       /* A button */
@@ -1714,7 +1714,7 @@ void bbs_request_from_input(u32 fade_params, ReqBBSGui *gui) {
     if ((held & BBS_CURSOR_KEYS) == 0)
         return;
 
-    adjust_menu_cursor(held, BBS_CURSOR_OPTIONS, 0, 0, (uintptr_t)gui);
+    adjust_menu_cursor(held, BBS_CURSOR_OPTIONS, 0, 0, (u8 *)gui);
     /* the original stores the low byte of the joypad pointer here */
     gui->UnkState_0B = (uintptr_t)joypad;
 }
@@ -4965,10 +4965,10 @@ static inline call_reqBBS_81403C0_result call_reqBBS_81403C0(u32 r2, u32 r5) {
     return (call_reqBBS_81403C0_result){ R8, R9, R10, R11 };
 }
 
-MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 /* generated wrapper: menu_adjustCursorOrValue_811F7F8 calls its typed function adjust_menu_cursor directly (C values, no guest registers) */
 static inline void call_sub_811F7F8(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base) {
-    adjust_menu_cursor(keys, options, mode, menuOffset, base);
+    adjust_menu_cursor(keys, options, mode, menuOffset, G(u8, base));
 }
 
 /* Dispatch a BBS joypad request through the toolkit's joypad input.
@@ -6526,7 +6526,7 @@ Next reqBBS_setFlags_8140A24(void) {
     R0 = 0;
     R1 = r.last_mask;
     R2 = r.remaining;
-    R3 = r.last_byte;
+    R3 = (u32)(uintptr_t)r.last_byte;
     RETURN_TO_CALLER();
 }
 
@@ -6554,30 +6554,28 @@ Next reqBBS_setFlags_8140A40(void) {
     R0 = 0;
     R1 = last_range.last_mask;
     R2 = last_range.remaining;
-    R3 = last_range.last_byte;
+    R3 = (u32)(uintptr_t)last_range.last_byte;
     RETURN_TO_CALLER();
 }
 
 /* ── reqBBS_RunTextScriptWhoAmI ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5; } call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI){ R2, R4, R5 };
-}
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Run script `script_idx` from the "Who Am I" text script archive selected by `archive_idx`.
  * The archive pointer is looked up in the TextScriptWhoAmIPtr table. */
 void run_whoami_text_script(u32 archive_idx, u32 script_idx) {
-    u32 archive = (u32)(uintptr_t)TextScriptWhoAmIPtr[archive_idx];
-    call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(archive, script_idx);
+
+    u16 *archive = TextScriptWhoAmIPtr[archive_idx];
+    chatbox_runScript_impl(archive, script_idx);
 }
 
-/* reqBBS_RunTextScriptWhoAmI(r0 = archive index, r1 = script index) -> r4, r5 (left by chatbox_runScript) */
+/* reqBBS_RunTextScriptWhoAmI(r0 = archive index, r1 = script index); r4-r7 are kept */
 Next reqBBS_RunTextScriptWhoAmI(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     run_whoami_text_script(R0, R1);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }

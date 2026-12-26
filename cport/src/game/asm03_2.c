@@ -42,7 +42,7 @@ static RenderedText call_text_renderer_raw(u32 entry_ptr, u32 work_buffer, u32 v
 RenderedText render_text_entry(u16 *text_base, u32 entry_index, u32 work_buffer, u32 vram_dest, u32 width, u32 lines, u32 glyph_tiles,
                       u32 palette_offset) {
     S200A220 *text_buffer = eToolkit.Unk200a220_Ptr;
-    text_buffer->TextArchivePtr = (uintptr_t)text_base;
+    text_buffer->TextArchivePtr = text_base;
 
     u32 entry_offset = text_base[entry_index];
     return call_text_renderer_raw((uintptr_t)text_base + entry_offset, work_buffer, vram_dest, width, lines, glyph_tiles,
@@ -1964,10 +1964,10 @@ Next ShopControl(void) {
 
 /* ── shop_initScreen_8046D4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2);
+void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, ShopChipSlot *dest2);
 /* generated wrapper: packShopChipLists_8048DF8 calls its typed function pack_shop_chip_lists directly (C values, no guest registers) */
 static inline void call_packShopChipLists_8048DF8(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2) {
-    pack_shop_chip_lists(shop_index, dest1, dest2);
+    pack_shop_chip_lists(shop_index, dest1, G(ShopChipSlot, dest2));
 }
 
 typedef struct { u32 r5; } call_copyData_804747C_result;
@@ -3140,10 +3140,10 @@ static inline void call_drawChipListFiveRows_8047594(u32 first, Rec_byte_2019A00
     draw_chip_list_rows(first, entries, (u32)(uintptr_t)menu, &eToolkit);
 }
 
-u32 run_event_step(u32 object);
+u32 run_event_step(EventStepObject *object);
 /* generated wrapper: ow_runEventStepFromStateTable calls its typed function run_event_step directly (C values, no guest registers) */
 static inline void call_ow_runEventStepFromStateTable(Rec_byte_2011C10 *object) {
-    run_event_step((u32)(uintptr_t)object);
+    run_event_step(G(EventStepObject, (u32)(uintptr_t)object));
 }
 
 void redraw_selected_entry(Rec_draw_highlighted_mail_entry_entry *entry_index);
@@ -3770,24 +3770,23 @@ Next chatbox_uploadWindowTileGfx_804754C(void) {
 }
 
 /* ── mail_redrawSelectedEntry_804758C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r8, r9, r10, r11, r12; } call_mail_drawSelectedEntry_80478D4_result;
-/* register form: generated wrapper: mail_drawSelectedEntry_80478D4 has no typed C interface yet */
-static inline call_mail_drawSelectedEntry_80478D4_result call_mail_drawSelectedEntry_80478D4(Rec_draw_highlighted_mail_entry_entry *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(mail_drawSelectedEntry_80478D4);
-    return (call_mail_drawSelectedEntry_80478D4_result){ R8, R9, R10, R11, R12 };
-}
+void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry);
 
-/* Redraw the currently selected mail entry. The callee draws it and leaves
- * its results in r8-r12, which this function passes through unchanged. */
+/* Redraw the currently highlighted mail entry: its icon tiles, name strip and mail reader text.
+ * Other files pass the entry's address as a u32, so this interface cannot take a typed pointer
+ * until those callers change too; the G() conversion has to stay until then. */
 void redraw_selected_entry(Rec_draw_highlighted_mail_entry_entry *entry_index) {
-    call_mail_drawSelectedEntry_80478D4(entry_index);
+    draw_highlighted_mail_entry(entry_index);
 }
 
-/* mail_redrawSelectedEntry_804758C: r5 -> (r8-r12 from callee); r5 preserved */
+/* mail_redrawSelectedEntry_804758C(r5 = mail entry); r4-r7 are kept */
 Next mail_redrawSelectedEntry_804758C(void) {
+    u32 keep_r4 = R4, keep_r5 = R5, keep_r6 = R6, keep_r7 = R7;
     redraw_selected_entry(G(Rec_draw_highlighted_mail_entry_entry, R5));
+    R4 = keep_r4;
+    R5 = keep_r5;
+    R6 = keep_r6;
+    R7 = keep_r7;
     RETURN_TO_CALLER();
 }
 
@@ -3918,33 +3917,43 @@ static inline void call_chatbox_runScript_ow_runEventStepFromStateTable(u16 *arc
     chatbox_runScript_impl(archive, script_idx);
 }
 
+
+enum {
+    EVENT_STATE_TEXT_ONLY = 1,
+    EVENT_STATE_SPAWN_AND_CENTER = 2,
+    SCREEN_CENTER_X = 120,
+    SCREEN_CENTER_Y = 80,
+    SPAWN_AND_CENTER_TEXT_SCRIPT = 0x7F
+};
+
 /* ow_runEventStepFromStateTable: 08047834-080478B8 THUMB, bn6f asm03_2.s:3185
  *
- * The object at r5 is looked up in a 8-byte-per-entry state table (byte_2019A00),
- * indexed by the sum of two halfwords in the object. The state byte selects which
- * text script runs and which sprite and table setup happens. The object pointer
- * is returned unchanged, since the original restores r5 from the stack.
+ * The object is looked up in a state table (byte_2019A00), indexed by the sum of
+ * two of its halfwords. The state byte selects which text script runs and which
+ * sprite and table setup happens. The object is returned unchanged.
  */
 
-u32 run_event_step(u32 object) {
+u32 run_event_step(EventStepObject *object) {
+    /* other files pass the object's address as a number */
+    EventStepObject *step = object;
     Rec_byte_2019A00 *entry;
     u8 state;
 
-    /* Nothing to do unless the object's active flag (byte +5) is set. */
-    if (LD8(object + 5) == 0)
-        return object;
+    /* Nothing to do unless the object is active. */
+    if (step->active == 0)
+        return (uintptr_t)object;
 
     /* Find this object's state-table entry. */
-    entry = &byte_2019A00[(LD16(object + 0x14) + LD16(object + 0x18))];
+    entry = &byte_2019A00[step->entryIndexBase + step->entryIndexOffset];
     state = entry->unk_00;
 
-    if (state == 2) {
+    if (state == EVENT_STATE_SPAWN_AND_CENTER) {
         call_sub_80478B8_ow_runEventStepFromStateTable();
         call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8046B74);
         call_setFieldsInThreeTableEntries_811980C(entry->unk_02, entry->unk_04_u8, 0, 0);
-        call_sprite_setPositionForIdRange3_8119854(0x78, 0x50, 0);
-        call_chatbox_runScript_ow_runEventStepFromStateTable(eTextScript202BA04, 0x7F);
-    } else if (state == 1) {
+        call_sprite_setPositionForIdRange3_8119854(SCREEN_CENTER_X, SCREEN_CENTER_Y, 0);
+        call_chatbox_runScript_ow_runEventStepFromStateTable(eTextScript202BA04, SPAWN_AND_CENTER_TEXT_SCRIPT);
+    } else if (state == EVENT_STATE_TEXT_ONLY) {
         call_chatbox_runScript_ow_runEventStepFromStateTable(eTextScript202BA04, entry->unk_02);
         call_sub_80478B8_ow_runEventStepFromStateTable();
     } else {
@@ -3953,13 +3962,12 @@ u32 run_event_step(u32 object) {
         call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8046B84);
     }
 
-    return object;
+    return (uintptr_t)object;
 }
 
-/* ow_runEventStepFromStateTable(r5 = object) -> r5 (unchanged).
- * r4, r6, r7 are restored as in the original; only r5 is the result. */
+/* ow_runEventStepFromStateTable: runs the event step for the object; the object is left unchanged. */
 Next ow_runEventStepFromStateTable(void) {
-    R5 = run_event_step(R5);
+    R5 = run_event_step(G(EventStepObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4016,7 +4024,7 @@ static inline void call_render_text_gfx(u32 text_ptr, u32 style, u32 source_gfx,
 void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry)
 {
     u32 cursor = entry->unk_08;
-    u32 info_value = LD32(entry->unk_1C);
+    u32 info_value = LD32((u32)(uintptr_t)entry->unk_1C);
 
     /* Info value 1 selects the alternate icon tile table. */
     u32 icon_tile_ids = (info_value == 1) ? A_unk_2019404 : A_unk_2019204;
@@ -4029,7 +4037,7 @@ void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry)
 
     /* Remember which entry is selected, then render its text into VRAM. */
     eToolkit.Unk200a220_Ptr->Unk_08 = entry->unk_28;
-    call_render_text_gfx(entry->unk_24,
+    call_render_text_gfx((u32)(uintptr_t)entry->unk_24,
                     (info_value == 1) ? 0xD : 0xE,
                     A_unk_2015A00,
                     0x600A400 /* reader text tiles in VRAM */,
@@ -4545,7 +4553,7 @@ struct ShopBuildResult {
 static struct ShopBuildResult build_regular_shop_list(Rec_build_regular_shop_list_mode_data *mode_data) {
     u32 item_count = mode_data->unk_0C;
     u32 src = mode_data->unk_08
-            + eToolkit.ShopDataPtr;
+            + (u32)(uintptr_t)eToolkit.ShopDataPtr;
 
     u32 dest = BYTE_2019A00 - ITEM_ENTRY_SIZE;
     u32 last_type = 0, last_num = 0, last_category = 0;
@@ -4899,7 +4907,7 @@ ShopCheckResult check_shop_entry(u32 shop_index) {
     u32 data_offset  = descriptor->unk_08;
 
     /* Shop data lives at a toolkit-relative pointer + an offset from the descriptor. */
-    u32 shop_ptr     = eToolkit.ShopDataPtr;
+    u32 shop_ptr     = (u32)(uintptr_t)eToolkit.ShopDataPtr;
     u32 cur          = data_offset + shop_ptr;
     u32 counter      = 0;
     u32 flag;
@@ -4977,7 +4985,7 @@ static inline void call_CopyBytes_shop_resetStockTable_8048C68(u8 *src, u8 *dst,
 /* Clear the shop's stock table, then copy each entry whose flag byte is set
  * from the ROM template. */
 void shop_reset_stock_table(void) {
-    u32 stock = eToolkit.ShopDataPtr;
+    u32 stock = (u32)(uintptr_t)eToolkit.ShopDataPtr;
     call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
 
     /* Reload the table pointer after the clear, as the original does. */
@@ -5015,7 +5023,7 @@ static void copy_shop_item_entry(Rec_copy_shop_item_entry_src *src, Rec_copy_sho
  * copy each in-use entry into the toolkit's shop data buffer. */
 void shop_copyItemTableToShopData(void) {
     u32 src = A_byte_8047DA0;
-    u32 dst = eToolkit.ShopDataPtr;
+    u32 dst = (u32)(uintptr_t)eToolkit.ShopDataPtr;
 
     for (s32 remaining = 0xE80; remaining >= 8; remaining -= 8) {
         copy_shop_item_entry(G(Rec_copy_shop_item_entry_src, src), G(Rec_copy_shop_item_entry_dst, dst));
@@ -5060,7 +5068,7 @@ StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
     const Rec_dword_8046B98 *tableEntry = &dword_8046B98[tableIndex];
     u32 slotCount = tableEntry->unk_0C;
     /* pointer field ShopDataPtr is still u32 */
-    u8 *stockBase = (u8 *)(uintptr_t)(tableEntry->unk_08 + eToolkit.ShopDataPtr);
+    u8 *stockBase = (u8 *)(uintptr_t)(tableEntry->unk_08 + (u32)(uintptr_t)eToolkit.ShopDataPtr);
     u32 processed = 0;
     u32 slotIndex = STOCK_TABLE_ENTRY_SIZE;
     u32 remainingBytes = initialRemainingBytes;
@@ -5151,7 +5159,7 @@ Next shop_addItemStockEntry(void) {
 void increment_purchase_count(u32 shopIndex, u32 itemId) {
     const Rec_dword_8046B98 *shop = &dword_8046B98[shopIndex];
     s32 itemCount = shop->unk_0C;
-    u32 shopData = eToolkit.ShopDataPtr;
+    u32 shopData = (u32)(uintptr_t)eToolkit.ShopDataPtr;
     u32 item = shop->unk_08 + shopData;
     s32 i = 0;
 
@@ -5183,7 +5191,7 @@ Next shop_incrementPurchaseCount(void) {
 static u32 shop_entry_data_ptr(u32 index) {
     const Rec_dword_8046B98 *entry = &dword_8046B98[index];
     u32 entry_offset = entry->unk_08;
-    u32 shop_data = eToolkit.ShopDataPtr;
+    u32 shop_data = (u32)(uintptr_t)eToolkit.ShopDataPtr;
     return entry_offset + shop_data;
 }
 
@@ -5228,7 +5236,7 @@ static bool entry_matches_and_consume(Rec_entry_matches_and_consume_entry *entry
 u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
     const Rec_dword_8046B98 *record = &dword_8046B98[record_index];
     s32 entry_count = record->unk_0C;
-    u32 entry = eToolkit.ShopDataPtr + record->unk_08;
+    u32 entry = (u32)(uintptr_t)eToolkit.ShopDataPtr + record->unk_08;
     s32 i = 0;
     do {
         if (entry_matches_and_consume(G(Rec_entry_matches_and_consume_entry, entry), want_tag, want_key, want_sub))
@@ -5335,13 +5343,13 @@ static void compact_chip_list(Rec_byte_2019A00 *list, u32 list_end) {
     }
 }
 
-void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2) {
+void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, ShopChipSlot *dest2) {
     u32 entry_ptr = SHOP_TABLE_BASE + shop_index * SHOP_ENTRY_SIZE_packShopChipLists_8048DF8;
 
     u32 shop_type      = LD32(entry_ptr);
     u32 chip_count     = LD32(entry_ptr + 0xC);
     u32 chip_data_off  = LD32(entry_ptr + 8);
-    u32 shop_data_base = eToolkit.ShopDataPtr;
+    u32 shop_data_base = (u32)(uintptr_t)eToolkit.ShopDataPtr;
 
     /* Only type-2 (event-gated) shops are packed. */
     if (shop_type != 2)
@@ -5355,8 +5363,8 @@ void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2) {
     u32 dest1_end = (u32)(uintptr_t)dest1 + total_bytes;
     call_ZeroFillByWord_packShopChipLists_8048DF8((u32)(uintptr_t)dest1, total_bytes);
 
-    u32 dest2_end = dest2 + total_bytes;
-    call_ZeroFillByWord_packShopChipLists_8048DF8(dest2, total_bytes);
+    u32 dest2_end = (u32)(uintptr_t)dest2 + total_bytes;
+    call_ZeroFillByWord_packShopChipLists_8048DF8((u32)(uintptr_t)dest2, total_bytes);
 
     /* Walk chip entries until an empty (byte-0 == 0) slot is found. */
     for (u32 p = chip_data; LD8(p) != 0; p += CHIP_SLOT_SIZE) {
@@ -5403,7 +5411,7 @@ void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2) {
 
 /* packShopChipLists_8048DF8(r0 = shop_index, r1 = dest1, r2 = dest2, r10 = toolkit) */
 Next packShopChipLists_8048DF8(void) {
-    pack_shop_chip_lists(R0, G(Rec_byte_2019A00, R1), R2);
+    pack_shop_chip_lists(R0, G(Rec_byte_2019A00, R1), G(ShopChipSlot, R2));
     RETURN_TO_CALLER();
 }
 
@@ -6304,10 +6312,10 @@ static inline void call_battleObject_setUseCounter_803BB7C(u32 value, u32 object
     store_object_field_28(G(BattleObject, object), value);
 }
 
-void set_object_net_script_timer(u32 object, u32 timer);
+void set_object_net_script_timer(NetScriptObject *object, u32 timer);
 /* generated wrapper: object_setNetScriptTimer calls its typed function set_object_net_script_timer directly (C values, no guest registers) */
 static inline void call_object_setNetScriptTimer(u32 timer, u32 object) {
-    set_object_net_script_timer(object, timer);
+    set_object_net_script_timer(G(NetScriptObject, object), timer);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result;
@@ -6403,10 +6411,10 @@ static inline call_chatbox_clearTextBuffers_result call_chatbox_clearTextBuffers
     return (call_chatbox_clearTextBuffers_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void set_object_net_script_timer(u32 object, u32 timer);
+void set_object_net_script_timer(NetScriptObject *object, u32 timer);
 /* generated wrapper: object_setNetScriptTimer calls its typed function set_object_net_script_timer directly (C values, no guest registers) */
 static inline void call_object_setNetScriptTimer_object_netScriptTriggerStep(u32 timer, u32 object) {
-    set_object_net_script_timer(object, timer);
+    set_object_net_script_timer(G(NetScriptObject, object), timer);
 }
 
 u32 read_jack_in_flag(void);
@@ -10242,7 +10250,7 @@ Next chatbox_expandWordTable(void) {
 }
 
 /* ── text_convertTwoStringsToIndices_8049DA0 ── */
-u32 write_char_indices(u32 dst, u32 src, s32 count);
+u32 write_char_indices(CharIndexWords *dst, CharCode *src, s32 count);
 
 enum {
     FIRST_STRING_MAX_CHARS = 8,
@@ -10252,23 +10260,23 @@ enum {
 /* Convert two halfword strings into character table indices: the string at
  * unk_2001808 goes to first_indices, then the one at unk_2001828 goes to
  * second_indices. */
-static void convert_two_strings_to_indices(u32 first_indices, u32 second_indices) {
-    write_char_indices(first_indices, A_unk_2001808, FIRST_STRING_MAX_CHARS);
-    write_char_indices(second_indices, A_unk_2001828, SECOND_STRING_MAX_CHARS);
+static void convert_two_strings_to_indices(CharIndexWords *first_indices, CharIndexWords *second_indices) {
+    write_char_indices(first_indices, unk_2001808, FIRST_STRING_MAX_CHARS);
+    write_char_indices(second_indices, unk_2001828, SECOND_STRING_MAX_CHARS);
 }
 
 /* text_convertTwoStringsToIndices_8049DA0(r0 = first index buffer, r1 = second index buffer); r5-r7 are preserved */
 Next text_convertTwoStringsToIndices_8049DA0(void) {
-    convert_two_strings_to_indices(R0, R1);
+    convert_two_strings_to_indices(G(CharIndexWords, R0), G(CharIndexWords, R1));
     RETURN_TO_CALLER();
 }
 
 /* ── chatbox_convertTwoByteStringsToCharCodes ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void convert_byte_string_to_char_codes(u32 src, u32 dst, u32 count, u32 fill_value);
+void convert_byte_string_to_char_codes(u8 *src, u16 *dst, u32 count, u32 fill_value);
 /* generated wrapper: convertByteStringToCharCodes calls its typed function convert_byte_string_to_char_codes directly (C values, no guest registers) */
 static inline void call_convertByteStringToCharCodes(u32 src, u32 dst, u32 count, u32 fill_value) {
-    convert_byte_string_to_char_codes(src, dst, count, fill_value);
+    convert_byte_string_to_char_codes(G(u8, src), G(u16, dst), count, fill_value);
 }
 
 enum {
@@ -10682,10 +10690,10 @@ static inline void call_battleObject_setUseCounter_803BB7C_screenFadeUpdateTick_
     store_object_field_28(G(BattleObject, object), value);
 }
 
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
 static inline void call_sub_8049F70_screenFadeUpdateTick_8049F32(u32 r5) {
-    setup_background_tile_block(r5);
+    setup_background_tile_block(G(u8, r5));
 }
 
 /* While IsScreenFadeActive leaves Z clear, run network script 0x14, set use counter 0xF
@@ -10830,8 +10838,8 @@ enum {
 
 /* Set up a battle background: run the two preparation routines, load background
  * tile block 0x28, then step and draw it at row 1. */
-void setup_background_tile_block(u32 r5) {
-    call_sub_803BA64_result_sub_8049F70 prepared = call_sub_803BA64_sub_8049F70(r5);
+void setup_background_tile_block(u8 *r5) {
+    call_sub_803BA64_result_sub_8049F70 prepared = call_sub_803BA64_sub_8049F70((u32)(uintptr_t)r5);
     call_sub_803B522_sub_8049F70(SETUP_803B522_ARG, prepared.value, prepared.value2, prepared.value3);
 
     /* the loader hands back the r5 that the draw step works on */
@@ -10844,7 +10852,7 @@ void setup_background_tile_block(u32 r5) {
 Next sub_8049F70(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    setup_background_tile_block(saved_r5);
+    setup_background_tile_block(G(u8, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -10866,10 +10874,10 @@ static inline bool call_object_consumeUseCounter_803BB80_sub_8049F8A(u32 r5) {
     return result.result == 0;
 }
 
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
 static inline void call_sub_8049F70_sub_8049F8A(u32 r5) {
-    setup_background_tile_block(r5);
+    setup_background_tile_block(G(u8, r5));
 }
 
 enum {
@@ -10972,7 +10980,7 @@ static inline bool call_chatbox_mask_eFlags2009F38_t3_waitChatboxThenFadeout(u32
 
 u32 chatbox_get_state(void);
 ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 
 enum {
     CHATBOX_FLAG_MASK   = 0x80,  /* chatbox event flag that is waited on */
@@ -10998,7 +11006,7 @@ static void t3_wait_chatbox_then_fadeout(SubMenu *menu) {
             menu->JumpOffset01 = STATE_FADE_DONE;
         }
     }
-    setup_background_tile_block(menu_address);
+    setup_background_tile_block((u8 *)menu);
 }
 
 /* t3_waitChatboxThenFadeout (0x08049FE0): r5 = state pointer. */
@@ -11028,7 +11036,7 @@ static inline call_sprite_loadTilesAndPlaySfx_804A14C_result call_sprite_loadTil
     return (call_sprite_loadTilesAndPlaySfx_804A14C_result){ G(Rec_update_fade_sprite_state, result) };
 }
 
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 
 enum {
     SPRITE_STATE_AFTER_FADE = 4,    /* state entered once the screen fade is no longer active */
@@ -11043,7 +11051,7 @@ static void update_fade_sprite(Rec_update_fade_sprite_state *state) {
         state->unk_00 = SPRITE_STATE_AFTER_FADE;
         state->unk_01 = 0;
     }
-    setup_background_tile_block((uintptr_t)state);
+    setup_background_tile_block((u8 *)state);
 }
 
 /* scene_onFadeDoneSetState4_804A00A(r5 = sprite state) */
@@ -11081,10 +11089,10 @@ static inline call_SetScreenFade_result_chatbox_stateStep_804A024 call_SetScreen
     return (call_SetScreenFade_result_chatbox_stateStep_804A024){ R5 };
 }
 
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
 static inline void call_sub_8049F70_chatbox_stateStep_804A024(u32 r5) {
-    setup_background_tile_block(r5);
+    setup_background_tile_block(G(u8, r5));
 }
 
 /* Byte 1 of the chatbox script state (r5) holds the current step. */
@@ -11121,7 +11129,7 @@ Next chatbox_stateStep_804A024(void) {
 u32 chatbox_mask_eFlags(u32 flag_mask);
 ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 *list, u32 list_address, u32 list_offset);
 u32 count_entries_to_end_marker(const u8 *entry);
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 
 enum {
     SCENE_LIST_GATE_FLAG = 0x80,      /* chatbox event flag that skips the list setup */
@@ -11153,7 +11161,7 @@ static void init_scene_list_setup(SceneListObject *scene) {
         scene->EntryCount = count_entries_to_end_marker(scene->Entries);
         scene->State = SCENE_STATE_LIST_READY;
     }
-    setup_background_tile_block((uintptr_t)scene);
+    setup_background_tile_block((u8 *)scene);
 }
 
 /* Thin adapter: r5 = scene-list object. r4 and r5 are kept across the setup. */
@@ -11217,10 +11225,10 @@ static inline void call_submenu_restoreSnapshot_sceneUpdate_804A078(void) {
     restore_submenu_snapshot();
 }
 
-void setup_background_tile_block(u32 r5);
+void setup_background_tile_block(u8 *r5);
 /* generated wrapper: sub_8049F70 calls its typed function setup_background_tile_block directly (C values, no guest registers) */
 static inline void call_sub_8049F70_sceneUpdate_804A078(u32 r5) {
-    setup_background_tile_block(r5);
+    setup_background_tile_block(G(u8, r5));
 }
 
 /* Scene state, layout as this function uses it. */
@@ -11898,10 +11906,10 @@ static inline call_submenu_confirmSelection_result call_submenu_confirmSelection
     return (call_submenu_confirmSelection_result){ R5, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base);
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base);
 /* generated wrapper: menu_adjustCursorOrValue_811F7F8 calls its typed function adjust_menu_cursor directly (C values, no guest registers) */
 static inline void call_menu_adjustCursorOrValue_811F7F8(u32 keys, u32 options, u32 mode, u32 menuOffset, u32 base) {
-    adjust_menu_cursor(keys, options, mode, menuOffset, base);
+    adjust_menu_cursor(keys, options, mode, menuOffset, G(u8, base));
 }
 
 void draw_chip_select_name_and_icon_rows(SubMenu *state);
@@ -12005,10 +12013,10 @@ static inline void call_battle_drawChipSelectNameAndIconRows(u32 state) {
     draw_chip_select_name_and_icon_rows(G(SubMenu, state));
 }
 
-u32 copy_menu_background_tiles(u32 menu);
+u32 copy_menu_background_tiles(SubMenu *menu);
 /* generated wrapper: menuCopyBackgroundTiles_804A7C0 calls its typed function copy_menu_background_tiles directly (C values, no guest registers) */
 static inline void call_menuCopyBackgroundTiles_804A7C0(u32 menu) {
-    copy_menu_background_tiles(menu);
+    copy_menu_background_tiles(G(SubMenu, menu));
 }
 
 void sub_804A9A0_run_fixed_layout(SubMenu *context);
@@ -12182,71 +12190,39 @@ Next e_giveChipStep(void) {
 }
 
 /* ── chatbox_startFadeOnIdle ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
-/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
-static inline bool call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(u32 flag_mask) {
-    u32 result = chatbox_mask_eFlags(flag_mask);
-    return result == 0;
-}
-
-typedef struct { u32 r0; } call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle call_chatbox_GetState_8045F4C_chatbox_startFadeOnIdle(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_chatbox_startFadeOnIdle){ R0 };
-}
-
+u32 chatbox_get_state(void);
 u32 spin_menu_cursor(s32 position, SubMenu *menu);
-/* generated wrapper: pet_menuSpinCursorStep calls its typed function spin_menu_cursor directly (C values, no guest registers) */
-static inline SubMenu *call_pet_menuSpinCursorStep(u32 r0, SubMenu *menu) {
-    spin_menu_cursor((s32)r0, menu);
-    return menu;
-}
-
-typedef struct { SubMenu *r5; } call_SetScreenFade_result_chatbox_startFadeOnIdle;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_chatbox_startFadeOnIdle call_SetScreenFade_chatbox_startFadeOnIdle(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_chatbox_startFadeOnIdle){ G(SubMenu, R5) };
-}
-
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 void queue_scroll_knob(SubMenu *context);
-/* generated wrapper: menu_queueScrollKnob_804AA58 calls its typed function queue_scroll_knob directly (C values, no guest registers) */
-static inline void call_menu_queueScrollKnob_804AA58(u32 context) {
-    queue_scroll_knob(G(SubMenu, context));
-}
-
-/* Fields of the menu control block in r5 */
-enum {
-    MENU_STATE  = 0x00,   /* u8: current menu state */
-    MENU_STEP   = 0x03,   /* u8: step within the state */
-    MENU_CURSOR = 0x1E    /* u16: cursor value handed to the cursor spin step */
-};
 
 enum {
-    MENU_STATE_SPIN_CURSOR = 0x04,
-    MENU_STATE_FADE        = 0x10
+    CHATBOX_IDLE_FLAG         = 0x80,  /* both chatbox flags must be set to leave the state */
+    CHATBOX_IDLE_CONFIRM_FLAG = 0x20,
+    MENU_STATE_SPIN_CURSOR    = 0x04,
+    MENU_STATE_FADE           = 0x10,
+    MENU_EXIT_FADE_TYPE       = 0x0C,
+    MENU_EXIT_FADE_STEP       = 0x10,
+    FIRST_FADE_SLOT_OFFSET    = 0
 };
 
 /* Once the chatbox is idle (both flags set), leave the current menu state:
  * either go back to the cursor-spin state or start a screen fade.
  * The scroll knob is queued for drawing either way. */
 void chatbox_start_fade_on_idle(SubMenu *menu) {
-    if (!call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x80) && !call_chatbox_mask_eFlags2009F38_chatbox_startFadeOnIdle(0x20)) {
-        if (call_chatbox_GetState_8045F4C_chatbox_startFadeOnIdle().r0 != 0) {
+    if (chatbox_mask_eFlags(CHATBOX_IDLE_FLAG) != 0 && chatbox_mask_eFlags(CHATBOX_IDLE_CONFIRM_FLAG) != 0) {
+        if (chatbox_get_state() != 0) {
             menu->idx_00 = MENU_STATE_SPIN_CURSOR;
             menu->JumpOffset03 = 0;
-            menu = call_pet_menuSpinCursorStep(menu->EntryCount, menu);
+            spin_menu_cursor(menu->EntryCount, menu);
         } else {
             menu->idx_00 = MENU_STATE_FADE;
-            menu = call_SetScreenFade_chatbox_startFadeOnIdle(0xC, 0x10).r5;
+            set_screen_fade(MENU_EXIT_FADE_TYPE, MENU_EXIT_FADE_STEP, 0, (uintptr_t)menu,
+                            FIRST_FADE_SLOT_OFFSET);
         }
     }
 
-    call_menu_queueScrollKnob_804AA58((uintptr_t)menu);
+    queue_scroll_knob(menu);
 }
 
 /* chatbox_startFadeOnIdle(r5 = menu control block) */
@@ -12781,46 +12757,46 @@ enum {
 
 /* Draw each column of the chip list menu and copy it to the background.
  * Returns the row value the last background copy leaves behind. */
-u32 copy_menu_background_tiles(u32 menu) {
+u32 copy_menu_background_tiles(SubMenu *menu) {
     call_CopyBackgroundTiles_result_menuCopyBackgroundTiles_804A7C0 copy;
 
     /* fighter names */
     call_battle_drawChipSelectFighterNames_81200EC_menuCopyBackgroundTiles_804A7C0(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20345FC, FIGHTER_NAME_PALETTE, LIST_ROWS);
+        MENU_LIST_POSITION((u32)(uintptr_t)menu), A_unk_202A3E0, A_eTileIds20345FC, FIGHTER_NAME_PALETTE, LIST_ROWS);
     call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(FIGHTER_NAMES_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
                              A_eTileIds20345FC, FIGHTER_NAMES_WIDTH, PANEL_HEIGHT);
 
     /* folder chip graphics */
     call_battle_loadFolderChipGfx_8120390(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds20346DC, A_byte_804A264,
+        MENU_LIST_POSITION((u32)(uintptr_t)menu), A_unk_202A3E0, A_eTileIds20346DC, A_byte_804A264,
         FOLDER_CHIP_GFX_VRAM, LIST_ROWS);
     call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(FOLDER_CHIP_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
                              A_eTileIds20346DC, FOLDER_CHIP_WIDTH, PANEL_HEIGHT);
 
     /* chip folder / pack column */
     call_battle_buildChipFolderOamPack_81203E4(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds2034714, CHIP_FOLDER_PACK_TILE_ENTRY,
+        MENU_LIST_POSITION((u32)(uintptr_t)menu), A_unk_202A3E0, A_eTileIds2034714, CHIP_FOLDER_PACK_TILE_ENTRY,
         CHIP_FOLDER_PACK_VRAM, LIST_ROWS);
     call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(CHIP_FOLDER_PACK_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
                              A_eTileIds2034714, CHIP_FOLDER_PACK_WIDTH, PANEL_HEIGHT);
 
     /* chip icons */
     call_battle_loadChipIconSlots_8120458_menuCopyBackgroundTiles_804A7C0(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, A_eTileIds203474C, CHIP_ICON_TILE_ENTRY,
+        MENU_LIST_POSITION((u32)(uintptr_t)menu), A_unk_202A3E0, A_eTileIds203474C, CHIP_ICON_TILE_ENTRY,
         LIST_ROWS);
     call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(CHIP_ICON_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
                              A_eTileIds203474C, CHIP_ICON_WIDTH, PANEL_HEIGHT);
 
     /* pack entries */
     call_battle_fillChipPackEntries_81204C4(
-        MENU_LIST_POSITION(menu), A_unk_202A3E0, eTileIds2034768, PACK_ENTRY_TILE_ENTRY,
+        MENU_LIST_POSITION((u32)(uintptr_t)menu), A_unk_202A3E0, eTileIds2034768, PACK_ENTRY_TILE_ENTRY,
         LIST_ROWS);
     call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(PACK_ENTRY_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
                              A_eTileIds2034768, PACK_ENTRY_WIDTH, PANEL_HEIGHT);
 
     /* last panel column */
     call_battle_decodePanelTiles_8120618(
-        MENU_LIST_POSITION(menu), G(BattleObject, A_unk_202A3E0), eTileIds20347A0, LAST_PANEL_TILE_ENTRY,
+        MENU_LIST_POSITION((u32)(uintptr_t)menu), G(BattleObject, A_unk_202A3E0), eTileIds20347A0, LAST_PANEL_TILE_ENTRY,
         LIST_ROWS);
     copy = call_CopyBackgroundTiles_menuCopyBackgroundTiles_804A7C0(PANEL_COLUMN(LAST_PANEL_COLUMN), PANEL_ROW, BG_TILE_BLOCK,
                              A_eTileIds20347A0, LAST_PANEL_WIDTH, PANEL_HEIGHT);
@@ -12832,7 +12808,7 @@ u32 copy_menu_background_tiles(u32 menu) {
 Next menuCopyBackgroundTiles_804A7C0(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    copy_menu_background_tiles(R5);
+    copy_menu_background_tiles(G(SubMenu, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -12840,10 +12816,10 @@ Next menuCopyBackgroundTiles_804A7C0(void) {
 
 /* ── battle_drawChipSelectNameAndIconRows ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 palette, s32 count);
+void draw_chip_select_names(u32 first_index, ChipFolderEntry *list, u16 *dest, u32 palette, s32 count);
 /* generated wrapper: battle_drawChipSelectFighterNames_81200EC calls its typed function draw_chip_select_names directly (C values, no guest registers) */
 static inline void call_battle_drawChipSelectFighterNames_81200EC(u32 first_index, u32 list, u32 dest, u32 palette, u32 r5) {
-    draw_chip_select_names(first_index, list, dest, palette, (s32)r5);
+    draw_chip_select_names(first_index, G(ChipFolderEntry, list), G(u16, dest), palette, (s32)r5);
 }
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);

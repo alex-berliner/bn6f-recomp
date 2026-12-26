@@ -584,30 +584,24 @@ Next SeasideTown_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_SeasideTown_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_SeasideTown_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
-/* Seaside Town's animated-tile script lists (off_8059678), one per map index (0..4).
- * Each entry points to a 0xFFFFFFFF-terminated array of GFX animation scripts. */
+/* Load the tile/palette animation scripts for the given Seaside Town map (0..4).
+ * off_8059678 has one script list per map, each a 0xFFFFFFFF-terminated array of GFX animation scripts. */
+static void seaside_town_load_gfx_anims(u32 map_index) {
 
-/* Byte offset of a map's entry in the script-list table. */
-static u32 seaside_gfx_anim_offset(u32 map_index) {
-    return map_index << 2;
+    u32 *anim_scripts = off_8059678[map_index];
+    call_LoadGFXAnims_SeasideTown_LoadGFXAnims(anim_scripts);
 }
 
-/* Load the tile/palette animation scripts for the given Seaside Town map. */
-static void seaside_town_load_gfx_anims(u32 table_offset) {
-    /* the offset is always a whole number of entries */
-    call_LoadGFXAnims_SeasideTown_LoadGFXAnims(off_8059678[table_offset >> 2]);
-}
-
-/* SeasideTown_LoadGFXAnims(r1 = map index); other outputs are what LoadGFXAnims leaves.
- * The original scales r1 in place, so r1 holds the byte offset when LoadGFXAnims
- * leaves it untouched. */
+/* SeasideTown_LoadGFXAnims(r1 = map index). The original scales r1 to the table byte offset
+ * before loading, so it is set ahead of the call; LoadGFXAnims may then change it. */
 Next SeasideTown_LoadGFXAnims(void) {
-    R1 = seaside_gfx_anim_offset(R1);
-    seaside_town_load_gfx_anims(R1);
+    u32 map_index = R1;
+    R1 = map_index << 2;
+    seaside_town_load_gfx_anims(map_index);
     RETURN_TO_CALLER();
 }
 

@@ -10,6 +10,7 @@
 #include <stddef.h>
 
 typedef struct EnemyListEntry EnemyListEntry;
+typedef struct EnemySpawnEntry EnemySpawnEntry;
 typedef struct MPlayStopTrack MPlayStopTrack;
 typedef struct ParentLinkRecord ParentLinkRecord;
 typedef struct Rec_Rec_draw_bbs_request_tiles_bbs_state_unk_28 Rec_Rec_draw_bbs_request_tiles_bbs_state_unk_28;
@@ -26,6 +27,7 @@ typedef struct Rec_clear_chain_link_next Rec_clear_chain_link_next;
 typedef struct Rec_clear_chain_link_node Rec_clear_chain_link_node;
 typedef struct Rec_clear_chain_link_owner Rec_clear_chain_link_owner;
 typedef struct Rec_clear_chain_link_prev Rec_clear_chain_link_prev;
+typedef struct Rec_clear_impact_slot_linkedObject Rec_clear_impact_slot_linkedObject;
 typedef struct Rec_cutscene_step_move_by_phase_table_table Rec_cutscene_step_move_by_phase_table_table;
 typedef struct Rec_extract_gold_output_entry_addr Rec_extract_gold_output_entry_addr;
 typedef struct Rec_gather_mystery_data_for_navi_state Rec_gather_mystery_data_for_navi_state;
@@ -2565,7 +2567,7 @@ _Static_assert(sizeof(Rec_close_navi_select_battle_obj) == 124, "Rec_close_navi_
 /* 0x00000000 Rec_check_version_boss_spawn_table: one record, 16 bytes, what these parameters point to: check_version_boss_spawn(table); field names are offsets, not meanings (python3 tools/param_types.py show battle_checkVersionBossSpawn) */
 typedef struct Rec_check_version_boss_spawn_table {
     u8 pad_00[12];   /* 0x00 */
-    u32 unk_0C;   /* 0x0C */
+    EnemySpawnEntry *unk_0C;   /* 0x0C -> EnemySpawnEntry */
 } Rec_check_version_boss_spawn_table;
 _Static_assert(sizeof(Rec_check_version_boss_spawn_table) == 16, "Rec_check_version_boss_spawn_table");
 
@@ -10830,7 +10832,7 @@ _Static_assert(sizeof(Rec_write_menu_result_record) == 2, "Rec_write_menu_result
 /* 0x00000000 Rec_InitializeStructsOfObjectType_ObjectInitializationTable: a table of records, stride 16, 16 bytes, what these values point to: ('InitializeStructsOfObjectType_ObjectInitializationTable',), initialize_structs_of_object_type(table_entry); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_InitializeStructsOfObjectType_ObjectInitializationTable {
     u32 unk_00;   /* 0x00 */
-    u32 unk_04;   /* 0x04 */
+    BattleObject *unk_04;   /* 0x04 -> BattleObject */
     u16 unk_08;   /* 0x08 */
     u8 unk_0A;   /* 0x0A */
     u8 unk_0B;   /* 0x0B */
@@ -11691,7 +11693,7 @@ typedef struct Rec_shift_chip_select_up_chip_info {
     u8 unk_05;   /* 0x05 */
     u8 unk_06;   /* 0x06 */
     u8 unk_07;   /* 0x07 */
-    u32 unk_08;   /* 0x08 */
+    u16 *unk_08;   /* 0x08 -> u16 */
 } Rec_shift_chip_select_up_chip_info;
 _Static_assert(sizeof(Rec_shift_chip_select_up_chip_info) == 12, "Rec_shift_chip_select_up_chip_info");
 
@@ -13734,7 +13736,7 @@ _Static_assert(sizeof(Rec_run_entity_state_handler_entity) == 2, "Rec_run_entity
 typedef struct Rec_find_first_chip_with_flag_slot {
     u8 unk_00;   /* 0x00 */
     u8 pad_01[7];   /* 0x01 */
-    u32 unk_08;   /* 0x08 */
+    u16 *unk_08;   /* 0x08 -> u16 */
 } Rec_find_first_chip_with_flag_slot;
 _Static_assert(sizeof(Rec_find_first_chip_with_flag_slot) == 12, "Rec_find_first_chip_with_flag_slot");
 
@@ -13777,9 +13779,9 @@ typedef struct Rec_draw_highlighted_mail_entry_entry {
     u8 pad_00[8];   /* 0x00 */
     u8 unk_08;   /* 0x08 */
     u8 pad_09[19];   /* 0x09 */
-    u32 unk_1C;   /* 0x1C */
+    u32 *unk_1C;   /* 0x1C -> u32 */
     u8 pad_20[4];   /* 0x20 */
-    u32 unk_24;   /* 0x24 */
+    u16 *unk_24;   /* 0x24 -> u16 */
     u32 unk_28;   /* 0x28 */
 } Rec_draw_highlighted_mail_entry_entry;
 _Static_assert(sizeof(Rec_draw_highlighted_mail_entry_entry) == 44, "Rec_draw_highlighted_mail_entry_entry");
@@ -15525,7 +15527,7 @@ _Static_assert(sizeof(Rec_sprite_update_animation_data_ptr) == 13, "Rec_sprite_u
 
 /* 0x00000000 Rec_fill_all_tilemaps_desc: one record, 12 bytes, what these values point to: off_81330CC, fill_all_tilemaps(desc); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_fill_all_tilemaps_desc {
-    u32 unk_00;   /* 0x00 */
+    u16 *unk_00;   /* 0x00 -> u16 */
     u32 unk_04;   /* 0x04 */
     u8 unk_08;   /* 0x08 */
     u8 unk_09;   /* 0x09 */
@@ -19607,7 +19609,7 @@ typedef struct ReqBBSTextPointers {
 } ReqBBSTextPointers;
 _Static_assert(sizeof(ReqBBSTextPointers) == 24, "ReqBBSTextPointers");
 
-/* 0x00000000 MatchEntry: One 8-byte table entry; layout as this function uses it. layout as battleFindEntryByFieldByte_8047456 uses it */
+/* 0x00000000 MatchEntry: One 8-byte table entry layout as battleFindEntryByFieldByte_8047456 uses it */
 typedef struct MatchEntry {
     u8 pad_00[4];
     u8 Key;
@@ -19615,7 +19617,7 @@ typedef struct MatchEntry {
 } MatchEntry;
 _Static_assert(sizeof(MatchEntry) == 8, "MatchEntry");
 
-/* 0x00000000 PlayerOffsetRecord: One 8-byte record of a player-offset list (layout as this function uses it). layout as battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA uses it */
+/* 0x00000000 PlayerOffsetRecord: One 8-byte record of a player-offset list layout as battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA uses it */
 typedef struct PlayerOffsetRecord {
     struct {
         s8 dx;
@@ -19624,7 +19626,7 @@ typedef struct PlayerOffsetRecord {
 } PlayerOffsetRecord;
 _Static_assert(sizeof(PlayerOffsetRecord) == 8, "PlayerOffsetRecord");
 
-/* 0x00000000 FolderEntryRecord: One chip-select record for a battle folder entry; layout as this function uses it. layout as battle_BuildFolderEntryRecords_8027EE8 uses it */
+/* 0x00000000 FolderEntryRecord: One chip-select record for a battle folder entry layout as battle_BuildFolderEntryRecords_8027EE8 uses it */
 typedef struct FolderEntryRecord {
     u8 unk_00;
     u8 pad_01[7];
@@ -19632,9 +19634,11 @@ typedef struct FolderEntryRecord {
 } FolderEntryRecord;
 _Static_assert(sizeof(FolderEntryRecord) == 12, "FolderEntryRecord");
 
-/* 0x00000000 ChipFolderEntry: One entry of the source chip table; layout as this function uses it. layout as battle_buildChipFolderOamPack_81203E4 uses it */
+/* 0x00000000 ChipFolderEntry: One entry of the source chip table layout as battle_buildChipFolderOamPack_81203E4 uses it */
 typedef struct ChipFolderEntry {
-    u8 pad_00[0x1C];
+    u8 pad_00[0x14];
+    u32 unk_14;   /* 0x14: low halfword nonzero: drawn; high halfword: the number shown (battle_decodePanelTiles_8120618) */
+    u8 pad_18[4];
     u16 PackedChipId;
     u8 pad_1E[2];
 } ChipFolderEntry;
@@ -19647,7 +19651,7 @@ typedef struct ChipTilePair {
 } ChipTilePair;
 _Static_assert(sizeof(ChipTilePair) == 8, "ChipTilePair");
 
-/* 0x00000000 NaviListDetail: One entry of the detail list at unk_2024394 (layout as this function uses it). layout as battle_buildPetNaviList_8127638 uses it */
+/* 0x00000000 NaviListDetail: One entry of the detail list at unk_2024394 layout as battle_buildPetNaviList_8127638 uses it */
 typedef struct NaviListDetail {
     u8 NaviId;
     u8 pad_01[1];
@@ -19655,7 +19659,7 @@ typedef struct NaviListDetail {
 } NaviListDetail;
 _Static_assert(sizeof(NaviListDetail) == 4, "NaviListDetail");
 
-/* 0x00000000 EnemyListEntry: One entry of the object's state-entry list; layout as this function uses it. layout as battle_getEnemyIconFlags_80AA824 uses it */
+/* 0x00000000 EnemyListEntry: One entry of the object's state-entry list layout as battle_getEnemyIconFlags_80AA824 uses it */
 typedef struct EnemyListEntry {
     u8 Kind;
     u8 unk_01;
@@ -19664,7 +19668,7 @@ typedef struct EnemyListEntry {
 } EnemyListEntry;
 _Static_assert(sizeof(EnemyListEntry) == 4, "EnemyListEntry");
 
-/* 0x00000000 AttackPatternStep: One entry of an attack pattern, layout as this function uses it: a tag and a panel offset. layout as battle_pickAttackPanel uses it */
+/* 0x00000000 AttackPatternStep: One entry of an attack pattern a tag and a panel offset. layout as battle_pickAttackPanel uses it */
 typedef struct AttackPatternStep {
     u8 kind;
     s8 dx;
@@ -19672,7 +19676,7 @@ typedef struct AttackPatternStep {
 } AttackPatternStep;
 _Static_assert(sizeof(AttackPatternStep) == 3, "AttackPatternStep");
 
-/* 0x00000000 SmashSoundTrack: layout as this function uses it: one track of a sound player; layout as battle_smashApplyState uses it */
+/* 0x00000000 SmashSoundTrack: one track of a sound player; layout as battle_smashApplyState uses it */
 typedef struct SmashSoundTrack {
     u8 flags;
     u8 pad_01[18];
@@ -19681,14 +19685,14 @@ typedef struct SmashSoundTrack {
 } SmashSoundTrack;
 _Static_assert(sizeof(SmashSoundTrack) == 80, "SmashSoundTrack");
 
-/* 0x00000000 MirrorHelperSlot: The memory at the slot address, layout as this function uses it: the helper record sits inside it. layout as battle_spawnMirrorFacingHelper_80280E0 uses it */
+/* 0x00000000 MirrorHelperSlot: The memory at the slot address the helper record sits inside it. layout as battle_spawnMirrorFacingHelper_80280E0 uses it */
 typedef struct MirrorHelperSlot {
     u8 pad_00[0x60];
     Rec_spawn_mirror_facing_helper_record helper;
 } MirrorHelperSlot;
 _Static_assert(sizeof(MirrorHelperSlot) == 111, "MirrorHelperSlot");
 
-/* 0x00000000 TextSlot: One expanded command slot, layout as this function uses it. layout as chatbox_buildTextRecordTable_803BEC0 uses it */
+/* 0x00000000 TextSlot: One expanded command slot layout as chatbox_buildTextRecordTable_803BEC0 uses it */
 typedef struct TextSlot {
     u16 Header;
     u8 Code;
@@ -19705,7 +19709,7 @@ typedef struct TableOpPair {
 } TableOpPair;
 _Static_assert(sizeof(TableOpPair) == 2, "TableOpPair");
 
-/* 0x00000000 LinkEntry_e_compareLinkStates: layout as this function uses it: one link entry; layout as e_compareLinkStates uses it */
+/* 0x00000000 LinkEntry_e_compareLinkStates: one link entry; layout as e_compareLinkStates uses it */
 typedef struct LinkEntry_e_compareLinkStates {
     u8 pad_00[8];
     u16 State;
@@ -19713,7 +19717,7 @@ typedef struct LinkEntry_e_compareLinkStates {
 } LinkEntry_e_compareLinkStates;
 _Static_assert(sizeof(LinkEntry_e_compareLinkStates) == 16, "LinkEntry_e_compareLinkStates");
 
-/* 0x00000000 BattleHand: Battle hand, layout as this function uses it: a chip count, then a list of chip IDs. layout as getCurChipInBattleHand_8010004 uses it */
+/* 0x00000000 BattleHand: Battle hand a chip count, then a list of chip IDs. layout as getCurChipInBattleHand_8010004 uses it */
 typedef struct BattleHand {
     u8 ChipCount;
     u8 pad_01[1];
@@ -19721,14 +19725,14 @@ typedef struct BattleHand {
 } BattleHand;
 _Static_assert(sizeof(BattleHand) == 2, "BattleHand");
 
-/* 0x00000000 MysteryDataRewardEntry: One entry of a Mystery Data reward list, layout as this function uses it. layout as getMysteryDataRewards uses it */
+/* 0x00000000 MysteryDataRewardEntry: One entry of a Mystery Data reward list layout as getMysteryDataRewards uses it */
 typedef struct MysteryDataRewardEntry {
     u8 unk_00; /* zero ends the list */
     u8 pad_01[7];
 } MysteryDataRewardEntry;
 _Static_assert(sizeof(MysteryDataRewardEntry) == 8, "MysteryDataRewardEntry");
 
-/* 0x00000000 IdListStruct: layout as this function uses it; layout as initIdListStruct_800A964 uses it */
+/* 0x00000000 IdListStruct:; layout as initIdListStruct_800A964 uses it */
 typedef struct IdListStruct {
     u8 pad_00[2];
     u8 Ids[12];
@@ -19736,7 +19740,7 @@ typedef struct IdListStruct {
 } IdListStruct;
 _Static_assert(sizeof(IdListStruct) == 80, "IdListStruct");
 
-/* 0x00000000 SavedPlayerTrail: Player trail record in the save state, layout as this function uses it. layout as init_copyPlayerTrailFromSave uses it */
+/* 0x00000000 SavedPlayerTrail: Player trail record in the save state layout as init_copyPlayerTrailFromSave uses it */
 typedef struct SavedPlayerTrail {
     u8 unk_00;
     u8 header[9];
@@ -19753,7 +19757,7 @@ typedef struct IdValueTable {
 } IdValueTable;
 _Static_assert(sizeof(IdValueTable) == 76, "IdValueTable");
 
-/* 0x00000000 MenuListState: Menu list state, layout as this function uses it. layout as menu_clampListScrollAfterCountChange_8047CB6 uses it */
+/* 0x00000000 MenuListState: Menu list state layout as menu_clampListScrollAfterCountChange_8047CB6 uses it */
 typedef struct MenuListState {
     u8 pad_00[0x12];
     u16 ItemCount;        /* 0x12 */
@@ -19763,7 +19767,7 @@ typedef struct MenuListState {
 } MenuListState;
 _Static_assert(sizeof(MenuListState) == 26, "MenuListState");
 
-/* 0x00000000 ObjectTileBlocks: Where an object's two tile blocks start, as tile numbers in object VRAM; layout as this function uses it. layout as object_clearVramTileBlocks_8119F88 uses it */
+/* 0x00000000 ObjectTileBlocks: Where an object's two tile blocks start, as tile numbers in object VRAM layout as object_clearVramTileBlocks_8119F88 uses it */
 typedef struct ObjectTileBlocks {
     u32 FirstTile;
     u8 pad_04[4];
@@ -19799,7 +19803,7 @@ typedef struct TornadoMapObject {
 } TornadoMapObject;
 _Static_assert(sizeof(TornadoMapObject) == 44, "TornadoMapObject");
 
-/* 0x00000000 TornadoSaveState: Saved tornado state, layout as this function uses it: one array per field, indexed by tornado slot. layout as owMapObject_weatherTornado_restoreState_80A9268 uses it */
+/* 0x00000000 TornadoSaveState: Saved tornado state one array per field, indexed by tornado slot. layout as owMapObject_weatherTornado_restoreState_80A9268 uses it */
 typedef struct TornadoSaveState {
     u8 pad_00[0x28];
     u8 CurAction[3];
@@ -19814,7 +19818,7 @@ typedef struct TornadoSaveState {
 } TornadoSaveState;
 _Static_assert(sizeof(TornadoSaveState) == 76, "TornadoSaveState");
 
-/* 0x00000000 TornadoSaveBuffer: Save buffer for the weather tornadoes, layout as this function uses it. layout as owMapObject_weatherTornado_saveState_80A9218 uses it */
+/* 0x00000000 TornadoSaveBuffer: Save buffer for the weather tornadoes layout as owMapObject_weatherTornado_saveState_80A9218 uses it */
 typedef struct TornadoSaveBuffer {
     u8 pad_00[0x28];
     u8 CurAction[3];   /* 0x28 */
@@ -19829,7 +19833,7 @@ typedef struct TornadoSaveBuffer {
 } TornadoSaveBuffer;
 _Static_assert(sizeof(TornadoSaveBuffer) == 76, "TornadoSaveBuffer");
 
-/* 0x00000000 CutsceneDirOffset: One position offset next to the player, in whole units (layout as this function uses it). layout as ow_applyCutsceneDirOffset uses it */
+/* 0x00000000 CutsceneDirOffset: One position offset next to the player, in whole units layout as ow_applyCutsceneDirOffset uses it */
 typedef struct CutsceneDirOffset {
     u16 X;
     u16 Y;
@@ -19838,7 +19842,7 @@ typedef struct CutsceneDirOffset {
 } CutsceneDirOffset;
 _Static_assert(sizeof(CutsceneDirOffset) == 8, "CutsceneDirOffset");
 
-/* 0x00000000 FlaggedTileState: layout as this function uses it; layout as ow_clearFlaggedMapTiles_808D11C uses it */
+/* 0x00000000 FlaggedTileState:; layout as ow_clearFlaggedMapTiles_808D11C uses it */
 typedef struct FlaggedTileState {
     u8 pad_00[8];
     u8 TileRow;                        /* tile handed to the address resolver */
@@ -19848,7 +19852,7 @@ typedef struct FlaggedTileState {
 } FlaggedTileState;
 _Static_assert(sizeof(FlaggedTileState) == 152, "FlaggedTileState");
 
-/* 0x00000000 SlipRunDirEntry: One facing direction's entry in a slip-run table, layout as this function uses it. layout as ow_initSlipRunDirs uses it */
+/* 0x00000000 SlipRunDirEntry: One facing direction's entry in a slip-run table layout as ow_initSlipRunDirs uses it */
 typedef struct SlipRunDirEntry {
     u32 unk_00;
     u32 RunDelta38;    /* copied to the player's Unk_38 */
@@ -19856,14 +19860,14 @@ typedef struct SlipRunDirEntry {
 } SlipRunDirEntry;
 _Static_assert(sizeof(SlipRunDirEntry) == 12, "SlipRunDirEntry");
 
-/* 0x00000000 ChipListEntry: One entry of the chip list, layout as this function uses it. layout as packSelectionSlots_8126494 uses it */
+/* 0x00000000 ChipListEntry: One entry of the chip list layout as packSelectionSlots_8126494 uses it */
 typedef struct ChipListEntry {
     u16 ChipID;   /* 0 = empty */
     u8 pad_02[2];
 } ChipListEntry;
 _Static_assert(sizeof(ChipListEntry) == 4, "ChipListEntry");
 
-/* 0x00000000 FinishTrackRecord: A music track, layout as this function uses it. layout as ply_fine uses it */
+/* 0x00000000 FinishTrackRecord: A music track layout as ply_fine uses it */
 typedef struct FinishTrackRecord {
     u8 flags;                           /* cleared to stop playback */
     u8 pad_01[31];
@@ -19871,7 +19875,7 @@ typedef struct FinishTrackRecord {
 } FinishTrackRecord;
 _Static_assert(sizeof(FinishTrackRecord) == 36, "FinishTrackRecord");
 
-/* 0x00000000 ChipFlagMergeRecord: The object whose flag bit is merged; layout as this function uses it. layout as processChipCommandQueue_8029224 uses it */
+/* 0x00000000 ChipFlagMergeRecord: The object whose flag bit is merged layout as processChipCommandQueue_8029224 uses it */
 typedef struct ChipFlagMergeRecord {
     u8 pad_00[0x3A];
     u16 flags;          /* 0x3A */
@@ -19879,7 +19883,7 @@ typedef struct ChipFlagMergeRecord {
 } ChipFlagMergeRecord;
 _Static_assert(sizeof(ChipFlagMergeRecord) == 62, "ChipFlagMergeRecord");
 
-/* 0x00000000 RewardEntry: One entry of an area's reward list (layout as this function uses it). layout as reqBBS_processCompletedRewards uses it */
+/* 0x00000000 RewardEntry: One entry of an area's reward list layout as reqBBS_processCompletedRewards uses it */
 typedef struct RewardEntry {
     u8 slot;        /* 1-based reward slot, 0 ends the list */
     u8 pad_01[3];
@@ -19887,7 +19891,7 @@ typedef struct RewardEntry {
 } RewardEntry;
 _Static_assert(sizeof(RewardEntry) == 8, "RewardEntry");
 
-/* 0x00000000 OrderedChip: One ordered chip; layout as this function uses it. layout as req_takeOrderedChips uses it */
+/* 0x00000000 OrderedChip: One ordered chip layout as req_takeOrderedChips uses it */
 typedef struct OrderedChip {
     u16 ItemId;        /* id passed to the purchase counter */
     u8 pad_02[0x1A];
@@ -19895,7 +19899,7 @@ typedef struct OrderedChip {
 } OrderedChip;
 _Static_assert(sizeof(OrderedChip) == 32, "OrderedChip");
 
-/* 0x00000000 GroundmanSaveRecord: One entry of a map's save list, layout as this function uses it. layout as saveGroundmanMinigameData uses it */
+/* 0x00000000 GroundmanSaveRecord: One entry of a map's save list layout as saveGroundmanMinigameData uses it */
 typedef struct GroundmanSaveRecord {
     u8 Slot;        /* save slot, 0 ends the list */
     u8 pad_01[3];
@@ -19903,7 +19907,7 @@ typedef struct GroundmanSaveRecord {
 } GroundmanSaveRecord;
 _Static_assert(sizeof(GroundmanSaveRecord) == 8, "GroundmanSaveRecord");
 
-/* 0x00000000 MPlayStopTrack: One music player track, layout as this function uses it; layout as sound_mplayStop uses it */
+/* 0x00000000 MPlayStopTrack: One music player track; layout as sound_mplayStop uses it */
 typedef struct MPlayStopTrack {
     u8 Flags;           /* 0x00 */
     u8 pad_01[14];
@@ -19918,7 +19922,7 @@ typedef struct MPlayStopTrack {
 } MPlayStopTrack;
 _Static_assert(sizeof(MPlayStopTrack) == 80, "MPlayStopTrack");
 
-/* 0x00000000 CutsceneSourceRecord: Source record, layout as this function uses it. layout as sub_80871F4 uses it */
+/* 0x00000000 CutsceneSourceRecord: Source record layout as sub_80871F4 uses it */
 typedef struct CutsceneSourceRecord {
     u8 unk_00[5];
     u8 header[9];
@@ -19927,7 +19931,7 @@ typedef struct CutsceneSourceRecord {
 } CutsceneSourceRecord;
 _Static_assert(sizeof(CutsceneSourceRecord) == 148, "CutsceneSourceRecord");
 
-/* 0x00000000 TableEntry: Layout as this function uses it: only the leading byte is read. layout as table_findFirstOccupiedEntry_8028050 uses it */
+/* 0x00000000 TableEntry: only the leading byte is read. layout as table_findFirstOccupiedEntry_8028050 uses it */
 typedef struct TableEntry {
     u8 Mark;
     u8 pad_01[11];
@@ -19948,6 +19952,374 @@ typedef struct ParentLinkRecord {
     u8 ParentInfo[2];   /* 0x06 */
 } ParentLinkRecord;
 _Static_assert(sizeof(ParentLinkRecord) == 8, "ParentLinkRecord");
+
+/* 0x00000000 StartScreen: the title screen's state (bn6f/include/structs/StartScreen.inc) */
+typedef struct StartScreen {
+    u8 JumpTableOff_00;   /* 0x00 */
+    u8 JumpTableOff_01;   /* 0x01 */
+    u8 Unk_02;   /* 0x02 */
+    u8 Unk_03;   /* 0x03 */
+    u16 LogoShowTimer;   /* 0x04 */
+    u8 Unk_06;   /* 0x06 */
+    u8 Unk_07;   /* 0x07 */
+    u8 CurrCursorPos;   /* 0x08 */
+    u8 NumChoices;   /* 0x09 */
+    u16 AchievmentFlags;   /* 0x0A */
+    u8 Unk_0C;   /* 0x0C */
+    u8 Und_0D;   /* 0x0D */
+    u8 Unk_0E;   /* 0x0E */
+    u8 Unk_0F;   /* 0x0F */
+    u8 pad_10[0x10];   /* 0x10 */
+} StartScreen;
+_Static_assert(sizeof(StartScreen) == 32, "StartScreen");
+
+/* 0x00000000 ChipCountRow: one chip's row of the table at eToolkit.Unk2002230_Ptr: a count per folder slot, then four halfwords */
+typedef struct ChipCountRow {
+    u8 Count[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} ChipCountRow;
+_Static_assert(sizeof(ChipCountRow) == 12, "ChipCountRow");
+
+/* 0x00000000 EnemyActorRecord: one entry of EnemyVerActorTyAndAIIdxTable (3 bytes per enemy) */
+typedef struct EnemyActorRecord {
+    u8 version;   /* 0x00 */
+    u8 actorType;   /* 0x01 */
+    u8 aiIndex;   /* 0x02 */
+} EnemyActorRecord;
+_Static_assert(sizeof(EnemyActorRecord) == 3, "EnemyActorRecord");
+
+/* 0x00000000 Param2SlotList: the three object slots battle_getParam2RecordPtr selects with Param2 */
+typedef struct Param2SlotList {
+    BattleObject *Slots[3];   /* 0x00 */
+} Param2SlotList;
+_Static_assert(sizeof(Param2SlotList) == 12, "Param2SlotList");
+
+/* 0x00000000 TilemapHeader: a record; layout as getMapCellTileIds_80305E4 uses it */
+typedef struct TilemapHeader {
+    u8 pad_00[4];
+    u32 FirstLayerOffset;
+    u32 SecondLayerOffset;
+} TilemapHeader;
+_Static_assert(sizeof(TilemapHeader) == 12, "TilemapHeader");
+
+/* 0x00000000 RingEntry: A packet or ring slot: a header block followed by a payload block layout as rfu_stepRingEntryMatch_803F26C uses it */
+typedef struct RingEntry {
+    u8 unk_00;
+    u8 HeaderSequence;
+    u8 pad_02[10];
+    u8 PayloadStart;
+    u8 PayloadSequence;
+    u8 pad_0E[50];
+} RingEntry;
+_Static_assert(sizeof(RingEntry) == 64, "RingEntry");
+
+/* 0x00000000 LinkRecord_sub_81323B0: Link record layout as link_storeRecordsAndGetCounterSlot_81323B0 uses it */
+typedef struct LinkRecord_sub_81323B0 {
+    u8 Header;          /* top six bits set when valid */
+    u8 Id;              /* low nibble picks the slot */
+    u8 pad_02[14];
+} LinkRecord_sub_81323B0;
+_Static_assert(sizeof(LinkRecord_sub_81323B0) == 16, "LinkRecord_sub_81323B0");
+
+/* 0x00000000 AreaTableEntry: One entry of a per-area table layout as getAreaTableEntry_808FFC0 uses it */
+typedef struct AreaTableEntry {
+    u16 unk_00;
+    u16 unk_02;
+    u8 unk_04;
+    u8 pad_05[1];
+    u8 unk_06;
+    u8 pad_07[1];
+} AreaTableEntry;
+_Static_assert(sizeof(AreaTableEntry) == 8, "AreaTableEntry");
+
+/* 0x00000000 ChipSelectState: The chip select (Custom screen) state block layout as battle_initChipSelectState uses it */
+typedef struct ChipSelectState {
+    u8 pad_00[4];
+    u8 unk_04;
+    u8 unk_05;
+    u8 pad_06[1];
+    u8 unk_07;
+    u8 unk_08;
+    u8 unk_09;
+    u8 unk_0A;
+    u8 unk_0B;
+    u8 unk_0C;
+    u8 unk_0D;
+    u8 unk_0E;
+    u8 pad_0F[3];
+    u8 unk_12;
+    u8 pad_13[5];
+    u8 unk_18;
+    u8 unk_19;
+    u8 pad_1A[0xC];
+    u8 unk_26;
+    u8 unk_27;
+    u8 unk_28;
+    u8 unk_29;
+    u8 pad_2A[2];
+    u8 unk_2C;
+    u8 unk_2D;
+    u8 first_slots[3];
+    u8 pad_31[0xD];
+    u16 hp_3E;
+    u16 hp_40;
+    u16 hp_42;
+    u8 unk_44;
+    u8 pad_45[0x11];
+    u8 second_slots[6];
+    u8 pad_5C[8];
+} ChipSelectState;
+_Static_assert(sizeof(ChipSelectState) == 100, "ChipSelectState");
+
+/* 0x00000000 SelectionSlot: a record; layout as packSelectionSlots_8126494 uses it */
+typedef struct SelectionSlot {
+    union {
+        struct {
+            u32 word_00;
+            u32 word_04;
+            u32 word_08;
+        };
+        struct {
+            u16 unk_00;
+            u16 unk_02;
+            u16 unk_04;
+            u16 first_tile;
+            u16 second_tile;
+            u16 third_tile;
+        };
+    };
+} SelectionSlot;
+_Static_assert(sizeof(SelectionSlot) == 12, "SelectionSlot");
+
+/* 0x00000000 EventStepObject: the object that selects a state-table entry; layout as ow_runEventStepFromStateTable uses it */
+typedef struct EventStepObject {
+    u8 pad_00[0x5];
+    u8 active;
+    u8 pad_06[0xE];
+    u16 entryIndexBase;
+    u8 pad_16[0x2];
+    u16 entryIndexOffset;
+} EventStepObject;
+_Static_assert(sizeof(EventStepObject) == 26, "EventStepObject");
+
+/* 0x00000000 TornadoRingPoints: a record; layout as weatherComp_isTornadoInRing_809022C uses it */
+typedef struct TornadoRingPoints {
+    s16 X[30];
+    s16 Y[30];
+} TornadoRingPoints;
+_Static_assert(sizeof(TornadoRingPoints) == 120, "TornadoRingPoints");
+
+/* 0x00000000 TornadoWeatherRecord: the weather object that tests positions against the ring; layout as weatherComp_isTornadoInRing_809022C uses it */
+typedef struct TornadoWeatherRecord {
+    u8 pad_00[0x6];
+    u16 RingPointCount;
+    u8 pad_08[0x1];
+    u8 CrossingCount;
+    u8 pad_0A[0x36];
+    s16 TrackedX[3];
+    s16 TrackedY[3];
+} TornadoWeatherRecord;
+_Static_assert(sizeof(TornadoWeatherRecord) == 76, "TornadoWeatherRecord");
+
+/* 0x00000000 OwnedChipAttrTally: cleared as three words, counted as halfwords per attribute; layout as get_tallyOwnedChipsByAttr uses it */
+typedef struct OwnedChipAttrTally {
+    union {
+        struct {
+            u32 unk_00;
+            u32 unk_04;
+            u32 unk_08;
+        } words;
+        u16 by_attr[6];
+    };
+} OwnedChipAttrTally;
+_Static_assert(sizeof(OwnedChipAttrTally) == 12, "OwnedChipAttrTally");
+
+/* 0x00000000 NetScriptObject: Object that runs a net script layout as object_setNetScriptTimer uses it */
+typedef struct NetScriptObject {
+    u8 pad_00[0x2C];
+    u32 TimerDelay;
+} NetScriptObject;
+_Static_assert(sizeof(NetScriptObject) == 48, "NetScriptObject");
+
+/* 0x00000000 SequentialHalfRow: Tilemap buffer rows of two half-rows of tile numbers. layout as sprite_initSequentialIndices uses it */
+typedef struct SequentialHalfRow {
+    u16 entries[10];
+    u8 pad_14[10];
+} SequentialHalfRow;
+_Static_assert(sizeof(SequentialHalfRow) == 30, "SequentialHalfRow");
+
+/* 0x00000000 SequentialTilemap: a record; layout as sprite_initSequentialIndices uses it */
+typedef struct SequentialTilemap {
+    u8 pad_00[64];
+    SequentialHalfRow rows[5][2];
+} SequentialTilemap;
+_Static_assert(sizeof(SequentialTilemap) == 364, "SequentialTilemap");
+
+/* 0x00000000 CharCodeEntry: One entry of eCharCodeBuffer layout as convertByteStringToCharCodes uses it */
+typedef struct CharCodeEntry {
+    u8 pad_00[2];
+    u16 Code;
+    u8 pad_04[4];
+} CharCodeEntry;
+_Static_assert(sizeof(CharCodeEntry) == 8, "CharCodeEntry");
+
+/* 0x00000000 ShopChipSlot: One chip slot of the shop data and of the packed lists layout as packShopChipLists_8048DF8 uses it */
+typedef struct ShopChipSlot {
+    u8 entry_type;      /* 0 = empty slot */
+    u8 unk_01;
+    u16 chip_id;
+    u8 unk_04;
+    u8 is_base_slot;    /* 1 = stored without the special slot offset */
+    u16 unk_06;
+} ShopChipSlot;
+_Static_assert(sizeof(ShopChipSlot) == 8, "ShopChipSlot");
+
+/* 0x00000000 JoypadInputBlock: Input words read by the joypad update layout as battle_copyMaskedJoypadState_8137670 uses it */
+typedef struct JoypadInputBlock {
+    u8 pad_00[8];
+    u16 Held;
+    u16 Pressed;
+    u16 LowSensitivityHeld;
+} JoypadInputBlock;
+_Static_assert(sizeof(JoypadInputBlock) == 14, "JoypadInputBlock");
+
+/* 0x00000000 ActiveChipIconAttrs: attribute halfwords of one slot's two icon sprites; layout as recolorActiveChipIcons_80283C8 uses it */
+typedef struct ActiveChipIconAttrs {
+    u16 firstAttr[2];
+    u8 pad_04[0x1A];
+    u16 secondAttr[2];
+} ActiveChipIconAttrs;
+_Static_assert(sizeof(ActiveChipIconAttrs) == 34, "ActiveChipIconAttrs");
+
+/* 0x00000000 EnemySpawnEntry: One entry of a battle's enemy list layout as battle_checkVersionBossSpawn uses it */
+typedef struct EnemySpawnEntry {
+    u8 Kind;
+    u8 pad_01[1];
+    u8 EnemyIndexLow;
+    u8 EnemyIndexHigh;
+} EnemySpawnEntry;
+_Static_assert(sizeof(EnemySpawnEntry) == 4, "EnemySpawnEntry");
+
+/* 0x00000000 FolderChipSlot: the output words of one folder entry; layout as battle_loadFolderChipGfx_8120390 uses it */
+typedef struct FolderChipSlot {
+    u32 unk_00;
+    u32 unk_04;
+} FolderChipSlot;
+_Static_assert(sizeof(FolderChipSlot) == 8, "FolderChipSlot");
+
+/* 0x00000000 RfuFrameParams: Per link mode frame parameters; layout as rfu_STC_setSendData_org uses it */
+typedef struct RfuFrameParams {
+    u8 headerSize;
+    u8 pad_01[0xF];
+} RfuFrameParams;
+_Static_assert(sizeof(RfuFrameParams) == 16, "RfuFrameParams");
+
+/* 0x00000000 KeyedTableEntry: One 8-byte table entry the end marker is the low byte of the key. layout as get_tableEntryIndexByKey uses it */
+typedef struct KeyedTableEntry {
+    u8 pad_00[2];
+    union {
+        u16 Key;
+        u8 Marker;
+    };
+    u8 pad_04[4];
+} KeyedTableEntry;
+_Static_assert(sizeof(KeyedTableEntry) == 8, "KeyedTableEntry");
+
+/* 0x00000000 CharIndexWords: The four result words, cleared before the index bytes are written. layout as text_charCodesToTableIndices_803C1BC uses it */
+typedef struct CharIndexWords {
+    u32 unk_00;
+    u32 unk_04;
+    u32 unk_08;
+    u32 unk_0C;
+} CharIndexWords;
+_Static_assert(sizeof(CharIndexWords) == 16, "CharIndexWords");
+
+/* 0x00000000 CharCode: a record; layout as text_charCodesToTableIndices_803C1BC uses it */
+typedef struct CharCode {
+    union {
+        u8 lead;
+        u16 code;
+    };
+} CharCode;
+_Static_assert(sizeof(CharCode) == 2, "CharCode");
+
+/* 0x00000000 SavedRecord: Source record; layout as struct_copy_8084120 uses it */
+typedef struct SavedRecord {
+    u8 unk_00[6];
+    u8 pad_06[1];
+    u8 unk_07[8];
+    u8 pad_0F[15];
+    u8 unk_1E;
+    u8 unk_1F;
+    u16 unk_20;
+    u16 unk_22;
+    u16 unk_24;
+    u8 pad_26[2];
+    u32 unk_28;
+    u32 unk_2C;
+} SavedRecord;
+_Static_assert(sizeof(SavedRecord) == 48, "SavedRecord");
+
+/* 0x00000000 PackedRecord: Packed copy; layout as struct_copy_8084120 uses it */
+typedef struct PackedRecord {
+    u8 unk_00[6];
+    u8 pad_06[1];
+    u8 unk_07[8];
+    u8 unk_0F;
+    u8 unk_10;
+    u8 pad_11[1];
+    u16 unk_12;
+    u16 unk_14;
+    u16 unk_16;
+    u32 unk_18;
+    u32 unk_1C;
+} PackedRecord;
+_Static_assert(sizeof(PackedRecord) == 32, "PackedRecord");
+
+/* 0x00000000 SpritePosition: One entry of a ROM position table layout as sprite_setPositionByFlags_811A5BC uses it */
+typedef struct SpritePosition {
+    s16 x;
+    s16 y;
+} SpritePosition;
+_Static_assert(sizeof(SpritePosition) == 4, "SpritePosition");
+
+/* 0x00000000 ObjectTileRecord: a record; layout as clearObjectTileBlocks_81195E4 uses it */
+typedef struct ObjectTileRecord {
+    u32 HeaderTile;
+    u32 unk_04;
+    u32 BodyTile;
+} ObjectTileRecord;
+_Static_assert(sizeof(ObjectTileRecord) == 12, "ObjectTileRecord");
+
+/* 0x00000000 SourceCoords: Coordinates of the source object (16.16 fixed point). layout as battle_calcRelPosToTarget_803172E uses it */
+typedef struct SourceCoords {
+    s32 x;
+    s32 y;
+    u8 pad_08[4];
+    s32 nextX;
+    s32 nextY;
+} SourceCoords;
+_Static_assert(sizeof(SourceCoords) == 20, "SourceCoords");
+
+/* 0x00000000 ImpactSlot: One entry of the impact-effect table layout as battle_clearImpactSlot uses it */
+typedef struct ImpactSlot {
+    u16 unk_00;
+    u16 unk_02;
+    u16 unk_04;
+    u8 pad_06[2];
+    u32 unk_08;
+    Rec_clear_impact_slot_linkedObject *LinkedObject;
+} ImpactSlot;
+_Static_assert(sizeof(ImpactSlot) == 16, "ImpactSlot");
+
+/* 0x00000000 LinkSlot_sub_81323B0: A slot holds a pair of records. layout as link_storeRecordsAndGetCounterSlot_81323B0 uses it */
+typedef struct LinkSlot_sub_81323B0 {
+    LinkRecord_sub_81323B0 Half[2];
+} LinkSlot_sub_81323B0;
+_Static_assert(sizeof(LinkSlot_sub_81323B0) == 32, "LinkSlot_sub_81323B0");
 
 /* 0x02000780 eScenarioEffectState2000780: one record, 16 bytes; field names are offsets, not meanings (python3 tools/data_types.py show eScenarioEffectState2000780) */
 typedef struct Rec_eScenarioEffectState2000780 {
@@ -21334,7 +21706,7 @@ _Static_assert(offsetof(Rec_dword_80032D0, unk_0E) == 0xE, "Rec_dword_80032D0.un
 
 /* 0x0800374C object_PtrPairs_800374C: a table of records, stride 8, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show object_PtrPairs_800374C) */
 typedef struct Rec_object_PtrPairs_800374C {
-    u32 unk_00;   /* 0x00 */
+    u32 *unk_00;   /* 0x00 -> u32 */
     u8 *unk_04;   /* 0x04 -> u8 */
 } Rec_object_PtrPairs_800374C;
 _Static_assert(sizeof(Rec_object_PtrPairs_800374C) == 8, "Rec_object_PtrPairs_800374C");
@@ -21753,7 +22125,7 @@ _Static_assert(offsetof(Rec_off_803BF18, unk_04) == 0x4, "Rec_off_803BF18.unk_04
 
 /* 0x0803DC78 off_803DC78: a table of records, stride 16, 16 bytes; field names are offsets, not meanings (python3 tools/data_types.py show off_803DC78) */
 typedef struct Rec_off_803DC78 {
-    u32 unk_00;   /* 0x00 */
+    u8 *unk_00;   /* 0x00 -> u8 */
     u8 *unk_04;   /* 0x04 -> u8 */
     u8 *unk_08;   /* 0x08 -> u8 */
     u8 unk_0C;   /* 0x0C */

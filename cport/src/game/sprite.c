@@ -94,10 +94,10 @@ static inline u32 call_lookupValueForIdInTableAt_200DCA0_8002986(u32 id) {
     return lookup_value_for_id(id);
 }
 
-void init_sprite_fields(u32 resource_base, ObjectSprite *sprite);
+void init_sprite_fields(u8 *resource_base, ObjectSprite *sprite);
 /* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
 static inline void call_sprite_initialize(u32 resource_base, ObjectSprite *sprite) {
-    init_sprite_fields(resource_base, sprite);
+    init_sprite_fields(G(u8, resource_base), sprite);
 }
 
 #define SPRITE_LOAD_CLEARED_OBJECT_FLAG 0x08
@@ -149,7 +149,7 @@ enum {
  * The animation resource pointer is resource_base + ANIMATION_RESOURCE_OFFSET. Every other
  * field is cleared, except OamAttributes and CurFrame (set to DEFAULT_CELL_SIZE_8X8) and
  * SpriteAttrs2Ptr (set to SPRITE_ATTRS2_NONE). Returns nothing. */
-void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
+void init_sprite_fields(u8 *resource_base, ObjectSprite *sprite) {
     sprite->AnimationResourcePtr = resource_base + ANIMATION_RESOURCE_OFFSET;
     sprite->SpriteFlags2 = 0;
     sprite->AnimationIndex = 0;
@@ -175,7 +175,7 @@ void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
 
 /* sprite_initialize: adapter that passes the resource base and the sprite object on. */
 Next sprite_initialize(void) {
-    init_sprite_fields(R0, G(ObjectSprite, R5));
+    init_sprite_fields(G(u8, R0), G(ObjectSprite, R5));
     RETURN_TO_CALLER();
 }
 
@@ -183,7 +183,7 @@ Next sprite_initialize(void) {
 /* Frame value that marks a freshly loaded sprite's current frame as invalid. */
 enum { SPRITE_FRAME_INVALID = 0x80 };
 
-void init_sprite_fields(u32 resource_base, ObjectSprite *sprite_addr);
+void init_sprite_fields(u8 *resource_base, ObjectSprite *sprite_addr);
 
 /* Load the mugshot sprite for portrait mugshot_index into the sprite at
  * sprite_addr, then mark its current frame invalid. sprite is the same sprite
@@ -244,10 +244,10 @@ Next loc_8002774(void) {
 
 /* ── sprite_initMugshot ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void init_sprite_fields(u32 resource_base, ObjectSprite *sprite);
+void init_sprite_fields(u8 *resource_base, ObjectSprite *sprite);
 /* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
 static inline void call_sprite_initialize_sprite_initMugshot(u32 resource_base, ObjectSprite *sprite) {
-    init_sprite_fields(resource_base, sprite);
+    init_sprite_fields(G(u8, resource_base), sprite);
 }
 
 enum {
@@ -259,7 +259,7 @@ enum {
  * mugshot starting value. */
 static void init_mugshot_sprite(u32 mugshot_index, S2008450 *sprite_obj) {
     ObjectSprite *mugshot = &sprite_obj->SpriteData;
-    u32 sprite_data = mugshotSpritePtrs[mugshot_index];
+    u32 sprite_data = (u32)(uintptr_t)mugshotSpritePtrs[mugshot_index];
 
     call_sprite_initialize_sprite_initMugshot(sprite_data, mugshot);
     mugshot->CurFrame = MUGSHOT_INITIAL_FRAME;
@@ -1792,11 +1792,11 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
 /* Set the OAM priority of the sprite belonging to an object.
  * The high nibble of the header's type byte, times 0x10, is the offset from
  * the object header to its sprite data. The priority is not range-checked. */
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object) {
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object) {
     SpritePriorityResult result;
-    u32 spriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+    u32 spriteOffset = LD8((u32)(uintptr_t)object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
 
-    result.sprite = object + spriteOffset;
+    result.sprite = (u32)(uintptr_t)object + spriteOffset;
     result.priorityMask = OAM_PRIORITY_MASK;
     result.attributes = LD8(result.sprite + oObjectSprite_OamPalettePriority) & ~result.priorityMask;
     result.attributes |= priority << OAM_PRIORITY_SHIFT;
@@ -1806,7 +1806,7 @@ SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority
 
 /* sprite_setPriority_8002E14(r0 = priority, r5 = object) -> r1, r2, r3 */
 Next sprite_setPriority_8002E14(void) {
-    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(R0, R5);
+    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(R0, G(ObjectHeader, R5));
     R1 = result.attributes;
     R2 = result.priorityMask;
     R3 = result.sprite;

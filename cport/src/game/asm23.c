@@ -2338,7 +2338,7 @@ static BeastOutStepResult beast_out_step(CutsceneState *obj, Rec_beast_out_step_
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
     /* where the raised event flag lives, which the step also hands back */
     result.event_mask = EVENT_FLAG_FIRST_BIT >> (ANIMATION_SELECT_EVENT_FLAG & EVENT_FLAG_BIT_INDEX_MASK);
-    result.event_flag_byte = eToolkit.EventFlagsPtr + (ANIMATION_SELECT_EVENT_FLAG >> 3);
+    result.event_flag_byte = (u32)(uintptr_t)eToolkit.EventFlagsPtr + (ANIMATION_SELECT_EVENT_FLAG >> 3);
 
     if (ai_ctx->unk_10 == 0) {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);
@@ -3088,10 +3088,10 @@ Next ow_allocateThreeMapObjects_8089CF8(void) {
 /* ── ow_freeMapObjectTrio ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 leftover_first, leftover_second, leftover_third; } call_FreeOverworldMapObject_result;
-UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object);
 /* generated wrapper: FreeOverworldMapObject calls its typed function free_overworld_map_object_FreeOverworldMapObject directly (C values, no guest registers) */
 static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(OverworldMapObject *r5) {
-    UnscalableResult result = free_overworld_map_object_FreeOverworldMapObject((u32)(uintptr_t)r5);
+    UnscalableResult result = free_overworld_map_object_FreeOverworldMapObject((ObjectHeader *)r5);
     return (call_FreeOverworldMapObject_result){ result.mask_or_addr, result.pass_or_after, result.offset_or_mask };
 }
 

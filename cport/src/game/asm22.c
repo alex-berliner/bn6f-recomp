@@ -143,190 +143,151 @@ Next ow_testTableEventFlag_8086FA4(void) {
 }
 
 /* ── startScreen_runBeastCutscene_8086FD8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 reqBBS_81409F4_typed(void);
-/* generated wrapper: reqBBS_81409F4 calls its typed function reqBBS_81409F4_typed directly (C values, no guest registers) */
-static inline u32 call_reqBBS_81409F4(void) {
-    return reqBBS_81409F4_typed();
-}
-
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8;
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8){ result.mask, (result.value & result.mask) == 0 };
-}
-
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
-/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
-static inline u32 call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 high, u32 low) {
-    return story_flag_clear_from_immediate(high, low).mask;
-}
-
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
-/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
-static inline u32 call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(u32 high, u32 low) {
-    return story_flag_set_from_immediate(high, low).mask;
-}
-
 u32 check_state_event_flag(const Rec_beast_cutscene_transition_state *state);
-/* generated wrapper: npc_checkStateEventFlag_80871C0 calls its typed function check_state_event_flag directly (C values, no guest registers) */
-static inline bool call_sub_80871C0(u32 state) {
-    u32 result = check_state_event_flag(G(Rec_beast_cutscene_transition_state, state));
-    return result == 0;
-}
-
 void queue_sfx_with_volume(u32 sfx_id, u32 request_arg);
-/* generated wrapper: sound_queueSfxWithVolume calls its typed function queue_sfx_with_volume directly (C values, no guest registers) */
-static inline void call_sound_queueSfxWithVolume(u32 sfx_id, u32 request_arg) {
-    queue_sfx_with_volume(sfx_id, request_arg);
-}
-
 void spawn_map_objects(Rec_spawn_map_objects_objectState *objectState);
-/* generated wrapper: ow_spawnMapGroupObjects_8086F18 calls its typed function spawn_map_objects directly (C values, no guest registers) */
-static inline void call_sub_8086F18(void) {
-    spawn_map_objects(G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18));
-}
-
-typedef struct { u32 r2; } call_spawn_spawnObjectSwarm_result;
-/* register form: generated wrapper: spawn_spawnObjectSwarm has no typed C interface yet */
-static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(void) {
-    GUEST_CALL(spawn_spawnObjectSwarm);
-    return (call_spawn_spawnObjectSwarm_result){ R2 };
-}
-
+SwarmSpawnResult spawn_object_swarm(void);
 u32 start_cutscene_StartCutscene(u32 script, u32 param);
-/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
-static inline void call_StartCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(script, param);
-}
+
+enum {
+    /* BBS request codes in [first, end) pick a cutscene variant directly */
+    BBS_VARIANT_FIRST = 0xB0,
+    BBS_VARIANT_END = 0xC0,
+
+    /* event flags, as the two halves the flag functions take */
+    CUTSCENE_FLAG_HIGH = 0x05,
+    GIGA_CUTSCENE_FLAG_LOW = 0xF1,
+    BRANCH_CUTSCENE_FLAG_LOW = 0xF2,
+    FIRST_REQUEST_FLAG_LOW = 0xF3,
+    SECOND_REQUEST_FLAG_LOW = 0xF4,
+    MAP_0_SEEN_FLAG_LOW = 0xE1,
+    MAP_1_SEEN_FLAG_LOW = 0xE2,
+    OTHER_MAP_SEEN_FLAG_LOW = 0xE3,
+    OVERWORLD_FLAG_HIGH = 0x0F,
+    OVERWORLD_SEEN_FLAG_LOW = 0xC0,
+
+    /* entry points inside the cutscene script data */
+    REQUEST_SCRIPT_OFFSET = 4,
+    OVERWORLD_SCRIPT_OFFSET = 8,
+    MAP_0_SCRIPT_OFFSET = 0x14,
+    MAP_1_SCRIPT_OFFSET = 0x68,
+    OTHER_MAP_SCRIPT_OFFSET = 0xBC,
+
+    /* which event-flag request started the start-screen cutscene */
+    SECOND_REQUEST = 2,
+
+    BEAST_OUT_CLEANUP_SFX = 0x23
+};
 
 /* startScreen_runBeastCutscene_8086FD8: dispatches the Beast-cutscene transition.
  *
- * On first call (state byte 1 == 0) it routes by the BBS request value or the
- * priority-ordered event flags 5F1/5F3/5F4.  On subsequent calls (byte 1 != 0)
- * it checks whether the player has already seen the relevant event flag for the
- * current map; if so it runs the cleanup sequence, otherwise it sets the flag
- * and starts the appropriate cutscene.
- *
- * r5 is a pointer to the per-cutscene state struct; its register value is
- * preserved (only memory through r5 is written). */
-
-void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r2_in) {
-    /* --- first invocation: state byte 1 clear --- */
+ * While the state's second byte is clear it routes by the BBS request value or
+ * the priority-ordered event flags 5F1/5F3/5F4.  When that byte is set it checks
+ * the "seen" event flag of the current map: if the flag is set it runs the
+ * cleanup sequence, otherwise it sets the flag and starts the map's cutscene. */
+void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 cutscene_request) {
     if (state->unk_01 == 0) {
-        u32 bbs = call_reqBBS_81409F4();
+        u32 bbs = reqBBS_81409F4_typed();
 
-        if (bbs >= 0xB0 && bbs < 0xC0) {
-            /* Variant in [0xB0,0xC0): store offset, pick script by npc_checkStateEventFlag_80871C0 / flag 5F2. */
-            u32 variant = bbs - 0xB0;
+        if (bbs >= BBS_VARIANT_FIRST && bbs < BBS_VARIANT_END) {
+            /* a variant request: remember which one and pick its script */
+            u32 variant = bbs - BBS_VARIANT_FIRST;
             state->unk_0C = variant;
 
-            bool sc = call_sub_80871C0((u32)(uintptr_t)state);
-            u32 script;
-            if (!sc) {
-                script = A_beastStartScreenAltCutscene_8086D5C;
-            } else {
-                call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t =
-                    call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF2);
-                script = !t.z ? A_beastStartScreenBranchCutscene_8086D74 : A_beastStartScreenAltCutscene_8086D5C;
+            u32 script = A_beastStartScreenAltCutscene_8086D5C;
+            if (check_state_event_flag(state) == 0) {
+                EventFlagByte branch = story_flag_test_from_immediate(CUTSCENE_FLAG_HIGH, BRANCH_CUTSCENE_FLAG_LOW);
+                if ((branch.value & branch.mask) != 0)
+                    script = A_beastStartScreenBranchCutscene_8086D74;
             }
-            call_StartCutscene(script, variant);
+            start_cutscene_StartCutscene(script, variant);
             return;
         }
 
-        /* Out-of-range BBS: priority event-flag ladder 5F1 → 5F3 → 5F4. */
-        call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t5f1 =
-            call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF1);
-        if (!t5f1.z) {
+        /* any other request: event flags in priority order 5F1, 5F3, 5F4 */
+        EventFlagByte giga = story_flag_test_from_immediate(CUTSCENE_FLAG_HIGH, GIGA_CUTSCENE_FLAG_LOW);
+        if ((giga.value & giga.mask) != 0) {
             state->unk_09 = 1;
-            call_StartCutscene(A_beastGigaCutsceneScript_8086D2C + 4, t5f1.mask);
+            start_cutscene_StartCutscene(A_beastGigaCutsceneScript_8086D2C + REQUEST_SCRIPT_OFFSET, giga.mask);
             return;
         }
 
-        call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t5f3 =
-            call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF3);
-        if (!t5f3.z) {
+        EventFlagByte first = story_flag_test_from_immediate(CUTSCENE_FLAG_HIGH, FIRST_REQUEST_FLAG_LOW);
+        if ((first.value & first.mask) != 0) {
             state->unk_05 = 1;
             state->unk_07 = 1;
             state->unk_01 = 1;
-            call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF3);
-            u32 set5f2 =
-                call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF2);
-            call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, set5f2);
+            story_flag_clear_from_immediate(CUTSCENE_FLAG_HIGH, FIRST_REQUEST_FLAG_LOW);
+            u32 param = story_flag_set_from_immediate(CUTSCENE_FLAG_HIGH, BRANCH_CUTSCENE_FLAG_LOW).mask;
+            start_cutscene_StartCutscene(A_beastStartScreenCutscene_8086D1C + REQUEST_SCRIPT_OFFSET, param);
             return;
         }
 
-        call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t5f4 =
-            call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF4);
-        if (t5f4.z) {
-            /* No flag set: nothing to do. */
+        EventFlagByte second = story_flag_test_from_immediate(CUTSCENE_FLAG_HIGH, SECOND_REQUEST_FLAG_LOW);
+        if ((second.value & second.mask) == 0)
             return;
-        }
-        state->unk_05 = 2;
-        state->unk_07 = 2;
-        u32 clr5f4 =
-            call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF4);
-        call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, clr5f4);
+        state->unk_05 = SECOND_REQUEST;
+        state->unk_07 = SECOND_REQUEST;
+        u32 param = story_flag_clear_from_immediate(CUTSCENE_FLAG_HIGH, SECOND_REQUEST_FLAG_LOW).mask;
+        start_cutscene_StartCutscene(A_beastStartScreenCutscene_8086D1C + REQUEST_SCRIPT_OFFSET, param);
         return;
     }
 
-    /* --- subsequent invocations: state byte 1 non-zero --- */
     state->unk_01 = 0;
 
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 map_group  = game_state->MapGroup;
-    u32 map_number = 0;
-    bool seen_already;   /* true → cleanup, false → set flag + play cutscene */
-    u32 flag_bank = 0, flag_lo = 0, script_addr = 0;
+    u32 flag_high = CUTSCENE_FLAG_HIGH;
+    u32 flag_low;
+    u32 script;
 
-    if (map_group == MAP_GROUP_OVERWORLD) {
-        /* Green Town Foyer: use event FC0. */
-        flag_bank = 0xF;
-        flag_lo   = 0xC0;
-        script_addr = A_beastBbsCutsceneScript_8086460 + 8;
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD) {
+        /* Green Town Foyer: event FC0 */
+        flag_high = OVERWORLD_FLAG_HIGH;
+        flag_low = OVERWORLD_SEEN_FLAG_LOW;
+        script = A_beastBbsCutsceneScript_8086460 + OVERWORLD_SCRIPT_OFFSET;
     } else {
-        map_number = game_state->MapNumber;
-        flag_bank  = 5;
+        u32 map_number = game_state->MapNumber;
         if (map_number == 0) {
-            flag_lo = 0xE1;
-            script_addr = A_beastBbsCutsceneScripts_8086340 + 0x14;
+            flag_low = MAP_0_SEEN_FLAG_LOW;
+            script = A_beastBbsCutsceneScripts_8086340 + MAP_0_SCRIPT_OFFSET;
         } else if (map_number == 1) {
-            flag_lo = 0xE2;
-            script_addr = A_beastBbsCutsceneScripts_8086340 + 0x68;
+            flag_low = MAP_1_SEEN_FLAG_LOW;
+            script = A_beastBbsCutsceneScripts_8086340 + MAP_1_SCRIPT_OFFSET;
         } else {
-            flag_lo = 0xE3;
-            script_addr = A_beastBbsCutsceneScripts_8086340 + 0xBC;
+            flag_low = OTHER_MAP_SEEN_FLAG_LOW;
+            script = A_beastBbsCutsceneScripts_8086340 + OTHER_MAP_SCRIPT_OFFSET;
         }
     }
 
-    call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 tmap =
-        call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(flag_bank, flag_lo);
-
-    if (!tmap.z) {
-        /* Flag already set → run cleanup sequence. */
-        seen_already = true;
-    } else {
-        /* Not yet seen → record it and play the cutscene. */
-        u32 setmap =
-            call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(flag_bank, flag_lo);
-        call_StartCutscene(script_addr, setmap);
+    EventFlagByte seen = story_flag_test_from_immediate(flag_high, flag_low);
+    if ((seen.value & seen.mask) == 0) {
+        /* not seen yet: record it and play the cutscene */
+        u32 param = story_flag_set_from_immediate(flag_high, flag_low).mask;
+        start_cutscene_StartCutscene(script, param);
         return;
     }
 
-    /* Cleanup path (loc_80870D8): optional SFX, then ow_spawnMapGroupObjects_8086F18 + object swarm. */
-    if (map_group == MAP_GROUP_BEAST_OUT) {
-        call_sound_queueSfxWithVolume(0x23, r2_in);
-    }
-    call_sub_8086F18();
-    call_spawn_spawnObjectSwarm();
+    /* already seen: clean up and repopulate the map */
+    if (eToolkit.GameStatePtr->MapGroup == MAP_GROUP_BEAST_OUT)
+        queue_sfx_with_volume(BEAST_OUT_CLEANUP_SFX, cutscene_request);
+
+    spawn_map_objects(((Rec_spawn_map_objects_objectState *)areaStatePointer_8086D18));
+    spawn_object_swarm();
 }
 
-/* Thin adapter: state struct ptr (r5), toolkit (r10), r2 for SFX volume call.
- * Output r5 is preserved (same register value as input). */
+/* Thin adapter: transition state and the request argument of the cleanup sound.
+ * The registers the original saves are put back after the call. */
 Next startScreen_runBeastCutscene_8086FD8(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), R2);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 

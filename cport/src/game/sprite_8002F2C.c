@@ -462,7 +462,7 @@ static Rec_slot_store_halfword_and_clear_field_entry *slot_entry_base(Rec_slot_e
 }
 
 /* Store the selected slot's halfword and clear the wider field beyond it. */
-void slot_store_halfword_and_clear_field(u16 value, u32 slot) {
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot) {
     Rec_slot_entry_base_slot *header = (Rec_slot_entry_base_slot *)(uintptr_t)slot;
     Rec_slot_store_halfword_and_clear_field_entry *entry = slot_entry_base(header);
 
@@ -471,7 +471,7 @@ void slot_store_halfword_and_clear_field(u16 value, u32 slot) {
 }
 
 Next slotList_storeHalfwordAndClearField_800306C(void) {
-    slot_store_halfword_and_clear_field(R0, R5);
+    slot_store_halfword_and_clear_field(R0, G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -558,32 +558,40 @@ Next sprite_getCoordinates(void) {
 }
 
 /* ── sprite_getShadowOffsetForFrame_80030BA ── */
-/* Shadow offset entry is a 5-byte record: flag byte + signed X/Y at +1, +2.
- * A flag of 0xFF terminates the list. */
+/* Shadow offset record, layout as this function uses it: a list of these ends
+ * with a record whose flag is SHADOW_LIST_END. */
+typedef struct ShadowRecord {
+    u8 flag;
+    s8 x;
+    s8 y;
+    u8 pad_03[2];
+} ShadowRecord;
 
+enum {
+    SHADOW_LIST_END = 0xFF
+};
 
-/* Walk the per-frame shadow offset table for the given sprite object
- * and return the (X,Y) shadow at target_frame, or (0,0) at the sentinel. */
+/* Walk the shadow offset list of the sprite's current animation frame and return
+ * the (X,Y) shadow offset of record target_frame, or (0,0) if the list ends first. */
 struct ShadowOffset get_shadow_offset(ObjectHeader *sprite_object, u32 target_frame) {
     ObjectSprite *sprite_data = object_sprite(sprite_object);
 
-    /* Index into the animation-resource table by current anim frame. */
     u8 *frame_data = sprite_data->AnimFrameDataPtr;
-    u32 frame_idx  = (u32)*frame_data << 2;  /* byte → word-array offset */
+    u8 frame_index = *frame_data;
 
-    /* Base address = resource_ptr + subframe offset + frame entry (relative ptr). */
-    Rec_get_shadow_offset_subframe *subframe  = sprite_data->AnimationSubFramePtr;
-    u32 sub_off   = subframe->unk_0C;
-    u32 resource  = sprite_data->AnimationResourcePtr + sub_off;
-    u32 entry     = resource + LD32(resource + frame_idx);
+    /* The shadow data sits inside the animation resource and starts with a table of
+     * per-frame list positions, relative to the table itself. */
+    Rec_get_shadow_offset_subframe *subframe = sprite_data->AnimationSubFramePtr;
+    u32 table_offset = subframe->unk_0C;
+    const u8 *shadow_data = sprite_data->AnimationResourcePtr + table_offset;
+    const u32 *list_offsets = (const u32 *)shadow_data;
+    const ShadowRecord *record = (const ShadowRecord *)(shadow_data + list_offsets[frame_index]);
 
-    /* Each shadow record is 5 bytes; scan until sentinel or target frame. */
-    for (u32 i = 0; ; i++, entry += 5) {
-        u8 flag = LD8(entry);
-        if (flag == 0xFF)
+    for (u32 i = 0; ; i++, record++) {
+        if (record->flag == SHADOW_LIST_END)
             return (struct ShadowOffset){ 0, 0 };
         if (i == target_frame)
-            return (struct ShadowOffset){ LDS8(entry + 1), LDS8(entry + 2) };
+            return (struct ShadowOffset){ record->x, record->y };
     }
 }
 

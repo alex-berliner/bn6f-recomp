@@ -2505,7 +2505,7 @@ enum {
  * The number of slots visited is the folder chip count, capped by the owner's slot limit.
  * The first slot is always visited, even if that limit is 0.
  * Returns the folder scan. */
-static FolderScan clear_active_chip_state2(S20364C0 *owner) {
+FolderScan clear_active_chip_state2(S20364C0 *owner) {
     FolderScan folder = scan_folder_chips();
     s32 chipCount = folder.count;
     s32 slotLimit = owner->Unk_06;
@@ -3225,53 +3225,71 @@ Next battlePickTwoGridItems(void) {
 }
 
 /* ── ow_bg2WipeTransitionStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep;
-/* register form: generated wrapper: ow_wipeBg2Columns has no typed C interface yet */
-static inline call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep call_ow_wipeBg2Columns_ow_bg2WipeTransitionStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_wipeBg2Columns);
-    return (call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+WipeBg2Frame wipe_bg2_frame(Rec_wipe_bg2_columns_wipe *wipe);
 
+enum {
+    WIPE_DONE_SCROLL_X = 120,       /* BG2 scroll at which the column wipe is complete */
+    STATE_AFTER_WIPE = 0xC          /* transition state entered once the wipe is done */
+};
+
+#define UINT32_LARGEST 0xFFFFFFFFu
+#define INT32_SIGN_BIT 0x80000000u
+#define INT32_LARGEST 0x7FFFFFFFu
 
 /* Pick two addends whose addition produces the requested carry and overflow. */
 static void flag_addends(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry) {
-        *a = overflow ? 0x80000000u : 0xFFFFFFFFu;
-        *b = overflow ? 0x80000000u : 1u;
+        *a = overflow ? INT32_SIGN_BIT : UINT32_LARGEST;
+        *b = overflow ? INT32_SIGN_BIT : 1;
     } else {
-        *a = overflow ? 0x7FFFFFFFu : 0u;
-        *b = overflow ? 1u : 0u;
+        *a = overflow ? INT32_LARGEST : 0;
+        *b = overflow ? 1 : 0;
     }
 }
 
 /* Run one frame of the BG2 column wipe. Once it has finished, move the transition
- * to state 0xC and load the entry of the 0x2031000 table selected by work[0x10]. */
-WipeTransitionResult bg2_wipe_transition_step(S20364C0 *work) {
-    call_ow_wipeBg2Columns_result_ow_bg2WipeTransitionStep wipe = call_ow_wipeBg2Columns_ow_bg2WipeTransitionStep((u32)(uintptr_t)work);
+ * to its next state and load the entry of the 0x2031000 table selected by ScrollPending.
+ * last_copy receives what the wipe's last column copy left behind. */
+static WipeTransitionResult run_wipe_transition_frame(S20364C0 *work, CopyTilesResult *last_copy) {
+    WipeBg2Frame frame = wipe_bg2_frame((Rec_wipe_bg2_columns_wipe *)work);
+    u32 scroll_x = frame.wipe.scroll_x;
     WipeTransitionResult result;
 
-    if (!wipe.z) {
-        /* Still wiping: pass the wipe routine's registers and flags through. */
-        flag_addends(wipe.c, wipe.v, &result.addA, &result.addB);
+    *last_copy = frame.last_copy;
+
+    if (scroll_x != WIPE_DONE_SCROLL_X) {
+        /* Still wiping: report the carry and overflow of the end-of-wipe comparison. */
+        bool carry = scroll_x >= WIPE_DONE_SCROLL_X;
+        bool overflow = (((scroll_x ^ WIPE_DONE_SCROLL_X) & (scroll_x ^ (scroll_x - WIPE_DONE_SCROLL_X))) >> 31) != 0;
+
+        flag_addends(carry, overflow, &result.addA, &result.addB);
         return result;
     }
 
-    work->CustMenuState = 0xC;
+    work->CustMenuState = STATE_AFTER_WIPE;
     work->StateHandled = 0;
     work->CustMenuStep = 0;
 
-    u32 tableOffset = (u32)work->ScrollPending * 2;
-    u32 entry = unk_2031000[tableOffset / sizeof(*unk_2031000)];
-    work->ChipSelectCursorPos = entry;
+    work->ChipSelectCursorPos = unk_2031000[work->ScrollPending];
 
-    flag_addends(false, wipe.v, &result.addA, &result.addB);
+    flag_addends(false, false, &result.addA, &result.addB);
     return result;
 }
 
+WipeTransitionResult bg2_wipe_transition_step(S20364C0 *work) {
+    CopyTilesResult last_copy;
+
+    return run_wipe_transition_frame(work, &last_copy);
+}
+
 Next ow_bg2WipeTransitionStep(void) {
-    WipeTransitionResult result = bg2_wipe_transition_step(G(S20364C0, R5));
+    u32 saved_r4 = R4, saved_r5 = R5;
+    CopyTilesResult last_copy;
+    run_wipe_transition_frame(G(S20364C0, saved_r5), &last_copy);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R2 = last_copy.offset;
+    R3 = last_copy.tile_ptr;
     RETURN_TO_CALLER();
 }
 
@@ -4836,35 +4854,36 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
 
 #define SEQ_ROWS          5
 #define SEQ_COLS          10      /* entries per half-row */
+#define SEQ_HALVES        2       /* left and right block */
 #define SEQ_FIRST_ENTRY   0x40    /* offset of the first entry in the tilemap buffer */
-#define SEQ_RIGHT_HALF    0x1E    /* offset from the left half to the right half */
-#define SEQ_ROW_STRIDE    0x3C
+#define SEQ_HALF_GAP      0xA     /* unwritten bytes after each half-row */
 #define SEQ_TILES_BYTES   0xC80   /* 100 tiles of 0x20 bytes, one per entry */
+
+
 
 /* Blank the tile graphics, then point two side-by-side 10x5 blocks of the tilemap
  * at consecutive tile numbers. The numbers alternate left/right along each row. */
-void init_sequential_indices(u32 tilemap, u32 first_tile, u32 tile_gfx) {
-    u32 row_addr = tilemap + SEQ_FIRST_ENTRY;
+void init_sequential_indices(SequentialTilemap *tilemap, u32 first_tile, u32 tile_gfx) {
+    /* The shared signature passes the buffer address as a number, so it is converted here. */
+    SequentialTilemap *map = tilemap;
     u32 tile = first_tile;
 
     call_ZeroFillByEightWords(tile_gfx, SEQ_TILES_BYTES);
 
     for (s32 row = 0; row < SEQ_ROWS; row++) {
-        for (s32 col = 0; col < SEQ_COLS; col++) {
-            u32 left = row_addr + col * 2;
+        SequentialHalfRow *left = &map->rows[row][0];
+        SequentialHalfRow *right = &map->rows[row][1];
 
-            ST16(left, tile);
-            tile++;
-            ST16(left + SEQ_RIGHT_HALF, tile);
-            tile++;
+        for (s32 col = 0; col < SEQ_COLS; col++) {
+            left->entries[col] = tile++;
+            right->entries[col] = tile++;
         }
-        row_addr += SEQ_ROW_STRIDE;
     }
 }
 
 /* sprite_initSequentialIndices(r0 = tilemap buffer, r1 = first tile number, r2 = tile graphics) */
 Next sprite_initSequentialIndices(void) {
-    init_sequential_indices(R0, R1, R2);
+    init_sequential_indices(G(SequentialTilemap, R0), R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -6028,10 +6047,6 @@ Next bg_copyTilesIfRequested(void) {
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
 /* What the preview hook hands back to its caller. */
-typedef struct {
-    u32 background; /* the fill's result, or the background passed in if nothing was drawn */
-    u32 right;      /* the rectangle's right edge, or the width passed in if nothing was drawn */
-} PreviewFillResult;
 
 /* Fill the preview's background rectangle, but only once the preview-ready flag is set. */
 PreviewFillResult sound_preview_play_if_ready(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height) {
@@ -8710,7 +8725,7 @@ Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
 
 /* ── battle_findSpecificBossOnOpposingSide_802CA1E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
 /* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
 static inline Rec_find_boss_on_opposing_side_info *call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
     u32 offset;
@@ -9585,25 +9600,26 @@ Next battle_setAllianceRecord_802CE8A(void) {
 /* ── battle_clearImpactSlot ── */
 #define IMPACT_SLOT_SIZE 0x10
 
+
 /* Free an impact slot: zero its fields and, if an object is linked to it,
  * set that object's byte +5 and unlink it.
- * Returns r2 as the original leaves it: 1 if an object was unlinked, else unchanged. */
-u32 clear_impact_slot(u32 slotIndex, u32 r2) {
-    u32 slot = A_unk_2036720 + slotIndex * IMPACT_SLOT_SIZE;
+ * Returns 1 if an object was unlinked, else the passed-in value unchanged. */
+u32 clear_impact_slot(u32 slotIndex, u32 unlinked) {
+    ImpactSlot *slot = (ImpactSlot *)&unk_2036720 + slotIndex;
     Rec_clear_impact_slot_linkedObject *linkedObject;
 
-    ST16(slot + 0x0, 0);
-    ST16(slot + 0x4, 0);
-    ST16(slot + 0x2, 0);
-    ST32(slot + 0x8, 0);
+    slot->unk_00 = 0;
+    slot->unk_04 = 0;
+    slot->unk_02 = 0;
+    slot->unk_08 = 0;
 
-    linkedObject = G(Rec_clear_impact_slot_linkedObject, LD32(slot + 0xC));
-    if (linkedObject != 0) {
-        ST8((uintptr_t)linkedObject + 5, 1);
-        ST32(slot + 0xC, 0);
-        r2 = 1;
+    linkedObject = slot->LinkedObject;
+    if (linkedObject != NULL) {
+        linkedObject->unk_05 = 1;
+        slot->LinkedObject = NULL;
+        unlinked = 1;
     }
-    return r2;
+    return unlinked;
 }
 
 /* battle_clearImpactSlot(r0 = slot index) -> r1 = 0, r2; C/V from the slot address addition */
@@ -10851,11 +10867,12 @@ static inline u32 call_GetBattleEffectsFromBattleSettings(Rec_get_battle_effects
     return get_battle_effects_from_settings(settings);
 }
 
-/* Reads the battle settings from the battle state that the toolkit at
- * toolkit_ptr points to, then returns the battle effects they produce. */
+/* Returns the battle effects bitmask of the current battle, taken from the
+ * battle settings that the battle state refers to. */
 u32 get_battle_effects_GetBattleEffects(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    Rec_get_battle_effects_from_settings_settings *settings = G(Rec_get_battle_effects_from_settings_settings, battle_state->BattleSettings);
+
+    Rec_get_battle_effects_from_settings_settings *settings = ((Rec_get_battle_effects_from_settings_settings *)battle_state->BattleSettings);
     return call_GetBattleEffectsFromBattleSettings(settings);
 }
 
@@ -10888,11 +10905,11 @@ static inline u32 call_GetBattleSettingsUnk01FromBattleSettings(Rec_get_battle_s
 }
 
 /* GetBattleSettingsUnk01: 0802D258-0802D266 THUMB, bn6f asm03_0.s:15647.
- * Reads the battle settings from the battle state of the toolkit pointed to by r10,
- * then returns the unk01 value computed from them. */
+ * Returns the unk01 value of the current battle's settings. */
 u32 get_battle_settings_unk01(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *battle_settings = G(Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings, battle_state->BattleSettings);
+
+    Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *battle_settings = ((Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings *)battle_state->BattleSettings);
     return call_GetBattleSettingsUnk01FromBattleSettings(battle_settings);
 }
 
@@ -10924,11 +10941,12 @@ static inline u32 call_GetBattlePanelColumnPatternFromBattleSettings(Rec_get_bat
 }
 
 /* Returns the column pattern for the current battle's panel layout.
- * Reads the battle state through the toolkit pointer (r10) and passes its
- * battle settings to the panel-pattern routine. */
+ * Reads the battle state through the toolkit and passes its battle settings
+ * to the panel-pattern routine. */
 u32 get_battle_panel_column_pattern(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings *battle_settings = G(Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings, battle_state->BattleSettings);
+
+    Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings *battle_settings = ((Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings *)battle_state->BattleSettings);
     return call_GetBattlePanelColumnPatternFromBattleSettings(battle_settings);
 }
 
@@ -16467,7 +16485,7 @@ typedef struct {
 /* Move the head entry of a record's queue into a numbered slot (1-based) and free the head.
  * Slot 0 does nothing. Otherwise the head is copied to the slot, marked empty,
  * and the queue is compacted. */
-static void record_move_head_entry_to_slot(u32 record_index, u32 slot) {
+void record_move_head_entry_to_slot(u32 record_index, u32 slot) {
     MoveQueueRecord *record;
 
     if (slot == 0)
@@ -19504,7 +19522,7 @@ static inline void call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(u3
 
 /* Zero the whole event-flag block of the toolkit. */
 void clear_all_event_flags(void) {
-    u32 event_flags = eToolkit.EventFlagsPtr;
+    u32 event_flags = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
     call_ZeroFillByHalfword_toolkit_ClearAllEventFlags_802F0C4(event_flags, EVENT_FLAG_BLOCK_BYTES);
 }
 
@@ -19534,7 +19552,7 @@ static inline void call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802
  * pointed to by the toolkit. */
 void clear_two_halfwords_at_2de(void) {
     call_ZeroFillByHalfword_eventflags_ClearTwoHalfwordsAt2DE_802F0D8(
-        eToolkit.EventFlagsPtr + EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8,
+        (u32)(uintptr_t)eToolkit.EventFlagsPtr + EVENT_FLAGS_CLEAR_OFFSET_eventflags_ClearTwoHalfwordsAt2DE_802F0D8,
         EVENT_FLAGS_CLEAR_HALFWORDS_eventflags_ClearTwoHalfwordsAt2DE_802F0D8);
 }
 
@@ -19558,7 +19576,7 @@ static inline void call_ZeroFillByHalfword(u32 dest, u32 size) {
 #define EVENT_FLAGS_CLEAR_HALFWORDS 0x16
 
 void clear_event_flag_range_eventFlags_ClearRangeAt2C8_802F0F4(void) {
-    u32 event_flags = eToolkit.EventFlagsPtr;
+    u32 event_flags = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
     call_ZeroFillByHalfword(event_flags + EVENT_FLAGS_CLEAR_OFFSET,
                             EVENT_FLAGS_CLEAR_HALFWORDS);
 }
@@ -19586,7 +19604,7 @@ Next SetEventFlagRangeFromImmediate(void) {
     SetFlagRangeResult r = set_event_flag_range_from_immediate(R0, R1, R2);
     R1 = r.last_mask;
     R2 = r.remaining;
-    R3 = r.last_byte;
+    R3 = (u32)(uintptr_t)r.last_byte;
     RETURN_TO_CALLER();
 }
 
@@ -19604,9 +19622,9 @@ SetFlagRangeResult set_event_flag_range_SetEventFlagRange(u32 first_flag, u32 co
 
     result.remaining = count;
     do {
-        result.last_byte = event_flags + (flag >> 3);
+        result.last_byte = G(u8, event_flags + (flag >> 3));
         result.last_mask = 0x80u >> (flag & 7);
-        ST8(result.last_byte, LD8(result.last_byte) | result.last_mask);
+        ST8((u32)(uintptr_t)result.last_byte, LD8((u32)(uintptr_t)result.last_byte) | result.last_mask);
 
         flag++;
         more = (s32)result.remaining > 1;
@@ -19621,7 +19639,7 @@ Next SetEventFlagRange(void) {
     SetFlagRangeResult r = set_event_flag_range_SetEventFlagRange(R0, R2);
     R1 = r.last_mask;
     R2 = r.remaining;
-    R3 = r.last_byte;
+    R3 = (u32)(uintptr_t)r.last_byte;
     RETURN_TO_CALLER();
 }
 
@@ -19648,19 +19666,27 @@ Next ClearEventFlagRangeFromImmediate(void) {
 
 /* ── ClearEventFlagRange ── */
 
+enum {
+    FLAGS_PER_BYTE = 8,
+    FIRST_FLAG_IN_BYTE_MASK = 0x80  /* flags are stored highest bit first */
+};
+
 /* Clear `count` consecutive event flags starting at `flag`.
  * At least one flag is always cleared, even if count <= 0. */
 ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count) {
-    u32 event_flags = LD32(A_eToolkit + oToolkit_EventFlagsPtr);
+    u8 *flags_address = eToolkit.EventFlagsPtr;
+    u8 *event_flags = flags_address;
     ClearedFlags last;
     bool more;
 
     do {
         /* flags are packed eight per byte, highest bit first */
-        last.address = event_flags + (flag >> 3);
-        last.mask = 0x80 >> (flag & 7);
-        last.byte = LD8(last.address) & ~last.mask;
-        ST8(last.address, last.byte);
+        u32 byte_index = flag / FLAGS_PER_BYTE;
+
+        last.address = (uintptr_t)flags_address + byte_index;
+        last.mask = FIRST_FLAG_IN_BYTE_MASK >> (flag % FLAGS_PER_BYTE);
+        last.byte = event_flags[byte_index] & ~last.mask;
+        event_flags[byte_index] = last.byte;
 
         flag++;
         more = (s32)count > 1;
@@ -19704,21 +19730,26 @@ Next TestEventFlagRangeFromImmediate(void) {
 }
 
 /* ── TestEventFlagRange ── */
+enum {
+    FIRST_FLAG_MASK = 0x80,     /* flags are stored MSB-first: flag 0 of a byte is its top bit */
+    FLAG_BIT_INDEX_MASK = 7     /* position of a flag within its byte */
+};
 
 /* Test `count` consecutive event flags starting at `flag`.
  * At least one flag is always tested, even if count is zero or negative.
  * Flags are stored MSB-first within each byte of eEventFlags. */
 EventFlagRange test_event_flag_range(u32 flag, u32 count) {
-    u32 eventFlags = LD32(A_eToolkit + oToolkit_EventFlagsPtr);
+    u8 *eventFlags = eToolkit.EventFlagsPtr;
+    const u8 *flagBytes = eventFlags;
     u32 numSet = 0;
     u32 remaining = count;
     bool more;
     EventFlagRange result;
 
     do {
-        result.lastByte = eventFlags + (flag >> 3);
-        result.lastMask = 0x80 >> (flag & 7);
-        if (LD8(result.lastByte) & result.lastMask)
+        result.lastByte = (uintptr_t)eventFlags + (flag >> 3);
+        result.lastMask = FIRST_FLAG_MASK >> (flag & FLAG_BIT_INDEX_MASK);
+        if (flagBytes[flag >> 3] & result.lastMask)
             numSet++;
         flag++;
         more = (s32)remaining > 1;

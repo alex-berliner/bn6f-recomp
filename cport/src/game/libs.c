@@ -1449,40 +1449,26 @@ static inline void call_rfu_setMSCCallback(u32 callback) {
     set_msc_callback(callback);
 }
 
-typedef struct { bool c, v; } call_rfu_setREQCallback_result;
-/* register form: generated wrapper: rfu_setREQCallback has no typed C interface yet */
-static inline call_rfu_setREQCallback_result call_rfu_setREQCallback(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_setREQCallback);
-    return (call_rfu_setREQCallback_result){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Size of the guest stack frame: saved r4-r6 and lr, plus one word used as the fill source. */
-#define RFU_INIT_STACK_SIZE 20
+void set_rfu_req_callback(u32 callback);
 
 /* CpuSet: fixed source (fill), 16-bit units, 0x24 halfwords (0x48 bytes). */
 #define RFU_INIT_CLEAR_MODE 0x1000024
 
 enum {
     RFU_INIT_OK_rfu_initREQ = 0,
-    RFU_INIT_NO_ARGUMENT = 4
+    RFU_INIT_NO_ARGUMENT = 4,
+    RFU_INIT_STATE_UNSET = 0xFF   /* initial value of the state byte after the clear */
 };
 
-
-/* Picks compare operands (lhs - rhs) that give the requested carry and overflow. */
-static void rfu_flag_operands(bool carry, bool overflow, RfuInitResult_rfu_initREQ *result) {
-    if (carry) {
-        result->flag_lhs = overflow ? 0x80000000u : 0;
-        result->flag_rhs = overflow ? 1 : 0;
-    } else {
-        result->flag_lhs = overflow ? 0x7FFFFFFFu : 0;
-        result->flag_rhs = overflow ? 0xFFFFFFFFu : 1;
-    }
-}
+/* Wireless REQ state block, layout as this function uses it. */
+typedef struct {
+    u16 fill_source;
+    u8 pad_02[0x42];
+    u32 unk_44;
+} RfuInitRecord;
 
 /* Reset the wireless adapter state block and install its MSC and connection-event
  * callbacks. Does nothing but report an error if the first value is zero. */
-/* register form: the zero fill value for CpuSet lives on the guest stack, so SP is adjusted. */
 RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
     RfuInitResult_rfu_initREQ result;
 
@@ -1493,28 +1479,25 @@ RfuInitResult_rfu_initREQ rfu_init_request(u32 value40, u32 value44) {
         return result;
     }
 
-    SP -= RFU_INIT_STACK_SIZE;
+    /* Zero the block's first halfword and use it as the fixed source that fills the whole block. */
+    RfuInitRecord *state = (RfuInitRecord *)&eStruct200FE00;
+    state->fill_source = 0;
+    call_SWI_CpuSet_rfu_initREQ(A_eStruct200FE00, A_eStruct200FE00, RFU_INIT_CLEAR_MODE);
 
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_initREQ(SP, A_eStruct200FE00, RFU_INIT_CLEAR_MODE);
-
-    ST8(A_byte_200FE06, 0xFF);
-    ST32(A_dword_200FE40, value40);
-    ST32(A_dword_200FE44, value44);
+    byte_200FE06 = RFU_INIT_STATE_UNSET;
+    dword_200FE40 = value40;
+    state->unk_44 = value44;
 
     call_rfu_setMSCCallback(A_rfu_runMscCallback_8145D54 + 1);
-    call_rfu_setREQCallback_result callback_flags =
-        call_rfu_setREQCallback(A_rfu_handleConnectionEvent + 1);
+    set_rfu_req_callback(A_rfu_handleConnectionEvent + 1);
 
-    SP += RFU_INIT_STACK_SIZE;
-
-    /* C and V are whatever installing the request callback left behind. */
     result.status = RFU_INIT_OK_rfu_initREQ;
-    rfu_flag_operands(callback_flags.c, callback_flags.v, &result);
+    result.flag_lhs = RFU_INIT_OK_rfu_initREQ;
+    result.flag_rhs = 0;
     return result;
 }
 
-/* rfu_initREQ(r0 = value40, r1 = value44) -> r0 = status, C/V */
+/* rfu_initREQ(r0 = value40, r1 = value44) -> r0 = status */
 Next rfu_initREQ(void) {
     RfuInitResult_rfu_initREQ result = rfu_init_request(R0, R1);
     R0 = result.status;
@@ -1755,7 +1738,7 @@ ConnStepResult_sub_8144EF8 step_link_connection(u32 mode, u32 arg_b, u32 arg_c, 
     if ((u8)call_rfu_getMasterSlave_sub_8144EF8() == 0)
         return report_status(LINK_ERROR_SLAVE);
 
-    u32 terminator_index = find_list_terminator(list);
+    u32 terminator_index = find_list_terminator((u16 *)list);
     if (terminator_index == LIST_MAX_ENTRIES)
         return report_status(LINK_ERROR_NO_TERMINATOR);
 
@@ -4910,22 +4893,34 @@ static inline void call_rfu_fireConnCallbackAndClearState_rfu_setConnState(u32 c
     fire_conn_callback_and_clear_state((u8)command, (u8)r1);
 }
 
+enum {
+    CONN_STATE_REFUSED = 6,      /* connection state forced when a request is dropped */
+    CONN_EVENT_REFUSED = 0xF3    /* callback code reporting the dropped request */
+};
+
+/* layout as this function uses it: the two link-status bytes of the wireless adapter */
+typedef struct {
+    u8 pad_00[4];
+    u8 unk_04;
+    u8 unk_05;
+} RfuSetConnStateRecord;
+
 /* Record a new wireless adapter connection state.
  * While neither of the two link-status bytes is set, the state is only stored as pending.
- * Otherwise the requested state is dropped: the connection is marked with state 6 and
- * the connection callback is fired with code 0xF3. */
+ * Otherwise the requested state is dropped: the connection is marked as refused and
+ * the connection callback is fired. */
 static void set_conn_state(u16 state) {
-    u32 link = LD32(A_dword_2010CC0);
-    u8 status4 = LD8(link + 4);
-    u8 status5 = LD8(link + 5);
+    RfuSetConnStateRecord *link = ((RfuSetConnStateRecord *)dword_2010CC0);
+    u8 status4 = link->unk_04;
+    u8 status5 = link->unk_05;
 
     if ((status4 | status5) == 0) {
-        ST16(A_word_200FE18, state);
+        word_200FE18 = state;
         return;
     }
 
-    ST16(A_word_200FE14, 6);
-    call_rfu_fireConnCallbackAndClearState_rfu_setConnState(0xF3, 1);
+    word_200FE14.unk_00 = CONN_STATE_REFUSED;
+    call_rfu_fireConnCallbackAndClearState_rfu_setConnState(CONN_EVENT_REFUSED, 1);
 }
 
 /* rfu_setConnState(r0 = state) */
@@ -5228,10 +5223,10 @@ static inline call_rfu_initializeAPI_result call_rfu_initializeAPI(u32 r0, u32 r
     return (call_rfu_initializeAPI_result){ R0, R2, R3, R4, R5, R6, R7, R8, R12 };
 }
 
-void init_timer_interrupt(u32 timer_arg, u32 timer_word);
+void init_timer_interrupt(u32 *timer_arg, u32 timer_word);
 /* generated wrapper: rfu_setTimerInterrupt calls its typed function init_timer_interrupt directly (C values, no guest registers) */
 static inline void call_rfu_setTimerInterrupt(u32 timer_word, u32 timer_arg) {
-    init_timer_interrupt(timer_arg, timer_word);
+    init_timer_interrupt(G(u32, timer_arg), timer_word);
 }
 
 void link_request_disconnect(void);
@@ -11851,14 +11846,14 @@ static inline call_STWI_init_timer_result call_STWI_init_timer(u32 r0, u32 r1) {
 
 /* Passes the low byte of the second argument as the timer id.
  * STWI_init_timer receives the first argument unchanged. */
-void init_timer_interrupt(u32 timer_arg, u32 timer_word) {
+void init_timer_interrupt(u32 *timer_arg, u32 timer_word) {
     /* The callee's wrapper leaves r2, r3 and r5 in the guest registers. */
-    call_STWI_init_timer(timer_arg, timer_word & 0xFF);
+    call_STWI_init_timer((u32)(uintptr_t)timer_arg, timer_word & 0xFF);
 }
 
 /* rfu_setTimerInterrupt(r0 = timer word, r1 = timer arg) -> r2 r3 r5 (left by STWI_init_timer) */
 Next rfu_setTimerInterrupt(void) {
-    init_timer_interrupt(R1, R0);
+    init_timer_interrupt(G(u32, R1), R0);
     RETURN_TO_CALLER();
 }
 
@@ -14219,96 +14214,112 @@ Next rfu_REQBN_watchLink(void) {
 /* ── rfu_STC_removeLinkData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void bios_cpu_set_copy(u32 source, u32 destination, u32 control);
-/* generated wrapper: SWI_CpuSet calls its typed function bios_cpu_set_copy directly (C values, no guest registers) */
-static inline void call_SWI_CpuSet_rfu_STC_removeLinkData(u32 source, u32 destination, u32 control) {
-    bios_cpu_set_copy(source, destination, control);
-}
 
-/* RFU link table: its address is stored at A_dword_2010CC0. */
-#define RFU_TBL_STATUS_WORD     0x00  /* word; low byte set to 0xFF when no link bits remain */
-#define RFU_TBL_LINK_COUNT      0x01  /* number of connected links */
-#define RFU_TBL_CONNECTED_MASK  0x02  /* one bit per link slot: connected */
-#define RFU_TBL_PENDING_MASK    0x03  /* one bit per link slot: removal in progress */
-#define RFU_TBL_LINK_FLAGS      0x07  /* one bit per link slot */
-#define RFU_TBL_LINK_ID_BYTES   0x0A  /* one byte per link slot, indexed by link id */
-#define RFU_TBL_SLOT_DATA       0x14  /* 32-byte data block per link slot */
-#define RFU_SLOT_DATA_BYTES     32
-#define RFU_CPUSET_FILL_ZERO    0x1000010u  /* CpuSet: fixed source, 16 halfword units */
-#define RFU_FILL_BUFFER_DEPTH   28          /* zero-fill source sits 28 bytes below entry SP */
+enum {
+    LINK_SLOT_COUNT_rfu_STC_removeLinkData = 8,            /* one bit per link slot in the table's byte masks */
+    LINK_ID_BYTE_COUNT = 10,
+    RFU_SLOT_DATA_BYTES = 32,
+    RFU_STATUS_NO_LINKS = 0xFF,
+    RFU_FILL_BUFFER_DEPTH = 28      /* stack frame holding the zero-fill source halfword at its bottom */
+};
 
-/* Values the original leaves in r2, r3 and r12. */
+#define RFU_STATUS_AND_CONNECTED_BYTES 0x00FF00FFu  /* status byte and connected mask within the first word */
+#define RFU_CPUSET_FILL_ZERO           0x1000010u   /* CpuSet: fixed source, 16 halfword units */
+
+/* RFU link table (its address is kept in dword_2010CC0); layout as this function uses it. */
+typedef struct {
+    union {
+        u32 StatusWord;
+        struct {
+            u8 Status;
+            u8 LinkCount;       /* number of connected links */
+            u8 ConnectedMask;   /* one bit per link slot: connected */
+            u8 PendingMask;     /* one bit per link slot: removal in progress */
+        };
+    };
+    u8 pad_04[3];
+    u8 LinkFlags;               /* one bit per link slot */
+    u8 pad_08[2];
+    u8 LinkIdBytes[LINK_ID_BYTE_COUNT];  /* one byte per link slot, indexed by link id */
+    u8 SlotData[][RFU_SLOT_DATA_BYTES];  /* data block per link slot */
+} RfuLinkTable;
+
+/* What the removal leaves behind for its caller. */
+typedef struct {
+    u32 last_address;
+    u32 saved_value;
+    u32 clear_data;
+} RfuRemoveLinkResult;
 
 /* Bit for a link id in the table's byte masks; 0 for ids the original's shift drops. */
 static u32 link_bit_for(u8 link_id) {
-    return (link_id < 8) ? (1u << link_id) : 0u;
+    return (link_id < LINK_SLOT_COUNT_rfu_STC_removeLinkData) ? (1u << link_id) : 0u;
 }
 
-/* Second half of the removal: zero the slot's data block through a stack buffer, then clear its bits. */
-static void clear_link_slot(u8 link_id, u32 link_bit) {
-    u8 *table = G(u8, LD32(A_dword_2010CC0));
-    u32 slot = (u32)(uintptr_t)table + RFU_TBL_SLOT_DATA + ((u32)link_id << 5);
+/* Second half of the removal: zero the slot's data block, then clear its bits.
+ * CpuSet reads its fill source from a zeroed halfword in the stack frame. */
+static void clear_link_slot(u8 link_id, u32 link_bit, u16 *fill_buffer, u32 fill_address) {
+    RfuLinkTable *table;
 
-    /* register form: SWI_CpuSet reads its fill source from a zeroed halfword in the
-     * stack frame, so that buffer's guest address (SP) is passed to the callee. */
-    SP -= RFU_FILL_BUFFER_DEPTH;
-    ST16(SP, 0);
-    call_SWI_CpuSet_rfu_STC_removeLinkData(SP, slot, RFU_CPUSET_FILL_ZERO);
-    SP += RFU_FILL_BUFFER_DEPTH;
+    *fill_buffer = 0;
+    table = ((RfuLinkTable *)dword_2010CC0);
+    bios_cpu_set_copy(fill_address, (uintptr_t)table->SlotData[link_id], RFU_CPUSET_FILL_ZERO);
 
-    table = G(u8, LD32(A_dword_2010CC0));
-    ST8((u32)(uintptr_t)table + RFU_TBL_PENDING_MASK, LD8((u32)(uintptr_t)table + RFU_TBL_PENDING_MASK) & ~link_bit);
+    table = ((RfuLinkTable *)dword_2010CC0);
+    table->PendingMask &= ~link_bit;
 
-    table = G(u8, LD32(A_dword_2010CC0));
-    ST8((u32)(uintptr_t)table + RFU_TBL_LINK_FLAGS, LD8((u32)(uintptr_t)table + RFU_TBL_LINK_FLAGS) & ~link_bit);
+    table = ((RfuLinkTable *)dword_2010CC0);
+    table->LinkFlags &= ~link_bit;
 
-    table = G(u8, LD32(A_dword_2010CC0));
-    ST8((u32)(uintptr_t)table + RFU_TBL_LINK_ID_BYTES + link_id, 0);
+    table = ((RfuLinkTable *)dword_2010CC0);
+    table->LinkIdBytes[link_id] = 0;
 }
 
 /* Remove one link (id 0..7) from the RFU link table. When clear_data is non-zero,
- * also wipe its data slot. saved_r8 is the entry value of r8, which the original
- * restores and also returns in r3. */
-RemoveLinkRegs remove_link_data(u8 link_id, u8 clear_data, u32 saved_r8) {
+ * also wipe its data slot. saved_value is handed back unchanged. */
+RfuRemoveLinkResult remove_link_data(u8 link_id, u8 clear_data, u32 saved_value,
+                                     u16 *fill_buffer, u32 fill_address) {
     u32 link_bit = link_bit_for(link_id);
-    u32 table = (u32)(uintptr_t)dword_2010CC0;
-    RemoveLinkRegs out;
+    RfuLinkTable *table = ((RfuLinkTable *)dword_2010CC0);
+    RfuLinkTable *table_address;
+    RfuRemoveLinkResult result;
 
     /* Decrement the link count if this link was connected and the count is non-zero. */
-    if ((LD8(table + RFU_TBL_CONNECTED_MASK) & link_bit) != 0 &&
-        LD8(table + RFU_TBL_LINK_COUNT) != 0) {
-        ST8(table + RFU_TBL_LINK_COUNT, LD8(table + RFU_TBL_LINK_COUNT) - 1);
-    }
+    if ((table->ConnectedMask & link_bit) != 0 && table->LinkCount != 0)
+        table->LinkCount--;
 
     /* Clear the connected bit and set the pending bit. */
-    table = (u32)(uintptr_t)dword_2010CC0;
-    ST8(table + RFU_TBL_CONNECTED_MASK, LD8(table + RFU_TBL_CONNECTED_MASK) & ~link_bit);
+    table = ((RfuLinkTable *)dword_2010CC0);
+    table->ConnectedMask &= ~link_bit;
 
-    table = (u32)(uintptr_t)dword_2010CC0;
-    ST8(table + RFU_TBL_PENDING_MASK, LD8(table + RFU_TBL_PENDING_MASK) | link_bit);
+    table_address = (RfuLinkTable *)dword_2010CC0;
+    table = table_address;
+    table->PendingMask |= link_bit;
 
-    /* Reset the status byte once no link bits remain in the status word. */
-    table = (u32)(uintptr_t)dword_2010CC0;
-    if ((LD32(table + RFU_TBL_STATUS_WORD) & 0xFF00FF) == 0)
-        ST8(table + RFU_TBL_STATUS_WORD, 0xFF);
+    /* Reset the status byte once it and the connected mask are both empty. */
+    table = ((RfuLinkTable *)dword_2010CC0);
+    if ((table->StatusWord & RFU_STATUS_AND_CONNECTED_BYTES) == 0)
+        table->Status = RFU_STATUS_NO_LINKS;
 
     if (clear_data != 0)
-        clear_link_slot(link_id, link_bit);
+        clear_link_slot(link_id, link_bit, fill_buffer, fill_address);
 
-    /* r2 is the table pointer, except after a slot clear, where the original's
-     * last load went through the pointer's own address. r3 is restored from the
-     * stack to the entry r8; r12 holds the clear-data byte. */
-    out.r2 = (clear_data != 0) ? (u32)A_dword_2010CC0 : table;
-    out.r3 = saved_r8;
-    out.r12 = clear_data;
-    return out;
+    /* The last address used is the table, except after a slot clear, where it is
+     * the address of the table pointer itself. */
+    result.last_address = (clear_data != 0) ? A_dword_2010CC0 : (uintptr_t)table_address;
+    result.saved_value = saved_value;
+    result.clear_data = clear_data;
+    return result;
 }
 
 /* rfu_STC_removeLinkData: r0 = link id, r1 = clear-data flag. */
 Next rfu_STC_removeLinkData(void) {
-    RemoveLinkRegs out = remove_link_data((u8)R0, (u8)R1, R8);
-    R2 = out.r2;
-    R3 = out.r3;
-    R12 = out.r12;
+    SP -= RFU_FILL_BUFFER_DEPTH;
+    RfuRemoveLinkResult out = remove_link_data((u8)R0, (u8)R1, R8, G(u16, SP), SP);
+    SP += RFU_FILL_BUFFER_DEPTH;
+    R2 = out.last_address;
+    R3 = out.saved_value;
+    R12 = out.clear_data;
     RETURN_TO_CALLER();
 }
 
@@ -15196,7 +15207,7 @@ Next rfu_setRecvBuffer(void) {
 }
 
 /* ── rfu_NI_setSendData ── */
-RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src, u32 stackArgs, u32 budget, u32 r12);
+RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src, u32 *stackArgs, u8 *budget, u32 r12);
 
 enum {
     /* Communication state passed to the shared send routine for an NI (numbered, reliable) transfer. */
@@ -15209,7 +15220,7 @@ enum {
  * The shared send setup takes the size as a stack argument: it is stored in `size_arg`,
  * found at guest address `stack_args`. The result's error is its 16-bit error code. */
 static RfuSendResult ni_set_send_data(u8 client_slots, u8 subframe_size, u32 src, u32 size,
-                                      u32 *size_arg, u32 stack_args, u32 budget, u32 uni_slot) {
+                                      u32 *size_arg, u32 *stack_args, u8 *budget, u32 uni_slot) {
     RfuSendResult result;
 
     *size_arg = size;
@@ -15222,7 +15233,7 @@ static RfuSendResult ni_set_send_data(u8 client_slots, u8 subframe_size, u32 src
 /* rfu_NI_setSendData(r0 = client slots, r1 = subframe size, r2 = src, r3 = size) -> r0 */
 Next rfu_NI_setSendData(void) {
     SP -= NI_SEND_FRAME_BYTES;
-    RfuSendResult result = ni_set_send_data((u8)R0, (u8)R1, R2, R3, G(u32, SP), SP, R9, R12);
+    RfuSendResult result = ni_set_send_data((u8)R0, (u8)R1, R2, R3, G(u32, SP), G(u32, SP), G(u8, R9), R12);
     SP += NI_SEND_FRAME_BYTES;
     R0 = result.error;
     R2 = result.r2;
@@ -15345,7 +15356,7 @@ Next rfu_NI_CHILD_setSendGameName(void) {
  * budget: byte holding the bytes left in the frame; only replaced for parent/child values 0 and 1.
  * r12: returned unchanged unless a UNI slot is set up. */
 RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
-                                       u32 stackArgs, u32 budget, u32 r12) {
+                                       u32 *stackArgs, u8 *budget, u32 r12) {
     RfuSendResult result;
     u32 linkStatus = LD32(A_dword_2010CC0);
     u32 busyMask;
@@ -15387,12 +15398,12 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
     /* pick the frame budget byte: parent has one, a child has one per slot */
     linkStatus = LD32(A_dword_2010CC0);
     if (LD8(linkStatus) == 1)
-        budget = linkStatus + 0xF;
+        budget = G(u8, linkStatus + 0xF);
     else if (LD8(linkStatus) == 0)
-        budget = linkStatus + 0x10 + slot;
+        budget = G(u8, linkStatus + 0x10 + slot);
 
     headerSize = LD8(A_rfuLLSFParamTable_81C03AC + (LD8(LD32(A_dword_2010CC0)) << 4));
-    if (size > LD8(budget) || size <= headerSize) {
+    if (size > LD8((u32)(uintptr_t)budget) || size <= headerSize) {
         result.error = RFU_ERR_DATA_SIZE;
         return result;
     }
@@ -15410,7 +15421,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
         ST8(uni + 0x1A, slotMask);
         ST16(uni + 0x2E, size - headerSize);
         ST8(uni + 0x2D, (state & SEND_STATE_UNI) ? 0 : 1);
-        ST32(uni + 0x30, LD32(stackArgs));
+        ST32(uni + 0x30, LD32((u32)(uintptr_t)stackArgs));
         ST32(uni + 0x28, src);
         ST8(uni + 0x1F, 0);
         ST8(uni + 0x20, 0);
@@ -15425,7 +15436,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
         }
         linkStatus = LD32(A_dword_2010CC0);
         ST8(linkStatus + 4, slotMask | LD8(linkStatus + 4));
-        ST8(budget, LD8(budget) - size);
+        ST8((u32)(uintptr_t)budget, LD8((u32)(uintptr_t)budget) - size);
         ST16(uni, 0x8021);
 
         result.r2 = uni;
@@ -15436,7 +15447,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
         ST8(ni + 3, slotMask);
         ST32(ni + 8, src);
         ST16(ni + 4, size - headerSize);
-        ST8(budget, LD8(budget) - size);
+        ST8((u32)(uintptr_t)budget, LD8((u32)(uintptr_t)budget) - size);
         ST16(ni, 0x8024);
         linkStatus = LD32(A_dword_2010CC0);
         ST8(linkStatus + 6, slotMask | LD8(linkStatus + 6));
@@ -15451,7 +15462,7 @@ RfuSendResult rfu_set_send_data(u8 state, u8 slotMask, u8 size, u32 src,
 
 /* rfu_STC_setSendData_org(r0 = state, r1 = slot mask, r2 = size, r3 = source, [sp] = fifth arg) -> r0 */
 Next rfu_STC_setSendData_org(void) {
-    RfuSendResult result = rfu_set_send_data(R0, R1, R2, R3, SP, R9, R12);
+    RfuSendResult result = rfu_set_send_data(R0, R1, R2, R3, G(u32, SP), G(u8, R9), R12);
     R0 = result.error;
     R2 = result.r2;
     R3 = R8;  /* the original's epilogue leaves the caller's r8 in r3 */
@@ -19739,7 +19750,7 @@ enum {
 /* Start the STWI timer for a timeout. The timer slot comes from the STWI work struct. The known
  * timeouts also load their reload value and note their state code in the work struct.
  * Returns the carry left by the last compare or shift. */
-static bool reprogram_stwi_timer(u32 timeout_ms) {
+bool reprogram_stwi_timer(u32 timeout_ms) {
 
     STWIWork *work = pSTWIWork;
     u32 slot = work->unk_0A;            /* timer index */
@@ -20191,7 +20202,7 @@ enum {
 #define SIODATA32_RESET_WORD 0x80000000u
 
 /* Reset the STWI clock counter and set up the SIO registers. */
-static void reset_clock_counter(void) {
+void reset_clock_counter(void) {
     /* Set the clock counter state and clear the request length and next request. */
     STWIWork *work = pSTWIWork;
     work->state = CLOCK_RESET_STATE;
@@ -26296,37 +26307,26 @@ Next sound_cmdReadByteTo2F_814FE20(void) {
 }
 
 /* ── text_ReadNextChar_814FE34 ── */
-/* Text stream fields of the object pointed to by r1. */
-#define TEXT_STREAM_PTR   0x40  /* obj+0x40: pointer to the next byte of the text stream */
-#define TEXT_CURRENT_CHAR 0x1E  /* obj+0x1E: the character most recently read */
-
-/* Read the next byte of the text stream into the current-character field,
- * then advance the stream pointer by one byte. */
+/* Read the next byte of the text script into the current-character field,
+ * then advance the script pointer by one byte.
+ * unk_1E is the current character, unk_40 the address of the next script byte. */
 static void text_read_next_char(Rec_text_read_next_char_obj *obj) {
-    u8 *stream = obj->unk_40;
-    u8 ch = *stream;
-    obj->unk_1E = ch;
-    obj->unk_40 = &stream[1];
+    obj->unk_1E = *obj->unk_40;
+    obj->unk_40++;
 }
 
-/* text_ReadNextChar_814FE34(r1 = object) -> no results; r0, r2 and flags are clobbered */
+/* text_ReadNextChar_814FE34(r1 = text state) -> no results; r0, r2 and flags are clobbered */
 Next text_ReadNextChar_814FE34(void) {
     text_read_next_char(G(Rec_text_read_next_char_obj, R1));
     RETURN_TO_CALLER();
 }
 
 /* ── readNextStreamByte_814FE40 ── */
-/* Object field offsets used by the byte-stream reader. */
-#define OBJ_STREAM_CURSOR   0x40  /* u32 pointer to the next unread byte of the stream */
-#define OBJ_STREAM_LAST_BYTE 0x1F /* u8 copy of the most recently read stream byte */
-
 /* Read the byte at the stream cursor into the object's last-byte field,
  * then advance the cursor by one. */
 static void read_next_stream_byte(Rec_read_next_stream_byte_obj *obj) {
-    u8 *cursor = obj->unk_40;
-    u8 value = *cursor;
-    obj->unk_1F = value;
-    obj->unk_40 = &cursor[1];
+    obj->unk_1F = *obj->unk_40;
+    obj->unk_40++;
 }
 
 /* readNextStreamByte_814FE40(r1 = object) -> no results; clobbers r0, r2 and flags */

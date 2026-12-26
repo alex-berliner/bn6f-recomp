@@ -210,43 +210,52 @@ static inline Rec_fill_chip_slots_chip *call_get_chip_ptr(u32 which_chip) {
     return G(Rec_fill_chip_slots_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* Fill 7 chip-info slots (each 0xC bytes) from 7 chips at baseAddr + chipIndex*4.
- * For each chip index at cursor: if zero, clear the first three u32 fields (12 bytes)
- * and the trailing u16 at offset 0xA.
- * Otherwise load chip data, take byte 5, compute base + byte5*3 into the last three u16
- * fields at offsets 6/8/0xA. The first three u16 fields (offsets 0, 2, 4) are zeroed. */
-void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, u32 slotAddr) {
-    const u32 tableBase = 0x8340;
-    u32 cursor = (u32)(uintptr_t)baseAddr + chipIndex * 4;
-    u32 out = slotAddr;
-    for (u32 i = 0; i < 7; i++) {
-        u16 idx = LD16(cursor);
-        if (idx == 0) {
-            ST32(out, 0);
-            ST32(out + 4, 0);
-            ST32(out + 8, 0);
-            ST16(out + 0xA, 0);
+enum {
+    SELECTION_SLOT_COUNT = 7,
+    SLOT_TILE_BASE = 0x8340,    /* first tile entry written into a filled slot */
+    SLOT_TILES_PER_VARIANT = 3  /* each value of the chip's byte 5 has its own run of three entries */
+};
+
+/* One entry of the chip index list; layout as this function uses it. */
+typedef struct {
+    u16 chip_id;
+    u8 pad_02[2];
+} SelectionIndexEntry;
+
+
+/* Fill the 7 chip selection slots from the chip index list, starting at entry chipIndex.
+ * An entry of 0 clears its slot. Otherwise the first three halfwords are zeroed and the
+ * last three get consecutive tile entries chosen by byte 5 of the chip's data. */
+void fill_chip_slots(u32 chipIndex, ChipListEntry *baseAddr, SelectionSlot *slotAddr) {
+    const SelectionIndexEntry *entry = (const SelectionIndexEntry *)baseAddr + chipIndex;
+    /* the slot buffer is passed as a number by the callers of this function */
+    SelectionSlot *slot = slotAddr;
+
+    for (u32 i = 0; i < SELECTION_SLOT_COUNT; i++) {
+        u16 chip_id = entry->chip_id;
+        if (chip_id == 0) {
+            slot->word_00 = 0;
+            slot->word_04 = 0;
+            slot->word_08 = 0;
+            slot->third_tile = 0;
         } else {
-            Rec_fill_chip_slots_chip *chip = call_get_chip_ptr(idx);
-            u32 field5 = chip->unk_05;
-            u32 r4 = tableBase + field5 * 3;
-            ST16(out + 0, 0);
-            ST16(out + 2, 0);
-            ST16(out + 4, 0);
-            ST16(out + 6, r4);
-            r4 += 1;
-            ST16(out + 8, r4);
-            r4 += 1;
-            ST16(out + 0xA, r4);
+            Rec_fill_chip_slots_chip *chip = call_get_chip_ptr(chip_id);
+            u32 tile = SLOT_TILE_BASE + chip->unk_05 * SLOT_TILES_PER_VARIANT;
+            slot->unk_00 = 0;
+            slot->unk_02 = 0;
+            slot->unk_04 = 0;
+            slot->first_tile = tile;
+            slot->second_tile = tile + 1;
+            slot->third_tile = tile + 1 + 1;
         }
-        cursor += 4;
-        out += 0xC;
+        entry++;
+        slot++;
     }
 }
 
 /* packSelectionSlots_8126494(r0 = chipIndex, r1 = baseAddr, r2 = slotAddr) */
 Next packSelectionSlots_8126494(void) {
-    fill_chip_slots(R0, G(ChipListEntry, R1), R2);
+    fill_chip_slots(R0, G(ChipListEntry, R1), G(SelectionSlot, R2));
     RETURN_TO_CALLER();
 }
 
@@ -1767,10 +1776,10 @@ static inline call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisp
     return (call_battle_updateEStructSprites_80465F8_result_battle_petNaviDisplayUpdate_8126CC0){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i);
+void build_bcd_tilemap(u16 *tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i);
 /* generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 calls its typed function build_bcd_tilemap directly (C values, no guest registers) */
 static inline void call_scoreboard_buildScoreBcdTilemap_8120900(u32 tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i) {
-    build_bcd_tilemap(tile_map, val1, val2, base_id, bg_j, bg_i);
+    build_bcd_tilemap(G(u16, tile_map), val1, val2, base_id, bg_j, bg_i);
 }
 
 typedef struct { u32 r5, r7; } call_sub_8127060_result;
@@ -2836,7 +2845,7 @@ Next battle_petNaviDisplayDrawRowTiles_8127060(void) {
 /* ── initTitleScreens_81270D0 ── */
 KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7);
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
+void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 
 enum {
     SOURCE_TABLE_WORDS = 8,  /* size of off_8127160: two records of four words */
@@ -2866,7 +2875,7 @@ void build_dispatch_table_and_init(void) {
     process_copy_list(A_eDecompInitRefsBuffer, 0, 0);
     process_copy_list(A_byte_8127188, 0, 0);
 
-    decompress_navi_graphic(A_off_8127120, eTextScript201BF20, (u32 *)eDecompBuffer2013A00);
+    decompress_navi_graphic((u32 *)off_8127120, eTextScript201BF20, (u32 *)eDecompBuffer2013A00);
 }
 
 /* initTitleScreens_81270D0: initialize the unknown_20096E0 dispatch table and the
@@ -5044,7 +5053,7 @@ Next emailMenu_sortMenuInputTick_8127BE4(void) {
 /* ── scene_updateClosing_8127C64 ── */
 Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state);
 void tick_field_tile_anim(u32 entity);
-void queue_object_oam_entry_sub_8127FE4(u32 object);
+void queue_object_oam_entry_sub_8127FE4(SubMenu *object);
 u32 tick_unflagged_sub_flag_slots(u32 object);
 void run_all_update_handlers(void);
 EStructLastValues update_estruct_sprites(void);
@@ -5068,11 +5077,11 @@ enum {
  * work: scene object; its mode byte selects where the count is stored and which
  *       exit routine to use.
  * work_address: the same object, for the steps that take its address. */
-static void run_closing_scene(SubMenu *work, u32 work_address) {
+static void run_closing_scene(SubMenu *work, SubMenu *work_address) {
     show_icon_sprites((Rec_show_icon_sprites_state *)work);
-    tick_field_tile_anim(work_address);
+    tick_field_tile_anim((u32)(uintptr_t)work_address);
     queue_object_oam_entry_sub_8127FE4(work_address);
-    tick_unflagged_sub_flag_slots(work_address);
+    tick_unflagged_sub_flag_slots((u32)(uintptr_t)work_address);
     run_all_update_handlers();
     update_estruct_sprites();
 
@@ -5103,16 +5112,16 @@ static void run_closing_scene(SubMenu *work, u32 work_address) {
  * original preserves. */
 Next scene_updateClosing_8127C64(void) {
     u32 object = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
-    run_closing_scene(G(SubMenu, object), object);
+    run_closing_scene(G(SubMenu, object), G(SubMenu, object));
     R5 = object, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_setupSceneTiles_8127CB8 ── */
-void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
+void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 /* generated wrapper: battle_loadTileGridByNavi_8123300 calls its typed function decompress_navi_graphic directly (C values, no guest registers) */
 static inline void call_decompress_text_table(u32 table, u8 *text_dest, u32 *decomp_buf) {
-    decompress_navi_graphic(table, text_dest, decomp_buf);
+    decompress_navi_graphic(G(u32, table), text_dest, decomp_buf);
 }
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
@@ -5441,26 +5450,30 @@ static inline void call_object_computeAndQueueOamEntry_811FA98_sub_8127FE4(u32 a
     compute_and_queue_oam_entry(attr01, packed, layer, scale, origin, attr2Base, numerator);
 }
 
-/* Arguments of object_computeAndQueueOamEntry_811FA98 that are fixed for this object. */
-#define SUB_8127FE4_R0 0xE10014u
-#define SUB_8127FE4_R1 0x20002u
-#define SUB_8127FE4_R4 4u
-#define SUB_8127FE4_R6 0x30CA4Cu
-#define SUB_8127FE4_R7 0x35u
+/* The submenu's scrollbar thumb: its sprite, and the list and track sizes that place it. */
+enum {
+    SCROLLBAR_OAM_ATTR01 = 0xE10014,
+    SCROLLBAR_OAM_PACKED = 0x20002,
+    SCROLLBAR_VISIBLE_ENTRIES_sprite_queueOamFromHalfwords1E24_8127FE4 = 4,
+    SCROLLBAR_OAM_ATTR2 = 0x30CA4C,
+    SCROLLBAR_TRACK_LENGTH = 0x35
+};
 
-/* Queue this object's OAM entry, using its two halfwords at +0x1E and +0x24. */
-void queue_object_oam_entry_sub_8127FE4(u32 object) {
-    u32 value_1e = LD16(object + 0x1E);
-    u32 value_24 = LD16(object + 0x24);
+/* Queue the scrollbar thumb, positioned from the list's length and scroll position. */
+void queue_object_oam_entry_sub_8127FE4(SubMenu *object) {
+    SubMenu *submenu = object;
+    u32 entry_count = submenu->EntryCount;
+    u32 scroll_position = submenu->CursorB;
 
-    call_object_computeAndQueueOamEntry_811FA98_sub_8127FE4(SUB_8127FE4_R0, SUB_8127FE4_R1, value_1e, value_24,
-                                                SUB_8127FE4_R4, SUB_8127FE4_R6, SUB_8127FE4_R7);
+    call_object_computeAndQueueOamEntry_811FA98_sub_8127FE4(SCROLLBAR_OAM_ATTR01, SCROLLBAR_OAM_PACKED, entry_count,
+                                                scroll_position, SCROLLBAR_VISIBLE_ENTRIES_sprite_queueOamFromHalfwords1E24_8127FE4, SCROLLBAR_OAM_ATTR2,
+                                                SCROLLBAR_TRACK_LENGTH);
 }
 
 /* sprite_queueOamFromHalfwords1E24_8127FE4(r5 = object); r5 is left unchanged */
 Next sprite_queueOamFromHalfwords1E24_8127FE4(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops r4, r6, r7 */
-    queue_object_oam_entry_sub_8127FE4(R5);
+    queue_object_oam_entry_sub_8127FE4(G(SubMenu, R5));
     R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -7527,10 +7540,10 @@ static inline call_init_loadEventGfxData_result call_init_loadEventGfxData(void)
     return (call_init_loadEventGfxData_result){ R5 };
 }
 
-void init_sequential_indices(u32 tilemap, u32 first_tile, u32 tile_gfx);
+void init_sequential_indices(SequentialTilemap *tilemap, u32 first_tile, u32 tile_gfx);
 /* generated wrapper: sprite_initSequentialIndices calls its typed function init_sequential_indices directly (C values, no guest registers) */
 static inline void call_sprite_initSequentialIndices(u32 tilemap, u32 first_tile, u32 tile_gfx) {
-    init_sequential_indices(tilemap, first_tile, tile_gfx);
+    init_sequential_indices(G(SequentialTilemap, tilemap), first_tile, tile_gfx);
 }
 
 void fill_object_grid(u32 object, u16 value);
@@ -13039,10 +13052,10 @@ static inline u32 call_get_eLinkStateUnk38_link_beastGateStepTick_812A8EC(void) 
     return get_link_state_unk38();
 }
 
-SlotScanResult_sub_81323B0 scan_and_advance(u32 record, SubMenu *obj);
+SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
 static inline u32 call_sub_81323B0_link_beastGateStepTick_812A8EC(u32 record, u32 obj) {
-    return scan_and_advance(record, G(SubMenu, obj)).result;
+    return scan_and_advance(G(LinkRecord_sub_81323B0, record), G(SubMenu, obj)).result;
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6; } call_sub_8132538_result;
@@ -13325,10 +13338,10 @@ static inline u32 call_get_eLinkStateUnk38_chatbox_runLinkPairSceneStep(void) {
     return get_link_state_unk38();
 }
 
-SlotScanResult_sub_81323B0 scan_and_advance(u32 record, SubMenu *obj);
+SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
 static inline u32 call_sub_81323B0_chatbox_runLinkPairSceneStep(u32 record, SubMenu *obj) {
-    return scan_and_advance(record, obj).result;
+    return scan_and_advance(G(LinkRecord_sub_81323B0, record), obj).result;
 }
 
 LinkCompareResult compare_link_states(LinkEntry_e_compareLinkStates *list, u32 entry_r7);
@@ -14760,7 +14773,7 @@ Next loadDecompressedAsset_812AF78(void) {
 
 /* ── textScript_loadAndRunEmbeddedArchive_812AF84 ── */
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
-void decompress_navi_graphic(u32 bank_table, u8 *dest_buf, u32 *out_buf);
+void decompress_navi_graphic(u32 *bank_table, u8 *dest_buf, u32 *out_buf);
 
 /* Decompress the data listed in the copy list, then unpack the per-navi tile grid
  * for the embedded text-script archive. The result carries no data: every field
@@ -14771,7 +14784,7 @@ TextScriptLoadResult load_and_run_embedded_archive(void) {
     /* the two extra arguments only pass through to results that are not used here */
     process_copy_list(A_byte_812B168, 0, 0);
     /* the text-script buffer has no typed global, only its address label */
-    decompress_navi_graphic(A_off_812AFE4,
+    decompress_navi_graphic((u32 *)off_812AFE4,
                             (u8 *)eTextScript201BA20,
                             (u32 *)eDecompBuffer2013A00);
     return unused;
@@ -17699,7 +17712,7 @@ typedef struct {
 
 /* Address of the bit for an event flag: EventFlagsPtr + (flag >> 3). */
 static u32 event_flag_bits(u32 flag) {
-    return eToolkit.EventFlagsPtr + (flag >> 3);
+    return (u32)(uintptr_t)eToolkit.EventFlagsPtr + (flag >> 3);
 }
 
 /* TestEventFlag leaves Z clear when the flag is set. */
@@ -17793,107 +17806,47 @@ Next submenu_chipLibraryMergeNewFlags(void) {
 }
 
 /* ── object_runStateScriptOnTimer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_runStateScriptOnTimer;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_object_runStateScriptOnTimer call_PlaySoundEffect_object_runStateScriptOnTimer(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_object_runStateScriptOnTimer){ R4, R5, R6, R7, R10 };
-}
+/* Script-timer object tick: counts down the object's timer. When it runs out,
+ * starts a chatbox script chosen by the object's kind (with a sound effect for
+ * the default script), then moves the object to its next sub-state. */
 
-typedef struct { u32 r1, r2, r3, r4; Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer_r5 *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer call_chatbox_runScript_803FD9C_on_eTextScript201BA20_object_runStateScriptOnTimer(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer){ R1, R2, R3, R4, G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer_r5, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+void run_chatbox_text_script(u32 script_idx, u32 script_context, u32 object_addr);
 
-/* Script-timer object state: counts down the object's timer. When it runs out,
- * plays a sound (for most kinds), starts a chatbox script, and moves the
- * object to state 0x0C. */
+enum {
+    /* object kinds that have their own script and play no sound */
+    KIND_FIXED_SCRIPT_A = 0x11,
+    KIND_FIXED_SCRIPT_B = 0x0F,
 
-#define SCRIPT_TIMER_OFFSET  0x28  /* halfword countdown in the object */
-#define OBJECT_KIND_OFFSET   0x10  /* byte: object kind */
-#define OBJECT_STATE_OFFSET  0x0C  /* byte: state written after the script starts */
+    /* script indices in eTextScript201BA20 */
+    SCRIPT_FOR_KIND_A = 0x34,
+    SCRIPT_FOR_KIND_B = 0x2C,
+    SCRIPT_FOR_OTHER_KINDS = 0x33,
 
-/* Object kinds that always use a fixed script. */
-#define KIND_FIXED_SCRIPT_A  0x11
-#define KIND_FIXED_SCRIPT_B  0x0F
+    SUB_STATE_AFTER_SCRIPT_object_runStateScriptOnTimer = 0x0C
+};
 
-#define SCRIPT_ID_A          0x34
-#define SCRIPT_ID_B          0x2C
-#define SCRIPT_ID_DEFAULT    0x33
-#define STATE_AFTER_SCRIPT   0x0C
+static void run_script_on_timer(SubMenu *obj, u32 sound_param, u32 script_context) {
+    if (--obj->PieceXOrCount != 0)
+        return;
 
-/* What the adapter needs: the value for r0, and the two operands of the
- * compare that sets the N, Z, C and V flags. */
-typedef struct {
-    u32 r0;
-    u32 flag_a;
-    u32 flag_b;
-} timer_result;
-
-/* Flags after the script call. The original's last flag-setting instruction
- * is `mov r0, #0xC` (N=0, Z=0), so only C and V come from the chatbox call.
- * Compare operands are chosen to give N=0, Z=0 with those C and V values.
- * Caveat: C=0, V=1 cannot be produced with N=0 by a compare, so that case
- * falls back to C=1, V=1 and does not match the original. */
-static timer_result expired_result(bool carry, bool overflow) {
-    timer_result t = { STATE_AFTER_SCRIPT, 0, 0 };
-    if (!overflow) {
-        if (carry) {
-            t.flag_a = 1; t.flag_b = 0;             /* C=1, V=0 */
-        } else {
-            t.flag_a = 1; t.flag_b = 0x80000002u;  /* C=0, V=0 */
-        }
-    } else {
-        t.flag_a = 0x80000000u; t.flag_b = 1;      /* V=1, C=1 (see caveat) */
-    }
-    return t;
-}
-
-static timer_result run_script_on_timer(SubMenu *obj, u32 r2, u32 r4) {
-    u32 old_timer = obj->PieceXOrCount;
-    u32 new_timer = old_timer - 1;
-    obj->PieceXOrCount = new_timer;
-
-    /* Timer still running: r0 is the new value and the flags are those of
-     * SUBS old_timer - 1, i.e. CMP old_timer, 1. */
-    if (new_timer != 0) {
-        timer_result still_running = { new_timer, old_timer, 1 };
-        return still_running;
-    }
-
-    /* Timer expired: pick the script, playing a sound first for most kinds. */
     u32 kind = obj->TextParam;
-    u32 script_id;
+    u32 script_idx;
     if (kind == KIND_FIXED_SCRIPT_A) {
-        script_id = SCRIPT_ID_A;
+        script_idx = SCRIPT_FOR_KIND_A;
     } else if (kind == KIND_FIXED_SCRIPT_B) {
-        script_id = SCRIPT_ID_B;
+        script_idx = SCRIPT_FOR_KIND_B;
     } else {
-        call_PlaySoundEffect_result_object_runStateScriptOnTimer snd = call_PlaySoundEffect_object_runStateScriptOnTimer(SOUND_UNK_73, r2);
-        r4 = snd.r4;
-        obj = G(SubMenu, snd.r5);
-        script_id = SCRIPT_ID_DEFAULT;
+        play_sound_effect(SOUND_UNK_73, sound_param);
+        script_idx = SCRIPT_FOR_OTHER_KINDS;
     }
 
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_object_runStateScriptOnTimer chat =
-        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_object_runStateScriptOnTimer(script_id, r4, (uintptr_t)obj);
-    chat.r5->unk_0C = STATE_AFTER_SCRIPT;
-
-    return expired_result(chat.c, chat.v);
+    run_chatbox_text_script(script_idx, script_context, (uintptr_t)obj);
+    obj->SubStateOffset = SUB_STATE_AFTER_SCRIPT_object_runStateScriptOnTimer;
 }
 
 Next object_runStateScriptOnTimer(void) {
-    timer_result t = run_script_on_timer(G(SubMenu, R5), R2, R4);
-    R0 = t.r0;
-    SET_FLAGS_CMP(t.flag_a, t.flag_b);
+    run_script_on_timer(G(SubMenu, R5), R2, R4);
     RETURN_TO_CALLER();
 }
 
@@ -19033,7 +18986,7 @@ MergeFlagsResult merge_event_flag_regions(u8 *dest, u32 r3) {
 
     call_ZeroFillByByte_event_mergeFlagRegions(dest, MERGE_BUFFER_SIZE);
 
-    u32 event_flags = eToolkit.EventFlagsPtr;
+    u32 event_flags = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
     u8 *region_a = G(u8, event_flags + (FLAG_REGION_A >> 3));
     u8 *region_b = G(u8, event_flags + (FLAG_REGION_B >> 3));
     u8 *region_c = G(u8, event_flags + (FLAG_REGION_C >> 3));

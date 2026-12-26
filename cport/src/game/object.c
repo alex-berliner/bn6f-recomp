@@ -80,23 +80,19 @@ Next battle_resetObjAnimState_800B89C(void) {
 }
 
 /* ── writeByteToWorkSlots0And1_800B8AC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { Rec_run_chip_attack_state_entry *r0; } call_byte_203CF00_getEntryPtr_800BF5C_result_writeByteToWorkSlots0And1_800B8AC;
-/* register form: generated wrapper: byte_203CF00_getEntryPtr_800BF5C has no typed C interface yet */
-static inline call_byte_203CF00_getEntryPtr_800BF5C_result_writeByteToWorkSlots0And1_800B8AC call_byte_203CF00_getEntryPtr_800BF5C_writeByteToWorkSlots0And1_800B8AC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(byte_203CF00_getEntryPtr_800BF5C);
-    return (call_byte_203CF00_getEntryPtr_800BF5C_result_writeByteToWorkSlots0And1_800B8AC){ G(Rec_run_chip_attack_state_entry, R0) };
-}
+u32 byte_203CF00_entry_offset(u32 index);
 
-/* Store the low byte of value at the entry pointers for slots 0 and 1.
- * The original keeps the value in r4 across both calls, so it is a parameter here. */
+/* Store value in the first byte of the byte_203CF00 entries for slots 0 and 1.
+ * byte_203CF00 has no typed global and the entry helper returns only a numeric offset, so the
+ * G() casts stay until the array is declared as Rec_run_chip_attack_state_entry in the headers. */
 void write_byte_to_work_slots_0_and_1(u8 value) {
-    Rec_run_chip_attack_state_entry *slot0_ptr = call_byte_203CF00_getEntryPtr_800BF5C_writeByteToWorkSlots0And1_800B8AC(0).r0;
-    slot0_ptr->unk_00 = value;
+    Rec_run_chip_attack_state_entry *slot0_entry =
+        (Rec_run_chip_attack_state_entry *)((u8 *)byte_203CF00 + byte_203CF00_entry_offset(0));
+    slot0_entry->unk_00 = value;
 
-    Rec_run_chip_attack_state_entry *slot1_ptr = call_byte_203CF00_getEntryPtr_800BF5C_writeByteToWorkSlots0And1_800B8AC(1).r0;
-    slot1_ptr->unk_00 = value;
+    Rec_run_chip_attack_state_entry *slot1_entry =
+        (Rec_run_chip_attack_state_entry *)((u8 *)byte_203CF00 + byte_203CF00_entry_offset(1));
+    slot1_entry->unk_00 = value;
 }
 
 /* writeByteToWorkSlots0And1_800B8AC(r0 = value) -> r4 preserved (not touched) */
@@ -7222,78 +7218,54 @@ Next object_isFlagMask1040Clear(void) {
 /*
  * Player-object "may move onto this panel?" pre-check.
  *
- * (r0, r1) describe the panel being moved onto, r5 is the moving object.
- * The real verdict comes from object_checkPanelParameters; this function only
- * picks which of the four parameter pairs in the table at byte_800E660 to pass
- * it: the pair is selected by the object's alliance, offset by 0x10 when the
- * object carries flag bit 0x10 or is not standing on a solid panel.
- * Every observable output (r0-r3, nz/c/v, lr) is simply what the last callee
- * left behind, so nothing is computed or rewritten here on the way out.
+ * (column, row) is the panel being moved onto. The verdict comes from
+ * check_panel_flags; this function only picks which pair of "must be set" /
+ * "must be clear" panel flag masks to pass it. The pair is selected by the
+ * object's alliance, from the alternate pairs when the object carries the
+ * object flag tested here or is not standing on a solid panel.
  */
 
-/* {word0, word1} pairs passed to object_checkPanelParameters, indexed by
- * alliance*8 + (0 or 0x10); the table lives in the original ROM image. */
-#define PANEL_PARAM_TABLE A_byte_800E660
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+u32 object_read_flags(BattleObject *object);
+u32 object_panelSolidBits(u32 object, u32 position);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
-/* register form: calls object_isValidPanel outside this file, which has no typed C interface yet */
-static bool target_panel_is_valid(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(object_isValidPanel);
-    return !ZERO_FLAG();          /* Z set when the panel is not valid */
-}
+enum {
+    OBJECT_FLAG_USES_ALTERNATE_PANEL_MASKS = 0x10,
+    FIRST_DEFAULT_MASK_PAIR = 0,
+    FIRST_ALTERNATE_MASK_PAIR = 2    /* one pair per alliance comes before it */
+};
 
-/* register form: calls object_getFlag outside this file, which has no typed C interface yet */
-static u32 object_get_flag(void) {
-    GUEST_CALL(object_getFlag);
-    return R0;
-}
+typedef struct {
+    u32 verdict;    /* 1 if the object may move onto the panel, else 0 */
+    u32 row;        /* second result of the last panel routine */
+} PanelMoveCheck;
 
-/* register form: calls object_isPanelSolid outside this file, which has no typed C interface yet */
-static bool panel_is_solid(u32 x, u32 y) {
-    R0 = x;
-    R1 = y;
-    GUEST_CALL(object_isPanelSolid);
-    return !ZERO_FLAG();          /* Z set when the panel is not solid */
-}
+static PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleObject *obj) {
+    PanelOnGrid at = panel_on_grid(column, row);
+    if (!at.valid)
+        return (PanelMoveCheck){ 0, at.row };
 
-/* register form: calls object_checkPanelParameters outside this file, which has no typed C interface yet */
-static void check_panel_parameters(u32 x, u32 y, u32 param_a, u32 param_b) {
-    R0 = x;
-    R1 = y;
-    R2 = param_a;
-    R3 = param_b;
-    GUEST_CALL(object_checkPanelParameters);
-    /* leaves r0-r3 and nz/c/v exactly as object_checkPanelParameters set them */
-}
+    u32 first_pair = FIRST_ALTERNATE_MASK_PAIR;
+    if ((object_read_flags(obj) & OBJECT_FLAG_USES_ALTERNATE_PANEL_MASKS) == 0 &&
+        object_panelSolidBits(obj->PanelX, obj->PanelY) != 0)
+        first_pair = FIRST_DEFAULT_MASK_PAIR;
 
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-static void player_object_moving_to_panel_check_inner(u32 x, u32 y, BattleObject *obj) {
-    if (!target_panel_is_valid(x, y))
-        return;                   /* early out: flags (Z set) and r1-r3 stay as object_isValidPanel left them */
+    /* ROM table of mask pairs; it has no typed declaration */
+    const Rec_player_object_moving_to_panel_check_entry *mask_pairs =
+        byte_800E660;
+    const Rec_player_object_moving_to_panel_check_entry *masks = &mask_pairs[first_pair + obj->Alliance];
 
-    /* Table base offset: 0x10 unless the object has flag bit 0x10 clear and
-     * already stands on a solid panel, in which case the first pair is used. */
-    u32 base = 0x10;
-    if ((object_get_flag() & 0x10) == 0 &&
-        panel_is_solid(obj->PanelX, obj->PanelY))
-        base = 0;
-
-    Rec_player_object_moving_to_panel_check_entry *entry = G(Rec_player_object_moving_to_panel_check_entry, PANEL_PARAM_TABLE + base + ((u32)obj->Alliance << 3));
-    check_panel_parameters(x, y, entry->unk_00, entry->unk_04);
-}
-
-/* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
-void player_object_moving_to_panel_check(u32 x, u32 y, BattleObject *obj) {
-    u32 kept_r5 = R5;
-    /* the guest calls below take these registers from here */
-    R5 = (u32)(uintptr_t)obj;
-    player_object_moving_to_panel_check_inner(x, y, obj);
-    R5 = kept_r5;
+    PanelCheckResult_object_checkPanelParameters check =
+        check_panel_flags(column, row, masks->unk_00, masks->unk_04);
+    return (PanelMoveCheck){ check.result, check.panel_aux };
 }
 
 Next playerObjectMovingToPanelValidityRelated_800E618(void) {
-    player_object_moving_to_panel_check(R0, R1, G(BattleObject, R5));
+    PanelMoveCheck check = player_object_moving_to_panel_check(R0, R1, G(BattleObject, R5));
+    R0 = check.verdict;
+    R1 = check.row;
+    SET_FLAGS_NZ(check.verdict);
     RETURN_TO_CALLER();
 }
 
@@ -7326,46 +7298,48 @@ static inline u32 call_object_checkPanelParameters(u32 object, u32 aux, u32 want
 }
 
 enum {
-    OBJECT_FLAG_IGNORE_PANEL_SOLIDITY = 0x10,
-    PANEL_CHECK_ALLIANCE_COUNT = 2
+    /* object flag that lets the object use the panel rule without the solid requirement */
+    OBJECT_FLAG_IGNORES_PANEL_SOLIDITY = 0x10,
+    /* byte offset of the second group of mask pairs (one pair per alliance) in the table */
+    ANY_PANEL_MASKS_OFFSET = 0x10
 };
 
-#define PANEL_CHECK_TABLE \
-    G(Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry, A_byte_800E6C8)
-
-u32 check_panel_for_object(u32 x, u32 y, BattleObject *obj,
-                                  u32 object_address, u32 *returned_object) {
-    *returned_object = object_address;
-
+/* object_checkEnemyOrAllyPanel_800E680
+ *
+ * Decides which panel-parameter pair applies to an object and hands it, along
+ * with the position the caller supplied, to object_checkPanelParameters.
+ * If the position is not a valid panel, returns 0 right away.
+ *
+ * The pair comes from a table grouped by rule, then by alliance. Objects with
+ * the ignore-solidity flag, or standing on a non-solid panel, use the second
+ * group; all others use the first. */
+u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj) {
+    /* the wrapper is true when the position is not a valid panel */
     if (call_object_isValidPanel(x, y))
         return 0;
 
-    /* Objects that ignore solidity or stand on a non-solid panel
-     * can also enter non-solid panels. */
-    u32 first_entry = 0;
-    if (call_object_getFlag(obj) & OBJECT_FLAG_IGNORE_PANEL_SOLIDITY) {
-        first_entry = PANEL_CHECK_ALLIANCE_COUNT;
-    } else if (call_object_isPanelSolid(obj->PanelX, obj->PanelY)) {
-        first_entry = PANEL_CHECK_ALLIANCE_COUNT;
+    u32 group_offset;
+    if ((call_object_getFlag(obj) & OBJECT_FLAG_IGNORES_PANEL_SOLIDITY) != 0) {
+        group_offset = ANY_PANEL_MASKS_OFFSET;
+    } else if (call_object_isPanelSolid(obj->PanelX,
+                                        obj->PanelY)) {
+        /* the object's own panel is not solid */
+        group_offset = ANY_PANEL_MASKS_OFFSET;
+    } else {
+        group_offset = 0;
     }
 
-    /* Select the required and forbidden panel flags for this alliance. */
-    u32 index = first_entry + obj->Alliance;
-    u32 required_flags = PANEL_CHECK_TABLE[index].unk_00;
-    u32 forbidden_flags = PANEL_CHECK_TABLE[index].unk_04;
+    /* the mask table is ROM data that has no typed symbol, so it is reached by its address */
+    Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry *entry = (Rec_check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680_entry *)((const u8 *)byte_800E6C8 + group_offset + (obj->Alliance << 3));
+    u32 wanted_set = entry->unk_00;
+    u32 wanted_clear = entry->unk_04;
 
-    return call_object_checkPanelParameters(x, y, required_flags, forbidden_flags);
+    return call_object_checkPanelParameters(x, y, wanted_set, wanted_clear);
 }
 
-u32 check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(u32 x, u32 y, BattleObject *obj) {
-    u32 unused_object;
-    return check_panel_for_object(x, y, obj, 0, &unused_object);
-}
-
+/* Check the panel at (column, row) against the object's enemy/ally panel rule. */
 Next object_checkEnemyOrAllyPanel_800E680(void) {
-    u32 returned_object;
-    R0 = check_panel_for_object(R0, R1, G(BattleObject, R5), R5, &returned_object);
-    R5 = returned_object;
+    R0 = check_enemy_or_ally_panel_object_checkEnemyOrAllyPanel_800E680(R0, R1, G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8587,6 +8561,10 @@ Next battle_findZeroWordAt94Or98_800EC66(void) {
 }
 
 /* ── battle_computeEnemyEncounterRarity_800EC80 ── */
+enum {
+    VERSION_CAP_BASE = 5,   /* the tier bonus of a type-0 enemy is at most this minus its version */
+};
+
 u32 stub_return_zero_stub_returnZero_8000E30(void);
 /* generated wrapper: stub_returnZero_8000E30 calls its typed function stub_return_zero_stub_returnZero_8000E30 directly (C values, no guest registers) */
 static inline s32 call_stub_returnZero(void) {
@@ -8601,7 +8579,7 @@ static inline s32 call_cur_navi_stat_tier(void) {
     return (s32)result;
 }
 
-u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
 /* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
 static inline Rec_adjust_enemy_index_info *call_enemy_version_and_actor_type(u32 enemy_idx) {
     u32 offset;
@@ -8609,12 +8587,9 @@ static inline Rec_adjust_enemy_index_info *call_enemy_version_and_actor_type(u32
     return result;
 }
 
-/* Base of the encounter cap: the cap for an enemy is this value minus its game version. */
-enum { ENCOUNTER_VERSION_CAP_BASE = 5 };
-
-/* Adjust an enemy chip index based on the current navi stat tier, capped by the
- * enemy's version for enemies whose actor type is 0 (bosses). Other actor types
- * pass the index through unchanged. (The original binary also contains a dead
+/* Raise an enemy index by twice the current navi stat tier, capped by the
+ * enemy's version, for enemies whose actor type is 0. Other actor types pass
+ * the index through unchanged. (The original binary also contains a dead
  * actor-type-1 branch capping with 2 - version; it is unreachable and omitted.) */
 u32 adjust_enemy_index(u32 enemy_idx) {
     s32 bonus = call_stub_returnZero();      /* floor value; the stub always yields 0 */
@@ -8627,7 +8602,7 @@ u32 adjust_enemy_index(u32 enemy_idx) {
     if (actor_type != 0)
         return enemy_idx;
 
-    s32 version_cap = ENCOUNTER_VERSION_CAP_BASE - info->unk_00;   /* higher version -> smaller cap */
+    s32 version_cap = VERSION_CAP_BASE - info->unk_00;   /* higher version -> smaller cap */
     if (version_cap <= 0)
         return enemy_idx;
 

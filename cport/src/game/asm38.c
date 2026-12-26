@@ -581,41 +581,46 @@ Next iCopyBackgroundTiles(void) {
 }
 
 /* ── bg_fillTilemapRect_3005EBA ── */
-/* Tilemap base pointer lives in the toolkit at +0x28; layers are 2 KB apart. */
-#define TILEMAP_LAYER_STRIDE 0x800
+enum {
+    TILEMAP_WIDTH = 32,             /* cells per row of a tilemap */
+    TILEMAP_LAYER_STRIDE = 0x800    /* bytes from one layer's tilemap to the next */
+};
+
+/* Set in a coordinate that lies outside the 32x32 map. */
+#define OFF_MAP_BITS (~0x1Fu)
 
 typedef struct {
-    u32 y;        /* final row counter (r1) */
-    u32 cell;     /* last cell offset (r2); ~0x1F if the last cell was off-map */
-    u32 x_end;    /* x0 + width (r4) */
-    u32 y_end;    /* y0 + height (r5) */
-    u32 tilemap;  /* tilemap base for this layer (r6) */
-    u32 last_r7;  /* last x|y, or x<<1 if the last cell was written (r7) */
+    u32 y;            /* final row counter */
+    u32 cell;         /* last cell byte offset; OFF_MAP_BITS if the last cell was off-map */
+    u32 x_end;        /* x0 + width */
+    u32 y_end;        /* y0 + height */
+    u32 tilemap;      /* tilemap base for this layer */
+    u32 last_column;  /* last column byte offset, or the last x|y if that cell was off-map */
 } FillRectResult;
 
 /* Writes `tile` into every cell of a width x height rectangle at (x0, y0) of
- * the 32x32 tilemap on `layer`. Cells outside the 32x32 map are skipped.
- * The original spills x0 to the stack and reloads it per row; here it stays in a local. */
+ * the 32x32 tilemap on `layer`. Cells outside the 32x32 map are skipped. */
 static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
                                         u32 width, u32 height) {
     FillRectResult out;
-    u32 tilemap = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr + layer * TILEMAP_LAYER_STRIDE;
+    u16 *tilemap = (u16 *)((u8 *)eToolkit.iBGTileIdBlocks_Ptr + layer * TILEMAP_LAYER_STRIDE);
+    u16 *entries = tilemap;
     u32 x_end = x0 + width;
     u32 y_end = y0 + height;
     u32 x, y = y0;
     u32 cell = 0;
-    u32 last_r7 = 0;
+    u32 last_column = 0;
 
     do {
         x = x0;
         do {
-            /* On-map test: x and y must both fit in 5 bits. */
-            last_r7 = x | y;
-            cell = ~0x1Fu;
-            if ((last_r7 & ~0x1Fu) == 0) {
-                last_r7 = x << 1;
-                cell = (y << 6) + last_r7;   /* 32 entries of 2 bytes per row */
-                ST16(tilemap + cell, tile);
+            /* On-map test: x and y must both fit in the map. */
+            last_column = x | y;
+            cell = OFF_MAP_BITS;
+            if ((last_column & OFF_MAP_BITS) == 0) {
+                last_column = x << 1;
+                cell = (y << 6) + last_column;   /* 32 entries of 2 bytes per row */
+                entries[y * TILEMAP_WIDTH + x] = tile;
             }
             x++;
         } while ((s32)x < (s32)x_end);
@@ -626,8 +631,8 @@ static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
     out.cell = cell;
     out.x_end = x_end;
     out.y_end = y_end;
-    out.tilemap = tilemap;
-    out.last_r7 = last_r7;
+    out.tilemap = (uintptr_t)tilemap;
+    out.last_column = last_column;
     return out;
 }
 
@@ -639,7 +644,7 @@ Next bg_fillTilemapRect_3005EBA(void) {
     R2 = f.cell;
     R4 = f.x_end, R5 = f.y_end;
     R6 = f.tilemap;
-    R7 = f.last_r7;
+    R7 = f.last_column;
     SET_FLAGS_CMP(f.y, f.y_end);
     RETURN_TO_CALLER();
 }
@@ -825,7 +830,7 @@ typedef struct {
 static u32 object_palette_source(ObjectSprite *object) {
     u32 base = LD32((u32)(uintptr_t)object->AnimationSubFramePtr + 4) + 4;
     u32 row  = (object->PaletteIndex + object->PaletteRowIndex) * PALETTE_SLOT_BYTES;
-    return base + object->AnimationResourcePtr + row;
+    return base + (u32)(uintptr_t)object->AnimationResourcePtr + row;
 }
 
 /* Copies one palette, from word 7 down to word 0 as the original does. */
@@ -1346,7 +1351,7 @@ Next sprite_transformPieceOffsets(void) {
  * SpriteFlags2 use the alternate sub-frame layout. */
 AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     AnimLoadResult res;
-    u32 resource = sprite->AnimationResourcePtr;
+    u32 resource = (u32)(uintptr_t)sprite->AnimationResourcePtr;
     u32 anim_offset = sprite->AnimationIndex << 2;
     Rec_load_animation_frame_subframe *subframe;
     u32 frame_table;
@@ -1482,7 +1487,7 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
                 sub_frame += SUB_FRAME_SIZE;
                 r3 = sub_frame;
                 sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, sub_frame);
-                u32 table = sprite->AnimationResourcePtr + LD32(sub_frame + 8);
+                u32 table = (u32)(uintptr_t)sprite->AnimationResourcePtr + LD32(sub_frame + 8);
                 sprite->AnimFrameDataPtr = G(u8, table + LD32(table));
                 sprite->AnimFrameTimer = LD8(sub_frame + 0x10);
                 sprite->FrameFlags = LD8(sub_frame + 0x12);
@@ -1500,7 +1505,7 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     /* Look up the current frame's record and take its palette row (high nibble). */
     u32 index = LD8((u32)(uintptr_t)sprite->AnimFrameDataPtr);
     u32 table_offset = LD32((u32)(uintptr_t)sprite->AnimationSubFramePtr + 0xC);
-    u32 table = sprite->AnimationResourcePtr + table_offset;
+    u32 table = (u32)(uintptr_t)sprite->AnimationResourcePtr + table_offset;
     u32 record = table + LD32(table + index * 4);
     u32 palette_row = LD8(record + 4) >> 4;
     sprite->PaletteRowIndex = palette_row;

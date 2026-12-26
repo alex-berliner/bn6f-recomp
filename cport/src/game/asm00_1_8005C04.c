@@ -3869,7 +3869,8 @@ static inline u32 call_GetRNG_anticheat_modCardsInit_8007036(void) {
  * entry down to the first, and keep a bitwise-complemented shadow copy so the
  * two can be cross-checked later. */
 void init_mod_cards_anticheat(void) {
-    u32 shadow_table = LD32(A_eToolkit + oToolkit_Unk2005038_Ptr);
+    u8 *table = byte_2000670;
+    u8 *shadow_table = eToolkit.Unk2005038_Ptr;
 
     for (s32 i = MOD_CARDS_TABLE_SIZE - 1; i >= 0; i--) {
         u8 entry;
@@ -3879,8 +3880,8 @@ void init_mod_cards_anticheat(void) {
             entry = call_GetRNG_anticheat_modCardsInit_8007036() ^ MOD_CARDS_FORBIDDEN_BYTE;
         } while (entry == 0);
 
-        ST8(A_byte_2000670 + i, entry);
-        ST8(shadow_table + i, ~entry);
+        table[i] = entry;
+        shadow_table[i] = ~entry;
     }
 }
 
@@ -4095,7 +4096,7 @@ void encrypt_flagged_bytes(void) {
         if (call_TestEventFlag(flag))
             continue;
 
-        u8 *buffer = G(u8, eToolkit.Unk2004e24_Ptr);
+        u8 *buffer = eToolkit.Unk2004e24_Ptr;
         u8 plain = byte_2001600[i];
         buffer[i] = plain ^ ENCRYPT_KEY;
     }
@@ -4131,7 +4132,7 @@ Encryption80070eResult encryption_80070e6_compare(u32 index) {
     if (call_encryption_testPack_8006e84(index))
         return result;
 
-    u8 *table = G(u8, eToolkit.Unk2004e24_Ptr);
+    u8 *table = eToolkit.Unk2004e24_Ptr;
     u8 expected = byte_2001600[index] ^ 0xFE;
     u8 actual = table[index];
 

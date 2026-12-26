@@ -1488,7 +1488,7 @@ enum {
 /* Clear every Beast SP event-flag run whose gate flag is set, using the table
  * for the AI mode of the current map group.
  * Returns the AI-mode limit that the original leaves behind. */
-static u32 clear_beast_sp_event_flags(void) {
+u32 clear_beast_sp_event_flags(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFlagTable();
 
     /* the table of tables holds u32 addresses */
@@ -2051,7 +2051,7 @@ enum {
  * there and redraw the map tilemaps; then clear EVENT_9D6.
  * Each cell checked stores its row's byte offset in *row_offset; a redraw
  * that follows may overwrite it, and callers see whichever came last. */
-static void clear_flagged_map_tiles(u32 *row_offset) {
+void clear_flagged_map_tiles(u32 *row_offset) {
     /* the state's address is only available as an untyped ROM word */
     FlaggedTileState *state = dword_808CA44;
 

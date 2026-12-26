@@ -1364,29 +1364,32 @@ static inline void call_PlaySoundEffect_ow_startBeastOutHit(u32 sound_id, u32 so
     play_sound_effect(sound_id, sound_param);
 }
 
-/* How long the overworld "seized by a hit" reaction lasts. */
-enum { BEAST_OUT_HIT_TIMER_FRAMES = 15 };
+enum {
+    HIT_TIMER_FRAMES = 15   /* length of the hit reaction */
+};
 
 /* ow_startBeastOutHit -- overworld "Beast Out seized by a hit" kickoff.
  *
- * Sets the hit direction (from the direction the player is facing) and the
- * reaction timer in the overworld player object, then plays the hit sound.
- * The sound parameter is passed through unchanged from the caller. */
-static void start_beast_out_hit(Rec_start_beast_out_hit_player *player, u32 sound_param) {
-    /* The table maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
+ * Sets the player's hit direction (looked up from the direction the player is
+ * facing) and the hit timer, then plays the hit sound effect. */
+static void start_beast_out_hit(u32 sound_param) {
+    /* The player object's address is only available as the untyped number in
+     * owPlayerStatePtr_808F5D4; it needs a pointer type in the shared headers. */
+    Rec_start_beast_out_hit_player *player = ((Rec_start_beast_out_hit_player *)owPlayerStatePtr_808F5D4);
+
+    /* byte_808FD14 maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
     u32 facing = call_GetOWPlayerFacingDirection();
     u32 hit_direction = byte_808FD14[facing];
 
     player->unk_18 = hit_direction;
-    player->unk_17 = BEAST_OUT_HIT_TIMER_FRAMES;
+    player->unk_17 = HIT_TIMER_FRAMES;
 
     call_PlaySoundEffect_ow_startBeastOutHit(SOUND_HIT_6B, sound_param);
 }
 
 Next ow_startBeastOutHit(void) {
     R1 = A_byte_808FD14;      /* the original leaves the table address in r1 going into the sound call */
-    /* the overworld player object is at a fixed address */
-    start_beast_out_hit((Rec_start_beast_out_hit_player *)owPlayerStatePtr_808F5D4, R2);
+    start_beast_out_hit(R2);
     SET_FLAGS_NZ(0);          /* movs r0, #0 before the return */
     RETURN_TO_CALLER();
 }
@@ -1741,7 +1744,7 @@ enum { WORK_AREA_SIZE = 0x80 };
 
 /* Clear the work area whose address is stored in dword_808FDBC. */
 void clear_work_area_clearWorkArea_808FE64(void) {
-    u32 area = dword_808FDBC;
+    u32 area = (u32)(uintptr_t)dword_808FDBC;
     call_ZeroFillByWord_sub_808FE64(area, WORK_AREA_SIZE);
 }
 
@@ -2183,34 +2186,36 @@ Next ow_spawnMapObject1b(void) {
 }
 
 /* ── getAreaTableEntry_808FFC0 ── */
-/* Map-entry lookup: pick one of four per-area tables based on the current map
- * group (map group 0x85 always uses the last slot), index it by the byte at
- * [r5,#0xE] (entries are 8 bytes), and return the entry's two halfwords
- * (already shifted so the caller can sign-extend with ASR #16) and two bytes.
- * Inputs:  r5 = object whose +0xE field selects the entry, r10 = toolkit
- * Outputs: r0 = entry+0 (halfword<<16), r1 = entry+2 (halfword<<16),
- *          r2 = entry+4 (byte), r3 = entry+6 (byte) */
+/* Map-entry lookup: pick a per-area table by the current map number (map group
+ * 0x85 always uses the last table), take the entry selected by the object, and
+ * return its two halfwords (in the upper half, so the caller can sign-extend
+ * them by shifting down) and its two bytes. */
+
+enum {
+    FIXED_AREA_TABLE_INDEX = 3,   /* table used by the special map group */
+};
 
 
-MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr)
+static MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr)
 {
     GameState *gameState = eToolkit.GameStatePtr;
-    u32 index;
+    u32 tableIndex;
 
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
-        index = 3;                          /* fixed table slot for this map group */
+        tableIndex = FIXED_AREA_TABLE_INDEX;
     else
-        index = gameState->MapNumber;         /* otherwise the game state byte selects the table */
+        tableIndex = gameState->MapNumber;
 
-    u32 entry = off_808FFF4[index];
-    entry += objPtr->unk_0E * 8;         /* entries are 8 bytes apart */
 
-    MapEntryValues v;
-    v.half0 = LD16(entry) << 16;
-    v.half1 = LD16(entry + 2) << 16;
-    v.byte0 = LD8(entry + 4);
-    v.byte1 = LD8(entry + 6);
-    return v;
+    AreaTableEntry *areaTable = off_808FFF4[tableIndex];
+    AreaTableEntry *entry = &areaTable[objPtr->unk_0E];
+
+    MapEntryValues values;
+    values.half0 = entry->unk_00 << 16;
+    values.half1 = entry->unk_02 << 16;
+    values.byte0 = entry->unk_04;
+    values.byte1 = entry->unk_06;
+    return values;
 }
 
 Next getAreaTableEntry_808FFC0(void) {
@@ -2670,10 +2675,10 @@ static inline bool call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_
     return (result.value & result.mask) == 0;
 }
 
-bool is_position_in_tornado_ring(u32 object, u32 slot);
+bool is_position_in_tornado_ring(TornadoWeatherRecord *object, u32 slot);
 /* generated wrapper: weatherComp_isTornadoInRing_809022C calls its typed function is_position_in_tornado_ring directly (C values, no guest registers) */
 static inline bool call_weatherComp_isTornadoInRing_809022C(u32 slot, Rec_spawn_object_near_player_weather *object) {
-    bool result = is_position_in_tornado_ring((u32)(uintptr_t)object, slot);
+    bool result = is_position_in_tornado_ring(G(TornadoWeatherRecord, (u32)(uintptr_t)object), slot);
     return ((u32)result) == 0;
 }
 
@@ -2804,26 +2809,26 @@ Next weatherComp_findRingCapture_80901EC(void) {
  * edge's start point for the x test. An odd count means inside.
  * The object holds the ring's point count at +6, the crossing counter at +9,
  * x positions at +0x40 and y positions at +0x46. All coordinates are signed. */
-bool is_position_in_tornado_ring(u32 object, u32 slot) {
+bool is_position_in_tornado_ring(TornadoWeatherRecord *object, u32 slot) {
     s16 *ring = G(s16, off_808FDB8[((A_dword_808FDBC - 0x808FDB8)) / sizeof(*off_808FDB8)]);
     s32 i = 0;
     s32 point_count;
 
-    ST8(object + 9, 0);
+    ST8((u32)(uintptr_t)object + 9, 0);
 
     do {
-        s32 x = LDS16(object + (slot << 1) + 0x40) - 0x14;
+        s32 x = LDS16((u32)(uintptr_t)object + (slot << 1) + 0x40) - 0x14;
         s32 start_x = ring[i];
 
         if (x <= start_x) {
-            s32 y = LDS16(object + (slot << 1) + 0x46);
+            s32 y = LDS16((u32)(uintptr_t)object + (slot << 1) + 0x46);
             s32 start_y = ring[i + 30];
             bool above_start = y > start_y;
 
             /* The edge ends at the next point, wrapping back to the first one. */
             s32 next = i + 1;
             s32 last = TORNADO_RING_MAX_POINTS - 1;
-            s32 count = LD16(object + 6);
+            s32 count = LD16((u32)(uintptr_t)object + 6);
             if (count < TORNADO_RING_MAX_POINTS)
                 last = count - 1;
             if (i >= last)
@@ -2833,21 +2838,21 @@ bool is_position_in_tornado_ring(u32 object, u32 slot) {
             bool above_end = y > end_y;
 
             if (above_start != above_end)
-                ST8(object + 9, LD8(object + 9) + 1);
+                ST8((u32)(uintptr_t)object + 9, LD8((u32)(uintptr_t)object + 9) + 1);
         }
 
-        point_count = LD16(object + 6);
+        point_count = LD16((u32)(uintptr_t)object + 6);
         if (point_count >= TORNADO_RING_MAX_POINTS)
             point_count = TORNADO_RING_MAX_POINTS;
         i++;
     } while (i < point_count);
 
-    return (LD8(object + 9) & 1) != 0;
+    return (LD8((u32)(uintptr_t)object + 9) & 1) != 0;
 }
 
 /* weatherComp_isTornadoInRing_809022C(r0 = position slot, r5 = weather object) -> Z clear if inside */
 Next weatherComp_isTornadoInRing_809022C(void) {
-    bool inside = is_position_in_tornado_ring(R5, R0);
+    bool inside = is_position_in_tornado_ring(G(TornadoWeatherRecord, R5), R0);
     SET_FLAGS_NZ((u32)inside);
     RETURN_TO_CALLER();
 }

@@ -1355,13 +1355,13 @@ Next battle_getScenarioEffectStateField_81421D0(void) {
 enum { SCENARIO_EFFECT_SUBSTRUCT_OFFSET = 0x18 };
 
 /* Address of the sub-struct inside scenario effect state 2000780. */
-u32 scenario_effect_state_addr(void) {
-    return A_eScenarioEffectState2000780 + SCENARIO_EFFECT_SUBSTRUCT_OFFSET;
+u32 *scenario_effect_state_addr(void) {
+    return (u32 *)(eScenarioEffectState2000780 + SCENARIO_EFFECT_SUBSTRUCT_OFFSET);
 }
 
 /* battleObject_scenarioEffectStateAddr_81421D8(lr = return) -> r0 = sub-struct address */
 Next battleObject_scenarioEffectStateAddr_81421D8(void) {
-    R0 = scenario_effect_state_addr();
+    R0 = (u32)(uintptr_t)scenario_effect_state_addr();
     RETURN_TO_CALLER();
 }
 
@@ -2350,19 +2350,18 @@ Next getSoulWeaponCursorDir8(void) {
 
 /* ── battleObject_getByIndex_81428C2 ── */
 /* Battle object pool: slots are 8 bytes apart, starting at byte_2006670. */
-#define BATTLE_OBJECT_POOL_BASE A_byte_2006670
 #define BATTLE_OBJECT_SLOT_SIZE 8
 
 /* Address of battle object `index`: pool base plus index * slot size. */
-u32 battleObject_slotAddress(u32 index) {
-    return index * BATTLE_OBJECT_SLOT_SIZE + BATTLE_OBJECT_POOL_BASE;
+u8 *battleObject_slotAddress(u32 index) {
+    return (u8 *)byte_2006670 + index * BATTLE_OBJECT_SLOT_SIZE;
 }
 
 /* battleObject_getByIndex_81428C2(r0 = index) -> r0 = slot address, r1 = slot size.
  * The original loads r5 with the pool base but restores the caller's r5 on return
  * (pop {r4-r7,pc}), so r5 is left untouched here. */
 Next battleObject_getByIndex_81428C2(void) {
-    R0 = battleObject_slotAddress(R0);
+    R0 = (u32)(uintptr_t)battleObject_slotAddress(R0);
     R1 = BATTLE_OBJECT_SLOT_SIZE;
     RETURN_TO_CALLER();
 }
@@ -2540,7 +2539,7 @@ Next get_isAdjacentPos(void) {
 /* ── battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA ── */
 /* Generated wrappers of the game functions it calls (tools/abi/gen.py).
  * The three typed callees are called directly, so their wrappers are gone. */
-u32 scenario_effect_state_addr(void);
+u32 *scenario_effect_state_addr(void);
 u32 get_player_coords_and_process(void);
 u32 read_scenario_effect_state_byte(void);
 
@@ -2558,56 +2557,58 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
 
 enum {
     OFFSET_MATRIX_ZERO_FILL_SIZE = 0x10,  /* 4 entries of one word each */
-    OFFSET_MATRIX_ENTRY_SIZE     = 4,     /* one packed (x,y) entry in the output buffer */
-    OFFSET_RECORD_SIZE           = 8,     /* one (dx,dy,...) record in a facing table */
+    FACING_PAIR_COUNT            = 4,     /* (dx,dy) pairs per record, one for each even facing */
     OFFSET_RECORD_END_MARKER     = 0x7F   /* dx value that terminates the record stream */
 };
 
+/* One signed tile delta; a record is FACING_PAIR_COUNT of these (layout as this function uses it). */
+typedef struct {
+    s8 dx;
+    s8 dy;
+} TileOffset;
+
 /* Initialize a 4-entry (16-byte) player-offset matrix for a scenario-effect
- * camera. Each table is indexed by a scenario-effect state field (0..3) and
- * offset by the player's even facing (0,2,4,6). Records are 8 bytes; only the
- * first two s8 bytes (dx,dy) are read, and a dx of 0x7F terminates the stream.
+ * camera. The table is chosen by a scenario-effect state field (0..3), and the
+ * pair within each record by the player's facing (two directions per pair).
+ * A dx of 0x7F terminates the record stream.
  *
- * For every (dx,dy) pair the function combines it with the player's tile
- * position (low byte -> x, next byte -> y), producing a 16-bit packed offset
- * written into the zero-filled destination buffer.
+ * Each (dx,dy) is added to the player's tile position (low byte x, next byte y)
+ * and packed the same way into the zero-filled destination buffer.
  *
- * Returns the dy byte of the terminating record, which the original leaves
- * in the output register on exit. */
-u32 init_player_offset_matrix(void) {
+ * Returns the dy byte of the terminating record. */
+static u32 init_player_offset_matrix(void) {
     /* Destination buffer (scenario-effect state slot) */
-    u32 offset_buffer = scenario_effect_state_addr();
+    u32 *buffer_addr = scenario_effect_state_addr();
 
     /* Zero-initialize the buffer */
-    call_ZeroFillByWord_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA(offset_buffer, OFFSET_MATRIX_ZERO_FILL_SIZE);
+    call_ZeroFillByWord_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA((uintptr_t)buffer_addr, OFFSET_MATRIX_ZERO_FILL_SIZE);
 
     /* Player's tile position: low byte x, next byte y */
     u32 player_tile_pos = get_player_coords_and_process();
 
     /* Select one of the four offset tables */
     u32 table_index = read_scenario_effect_state_byte();
+    const TileOffset *table = (const TileOffset *)off_8142A1C[table_index];
 
-    /* Table of pointers at off_8142A1C, one record list per effect */
-    u32 table_base = (u32)(uintptr_t)off_8142A1C[table_index];
-
-    /* Facing masked to even (0,2,4,6) picks the sub-record */
+    /* The facing picks the pair inside each record */
     u32 facing = call_GetOWPlayerFacingDirection();
-    u32 record_addr = table_base + ((facing >> 1) << 1);
+    const TileOffset *step = &table[facing >> 1];
+
+    /* The buffer address is only available as a number from the callee */
+    u32 *entry = buffer_addr;
 
     /* Walk records until the end marker */
     for (;;) {
-        s8 *record = G(s8, record_addr);
-        s32 dx = record[0];
-        s32 dy = record[1];
+        s32 dx = step->dx;
+        s32 dy = step->dy;
         if (dx == OFFSET_RECORD_END_MARKER)
             return dy;
 
         u32 packed_x = (player_tile_pos & 0xFF) + dx;
         u32 packed_y = ((player_tile_pos >> 8) + dy) << 8;
-        G(u32, offset_buffer)[0] = packed_x | packed_y;
+        *entry++ = packed_x | packed_y;
 
-        offset_buffer += OFFSET_MATRIX_ENTRY_SIZE;
-        record_addr += OFFSET_RECORD_SIZE;
+        step += FACING_PAIR_COUNT;
     }
 }
 
@@ -2805,7 +2806,7 @@ Next owMapObject_countByChipOrSomething_8142B04(void) {
 }
 
 /* ── battleObject_getPanelChipByIndexAtPlayerPos_8142B28 ── */
-u32 battleObject_slotAddress(u32 index);
+u8 *battleObject_slotAddress(u32 index);
 typedef struct { Rec_battleObject_getByIndex_81428C2_result_result *result; u32 value; } call_battleObject_getByIndex_81428C2_result;
 /* generated wrapper: battleObject_getByIndex_81428C2 calls its typed function battleObject_slotAddress directly (C values, no guest registers) */
 static inline call_battleObject_getByIndex_81428C2_result call_battleObject_getByIndex_81428C2(u32 index) {

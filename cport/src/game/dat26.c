@@ -236,7 +236,7 @@ static PlayerStepLeftovers face_player_toward_goal(CutsceneState *state,
 
     /* Setting the animation raised its event flag, which leaves the flag's bit and byte address behind. */
     u32 flag_mask = EVENT_FLAG_FIRST_BIT >> (FIXED_ANIMATION_EVENT_FLAG % EVENT_FLAGS_PER_BYTE);
-    u32 flag_byte_addr = eToolkit.EventFlagsPtr + FIXED_ANIMATION_EVENT_FLAG / EVENT_FLAGS_PER_BYTE;
+    u32 flag_byte_addr = (u32)(uintptr_t)eToolkit.EventFlagsPtr + FIXED_ANIMATION_EVENT_FLAG / EVENT_FLAGS_PER_BYTE;
     return (PlayerStepLeftovers){ flag_mask, toward_goal.dx_hi, flag_byte_addr };
 }
 

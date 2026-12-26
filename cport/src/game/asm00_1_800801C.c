@@ -10809,88 +10809,95 @@ static inline void call_shuffleFolder_800A570(u16 *folder_ptr, u32 reg_flag, u32
     shuffle_folder(folder_ptr, reg_flag, tag_flag);
 }
 
-/* Battle folder fill. Card ids are 2 bytes each; the folder holds 30 cards (0x3C bytes).
- * Special cards (chained PET, status pair) are written to fixed slots; the rest fill in order. */
-#define NO_SLOT        0xFF
-#define FOLDER_BYTES   0x3C
-#define NAVI_STAT_ARG  0x2D
+/* Battle folder fill. The folder holds 30 chips, each a 2-byte id.
+ * The Regular chip and the tag chip pair go to fixed slots; the rest fill in order. */
+enum {
+    FOLDER_CHIP_COUNT = 30,
+    FOLDER_SIZE_BYTES = 0x3C,
+    FOLDER_REGULAR_SLOT = 0,
+    FOLDER_TAG_SLOT_A = 28,
+    FOLDER_TAG_SLOT_B = 29,
+    FOLDER_NO_CHIP = 0xFF,
+    FOLDER_EFFECT_SHUFFLE = 0x80,       /* battle-effect bit: Regular/tag chips and shuffle */
+    FOLDER_EFFECT_PRESET = 0x200000,    /* battle-effect bit: use the preset folder buffer */
+    FOLDER_NAVI_STAT_EQUIPPED = 0x2D    /* navi stat: which folder is equipped */
+};
 
 void populate_battle_folder(void) {
-    /* The effect word and the source pointer survive every call below unchanged, so they
-     * stay as locals. The callees' returned r4/r6 are not used. */
     u32 effects = call_GetBattleEffects_battle_populateBattleFolder_800A3E4();
-    u32 src;
-    u32 base;
-    u32 chainSlot = NO_SLOT;
-    u32 statusSlotA = NO_SLOT;
-    u32 statusSlotB = NO_SLOT;
-    bool naviBonus = false;
-    u32 offset;
-    u32 fill;
+    u16 *source;
+    u16 *folderAddress;
+    u32 regularChip = FOLDER_NO_CHIP;
+    u32 tagChipA = FOLDER_NO_CHIP;
+    u32 tagChipB = FOLDER_NO_CHIP;
+    bool equippedFolder = false;
+    u32 chip;
+    u32 fillSlot;
 
-    /* Pick the source table: a fixed buffer if the effect bit is set, else the per-mode
-     * table, else the toolkit's default folder. */
-    if (effects & 0x200000) {
-        src = A_unk_2039AA0;
+    /* Pick the source: the preset buffer if the effect bit is set, else the per-mode
+     * table, else the toolkit's own folders. */
+    if (effects & FOLDER_EFFECT_PRESET) {
+        source = unk_2039AA0;
     } else {
-        src = battleModeFolderPtrs[call_GetBattleMode_battle_populateBattleFolder_800A3E4()];
-        if (src == 0)
-            src = (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr;
+        source = battleModeFolderPtrs[call_GetBattleMode_battle_populateBattleFolder_800A3E4()];
+        if (source == 0)
+            source = (u16 *)eToolkit.S_Chip_2002178_Ptr;
     }
 
-    /* Default source: offset the folder by the navi's stat byte. */
-    base = src;
-    if (src == (u32)(uintptr_t)eToolkit.S_Chip_2002178_Ptr) {
+    /* Own folders: select the one the current navi has equipped. */
+    folderAddress = source;
+    if (source == eToolkit.S_Chip_2002178_Ptr) {
         u32 navi = call_GetCurPETNavi();
-        u32 naviStat = call_battle_getNaviStatsByte_800A540(navi, NAVI_STAT_ARG);
-        base = src + FOLDER_BYTES * naviStat;
-        naviBonus = true;
+        u32 folderIndex = call_battle_getNaviStatsByte_800A540(navi, FOLDER_NAVI_STAT_EQUIPPED);
+        folderAddress = (u16 *)((u8 *)source + FOLDER_SIZE_BYTES * folderIndex);
+        equippedFolder = true;
     }
 
-    /* Effect bit 0x80: a chained PET and a status-pair PET get their own slots. */
-    if (effects & 0x80) {
-        u32 chain = call_pet_getCurNaviChainedLookup_800A4E0();
-        if (chain != NO_SLOT) {
-            chainSlot = chain * 2;
+    /* Look up the Regular chip and the tag chip pair. */
+    if (effects & FOLDER_EFFECT_SHUFFLE) {
+        u32 regular = call_pet_getCurNaviChainedLookup_800A4E0();
+        if (regular != FOLDER_NO_CHIP) {
+            regularChip = regular;
             eToolkit.BattleStatePtr->RegularChipPending = 1;
         }
 
         {
-            call_pet_getCurNaviStatusPair_800A506_result pair =
+            call_pet_getCurNaviStatusPair_800A506_result tags =
                 call_pet_getCurNaviStatusPair_800A506();
-            if (pair.low != NO_SLOT) {
-                statusSlotA = pair.low * 2;
-                statusSlotB = pair.high * 2;
+            if (tags.low != FOLDER_NO_CHIP) {
+                tagChipA = tags.low;
+                tagChipB = tags.high;
                 eToolkit.BattleStatePtr->HasTagChipPair = 1;
             }
         }
     }
 
-    /* Copy the 30 source cards into the battle folder. Special slots go to their fixed
-     * positions; the rest fill in order after the chained card (if any). */
-    fill = 0;
-    if (chainSlot != NO_SLOT)
-        fill = 2;
-    for (offset = 0; offset < FOLDER_BYTES; offset += 2) {
-        u16 card = LD16(base + offset);
-        if (offset == chainSlot) {
-            eBattleFolder[0] = card;
-        } else if (offset == statusSlotA) {
-            eBattleFolder[((A_word_203CDE8 - 0x203CDB0)) / sizeof(*eBattleFolder)] = card;
-        } else if (offset == statusSlotB) {
-            eBattleFolder[((A_byte_203CDEA - 0x203CDB0)) / sizeof(*eBattleFolder)] = card;
+    /* Copy the 30 source chips into the battle folder. The special chips go to their
+     * fixed slots; the rest fill in order after the Regular chip's slot (if any). */
+    fillSlot = 0;
+    if (regularChip != FOLDER_NO_CHIP)
+        fillSlot = 1;
+    for (chip = 0; chip < FOLDER_CHIP_COUNT; chip++) {
+
+        u16 card = folderAddress[chip];
+        if (chip == regularChip) {
+            eBattleFolder[FOLDER_REGULAR_SLOT] = card;
+        } else if (chip == tagChipA) {
+            eBattleFolder[FOLDER_TAG_SLOT_A] = card;
+        } else if (chip == tagChipB) {
+            eBattleFolder[FOLDER_TAG_SLOT_B] = card;
         } else {
-            eBattleFolder[fill / sizeof(*eBattleFolder)] = card;
-            fill += 2;
+            eBattleFolder[fillSlot] = card;
+            fillSlot++;
         }
     }
 
-    /* Decrypt the copied source unless the navi-bonus path skips it. */
-    if (!naviBonus)
-        call_encryption_decryptPackTable30_800a7ea(base);
+    /* Decrypt the source unless it is the navi's equipped folder. */
+    if (!equippedFolder)
+        call_encryption_decryptPackTable30_800a7ea((uintptr_t)folderAddress);
 
-    /* Effect bit 0x80: shuffle the folder using the two battle-state bytes. */
-    if (effects & 0x80) {
+    /* Shuffle the folder, telling it about the Regular chip and the tag pair. */
+    if (effects & FOLDER_EFFECT_SHUFFLE) {
         BattleState *state = eToolkit.BattleStatePtr;
         call_shuffleFolder_800A570(eBattleFolder,
                                    state->RegularChipPending,
@@ -10898,8 +10905,8 @@ void populate_battle_folder(void) {
     }
 }
 
-/* battle_populateBattleFolder_800A3E4: the toolkit is in r10. The original's pop restores
- * r4-r7 to their entry values, so no output registers are written here. */
+/* battle_populateBattleFolder_800A3E4: the original restores every saved register,
+ * so no output registers are written here. */
 Next battle_populateBattleFolder_800A3E4(void) {
     populate_battle_folder();
     RETURN_TO_CALLER();
@@ -12622,19 +12629,27 @@ Next compactEntryWords_800AA64(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 NextEntryAddress next_entry_address(u32 entry_index);
 /* generated wrapper: getNextEntryAddress_800AAAE calls its typed function next_entry_address directly (C values, no guest registers) */
-static inline const u32 *call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(u32 entry_index) {
-    return G(u32, next_entry_address(entry_index).entry_address);
+static inline u8 *call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(u32 entry_index) {
+    return next_entry_address(entry_index).entry_address;
 }
 
-enum { NEXT_ENTRY_SLOTS = 8 };
+enum {
+    NEXT_ENTRY_SLOTS = 8 /* words in one entry of the Next array */
+};
 
-/* Count the occupied actor slots in the selected Next entry. */
+/* One entry of the Next array, layout as this function uses it: a slot is occupied when non-zero. */
+typedef struct {
+    u32 Slots[NEXT_ENTRY_SLOTS];
+} NextEntryRecord;
+
+/* Counts the occupied slots of one entry of the Next array. */
 u32 count_alive_next_entries(u32 entry_index) {
-    const u32 *slots = call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(entry_index);
+    /* the entry's address is only available as a number from the lookup */
+    NextEntryRecord *entry = (NextEntryRecord *)call_getNextEntryAddress_800AAAE_battle_countAliveNextEntries_800AA92(entry_index);
     u32 alive_count = 0;
 
     for (u32 slot = 0; slot < NEXT_ENTRY_SLOTS; slot++) {
-        if (slots[slot] != 0)
+        if (entry->Slots[slot] != 0)
             alive_count++;
     }
     return alive_count;
@@ -14123,22 +14138,22 @@ static void init_navi_stats_battle1(u32 navi_stats, u32 battle_buf) {
     GUEST_CALL(battle_initStateBlockDefaults_80134C8);
 }
 
-void init_navi_stats(u32 stats);
+void init_navi_stats(NaviStats *stats);
 /* generated wrapper: initNaviStats_WithDefaultStatsMaybe_8013438 calls its typed function init_navi_stats directly (C values, no guest registers) */
 static inline void call_init_navi_stats_default(u32 navi_stats, u32 battle_buf) {
-    init_navi_stats(navi_stats);
+    init_navi_stats(G(NaviStats, navi_stats));
 }
 
-void init_navi_struct(u32 base);
+void init_navi_struct(NaviStats *base);
 /* generated wrapper: initBattleNaviData_8013554 calls its typed function init_navi_struct directly (C values, no guest registers) */
 static inline void call_init_navi_stats_battle7(u32 navi_stats, u32 battle_buf) {
-    init_navi_struct(navi_stats);
+    init_navi_struct(G(NaviStats, navi_stats));
 }
 
-void init_chip_select_state(u32 state);
+void init_chip_select_state(ChipSelectState *state);
 /* generated wrapper: battle_initChipSelectState calls its typed function init_chip_select_state directly (C values, no guest registers) */
 static inline void call_init_navi_stats_battle9(u32 navi_stats, u32 battle_buf) {
-    init_chip_select_state(navi_stats);
+    init_chip_select_state(G(ChipSelectState, navi_stats));
 }
 
 u32 is_battle_flag_0x40_set(void);
@@ -14264,7 +14279,7 @@ void init_battle_state_battle_initBattleStateBuffer_800B144(u32 r6_input) {
     buf->Unk_cb = hi;
 
     /* Snapshot event flags into buffer */
-    call_copy_bytes(G(u8, eToolkit.EventFlagsPtr + EVENT_FLAGS_OFF),
+    call_copy_bytes(G(u8, (u32)(uintptr_t)eToolkit.EventFlagsPtr + EVENT_FLAGS_OFF),
                G(u8, (uintptr_t)buf + 0xCC), 0x28);
 
     buf->Unk_f4 = call_stub_false((uintptr_t)buf);

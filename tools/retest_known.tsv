@@ -9,3 +9,5 @@ battle_updateHealEffect	filled	4	same on 13123751f, shown by calls generated on 
 object_moveAlongPathPhase	filled	2	with no opposing player sub_80DCA38 reads an unwritten stack word, whose value depends on the stack below it
 owMapObject_mrWeatherInit_80A9458	filled	1	r2 left over by a callee on a filled-in branch
 sub_809A44C	filled	2	r1 left over by a callee on a filled-in branch
+battle_aiCallSub810D516AtTimer19_810D44E	filled	7	shown by calls generated on 2026-12-26: r3 is an address in the callee's stack list, 4 bytes higher because the C does not push the saved lr on the guest stack first; no read of it is known
+object_spawnType4Obj8CAtPanel_80EA11C	filled	1	shown by calls generated on 2026-12-26: r7 points into ROM and the original stores through it (its comment), which the hardware ignores and the test program cannot do

@@ -3365,34 +3365,44 @@ Next cutscene_runTriggeredOverworldCutscene_8034DB0(void) {
 }
 
 /* ── cutscene_findTriggerListEntryOffset_8034E3C ── */
+/* The trigger lists are u16 values ending with a terminator. */
 enum {
-    TRIGGER_ENTRY_SIZE = sizeof(u16),
-    TRIGGER_LIST_END = 0xFFFF
+    LIST_TERMINATOR = 0xFFFF,  /* end marker of a list */
 };
 
+/* Result of scanning a terminated list of u16 entries. */
 typedef struct {
-    u32 offset;
-    u32 hit_terminator;
+    u32 offset;          /* byte offset of the match, or just past the terminator */
+    u32 hit_terminator;  /* 1 if the end marker was reached, 0 on a match */
 } SearchResult;
 
-/* Find the current map in the selected cutscene trigger list. */
-static SearchResult find_list_entry(const u16 *list, GameState *record) {
-    u16 map_id = record->MapId;
-    u32 offset = 0;
+/* Scan the list selected by table_index for the current map id of the game state. */
+static SearchResult find_list_entry(u32 table_index, GameState *state) {
+
+    const u16 *list = off_8034E64[table_index];
+    u16 wanted = state->MapId;
+    u32 index = 0;
 
     for (;;) {
-        u16 entry = list[offset / TRIGGER_ENTRY_SIZE];
-        if (entry == map_id)
-            return (SearchResult){ offset, 0 };
-
-        offset += TRIGGER_ENTRY_SIZE;
-        if (entry == TRIGGER_LIST_END)
-            return (SearchResult){ offset, 1 };
+        u16 entry = list[index];
+        if (entry == wanted) {
+            SearchResult found = { index * sizeof(u16), 0 };
+            return found;
+        }
+        index++;
+        if (entry == LIST_TERMINATOR) {
+            SearchResult end = { index * sizeof(u16), 1 };
+            return end;
+        }
     }
 }
 
+/* cutscene_findTriggerListEntryOffset_8034E3C(r1 = table index, r7 = game state) -> r0 = r2 = offset.
+ * r4 is not written: the original pushes and pops it, so it returns with its
+ * entry value (the terminator flag only lives in a local there).
+ * Flags: the original's tst r4, r4 sets Z when no terminator was hit. */
 Next cutscene_findTriggerListEntryOffset_8034E3C(void) {
-    SearchResult result = find_list_entry(G(u16, off_8034E64[R1]), G(GameState, R7));
+    SearchResult result = find_list_entry(R1, G(GameState, R7));
     R0 = result.offset;
     R2 = result.offset;
     SET_FLAGS_NZ(result.hit_terminator);

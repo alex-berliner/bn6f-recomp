@@ -907,7 +907,7 @@ Next enemy_getStruct1(void) {
 
 /* ── enemy_getStruct2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+EnemyActorRecord *get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
 /* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
 static inline Rec_lookup_enemy_struct2_header *call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(u32 enemy_idx) {
     u32 offset;
@@ -1939,62 +1939,54 @@ Next battle_isPanelFlag10Set(void) {
 }
 
 /* ── object_checkMovePanel_800F50C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n, c, v; } call_object_isValidPanel_result_sub_800F50C;
-/* register form: generated wrapper: object_isValidPanel has no typed C interface yet */
-static inline call_object_isValidPanel_result_sub_800F50C call_object_isValidPanel_sub_800F50C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_isValidPanel);
-    return (call_object_isValidPanel_result_sub_800F50C){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+PanelOnGrid panel_on_grid(u32 column, u32 row);
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
+
+/* object_checkMovePanel_800F50C: 0800F50C-0800F534 THUMB, bn6f asm00_2.s:1298.
+ * Can a panel be moved to? A panel off the battle grid fails; otherwise its flags are tested
+ * against the fixed movement masks. */
+
+enum {
+    MOVE_PANEL_REQUIRED_FLAGS = 0x10,
+    MOVE_PANEL_FORBIDDEN_FLAGS = 0xF880080,
+    PANEL_FLAGS_ROUTINE = 0x3007959 /* code address the flag test leaves behind */
+};
+
+typedef struct {
+    u32 result;          /* 0 if the panel is off the grid or fails the flag test */
+    u32 row;             /* second result of the last check made */
+    u32 compared, limit; /* operands of the last check's final compare */
+    u32 routine;         /* left by the flag test, or the incoming value if it was not run */
+    u32 leftover;        /* 0 after the flag test, or the incoming value if it was not run */
+} MovePanelCheck;
+
+static MovePanelCheck check_move_panel(u32 column, u32 row, u32 routine, u32 leftover) {
+    PanelOnGrid at = panel_on_grid(column, row);
+
+    if (at.valid == 0)
+        return (MovePanelCheck){ 0, at.row, at.compared, at.limit, routine, leftover };
+
+    PanelCheckResult_object_checkPanelParameters check =
+        check_panel_flags(column, row, MOVE_PANEL_REQUIRED_FLAGS, MOVE_PANEL_FORBIDDEN_FLAGS);
+    return (MovePanelCheck){ check.result, check.panel_aux, check.cmp_lhs, check.cmp_rhs,
+                             PANEL_FLAGS_ROUTINE, 0 };
 }
-
-typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_object_checkPanelParameters_result_sub_800F50C;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_sub_800F50C call_object_checkPanelParameters_sub_800F50C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_800F50C){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* object_checkMovePanel_800F50C: 0800F50C-0800F534 THUMB, bn6f asm00_2.s:1298. Otherwise checks the panel parameters
- * with the fixed arguments 0x10 and 0xF880080 and returns the checker's r1 and its N/Z flags. */
-
-#define PANEL_CHECK_ARG2 0x10u
-#define PANEL_CHECK_ARG3 0xF880080u
-
 
 panel_check_result check_panel_parameters_sub_800F50C(u32 panel_id, u32 panel_arg) {
-    panel_check_result out;
-    call_object_isValidPanel_result_sub_800F50C valid = call_object_isValidPanel_sub_800F50C(panel_id, panel_arg);
+    MovePanelCheck check = check_move_panel(panel_id, panel_arg, 0, 0);
 
-    if (valid.z) {
-        out.r1 = valid.r1;
-        out.flags_value = 0;
-        return out;
-    }
-
-    call_object_checkPanelParameters_result_sub_800F50C check =
-        call_object_checkPanelParameters_sub_800F50C(panel_id, panel_arg, PANEL_CHECK_ARG2, PANEL_CHECK_ARG3);
-    out.r1 = check.r1;
-    /* Encode the checker's Z and N as a value: 0 gives Z, bit 31 gives N, otherwise neither. */
-    if (check.z)
-        out.flags_value = 0;
-    else if (check.n)
-        out.flags_value = 0x80000000u;
-    else
-        out.flags_value = 1;
-    return out;
+    return (panel_check_result){ check.row, check.result };
 }
 
-/* object_checkMovePanel_800F50C(r0 = panel id, r1 = panel arg) -> r1 */
+/* object_checkMovePanel_800F50C(r0 = column, r1 = row) -> r1, r2, r3, nz, c, v */
 Next object_checkMovePanel_800F50C(void) {
-    panel_check_result res = check_panel_parameters_sub_800F50C(R0, R1);
-    R1 = res.r1;
-    SET_FLAGS_NZ(res.flags_value);
+    MovePanelCheck check = check_move_panel(R0, R1, R2, R3);
+    R0 = check.result;
+    R1 = check.row;
+    R2 = check.routine;
+    R3 = check.leftover;
+    SET_FLAGS_CMP(check.compared, check.limit);
+    SET_FLAGS_NZ(check.result);
     RETURN_TO_CALLER();
 }
 
@@ -2056,12 +2048,6 @@ Next object_isPanelStandable(void) {
 PanelOnGrid panel_on_grid(u32 column, u32 row);
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
-typedef struct {
-    u32 result;        /* nonzero if the panel meets the requirements; gives N and Z */
-    u32 cmp_lhs;       /* compare operands that give the final C and V */
-    u32 cmp_rhs;
-    u32 row;           /* panel row as the last check passed it back */
-} PanelDirectionCheck;
 
 /* Check the panel against the flag requirements for the direction the object is facing.
  * A panel off the grid fails with result 0. */
@@ -2173,77 +2159,75 @@ Next battle_getHitSlideDelta(void) {
 }
 
 /* ── setFieldBattleObject_800F614 ── */
-/* Place a battle-object pointer into a slot in the battle state.
+/* Register a battle object in the battle state's field object list.
  *
+ * Each alliance has a row of three object pointers:
  * type == 0  -> main slot: a 2-entry FIFO queue (evicts oldest, zeroes its HP).
  * type != 0  -> sub slot:  a single pointer (replaces in place, zeroes old HP).
- *
- * alliance  selects the per-alliance row (stride 0xC).
- * type      selects the slot within that row (stride 8).
  */
 
-/* Address of entry 'entry_index' in a list of 4-byte object pointers.
- * Entry 0 is the list base; entry 1 follows it. */
-static u32 list_entry_address(u32 list_base, u32 entry_index) {
-    return list_base + entry_index * 4;
-}
+enum {
+    ALLIANCE_ROW_ENTRIES = 3, /* two queued main objects and one sub object */
+    TYPE_SLOT_ENTRIES = 2     /* the sub object follows the two-entry main queue */
+};
+
+/* The battle state's field object list, layout as this function uses it */
+typedef struct {
+    u8 pad_00[oBattleState_BattleObjectList];
+    BattleObject *objects[];
+} BattleStateObjectList_setFieldBattleObject_800F614;
 
 struct BattleSlotResult place_battle_object(
-    u32 new_object, u32 alliance, u32 type)
+    BattleObject *new_object, u32 alliance, u32 type)
 {
     struct BattleSlotResult out;
 
-    /* Per-alliance row offset */
-    u32 row_offset = 0xC * alliance;
+    /* The callers pass the new object as its address number */
+    BattleObject *incoming = new_object;
 
-    /* Battle-state pointer of the running toolkit */
-    u32 battle_state = (uintptr_t)eToolkit.BattleStatePtr;
+    u32 entry_index = alliance * ALLIANCE_ROW_ENTRIES + type * TYPE_SLOT_ENTRIES;
+    BattleStateObjectList_setFieldBattleObject_800F614 *list = (BattleStateObjectList_setFieldBattleObject_800F614 *)eToolkit.BattleStatePtr;
+    BattleObject **slot = &list->objects[entry_index];
 
-    /* Advance to the correct alliance row, then the correct 8-byte slot */
-    battle_state += row_offset;
-    battle_state += type << 3;
-
-    out.pre_add = battle_state;
-
-    /* Address of BattleObjectList[alliance][type] */
-    u32 slot = battle_state + oBattleState_BattleObjectList;
-    out.address = slot;
+    /* The slot's position before the list's own offset is applied */
+    out.pre_add = (uintptr_t)((BattleObject **)eToolkit.BattleStatePtr + entry_index);
+    out.address = (uintptr_t)slot;
 
     if (type == 0) {
-        /* Main slot: two-entry queue (entry 0 at the slot, entry 1 right after it) */
-        BattleObject *first_entry = G(BattleObject, LD32(list_entry_address(slot, 0)));
-        u32 second_entry = LD32(list_entry_address(slot, 1));
+        /* Main slot: two-entry queue */
+        BattleObject *oldest = slot[0];
+        BattleObject *newest = slot[1];
 
-        if (first_entry == 0) {
+        if (oldest == NULL) {
             /* First entry free: place directly */
-            ST32(list_entry_address(slot, 0), new_object);
+            slot[0] = incoming;
             out.displaced_object = 0;
-            out.spare_value = second_entry;
-        } else if (second_entry == 0) {
+            out.spare_value = (uintptr_t)newest;
+        } else if (newest == NULL) {
             /* Second entry free: append */
-            ST32(list_entry_address(slot, 1), new_object);
-            out.displaced_object = (uintptr_t)first_entry;
+            slot[1] = incoming;
+            out.displaced_object = (uintptr_t)oldest;
             out.spare_value = 0;
         } else {
             /* Both occupied: shift queue, evict the oldest (kill its HP) */
-            ST32(list_entry_address(slot, 0), second_entry);
-            ST32(list_entry_address(slot, 1), new_object);
-            first_entry->HP = 0;
-            out.displaced_object = (uintptr_t)first_entry;
+            slot[0] = newest;
+            slot[1] = incoming;
+            oldest->HP = 0;
+            out.displaced_object = (uintptr_t)oldest;
             out.spare_value = 0;
         }
     } else {
         /* Sub slot: single pointer, replace in place */
-        BattleObject *existing = G(BattleObject, LD32(slot));
-        ST32(slot, new_object);
+        BattleObject *existing = *slot;
+        *slot = incoming;
 
-        if (existing != 0) {
+        if (existing != NULL) {
             /* Zero the evicted object's HP */
             existing->HP = 0;
             out.displaced_object = (uintptr_t)existing;
             out.spare_value = 0;
         } else {
-            /* Nothing evicted; report the slot offset (type << 3) */
+            /* Nothing evicted; report the slot offset (8 bytes per type) */
             out.displaced_object = 0;
             out.spare_value = type << 3;
         }
@@ -2254,7 +2238,7 @@ struct BattleSlotResult place_battle_object(
 
 /* setFieldBattleObject_800F614(object ptr, alliance, type) -> address, displaced, spare, flags */
 Next setFieldBattleObject_800F614(void) {
-    struct BattleSlotResult out = place_battle_object(R0, R1, R2);
+    struct BattleSlotResult out = place_battle_object(G(BattleObject, R0), R1, R2);
     R1 = out.address;
     R2 = out.displaced_object;
     R3 = out.spare_value;
@@ -4575,7 +4559,7 @@ AiTierByte look_up_ai_tier_byte(const u8 *valuesByTier, BattleObject *enemy, u32
 /* The same lookup for callers that only want the byte; the lookup's difficulty value is not used. */
 u32 read_ai_tier_byte(const u8 *valuesByTier, BattleObject *tier_source) {
     /* the callers hand over the enemy object as its address */
-    return look_up_ai_tier_byte(valuesByTier, tier_source, 0).value;
+    return look_up_ai_tier_byte((u8 *)valuesByTier, tier_source, 0).value;
 }
 
 /* ai_getTableByteByDifficultyTier_800FE28(r0 = per-tier byte table, r5 = enemy object) -> r0 = table byte, r1 = table.
@@ -9414,30 +9398,27 @@ Next battleObject_dismissRelatedObject2_8011224(void) {
 }
 
 /* ── object_freeRelatedObjectAndExtraVars ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 passthrough_value; } call_battle_objectSetStateActionPhase8_result;
-u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
-/* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
-static inline call_battle_objectSetStateActionPhase8_result call_battle_objectSetStateActionPhase8(u32 r0) {
-    return (call_battle_objectSetStateActionPhase8_result){ set_object_action_phase8(G(BattleObject, r0), 0) };
-}
+u32 set_object_action_phase8(BattleObject *battle_object, u32 incoming_r1);
 
-/* Request teardown of each linked object before clearing its reference.
- * Preserve the incoming value if neither object exists. */
-static u32 free_related_object_and_extra_vars(BattleObject *object, u32 passthrough_value) {
+/* Release the battle object's related object and its extra-vars object.
+ * Each non-NULL one has its state-action phase forced to 8 (presumably
+ * despawn) and its pointer cleared. The value handed back is what the last
+ * such call returned; when neither is set, it is the one passed in. */
+static u32 free_related_object_and_extra_vars(BattleObject *object, u32 carriedValue) {
     BattleObject *related = object->RelatedObject2Ptr;
     if (related != NULL) {
-        passthrough_value = call_battle_objectSetStateActionPhase8((uintptr_t)related).passthrough_value;
+        carriedValue = set_object_action_phase8(related, carriedValue);
         object->RelatedObject2Ptr = NULL;
     }
 
-    u32 extra_vars = object->ExtraWord60;
-    if (extra_vars != 0) {
-        passthrough_value = call_battle_objectSetStateActionPhase8(extra_vars).passthrough_value;
+    BattleObject *extraVarsAddress = object->ExtraObject60;
+    if (extraVarsAddress != 0) {
+
+        carriedValue = set_object_action_phase8(extraVarsAddress, carriedValue);
         object->ExtraWord60 = 0;
     }
 
-    return passthrough_value;
+    return carriedValue;
 }
 
 /* object_freeRelatedObjectAndExtraVars(r5 = object, lr = return address)

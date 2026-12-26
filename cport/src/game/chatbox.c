@@ -3481,7 +3481,7 @@ Next chatbox_80411E8(void) {
 
     R1 = r.flag_range.last_mask;
     R2 = r.flag_range.remaining;
-    R3 = r.flag_range.last_byte;
+    R3 = (u32)(uintptr_t)r.flag_range.last_byte;
     R4 = r.next_command;
     SET_FLAGS_ADD(entry, FLAG_RANGE_COMMAND_SIZE);
     RETURN_TO_CALLER();
@@ -7316,7 +7316,7 @@ typedef struct {
 /* Queue one line of chat text: copy the speaking navi's text into the next
  * slot of the buffer pool, advance the slot counter and remember where the
  * script resumes. Returns the byte handed back by the copy. */
-static u8 load_navi_text_line(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chatbox, ChatboxResult *result) {
+u8 load_navi_text_line(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbox *chatbox, ChatboxResult *result) {
     chatbox->TextScriptDepth++;
 
     /* Identify which PET navi is speaking */
@@ -7330,7 +7330,7 @@ static u8 load_navi_text_line(Rec_chatbox_load_text_scriptPtr *scriptPtr, Chatbo
 
     /* Copy one block of text into the next free slot */
     u8 *slot = &chatboxTextSlots[chatbox->TextScriptTimer * CHATBOX_TEXT_BLOCK_SIZE];
-    u8 copied = copy_bytes_backward(text, slot, CHATBOX_TEXT_BLOCK_SIZE);
+    u8 copied = copy_bytes_backward((u8 *)text, slot, CHATBOX_TEXT_BLOCK_SIZE);
 
     chatbox->TextScriptTimer++;
 
@@ -7467,7 +7467,7 @@ Next chatbox_pushTextLevel_8042128(void) {
 }
 
 /* ── chatbox_8042184 ── */
-void format_chatbox_number(u32 value, u32 flags, u32 buf, u32 *out_r3, u32 *out_r6, u32 *out_r8);
+void format_chatbox_number(u32 value, u32 flags, u8 *buf, u32 *out_r3, u32 *out_r6, u32 *out_r8);
 
 enum {
     NUMBER_TEXT_SLOT_START = 0x40 /* where the formatted number goes in the text slot buffer */
@@ -7498,12 +7498,12 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_command *
 
     u16 *variable = off_8043C8C[command->unk_03];
     u32 value = *variable;
-    u32 numberSlot = (uintptr_t)&chatboxTextSlots[NUMBER_TEXT_SLOT_START];
+    u8 *numberSlot = &chatboxTextSlots[NUMBER_TEXT_SLOT_START];
     format_chatbox_number(value, command->unk_02, numberSlot, formatterLeftFirst,
                           formatterLeftSecond, formatterLeftThird);
 
     u32 nextCommand = (uintptr_t)(command + 1);
-    chatbox->TextScriptCursorPtr = numberSlot;
+    chatbox->TextScriptCursorPtr = (u32)(uintptr_t)numberSlot;
     chatbox->ReturnScriptPtr = nextCommand;
 
     /* also remember where to resume at the parent's depth level */
@@ -7512,7 +7512,7 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_command *
     stack->ReturnCursors[parentDepth] = nextCommand;
 
     result.returnCursorOffset = (uintptr_t)&stack->ReturnCursors[parentDepth] - (uintptr_t)chatbox;
-    result.textSlot = numberSlot;
+    result.textSlot = (u32)(uintptr_t)numberSlot;
     return result;
 }
 
@@ -9947,83 +9947,81 @@ static inline u32 call_hex_digit_count(u32 bcd) {
     return count_hex_digits_countHexDigits_8000C5C(bcd);
 }
 
-/* Format a BCD number into a chatbox glyph string.
- *   value  – integer to display (r0)
- *   flags  – bit 0-3: minimum field width (0 → natural digit count)
- *            bit 6:   1 = pad with glyph 1 (space), 0 = glyph 0 (blank)
- *            bit 7:   1 = right-align (pad before digits), 0 = left-align (pad after)
- *   buf    – write cursor destination (r2)
- * Outputs r3 (padding remainder), r6 (fill glyph), r8 (BCD value). */
-void format_chatbox_number(u32 value, u32 flags, u32 buf,
-                                  u32 *out_r3, u32 *out_r6, u32 *out_r8)
+enum {
+    NUMBER_WIDTH_MASK = 0xF,          /* format flags: minimum field width */
+    NUMBER_PAD_WITH_SPACE = 0x40,     /* format flags: pad with glyph 1 instead of glyph 0 */
+    NUMBER_RIGHT_ALIGN = 0x80,        /* format flags: pad before the digits */
+    BCD_DIGIT_MASK = 0xF,
+    BCD_DIGIT_BITS = 4,
+    NUMBER_END_GLYPH = 0xE6           /* closes the glyph string, followed by two zero bytes */
+};
+
+/* Format a number into a chatbox glyph string.
+ *   value  - integer to display
+ *   flags  - minimum field width (0 = natural digit count), fill glyph and alignment
+ *   buf    - address the glyphs are written to
+ * Also hands back the padding count left over, the fill glyph and the BCD value. */
+void format_chatbox_number(u32 value, u32 flags, u8 *buf,
+                           u32 *out_padding, u32 *out_fill, u32 *out_bcd)
 {
-    u32 bcd    = call_to_bcd(value, flags, buf);
+    u32 bcd    = call_to_bcd(value, flags, (uintptr_t)buf);
     u32 digits = call_hex_digit_count(bcd);
 
-    /* Fill glyph: index 1 (space) when bit 6 set, index 0 otherwise */
-    u32 fill = (flags & 0x40) ? 1 : 0;
+    u32 fill = (flags & NUMBER_PAD_WITH_SPACE) ? 1 : 0;
 
-    /* Desired minimum width from low nibble; 0 means "natural" */
-    u32 width = flags & 0xF;
+    u32 width = flags & NUMBER_WIDTH_MASK;
     if (width == 0)
         width = digits;
 
-    /* Signed padding count: > 0 means pad needed, <= 0 means none */
+    /* Glyphs of padding needed; none when zero or negative */
     s32 pad = width - digits;
 
-    /* Bit-shift to reach the most-significant BCD nibble */
+    /* Bit position of the most significant BCD digit */
     s32 shift = (digits - 1) << 2;
 
-    bool right_align = (flags & 0x80) != 0;
+    /* The caller supplies the destination as a number, so it is converted here;
+     * a pointer parameter needs the caller's type changed along with this one. */
+    u8 *out = buf;
 
-    if (!right_align) {
-        /* Left-aligned: write significant digits (MSB → LSB), then trailing pad */
+    if (!(flags & NUMBER_RIGHT_ALIGN)) {
+        /* Left-aligned: digits from most to least significant, then the padding */
         do {
-            u32 nib = (bcd >> shift) & 0xF;
-            ST8(buf, nib + 1);   /* +1 = font glyph base offset */
-            buf++;
-            shift -= 4;
+            u32 digit = (bcd >> shift) & BCD_DIGIT_MASK;
+            *out++ = digit + 1;    /* digit glyphs start at 1 */
+            shift -= BCD_DIGIT_BITS;
         } while (shift >= 0);
 
-        while (pad > 0) {
-            ST8(buf, fill);
-            buf++;
-            pad--;
-        }
+        for (; pad > 0; pad--)
+            *out++ = fill;
     } else {
-        /* Right-aligned: write leading pad first, then digits */
-        while (pad > 0) {
-            ST8(buf, fill);
-            buf++;
-            pad--;
-        }
+        /* Right-aligned: the padding first, then the digits */
+        for (; pad > 0; pad--)
+            *out++ = fill;
 
         do {
-            u32 nib = (bcd >> shift) & 0xF;
-            ST8(buf, nib + 1);
-            buf++;
-            shift -= 4;
+            u32 digit = (bcd >> shift) & BCD_DIGIT_MASK;
+            *out++ = digit + 1;
+            shift -= BCD_DIGIT_BITS;
         } while (shift >= 0);
     }
 
-    /* Terminator: glyph 0xE6 followed by two 0x00 bytes */
-    ST8(buf, 0xE6);
-    ST8(buf + 1, 0);
-    ST8(buf + 2, 0);
+    *out++ = NUMBER_END_GLYPH;
+    *out++ = 0;
+    *out = 0;
 
-    *out_r3 = pad;   /* padding remainder (0 or negative-as-u32) */
-    *out_r6 = fill;
-    *out_r8 = bcd;
+    *out_padding = pad;
+    *out_fill = fill;
+    *out_bcd = bcd;
 }
 
 /* chatbox_formatBcdNumber_8042A14(r0=value, r1=flags, r2=buffer) -> r3, r6, r7=0, r8; preserves r1,r4,r5 */
 Next chatbox_formatBcdNumber_8042A14(void) {
-    u32 r3, r6, r8;
-    format_chatbox_number(R0, R1, R2, &r3, &r6, &r8);
-    R3 = r3;
-    R6 = r6;
+    u32 padding, fill, bcd;
+    format_chatbox_number(R0, R1, G(u8, R2), &padding, &fill, &bcd);
+    R3 = padding;
+    R6 = fill;
     R7 = 0;
-    R8 = r8;
+    R8 = bcd;
     RETURN_TO_CALLER();
 }
 

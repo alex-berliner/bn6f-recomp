@@ -785,11 +785,11 @@ static inline u32 call_get_eLinkStateUnk38_sub_812F2D0(void) {
     return get_link_state_unk38();
 }
 
-SlotScanResult_sub_81323B0 scan_and_advance(u32 record, SubMenu *obj);
+SlotScanResult_sub_81323B0 scan_and_advance(LinkRecord_sub_81323B0 *record, SubMenu *obj);
 typedef struct { u32 result; u32 value; } call_sub_81323B0_result_sub_812F2D0;
 /* generated wrapper: link_storeRecordsAndGetCounterSlot_81323B0 calls its typed function scan_and_advance directly (C values, no guest registers) */
 static inline call_sub_81323B0_result_sub_812F2D0 call_sub_81323B0_sub_812F2D0(u32 record, SubMenu *obj) {
-    SlotScanResult_sub_81323B0 result = scan_and_advance(record, obj);
+    SlotScanResult_sub_81323B0 result = scan_and_advance(G(LinkRecord_sub_81323B0, record), obj);
     return (call_sub_81323B0_result_sub_812F2D0){ result.result, result.r2 };
 }
 

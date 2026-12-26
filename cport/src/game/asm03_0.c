@@ -2966,7 +2966,7 @@ enum {
 /* battle_queueActiveChipGfx: queue the chip-icon tiles and the shared UI palette for the
  * active chip, and record the icon's tile offset in the chip state.
  * Returns the result of the palette transfer. */
-static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_active_chip_gfx(Rec_queue_active_chip_gfx_chip_state *chip_state) {
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_active_chip_gfx(Rec_queue_active_chip_gfx_chip_state *chip_state) {
     /* Clear the counter before queueing. */
     chip_state->unk_40 = 0;
 
@@ -3273,7 +3273,7 @@ void shift_chip_select_up(S20364C0 *menu) {
 
             /* Tile index is the low 9 bits of the 16-bit word the chip's info block points to. */
             Rec_shift_chip_select_up_chip_info *chip_info = call_getLocOfActiveChips_8027E1C_submenu_shiftChipSelectUp(chip).r0;
-            u16 *sprite_data = G(u16, chip_info->unk_08);
+            u16 *sprite_data = chip_info->unk_08;
             u32 tile_index = *sprite_data & 0x1FF;
             call_sprite_CopyObjTilesToVramSlot_80281D4_submenu_shiftChipSelectUp(tile_index, remaining);
             remaining -= 1;
@@ -6987,35 +6987,31 @@ static inline Rec_find_first_chip_with_flag_chip_data *call_getChip8021DA8_folde
     return G(Rec_find_first_chip_with_flag_chip_data, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* Folder search layout (bn6f). */
-#define FOLDER_SLOT_COUNT_folder_findFirstChipWithFlag_802806C        10
-#define FOLDER_SLOT_SIZE         12
-#define FOLDER_SLOT_SKIP_BYTE    0    /* non-zero: slot is not a candidate */
-#define FOLDER_SLOT_CHIP_PTR     8    /* pointer to the slot's chip word */
-#define SEARCH_RESULT_BYTE       7    /* non-zero: result already chosen, skip search */
-#define CHIP_DATA_FLAGS          9    /* flags byte in chip data */
-#define CHIP_FLAG_MASK           0x20
-#define CHIP_ID_MASK_folder_findFirstChipWithFlag_802806C             0x1FF
+enum {
+    SEARCH_SLOT_COUNT = 10,        /* folder slots examined by the search */
+    CHIP_WORD_ID_MASK = 0x1FF,     /* chip ID part of a chip word */
+    SEARCHED_CHIP_FLAG = 0x20      /* bit looked for in the chip data flags byte */
+};
 
-/* Finds the first folder slot whose chip has the flag bit set and stores its
- * index in the result byte. Skipped if a result is already set. A stored index
- * of 0 looks the same as "no result", as in the original. Returns status
- * unchanged, since the original never modifies r5. */
+/* Finds the first folder slot whose chip has the searched flag set and stores
+ * its index as the chip select cursor position. Skipped if that position is
+ * already non-zero; a stored index of 0 looks the same as "not set", as in the
+ * original. Returns the address of status, which is never changed. */
 u32 find_first_chip_with_flag(Rec_find_first_chip_with_flag_slot *folder_slots, S20364C0 *status) {
     if (status->ChipSelectCursorPos != 0)
         return (uintptr_t)status;
 
-    for (u32 index = 0; index < FOLDER_SLOT_COUNT_folder_findFirstChipWithFlag_802806C; index++) {
-        Rec_find_first_chip_with_flag_slot *slot = G(Rec_find_first_chip_with_flag_slot, (u32)(uintptr_t)folder_slots + index * FOLDER_SLOT_SIZE);
-        if (slot->unk_00 != 0)
+    for (u32 index = 0; index < SEARCH_SLOT_COUNT; index++) {
+        Rec_find_first_chip_with_flag_slot *slot = &folder_slots[index];
+        if (slot->unk_00 != 0)    /* non-zero: slot is not a candidate */
             continue;
 
-        u32 chip_word = call_battle_getChipWordIfUsable(
-            LD16(slot->unk_08));
-        u32 chip_id = chip_word & CHIP_ID_MASK_folder_findFirstChipWithFlag_802806C;
+        u16 *slot_chip_word = slot->unk_08;
+        u32 chip_word = call_battle_getChipWordIfUsable(*slot_chip_word);
+        u32 chip_id = chip_word & CHIP_WORD_ID_MASK;
         Rec_find_first_chip_with_flag_chip_data *chip_data = call_getChip8021DA8_folder_findFirstChipWithFlag_802806C(chip_id);
 
-        if ((chip_data->unk_09 & CHIP_FLAG_MASK) != 0) {
+        if ((chip_data->unk_09 & SEARCHED_CHIP_FLAG) != 0) {
             status->ChipSelectCursorPos = index;
             break;
         }
@@ -7859,66 +7855,83 @@ Next bg_ReloadTileBlock3Screen_80283B0(void) {
 /* recolorActiveChipIcons_80283C8: set the sprite palettes of the ten active-chip (custom screen) icons
  * from each slot's kind byte. Kinds 1-3 keep whatever palette their icon already has; kind 0xA uses
  * the standard palette; kinds 0/6/7 pick between the standard and an alternate palette via the flag
- * byte at offset 7; any other kind uses a third palette. The chosen palette goes into the top six bits
+ * byte of the slot; any other kind uses a third palette. The chosen palette goes into the top six bits
  * of the four attribute halfwords of the slot's icon sprites; the low ten bits are kept. */
 
-#define ACTIVE_CHIP_SLOT_COUNT 10
-#define ACTIVE_CHIP_STRIDE     0xC
-#define ACTIVE_CHIP_KIND       0    /* slot's kind byte: selects the palette */
-#define ACTIVE_CHIP_FLAG_BYTE  7    /* kinds 0/6/7 only: 1 picks the alternate palette */
+enum {
+    ACTIVE_CHIP_SLOT_COUNT = 10,
 
-#define ATTR_PALETTE_MASK      0x3FF /* low 10 bits of each attribute halfword are kept */
+    /* slot kinds that leave the icon's palette alone */
+    SLOT_KIND_KEEP_FIRST = 1,
+    SLOT_KIND_KEEP_SECOND = 2,
+    SLOT_KIND_KEEP_THIRD = 3,
 
-/* the four attribute halfwords per icon: two sprites, two halfwords each */
-static const u8 iconAttrOffsets[4] = { 0x00, 0x02, 0x1E, 0x20 };
+    /* slot kind that always takes the standard palette */
+    SLOT_KIND_ALWAYS_STANDARD = 0xA,
 
-/* indices into the palette halfword table at byte_8028470: 0xB000, 0xC000, 0x9000 */
-enum { PALETTE_STANDARD = 0, PALETTE_ALTERNATE = 1, PALETTE_OTHER = 2 };
+    /* slot kinds whose palette depends on the slot's flag byte (besides kind 0) */
+    SLOT_KIND_FLAGGED_SECOND = 6,
+    SLOT_KIND_FLAGGED_THIRD = 7,
+
+    ATTR_KEEP_MASK = 0x3FF, /* low 10 bits of each attribute halfword are kept */
+
+    /* indices into the palette halfword table at byte_8028470 */
+    PALETTE_STANDARD = 0,
+    PALETTE_ALTERNATE = 1,
+    PALETTE_OTHER = 2
+};
+
+/* one active-chip entry (12 bytes), layout as this function uses it */
+typedef struct {
+    u8 kind;
+    u8 pad_01[6];
+    u8 useAlternatePalette;
+    u8 pad_08[4];
+} ActiveChipSlot;
+
 
 ActiveChipLoc locate_active_chip(u32 slot);
-/* generated wrapper: getLocOfActiveChips_8027E1C calls its typed function locate_active_chip directly (C values, no guest registers) */
-static inline u32 call_active_chip_slots(u32 *leftoverR1) {
-    ActiveChipLoc result = locate_active_chip(0);
-    *leftoverR1 = result.entries;
-    return (u32)(uintptr_t)result.entry;
+
+/* Replace the palette bits of one attribute halfword; returns the halfword stored. */
+static u16 set_attr_palette(u16 *attr, u16 palette) {
+    u16 value = (*attr & ATTR_KEEP_MASK) | palette;
+    *attr = value;
+    return value;
 }
 
-/* Register values recolorActiveChipIcons_80283C8 leaves behind for its caller. */
-
 ChipIconPaletteResults recolor_active_chip_icons(void) {
-    u32 leftoverR1;
-    u32 chip = call_active_chip_slots(&leftoverR1);
+    const ActiveChipSlot *chip = (const ActiveChipSlot *)locate_active_chip(0).entry;
 
     ChipIconPaletteResults out;
-    out.lastAttrStored = chip;
+    out.lastAttrStored = 0;
     out.lastPalette = 0;
 
-    for (u32 slot = 0; slot < ACTIVE_CHIP_SLOT_COUNT; slot++, chip += ACTIVE_CHIP_STRIDE) {
-        out.lastPalette = 0;        /* the original re-clears r2 at the top of every pass */
+    for (u32 slot = 0; slot < ACTIVE_CHIP_SLOT_COUNT; slot++, chip++) {
+        out.lastPalette = 0; /* a slot that is skipped reports no palette */
 
-        u8 kind = LD8(chip + ACTIVE_CHIP_KIND);
+        u8 kind = chip->kind;
         out.lastAttrStored = kind;
 
-        if (kind == 1 || kind == 2 || kind == 3)
-            continue;               /* these kinds keep the palette they already have */
+        if (kind == SLOT_KIND_KEEP_FIRST || kind == SLOT_KIND_KEEP_SECOND || kind == SLOT_KIND_KEEP_THIRD)
+            continue; /* these kinds keep the palette they already have */
 
         int paletteIndex;
-        if (kind == 0xA) {
+        if (kind == SLOT_KIND_ALWAYS_STANDARD) {
             paletteIndex = PALETTE_STANDARD;
-        } else if (kind == 0 || kind == 6 || kind == 7) {
-            paletteIndex = (LD8(chip + ACTIVE_CHIP_FLAG_BYTE) == 1)
-                               ? PALETTE_ALTERNATE : PALETTE_STANDARD;
+        } else if (kind == 0 || kind == SLOT_KIND_FLAGGED_SECOND || kind == SLOT_KIND_FLAGGED_THIRD) {
+            paletteIndex = (chip->useAlternatePalette == 1) ? PALETTE_ALTERNATE : PALETTE_STANDARD;
         } else {
             paletteIndex = PALETTE_OTHER;
         }
+
+        /* this slot's icon sprites */
+        ActiveChipIconAttrs *icon = off_802843C[slot];
         u16 palette = byte_8028470[paletteIndex];
 
-        u32 icon = off_802843C[slot]; /* this slot's icon sprites */
-        for (int i = 0; i < 4; i++) {
-            u16 *attr = G(u16, icon + iconAttrOffsets[i]);
-            out.lastAttrStored = (*attr & ATTR_PALETTE_MASK) | palette;
-            *attr = out.lastAttrStored;
-        }
+        set_attr_palette(&icon->firstAttr[0], palette);
+        set_attr_palette(&icon->firstAttr[1], palette);
+        set_attr_palette(&icon->secondAttr[0], palette);
+        out.lastAttrStored = set_attr_palette(&icon->secondAttr[1], palette);
         out.lastPalette = palette;
     }
 
@@ -10749,8 +10762,47 @@ Next custMenu_confirmAndProcessSelectedChips_8029110(void) {
 }
 
 /* ── processChipCommandQueue_8029224 ── */
-/* Chip command queue base in work RAM. */
-#define CHIP_QUEUE_BASE 0x2033000
+/* Chip command queue layout. */
+enum {
+    CHIP_QUEUE_SLOTS = 6,
+    CHIP_QUEUE_END = 0xFFFF,            /* chip ID that terminates the queue */
+    FIRST_MODIFIER_SLOT = 1,            /* a modifier applies to the chip before it */
+
+    /* modifier chip IDs */
+    MODIFIER_CHIP_SET_FIRST_FLAG = 0xB8,
+    MODIFIER_CHIP_SET_SECOND_FLAG = 0xB9,
+    MODIFIER_CHIP_DAMAGE_A = 0xC0,
+    MODIFIER_CHIP_DAMAGE_ATTR_C1 = 0xC1,
+    MODIFIER_CHIP_DAMAGE_B = 0xC3,
+
+    /* bits of the target chip's attribute byte */
+    CHIP_ATTR_EXCLUDES_SECOND_FLAG = 1,
+    CHIP_ATTR_ACCEPTS_MODIFIER = 2,
+    CHIP_ATTR_ACCEPTS_MODIFIER_C1 = 4,
+
+    /* bits of a queue entry's flags */
+    QUEUE_FLAG_FIRST = 2,
+    QUEUE_FLAG_SECOND = 4,
+
+    MERGED_STATUS_BIT = 1,
+};
+
+/* Selected chips as parallel arrays, one element per slot; layout as this function uses it. */
+typedef struct {
+    u16 ChipId[CHIP_QUEUE_SLOTS];       /* 0x00 */
+    u16 Damage[CHIP_QUEUE_SLOTS];       /* 0x0C */
+    u16 DamageBonus[CHIP_QUEUE_SLOTS];  /* 0x18 */
+    u16 unk_24[CHIP_QUEUE_SLOTS];       /* 0x24 */
+    u8 pad_30[12];
+    u16 Flags[CHIP_QUEUE_SLOTS];        /* 0x3C */
+} ChipCommandQueue;
+
+/* The two halfwords merged after each applied modifier; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x3A];
+    u16 unk_3A;                         /* 0x3A */
+    u16 unk_3C;                         /* 0x3C */
+} ChipStatusMerge;
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
@@ -10758,83 +10810,78 @@ static inline Rec_process_chip_command_queue_chip *call_get_chip_data_sub_802922
     return G(Rec_process_chip_command_queue_chip, chip_data_ptr_getChip8021DA8(chip_id).addr);
 }
 
-/* Walk the chip-use command queue at CHIP_QUEUE_BASE, processing opcode slots.
+/* Walk the chip command queue and apply each modifier chip to the chip before it.
  *
- * Each slot holds a s16 opcode; the preceding u16 is the chip index.
- * Recognised opcodes (0xB8, 0xB9, 0xC0, 0xC1, 0xC3) are validated against the
- * chip's attribute byte (offset 9 of ChipData).  On success the side-effect is
- * applied, a status bit from the target object is merged, and the entry is
- * removed by shifting all following slots down until the 0xFFFF sentinel.
- * The scanner then re-reads the same slot to pick up the shifted-in entry.
+ * A modifier takes effect only if the previous chip's attribute byte allows it.
+ * It then sets a flag on that chip or adds its damage to that chip's bonus,
+ * merges a status bit in the target object, and is removed by shifting the
+ * following slots down until the end marker has been copied. The same slot is
+ * then examined again.
  *
- * NOTE: r3 (the target object for the merge) is clobbered by the shift loop,
- * exactly as in the original — subsequent iterations use the stale pointer.  */
+ * The shift moves the merge target: after the first removal, later merges act
+ * on the memory just past the last chip ID that was read, not on the object
+ * passed in (as in the original). */
 void process_chip_command_queue(ChipFlagMergeRecord *target_obj) {
-    u32 r3 = (u32)(uintptr_t)target_obj;
-    u32 pos = CHIP_QUEUE_BASE + 2;
+    ChipCommandQueue *queue = (ChipCommandQueue *)&dword_2033000[0];
+    ChipStatusMerge *merge_target = (ChipStatusMerge *)target_obj;
+    u32 slot = FIRST_MODIFIER_SLOT;
 
-    for (;;) {
-        s16 code = LDS16(pos);
-        if (code == -1)
+    while (queue->ChipId[slot] != CHIP_QUEUE_END) {
+        u8 needed_attr;
+        u8 forbidden_attr = 0;
+
+        switch (queue->ChipId[slot]) {
+        case MODIFIER_CHIP_DAMAGE_A:
+        case MODIFIER_CHIP_DAMAGE_B:
+        case MODIFIER_CHIP_SET_FIRST_FLAG:
+            needed_attr = CHIP_ATTR_ACCEPTS_MODIFIER;
             break;
-
-        /* ---- dispatch: required / forbidden attribute masks ---- */
-        u32 need_mask, forbid_mask;
-        switch (code) {
-        case 0xC0: case 0xC3: case 0xB8:
-            need_mask = 2;  forbid_mask = 0; break;
-        case 0xC1:
-            need_mask = 4;  forbid_mask = 0; break;
-        case 0xB9:
-            need_mask = 2;  forbid_mask = 1; break;
+        case MODIFIER_CHIP_DAMAGE_ATTR_C1:
+            needed_attr = CHIP_ATTR_ACCEPTS_MODIFIER_C1;
+            break;
+        case MODIFIER_CHIP_SET_SECOND_FLAG:
+            needed_attr = CHIP_ATTR_ACCEPTS_MODIFIER;
+            forbidden_attr = CHIP_ATTR_EXCLUDES_SECOND_FLAG;
+            break;
         default:
-            pos += 2;
+            slot++;
             continue;
         }
 
-        /* ---- look up chip data for the index stored just before the opcode ---- */
-        Rec_process_chip_command_queue_chip_base *chip_base = G(Rec_process_chip_command_queue_chip_base, pos - 2);
-        Rec_process_chip_command_queue_chip *chip = call_get_chip_data_sub_8029224(chip_base->unk_00);
-        u8 attr = chip->unk_09;
+        u32 target_slot = slot - 1;
+        u8 attr = call_get_chip_data_sub_8029224(queue->ChipId[target_slot])->unk_09;
 
-        if ((attr & need_mask) == 0 || (attr & forbid_mask) != 0) {
-            pos += 2;
+        if ((attr & needed_attr) == 0 || (attr & forbidden_attr) != 0) {
+            slot++;
             continue;
         }
 
-        /* ---- per-command side effect on the queue entry ---- */
-        code = LDS16(pos);  /* reload; original does a second ldrsh here */
-        if (code == 0xB8) {
-            chip_base->unk_3C = chip_base->unk_3C | 2;
-        } else if (code == 0xB9) {
-            chip_base->unk_3C = chip_base->unk_3C | 4;
+        /* the modifier ID is read again after the chip data lookup */
+        u16 modifier = queue->ChipId[slot];
+        if (modifier == MODIFIER_CHIP_SET_FIRST_FLAG) {
+            queue->Flags[target_slot] |= QUEUE_FLAG_FIRST;
+        } else if (modifier == MODIFIER_CHIP_SET_SECOND_FLAG) {
+            queue->Flags[target_slot] |= QUEUE_FLAG_SECOND;
         } else {
-            /* 0xC0 / 0xC1 / 0xC3: accumulate field +0xC into +0x16 */
-            ST16(pos + 0x16, LD16(pos + 0x16) + LD16(pos + 0xC));
+            queue->DamageBonus[target_slot] += queue->Damage[slot];
         }
 
-        /* ---- merge bit 0 of r3+0x3C into r3+0x3A ---- */
-        u16 bit0 = LD16(r3 + 0x3C) & 1;
-        ST16(r3 + 0x3A, LD16(r3 + 0x3A) | bit0);
+        merge_target->unk_3A |= merge_target->unk_3C & MERGED_STATUS_BIT;
 
-        /* ---- shift every following slot down by 2 bytes until sentinel ---- */
-        u32 dst = pos;
-        r3 = pos + 2;  /* src — this overwrites the caller's r3 (clobbered) */
+        /* remove the modifier: shift the following slots down, end marker included */
+        u32 dst = slot;
+        u16 moved_id;
+        do {
+            u32 src = dst + 1;
+            queue->Flags[dst] = queue->Flags[src];
+            queue->Damage[dst] = queue->Damage[src];
+            queue->unk_24[dst] = queue->unk_24[src];
+            moved_id = queue->ChipId[src];
+            queue->ChipId[dst] = moved_id;
+            dst = src;
+        } while (moved_id != CHIP_QUEUE_END);
 
-        for (;;) {
-            ST16(dst + 0x3C, LD16(r3 + 0x3C));
-            ST16(dst + 0x0C, LD16(r3 + 0x0C));
-            ST16(dst + 0x24, LD16(r3 + 0x24));
-            s16 moved = LDS16(r3);
-            ST16(dst, moved);
-            r3 += 2;
-            dst += 2;
-            if (moved == -1)
-                break;
-        }
-
-        pos -= 2;  /* back up so the +2 below keeps us on the same slot */
-        pos += 2;  /* net no-op: re-examine the slot that now holds the shifted-in entry */
+        merge_target = (ChipStatusMerge *)&queue->ChipId[dst + 1];
     }
 }
 

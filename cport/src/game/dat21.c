@@ -458,10 +458,10 @@ Next clear_8083D7C(void) {
 /* ── sub_8083DC4 ── */
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
-void copy_packed_record(u32 dest);
+void copy_packed_record(PackedRecord *dest);
 /* generated wrapper: struct_copy_8084120 calls its typed function copy_packed_record directly (C values, no guest registers) */
 static inline void call_struct_copy_8084120(u32 dest) {
-    copy_packed_record(dest);
+    copy_packed_record(G(PackedRecord, dest));
 }
 
 void set_event_flag_e17_b0_f7(void);
@@ -1216,33 +1216,40 @@ Next struct_copy_80840C4(void) {
 }
 
 /* ── struct_copy_8084120 ── */
-/* Copy the saved fields of the record at unk_2000AC0 into a packed 0x20-byte copy at dest.
- * Byte 6 and destination byte 0x11 are left untouched. */
-void copy_packed_record(u32 dest) {
-    const u32 src = A_unk_2000AC0;
-    u32 offset;
+
+enum {
+    LEADING_BYTES = 6, /* bytes before the skipped byte */
+    MIDDLE_BYTES = 8   /* bytes after the skipped byte */
+};
+
+
+
+void copy_packed_record(PackedRecord *dest) {
+    const SavedRecord *record = (SavedRecord *)&unk_2000AC0;
+    PackedRecord *packed = dest;
+    u32 i;
 
     /* Leading bytes keep their offsets */
-    for (offset = 0x0; offset <= 0x5; offset++)
-        ST8(dest + offset, LD8(src + offset));
-    for (offset = 0x7; offset <= 0xE; offset++)
-        ST8(dest + offset, LD8(src + offset));
+    for (i = 0; i < LEADING_BYTES; i++)
+        packed->unk_00[i] = record->unk_00[i];
+    for (i = 0; i < MIDDLE_BYTES; i++)
+        packed->unk_07[i] = record->unk_07[i];
 
     /* The remaining fields move down to close the gap in the source record */
-    ST8(dest + 0x0F, LD8(src + 0x1E));
-    ST8(dest + 0x10, LD8(src + 0x1F));
+    packed->unk_0F = record->unk_1E;
+    packed->unk_10 = record->unk_1F;
 
-    ST16(dest + 0x12, LD16(src + 0x20));
-    ST16(dest + 0x14, LD16(src + 0x22));
-    ST16(dest + 0x16, LD16(src + 0x24));
+    packed->unk_12 = record->unk_20;
+    packed->unk_14 = record->unk_22;
+    packed->unk_16 = record->unk_24;
 
-    ST32(dest + 0x18, LD32(src + 0x28));
-    ST32(dest + 0x1C, LD32(src + 0x2C));
+    packed->unk_18 = record->unk_28;
+    packed->unk_1C = record->unk_2C;
 }
 
 /* struct_copy_8084120(r5 = destination buffer) */
 Next struct_copy_8084120(void) {
-    copy_packed_record(R5);
+    copy_packed_record(G(PackedRecord, R5));
     RETURN_TO_CALLER();
 }
 

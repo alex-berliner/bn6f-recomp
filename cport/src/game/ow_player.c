@@ -1529,7 +1529,7 @@ enum {
 
 /* If the NPC the player just interacted with is in the talk-ready movement state,
  * put the player into the counter-talk action sub-state. */
-static void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
+void ow_player_set_counter_talk_after_npc_interact(OWPlayerObject *player_obj) {
     OverworldNPCObject *npc_obj = player_obj->interactedNPC;
 
     if (npc_obj->ActionStep == NPC_MOVEMENT_FLAG_TALK_READY)

@@ -129,10 +129,10 @@ static inline void call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(u
     copy_background_tile_block(start_col, start_row, block_index, G(u16, tile_ids_addr), width, height);
 }
 
-void load_folder_chip_gfx(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, s32 count);
+void load_folder_chip_gfx(u32 first_entry, ChipFolderEntry *entry_array, FolderChipSlot *dest, u32 template_src, u32 gfx_slots, s32 count);
 /* generated wrapper: battle_loadFolderChipGfx_8120390 calls its typed function load_folder_chip_gfx directly (C values, no guest registers) */
 static inline void call_battle_loadFolderChipGfx_8120390(u32 first_entry, Rec_word_2023FA0 *entry_array, u32 dest, u32 template_src, u32 gfx_slots, u32 r5) {
-    load_folder_chip_gfx(first_entry, (u32)(uintptr_t)entry_array, dest, template_src, gfx_slots, (s32)r5);
+    load_folder_chip_gfx(first_entry, G(ChipFolderEntry, (u32)(uintptr_t)entry_array), G(FolderChipSlot, dest), template_src, gfx_slots, (s32)r5);
 }
 
 void build_chip_slot_list(u32 entry_index, ChipFolderEntry *entry_base, ChipTilePair *out_list, u32 slot_base, u32 count);
@@ -153,16 +153,16 @@ static inline call_battle_loadChipIconSlots_8120458_result call_battle_loadChipI
     return (call_battle_loadChipIconSlots_8120458_result){ R7 };
 }
 
-void fill_chip_pack_entries(u32 first_index, u32 records, u32 *entries, u32 pack_arg, s32 count);
+void fill_chip_pack_entries(u32 first_index, ChipFolderEntry *records, u32 *entries, u32 pack_arg, s32 count);
 /* generated wrapper: battle_fillChipPackEntries_81204C4 calls its typed function fill_chip_pack_entries directly (C values, no guest registers) */
 static inline void call_battle_fillChipPackEntries_81204C4(u32 first_index, Rec_word_2023FA0 *records, u32 *entries, u32 pack_arg, u32 r5) {
-    fill_chip_pack_entries(first_index, (u32)(uintptr_t)records, entries, pack_arg, (s32)r5);
+    fill_chip_pack_entries(first_index, G(ChipFolderEntry, (u32)(uintptr_t)records), entries, pack_arg, (s32)r5);
 }
 
-void decode_panels(u32 first, Rec_word_2023FA0 *table_base, u32 *dst, u32 src_base, u32 count);
+void decode_panels(u32 first, ChipFolderEntry *table_base, u32 *dst, u32 src_base, u32 count);
 /* generated wrapper: battle_decodePanelTiles_8120618 calls its typed function decode_panels directly (C values, no guest registers) */
 static inline void call_battle_decodePanelTiles_8120618(u32 first, Rec_word_2023FA0 *table_base, u32 *dst, u32 src_base, u32 count) {
-    decode_panels(first, table_base, dst, src_base, count);
+    decode_panels(first, (ChipFolderEntry *)table_base, dst, src_base, count);
 }
 
 void place_chip_pack_sprite_triple(void);

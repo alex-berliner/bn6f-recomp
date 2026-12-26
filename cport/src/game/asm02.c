@@ -519,7 +519,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 
 /* Zero the toolkit's Unk2002230 buffer (ZERO_FILL_BYTES bytes). */
 void zero_toolkit_buffer(void) {
-    u32 buffer = eToolkit.Unk2002230_Ptr;
+    u32 buffer = (u32)(uintptr_t)eToolkit.Unk2002230_Ptr;
     call_ZeroFillByWord(buffer, ZERO_FILL_BYTES);
 }
 
@@ -556,7 +556,7 @@ ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
     u8 *chip_data = call_getChip8021DA8(chip_id);
     u32 code_index = find_chip_code_index(chip_data, search_code);
-    u32 table = eToolkit.Unk2002230_Ptr;
+    u32 table = (u32)(uintptr_t)eToolkit.Unk2002230_Ptr;
 
     found.entry_address = G(u8, table + 12 * chip_id + code_index);
     found.chip_id = chip_id;
@@ -606,7 +606,7 @@ static inline bool call_chip_pack_eligible(s32 chip_index) {
  * the subtotal type, but the original discards that (it lands in clobbered r1).
  * Returns the grand total. */
 s32 count_valid_chip_slots(void) {
-    u32 chip_count_table = eToolkit.Unk2002230_Ptr;
+    u32 chip_count_table = (u32)(uintptr_t)eToolkit.Unk2002230_Ptr;
     s32 total = 0;
     s32 type_subtotal = 0;
 

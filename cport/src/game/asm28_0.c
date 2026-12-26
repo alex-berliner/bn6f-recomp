@@ -474,10 +474,10 @@ static inline call_GetNaviStatsByte_result call_GetNaviStatsByte(u32 r0, u32 r1)
     return (call_GetNaviStatsByte_result){ R0, R3 };
 }
 
-u32 decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u32 archive_ptr);
+u16 *decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u16 *archive_ptr);
 /* generated wrapper: DecompressTextArchiveForCutscene2 calls its typed function decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2 directly (C values, no guest registers) */
 static inline u32 call_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
-    return decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(archive_ptr);
+    return (u32)(uintptr_t)decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(G(u16, archive_ptr));
 }
 
 typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_RunLMessageTextScript;
@@ -4615,7 +4615,7 @@ static struct PhaseStepOut step_phase_table(CutsceneState *state, const Rec_add_
     }
 
     /* Apply this phase's movement step. */
-    step = add_phase_table_step(stepTable, phase, &mover->position);
+    step = add_phase_table_step((Rec_add_phase_table_step_entry *)stepTable, phase, &mover->position);
     out.queued = 1;
     out.xOrHiddenMask = step.x;
     out.yDelta = step.dy;
@@ -5411,54 +5411,25 @@ Next ow_player_updateCoords_809C7FC(void) {
 }
 
 /* ── owPlayer_setFixedAnimationFromLookup ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void set_owPlayer_fixed_animation_select(u8 animation_select);
 
-/* Result registers of owPlayer_setFixedAnimationFromLookup: r3 is whatever the
- * animation-select callee leaves there; r4/r5/r7 are the saved registers the
- * original pushes and pops, so they come back unchanged. */
-typedef struct {
-    u32 r3;
-    u32 r4;
-    u32 r5;
-    u32 r7;
-} FixedAnimFromLookupResult;
-
-/* Apply the fixed animation looked up from the player's state:
- * [player+0x70] points at the shared state block, whose byte 0x0C indexes the
- * table at dword_809C82C (1,3,5,7) to pick the animation id. r10 must still
- * hold the caller's value for the callee; r4/r5/r7 are passed through because
- * the callee may clobber them and the original restores them on return. */
-static FixedAnimFromLookupResult setFixedAnimationFromLookup(Rec_setFixedAnimationFromLookup_player *player, u32 r4, u32 r7) {
-    FixedAnimFromLookupResult out;
-
+/* Apply the player's fixed overworld animation: the state block the player
+ * points at holds an index into the table of animation ids at dword_809C82C
+ * (1, 3, 5, 7). */
+static void setFixedAnimationFromLookup(Rec_setFixedAnimationFromLookup_player *player) {
     Rec_setFixedAnimationFromLookup_state *state = player->unk_70;
-    u32 poseIndex = state->unk_0C;
-    u32 animId = dword_809C82C[poseIndex];
+    u8 pose_index = state->unk_0C;
 
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result call =
-        call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(animId);
-
-    out.r3 = call.r3;
-    out.r4 = r4;
-    out.r5 = (uintptr_t)player;
-    out.r7 = r7;
-    return out;
+    set_owPlayer_fixed_animation_select(dword_809C82C[pose_index]);
 }
 
-/* owPlayer_setFixedAnimationFromLookup(r5 = player, r10 = context) -> nz r3 r4 r5 r7 */
+/* owPlayer_setFixedAnimationFromLookup(r5 = player, r10 = context) -> nz r1 r3 r4 r5 r7 */
 Next owPlayer_setFixedAnimationFromLookup(void) {
-    FixedAnimFromLookupResult out = setFixedAnimationFromLookup(G(Rec_setFixedAnimationFromLookup_player, R5), R4, R7);
-    R3 = out.r3;
-    R4 = out.r4;
-    R5 = out.r5;
-    R7 = out.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    setFixedAnimationFromLookup(G(Rec_setFixedAnimationFromLookup_player, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     SET_FLAGS_NZ(0);   /* mov r0, #0: Z set, N clear */
     RETURN_TO_CALLER();
 }
@@ -5766,7 +5737,7 @@ static u32 second_contact(u32 r2) {
     u32 mapNumber = gameState->MapNumber;
 
     /* Two-level table: by map group (offset from 0x90), then by map number. */
-    u32 mapTable = off_809C0F0[(mapGroup - COORD_MAP_GROUP_BASE)];
+    u32 mapTable = (u32)(uintptr_t)off_809C0F0[(mapGroup - COORD_MAP_GROUP_BASE)];
     u32 entries = LD32(mapTable + (mapNumber << 2));
     if (entries == 0) {
         clear_interaction_flags();
@@ -5844,7 +5815,7 @@ MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
-    u32 number_table = off_809C0F0[(map_group - 0x90)];
+    u32 number_table = (u32)(uintptr_t)off_809C0F0[(map_group - 0x90)];
     u32 entry_list = LD32(number_table + (map_number << 2));
 
     /* No entry list for this map: nothing to check. */

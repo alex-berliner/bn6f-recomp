@@ -399,15 +399,15 @@ Next object_spawnType3(void) {
 
 /* ── battleObject_spawnType3AndLink_8003374 ── */
 BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record);
-BattleObjectLink append_battle_object(u32 linkField);
+BattleObjectLink append_battle_object(BattleObjectsLinkedListSentinel *linkField);
 
-typedef struct { u32 leftover, object; } call_SpawnBattleObjectCommon_result;
+typedef struct { u32 leftover; BattleObjectsLinkedListSentinel *object; } call_SpawnBattleObjectCommon_result;
 /* Direct call of the spawn that names the two results used here: the value it
  * leaves for this function's caller, and the new object (0 when the pool is full). */
 static inline call_SpawnBattleObjectCommon_result call_SpawnBattleObjectCommon(u32 obj_type,
                                                                               const Rec_spawn_battle_object_ctx_stack *record) {
-    BattleObjectSpawn spawned = spawn_battle_object_from_record(obj_type, record);
-    return (call_SpawnBattleObjectCommon_result){ spawned.r3, spawned.r5 };
+    BattleObjectSpawn spawned = spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record);
+    return (call_SpawnBattleObjectCommon_result){ spawned.r3, G(BattleObjectsLinkedListSentinel, spawned.r5) };
 }
 
 /* Battle-object spawn helper: stores the five spawn words (object index,
@@ -440,7 +440,7 @@ Next battleObject_spawnType3AndLink_8003374(void) {
         spawn_battle_object_from_args(R0, R1, R2, R3, R4, G(Rec_spawn_battle_object_ctx_stack, SP));
     SP += 0x1C;
     R3 = spawned.leftover;
-    R5 = spawned.object;
+    R5 = (u32)(uintptr_t)spawned.object;
     RETURN_TO_CALLER();
 }
 
@@ -635,7 +635,7 @@ BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_
 /* wrapper: SpawnBattleObjectCommon calls its typed function spawn_battle_object_from_record directly and returns
  * the new object, or 0 if the pool is full (C values, no guest registers) */
 static inline u32 call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
-    return spawn_battle_object_from_record(obj_type, record).r5;
+    return spawn_battle_object_from_record(obj_type, (Rec_spawn_battle_object_ctx_stack *)record).r5;
 }
 
 void push_battle_object_front(BattleObjectsLinkedListSentinel *battleObject);
@@ -671,11 +671,11 @@ Next spawnBattleObjectTypeFour(void) {
 
 /* ── object_attachToEUnkBattleObjectLinkedList_8003400 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleObjectLink append_battle_object(u32 linkField);
+BattleObjectLink append_battle_object(BattleObjectsLinkedListSentinel *linkField);
 typedef struct { u32 object; u32 value; u32 value2; bool z; bool n; bool c; bool v; } call_UpdateBattleObjectLinkedList_result;
 /* generated wrapper: UpdateBattleObjectLinkedList calls its typed function append_battle_object directly (C values, no guest registers) */
 static inline call_UpdateBattleObjectLinkedList_result call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(u32 linkField) {
-    BattleObjectLink result = append_battle_object(linkField);
+    BattleObjectLink result = append_battle_object(G(BattleObjectsLinkedListSentinel, linkField));
     return (call_UpdateBattleObjectLinkedList_result){ (u32)(uintptr_t)result.object, (u32)(uintptr_t)result.sentinel, (u32)(uintptr_t)result.prev, (u32)linkField == (u32)oBattleObject_LinkedList_Size, (s32)((u32)linkField - (u32)oBattleObject_LinkedList_Size) < 0, (u32)linkField >= (u32)oBattleObject_LinkedList_Size, ((((u32)linkField ^ (u32)oBattleObject_LinkedList_Size) & ((u32)linkField ^ ((u32)linkField - (u32)oBattleObject_LinkedList_Size))) >> 31) != 0 };
 }
 
@@ -769,26 +769,29 @@ Next object_attachToEUnkBattleObjectLinkedList_8003400(void) {
 }
 
 /* ── UpdateBattleObjectLinkedList ── */
-/* Result of linking a battle object: the object itself (r0), the sentinel (r1),
- * and the object that was last before it (r2). */
+/* Result of linking a battle object: the object's list node, the sentinel,
+ * and the node that was last before it. */
 
-/* Appends the object whose LinkedList field is at linkField to the end of the
- * battle object list, just before the sentinel. */
-BattleObjectLink append_battle_object(u32 linkField) {
+/* Appends a battle object to the end of the battle object list, just before the
+ * sentinel. linkField is the address right after the object's list node. */
+BattleObjectLink append_battle_object(BattleObjectsLinkedListSentinel *linkField) {
     BattleObjectLink link;
+    BattleObjectsLinkedListSentinel *last;
 
-    /* The object's base address is the link field minus the field's offset. */
-    link.object = G(BattleObjectsLinkedListSentinel, linkField - oBattleObject_LinkedList_Size);
+    /* The list node is the header immediately before linkField. The shared
+     * interface passes linkField as a number, so it is converted here. */
+    link.object = linkField - 1;
     link.sentinel = &eBattleObjectsLinkedListSentinel;
 
     /* The current last element is the sentinel's previous pointer. */
-    link.prev = G(BattleObject, link.sentinel->Prev);
+    last = link.sentinel->Prev;
+    link.prev = (BattleObject *)last;
 
-    /* Splice the object in: prev <-> object <-> sentinel. */
-    ST32((uintptr_t)link.prev + oBattleObject_LinkedList_Next, (u32)(uintptr_t)link.object);
-    ST32((u32)(uintptr_t)link.object + oBattleObject_LinkedList_Prev, link.prev);
-    ST32((u32)(uintptr_t)link.object + oBattleObject_LinkedList_Next, link.sentinel);
-    ST32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev, (u32)(uintptr_t)link.object);
+    /* Splice the object in: last <-> object <-> sentinel. */
+    last->Next = link.object;
+    link.object->Prev = last;
+    link.object->Next = link.sentinel;
+    link.sentinel->Prev = link.object;
 
     return link;
 }
@@ -797,7 +800,7 @@ BattleObjectLink append_battle_object(u32 linkField) {
  * Outputs r0 = object, r1 = sentinel, r2 = previous last element.
  * Flags are those of the original SUBS r0, r5, #Size (r5 - Size). */
 Next UpdateBattleObjectLinkedList(void) {
-    BattleObjectLink link = append_battle_object(R5);
+    BattleObjectLink link = append_battle_object(G(BattleObjectsLinkedListSentinel, R5));
     R0 = (u32)(uintptr_t)link.object;
     R1 = (u32)(uintptr_t)link.sentinel;
     R2 = (u32)(uintptr_t)link.prev;
@@ -913,45 +916,48 @@ static inline void call_zero_fill_by_word_InitializeStructsOfObjectType(u32 dst,
     zero_fill_by_word(dst, byte_count);
 }
 
-/* Values the original leaves in r0..r3 on return; the adapter also derives the
- * exit flags from the final CMP of the init loop. */
+enum {
+    BITS_PER_WORD = 32,
+    LOG2_BITS_PER_WORD = 5
+};
 
-/* Zero and initialize the object pool for one object type (r0 = table index):
- * clears the active-object bitfield, clears the whole object array, then for
- * each object writes the sprite-data byte at +2 and the object's index at +3. */
+/* Zero and initialize the object pool for one object type:
+ * clears the active-object bitfield, clears the whole object array, then writes
+ * each object's type/sprite byte and its index into the object header. */
 InitStructsResult initialize_structs_of_object_type(u32 object_type) {
-    Rec_InitializeStructsOfObjectType_ObjectInitializationTable *table_entry = G(Rec_InitializeStructsOfObjectType_ObjectInitializationTable, A_InitializeStructsOfObjectType_ObjectInitializationTable + object_type * 16);
+    const Rec_InitializeStructsOfObjectType_ObjectInitializationTable *table_entry =
+        &InitializeStructsOfObjectType_ObjectInitializationTable[object_type];
 
     /* Clear the active-object bitfield: one bit per object, rounded up to whole words. */
-    u32 bitfield_words = ((u32)table_entry->unk_0C + 0x1F) >> 5;
-    u32 bitfield_base = (u32)(uintptr_t)ActiveObjectBitfieldPointers[object_type];
-    call_zero_fill_by_word_InitializeStructsOfObjectType(bitfield_base, bitfield_words * 4);
+    u32 bitfield_words = (table_entry->unk_0C + BITS_PER_WORD - 1) >> LOG2_BITS_PER_WORD;
+    u32 bitfield_base = (uintptr_t)ActiveObjectBitfieldPointers[object_type];
+    call_zero_fill_by_word_InitializeStructsOfObjectType(bitfield_base, bitfield_words * sizeof(u32));
 
     /* Clear the entire object array for this type. */
     u32 linked_list_base = table_entry->unk_00;
     u32 array_size = table_entry->unk_08;
     call_zero_fill_by_word_InitializeStructsOfObjectType(linked_list_base, array_size);
 
-    /* Per-object header: sprite-data byte at +2, objects are object_size apart. */
-    u32 cursor = table_entry->unk_04;
+    BattleObject *cursor = table_entry->unk_04;
     u32 sprite_data = table_entry->unk_0A;
     u32 object_size = table_entry->unk_0B;
-    u32 object_count = table_entry->unk_0C;
+    s32 object_count = table_entry->unk_0C;
 
-    /* Each object's +3 byte gets the loop counter (its index), not a constant.
-     * The original tests the counter only after the first object is written
-     * (do/while), so one object is initialized even when the count is zero. */
-    u32 counter = 0;
+    /* The count is tested only after the first object is written, so one object
+     * is initialized even when the count is zero. */
+    s32 index = 0;
     do {
-        ST8(cursor + 2, sprite_data);
-        ST8(cursor + 3, counter);
-        cursor += object_size;
-        counter++;
-    } while ((s32)counter < (s32)object_count);
+        /* Only the header bytes shared by all object types are written. */
+        BattleObject *object = cursor;
+        object->Type = sprite_data;
+        object->ListIndex = index;
+        cursor = (BattleObject *)((u8 *)cursor + object_size);
+        index++;
+    } while (index < object_count);
 
     InitStructsResult result;
-    result.cursor = cursor;
-    result.counter = counter;
+    result.cursor = (uintptr_t)cursor;
+    result.counter = index;
     result.sprite_data = sprite_data;
     result.object_count = object_count;
     return result;
@@ -1474,10 +1480,10 @@ Next createOWObjectInteractionArea_80037ac(void) {
 /* ── checkOWObjectInteractions_80037f4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 overlap, scratch; } call_checkOWObjectInteractionAreasOverlap_8003894_result;
-AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB);
+AreaOverlap check_interaction_areas_overlap(OWObjectInteractionArea *areaA, OWObjectInteractionArea *areaB);
 /* generated wrapper: checkOWObjectInteractionAreasOverlap_8003894 calls its typed function check_interaction_areas_overlap directly (C values, no guest registers) */
 static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_checkOWObjectInteractionAreasOverlap_8003894(OWObjectInteractionArea *r0, OWObjectInteractionArea *r1) {
-    AreaOverlap result = check_interaction_areas_overlap((u32)(uintptr_t)r0, (u32)(uintptr_t)r1);
+    AreaOverlap result = check_interaction_areas_overlap(r0, r1);
     return (call_checkOWObjectInteractionAreasOverlap_8003894_result){ result.overlap, result.scratch };
 }
 
@@ -1558,37 +1564,39 @@ Next checkOWObjectInteractions_80037f4(void) {
 
 /* Test whether two overworld objects' interaction areas overlap.
  * In the X/Y plane this is a circle-circle test. On the Z axis, the lower
- * object reaches upward by its Z reach amount toward the higher one. */
-AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB) {
+ * object reaches upward by its Z reach amount toward the higher one.
+ * The exported signature passes both areas as u32 addresses, which its other
+ * callers rely on, so they are converted to area pointers here. Typing the
+ * parameters as OWObjectInteractionArea * requires changing those callers too. */
+AreaOverlap check_interaction_areas_overlap(OWObjectInteractionArea *areaA, OWObjectInteractionArea *areaB) {
     AreaOverlap result;
+    const OWObjectInteractionArea *a = areaA;
+    const OWObjectInteractionArea *b = areaB;
 
-    /* u32 so that the squares wrap like the original MUL/ADD */
-    u32 dx = LDS16(areaA + oOWObjectInteractionArea_X)
-                   - LDS16(areaB + oOWObjectInteractionArea_X);
-    u32 dy = LDS16(areaA + oOWObjectInteractionArea_Y)
-                   - LDS16(areaB + oOWObjectInteractionArea_Y);
+
+    u32 dx = (s16)a->X - (s16)b->X;
+    u32 dy = (s16)a->Y - (s16)b->Y;
     u32 distanceSquared = dx * dx + dy * dy;
 
-    u32 radiusSum = LD8(areaA + oOWObjectInteractionArea_Radius)
-                    + LD8(areaB + oOWObjectInteractionArea_Radius);
+    s32 radiusSum = a->Radius + b->Radius;
 
-    if ((s32)distanceSquared >= (s32)(radiusSum * radiusSum)) {
+    if ((s32)distanceSquared >= radiusSum * radiusSum) {
         result.overlap = 0;
         result.scratch = distanceSquared;
         return result;
     }
 
-    s32 zA = LDS16(areaA + oOWObjectInteractionArea_Z);
-    s32 zB = LDS16(areaB + oOWObjectInteractionArea_Z);
+    s32 zA = (s16)a->Z;
+    s32 zB = (s16)b->Z;
 
     if (zA < zB) {
         /* A is lower, so A reaches toward B */
-        s32 reachA = zA + (s32)LD8(areaA + oOWObjectInteractionArea_ZReachAmount);
+        s32 reachA = zA + a->ZReachAmount;
         result.overlap = zB <= reachA;
         result.scratch = reachA;
     } else {
         /* B is lower or level, so B reaches toward A */
-        s32 reachB = zB + LD8(areaB + oOWObjectInteractionArea_ZReachAmount);
+        s32 reachB = zB + b->ZReachAmount;
         result.overlap = zA <= reachB;
         result.scratch = zA;
     }
@@ -1597,7 +1605,7 @@ AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB) {
 
 /* checkOWObjectInteractionAreasOverlap_8003894(r0 = area A, r1 = area B) -> r0, r2 */
 Next checkOWObjectInteractionAreasOverlap_8003894(void) {
-    AreaOverlap result = check_interaction_areas_overlap(R0, R1);
+    AreaOverlap result = check_interaction_areas_overlap(G(OWObjectInteractionArea, R0), G(OWObjectInteractionArea, R1));
     R0 = result.overlap;
     R2 = result.scratch;
     RETURN_TO_CALLER();
@@ -3722,27 +3730,30 @@ Next sub_8004864(void) {
 /* ── FreeOverworldMapObject ── */
 UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
 
+#define FIRST_SLOT_BIT_FreeOverworldMapObject 0x80000000u /* slot 0 of a bitfield word is its top bit */
+
+enum {
+    SLOTS_PER_WORD = 32 /* slots covered by each word of the active-objects bitfield */
+};
+
 /* Free an overworld map object's slot: clear its bit in the active-objects
- * bitfield (bit = ListIndex, 32 bits per word), zero the object's first byte,
+ * bitfield (indexed by ListIndex), zero the object's flags to mark the slot free,
  * then make its sprite unscalable. */
-UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object) {
-    u32 list_index = LD8(object + oOverworldMapObject_ListIndex);
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(ObjectHeader *object) {
+    ObjectHeader *header = object;
+    u32 list_index = header->ListIndex;
+    u32 slot_bit = FIRST_SLOT_BIT_FreeOverworldMapObject >> (list_index % SLOTS_PER_WORD);
 
-    /* Bit for this slot: the top bit rotated right by list_index (mod 32) */
-    u32 bit = 1u << (31u - (list_index & 31u));
+    eActiveOverworldMapObjectsBitfield[list_index / SLOTS_PER_WORD] &= ~slot_bit;
 
-    /* Each 32-bit word of the bitfield covers 32 slots */
-    u32 word_addr = A_eActiveOverworldMapObjectsBitfield + ((list_index >> 5) << 2);
-    ST32(word_addr, LD32(word_addr) & ~bit);
+    header->Flags = 0;
 
-    ST8(object, 0);
-
-    /* The bitfield's address is what the original has in r2 here: it comes back when the sprite is not scaled. */
-    return sprite_makeUnscalable_body(G(ObjectHeader, object), A_eActiveOverworldMapObjectsBitfield);
+    /* The bitfield's address is passed through: it is returned when the sprite is not scaled. */
+    return sprite_makeUnscalable_body(header, A_eActiveOverworldMapObjectsBitfield);
 }
 
 Next FreeOverworldMapObject(void) {
-    UnscalableResult res = free_overworld_map_object_FreeOverworldMapObject(R5);
+    UnscalableResult res = free_overworld_map_object_FreeOverworldMapObject(G(ObjectHeader, R5));
     R0 = res.value;
     R1 = res.mask_or_addr;
     R2 = res.pass_or_after;
@@ -5173,12 +5184,30 @@ Next text_writeBinaryGlyphs_8004CCC(void) {
 }
 
 /* ── scenario_prepareEnterMap_8004D48 ── */
-/* Event flag identifiers (page<<8 | bit) */
-#define EVT_1703  0x1703u
-#define EVT_171B  0x171Bu
-#define EVT_1715  0x1715u   /* EVENT_EVENT_CUR_DIR_LOCKED */
-#define EVT_172D  0x172Du
-#define EVT_0091  0x0091u
+enum {
+    ENTER_MAP_FADE_TYPE = 8,
+    ENTER_MAP_FADE_PARAM = 0x10,
+    OVERWORLD_DEFAULT_BGM_INDICATOR = 0x63,
+    MAP_TRACKING_SENTINEL = 0xFF
+};
+
+/* Map transition tracking layout relative to eStruct200ace0. */
+typedef struct {
+    u8 unk_00;
+    u8 pad_01[0x17];
+    u32 unk_18;
+    u8 unk_1C;
+    u8 pad_1D[3];
+    u32 unk_20;
+    u8 pad_24[0x470C];
+    u8 TransitionState;
+} MapTransitionTracking;
+
+/* Camera interaction state as used when entering a map. */
+typedef struct {
+    u8 pad_00[0x4C];
+    u8 InteractionFlag;
+} MapEntryCameraState;
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 /* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
@@ -5228,8 +5257,6 @@ static inline void call_encryption_apply_pack(u32 gs) {
     encryption_applyPackList();
 }
 
-/* register form: calls submenu_readResultFlagByte_803C3E0 outside this file, which has no typed C interface yet.
- * Returns R0; caller branches on Z (beq). */
 u32 read_status_byte(void);
 /* generated wrapper: submenu_readResultFlagByte_803C3E0 calls its typed function read_status_byte directly (C values, no guest registers) */
 static inline u32 call_sub_803C3E0(u32 gs) {
@@ -5242,75 +5269,61 @@ static inline void call_shop_copy_item_table(u32 gs) {
     shop_copyItemTableToShopData();
 }
 
-/* Reset game state for entering a new map location.
- * Clears the game-state struct, resets auxiliary tracking data and event flags,
- * allows player movement, and refreshes the shop item table. */
+/* Reset per-location state and prepare the player to enter the new map. */
 void reset_state_for_new_location(void) {
     GameState *gs = eToolkit.GameStatePtr;
+    MapTransitionTracking *tracking = (MapTransitionTracking *)&eStruct200ace0;
+    MapEntryCameraState *camera = (MapEntryCameraState *)&eCamera;
 
-    /* EnterMap subsystem: clear index, set fade params, zero interaction fields */
+    /* Start EnterMap with its default fade and clear interaction state. */
     gs->SubsystemIndex = 0;
-    gs->EnterMapFadeType = 8;
-    gs->EnterMapFadeParam2 = 0x10;
+    gs->EnterMapFadeType = ENTER_MAP_FADE_TYPE;
+    gs->EnterMapFadeParam2 = ENTER_MAP_FADE_PARAM;
     gs->CoordInteractionValue = 0;
-    gs->LastInteractionValue = 0;  /* Unk_03 */
+    gs->LastInteractionValue = 0;
     gs->LMessageScriptIndex = 0;
     gs->BattlePaused = 0;
     gs->AntiTamperFlags = 0;
-
-    /* Default BGM indicator for overworld */
-    gs->BGMusicIndicator = 0x63;
-
-    /* Clear per-map interaction flags */
+    gs->BGMusicIndicator = OVERWORLD_DEFAULT_BGM_INDICATOR;
     gs->CoordInteractionTriggered = 0;
     gs->OWPlayerBusyOrCutscene = 0;
 
-    /* Map-transition tracking byte */
-    ST8(0x200F410, 0);
+    /* Reset map-transition tracking. */
+    tracking->TransitionState = 0;
+    tracking->unk_00 = 0;
+    tracking->unk_18 = 0;
+    tracking->unk_20 = 0;
+    tracking->unk_1C = MAP_TRACKING_SENTINEL;
 
-    /* Auxiliary struct at 0x200ACE0: clear, set sentinel in byte_200ACFC */
-    ST8(0x200ACE0,          0);
-    ST32(0x200ACE0 + 0x18,  0);
-    ST32(0x200ACE0 + 0x20,  0);
-    ST8(0x200ACE0 + 0x1C,   0xFF);
+    /* Restore player movement and reset the camera and overworld NPCs. */
+    call_set_player_can_move(0);
+    camera->InteractionFlag = 0;
+    eRenderDirtyFlags = 0;
+    call_sub_8004702(0);
 
-    /* Allow the player to move in the new location */
-    call_set_player_can_move((uintptr_t)gs);
+    /* Clear navigation and interaction flags. */
+    call_evt_clear(EVENT_1703);
+    call_evt_clear(EVENT_171B);
+    call_evt_clear(EVENT_EVENT_CUR_DIR_LOCKED);
+    call_evt_clear(EVENT_172D);
 
-    /* Camera interaction flag and global transition byte */
-    ST8(0x20099CC, 0);  /* eCamera + 0x4C */
-    ST8(0x20096D0, 0);  /* eRenderDirtyFlags */
+    /* Reset scenario effects and the PET menu, then reapply encryption packs. */
+    call_clear_effect_active(0);
+    call_ack_new_flag_byte(0);
+    call_pet_clear_menu(0);
+    call_encryption_apply_pack(0);
 
-    call_sub_8004702((uintptr_t)gs);
+    /* Keep the transition pending only when the submenu reports a result. */
+    call_evt_clear(EVENT_91);
+    if (call_sub_803C3E0(0) != 0)
+        call_evt_set(EVENT_91);
 
-    /* Clear navigation / interaction event flags */
-    call_evt_clear(EVT_1703);
-    call_evt_clear(EVT_171B);
-    call_evt_clear(EVT_1715);  /* CUR_DIR_LOCKED */
-    call_evt_clear(EVT_172D);
-
-    /* Reset scenario effects, ack flag bytes, pet menu, encryption pack list */
-    call_clear_effect_active((uintptr_t)gs);
-    call_ack_new_flag_byte((uintptr_t)gs);
-    call_pet_clear_menu((uintptr_t)gs);
-    call_encryption_apply_pack((uintptr_t)gs);
-
-    /* Clear "transition pending" (EVENT_91) */
-    call_evt_clear(EVT_0091);
-
-    /* Re-set EVENT_91 if transition-check returns non-zero (original beq skips the set) */
-    if (call_sub_803C3E0((uintptr_t)gs) != 0)
-        call_evt_set(EVT_0091);
-
-    /* Refresh shop inventory from item table */
-    call_shop_copy_item_table((uintptr_t)gs);
+    /* Refresh shop inventory from the item table. */
+    call_shop_copy_item_table(0);
 }
 
-/* scenario_prepareEnterMap_8004D48(r10 = Toolkit) — preserves r4-r7; r2/r3 from callees are free */
 Next scenario_prepareEnterMap_8004D48(void) {
-    u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
     reset_state_for_new_location();
-    R4 = s4; R5 = s5; R6 = s6; R7 = s7;
     RETURN_TO_CALLER();
 }
 
@@ -9703,131 +9716,83 @@ Next gameState_fadeToOverworldAfterEvent(void) {
 
 /* ── checkThenStartBattle_8005A8C ── */
 /* Event flags (bank 0x17) that suppress an automatic battle start.
- * TestEventFlagFromImmediate takes the bank byte in r0 and the index byte in r1. */
+ * The high byte is the flag bank, the low byte the index within it. */
 #define EVENT_FLAG_PLAYER_ADVANCE_FORWARD 0x1717
 #define EVENT_FLAG_1700                   0x1700
 #define EVENT_FLAG_173E                   0x173E
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static u32 event_flag_set_checkThenStartBattle_8005A8C(u16 flag) {
-    R0 = flag >> 8;          /* flag bank */
-    R1 = flag & 0xFF;        /* flag index within the bank */
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();     /* NE = flag is set */
+enum {
+    SUBSYSTEM_FIELD = 4,                /* game subsystem: walking around the overworld */
+    CHATBOX_FLAG_BLOCKS_BATTLE = 0x80,  /* chatbox flag that holds back the battle */
+    SCREEN_FADE_FLAG_BLOCKS_BATTLE = 1, /* first fade slot's flag value that holds back the battle */
+    BATTLE_START_FADE = 0x2C,           /* fade id used going into a battle */
+    BATTLE_START_FADE_TIMER = 0x10
+};
+
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+OwBusyQuery owPlayer_queryBusy(void);
+u32 read_warp_state(void);
+PetMenuFlagTest test_pet_menu_flag(u32 mask);
+u32 screen_fade_active_flag(void);
+u32 cutscene_script_position(void);
+u32 chatbox_mask_eFlags(u32 flag_mask);
+EncounterResult try_encounter(u32 entry_r2);
+void start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state, u32 sound_param);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
+static bool event_flag_set_checkThenStartBattle_8005A8C(u16 flag) {
+    EventFlagByte state = story_flag_test_from_immediate(flag >> 8, flag & 0xFF);
+    return (state.value & state.mask) != 0;
 }
 
-/* register form: calls owPlayer_isBusyOrCutsceneActive_809E462 outside this file, which has no typed C interface yet */
-static u32 sub_809E462_blocks_battle(void) {
-    GUEST_CALL(owPlayer_isBusyOrCutsceneActive_809E462);
-    return !ZERO_FLAG();     /* NE = the guard trips */
-}
+/* While in the field, start the queued battle with a fade if every guard passes. */
+static void check_then_start_battle(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
-/* register form: calls warp_LoadCurrentAndReadUnk10_8005F28 outside this file, which has no typed C interface yet */
-static u32 warp_check_blocks_battle(void) {
-    GUEST_CALL(warp_LoadCurrentAndReadUnk10_8005F28);
-    return !ZERO_FLAG();     /* NE = a warp is in progress */
-}
-
-/* register form: calls TestPETMenuDataFlag outside this file, which has no typed C interface yet */
-static u32 pet_menu_data_flag_set(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(TestPETMenuDataFlag);
-    return !ZERO_FLAG();     /* NE = flag is set */
-}
-
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static u32 screen_fade_active_checkThenStartBattle_8005A8C(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG();     /* NE = a fade is running */
-}
-
-/* register form: calls IsCutsceneScriptNonNull outside this file, which has no typed C interface yet */
-static u32 cutscene_script_non_null(void) {
-    GUEST_CALL(IsCutsceneScriptNonNull);
-    return !ZERO_FLAG();     /* NE = a cutscene script is running */
-}
-
-/* register form: calls chatbox_mask_eFlags2009F38 outside this file, which has no typed C interface yet */
-static u32 chatbox_flag_set(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return !ZERO_FLAG();     /* NE = any of the masked chatbox flags is set */
-}
-
-/* register form: calls battle_tryEncounter_80AA4C0 outside this file, which has no typed C interface yet */
-static u32 get_battle_settings(void **settings_out) {
-    GUEST_CALL(battle_tryEncounter_80AA4C0);
-    *settings_out = (void *)R0;
-    return !ZERO_FLAG();     /* NE = pending battle settings are available */
-}
-
-/* register form: calls StartBattle outside this file, which has no typed C interface yet */
-static void start_battle(void *settings, u32 flag) {
-    R0 = (u32)settings;
-    R1 = flag;
-    GUEST_CALL(StartBattle);
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void set_screen_fade_checkThenStartBattle_8005A8C(u32 kind, u32 param) {
-    R0 = kind;
-    R1 = param;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* Every guard for an automatic battle start must pass; the first failing one
- * sends the original straight to its epilogue (the bne/beq to locret_8005AF2),
- * which here is a plain early return. */
-static void check_then_start_battle_body(GameState *gameState) {
-    if (gameState->SubsystemIndex != 4)     /* oGameState_SubsystemIndex is at offset 0 */
-        return;                  /* only while in the field subsystem */
+    if (game_state->SubsystemIndex != SUBSYSTEM_FIELD)
+        return;
 
     if (event_flag_set_checkThenStartBattle_8005A8C(EVENT_FLAG_PLAYER_ADVANCE_FORWARD))
         return;                  /* player is stepping forward */
-    if (sub_809E462_blocks_battle())
-        return;
+    if (owPlayer_queryBusy().busy)
+        return;                  /* player is busy or in a cutscene */
     if (event_flag_set_checkThenStartBattle_8005A8C(EVENT_FLAG_1700))
         return;
     if (event_flag_set_checkThenStartBattle_8005A8C(EVENT_FLAG_173E))
         return;
-    if (warp_check_blocks_battle())
+    if (read_warp_state() != 0)
         return;                  /* a warp is in progress */
-    if (pet_menu_data_flag_set(1))
+
+    PetMenuFlagTest pet_menu = test_pet_menu_flag(1);
+    if (pet_menu.result != 0)
         return;                  /* a PET menu is open */
-    if (!screen_fade_active_checkThenStartBattle_8005A8C())
-        return;                  /* an active fade is required */
-    if (cutscene_script_non_null())
-        return;                  /* a cutscene is running */
-    if (chatbox_flag_set(0x80))
-        return;                  /* chatbox text is still on screen */
+    if (screen_fade_active_flag() == SCREEN_FADE_FLAG_BLOCKS_BATTLE)
+        return;
+    if (cutscene_script_position() != 0)
+        return;                  /* a cutscene script is running */
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_BLOCKS_BATTLE) != 0)
+        return;
 
     /* Everything is clear: take the pending battle settings and start the fight. */
-    void *settings;
-    if (!get_battle_settings(&settings))
+    EncounterResult encounter = try_encounter(pet_menu.base);
+    if (encounter.result == 0)
         return;                  /* no battle queued */
 
-    start_battle(settings, 1);
-    set_screen_fade_checkThenStartBattle_8005A8C(0x2C, 0x10); /* fade out into the battle */
-}
+    /* the encounter lookup hands back the settings address as a number */
+    start_battle_StartBattle(encounter.result, 1, encounter.out_r2);
 
-static void check_then_start_battle(void) {
-    /* register form: the original keeps the game-state pointer in guest r5 across
-     * every call below (mov r5,r10; ldr r5,[r5,#oToolkit_GameStatePtr]) and only
-     * restores the caller's value with the final pop {r5}, so it has to live in R5
-     * while the callees run. */
-    u32 savedR5 = R5;
-    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
-    R5 = (u32)(uintptr_t)gameState;
-
-    check_then_start_battle_body(gameState);
-
-    R5 = savedR5;                /* the original's pop {r5} */
+    /* Fade out into the battle. The two zero arguments are only handed back
+     * when no fade starts, and this fade id always starts one. */
+    set_screen_fade(BATTLE_START_FADE, BATTLE_START_FADE_TIMER, 0,
+                    (uintptr_t)game_state, 0);
 }
 
 /* checkThenStartBattle_8005A8C: checks the field-state guards and, if all pass,
- * starts the queued battle and fades the screen. r10 = toolkit. */
+ * starts the queued battle and fades the screen. */
 Next checkThenStartBattle_8005A8C(void) {
+    u32 saved_object = R5;
     check_then_start_battle();
+    R5 = saved_object;
     RETURN_TO_CALLER();
 }
 

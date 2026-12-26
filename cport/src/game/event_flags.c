@@ -23,7 +23,7 @@ static inline u32 from_immediate(u32 high, u32 low) { return (high << 8) | low; 
 /* ---- single flags ---- */
 
 static EventFlagByte event_flag_byte(u32 flag) {
-    u32 array = eToolkit.EventFlagsPtr;
+    u32 array = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
     u32 address = array + (flag >> 3);
     return (EventFlagByte){ LD8(address), flag_mask(flag), address, array };
 }

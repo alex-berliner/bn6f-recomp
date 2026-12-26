@@ -2417,10 +2417,10 @@ static inline call_sprite_setPriority_8002E14_result_sub_811D410 call_sprite_set
     return (call_sprite_setPriority_8002E14_result_sub_811D410){ R1, R2 };
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D410(u32 value, S2008450 *slot) {
-    slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
+    slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
@@ -2530,10 +2530,10 @@ static inline call_sprite_setPriority_8002E14_result_initSpriteVariant call_spri
     return (call_sprite_setPriority_8002E14_result_initSpriteVariant){ R2 };
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_initSpriteVariant(u32 value, ObjectHeader *slot) {
-    slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
+    slot_store_halfword_and_clear_field((u16)value, ((S2008450 *)slot));
 }
 
 typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_initSpriteVariant;
@@ -2643,12 +2643,12 @@ static inline void call_sprite_setAnimation_object_initIndexedVariantSprite_811D
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initIndexedVariantSprite_811D530(u32 value, S2008450 *slot) {
-    slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
+    slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
@@ -2695,7 +2695,7 @@ static VariantSpriteResult_object_initIndexedVariantSprite_811D530 init_indexed_
     set_sprite_no_shadow(header);
 
     set_sprite_palette(byte_811D5F2[variant_index(obj)], header);
-    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_OAM_PRIORITY, (uintptr_t)obj);
+    set_sprite_priority_sprite_setPriority_8002E14(SPRITE_OAM_PRIORITY, (ObjectHeader *)obj);
 
     call_slotList_storeHalfwordAndClearField_800306C_object_initIndexedVariantSprite_811D530(
         byte_811D598[variant_index(obj)], obj);
@@ -2832,47 +2832,33 @@ static inline u32 call_object_moveByVelocity(u32 obj) {
     return object_move_by_velocity(G(MovingObject, obj));
 }
 
-typedef struct { u32 r0, r1, r3; } call_object_syncSpritePosition_result;
-/* register form: generated wrapper: object_syncSpritePosition has no typed C interface yet */
-static inline call_object_syncSpritePosition_result call_object_syncSpritePosition(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_syncSpritePosition);
-    return (call_object_syncSpritePosition_result){ R0, R1, R3 };
+void sync_sprite_position(u32 object);
+
+/* Move one object of the struct array by its velocity and resync its sprite.
+ * Nothing is changed if the entry is not in use; its flag byte, address and array
+ * offset are then handed back. For an entry in use, only the result of the move is
+ * stored (in offset_or_move); the other two words stay as the sprite sync leaves them. */
+static void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_move) {
+    call_getStructFrom2008450_result_object_updatePosition found = call_getStructFrom2008450_object_updatePosition(index);
+
+    if (found.z) {                     /* entry not in use */
+        *status = found.flagByte;
+        *entry = (uintptr_t)found.address;
+        *offset_or_move = found.offset;
+        return;
+    }
+
+    u32 object = (uintptr_t)found.address;
+    u32 move_result = call_object_moveByVelocity(object);
+    sync_sprite_position(object);
+    *offset_or_move = move_result;
 }
 
-/* object_updatePosition: moves one object by its velocity and resyncs its sprite.
- * r2 = object handle, r3 = passthrough, r5 = caller's value (preserved).
- * If the handle has no struct (Z set), nothing is changed and r0..r2 are the lookup results.
- * Otherwise r1 from the lookup is the object pointer, moveByVelocity's r2 is returned in r2,
- * and syncSpritePosition's r0, r1, r3 are returned. r3 and r5 pass through unchanged on the
- * no-struct path. The original's push/pop of r5/lr is not reproduced. The adapter restores r5
- * on return, since the wrapper calls overwrite it with the object pointer. */
-
-PositionUpdate update_position(u32 object_handle, u32 r3_in, u32 r5_in) {
-    call_getStructFrom2008450_result_object_updatePosition found = call_getStructFrom2008450_object_updatePosition(object_handle);
-    PositionUpdate out = { found.flagByte, (u32)(uintptr_t)found.address, found.offset, r3_in, r5_in };
-
-    if (found.z)                       /* beq: no struct for this handle, nothing to do */
-        return out;
-
-    BattleObject *object = found.address;             /* mov r5, r1: the object pointer */
-    out.r2 = call_object_moveByVelocity((u32)(uintptr_t)object);
-
-    call_object_syncSpritePosition_result synced = call_object_syncSpritePosition(object);
-    out.r0 = synced.r0;
-    out.r1 = synced.r1;
-    out.r3 = synced.r3;
-    return out;
-}
-
-/* sub_811D634(r2 = object handle, r3 = passthrough, r5 = preserved) -> r0 r1 r2 r3 r5 */
+/* sub_811D634(r2 = object index) -> r0 r1 r2 (r3 as the sprite sync leaves it); r5 is preserved */
 Next object_updatePosition(void) {
-    PositionUpdate r = update_position(R2, R3, R5);
-    R0 = r.r0;
-    R1 = r.r1;
-    R2 = r.r2;
-    R3 = r.r3;
-    R5 = r.r5;
+    u32 caller_value = R5;
+    update_object_by_index(R2, &R0, &R1, &R2);
+    R5 = caller_value;
     RETURN_TO_CALLER();
 }
 
@@ -3070,10 +3056,10 @@ static inline void call_sprite_setPalette_sub_811D6F4(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setPalette);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D6F4(u32 value, S2008450 *slot) {
-    slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
+    slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_sub_811D6F4;
@@ -3235,10 +3221,10 @@ static inline void call_sprite_setPalette_object_setupVariantSprite(u32 r0, u32 
     GUEST_CALL(sprite_setPalette);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_object_setupVariantSprite(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
+    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_object_setupVariantSprite;
@@ -3392,8 +3378,8 @@ AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 
@@ -3448,9 +3434,9 @@ static IndexedSpriteResult init_indexed_sprite(S2008450 *sprite, u32 spriteBlock
     set_sprite_palette(palette, header);
 
     u32 slotValue = off_811D904[sprite->Param2];
-    slot_store_halfword_and_clear_field(slotValue, (uintptr_t)sprite);
+    slot_store_halfword_and_clear_field(slotValue, sprite);
 
-    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_PRIORITY, (uintptr_t)sprite);
+    set_sprite_priority_sprite_setPriority_8002E14(GUI_SPRITE_PRIORITY, (ObjectHeader *)sprite);
 
     u32 fieldA = byte_811D94A[sprite->Param2];
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, fieldA);
@@ -3529,10 +3515,10 @@ static inline void call_sprite_setPalette_initObjectGuiSpriteVariant(u32 r0, u32
     GUEST_CALL(sprite_setPalette);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_initObjectGuiSpriteVariant(u32 value, ObjectHeader *slot) {
-    slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
+    slot_store_halfword_and_clear_field((u16)value, ((S2008450 *)slot));
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_initObjectGuiSpriteVariant;
@@ -3802,10 +3788,10 @@ static inline void call_sprite_setPalette_sprite_spawnEffect(u32 palette, Object
     set_sprite_palette(palette, header);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_sprite_spawnEffect(u32 value, S2008450 *slot) {
-    slot_store_halfword_and_clear_field((u16)value, (u32)(uintptr_t)slot);
+    slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
 typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sprite_spawnEffect;
@@ -4308,16 +4294,16 @@ static inline void call_sprite_setPalette_battle_loadEnemySprite(u32 palette, Ob
     set_sprite_palette(palette, header);
 }
 
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 /* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
 static inline void call_sprite_setPriority_8002E14_battle_loadEnemySprite(u32 priority, u32 object) {
-    set_sprite_priority_sprite_setPriority_8002E14(priority, object);
+    set_sprite_priority_sprite_setPriority_8002E14(priority, G(ObjectHeader, object));
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_battle_loadEnemySprite(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
+    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
 }
 
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
@@ -4503,8 +4489,8 @@ SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 roster_icon_update_result update_roster_icon(BattleObject *sprite, BattleObject *roster_entry, BattleObject *entry);
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
@@ -4539,8 +4525,8 @@ roster_icon_update_result battleObject_initNaviRosterEntry_body(u32 fallbackSpri
                                                                      (uintptr_t)obj);
     set_sprite_palette(0, header);
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
-    slot_store_halfword_and_clear_field(ROSTER_ICON_SLOT_HALFWORD, (uintptr_t)obj);
-    set_sprite_priority_sprite_setPriority_8002E14(ROSTER_ICON_PRIORITY, (uintptr_t)obj);
+    slot_store_halfword_and_clear_field(ROSTER_ICON_SLOT_HALFWORD, (S2008450 *)obj);
+    set_sprite_priority_sprite_setPriority_8002E14(ROSTER_ICON_PRIORITY, (ObjectHeader *)obj);
     set_sprite_coordinates(ROSTER_ICON_X, ROSTER_ICON_Y, obj);
 
     obj->CurAction = 0;
@@ -4867,10 +4853,10 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_battle_beastOutIni
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_battle_beastOutInitSprite_811E048(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
+    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -5223,10 +5209,10 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_beast
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_beastSpInit_811E18C(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
+    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -5836,10 +5822,10 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initC
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initCutsceneSprite_811E384(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
+    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -6449,13 +6435,13 @@ void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
-SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
-SpriteUpdateResult tick_top_right_sprite(u32 spriteState);
+SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState);
 
 enum {
     TOP_RIGHT_GUI_SPRITE_ID = 0x3A,      /* entry of the GUI sprite table */
@@ -6480,17 +6466,17 @@ SpriteUpdateResult init_gui_top_right_sprite(u32 initArg, BattleObject *sprite) 
     set_sprite_no_shadow(header);
 
     /* Set up the sprite's graphics, palette and display priority. */
-    slot_store_halfword_and_clear_field(TOP_RIGHT_SPRITE_SLOT_VALUE, (uintptr_t)sprite);
+    slot_store_halfword_and_clear_field(TOP_RIGHT_SPRITE_SLOT_VALUE, (S2008450 *)sprite);
     set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(TOP_RIGHT_SPRITE_PALETTE_BANK, header,
                                                                      (uintptr_t)sprite);
     set_sprite_palette(0, header);
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
-    set_sprite_priority_sprite_setPriority_8002E14(0, (uintptr_t)sprite);
+    set_sprite_priority_sprite_setPriority_8002E14(0, (ObjectHeader *)sprite);
     set_sprite_coordinates(TOP_RIGHT_SPRITE_X, TOP_RIGHT_SPRITE_Y, sprite);
 
     /* Enter the active state and run the first update. */
     sprite->CurState = CUR_STATE_UPDATE;
-    return tick_top_right_sprite((uintptr_t)sprite);
+    return tick_top_right_sprite((ObjectHeader *)sprite);
 }
 
 Next initGuiTopRightSprite(void) {
@@ -6506,9 +6492,9 @@ Next initGuiTopRightSprite(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void update_sprite_mask_from_event_flags(ObjectHeader *sprite_object);
 /* generated wrapper: gui_updateTopRightSpriteMaskFromEventFlags_811E600 calls its typed function update_sprite_mask_from_event_flags directly (C values, no guest registers) */
-static inline u32 call_sub_811E600(u32 sprite_object) {
+static inline ObjectHeader *call_sub_811E600(u32 sprite_object) {
     update_sprite_mask_from_event_flags(G(ObjectHeader, sprite_object));
-    return sprite_object;
+    return G(ObjectHeader, sprite_object);
 }
 
 SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
@@ -6519,14 +6505,14 @@ static inline SpriteUpdateResult call_sprite_update_gui_tickTopRightSprite_811E5
 
 /* Advance the top-right GUI sprite: refresh its flag mask, then run the
  * sprite update. Returns the sprite state that sprite_update leaves behind. */
-SpriteUpdateResult tick_top_right_sprite(u32 spriteState) {
-    spriteState = call_sub_811E600(spriteState);
-    return call_sprite_update_gui_tickTopRightSprite_811E5EC(spriteState);
+SpriteUpdateResult tick_top_right_sprite(ObjectHeader *spriteState) {
+    spriteState = call_sub_811E600((u32)(uintptr_t)spriteState);
+    return call_sprite_update_gui_tickTopRightSprite_811E5EC((u32)(uintptr_t)spriteState);
 }
 
 /* gui_tickTopRightSprite_811E5EC(r5 = sprite state) -> r5 */
 Next gui_tickTopRightSprite_811E5EC(void) {
-    SpriteUpdateResult result = tick_top_right_sprite(R5);
+    SpriteUpdateResult result = tick_top_right_sprite(G(ObjectHeader, R5));
     R2 = result.r2;
     R3 = result.r3;
     RETURN_TO_CALLER();
@@ -6662,10 +6648,10 @@ static inline call_sprite_noShadow_result_object_initSpriteType23 call_sprite_no
     return (call_sprite_noShadow_result_object_initSpriteType23){ R1 };
 }
 
-void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
 /* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_object_initSpriteType23(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
+    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
 }
 
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
@@ -6707,10 +6693,10 @@ static inline call_sprite_setCoordinates_result_object_initSpriteType23 call_spr
     return (call_sprite_setCoordinates_result_object_initSpriteType23){ R3 };
 }
 
-SpriteUpdateResult init_sprite_type23_tail(u32 object_addr);
+SpriteUpdateResult init_sprite_type23_tail(ObjectHeader *object_addr);
 /* generated wrapper: object_initSpriteType23Tail calls its typed function init_sprite_type23_tail directly (C values, no guest registers) */
 static inline SpriteUpdateResult call_object_initSpriteType23Tail(u32 object_addr) {
-    return init_sprite_type23_tail(object_addr);
+    return init_sprite_type23_tail(G(ObjectHeader, object_addr));
 }
 
 /* Object type id stored in the object's first byte. */
@@ -6772,8 +6758,8 @@ static inline SpriteUpdateResult call_sprite_update_object_initSpriteType23Tail(
  * Calls sprite_setMaskFromCrowLessonFlag_811E6A0(object), then sprite_update(object).
  * Returns the object pointer that sprite_update leaves behind. The extra results
  * from sprite_update stay in the registers from the wrapper call. */
-SpriteUpdateResult init_sprite_type23_tail(u32 object_addr) {
-    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0(object_addr);
+SpriteUpdateResult init_sprite_type23_tail(ObjectHeader *object_addr) {
+    u32 masked_object = call_sprite_setMaskFromCrowLessonFlag_811E6A0((u32)(uintptr_t)object_addr);
     return call_sprite_update_object_initSpriteType23Tail(masked_object);
 }
 
@@ -6783,7 +6769,7 @@ SpriteUpdateResult init_sprite_type23_tail(u32 object_addr) {
  * is a clobber, so writing it here is allowed. */
 Next object_initSpriteType23Tail(void) {
     u32 return_addr = LR;
-    SpriteUpdateResult result = init_sprite_type23_tail(R5);
+    SpriteUpdateResult result = init_sprite_type23_tail(G(ObjectHeader, R5));
     R2 = result.r2;
     R3 = result.r3;
     LR = return_addr;
@@ -8340,7 +8326,7 @@ static inline call_replaySpriteFrames_811F24C_result call_replaySpriteFrames_811
 void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
 /* generated wrapper: battle_updateCursorPulsate_811F0C8 calls its typed function update_cursor_pulse directly (C values, no guest registers) */
 static inline u32 call_battle_updateCursorPulsate_811F0C8_startScreen_naviSelectTick_811ED58(u32 cursor) {
-    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), G(Rec_sub_811F0C8_impl_table, off_811F0F8));
+    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), off_811F0F8);
     return cursor;
 }
 
@@ -8734,7 +8720,7 @@ static inline void call_GetCurPETNavi_pet_initNavCustMenuSubscreen_811EED0(void)
 void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor, const Rec_sub_811F0C8_impl_table *default_table);
 /* generated wrapper: battle_updateCursorPulsate_811F0C8 calls its typed function update_cursor_pulse directly (C values, no guest registers) */
 static inline u32 call_battle_updateCursorPulsate_811F0C8_pet_initNavCustMenuSubscreen_811EED0(u32 cursor) {
-    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), G(Rec_sub_811F0C8_impl_table, off_811F0F8));
+    update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, cursor), off_811F0F8);
     return cursor;
 }
 
@@ -8816,7 +8802,7 @@ Next naviSelect_SetupBackgrounds_811EF0C(void) {
     naviSelect_setupBackgrounds(G(Rec_navi_select_scroll_background_work, R5),
                                 G(CornerArrowOam, A_dword_811F1F0),
                                 G(CornerArrowOam, A_dword_811F204),
-                                G(Rec_sub_811F0C8_impl_table, off_811F0F8));
+                                off_811F0F8);
     R4 = savedR4;
     R5 = savedR5;
     RETURN_TO_CALLER();
@@ -9247,7 +9233,7 @@ void update_cursor_pulse(Rec_sub_811F0C8_impl_r5 *cursor,
 
 Next battle_updateCursorPulsate_811F0C8(void) {
     update_cursor_pulse(G(Rec_sub_811F0C8_impl_r5, R5),
-                        G(Rec_sub_811F0C8_impl_table, off_811F0F8));
+                        off_811F0F8);
     RETURN_TO_CALLER();
 }
 
@@ -10025,10 +10011,11 @@ enum {
 
     MENU_MUTE_CURSOR_SOUND = 2,     /* bit of the mode argument; its other bits enable wrapping */
 
-    /* halfword fields of a menu, relative to r5 + menu offset */
-    MENU_ENTRY_COUNT = 0x1E,
-    MENU_CURSOR_ROW  = 0x20,
-    MENU_SCROLL_TOP  = 0x24
+    /* flag bits of the options argument, above the visible row count */
+    MENU_OPTION_NO_STEPPING = 0x40,
+    MENU_OPTION_NO_PAGING   = 0x80,
+
+    MENU_CHANGED = 0xFF             /* "moved" result when the cursor or scroll position changed */
 };
 
 
@@ -10037,13 +10024,12 @@ static s32 scroll_up(s32 scroll, s32 step) {
 }
 
 /* Move the cursor and scroll position of a list menu according to the pressed keys. */
-MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode,
-                                           u32 menuOffset, u32 base) {
-    Rec_adjust_menu_cursor_menu *menu = G(Rec_adjust_menu_cursor_menu, base + menuOffset);
-    /* options: visible row count, plus bits 6 and 7 which disable inputs */
+MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode, u32 menuOffset, u8 *base) {
+    Rec_adjust_menu_cursor_menu *menu = (Rec_adjust_menu_cursor_menu *)(base + menuOffset);
+    /* options: visible row count, plus two bits which disable inputs */
     bool pagingDisabled = (options >> 7) != 0;
     bool steppingDisabled = ((options << 1) >> 7) != 0;
-    s32 lastRow = (options & ~0xC0u) - 1;
+    s32 lastRow = (options & ~(MENU_OPTION_NO_PAGING | MENU_OPTION_NO_STEPPING)) - 1;
     s32 pageSize = lastRow + 1;
     u32 wrap = mode & ~MENU_MUTE_CURSOR_SOUND;
 
@@ -10116,7 +10102,7 @@ MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode,
     if (cursor != oldCursor || scroll != oldScroll) {
         if (!(mode & MENU_MUTE_CURSOR_SOUND))
             call_PlaySoundEffect_menu_adjustCursorOrValue_811F7F8(SOUND_MENU_CUR_MOVE, cursor);
-        moved = 0xFF;
+        moved = MENU_CHANGED;
     }
 
     menu->unk_20 = cursor;
@@ -10131,7 +10117,7 @@ MenuCursorResult adjust_menu_cursor(u32 keys, u32 options, u32 mode,
 /* menu_adjustCursorOrValue_811F7F8(r0 = keys, r1 = options, r2 = mode, r3 = menu offset,
  * r5 = menu base) -> r0 = moved, r1 = paged, r2 = cursor, r3 = scroll, r9, r12 */
 Next menu_adjustCursorOrValue_811F7F8(void) {
-    MenuCursorResult result = adjust_menu_cursor(R0, R1, R2, R3, R5);
+    MenuCursorResult result = adjust_menu_cursor(R0, R1, R2, R3, G(u8, R5));
     R0 = result.moved;
     R1 = result.paged;
     R2 = result.cursor, R3 = result.scroll;
@@ -10631,8 +10617,8 @@ KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, 
     out.r7 = inR7;
 
     u32 tableOffset = tableIndex << 2;
-    u32 keyList = off_811FBBC[tableOffset / sizeof(*off_811FBBC)];
-    u32 slotListTable = off_811FBD4[tableOffset / sizeof(*off_811FBD4)];
+    u32 keyList = (u32)(uintptr_t)off_811FBBC[tableOffset / sizeof(*off_811FBBC)];
+    u32 slotListTable = (u32)(uintptr_t)off_811FBD4[tableOffset / sizeof(*off_811FBD4)];
 
     u32 offset = 0;
     u32 entry = LD32(keyList);
@@ -11515,11 +11501,11 @@ static u32 chip_name_string(u32 chip_id) {
 /* Draw the names for `count` consecutive entries (at least one is processed),
  * starting at entry `first_index` of the list. An entry with chip id 0 gets
  * its space cleared instead. */
-void draw_chip_select_names(u32 first_index, u32 list, u32 dest, u32 palette, s32 count) {
+void draw_chip_select_names(u32 first_index, ChipFolderEntry *list, u16 *dest, u32 palette, s32 count) {
     u32 tile_attr = (palette << 12) | NAME_TILE_ATTR_BASE;
-    u32 entry = list + first_index * NAME_ENTRY_SIZE;
-    u32 upper_dest = dest;
-    u32 lower_dest = dest + NAME_ROW_STRIDE;
+    u32 entry = (u32)(uintptr_t)list + first_index * NAME_ENTRY_SIZE;
+    u32 upper_dest = (u32)(uintptr_t)dest;
+    u32 lower_dest = (u32)(uintptr_t)dest + NAME_ROW_STRIDE;
     s32 i = 0;
 
     do {
@@ -11551,7 +11537,7 @@ Next battle_drawChipSelectFighterNames_81200EC(void) {
      * drawer's wrapper loads its own arguments into them. */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    draw_chip_select_names(R0, R1, R2, R3, (s32)saved_r5);
+    draw_chip_select_names(R0, G(ChipFolderEntry, R1), G(u16, R2), R3, (s32)saved_r5);
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -11943,38 +11929,42 @@ static inline void call_queue_gfx_transfer_sub_8120390(u32 src, u32 dest, u32 by
     queue_gfx_transfer_QueueWordAlignedGFXTransfer(src, dest, byte_size, 3);
 }
 
+enum {
+    FOLDER_RECORD_SIZE = 0x38,  /* bytes copied from the template record */
+    CHIP_ID_SHIFT_battle_loadFolderChipGfx_8120390 = 7,          /* the chip ID sits above the entry's flag bits */
+    CHIP_IMAGE_SIZE = 0x80      /* bytes of one chip's graphics */
+};
+
+
+
 /* Load battle-chip graphics for a run of folder entries.
  *
- * First copies the 0x38-byte template record over `dest`. Then, for each of
- * `count` folder entries starting at `entry_array + first_entry * 0x20`:
- *   - if the entry names a chip (ID is the halfword at +0x1C shifted down
- *     past its flag bits), queues that chip's 0x80-byte image into the next
+ * First copies the template record over `dest`. Then, for each of `count`
+ * folder entries starting at entry `first_entry` of `entry_array`:
+ *   - if the entry names a chip, queues that chip's image into the next
  *     GFX slot;
  *   - otherwise clears the entry's two output words.
  *
- * `gfx_slots` advances by 0x80 per chip and the per-entry output words by
- * 8 per entry. Returns nothing; the original leaves r4-r7 untouched. */
-void load_folder_chip_gfx(u32 first_entry, u32 entry_array,
-                                 u32 dest, u32 template_src,
-                                 u32 gfx_slots, s32 count) {
-    call_copy_words(template_src, dest, 0x38);
+ * The GFX slot and the output words advance with every entry. */
+void load_folder_chip_gfx(u32 first_entry, ChipFolderEntry *entry_array, FolderChipSlot *dest, u32 template_src, u32 gfx_slots, s32 count) {
+    call_copy_words(template_src, (uintptr_t)dest, FOLDER_RECORD_SIZE);
 
-    u32 entry = entry_array + first_entry * 0x20;
-    u32 out   = dest;
-    u32 gfx   = gfx_slots;
+    ChipFolderEntry *entry = entry_array + first_entry;
+    FolderChipSlot *slot = dest;
+    u32 gfx = gfx_slots;
 
     for (s32 i = 0; i < count; i++) {
-        u32 chip_id = LD16(entry + 0x1C) >> 7;
+        u32 chip_id = entry->PackedChipId >> CHIP_ID_SHIFT_battle_loadFolderChipGfx_8120390;
         if (chip_id != 0) {
             Rec_load_folder_chip_gfx_chip *chip = call_get_chip_data_sub_8120390(chip_id);
-            call_queue_gfx_transfer_sub_8120390(chip->unk_20, gfx, 0x80);
+            call_queue_gfx_transfer_sub_8120390(chip->unk_20, gfx, CHIP_IMAGE_SIZE);
         } else {
-            ST32(out, 0);
-            ST32(out + 4, 0);
+            slot->unk_00 = 0;
+            slot->unk_04 = 0;
         }
-        entry += 0x20;
-        gfx   += 0x80;
-        out   += 8;
+        entry++;
+        gfx += CHIP_IMAGE_SIZE;
+        slot++;
     }
 }
 
@@ -11983,7 +11973,7 @@ void load_folder_chip_gfx(u32 first_entry, u32 entry_array,
  * The original pushes/pops r4-r7, so r6/r7 (listed as outputs) simply keep
  * their entry values; the typed function never touches them. */
 Next battle_loadFolderChipGfx_8120390(void) {
-    load_folder_chip_gfx(R0, R1, R2, R3, R4, (s32)R5);
+    load_folder_chip_gfx(R0, G(ChipFolderEntry, R1), G(FolderChipSlot, R2), R3, R4, (s32)R5);
     RETURN_TO_CALLER();
 }
 
@@ -12154,45 +12144,42 @@ static inline void call_battle_packChipIntoBattlePackEntry_8120504(u32 r0, u32 *
     write_battle_pack_entry(entry, (s32)r0, base);
 }
 
+
 enum {
-    CHIP_RECORD_HALFWORDS = 16,
-    CHIP_ID_HALFWORD = 14,
     CHIP_ID_SHIFT = 7,
     PACK_ENTRY_WORDS = 2
 };
 
-/* Fill consecutive battle pack entries, clearing slots with no chip.
- * Always process at least one source record. */
-void fill_chip_pack_entries(u32 first_index, u32 records, u32 *entries,
-                            u32 pack_arg, s32 count) {
-    const u16 *record = (const u16 *)(uintptr_t)records;
-    s32 processed = 0;
+/* Build `count` 8-byte battle pack entries from consecutive chip records,
+ * starting at record `first_index`. A record with chip id 0 gives a zeroed entry.
+ * At least one record is always processed. */
+void fill_chip_pack_entries(u32 first_index, ChipFolderEntry *records, u32 *entries, u32 pack_arg, s32 count) {
+    ChipFolderEntry *record = records + first_index;
+    u32 *entry = entries;
+    s32 i = 0;
 
-    record += first_index * CHIP_RECORD_HALFWORDS;
     do {
-        u32 chip_id = record[CHIP_ID_HALFWORD] >> CHIP_ID_SHIFT;
+        u32 chip_id = record->PackedChipId >> CHIP_ID_SHIFT;
 
         if (chip_id != 0) {
-            Rec_fill_chip_pack_entries_chip_data *chip_data =
-                call_getChip8021DA8_battle_fillChipPackEntries_81204C4(chip_id);
-            call_battle_packChipIntoBattlePackEntry_8120504(
-                chip_data->unk_08, entries, pack_arg);
+            Rec_fill_chip_pack_entries_chip_data *chip_data = call_getChip8021DA8_battle_fillChipPackEntries_81204C4(chip_id);
+            call_battle_packChipIntoBattlePackEntry_8120504(chip_data->unk_08, entry, pack_arg);
         } else {
-            entries[0] = 0;
-            entries[1] = 0;
+            entry[0] = 0;
+            entry[1] = 0;
         }
 
-        record += CHIP_RECORD_HALFWORDS;
-        entries += PACK_ENTRY_WORDS;
-        processed++;
-    } while (processed < count);
+        record++;
+        entry += PACK_ENTRY_WORDS;
+        i++;
+    } while (i < count);
 }
 
 /* battle_fillChipPackEntries_81204C4(r0 = first record index, r1 = record array,
  * r2 = destination entries, r3 = argument forwarded to the packer, r5 = count).
  * r7 is left as it was on entry. */
 Next battle_fillChipPackEntries_81204C4(void) {
-    fill_chip_pack_entries(R0, R1, G(u32, R2), R3, (s32)R5);
+    fill_chip_pack_entries(R0, G(ChipFolderEntry, R1), G(u32, R2), R3, (s32)R5);
     RETURN_TO_CALLER();
 }
 
@@ -12509,16 +12496,18 @@ Next sprite_queueTwoOamEntries_81205C0(void) {
 }
 
 /* ── battle_decodePanelTiles_8120618 ── */
-/* Layout and tilemap constants for this part. */
-#define PANEL_STRIDE_BYTES     0x20  /* size of one battle-grid panel entry */
-#define PANEL_OUTPUT_STRIDE    8     /* two u32 tilemap words per panel */
-#define PANEL_ACTIVE_SHIFT     7     /* activity flag: any bit 7 and up of the contact halfword */
-#define PANEL_MAX_VALUE        0x63  /* clamp for the panel value */
-#define DECIMAL_RADIX          10    /* splits the value into tens and ones */
-#define TILE_WORD_STEP         2     /* each tile index advances by two */
-#define HALFWORD_SHIFT         16    /* position of the high halfword */
+/* Tilemap constants for this part. */
+enum {
+    PANEL_OUTPUT_WORDS = 2,     /* two u32 tilemap words per panel */
+    PANEL_ACTIVE_SHIFT = 7,     /* activity flag: any bit 7 and up of the contact halfword */
+    PANEL_MAX_VALUE    = 99,    /* clamp for the panel value (two decimal digits) */
+    DECIMAL_RADIX      = 10,    /* splits the value into tens and ones */
+    TILE_WORD_STEP     = 2,     /* each tile index advances by two */
+    HALFWORD_SHIFT     = 16     /* position of the high halfword */
+};
 
-/* Store two consecutive 32-bit words at dst: first at dst, second at dst + 4. */
+
+/* Store two consecutive 32-bit words at dst. */
 static void store_word_pair(u32 *dst, u32 first_word, u32 second_word) {
     dst[0] = first_word;
     dst[1] = second_word;
@@ -12527,19 +12516,14 @@ static void store_word_pair(u32 *dst, u32 first_word, u32 second_word) {
 /* Decode one panel. If the panel is active (bit 7 or higher of its contact halfword is
  * set) and the low halfword of its future panel field is nonzero, clamp the high halfword
  * to PANEL_MAX_VALUE, split it into tens and ones, offset each by src_base, and pack the
- * two results into two consecutive words at dst. Otherwise store two zeros.
- * The struct is assumed to be BattleObject, the closest match for the panel fields.
- * The contact halfword and the future panel field are read at their original widths:
- * the header declares ContactPanelOffsetX as u8, so it is read with LD16 to keep bits 8 and up,
- * and the high halfword of the future field has no member, so it is read with LD32. */
-static void convert_panel(BattleObject *panel_addr, u32 src_base, u32 *dst) {
-    u16 contact_flags = LD16((u32)(uintptr_t)panel_addr + oBattleObject_ContactPanelOffsetX);
-    if ((contact_flags >> PANEL_ACTIVE_SHIFT) == 0) {
+ * two results into two consecutive words at dst. Otherwise store two zeros. */
+static void convert_panel(const ChipFolderEntry *panel, u32 src_base, u32 *dst) {
+    if ((panel->PackedChipId >> PANEL_ACTIVE_SHIFT) == 0) {
         store_word_pair(dst, 0, 0);
         return;
     }
 
-    u32 future_xy = LD32((u32)(uintptr_t)panel_addr + oBattleObject_FuturePanelXY);
+    u32 future_xy = panel->unk_14;
     if ((u16)future_xy == 0) {
         store_word_pair(dst, 0, 0);
         return;
@@ -12563,17 +12547,16 @@ static void convert_panel(BattleObject *panel_addr, u32 src_base, u32 *dst) {
     store_word_pair(dst, packed, packed + (1u << HALFWORD_SHIFT) + 1);
 }
 
-/* Decode `count` 0x20-byte panels starting at index `first` in the table at `table_base`.
- * Output is two u32 words per panel at `dst` (stride 8). The loop is do-while: it
+/* Decode `count` panels starting at index `first` in the table at `table_base`.
+ * Output is two u32 words per panel at `dst`. The loop is do-while: it
  * executes at least once even when count is zero or negative (as signed). */
-void decode_panels(u32 first, u32 table_base, u32 *dst,
-                   u32 src_base, u32 count) {
-    u32 panel = first * PANEL_STRIDE_BYTES + table_base;
+void decode_panels(u32 first, ChipFolderEntry *table_base, u32 *dst, u32 src_base, u32 count) {
+    const ChipFolderEntry *panel = table_base + first;
     u32 i = 0;
     do {
-        convert_panel(G(BattleObject, panel), src_base, dst);
-        panel += PANEL_STRIDE_BYTES;
-        dst   = (u32 *)((u8 *)dst + PANEL_OUTPUT_STRIDE);
+        convert_panel(panel, src_base, dst);
+        panel++;
+        dst += PANEL_OUTPUT_WORDS;
         i++;
     } while ((s32)i < (s32)count);
 }
@@ -12581,7 +12564,7 @@ void decode_panels(u32 first, u32 table_base, u32 *dst,
 /* battle_decodePanelTiles_8120618(r0 = first panel index, r1 = table base, r2 = output buffer,
  *             r3 = tile source base, r5 = panel count) */
 Next battle_decodePanelTiles_8120618(void) {
-    decode_panels(R0, R1, G(u32, R2), R3, R5);
+    decode_panels(R0, G(ChipFolderEntry, R1), G(u32, R2), R3, R5);
     RETURN_TO_CALLER();
 }
 
@@ -13053,84 +13036,89 @@ static inline u32 call_bcd_convert(u32 value, u32 tile_map) {
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u16 *tile_ids_addr, u32 width, u32 height);
 /* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
-static inline void call_copy_bg_tiles_sub_8120900(u32 j, u32 i, u32 tile_map, u32 shadow_map) {
-    copy_background_tile_block(j, i, 2, G(u16, tile_map), 0xB, 2);
+static inline void call_copy_bg_tiles_sub_8120900(u32 j, u32 i, u16 *tile_map, u32 shadow_map) {
+    copy_background_tile_block(j, i, 2, tile_map, 0xB, 2);
+}
+
+enum {
+    TILEMAP_COLUMNS = 11,       /* width of each of the two rows */
+
+    LEFT_EDGE_COLUMN = 0,
+    FIRST_NUMBER_COLUMN = 1,
+    DASH_COLUMN = 5,
+    SECOND_NUMBER_COLUMN = 6,
+    RIGHT_EDGE_COLUMN = 10,
+
+    DIGITS_PER_NUMBER = 4,
+    BITS_PER_DIGIT = 4,
+    DIGIT_MASK = 0xF,
+    TOP_DIGIT_SHIFT = (DIGITS_PER_NUMBER - 1) * BITS_PER_DIGIT,
+
+    /* tile ids relative to the base tile; the bottom half is the next id */
+    FIRST_DIGIT_TILE = 2,
+    TILES_PER_DIGIT = 2,
+    DASH_TILE = 0x16,
+    BLANK_TILE = 0x18,
+
+    TILE_HFLIP = 0x400          /* tilemap entry bit: mirror horizontally */
+};
+
+/* Write the low four BCD digits, most significant first, as two-tile-high glyphs.
+ * Leading zeros are blanked, but the last digit is always drawn. */
+static void write_score_digits(u16 *top_row, u16 *bottom_row, u32 bcd, s32 column, u32 base_id) {
+    s32 last_column = column + DIGITS_PER_NUMBER - 1;
+    bool seen_nonzero = false;
+
+    for (s32 shift = TOP_DIGIT_SHIFT; shift >= 0; shift -= BITS_PER_DIGIT) {
+        u32 digit = (bcd >> shift) & DIGIT_MASK;
+
+        if (digit == 0 && !seen_nonzero && column != last_column) {
+            top_row[column] = base_id + BLANK_TILE;
+            bottom_row[column] = base_id + BLANK_TILE + 1;
+        } else {
+            u32 digit_tile = base_id + digit * TILES_PER_DIGIT + FIRST_DIGIT_TILE;
+
+            top_row[column] = digit_tile;
+            bottom_row[column] = digit_tile + 1;
+            seen_nonzero = true;
+        }
+        column++;
+    }
 }
 
 /*
- * Build an 11-column BCD score tilemap: two 4-digit numbers separated by
- * a dash, blank-padded on the left, terminated with a priority-set blank.
- * Then blit the 11x2 grid onto the background.
- *
- * Layout (one u16 per column, normal + shadow copies):
- *   col 0:        base_id            (leading blank / alignment)
- *   col 1..4:     first 4 digits     (left-padded with blanks if needed)
- *   col 5:        base_id + 0x16     (separator dash)
- *   col 6..9:     second 4 digits    (left-padded with blanks if needed)
- *   col 10:       base_id | 0x400    (terminator blank with priority bit)
- *
- * Digit tile = base_id + digit*2 + 2  (even id = foreground, odd = shadow)
- * Blank tile = base_id + 0x18
+ * Build an 11x2 score tilemap, "1234-5678": two 4-digit numbers separated by a
+ * dash, between a left edge tile and its mirror image. Then copy the grid to
+ * the background.
  */
-void build_bcd_tilemap(u32 tile_map, u32 val1, u32 val2,
-                              u32 base_id, u32 bg_j, u32 bg_i) {
-    u32 shadow_map = tile_map + 22;
+void build_bcd_tilemap(u16 *tile_map, u32 val1, u32 val2, u32 base_id, u32 bg_j, u32 bg_i) {
+    u16 *top_row = tile_map; /* the address arrives as a u32 from the callers */
+    u16 *bottom_row = top_row + TILEMAP_COLUMNS;
 
-    u32 bcd1 = call_bcd_convert(val1, tile_map);
-    u32 bcd2 = call_bcd_convert(val2, tile_map);
+    u32 first_bcd = call_bcd_convert(val1, (uintptr_t)tile_map);
+    u32 second_bcd = call_bcd_convert(val2, (uintptr_t)tile_map);
 
-    /* Column 0: unconditional alignment blank */
-    ST16(tile_map, base_id);
-    ST16(shadow_map, base_id + 1);
+    top_row[LEFT_EDGE_COLUMN] = base_id;
+    bottom_row[LEFT_EDGE_COLUMN] = base_id + 1;
 
-    /* Columns 2, 4, 6, 8: first BCD value (4 nibbles, most-significant first) */
-    s32 off = 2;
-    bool seen = false;
-    for (s32 shift = 12; shift >= 0; shift -= 4) {
-        u32 digit = (bcd1 >> shift) & 0xF;
-        if (digit == 0 && !seen && off != 8) {
-            ST16(tile_map + off, base_id + 0x18);
-            ST16(shadow_map + off, base_id + 0x19);
-        } else {
-            ST16(tile_map + off, base_id + digit * 2 + 2);
-            ST16(shadow_map + off, base_id + digit * 2 + 3);
-            seen = true;
-        }
-        off += 2;
-    }
+    write_score_digits(top_row, bottom_row, first_bcd, FIRST_NUMBER_COLUMN, base_id);
 
-    /* Column 10: separator */
-    ST16(tile_map + off, base_id + 0x16);
-    ST16(shadow_map + off, base_id + 0x17);
-    off += 2;
+    top_row[DASH_COLUMN] = base_id + DASH_TILE;
+    bottom_row[DASH_COLUMN] = base_id + DASH_TILE + 1;
 
-    /* Columns 12, 14, 16, 18: second BCD value */
-    seen = false;
-    for (s32 shift = 12; shift >= 0; shift -= 4) {
-        u32 digit = (bcd2 >> shift) & 0xF;
-        if (digit == 0 && !seen && off != 18) {
-            ST16(tile_map + off, base_id + 0x18);
-            ST16(shadow_map + off, base_id + 0x19);
-        } else {
-            ST16(tile_map + off, base_id + digit * 2 + 2);
-            ST16(shadow_map + off, base_id + digit * 2 + 3);
-            seen = true;
-        }
-        off += 2;
-    }
+    write_score_digits(top_row, bottom_row, second_bcd, SECOND_NUMBER_COLUMN, base_id);
 
-    /* Column 20: terminator blank with background-priority bit (0x400) */
-    u32 term = base_id | 0x400;
-    ST16(tile_map + off, term);
-    ST16(shadow_map + off, term + 1);
+    u32 right_edge = base_id | TILE_HFLIP;
+    top_row[RIGHT_EDGE_COLUMN] = right_edge;
+    bottom_row[RIGHT_EDGE_COLUMN] = right_edge + 1;
 
-    /* Blit the completed 11x2 grid to the background layer */
-    call_copy_bg_tiles_sub_8120900(bg_j, bg_i, tile_map, shadow_map);
+    /* copy the finished grid to the background layer */
+    call_copy_bg_tiles_sub_8120900(bg_j, bg_i, tile_map, (uintptr_t)tile_map + TILEMAP_COLUMNS * sizeof(u16));
 }
 
 /* scoreboard_buildScoreBcdTilemap_8120900(r0=tile_map, r1=val1, r2=val2, r3=base_tile, r4=j, r6=i) */
 Next scoreboard_buildScoreBcdTilemap_8120900(void) {
-    build_bcd_tilemap(R0, R1, R2, R3, R4, R6);
+    build_bcd_tilemap(G(u16, R0), R1, R2, R3, R4, R6);
     RETURN_TO_CALLER();
 }
 
