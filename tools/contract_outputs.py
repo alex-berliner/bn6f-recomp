@@ -41,6 +41,7 @@ caller_live(F); None when the analysis has no answer. Repro: python3 tools/contr
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import glob
 import os
@@ -48,6 +49,7 @@ import re
 import sys
 import threading
 from dataclasses import dataclass, field
+from typing import Iterable
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -153,13 +155,14 @@ def reg_effect(ins) -> tuple[int, int]:
 
 @dataclass
 class Step:
-    kind: str                 # op, call, icall, jmp, cjmp, tail, ctail, ret, opaque
+    kind: str                 # op, call, icall, jmp, cjmp, tail, ctail, ret, switch, opaque
     reads: int = 0
     writes: int = 0           # every register or flag the instruction writes (liveness kills)
     kills: int = 0            # writes that count for the function's must-kill summary
     target: tuple[str, int] | None = None   # call/tail: (function, entry index); None when unknown
     local: int | None = None  # jmp/cjmp: instruction index
     popped: int = 0           # ret: registers the return's pop writes
+    locals: tuple[int, ...] = ()            # switch: the instruction indexes of its jump table
 
 
 @dataclass
@@ -267,10 +270,11 @@ class Program:
                 continue
             saves = prologue_saves(fn)
             ins = fn.ins
-            loads = frame_reads(fn) if self.frames else None
+            lead = leading_pushes(fn)
+            loads = frame_reads(fn) if self.frames or lead - saves else None
             for i, x in enumerate(ins):
                 f.steps.append(self._step(name, fn, i, x, saves))
-                if x.op == "push" and loads is not None and i not in saves:
+                if x.op == "push" and loads is not None and i not in saves and (self.frames or i in lead):
                     f.steps[-1].reads = mask(loads[i])
             f.falls_off = bool(ins) and falls_through(f.steps[-1])
         order = sorted(self.fns.values(), key=lambda fn: (fn.file, fn.line))
@@ -283,12 +287,7 @@ class Program:
         for name, f in self.funcs.items():
             for i, s in enumerate(f.steps):
                 if s.kind in ("call", "tail", "ctail") and s.target is not None:
-                    callee, idx = s.target
-                    self.sites.setdefault(callee, []).append((name, i, "call" if s.kind == "call" else "tail"))
-                    if idx != 0 and callee != name:
-                        self.funcs[callee].unknown.append(f"entered in the middle by {name}")
-                    if callee == name and idx != 0 and s.kind == "call":
-                        f.unknown.append("calls a label of its own")
+                    self.sites.setdefault(s.target[0], []).append((name, i, "call" if s.kind == "call" else "tail"))
 
     def _step(self, name: str, fn, i: int, x, saves: set[int]) -> Step:
         op = x.op
@@ -369,13 +368,112 @@ NAMED_TABLES = {
     "LoadBGAnimForMapGroup": ("=InternetLoadBGAnimJumptable",),
     "pet_applyStatModsToCurNavi": ("off_81315FC",),
     "checkCollision_8030b6a": ("off_8030C3C",),
+    # the table's address stays in a stack slot, a register the handlers keep (the loop reads it again), or r6 + 4n (2026-12-26)
+    "TryUpdateEachOWPlayerObject_8003BA2": ("off_8003BF0",), "TryUpdateEachOverworldNPCObject_800461E": ("off_8004678",),
+    "TryUpdateEachOverworldMapObject_80048D2": ("off_800492C",),
+    "dispatch_801DA48": ("off_801DA68",), "dispatch_801DACC": ("off_801DAEC",),
+    "StoreMapScriptsThenRunOnInitMapScript": ("off_803608C",), "RunContinuousMapScript": ("off_803608C",),
+    "RunSecondaryContinuousMapScript": ("off_803608C",), "battleObject_runUpdateJumpTable_80895A8": ("off_80895BC",),
+    "chatbox_interpreteAndDrawDialogChar": ("off_8040020",), "chatbox_interpreteAndDrawDialogChar_1": ("off_8040120",),
+    "RunCutscene": ("=CutsceneCommandJumptable",),
+    # the queue at dword_200A490: only sound_8000808 writes it, and each of its callers (QUEUES) puts one of these in r3
+    "main_drainPendingRequestQueueAndForwardSoundReq_80007BE": tuple(
+        f"off_80008{x}" for x in ("68", "6C", "70", "74", "78", "7C", "80", "84", "88", "8C", "90", "94", "98", "9C")),
+    "chatbox_E8_msgbox": ("off_8040FD4",), "sprite_buildOamShadow": ("off_30068E0",),
+    "palette_addOrSubtractColor": ("off_3005F1C",), "palette_fadeTowardWhiteOrBlack": ("off_3005FAC",),
+    "RunAIAttack": ("off_801BB10",),
+}
+# The caller of a TABLE_PARAM function takes the table it passes and, after the call, the function it calls next out of two
+# tables with the same index (r4 = AIIndex * 4, kept across the call: asm31.s): caller -> (the call, its table of tables, the
+# indirect call after it, that one's table). A handler of row k is followed by row k's function only.
+PAIRED = {
+    "battle_8108F74": (77, "off_8109050", 81, "off_81091D0"),
+    "battleObject_runTableDrivenAiTick_80F2354": (18, "off_80F23AC", 22, "off_80F25A0"),
+    "playerObject_update_80EA484": (9, "PlayerObjectAIAttackJumptables", 13, "playerObjectUpdateJumptable_80EA93C"),
+}
+def pointer_tables(text: str, fns: Iterable[str]) -> set[int]:
+    """The line numbers of tables of code in TEXT: three `.word`s or more under one label, all of them a function + 1 or a
+    small number. A script is never that: a command byte stands before each pointer, and no command takes three."""
+    out, block, good = set(), [], False
+    for n, raw in enumerate([*text.splitlines(), "end:"], 1):
+        line = raw.split("//")[0].split("@")[0].strip()
+        if not line or line.startswith(("thumb_func", "thumb_local")):
+            continue
+        if m := re.match(r"\.?\w+::?\s*", line):
+            if good and len(block) >= 3:
+                out.update(block)
+            block, good, line = [], True, line[m.end():]
+            if not line:
+                continue
+        m = re.fullmatch(r"\.word\s+(\w+?)\s*(\+\s*(?:1|0x1))?", line)
+        if m and (m[2] and m[1] in fns or m[1] in ("0", "0x0", "NULL")):
+            block.append(n)
+        else:
+            good = False
+    return out
+
+
+# Unaligned bytes that look like an address in tables of halfwords: byte_80A6620 and byte_80A6676 (asm29.s, PtrTable_80A6050:
+# 0x8, 0x12C, 0x78, 0x8, 0x48 and so on; the match starts at the high byte of the 0x12C)
+NOT_A_POINTER = {0x080A6623, 0x080A667D}
+# Where the address an open indirect call goes to can come from (read in bn6f/asm, 2026-12-26). `rom` is an address in
+# bn6f.gba that the source does not spell; it stays possible everywhere.
+_AI = re.compile(r"rom$|(?:file|pool|table) (?:asm31|asm32|dat31|asm00_2|asm03_0)\.s$")
+_CODE = re.compile(r"rom$|file |pool |table ")
+_LIBS = re.compile(r"(?:file|pool|table) (?:libs|dat37)\.s$")
+# scripts are macros or, where bn6f has not taken them apart, plain words: everything but the literal pools of code and its
+# tables of functions (pointer_tables())
+_SCRIPT = re.compile(r"rom$|macro |file ")
+_ARMED = re.compile(r"rom$|macro |file |pool dat21\.s$")
+OPEN_FROM = {
+    # the word behind a script command: map_script_cutscene.s; npc.s:2393-2464, NPCCommand_init_native_callback(_with_args)
+    "CutsceneCmd_call_native_with_return_value": _SCRIPT, "MapScriptCmd_call_native_function": _SCRIPT, "npc_runNativeCallback_809ea74": _SCRIPT,
+    # eStruct200a6a0 +4 and +8: only Initialize_eStruct200a6a0 stores there; its callers are the script command (map_script_cutscene.s)
+    # and code of dat21.s with literal pools
+    "run_eStruct200a6a0_Callback_8002484": _ARMED, "event_runArmedCallback_80024AE": _ARMED,
+    # SetBGScrollCallbacks (asm00_0.s) stores two words of a BGScrollCallbacksData record, `.word`s
+    "CallBGScrollCallback0": _CODE, "CallBGScrollCallback1": _CODE,
+    # the m4a driver's command table: words of dat37.s copied to RAM (sound_copyJumpTable_814E09C) and its own functions
+    "m4a_mplay_trackEndJumpStub_814E4CC": _LIBS,
+    # `bx` into the mixer's IWRAM copy, its ARM parts, `umull`, and back
+    "SoundMain": _LIBS, "SoundMainRAM": _LIBS, "sub_814DCE8": _LIBS, "sub_814E008": _LIBS, "umul3232H32": _LIBS,
+    # callbacks kept in RAM that code stores out of its literal pools: no script command writes these fields
+    "rfufunc_tailCallStub_814DA64": _CODE, "rfu_callFuncByPtr_814DA68": _CODE, "rfu_dispatchCallFromCallback_814DA6C": _CODE,
+    "battle_panelTrailStepUpdate": _CODE, "t1_screenFadeBlankAndDispatch": _CODE, "ai_beastSpAttackStep": _CODE,
+    "decompAndCopyMapTiles_8030472": _CODE, "redrawBGTileIdsWindowCellByCell_8030808": _CODE,
+    "drawBGTileMapLeftColumns_803066E": _CODE, "drawBGTileMapRightColumns_80306C8": _CODE,
+    "drawBGTileMapTopRows_8030722": _CODE, "drawBGTileMapBottomRows_803077C": _CODE,
+}
+# AIAttackVars.PanelChooseCallback (r7 + 0x28, also ScratchVar): the attack code of asm31.s, asm32.s, dat31.s, asm00_2.s and
+# asm03_0.s stores it, out of its literal pools and tables
+AI_CALLBACK = re.compile(r"ldr r\d, \[r7, ?#(?:oAIAttackVars_PanelChooseCallback|oAIAttackVars_ScratchVar|0x28)\]")
+# sound_8000808 (asm00_0.s) stores r0-r3 as one entry of the queue that main_drainPendingRequestQueue... calls later: r3(r0, r1, r2).
+# So its call reads r3 and what the function in r3 reads of r0-r2; the rest of the entry is a leftover that nobody looks at.
+QUEUES = {"sound_8000808": ("r3", ("r0", "r1", "r2"))}
+# These jump through a table their caller gives them in this register (read in bn6f/asm/asm00_2.s, 2026-12-26): each starts
+# with `str r0, [sp]` below its saved registers and loads it back with `ldr rN, [sp]` right before the indirect call, or
+# before the call that hands it on; nothing else is stored in that slot.
+TABLE_PARAM = {
+    "battleObject_runCurActionState_801B878": "r0", "battleObject_dispatchActionHandler_801B394": "r0",
+    "battleObject_tickStateAndDispatchAction_801B4D4": "r0", "object_updateAction": "r0", "battle_updateObjectHitsAndAction_801B750": "r0",
+    "ai_eventuallyRunsAIAttack_801AF44": "r0", "battle_801B1C4": "r0",
+    "RunAIAttack": "r0",                    # lines 1-13: the caller's table in r0, or AIAttackJumptable (NAMED_TABLES)
+    "indexByActorTypeAndAIIdxThenDispatch_800F420": "r0",       # `ldr r2, [r0,r1]; ldr r0, [r2,r1]; bx r0`
+}
+# Functions that return to their caller although the stack walk cannot count their pushes (read in bn6f/asm, 2026-12-26):
+BALANCED = {
+    "getMapCellTileIds_80305E4",    # asm03_0.s, loc_8030608: `push {r2}` in a loop with r4 = 8, 4 (two rounds), then `pop {r0,r1}`
+    "eBgCounterBuildHexTileIds", "eBgCounterDrawStep",      # asm00_2.s: `mov r7, lr` ... `mov pc, r7` leaves 6 words on the stack
+                                        # for its one caller, eBgCounterDrawStep, whose next instructions take them off
+    "minigame_setCountdown_80931FA",    # dat26.s: entered at minigameCountdownExpired_80931FE too, code as `.word 0x46F78B28`:
+                                        # `ldrh r0, [r5,#0x18]; mov pc, lr`
 }
 # What a BIOS call reads (GBATEK): Div, Sqrt, ArcTan2, CpuSet, CpuFastSet, LZ77UnComp (WRAM, VRAM). Others: r0-r3.
 SVC_READS = {6: ["r0", "r1"], 8: ["r0"], 0xa: ["r0", "r1"], 0xb: ["r0", "r1", "r2"], 0xc: ["r0", "r1", "r2"],
              0x11: ["r0", "r1"], 0x12: ["r0", "r1"]}
-# These three give the BIOS fill the address of the zero word they push below their saved r0-r3, and read nothing else of
+# These give the BIOS fill the address of the word (0, or the r2 they moved to r3) they push below their saved r0-r3, and read nothing else of
 # their frame: `push {r0-r3,lr}` only saves (bn6f/asm: their `mov r0, sp` follows `sub sp, #4; str r0, [sp]`).
-FRAME_WORD_ONLY = {"ZeroFillByWord", "ZeroFillByEightWords", "ZeroFillByHalfword"}
+FRAME_WORD_ONLY = {"ZeroFillByWord", "ZeroFillByEightWords", "ZeroFillByHalfword", "WordFill", "HalfwordFill"}
 
 
 def prologue_saves(fn) -> set[int]:
@@ -407,8 +505,13 @@ def prologue_saves(fn) -> set[int]:
                                (end.op == "bx" and end.args.split()[0] in popped | {"lr"}) or
                                (end.op == "mov" and end.args.replace(" ", "") == "pc,lr")):
             return set()
+    return leading_pushes(fn)
+
+
+def leading_pushes(fn) -> set[int]:
+    """The pushes FN starts with, with only hi-register moves and stack allocation between them."""
     out = set()
-    for i, x in enumerate(ins):
+    for i, x in enumerate(fn.ins):
         ops = operands(x.args)
         if x.op == "push":
             out.add(i)
@@ -506,6 +609,13 @@ def frame_reads(fn) -> dict[int, list[str]] | None:
     return {i: sorted(r) for i, r in out.items()}
 
 
+# bn6f's names for pictures, samples and LZ77 blocks: what the PPU, the mixer and the decompressor read, no pointers to code
+BLOB = re.compile(r"(?i)comp_|comp\w*(?:sprite|text|tiles|tilemap|mapdata)|musicWave|\w*(?:tileset|tilemap)|battleSprite|npcSprite|"
+                  r"sprite_8|mapCoordEventData|\w+MapDataBlob|palAnimFrame|battleEffectPartGfx")
+# _walk_stack()'s reasons that say a piece of code cannot be entered by a call
+POPS = re.compile(r"pops more|returns (?:through|with)|frees more|stores into its caller|falls off")
+
+
 DATA = re.compile(r"^\s*\.(?:word|4byte|int|long|byte|hword|2byte|short|ascii|asciz|string|incbin|space|fill|zero|skip)\b")
 ALIGN = re.compile(r"^\s*\.(?:align|balign|p2align)\b")
 
@@ -522,7 +632,7 @@ def data_labels(files) -> set[str]:
             line = raw.split("//")[0].split("@")[0].strip()
             if not line:
                 continue
-            m = re.match(r"^(\.?\w+):\s*(.*)$", line) or re.match(r"^(\.\w+)()$", line)
+            m = re.match(r"^(\.?\w+)::?\s*(.*)$", line) or re.match(r"^(\.\w+)()$", line)
             if m:
                 pending.append(m[1])
                 line = m[2].strip()
@@ -549,22 +659,34 @@ class Analysis:
         self.cl: dict[str, int] = {}              # caller_live
         self.why: dict[str, list[str]] = {}
         self.itargets: dict[tuple[str, int], tuple[str, ...]] = {}   # an indirect call or jump -> what it may reach
+        self.ientries: dict[tuple[str, int], tuple[tuple[str, int], ...]] = {}      # the same with where each function is entered
         self.isites: dict[str, list[tuple[str, int]]] = {}           # a table function -> the calls that reach it
         self.inner: dict[str, set[int]] = {}      # function -> the instructions whose label's address is taken
         self.direct: list[tuple[str, int, str]] = []                 # the calls through a literal pool, made plain
         self.open_in = ALL                        # what a function reached by an address nobody traced may read
+        self._entry_ok: dict[tuple[str, int], bool] = {}
+        self.open_of: dict[str, int] = {}         # the same for the calls OPEN_FROM knows more about, by their function
         self.open_sites: list[tuple[str, int]] = []                  # the calls that may reach one
         self._entered: set[tuple[str, int]] | None = None            # instructions entered from outside their function
         self.arm_live = 0                         # what the ARM code among them reads after its calls (ARM_CALLS)
+        self.lr_in_r12: set[tuple[str, int]] = set()                 # `bx r12` that returns (_followed())
+        self.shared: set[tuple[str, int]] = set()        # tail calls that take their frame along: walked together
+        self.plain: set[tuple[str, int]] = set()         # tail calls with no frame: their target is entered like a call
+        self.dead: set[str] = set()                      # functions nothing calls (_never_run())
+        # a table function -> the calls it returns through when its table came from there: (the indirect call, the calls that
+        # hand the table on ...). Its callers are not all callers of the function that makes the indirect call.
+        self.chains: dict[str, set[tuple[tuple[str, int], ...]]] = {}
+        self.rows: dict[tuple[str, tuple[str, int]], set[tuple[int, tuple[str, int]]]] = {}  # (function, call) -> PAIRED's next calls
+        self.queued: dict[tuple[str, int], tuple[str, ...]] = {}     # a call that queues a call -> the function queued (QUEUES)
+        self._direct()
         self._address_taken()
         self._rom_pointers()
         if prog.texts is not None:
             self._inputs()              # _tables() asks what a callee reads; the lifted headers say it for the game
-        self._direct()
         self._tables()
+        self._closed()
         self._must_kill()
         self._unwinding()
-        self._closed()
         self._inputs()
         self._passes()
         self._callers()
@@ -573,6 +695,9 @@ class Analysis:
     def _address_taken(self) -> None:
         p = self.p
         self.taken: dict[str, str] = {}
+        # (function, entry index) -> where that address is: `pool FILE` (a word that `ldr rN, label` loads), `table FILE`
+        # (pointer_tables()), `file FILE` (any other word), `macro NAME`, `rom`, `even`
+        self.uses: dict[tuple[str, int], set[str]] = {}
         if p.texts is not None:
             files = list(p.texts.items())
         else:
@@ -583,16 +708,22 @@ class Analysis:
                     continue
                 files.append((path, open(path, encoding="utf-8", errors="replace").read()))
         data = self.data = data_labels(files)
-        label_def = re.compile(r"^\s*(\.?\w+):")
+        label_def = re.compile(r"^\s*(\.?\w+)::?")
         directive = re.compile(r"^\s*(?:thumb|arm)_(?:func|local)_(?:start|end)\b|^\s*\.(?:global|globl|thumb_func|func|endfunc|size|type)\b")
         token = re.compile(r"(?<![\w.$\\])[A-Za-z_.][\w.$]*")
         for path, text in files:
             base = p.file_of(path)
             in_comment = False
+            tables = pointer_tables(text, p.fns)
+            loaded, under = set(re.findall(r"(?m)^\s*ldr\s+r\d+\s*,\s*(\.?\w+)", text)), ""
             for n, raw in enumerate(text.splitlines(), 1):
                 if in_comment or "/*" in raw:
                     raw, in_comment = asmparse.strip_block_comments(raw, in_comment)
                 line = raw.split("//")[0].split("@")[0]
+                if line.strip():
+                    under, pool = "", under in loaded
+                    if m := label_def.match(line):
+                        under, pool = m[1], m[1] in loaded
                 if not line.strip() or directive.match(line) or re.match(r"^\s*\.macro\b", line):
                     continue
                 m = label_def.match(line)
@@ -600,12 +731,19 @@ class Analysis:
                     line = line[m.end():]
                 if (base, n) in p.analysed_lines:
                     continue
-                if re.fullmatch(r"\s*\.\w+\s*", line) and not line.strip().startswith((".word", ".4byte", ".int", ".long")):
+                if re.fullmatch(r"\s*(?:\.\w+|(?:loc|if)_[0-9A-F]{7})\s*", line) and not line.strip().startswith((".word", ".4byte", ".int", ".long")):
                     continue        # a colon-less local label on its own line
+                op = line.split(None, 1)[0].lower() if line.strip() else ""
+                use = f"pool {base}" if pool and op.startswith(".") and "," not in line or op == "ldr" else \
+                    f"table {base}" if n in tables else f"file {base}" if op.startswith(".") or op in KNOWN or op in asmparse.COND or op in ("b", "bl") else f"macro {op}"
                 for t in token.findall(line):
                     if t in data and t not in p.fns:
                         continue            # a literal pool or table label inside a function
                     owner = t if t in p.fns else p.owner.get(t)
+                    if owner:
+                        # a label inside Thumb code without `+ 1` in a `.word` or a script: its even address, which no `bx` can enter
+                        odd = owner == t or owner in p.arm or not (op == ".word" or use.startswith("macro")) or re.search(rf"\b{re.escape(t)}\s*\+\s*(?:1|0x1)\b", line)
+                        self.uses.setdefault((owner, 0 if owner == t else p.fns[owner].labels[t]), set()).add(use if odd else "even")
                     if owner and owner != t:
                         self.inner.setdefault(owner, set()).add(p.fns[owner].labels[t])
                     if owner and owner not in self.taken:
@@ -614,7 +752,10 @@ class Analysis:
     def _rom_pointers(self) -> None:
         """Functions whose address (with the Thumb bit; an even one only at an aligned offset) appears anywhere in
         bn6f.gba: a pointer in data the source does not spell as a symbol (.incbin, numbers, packed script bytes).
-        A chance match only makes the answer more conservative (the lifter scans the same way)."""
+        Chance matches do not count (2026-12-26): bytes inside pictures, samples and compressed blocks (BLOB), an unaligned match
+        inside Thumb code (`code`: a literal pool is aligned) or in a table of halfwords (NOT_A_POINTER),
+        the even address of Thumb code once every `mov pc, rN` is a switch read from its table (`bx` to it would be ARM),
+        and a label inside a function that nobody can call, because the code there pops a frame it did not push."""
         p = self.p
         bn6f = os.path.join(ROOT, "bn6f")
         if p.texts is not None or not os.path.exists(os.path.join(bn6f, "bn6f.gba")):
@@ -627,16 +768,23 @@ class Analysis:
             for n in p.fns:             # no symbol table: every function stays unknown
                 self.taken.setdefault(n, "bn6f.elf's symbols could not be read")
             return
+        self._switches = False
         self._counts: dict[str, int] = {}
+        self._hits: dict[tuple[str, int], int] = {}          # (function, entry index) -> how often the ROM has that address
         odd: dict[int, str] = {}
         even: dict[int, str] = {}
         labels: dict[int, int] = {}
         data = self.data
+        switches = self._switches = all(f.steps[i].kind != "opaque" or x.op == "bx" for f in p.funcs.values() if not f.arm
+                       for i, x in enumerate(f.fn.ins) if x.op == "bx" or x.op in ("mov", "add") and re.match(r"pc\s*,", x.args))
+        blobs: list[tuple[int, bool]] = []
         for line in out.splitlines():
             f = line.split()
             if len(f) < 8 or f[3] not in ("FUNC", "NOTYPE"):
                 continue
             name = f[7]
+            if f[1].startswith("08") and not name.startswith("$"):
+                blobs.append((int(f[1], 16) & ~1, bool(BLOB.match(name))))
             if name in data and name not in p.fns:
                 continue
             owner = name if name in p.fns else p.owner.get(name)
@@ -645,45 +793,62 @@ class Analysis:
             addr = int(f[1], 16) & ~1
             if owner not in p.arm:
                 odd[addr | 1] = owner
-            even[addr] = owner
+            if owner in p.arm or not switches:
+                even[addr] = owner
             if owner != name:
                 labels[addr] = p.fns[owner].labels[name]
         with open(os.path.join(bn6f, "bn6f.gba"), "rb") as fh:
             rom = fh.read()
         self._rom, self._odd, self._label_at = rom, odd, labels
         self._at = {f[7]: int(f[1], 16) & ~1 for f in map(str.split, out.splitlines()) if len(f) >= 8 and f[1].strip("0123456789abcdef") == ""}
+        # addresses inside the instructions of a function whose lines are all instructions (each at least two bytes long)
+        code = {a for n, f in p.fns.items() if n in self._at and n not in p.arm and all(
+                    x.op in KNOWN or x.op in asmparse.COND or x.op in ("b", "bl", "bx", "push", "pop") for x in f.ins)
+                for a in range(self._at[n], self._at[n] + 2 * len(f.ins))}
+        blobs.sort()
+        starts = [a for a, _ in blobs]
+        callable_at: dict[int, bool] = {}
         for top in (0x02, 0x03, 0x08):
             pos = rom.find(bytes([top]), 3)
             while pos >= 0:
                 off = pos - 3
                 v = int.from_bytes(rom[off:pos + 1], "little")
                 owner = odd.get(v) if v & 1 else (even.get(v) if off % 4 == 0 else None)
+                if owner and (k := bisect.bisect_right(starts, 0x08000000 + off)) and blobs[k - 1][1]:
+                    owner = None
+                if off % 4 and (0x08000000 + off in code or 0x08000000 + off in NOT_A_POINTER):
+                    owner = None
+                if owner and v & ~1 in labels and v & 1:
+                    if v not in callable_at:
+                        callable_at[v] = not POPS.match(self._walk_stack(p.funcs[owner], labels[v & ~1]))
+                    owner = owner if callable_at[v] else None
                 if owner:
                     self._counts[owner] = self._counts.get(owner, 0) + 1
+                    at = (owner, labels.get(v & ~1, 0))
+                    self._hits[at] = self._hits.get(at, 0) + 1
                     if v & ~1 in labels:
                         self.inner.setdefault(owner, set()).add(labels[v & ~1])
                 if owner and owner not in self.taken:
                     self.taken[owner] = f"its address is in bn6f.gba at offset {off:#x}"
                 pos = rom.find(bytes([top]), pos + 1)
 
-    def _rom_table(self, label: str, named: set[int]) -> tuple[set[str], bool]:
-        """What the ROM has at the table LABEL up to the next address of NAMED: (its functions, does it hold a label inside
-        a function). The source can end a table early: the rest is spelled as instructions, or has a label nobody names."""
-        fs, inner = set(), False
+    def _rom_table(self, label: str, named: set[int]) -> set[tuple[str, int]]:
+        """What the ROM has at the table LABEL up to the next address of NAMED: (function, entry index), the index not 0 for
+        a label inside a function. The source can end a table early: the rest is spelled as instructions, or has a label
+        nobody names."""
+        fs: set[tuple[str, int]] = set()
         at = getattr(self, "_at", {}).get(label)
         if at is None or not 0x08000000 <= at < 0x08000000 + len(self._rom) or label in self.p.fns:
-            return fs, inner
+            return fs
         while True:
             v = int.from_bytes(self._rom[at - 0x08000000:at - 0x08000000 + 4], "little")
             if v and v not in self._odd:
-                return fs, inner
-            if v & ~1 in self._label_at:
-                inner = True
-            elif v:
-                fs.add(self._odd[v])
+                return fs
+            if v:
+                fs.add((self._odd[v], self._label_at.get(v & ~1, 0)))
             at += 4
             if at in named:
-                return fs, inner
+                return fs
 
     def _direct(self) -> None:
         """`ldr r1, =F; ...; mov lr, pc; bx r1` with F in the function's own literal pool is a plain call of F (a jump
@@ -700,7 +865,7 @@ class Analysis:
             lab, seen = "", collections.Counter()
             for raw in text.splitlines():
                 line = raw.split("//")[0].split("@")[0]
-                if m := re.match(r"^\s*(\.?\w+):", line):
+                if m := re.match(r"^\s*(\.?\w+)::?", line):
                     lab, line = m[1], line[m.end():]
                     seen[lab] += 1
                     if seen[lab] > 1:
@@ -713,6 +878,9 @@ class Analysis:
             if f.arm:
                 continue
             for i, s in enumerate(f.steps):
+                if i < len(f.fn.ins) and s.kind == "opaque":
+                    self._followed(n, i, words)
+                    s = f.steps[i]
                 if i >= len(f.fn.ins) or not (s.kind == "icall" or s.kind == "opaque" and f.fn.ins[i].op == "bx"):
                     continue
                 reg = f.fn.ins[i].args.split()[0].rstrip(",")
@@ -732,6 +900,62 @@ class Analysis:
                         p.sites.setdefault(w[1], []).append((n, i, kind))
                         self.direct.append((n, i, w[1]))
                     break
+
+    def _followed(self, name: str, i: int, words: dict[tuple[str, str], list[str]]) -> None:
+        """Three branches through a register that stay in the function or return, read from the code around them:
+          - `cmp r0, #N; bhi ...; ldr r0, [table + r0*4]; mov pc, r0` with N + 1 labels of NAME in the table: a switch;
+          - `ldr r4, =HERE+1; mov lr, r4; bx r3` with HERE the next instruction: a call like `mov lr, pc; bx r3`;
+          - `bx r12` in a function that starts with `mov r12, lr` when neither it nor what it calls writes r12: a return."""
+        f = self.p.funcs[name]
+        ins, x = f.fn.ins, f.fn.ins[i]
+        a = x.args.split("//")[0].replace(" ", "")
+        pool = lambda y: (words.get((y.file, operands(y.args)[1].split()[0])) or [""]) if y.op == "ldr" and len(operands(y.args)) > 1 else [""]
+        at = set(f.fn.labels.values())
+        if x.op == "mov" and a.startswith("pc,r"):
+            limit = table = None
+            for j in range(i - 1, max(-1, i - 10), -1):
+                y = ins[j]
+                if table is None and (w := pool(y)[0]) and (y.file, w) in words:
+                    table = words[y.file, w]
+                past = ins[j + 1].op == "bls" and ins[j + 2].op == "b" and f.steps[j + 1].local == j + 3 and \
+                    sum(j + 3 in (s.local, *s.locals) for s in f.steps) == 1
+                if y.op == "cmp" and (ins[j + 1].op == "bhi" or past) and (m := re.fullmatch(r"r\d+,#(0x[0-9a-fA-F]+|\d+)", y.args.split("//")[0].replace(" ", ""))):
+                    limit = int(m[1], 0)
+                    break
+                if j + 1 in at and not (ins[j - 1].op == "bls" and f.steps[j - 1].local == j + 1):
+                    break
+            if table and limit is not None and limit + 1 == len(table) and all(w in f.fn.labels for w in table):
+                f.steps[i] = Step("switch", locals=tuple(sorted({f.fn.labels[w] for w in table})))
+        elif x.op == "bx" and i and ins[i - 1].op == "mov" and (m := re.fullmatch(r"lr,(r\d+)", ins[i - 1].args.replace(" ", ""))) and i not in at:
+            for j in range(i - 2, max(-1, i - 6), -1):
+                if j + 1 in at or f.steps[j].kind != "op":
+                    break
+                if f.steps[j].writes & BIT[m[1]]:
+                    w = re.fullmatch(r"(\w+)\s*\+\s*(?:1|0x1)", pool(ins[j])[0])
+                    if w and f.fn.labels.get(w[1]) == i + 1:
+                        f.steps[i] = Step("icall")
+                    break
+        elif x.op == "mov" and a == "pc,r7" and name == "eBgCounterBuildHexTileIds":
+            f.steps[i] = Step("ret")                # its first lines: `mov r7, lr`, and nothing writes r7 (BALANCED)
+        elif x.op == "bx" and a == "r12" and ins[0].op == "mov" and ins[0].args.replace(" ", "") == "r12,lr" and 0 not in \
+                {s.local for s in f.steps} and self._keeps_r12(name, 1, set()):
+            f.steps[i] = Step("ret")
+            self.lr_in_r12.add((name, i))
+
+    def _keeps_r12(self, name: str, at: int, seen: set[str]) -> bool:
+        """No instruction of NAME from AT on, nor of what it calls or jumps to, writes r12; an indirect call may."""
+        f = self.p.funcs[name]
+        if name in seen:
+            return True
+        seen.add(name)
+        if f.arm or f.falls_off:
+            return False
+        for s, x in zip(f.steps[at:], f.fn.ins[at:]):
+            if s.kind == "icall" or s.kind == "opaque" and not (x.op == "bx" and x.args.strip() == "r12") or s.writes & BIT["r12"]:
+                return False
+            if s.kind in ("call", "tail", "ctail") and (s.target is None or not self._keeps_r12(s.target[0], 0, seen)):
+                return False
+        return True
 
     def _tables(self) -> None:
         """Functions whose address is only in jump tables, and every table only in the literal pools of functions that
@@ -759,7 +983,7 @@ class Analysis:
                 line = raw.split("//")[0].split("@")[0]
                 if not line.strip() or skip.match(line):
                     continue
-                m = re.match(r"^\s*(\.?\w+):", line)
+                m = re.match(r"^\s*(\.?\w+)::?", line)
                 if m:
                     if in_words:
                         behind[lab] = m[1]
@@ -812,7 +1036,8 @@ class Analysis:
                     return None
                 if loads.get(lab):
                     for d in loads[lab]:
-                        if not indirect.get(d) or self._handed_on(d, lab, words):
+                        named = p.texts is None and lab in NAMED_TABLES.get(d, ())      # read for that call only
+                        if not named and self._handed_on(d, lab, words, tuple(indirect.get(d, ()))):
                             return None
                         out.add(d)
                 else:
@@ -827,6 +1052,9 @@ class Analysis:
         self.table_why: dict[str, str] = {}
         for f in list(self.taken):
             labs = where.get(f, [])
+            for k in {0, *self.inner.get(f, ())} if counts else ():
+                if self._hits.get((f, k), 0) > sum(len(where.get(x, [])) for x, i in {f: 0, **p.fns[f].labels}.items() if i == k and x not in self.data):
+                    self.uses.setdefault((f, k), set()).add("rom")
             names = {f} | {x for x in p.fns[f].labels if where.get(x) and x not in self.data}
             if len(names) > 1:
                 self.table_why[f] = "an inner label is in data too"
@@ -863,18 +1091,38 @@ class Analysis:
         traced: dict[tuple[str, int], set[str]] = {}
         for d in indirect:
             for i in indirect[d]:
-                pools = tuple(sorted(self._tables_of(d, i, loads))) or (NAMED_TABLES.get(d, ()) if p.texts is None and len(indirect[d]) == 1 else ())
+                pools = tuple(sorted(self._tables_of(d, i, loads)))
+                if not pools and len(indirect[d]) == 1:
+                    pools = NAMED_TABLES.get(d, ()) if p.texts is None else ()
+                    if d in TABLE_PARAM:
+                        chains = self._passed_tables(d, TABLE_PARAM[d], loads)
+                        given = {w: self._entries(ws, longer, inside, named) for w, ws in chains.items()}
+                        pools = (*pools, *sorted(set().union(*chains.values()))) if chains and None not in given.values() else ()
+                        if pools:
+                            own = self._entries(NAMED_TABLES.get(d, ()) if p.texts is None else (), longer, inside, named) or set()
+                            for chain, es in given.items():
+                                for w, k in es - own:
+                                    if k == 0:
+                                        self.chains.setdefault(w, set()).add(((d, i), *chain))
+                                root, at = chain[-1]
+                                if p.texts is None and root in PAIRED and PAIRED[root][0] == at:
+                                    for t, nexts in self._rows(root, words).items():
+                                        for w in self._closure(t, longer) & p.fns.keys():
+                                            self.rows.setdefault((w, chain[-1]), set()).update((PAIRED[root][2], x) for x in nexts)
                 if pools:
-                    # a label inside a function in the table: the call is left open (_open_reads() reads at such labels)
-                    tables = {w for pool in pools for t in longer.get(pool, []) for w in self._closure(t, longer)}
-                    in_rom = [self._rom_table(t, named) for t in tables]
-                    ws = {w for w in tables if w in p.fns}.union(*(f for f, _ in in_rom))
-                    if any(w not in p.fns and w in inside for w in tables) or any(i for _, i in in_rom):
-                        continue
-                    if ws:                  # what the call reads: also when one of them has other, unknown callers
-                        self.itargets[d, i] = tuple(sorted(ws))
-                    if ws and d in targets and all(w in reach for w in ws):
-                        traced[d, i] = ws
+                    entries = self._entries(pools, longer, inside, named)
+                    if entries is None:
+                        continue            # (a label two functions have: left open)
+                    if entries:             # what the call reads: also when one of them has other, unknown callers
+                        self.ientries[d, i] = tuple(sorted(entries))
+                        self.itargets[d, i] = tuple(sorted({w for w, _ in entries}))
+                    if entries and d in targets and all(w in reach and not k for w, k in entries):
+                        traced[d, i] = {w for w, _ in entries}
+        for q in QUEUES.keys() & p.funcs.keys() if p.texts is None else ():
+            for d, i, kind in p.sites.get(q, []):
+                fs = {w for pool in self._tables_of(d, i, loads, QUEUES[q][0], 1) for w in words.get(pool, [])}
+                if kind == "call" and fs and fs <= p.fns.keys():
+                    self.queued[d, i] = tuple(sorted(fs))
         for d, fs in targets.items():
             rest = [i for i in indirect[d] if (d, i) not in traced]
             for i in indirect[d]:
@@ -882,6 +1130,8 @@ class Analysis:
                     self.isites.setdefault(f, []).append((d, i))
             if not rest:            # a function in a table that no traced call reads: called some way not seen
                 for f in fs - set().union(*(traced[d, i] for i in indirect[d])):
+                    if any(d == at for c in self.chains.get(f, ()) for at, _ in c[1:]):
+                        continue                # D gives the table to the function that calls through it (TABLE_PARAM)
                     self.isites.setdefault(f, []).extend((d, i) for i in indirect[d])
         for f in reach:
             del self.taken[f]
@@ -913,16 +1163,49 @@ class Analysis:
                     self.open_sites.append((n, i))
         for site, ts in self.itargets.items():
             for t in ts:
+                if any(c[0] == site for c in self.chains.get(t, ())):
+                    continue
                 if site not in self.isites.setdefault(t, []):
                     self.isites[t].append(site)
+        self._never_run()
+        if p.texts is None:
+            for n, i in self.open_sites:
+                reg = p.funcs[n].fn.ins[i].args.split()[0]
+                load = next((x for x, s in zip(reversed(p.funcs[n].fn.ins[:i]), reversed(p.funcs[n].steps[:i])) if s.writes & BIT.get(reg, 0)), None)
+                if load is not None and AI_CALLBACK.match(load.text()):
+                    OPEN_FROM.setdefault(n, _AI)
         self.open_in = 0
 
-    def _open_reads(self, live: dict[str, list[int]]) -> int:
-        """What the functions whose address is taken read at their entry (at any label of one entered in the middle)."""
+    def _may_reach(self, site: str, target: str, at: int | None = None) -> bool:
+        """May the open indirect call of SITE reach TARGET, whose address is taken (OPEN_FROM); with AT, at that instruction?"""
+        rule = OPEN_FROM.get(site) if self.p.texts is None else None
+        if rule is None:
+            return True
+        where = {0, *self.inner.get(target, ())} if at is None else {at}
+        return any(rule.match(u) for i in where if i == 0 or self._enterable(target, i) for u in self.uses.get((target, i), ()))
+
+    def _enterable(self, name: str, i: int) -> bool:
+        """Can a call enter NAME at instruction I: not when the code there pops a frame it did not push, nor when only its
+        even address is anywhere and every `mov pc, rN` is a switch."""
+        if self._switches and self.uses.get((name, i)) == {"even"}:
+            return False
+        if (name, i) not in self._entry_ok:
+            keep = set(self.shared), set(self.plain)
+            self._entry_ok[name, i] = not POPS.match(self._walk_stack(self.p.funcs[name], i))
+            self.shared, self.plain = keep
+        return self._entry_ok[name, i]
+
+    def _open_in(self, site: str) -> int:
+        """What the open indirect call of SITE may read."""
+        return self.open_in if self.open_in == ALL or site not in self.open_of else self.open_of[site]
+
+    def _open_reads(self, live: dict[str, list[int]], site: str = "") -> int:
+        """What the functions whose address is taken read at their entry (at any label of one entered in the middle); with
+        SITE: those its open call may reach."""
         v = 0
-        opened = set(self.open_sites)
+        opened = {at for at in self.open_sites if not site or at[0] == site}
         for n in self.taken.keys() | self.inner.keys() | {n for n, at in self.isites.items() if not opened.isdisjoint(at)}:
-            if n not in self.p.funcs:
+            if n not in self.p.funcs or site and not self._may_reach(site, n):
                 continue
             c = contracts().get(n) if self.p.funcs[n].arm else None
             if self.p.funcs[n].arm:
@@ -930,6 +1213,9 @@ class Analysis:
             else:
                 f = self.p.funcs[n]
                 for i in {0} | self.inner.get(n, set()):
+                    if i and self.p.texts is None and not (self._enterable(n, i) and self._may_reach(site, n, i)) or i == 0 and site and \
+                            not self._may_reach(site, n, 0):
+                        continue
                     if i < len(live[n]) and not (f.steps[i].kind == "opaque" and i < len(f.fn.ins) and f.fn.ins[i].op not in ("bx", "mov", "add")):
                         v |= live[n][i]             # (a label on a script macro after the code is data)
         return v
@@ -939,7 +1225,7 @@ class Analysis:
         c = contracts().get(name) if self.p.texts is None else None
         return mask(x for x in c["inputs"] if x in BIT) if c else (self.live0.get(name) or [ALL])[0]
 
-    def _handed_on(self, name: str, pool: str, words: dict[str, list[str]]) -> bool:
+    def _handed_on(self, name: str, pool: str, words: dict[str, list[str]], calls: tuple[int, ...] = ()) -> bool:
         """Does NAME let the table it loads from POOL, or a word read from it, out of its own code: stored outside the
         stack, given to a function that stores it or calls through it, returned to a caller that may read it? Then
         someone else may make the call (battleObject_initPanelTrail_80E25F0 keeps its record in the object,
@@ -949,7 +1235,10 @@ class Analysis:
         loads = {i for i, (s, x) in enumerate(zip(f.steps, f.fn.ins))
                  if s.kind == "op" and x.op.startswith(("ld", "adr")) and named.search(x.args)}
         handlers = tuple(sorted({h for t in words.get(pool, []) for h in self._closure(t, words) if h in self.p.funcs}))
+        self.gave = False
         back = self._follow(name, {i + 1: f.steps[i].writes & ALL & ~NZCV for i in loads}, loads, handlers, {})
+        if not calls and not self.gave:
+            return True                 # loaded, and called by nobody the walk met
         c = contracts().get(name) if self.p.texts is None else None
         return back is None or bool(back & (mask(c["outputs"]) if c else ALL))
 
@@ -966,6 +1255,9 @@ class Analysis:
         def into(callee: str, regs: int) -> int | None:
             given = regs & self._reads(callee)
             if not given:
+                return 0
+            if callee in TABLE_PARAM and given == BIT[TABLE_PARAM[callee]]:     # its call is that one's: _passed_tables()
+                self.gave = True
                 return 0
             if (callee, given) not in seen:
                 seen[callee, given] = 0             # a recursive call adds nothing new
@@ -1022,11 +1314,39 @@ class Analysis:
                     work.append(j)
         return back
 
-    def _tables_of(self, name: str, i: int, loads: dict[str, set[str]]) -> set[str]:
+    def _entries(self, pools: Iterable[str], words: dict[str, list[str]], inside: set[str], named: set[int]) -> set[tuple[str, int]] | None:
+        """(function, entry index) of everything in the tables of POOLS, in the source or the ROM; None: a label two functions have."""
+        p = self.p
+        tables = {w for pool in pools for t in words.get(pool, []) for w in self._closure(t, words)}
+        inner = {w for w in tables if w not in p.fns and w in inside}      # labels inside a function
+        if any(not p.owner.get(w) for w in inner):
+            return None
+        entries = {(w, 0) for w in tables if w in p.fns} | {(p.owner[w], p.fns[p.owner[w]].labels[w]) for w in inner}
+        # removed_8007FEA has no instruction (its address is a literal pool): the game has no such state
+        return {(n, i) for n, i in entries.union(*(self._rom_table(t, named) for t in tables)) if p.funcs[n].steps}
+
+    def _passed_tables(self, name: str, reg: str, loads: dict[str, set[str]]) -> dict[tuple[tuple[str, int], ...], set[str]]:
+        """Who gives NAME which table in REG (TABLE_PARAM): the calls on the way, NAME's own caller first -> the pool labels of
+        the tables; empty when one call is not known."""
+        out: dict[tuple[tuple[str, int], ...], set[str]] = {}
+        if name in self.taken or self.p.funcs[name].unknown:
+            return {}
+        for caller, i, _ in self.p.sites.get(name, []):
+            got = self._tables_of(caller, i, loads, reg, 1) or self._tables_of(caller, i, loads, reg)
+            if got:
+                out[((caller, i),)] = got
+            elif caller in TABLE_PARAM and (up := self._passed_tables(caller, TABLE_PARAM[caller], loads)):
+                out |= {((caller, i), *c): t for c, t in up.items()}        # hands on what it was given itself
+            else:
+                return {}
+        return out
+
+    def _tables_of(self, name: str, i: int, loads: dict[str, set[str]], reg: str = "", stage: int = 0) -> set[str]:
         """The pool labels of the tables that the register of the indirect call at NAME's instruction I comes out of
         (`ldr r1, POOL; ... ldr r0, [r1, r2]; ...; bx r0`), on every path to the call: walked backwards from it, over moves
         and the calls that leave the register alone. Empty when one path brings it from anywhere else: the function's entry,
-        the stack, a call's result, or a table in a register (2026-12-23: RunAIAttack gets one of its two tables in r0)."""
+        the stack, a call's result, or a table in a register (2026-12-23: RunAIAttack gets one of its two tables in r0). With REG: where that
+        register comes from at the call that passes it, a word of a table or (STAGE 1) the table's own address."""
         f = self.p.funcs[name]
         ins, steps = f.fn.ins, f.steps
         if self._entered is None:
@@ -1035,10 +1355,10 @@ class Analysis:
                               if s.kind in ("call", "tail", "ctail") and s.target is not None and s.target[1]}
         into: dict[int, list[int]] = {}
         for j, s in enumerate(steps):
-            if s.kind in ("jmp", "cjmp"):
-                into.setdefault(s.local, []).append(j)
+            for k in s.locals if s.kind == "switch" else (s.local,) if s.kind in ("jmp", "cjmp") else ():
+                into.setdefault(k, []).append(j)
         out: set[str] = set()
-        todo = [(i, frozenset([ins[i].args.split()[0].rstrip(",")]), 0)]
+        todo = [(i, frozenset([reg or ins[i].args.split()[0].rstrip(",")]), stage)]
         seen = set(todo)
         while todo:
             at, want, stage = todo.pop()
@@ -1063,7 +1383,7 @@ class Analysis:
         one register) or, STAGE 1, the table's address (the others are the index). -> (want, stage), a pool label when the
         table is loaded here, None when the trail ends."""
         x, s = self.p.funcs[name].fn.ins[j], self.p.funcs[name].steps[j]
-        if s.kind in ("jmp", "cjmp"):
+        if s.kind in ("jmp", "cjmp", "switch"):
             return want, stage
         if s.kind in ("call", "ctail", "icall"):
             c = contracts().get(s.target[0]) if s.kind == "call" and s.target is not None and s.target[1] == 0 else None
@@ -1150,11 +1470,13 @@ class Analysis:
                 k = kill.get(s.target[0], 0) if s.target and s.target[1] == 0 else 0
                 outs.append((i + 1, d | k))
             elif s.kind == "icall":
-                outs.append((i + 1, d))
+                outs.append((i + 1, d | self._table_kills(self.ientries.get((f.fn.name, i)), kill)))
             elif s.kind in ("jmp", "cjmp"):
                 outs.append((s.local, d))
                 if s.kind == "cjmp":
                     outs.append((i + 1, d))
+            elif s.kind == "switch":
+                outs += [(k, d) for k in s.locals]
             elif s.kind in ("tail", "ctail"):
                 k = kill.get(s.target[0], 0) if s.target and s.target[1] == 0 else 0
                 result = (d | k) if result is None else result & (d | k)
@@ -1181,14 +1503,22 @@ class Analysis:
         pop, sp adjustments, stores into saved slots) where every return must pop the saved lr (or `bx lr` with
         lr untouched) on a balanced frame; then everything that calls or tail-calls such a function."""
         p = self.p
-        self.shared: set[tuple[str, int]] = set()        # tail calls that take their frame along: walked together
-        for n, f in p.funcs.items():
-            if f.arm:
-                self.unwind[n] = "ARM code"
-                continue
-            why = self._walk_stack(f)
+        self.shared, self.plain = set(), set()
+        entered = {(n, 0) for n in p.funcs if n in self.taken or n in self.isites or n in self.chains or not p.sites.get(n)}
+        entered |= {t for ts in self.ientries.values() for t in ts}
+        entered |= {s.target for n, f in p.funcs.items() if p.texts is not None or n not in self.dead
+                    for s in f.steps if s.kind == "call" and s.target is not None}
+        entered |= {(n, 0) for n, f in p.funcs.items() if f.arm}
+        work = sorted(entered)
+        while work:                 # a function only ever entered with its caller's frame is walked there, not alone
+            n, at = work.pop()
+            f = p.funcs[n]
+            why = "ARM code" if f.arm else "" if n in BALANCED and p.texts is None else self._walk_stack(f, at)
             if why:
-                self.unwind[n] = why
+                self.unwind.setdefault(n, why)
+            for t in sorted({p.funcs[c].steps[i].target for c, i in self.plain} - entered):
+                entered.add(t)
+                work.append(t)
         changed = True
         while changed:
             changed = False
@@ -1196,7 +1526,7 @@ class Analysis:
                 if n in self.unwind:
                     continue
                 for i, s in enumerate(f.steps):
-                    if s.kind in ("call", "tail", "ctail") and (n, i) not in self.shared:
+                    if s.kind in ("call", "tail", "ctail") and ((n, i) not in self.shared or (n, i) in self.plain):
                         if s.target is None:
                             self.unwind[n] = "calls a function the analysis cannot find"
                         elif s.target[0] in self.unwind and s.target[0] != n:
@@ -1204,6 +1534,26 @@ class Analysis:
                         if n in self.unwind:
                             changed = True
                             break
+
+    def _never_run(self) -> None:
+        """self.dead: functions whose address is nowhere and that only such functions call (_closed(): the whole program is
+        known). They ask nothing of what they call, and their calls reach nobody."""
+        p = self.p
+        alive = {n for n, f in p.funcs.items() if n in self.taken or f.unknown or f.arm}
+        work = list(alive)
+        targets: dict[str, set[str]] = {}
+        for t, at in (*self.isites.items(), *((t, {at for c in cs for at in c}) for t, cs in self.chains.items())):
+            for n, _ in at:
+                targets.setdefault(n, set()).add(t)
+        while work:
+            n = work.pop()
+            for t in {s.target[0] for s in p.funcs[n].steps if s.kind in ("call", "tail", "ctail") and s.target} | targets.get(n, set()):
+                if t not in alive:
+                    alive.add(t)
+                    work.append(t)
+        self.dead = set(p.funcs) - alive
+        if p.texts is None:                 # (in a unit test the function nobody calls stands for the code that runs)
+            self.open_sites = [at for at in self.open_sites if at[0] not in self.dead]
 
     def _walk_stack(self, f: Func, at: int = 0, start: tuple = ((), True, frozenset()), depth: int = 0) -> str:
         """Why F, entered at AT with the stack state START, may return elsewhere; '' when it returns to the caller of
@@ -1228,7 +1578,7 @@ class Analysis:
             a = x.args.replace(" ", "")
             if "sp,#" in a:
                 a = re.sub(r"(?<=sp,#)([A-Za-z_]\w*)\b", lambda m: self.p.equate(m[1]), a)
-            if s.kind == "opaque" and (f.fn.name, i) in self.itargets:
+            if s.kind == "opaque" and ((f.fn.name, i) in self.itargets or self.p.whole and x.op == "bx" and not stack and lr_ra):
                 if stack or not lr_ra:
                     return f"jumps through a table with its frame or lr changed at {x.loc()}"
                 continue
@@ -1249,7 +1599,7 @@ class Analysis:
                         return f"returns with {len(stack)} words left on its stack at {x.loc()}"
                 elif x.op in ("bx", "mov"):
                     reg = x.args.split()[0] if x.op == "bx" else "lr"
-                    if stack or not (lr_ra if reg == "lr" else reg in ra):
+                    if stack or not (lr_ra if reg == "lr" else reg in ra or (f.fn.name, i) in self.lr_in_r12):
                         return f"returns through {reg}, which may not hold its lr, at {x.loc()}"
                 continue
             if s.kind in ("tail", "ctail"):
@@ -1260,11 +1610,15 @@ class Analysis:
                     if why:
                         return f"tail-calls {s.target[0]} with its frame at {x.loc()}: {why}"
                     self.shared.add((f.fn.name, i))
+                elif s.target is not None:
+                    self.plain.add((f.fn.name, i))
                 if s.kind == "ctail":
                     nxt.append(i + 1)
             elif s.kind in ("call", "icall"):
                 lr_ra, ra = False, frozenset()
                 nxt.append(i + 1)
+            elif s.kind == "switch":
+                nxt += s.locals
             elif s.kind in ("jmp", "cjmp"):
                 nxt.append(s.local)
                 if s.kind == "cjmp":
@@ -1360,14 +1714,17 @@ class Analysis:
                         t, idx = s.target
                         callee_in = inputs.get(t, [ALL] * (idx + 1))[idx] if idx < len(inputs.get(t, [])) else ALL
                         k_ = self.kill.get(t, 0) if idx == 0 else 0
+                        if (name, i) in self.queued:
+                            reg, args = QUEUES[t]
+                            callee_in &= ~mask(args) | self._table_inputs(tuple((q, 0) for q in self.queued[name, i]), inputs)
                         v = ((callee_in if gen else 0) | (after & ~k_))
                 elif k == "icall":
-                    ts = self.itargets.get((name, i))
-                    v = after | ((self.open_in if gen else 0) if ts is None else self._table_inputs(ts, inputs) if gen else 0)
-                elif k == "opaque" and (ts := self.itargets.get((name, i))) is not None:       # `bx rN`: a tail call
-                    v = ret_live | (self._table_inputs(ts, inputs) if gen else 0)
+                    ts = self.ientries.get((name, i))
+                    v = after & ~self._table_kills(ts) | ((self._open_in(name) if gen else 0) if ts is None else self._table_inputs(ts, inputs) if gen else 0)
+                elif k == "opaque" and (ts := self.ientries.get((name, i))) is not None:       # `bx rN`: a tail call
+                    v = ret_live & ~self._table_kills(ts) | (self._table_inputs(ts, inputs) if gen else 0)
                 elif k == "opaque" and self.open_in != ALL and i < len(f.fn.ins) and f.fn.ins[i].op == "bx":
-                    v = ret_live | (self.open_in if gen else 0)
+                    v = ret_live | (self._open_in(name) if gen else 0)
                 elif k in ("jmp", "cjmp"):
                     tgt = live[s.local] if s.local < n else unknown_live
                     v = tgt | (s.reads if gen else 0) | (after if k == "cjmp" else 0)
@@ -1381,6 +1738,10 @@ class Analysis:
                         k_ = self.kill.get(t, 0) if idx == 0 else 0
                         v = (callee_in if gen else 0) | (ret_live & ~k_)
                     v |= (s.reads if gen else 0) | (after if k == "ctail" else 0)
+                elif k == "switch":
+                    v = 0
+                    for j in s.locals:
+                        v |= live[j] if j < n else unknown_live
                 elif k == "ret":
                     v = ret_live & ~s.popped
                 else:
@@ -1390,10 +1751,18 @@ class Analysis:
                     changed = True
         return live
 
-    def _table_inputs(self, targets: tuple[str, ...], inputs: dict[str, list[int]]) -> int:
+    def _table_kills(self, targets: tuple[tuple[str, int], ...] | None, kill: dict[str, int] | None = None) -> int:
+        """What every function the indirect call may reach writes on every path (_must_kill()); nothing when they are not known."""
+        v = ALL if targets else 0
+        for t, i in targets or ():
+            v &= (self.kill if kill is None else kill).get(t, 0) if i == 0 else 0
+        return v
+
+    def _table_inputs(self, targets: tuple[tuple[str, int], ...], inputs: dict[str, list[int]]) -> int:
         v = 0
-        for t in targets:
-            v |= (inputs.get(t) or [ALL])[0]
+        for t, i in targets:
+            got = inputs.get(t) or [ALL]
+            v |= got[i] if i < len(got) else ALL
         return v
 
     def _inputs(self) -> None:
@@ -1415,6 +1784,9 @@ class Analysis:
                     changed = True
             if self.open_sites and (reads := self.open_in | self._open_reads(live)) != self.open_in:
                 self.open_in, changed = reads, True
+            for site in {n for n, _ in self.open_sites if n in OPEN_FROM} if p.texts is None and self.open_in != ALL else ():
+                if (reads := self.open_of.get(site, 0) | self._open_reads(live, site)) != self.open_of.get(site):
+                    self.open_of[site], changed = reads, True
         self.live0 = live
         self.rounds = rounds
 
@@ -1429,6 +1801,39 @@ class Analysis:
             return ALL, 0
         return self.live0[caller][i + 1], self.pass_[caller][i + 1]
 
+    def _rows(self, root: str, words: dict[str, list[str]]) -> dict[str, set[tuple[str, int]]]:
+        """PAIRED: a table that ROOT passes on -> the functions it calls afterwards, from the words of the two tables in the ROM.
+        Empty when the two do not have a row for each other."""
+        _, tables, _, nexts = PAIRED[root]
+        n, at = len(words.get(tables, [])), getattr(self, "_at", {})
+        if n != len(words.get(nexts, [])) or tables not in at or nexts not in at:
+            return {}
+
+        def row(label: str, k: int) -> int:
+            o = at[label] - 0x08000000 + 4 * k
+            return int.from_bytes(self._rom[o:o + 4], "little")
+        out: dict[str, set[tuple[str, int]]] = {}
+        for k, t in enumerate(words[tables]):
+            v = row(nexts, k)
+            if row(tables, k) != at.get(t) or v not in self._odd:
+                return {}
+            out.setdefault(t, set()).add((self._odd[v], self._label_at.get(v & ~1, 0)))
+        return out
+
+    def _after_row(self, root: str, i: int, call: int, target: tuple[str, int]) -> tuple[int, int]:
+        """after() the call at ROOT's instruction I when the indirect call at CALL goes to TARGET."""
+        keep = self.ientries[root, call]
+        self.ientries[root, call] = (target,)
+        try:
+            f = self.p.funcs[root]
+            return self._liveness(f, 0, True, self.live0)[i + 1], self._liveness(f, ALL, False, self.live0)[i + 1]
+        finally:
+            self.ientries[root, call] = keep
+
+    def _returns_to(self, caller: str, i: int) -> bool:
+        """The call at CALLER's instruction I comes back there (not a tail call)."""
+        return self.p.funcs[caller].steps[i].kind in ("call", "icall")
+
     def _callers(self) -> None:
         p = self.p
         for n, f in p.funcs.items():
@@ -1438,15 +1843,17 @@ class Analysis:
             if n in self.unwind:
                 why.append("may not return to its caller: " + self.unwind[n])
             if n in self.taken and self.open_sites:
-                self.isites.setdefault(n, []).extend(self.open_sites)
-            if not p.sites.get(n) and not self.isites.get(n):
+                self.isites.setdefault(n, []).extend(at for at in self.open_sites if self._may_reach(at[0], n))
+            if not p.sites.get(n) and not self.isites.get(n) and not self.chains.get(n):
                 why.append("no call site found")
             if why:
                 self.why[n] = why
         # a function that nothing calls and whose address is nowhere (_closed()) never runs: it asks nothing of the
         # functions it calls (its own answer stays unknown: caller_live())
-        never = {n for n, w in self.why.items() if self.open_sites and w == ["no call site found"]}
+        never = self.dead
         cl = {n: (ALL if n in self.why and n not in never else self.arm_live if n in self.taken else 0) for n in p.funcs}
+        rows = {(root, i, call, t): self._after_row(root, i, call, t) for (_, (root, i)), nexts in self.rows.items()
+                for call, t in nexts if (root, call) in self.ientries}
         changed = True
         while changed:
             changed = False
@@ -1460,6 +1867,26 @@ class Analysis:
                         v |= a | (cl[caller] & ps)
                     else:
                         v |= cl[caller]
+                if v != cl[callee]:
+                    cl[callee] = v
+                    changed = True
+            for callee, chains in self.chains.items():
+                if callee in self.why:
+                    continue
+                v = cl[callee]
+                for chain in chains:
+                    reach = ALL
+                    for caller, i in chain:
+                        if self._returns_to(caller, i):
+                            got = [rows[caller, i, *n] for n in self.rows.get((callee, (caller, i)), ()) if (caller, i, *n) in rows]
+                            a, ps = self.after(caller, i)
+                            if got:
+                                a, ps = 0, 0
+                                for x, y in got:
+                                    a, ps = a | x, ps | y
+                            v |= a & reach
+                            reach &= ps
+                    v |= cl[caller] & reach
                 if v != cl[callee]:
                     cl[callee] = v
                     changed = True
@@ -1575,8 +2002,8 @@ def indirect_inputs(name: str) -> set[str]:
     reads = 0 if f is not None and not f.arm else ALL
     at = [i for i, s in enumerate(f.steps) if s.kind in ("icall", "opaque")] if reads == 0 else []
     for i in at:
-        ts = a.itargets.get((name, i))
-        reads |= a.open_in if ts is None else a._table_inputs(ts, a.live0)
+        ts = a.ientries.get((name, i))
+        reads |= a._open_in(name) if ts is None else a._table_inputs(ts, a.live0)
     return set(names_of(reads if at else ALL))
 
 

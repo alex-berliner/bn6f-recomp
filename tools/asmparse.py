@@ -23,7 +23,7 @@ import re
 
 START = re.compile(r"^\s*(?:thumb|arm)_(?:func|local)_start\b")
 END = re.compile(r"^\s*(?:thumb|arm)_func_end\b")
-LABEL = re.compile(r"^(\.?\w+):|^(\.\w+)\s*$")
+LABEL = re.compile(r"^(\.?\w+)::?|^(\.\w+|(?:loc|if)_[0-9A-F]{7})\s*$")
 REG = re.compile(r"\b(r(?:1[0-2]|[0-9])|sp|lr|pc)\b")
 COND = {"beq", "bne", "bcs", "bcc", "bhs", "blo", "bmi", "bpl", "bvs", "bvc", "bhi", "bls", "bge", "blt", "bgt", "ble"}
 TRACK = [f"r{i}" for i in range(13)]

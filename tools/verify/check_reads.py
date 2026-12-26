@@ -10,6 +10,7 @@
 (b) After a function returns, no instruction reads one of its outputs that the analysis calls unread, before a write. The
     outputs that REV's version of contract_outputs.py still called read are counted on their own: they are what a change of
     the rules has to prove.
+A copy into a call queue (contract_outputs.QUEUES) is no such read: the queued function's own reads are what counts.
 Exit status 1 with a counterexample. Results of a route are kept in DIR (default build/reads) while rules and ROM stay.
 --recorded KEY judges the results of DIR/KEY by today's rules, when those watch no output that KEY's did not."""
 from __future__ import annotations
@@ -151,7 +152,7 @@ def judge(a, places: Places, total: dict) -> tuple[collections.Counter, list[str
     for f, idx in a.inner.items():
         for lab, i in p.fns[f].labels.items():
             if i in idx and lab in places.elf:
-                inner[places.elf[lab] & ~1] = f
+                inner[places.elf[lab] & ~1] = (f, i)
 
     def half(x: int) -> int:
         o = x - 0x08000000
@@ -182,7 +183,7 @@ def judge(a, places: Places, total: dict) -> tuple[collections.Counter, list[str
             continue
         at = places.site.get(s)
         f = by_addr.get(t & ~1)
-        name = f or inner.get(t & ~1)
+        name, entry = (f, 0) if f else inner.get(t & ~1, (None, 0))
         where = f"{at[0] if at else '?'} {s:#010x} -> {t:#010x} {name or places.function(t & ~1)}, {n} times"
         if at is None and half(s) == 0x46F7 and behind_call(t):
             seen["return"] += 1                             # `mov pc, lr` that the source writes as a `.word`
@@ -202,10 +203,13 @@ def judge(a, places: Places, total: dict) -> tuple[collections.Counter, list[str
             ok = f is None and (behind_call(t) or places.function(t & ~1) in p.arm)
             seen["return"] += 1
         elif at in a.itargets:
-            ok = f in a.itargets[at]
+            ok = (name, entry) in a.ientries[at]
             seen["table"] += 1
+        elif kind == "switch":
+            ok = t & ~1 in {places.elf[lab] & ~1 for lab, i in p.fns[at[0]].labels.items() if i in fn.steps[at[1]].locals and lab in places.elf}
+            seen["switch"] += 1
         elif at in opened:
-            ok = (name in a.taken or f is not None) and (name in a.why or at in a.isites.get(name, ())) or \
+            ok = (name in a.taken or f is not None) and (name in a.why or at in a.isites.get(name, ()) and a._may_reach(at[0], name, entry)) or \
                 kind == "opaque" and f is None and (behind_call(t) or places.function(t & ~1) == at[0])   # returns, `bx pc`
             seen["any address taken"] += 1
         else:
@@ -217,6 +221,8 @@ def judge(a, places: Places, total: dict) -> tuple[collections.Counter, list[str
         f = by_addr.get(x & ~1)
         if f and a.why.get(f) == ["no call site found"] and a.open_sites:
             bad.append(f"runs, but nothing is said to call it: {f}, {n} times")
+        elif f in a.dead:
+            bad.append(f"runs, but is said to be dead: {f}, {n} times")
     return seen, bad
 
 
@@ -290,10 +296,14 @@ def main() -> int:
     print(f"    newly unread against {o.against}: {len(dropped)} in {len({n for n, _ in dropped})} functions, "
           f"{len(dropped & held)} in {len({n for n, _ in dropped & held})} functions watched")
     reads = collections.defaultdict(list)
+    kept = set()                # stored for a queued call, which the analysis gives its own reads (contract_outputs.QUEUES)
     for (x, r, pc, same), n in total["read"].items():
-        if co.NAMES[r] in new[by_entry[x]]:
+        if co.NAMES[r] in new[by_entry[x]] and places.function(pc) in co.QUEUES and co.NAMES[r] in co.QUEUES[places.function(pc)][1]:
+            kept.add((by_entry[x], co.NAMES[r]))
+        elif co.NAMES[r] in new[by_entry[x]]:
             reads[by_entry[x], co.NAMES[r]].append((pc, same, n))
     fresh = {k for k in reads if k in dropped}
+    print(f"    copied into a call queue, not counted: {len(kept)}")
     print(f"    counterexamples: {len(fresh)} newly unread, {len(reads) - len(fresh)} others")
     for k in sorted(reads, key=lambda k: (k not in fresh, k))[:80]:
         print("   ", "NEW" if k in fresh else "old", *k, "; ".join(f"read at {pc:#010x} {places.function(pc)}, {n} times" + (", value as at entry" if same else "")

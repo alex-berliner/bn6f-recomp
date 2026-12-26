@@ -25,6 +25,9 @@ def contracts(monkeypatch):
     monkeypatch.setattr(unwrap, "_OUTPUTS", {"E": {"r0", "r1", "r4", "nz"}, "X": {"r0"}})
     monkeypatch.setattr(co, "_CONTRACTS", {"E": {"inputs": set(), "outputs": {"r0", "r1", "r4", "nz"},
                                                  "clobbers": {"r2", "r3", "c", "v"}, "preserved": {"r4"}}})
+    monkeypatch.setenv("CONTRACT_OUTPUTS_NO_CACHE", "1")       # these contracts must not end up in build/real-outputs.json
+    monkeypatch.setattr(co, "_CACHED", None)
+    monkeypatch.setattr(co, "_INPUTS", {})
     monkeypatch.setattr(unwrap, "REAL_OUTPUTS", False)
 
 

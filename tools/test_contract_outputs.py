@@ -3,6 +3,7 @@
 Each test gives the analysis a small assembly file and reads what the callers of a function read after it
 returns. A function with no call site (Top) is an entry the analysis cannot see the callers of: they read
 everything, so whatever Top itself does not overwrite stays live through it."""
+import functools
 import sys
 from pathlib import Path
 
@@ -247,10 +248,11 @@ def test_a_label_nobody_names_is_the_rest_of_the_table_before_it():
     assert [set(v) for v in a.itargets.values()] == [{"F", "G"}]
 
 
-def test_a_table_with_a_label_inside_a_function_leaves_its_call_open():
+def test_a_table_with_a_label_inside_a_function_is_entered_there():
     a = whole(fn("Top", "push {lr}\nldr r1, poolT\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\npop {pc}")
               + "poolT:\n\t.word off_T\noff_T:\n\t.word F+1\n\t.word mid+1\n" + fn("F", LEAF) + fn("G", "mov r0, #0\nmid:\nmov r1, r3\nbx lr"))
-    assert not a.itargets and len(a.open_sites) == 1 and a.open_in & co.BIT["r3"]
+    assert not a.open_sites and [set(t) for t in a.ientries.values()] == [{("F", 0), ("G", 1)}]
+    assert "r3" in co.names_of(a._liveness(a.p.funcs["Top"], 0, True, a.live0)[0])
 
 
 def frame(body: str) -> list[list[str]]:
@@ -262,3 +264,57 @@ def frame(body: str) -> list[list[str]]:
 def test_frame_reads_tell_an_argument_from_a_saved_register():
     assert frame("push {r0, r4, lr}\nldr r0, [sp, #0]\nadd sp, #4\npop {r4, pc}") == [["r0"]]
     assert frame("push {r4, lr}\nmov r4, #1\npop {r4, pc}") == [[]]
+
+
+def test_labels_with_two_colons_or_none():
+    a = analyse(fn("Top", "push {lr}\nbl F\nmov r1, #1\nstr r1, [r0]\npop {pc}").replace("Top:", "Top::")
+                + fn("F", "cmp r0, #0\nbeq loc_8001234\nmov r0, #1\nloc_8001234\nmov r1, #2\nbx lr").replace("\tloc_8001234\n", "loc_8001234\n"))
+    live = regs(a, "F")
+    assert "r0" in live and "r1" not in live
+
+
+def test_a_switch_stays_in_its_function():
+    body = "cmp r0, #1\nbhi out\nlsl r0, r0, #2\nldr r1, poolS\nadd r0, r0, r1\nldr r0, [r0]\nmov pc, r0\none:\nmov r2, #1\nb out\ntwo:\nmov r2, r3\nout:\nmov r0, #0\nmov pc, lr"
+    a = whole(fn("Top", "push {lr}\nbl F\nmov r1, #1\nmov r3, #0\npop {pc}") + fn("F", body) + "poolS:\n\t.word table\ntable:\n\t.word one\n\t.word two\n")
+    f = a.p.funcs["F"]
+    assert [f.fn.ins[i].text().split(":")[0] for s in f.steps if s.kind == "switch" for i in sorted(s.locals)] == ["mov r2, #1", "mov r2, r3"]
+    assert "r3" in co.names_of(a._liveness(f, 0, True, a.live0)[0])
+
+
+def test_a_leading_push_of_a_register_nobody_loads_is_no_read():
+    asm = fn("Top", "push {lr}\nbl F\nmov r2, #0\nbl G\npop {pc}") + fn("F", LEAF)
+    assert "r1" not in regs(analyse(asm + fn("G", "push {r1, lr}\nmov r1, #0\nadd sp, #4\npop {pc}")), "F")
+    assert "r1" in regs(analyse(asm + fn("G", "push {r1, lr}\nldr r0, [sp, #0]\nadd sp, #4\npop {pc}")), "F")
+
+
+def test_a_call_through_a_table_kills_what_all_its_functions_write():
+    asm = fn("Top", "push {lr}\nbl F\nldr r1, poolT\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\nstr r2, [r3]\npop {pc}") + \
+        "poolT:\n\t.word off_T\noff_T:\n\t.word G+1\n\t.word H+1\n" + fn("F", LEAF)
+    a = analyse(asm + fn("G", "mov r2, #0\nmov r3, #0\nbx lr") + fn("H", "mov r2, #1\nbx lr"))
+    assert "r3" in regs(a, "F") and "r2" not in regs(a, "F")
+
+
+# ── facts about the game ───────────────────────────────────────────────────────────────────────────────────
+
+@functools.lru_cache(1)
+def game() -> co.Analysis:
+    return co.analysis()
+
+
+def test_every_fact_names_something_in_the_game():
+    p, words = game().p, game()._at
+    for facts in (co.NAMED_TABLES, co.TABLE_PARAM, co.BALANCED, co.QUEUES, co.PAIRED, co.OPEN_FROM):
+        assert not [n for n in facts if n not in p.fns]
+    assert not [t for ts in co.NAMED_TABLES.values() for t in ts if t.startswith("off_80") and t not in words]
+
+
+def test_paired_tables_have_a_row_for_each_other():
+    assert {root for _, (root, _) in game().rows} == set(co.PAIRED)
+    for root, (first, _, second, _) in co.PAIRED.items():
+        steps = game().p.funcs[root].steps
+        assert steps[first].kind == "call" and steps[second].kind == "icall"
+
+
+def test_dead_code_is_never_called_from_live_code():
+    a = game()
+    assert not [n for n, f in a.p.funcs.items() if n not in a.dead for s in f.steps if s.target in a.dead and s.target is not None]
