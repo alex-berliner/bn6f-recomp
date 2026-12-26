@@ -7236,12 +7236,8 @@ enum {
     FIRST_ALTERNATE_MASK_PAIR = 2    /* one pair per alliance comes before it */
 };
 
-typedef struct {
-    u32 verdict;    /* 1 if the object may move onto the panel, else 0 */
-    u32 row;        /* second result of the last panel routine */
-} PanelMoveCheck;
 
-static PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleObject *obj) {
+PanelMoveCheck player_object_moving_to_panel_check(u32 column, u32 row, BattleObject *obj) {
     PanelOnGrid at = panel_on_grid(column, row);
     if (!at.valid)
         return (PanelMoveCheck){ 0, at.row };

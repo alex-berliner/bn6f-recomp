@@ -1293,14 +1293,7 @@ static inline bool call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24 call_PlaySoundEffect_pet_randomEncounterRewardStep_808CD24(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24){ R2, R4, R5, R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 /* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
@@ -1308,55 +1301,48 @@ static inline void call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_
     story_flag_set_from_immediate(high, low);
 }
 
+enum {
+    FIRST_PET_AREA_ID = 0xC0,           /* area byte of the first entry in each flag list */
+    FIRST_REWARD_EVENT_HIGH = 0x0B,     /* EVENT_BF1: some area reward was already granted */
+    FIRST_REWARD_EVENT_LOW = 0xF1,
+    FIRST_REWARD_JINGLE_SOUND = 0xD4
+};
+
 /*
  * Pet random-encounter reward step.
  *
  * Each AI mode owns a table of u16 "area reward" flag IDs indexed by the
- * pet's area byte (stored as area + 0xC0).  If this area's flag is still
- * clear, set it.  The very first time any reward is granted (tracked by
- * EVENT_BF1 in flag group 0xB, bit 0xF1), also play the jingle.
- *
- * r2, r5, r10 are passed through; PlaySoundEffect may alter r2 so we
- * return its post-call value.
+ * pet's area byte.  If this area's flag is still clear, set it.  The very
+ * first time any reward is granted (tracked by EVENT_BF1), also play the
+ * jingle.
  */
-
-
-RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, Toolkit *r10)
+void pet_randomEncounterRewardStep_body(u32 sound_param)
 {
-    RewardStepResult out = { r2, r5, r10 };
-
     /* Pet AI battle-state pointer; query the active AI mode for this map group. */
     Rec_pet_randomEncounterRewardStep_body_aiState *aiState = (Rec_pet_randomEncounterRewardStep_body_aiState *)dword_808CA44;
     u32 mode = call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterRewardStep_808CD24();
 
     /* Pick this mode's flag-ID list, then the entry for the current area. */
     u16 *flagList = off_808CD68[mode];
-    u32 area = aiState->unk_05;               /* area byte lives at +5, base 0xC0 */
-    u16 flag = flagList[(area - 0xC0)];
+    u32 area = aiState->unk_05;               /* area byte */
+    u16 flag = flagList[area - FIRST_PET_AREA_ID];
 
     /* If the area reward flag is already set, nothing to do. */
-    if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag))           /* Z set = flag not set yet */
-        return out;
+    if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag))
+        return;
 
     call_SetEventFlag_pet_randomEncounterRewardStep_808CD24(flag);
 
-    /* First reward ever: play the jingle once (EVENT_BF1 tracks it). */
-    if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(0xB, 0xF1)) {  /* Z set = BF1 not yet set */
-        call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24 sfx = call_PlaySoundEffect_pet_randomEncounterRewardStep_808CD24(0xD4, r2);
-        out.r2 = sfx.r2;
-        out.r10 = G(Toolkit, sfx.r10);
-        call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(0xB, 0xF1);
+    /* First reward ever: play the jingle once. */
+    if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(FIRST_REWARD_EVENT_HIGH, FIRST_REWARD_EVENT_LOW)) {
+        play_sound_effect(FIRST_REWARD_JINGLE_SOUND, sound_param);
+        call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(FIRST_REWARD_EVENT_HIGH, FIRST_REWARD_EVENT_LOW);
     }
-
-    return out;
 }
 
-/* pet_randomEncounterRewardStep_808CD24(r2, r5, r10) -> r2, r5, r10 */
+/* pet_randomEncounterRewardStep_808CD24(r2, r5, r10) -> r2, r5, r10 (all left as they were) */
 Next pet_randomEncounterRewardStep_808CD24(void) {
-    RewardStepResult out = pet_randomEncounterRewardStep_body(R2, R5, G(Toolkit, R10));
-    R2  = out.r2;
-    R5  = out.r5;
-    R10 = (u32)(uintptr_t)out.r10;
+    pet_randomEncounterRewardStep_body(R2);
     RETURN_TO_CALLER();
 }
 

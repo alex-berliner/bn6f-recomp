@@ -511,13 +511,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* register form: generated wrapper: HalfwordFill has no typed C interface yet */
-static inline void call_HalfwordFill(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(HalfwordFill);
-}
+u32 fill_halfwords_HalfwordFill(u32 dest, u32 halfword_count, u32 fill_value);
 
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
 /* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
@@ -525,22 +519,39 @@ static inline void call_ByteFill(u8 *buffer, u32 count, u32 value) {
     fill_bytes_down(buffer, count, (u8)value);
 }
 
-/* Clears the 0x50-byte uncompressed sprite state block at byte_200DCA0, stores
- * slot_value at its 0x4c word, fills the halfword table at +4 (0x18 entries)
- * with 0x7FFF, and fills the byte table at +0x1C (0x30 bytes) with 0xFF.
- * The original restores r5 from the stack, so the caller's r5 is unchanged. */
-void init_uncomp_sprite_state(u32 slot_value) {
-    u32 state = A_byte_200DCA0;
+enum {
+    STATE_HALFWORD_TABLE_OFFSET = 0x4,
+    STATE_HALFWORD_TABLE_BYTES = 0x18,
+    STATE_HALFWORD_TABLE_FILL = 0x7FFF,
+    STATE_BYTE_TABLE_BYTES = 0x30,
+    STATE_BYTE_TABLE_FILL = 0xFF
+};
 
-    call_ZeroFillByWord(state, ZERO_FILL_STATE_RECORD);
-    ST32(state + (A_dword_200DCEC - 0x200DCA0), slot_value);
-    call_HalfwordFill(state + 4, 0x18, 0x7FFF);   /* 0x80 << 24, inverted, >> 16 */
-    call_ByteFill(G(u8, state + 0x1C), 0x30, 0xFF);
+/* Uncompressed sprite state block, layout as this function uses it. */
+typedef struct {
+    u8 unk_00[STATE_HALFWORD_TABLE_OFFSET];
+    u8 HalfwordTable[STATE_HALFWORD_TABLE_BYTES];
+    u8 ByteTable[STATE_BYTE_TABLE_BYTES];
+    u32 SpriteData;
+} UncompSpriteState;
+
+/* Clears the uncompressed sprite state block, records the sprite data pointer
+ * in its last word, then pre-fills its halfword table and byte table. */
+void init_uncomp_sprite_state(u32 slot_value) {
+    UncompSpriteState *state = (UncompSpriteState *)byte_200DCA0;
+
+    call_ZeroFillByWord(A_byte_200DCA0, ZERO_FILL_STATE_RECORD);
+    dword_200DCEC = slot_value;
+    fill_halfwords_HalfwordFill(A_byte_200DCA0 + STATE_HALFWORD_TABLE_OFFSET,
+                                STATE_HALFWORD_TABLE_BYTES, STATE_HALFWORD_TABLE_FILL);
+    call_ByteFill(state->ByteTable, STATE_BYTE_TABLE_BYTES, STATE_BYTE_TABLE_FILL);
 }
 
 /* initUncompSpriteState_80028d4(r0 = slot value) -> (r5 unchanged) */
 Next initUncompSpriteState_80028d4(void) {
+    u32 entry_r3 = R3;
     init_uncomp_sprite_state(R0);
+    R3 = entry_r3;
     RETURN_TO_CALLER();
 }
 

@@ -1194,15 +1194,6 @@ Next object_delayedSoundAndAnims(void) {
 }
 
 /* ── battle_exitTransitionLoadGfxAnimsAfterWait_8038E14 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_sub_8038E14;
-/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
-static inline call_LoadGFXAnim_result_sub_8038E14 call_LoadGFXAnim_sub_8038E14(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(LoadGFXAnim);
-    return (call_LoadGFXAnim_result_sub_8038E14){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
 static inline void call_battle_resetEStructRecords_8046664_sub_8038E14(void) {
@@ -1215,33 +1206,43 @@ static inline void call_battle_initEmotionEntriesType3A(void) {
     init_emotion_entries_type3A();
 }
 
-/* Fields of the animation object at r5 (offsets from the disassembly). */
-#define OBJ_STATE_OFFSET_sub_8038E14   2     /* byte: state, set to 0x28 when the timer runs out */
-#define OBJ_TIMER_OFFSET_sub_8038E14   4     /* halfword: frames left before the next step */
-#define STATE_AFTER_TIMER_sub_8038E14  0x28
-#define TIMER_RELOAD_sub_8038E14       0xD6
+void load_gfx_anim(Rec_load_gfx_anim_script *script);
 
-/* Count the object's timer down by one frame. When it reaches zero, load the
- * two battle GFX animations, reset the emotion records, and move the object to
- * its next state with the timer reloaded. */
-static void tick_gfx_timer(Rec_tick_gfx_timer_obj *obj) {
-    u16 timer = (u16)((u32)obj->unk_04 - 1);
-    obj->unk_04 = timer;
-    if (timer != 0)
-        return;
+enum {
+    STATE_AFTER_WAIT_battle_exitTransitionLoadGfxAnimsAfterWait_8038E14 = 0x28,     /* exit transition state that follows the wait */
+    NEXT_WAIT_FRAMES = 0xD6      /* timer value for that state */
+};
 
-    call_LoadGFXAnim_sub_8038E14(A_byte_80387FC);
-    call_LoadGFXAnim_sub_8038E14(A_byte_803888C);
+/* Count the transition's wait timer down by one frame. When it reaches zero, load
+ * the two battle GFX animations, reset the scene records, set up the emotion
+ * entries, and move to the next state with the timer reloaded.
+ * Returns the value the caller gets back: `while_waiting` until the wait ends,
+ * then `after_loading`, which is what loading the animations leaves behind. */
+static u32 tick_gfx_timer(Rec_tick_gfx_timer_obj *obj,
+                          Rec_load_gfx_anim_script *first_script,
+                          Rec_load_gfx_anim_script *second_script,
+                          u32 while_waiting,
+                          u32 after_loading) {
+    if (--obj->unk_04 != 0)
+        return while_waiting;
+
+    load_gfx_anim(first_script);
+    load_gfx_anim(second_script);
     call_battle_resetEStructRecords_8046664_sub_8038E14();
     call_battle_initEmotionEntriesType3A();
 
-    obj->unk_02 = STATE_AFTER_TIMER_sub_8038E14;
-    obj->unk_04 = TIMER_RELOAD_sub_8038E14;
+    obj->unk_02 = STATE_AFTER_WAIT_battle_exitTransitionLoadGfxAnimsAfterWait_8038E14;
+    obj->unk_04 = NEXT_WAIT_FRAMES;
+    return after_loading;
 }
 
-/* battle_exitTransitionLoadGfxAnimsAfterWait_8038E14(r5 = object) -> (nothing; r0, r1 and the flags are clobbered) */
+/* battle_exitTransitionLoadGfxAnimsAfterWait_8038E14(r5 = object) -> (r3 as LoadGFXAnim leaves it once the wait ends) */
 Next battle_exitTransitionLoadGfxAnimsAfterWait_8038E14(void) {
-    tick_gfx_timer(G(Rec_tick_gfx_timer_obj, R5));
+    R3 = tick_gfx_timer(G(Rec_tick_gfx_timer_obj, R5),
+                        G(Rec_load_gfx_anim_script, A_byte_80387FC),
+                        G(Rec_load_gfx_anim_script, A_byte_803888C),
+                        R3,
+                        R12);
     RETURN_TO_CALLER();
 }
 
@@ -6979,17 +6980,7 @@ static inline call_sub_803C458_result call_sub_803C458(void) {
     return (call_sub_803C458_result){ result.first_table, result.second_table };
 }
 
-typedef struct { u32 r3, r5, r6, r7; } call_sprite_drawGlyphString_result_rfu_drawConnectedPlayerRow_803A1D8;
-/* register form: generated wrapper: sprite_drawGlyphString has no typed C interface yet */
-static inline call_sprite_drawGlyphString_result_rfu_drawConnectedPlayerRow_803A1D8 call_sprite_drawGlyphString_rfu_drawConnectedPlayerRow_803A1D8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(sprite_drawGlyphString);
-    return (call_sprite_drawGlyphString_result_rfu_drawConnectedPlayerRow_803A1D8){ R3, R5, R6, R7 };
-}
+void draw_glyph_string(u32 start_x, u32 y, u32 palette, u32 text_ptr, u32 max_chars, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr);
 
 void set_row_style_flag(u32 row_bit, u32 clear_mode);
 /* generated wrapper: submenu_setRowStyleFlag calls its typed function set_row_style_flag directly (C values, no guest registers) */
@@ -6997,24 +6988,40 @@ static inline void call_submenu_setRowStyleFlag_rfu_drawConnectedPlayerRow_803A1
     set_row_style_flag(row_bit, clear_mode);
 }
 
-/* Draw one connected player's row: a name glyph string on the left, a second
- * glyph string on the right, then set the row's style flag.
- * player: the player's connection record (name fields at +0x24 and +0x26).
+/* Draw one connected player's row: a glyph string on the left, a second
+ * glyph string on the right, then update the row's style flag.
+ * player: the player's connection record (the two strings' lengths at +0x24 and +0x26).
  * row: the row index on screen. */
-#define PLAYER_ROW_ORIGIN_Y  0x23
-#define PLAYER_ROW_STRIDE    0x20
+enum {
+    PLAYER_ROW_ORIGIN_Y = 0x23,
+    PLAYER_ROW_STRIDE = 0x20,
+    LEFT_COLUMN_X = 0x27,
+    RIGHT_COLUMN_X = 0x7B,
+    LEFT_COLUMN_PALETTE = 6,
+    RIGHT_COLUMN_PALETTE = 7
+};
 
 void draw_connected_player_row(Rec_draw_connected_player_row_player *player, u32 row) {
-    call_sub_803C458_result header = call_sub_803C458();
+    call_sub_803C458_result texts = call_sub_803C458();
     u32 row_y = PLAYER_ROW_ORIGIN_Y + PLAYER_ROW_STRIDE * row;
 
-    /* Left column: first glyph string at x=0x27, with the first header value as its third argument. */
-    call_sprite_drawGlyphString_rfu_drawConnectedPlayerRow_803A1D8(0x27, row_y, 6, header.first_table, player->unk_24);
+    /* Left column: the first table is the text, limited to the player's first length. */
+    draw_glyph_string(LEFT_COLUMN_X, row_y, LEFT_COLUMN_PALETTE, texts.first_table, player->unk_24,
+                      (uintptr_t)player, row, texts.second_table, 0);
 
-    /* Right column: second glyph string at x=0x7B, with the second header value as its third argument. */
-    call_sprite_drawGlyphString_rfu_drawConnectedPlayerRow_803A1D8(0x7B, row_y, 7, header.second_table, player->unk_26);
+    /* Right column: the second table is the text, limited to the player's second length. */
+    draw_glyph_string(RIGHT_COLUMN_X, row_y, RIGHT_COLUMN_PALETTE, texts.second_table, player->unk_26,
+                      (uintptr_t)player, row, texts.second_table, 0);
 
     call_submenu_setRowStyleFlag_rfu_drawConnectedPlayerRow_803A1D8(row, 0);
+}
+
+/* The text position left behind by the row: an empty right column never
+ * advances it, so it stays at the start of the right column's text. */
+static u32 row_end_text_position(const Rec_draw_connected_player_row_player *player, u32 drawn_position) {
+    if (player->unk_26 == 0)
+        return call_sub_803C458().second_table;
+    return drawn_position;
 }
 
 /* rfu_drawConnectedPlayerRow_803A1D8: r5 = player record, r6 = row index.
@@ -7022,24 +7029,12 @@ void draw_connected_player_row(Rec_draw_connected_player_row_player *player, u32
 Next rfu_drawConnectedPlayerRow_803A1D8(void) {
     u32 saved_r4 = R4;
     draw_connected_player_row(G(Rec_draw_connected_player_row_player, R5), R6);
+    R3 = row_end_text_position(G(Rec_draw_connected_player_row_player, R5), R3);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
 /* ── rfu_drawJoinCodeHeader ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_sprite_drawGlyphString_result_rfu_drawJoinCodeHeader;
-/* register form: generated wrapper: sprite_drawGlyphString has no typed C interface yet */
-static inline call_sprite_drawGlyphString_result_rfu_drawJoinCodeHeader call_sprite_drawGlyphString_rfu_drawJoinCodeHeader(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(sprite_drawGlyphString);
-    return (call_sprite_drawGlyphString_result_rfu_drawJoinCodeHeader){ R5, R6, R7 };
-}
-
 u32 run_leaf_unless_jumptable_18(void);
 /* generated wrapper: rfu_call8049D7CUnlessMainIndex18_803C418 calls its typed function run_leaf_unless_jumptable_18 directly (C values, no guest registers) */
 static inline u32 call_sub_803C418(void) {
@@ -7052,26 +7047,48 @@ static inline void call_sub_803B9C0_rfu_drawJoinCodeHeader(u32 posHi, u32 posLo,
     draw_bcd_number(posHi, posLo, tileHi, value, 0, 0);
 }
 
-/* Draws the "join code" header: a glyph string at the header position in the
- * block at `base`, then a second string whose attribute byte comes from the
- * toolkit's current state. Returns base unchanged. */
+void draw_glyph_string(u32 start_x, u32 y, u32 palette, u32 text_ptr, u32 max_chars, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr);
+
+enum {
+    TITLE_X = 0x43,
+    TITLE_Y = 2,
+    TITLE_PALETTE = 0xA,
+    CODE_NUMBER_X = 0x1A,
+    CODE_NUMBER_Y = 7,
+    CODE_NUMBER_TILE_HIGH = 4
+};
+
+/* The header block as this function uses it: the title string lies past the end of the header record. */
+typedef struct {
+    u8 pad_00[0xF0];
+    u8 text[];
+} JoinCodeTitle;
+
+/* Draws the "join code" header: the title glyph string held in the block at
+ * `base` (limited to the block's character count), then the join code number
+ * below the call that fetches it. Returns base unchanged. */
 Rec_draw_join_code_header_base *draw_join_code_header(Rec_draw_join_code_header_base *base) {
-    u32 header_x = (u32)(uintptr_t)base + 0xF0;
-    u16 code_value = base->unk_24;
+    const JoinCodeTitle *title = (const JoinCodeTitle *)base;
+    u16 title_max_chars = base->unk_24;
 
-    call_sprite_drawGlyphString_rfu_drawJoinCodeHeader(0x43, 2, 0xA, header_x, code_value);
+    draw_glyph_string(TITLE_X, TITLE_Y, TITLE_PALETTE, (uintptr_t)title->text, title_max_chars,
+                      (uintptr_t)base, 0, 0, 0);
 
-    u32 toolkit_state = call_sub_803C418();
-    call_sub_803B9C0_rfu_drawJoinCodeHeader(0x1A, 7, 4, toolkit_state);
+    u32 join_code = call_sub_803C418();
+    call_sub_803B9C0_rfu_drawJoinCodeHeader(CODE_NUMBER_X, CODE_NUMBER_Y, CODE_NUMBER_TILE_HIGH, join_code);
 
     return base;
 }
 
-/* rfu_drawJoinCodeHeader(r5 = base) -> r5 (unchanged); r4 is restored as the original's pop does. */
+/* rfu_drawJoinCodeHeader(r5 = base) -> r5 (unchanged); r4, r6 and r7 are restored as the original's pop does. */
 Next rfu_drawJoinCodeHeader(void) {
     u32 saved_r4 = R4;
+    u32 saved_r6 = R6;
+    u32 saved_r7 = R7;
     R5 = (u32)(uintptr_t)draw_join_code_header(G(Rec_draw_join_code_header_base, R5));
     R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -7679,70 +7696,70 @@ Next battle_stepScrollAndCopyTwoTileRects_803A470(void) {
 }
 
 /* ── sprite_drawValuePairAndQueueOam ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r6, r7; } call_sprite_drawGlyphString_result_sprite_drawValuePairAndQueueOam;
-/* register form: generated wrapper: sprite_drawGlyphString has no typed C interface yet */
-static inline call_sprite_drawGlyphString_result_sprite_drawValuePairAndQueueOam call_sprite_drawGlyphString_sprite_drawValuePairAndQueueOam(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(sprite_drawGlyphString);
-    return (call_sprite_drawGlyphString_result_sprite_drawValuePairAndQueueOam){ R5, R6, R7 };
-}
-
 u32 run_leaf_unless_jumptable_18(void);
-/* generated wrapper: rfu_call8049D7CUnlessMainIndex18_803C418 calls its typed function run_leaf_unless_jumptable_18 directly (C values, no guest registers) */
-static inline u32 call_sub_803C418_sprite_drawValuePairAndQueueOam(void) {
-    return run_leaf_unless_jumptable_18();
-}
-
-/* register form: generated wrapper: sprite_queueOamEntryAt has no typed C interface yet */
-static inline call_sprite_queueOamEntryAt_result call_sprite_queueOamEntryAt(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueOamEntryAt);
-    return (call_sprite_queueOamEntryAt_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 u32 read_u16_le_at_offset_0B(Rec_read_u16_le_at_offset_0B_base *base);
-/* generated wrapper: sub_8146728 calls its typed function read_u16_le_at_offset_0B directly (C values, no guest registers) */
-static inline u32 call_sub_8146728_sprite_drawValuePairAndQueueOam(u32 base) {
-    return read_u16_le_at_offset_0B(G(Rec_read_u16_le_at_offset_0B_base, base));
+void draw_glyph_string(u32 start_x, u32 y, u32 palette, u32 text_ptr, u32 max_chars, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr);
+QueuedIcon queue_oam_entry_at(u32 x, u32 y, u32 digit_tile_hi, u32 number, u32 saved_first, u32 saved_second);
+
+enum {
+    FIRST_TEXT_X = 8,
+    FIRST_TEXT_Y = 0x13,
+    SECOND_TEXT_X = 0xA8,
+    SECOND_TEXT_Y = 0x83,
+    TEXT_PALETTE = 6,
+    FIRST_ICON_X = 0x58,
+    FIRST_ICON_Y = 0x18,
+    SECOND_ICON_X = 0x80,
+    SECOND_ICON_Y = 0x88,
+    ICON_DIGIT_TILE_HI = 4,
+    FIRST_TEXT_SIZE = 0x20,
+    SECOND_TEXT_SIZE = 0x10
+};
+
+/* The submenu's readout buffers; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xF0];
+    u8 FirstText[FIRST_TEXT_SIZE];
+    u8 SecondText[SECOND_TEXT_SIZE];
+    Rec_read_u16_le_at_offset_0B_base SecondNumber;
+} SubMenuReadout;
+
+/* Draws the two text readouts of the submenu and queues an icon with a number for each.
+ * The object's halfword unk_24 limits the characters drawn per string.
+ * The saved values are the ones the callees keep in their stack frames. */
+static call_sprite_queueOamEntryAt_result draw_readouts(Rec_draw_value_pair_and_queue_oam_object *object,
+                                                        u32 saved_second, u32 return_address) {
+    SubMenuReadout *readout = (SubMenuReadout *)object;
+    u32 object_address = (uintptr_t)object;
+
+    /* First readout and its icon. The third saved value of this draw is stack scratch
+     * that the second draw overwrites. */
+    draw_glyph_string(FIRST_TEXT_X, FIRST_TEXT_Y, TEXT_PALETTE, (uintptr_t)readout->FirstText,
+                      object->unk_24, object_address, saved_second, 0, return_address);
+    u32 first_number = run_leaf_unless_jumptable_18();
+    queue_oam_entry_at(FIRST_ICON_X, FIRST_ICON_Y, ICON_DIGIT_TILE_HI, first_number, object_address, saved_second);
+
+    /* Second readout and its icon. */
+    u32 second_text = (uintptr_t)readout->SecondText;
+    draw_glyph_string(SECOND_TEXT_X, SECOND_TEXT_Y, TEXT_PALETTE, second_text,
+                      object->unk_24, object_address, saved_second, second_text, return_address);
+    u32 second_number = read_u16_le_at_offset_0B(&readout->SecondNumber);
+    QueuedIcon icon = queue_oam_entry_at(SECOND_ICON_X, SECOND_ICON_Y, ICON_DIGIT_TILE_HI, second_number,
+                                         object_address, saved_second);
+
+    /* The carry and overflow flags stay as the last queue call left them; it does not report them. */
+    return (call_sprite_queueOamEntryAt_result){ icon.attr2, icon.layer, icon.order, object_address, false, false };
 }
 
-/* Draws the two-value readout for this battle object and queues the OAM
- * entries for the value icons. Returns the result of the last queued entry,
- * whose r1-r3 are what the caller sees. The glyph-string calls take the
- * object's 16-bit field at +0x24 as their fifth argument (r4). */
 call_sprite_queueOamEntryAt_result draw_value_pair_and_queue_oam(Rec_draw_value_pair_and_queue_oam_object *object) {
-    u16 glyph_arg = object->unk_24;
-
-    /* First value: label glyphs at (8, 0x13), value at object+0xF0. */
-    call_sprite_drawGlyphString_sprite_drawValuePairAndQueueOam(8, 0x13, 6, (u32)(uintptr_t)object + 0xF0, glyph_arg);
-
-    /* Icon for the first value, placed at (0x58, 0x18). */
-    {
-        u32 first_icon_arg = call_sub_803C418_sprite_drawValuePairAndQueueOam();
-        call_sprite_queueOamEntryAt(0x58, 0x18, 4, first_icon_arg);
-    }
-
-    /* Second value: glyphs at (0xA8, 0x83), value at object+0x110. */
-    call_sprite_drawGlyphString_sprite_drawValuePairAndQueueOam(0xA8, 0x83, 6, (u32)(uintptr_t)object + 0x110, glyph_arg);
-
-    /* Second icon, placed at (0x80, 0x88), from the value at object+0x120.
-     * The C and V flags left by this last call are the ones the caller sees. */
-    return call_sprite_queueOamEntryAt(0x80, 0x88, 4, call_sub_8146728_sprite_drawValuePairAndQueueOam((u32)(uintptr_t)object + 0x120));
+    return draw_readouts(object, 0, 0);
 }
 
-/* sprite_drawValuePairAndQueueOam(r5 = battle object) -> r1 r2 r3, c v.
+/* sprite_drawValuePairAndQueueOam(r5 = submenu) -> r1 r2 r3, c v.
  * The original pushes and pops r4, so the entry value is restored on return. */
 Next sprite_drawValuePairAndQueueOam(void) {
     u32 saved_r4 = R4;
-    call_sprite_queueOamEntryAt_result last = draw_value_pair_and_queue_oam(G(Rec_draw_value_pair_and_queue_oam_object, R5));
+    call_sprite_queueOamEntryAt_result last = draw_readouts(G(Rec_draw_value_pair_and_queue_oam_object, R5), R6, LR);
     R1 = last.r1;
     R2 = last.r2;
     R3 = last.r3;
@@ -13450,22 +13467,39 @@ Next text_convertTwoCodeListsToIndices_803C1A8(void) {
 /* Char-code lookup for the name buffer. Each table entry is 8 bytes; its 16-bit
  * character code sits at the start of the entry. A lead byte of 0xE5 or 0xE6
  * ends the string. Unknown or empty characters map to index 0x20. */
-#define CHAR_CODE_END_A      0xE6
-#define CHAR_CODE_END_B      0xE5
-#define CHAR_CODE_NOT_FOUND  0x20   /* ((0x21 << 3) >> 3) - 1 in the original */
-#define CHAR_TABLE_ENTRY_SIZE 8
+enum {
+    CHAR_CODE_END_A         = 0xE6,
+    CHAR_CODE_END_B         = 0xE5,
+    CHAR_CODE_NOT_FOUND     = 0x20,  /* index written for an empty or unlisted character */
+    CHAR_TABLE_START_OFFSET = 2,     /* the first entry's offset into eCharCodeBuffer */
+    CHAR_INDEX_BUFFER_WORDS = 4      /* size of the result buffer that gets cleared */
+};
 
-/* Returns the index of `code` in the char-code table (entries from
- * eCharCodeBuffer + 2), or CHAR_CODE_NOT_FOUND if it is not listed. */
+/* A 16-bit character code, whose first byte is also tested as a terminator;
+ * layout as this function uses it. */
+typedef union {
+    u8 lead_byte;
+    u16 code;
+} CharSlot;
+
+/* One entry of the char-code table; layout as this function uses it. */
+typedef struct {
+    CharSlot character;
+    u8 pad_02[6];
+} CharTableEntry;
+
+/* Returns the index of `code` in the char-code table, or CHAR_CODE_NOT_FOUND
+ * if it is not listed. */
 static u32 lookup_char_index(u32 code) {
-    u32 entry_addr = A_eCharCodeBuffer + 2;
+    const CharTableEntry *entry =
+        (const CharTableEntry *)((const u8 *)eCharCodeBuffer + CHAR_TABLE_START_OFFSET);
     u32 index = 0;
 
-    while (LD8(entry_addr) != CHAR_CODE_END_A) {
-        if (LD16(entry_addr) == code)
+    while (entry->character.lead_byte != CHAR_CODE_END_A) {
+        if (entry->character.code == code)
             return index;
-        entry_addr += CHAR_TABLE_ENTRY_SIZE;
-        index += 1;
+        entry++;
+        index++;
     }
     return CHAR_CODE_NOT_FOUND;
 }
@@ -13474,17 +13508,19 @@ static u32 lookup_char_index(u32 code) {
  * character read from src (2 bytes each), for up to `count` characters.
  * Stops early on a terminator byte without writing it. The loop always runs
  * at least once, as in the original. Returns the last character code read
- * (or the terminator byte if the string ended immediately). */
+ * (or the terminator byte if the string ended there). */
 u32 write_char_indices(CharIndexWords *dst, CharCode *src, s32 count) {
+    u32 *words = (u32 *)dst;
+    u8 *out = (u8 *)dst;
+    const CharSlot *in = (const CharSlot *)src;
     u32 code = 0;
+    s32 i;
 
-    ST32((u32)(uintptr_t)dst, 0);
-    ST32((u32)(uintptr_t)dst + 4, 0);
-    ST32((u32)(uintptr_t)dst + 8, 0);
-    ST32((u32)(uintptr_t)dst + 12, 0);
+    for (i = 0; i < CHAR_INDEX_BUFFER_WORDS; i++)
+        words[i] = 0;
 
     do {
-        u32 lead = LD8((u32)(uintptr_t)src);
+        u8 lead = in->lead_byte;
         u32 index;
 
         if (lead == CHAR_CODE_END_A || lead == CHAR_CODE_END_B)
@@ -13495,20 +13531,18 @@ u32 write_char_indices(CharIndexWords *dst, CharCode *src, s32 count) {
             code = 0;
             index = CHAR_CODE_NOT_FOUND;
         } else {
-            code = LD16((u32)(uintptr_t)src);
+            code = in->code;
             index = lookup_char_index(code);
         }
 
-        ST8((u32)(uintptr_t)dst, index);
-        dst = (CharIndexWords *)((u8 *)dst + 1);
-        src = (CharCode *)((u8 *)src + 2);
-        count -= 1;
-    } while (count > 0);
+        *out++ = index;
+        in++;
+    } while (--count > 0);
 
     return code;
 }
 
-/* text_charCodesToTableIndices_803C1BC(r0 = dst, r1 = src, r2 = count) -> r3 (r5 is untouched) */
+/* text_charCodesToTableIndices_803C1BC(dst, src, count) -> last character code read */
 Next text_charCodesToTableIndices_803C1BC(void) {
     R3 = write_char_indices(G(CharIndexWords, R0), G(CharCode, R1), (s32)R2);
     RETURN_TO_CALLER();
@@ -15831,49 +15865,54 @@ Next rfu_dispatchLinkSubstep_803C9BE(void) {
 }
 
 /* ── rfu_linkStepInitBlock_803C9DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_rfu_testStatusFlags_result_sub_803C9DC;
-/* register form: generated wrapper: rfu_testStatusFlags has no typed C interface yet */
-static inline call_rfu_testStatusFlags_result_sub_803C9DC call_rfu_testStatusFlags_sub_803C9DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(rfu_testStatusFlags);
-    return (call_rfu_testStatusFlags_result_sub_803C9DC){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+typedef struct {
+    u32 status_state;   /* second word reported by the status flag test */
+    bool carry;
+    bool overflow;
+} SetupRfuTransferResult;
 
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_sub_803C9DC;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_803C9DC call_ZeroFillByWord_sub_803C9DC(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_803C9DC){ R2, R3 };
-}
+u32 test_rfu_status_flags(u32 mask, u32 *status, u32 *state);
+void zero_fill_by_word(u32 dest, u32 size);
+u8 claim_flag(void);
 
-typedef struct { u32 r1; bool c, v; } call_sub_8146D20_result;
-/* register form: generated wrapper: rfu_testAndSetByte200AF82_8146D20 has no typed C interface yet */
-static inline call_sub_8146D20_result call_sub_8146D20(void) {
-    GUEST_CALL(rfu_testAndSetByte200AF82_8146D20);
-    return (call_sub_8146D20_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    INIT_BLOCK_STATUS_FLAG = 8,   /* status flag that lets the init block be set up */
+    INIT_BLOCK_SIZE = 0x10,
+    INIT_BLOCK_HEADER = 1,        /* first byte of the init block */
+    INIT_BLOCK_TRANSFER_MODE = 4, /* stored next to the block's address */
+    STATE_AFTER_INIT_BLOCK = 4
+};
 
-/* Set up the RFU transfer buffer once status flag 8 is set. */
-void setup_rfu_transfer(Rec_setup_rfu_transfer_state *state) {
-    if (call_rfu_testStatusFlags_sub_803C9DC(8).z)
-        return;
+/* Set up the RFU transfer buffer once the init block status flag is set.
+ * The carry and overflow passed in are returned unchanged while the flag is clear. */
+SetupRfuTransferResult setup_rfu_transfer(Rec_setup_rfu_transfer_state *state, bool carry, bool overflow) {
+    SetupRfuTransferResult result;
+    u32 status;
 
-    const u32 buffer = A_byte_2010144;
-    call_ZeroFillByWord_sub_803C9DC(buffer, 0x10);
-    ST8(buffer, 1);
+    result.carry = carry;
+    result.overflow = overflow;
+    if (test_rfu_status_flags(INIT_BLOCK_STATUS_FLAG, &status, &result.status_state) == 0)
+        return result;
 
-    byte_200AF90 = 4;
-    dword_200AF88 = buffer;
-    call_sub_8146D20();
+    zero_fill_by_word(A_byte_2010144, INIT_BLOCK_SIZE);
+    byte_2010144 = INIT_BLOCK_HEADER;
 
-    state->unk_03 = 4;
+    byte_200AF90 = INIT_BLOCK_TRANSFER_MODE;
+    dword_200AF88 = A_byte_2010144;
+    claim_flag();
+    /* the claim ends in a compare of the old flag byte with 0: no borrow, no overflow */
+    result.carry = true;
+    result.overflow = false;
+
+    state->unk_03 = STATE_AFTER_INIT_BLOCK;
+    return result;
 }
 
 Next rfu_linkStepInitBlock_803C9DC(void) {
-    setup_rfu_transfer(G(Rec_setup_rfu_transfer_state, R7));
+    SetupRfuTransferResult result = setup_rfu_transfer(G(Rec_setup_rfu_transfer_state, R7), CARRY_FLAG(), OVERFLOW_FLAG());
+    R3 = result.status_state;
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -16906,28 +16945,14 @@ static inline void call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioIt
     zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 scratch, workPtr, savedBase, workIndex, auxValue, auxPtr, toolkit, listPtr, listEnd; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result;
-/* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
-static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result call_keyItems_RemoveFromInventoryAndGive_803CDF8(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
-    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12);
 
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74: 0803CD74-0803CD98 THUMB, bn6f asm03_1_1.s:8931
  *
  * Clears the key item inventory, then grants two scenario items:
  * the scenario starter item x4, then key item 0 x1.
  *
- * The original saves and restores the callee-saved registers, so the
- * first two working values leave the function with their entry values
- * even though the calls below may change them.
+ * The first two working values leave the function with their entry values.
  */
 
 #define KEY_ITEMS_BUFFER_BYTES 0x190
@@ -16942,29 +16967,24 @@ enum {
 KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 workPtr, u32 workIndex, u32 auxPtr,
                                                                u32 listPtr, u32 listEnd) {
     /* Clear the whole key item inventory buffer. */
-    u32 keyItemsBuffer = (u32)(uintptr_t)eToolkit.KeyItemsPtr;
+    u32 keyItemsBuffer = (uintptr_t)eToolkit.KeyItemsPtr;
     call_ZeroFillByWord_keyItems_ResetInventoryAndGrantScenarioItems_803CD74(keyItemsBuffer, KEY_ITEMS_BUFFER_BYTES);
 
     /* Grant the scenario starter key item, quantity 4. */
-    call_keyItems_RemoveFromInventoryAndGive_803CDF8_result first =
-        call_keyItems_RemoveFromInventoryAndGive_803CDF8(KEY_ITEM_SCENARIO_STARTER,
-                                                         STARTER_KEY_ITEM_COUNT,
-                                                         workPtr, workIndex, auxPtr, listPtr, listEnd);
+    remove_key_item_and_give(KEY_ITEM_SCENARIO_STARTER, STARTER_KEY_ITEM_COUNT,
+                             workPtr, workIndex, auxPtr, listPtr, listEnd);
 
-    /* Grant key item 0, quantity 1, using the state left by the first grant. */
-    call_keyItems_RemoveFromInventoryAndGive_803CDF8_result second =
-        call_keyItems_RemoveFromInventoryAndGive_803CDF8(0, SECOND_KEY_ITEM_COUNT, first.workPtr, first.workIndex,
-                                                         first.auxPtr, first.listPtr, first.listEnd);
+    /* Grant key item 0, quantity 1. */
+    remove_key_item_and_give(0, SECOND_KEY_ITEM_COUNT, workPtr, workIndex, auxPtr, listPtr, listEnd);
 
-    /* The first two working values are restored to their entry values by the original's pop. */
+    /* The first two working values are restored to their entry values by the original. */
     KeyItemsResetResult out = {
         .workPtr = workPtr,
         .workIndex = workIndex,
-        .auxValue = second.auxValue,
-        .auxPtr = second.auxPtr,
-        .toolkit = second.toolkit,
-        .listPtr = second.listPtr,
-        .listEnd = second.listEnd,
+        .auxPtr = auxPtr,
+        .toolkit = A_eToolkit,
+        .listPtr = listPtr,
+        .listEnd = listEnd,
     };
     return out;
 }
@@ -16972,8 +16992,8 @@ KeyItemsResetResult keyItems_ResetAndGrantScenarioItems(u32 workPtr, u32 workInd
 /* keyItems_ResetInventoryAndGrantScenarioItems_803CD74 (THUMB entry point) */
 Next keyItems_ResetInventoryAndGrantScenarioItems_803CD74(void) {
     KeyItemsResetResult res = keyItems_ResetAndGrantScenarioItems(R5, R7, R9, R11, R12);
-    R5 = res.workPtr, R7 = res.workIndex, R8 = res.auxValue, R9 = res.auxPtr,
-    R10 = res.toolkit, R11 = res.listPtr, R12 = res.listEnd;
+    /* The other outputs stay as the item grants left them. */
+    R5 = res.workPtr, R7 = res.workIndex;
     RETURN_TO_CALLER();
 }
 
@@ -17087,36 +17107,31 @@ Next GiveItem(void) {
 }
 
 /* ── keyItems_RemoveFromInventoryAndGive_803CDF8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8;
-/* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8 call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveItem);
-    return (call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 
-/* Clears the key-item slot at item_index (writes 0 into the toolkit's key-item table),
- * then hands the item over to GiveItem with the same argument registers.
- * GiveItem's results stay in the registers, so nothing is returned here. */
-void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
-                                     u32 r11, u32 r12) {
+/* Clears the key item's slot in the toolkit's key-item table, then hands the item
+ * over to GiveItem. The last five values are the caller's context, passed through
+ * to GiveItem. Returns GiveItem's add status. */
+static u32 clear_key_item_slot_and_give(u32 item_index, u32 quantity, u32 caller_object, u32 caller_input,
+                                        u32 caller_context, u32 caller_state, u32 caller_data) {
     u8 *key_items = eToolkit.KeyItemsPtr;
     key_items[item_index] = 0;
-    call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(item_index, r1, r5, r7, r9, r11, r12);
+    return give_item_GiveItem(item_index, quantity, caller_object, caller_input, caller_context, caller_state,
+                              caller_data);
+}
+
+/* The same operation for callers that do not use the add status. */
+void remove_key_item_and_give(u32 item_index, u32 quantity, u32 caller_object, u32 caller_input, u32 caller_context,
+                              u32 caller_state, u32 caller_data) {
+    clear_key_item_slot_and_give(item_index, quantity, caller_object, caller_input, caller_context, caller_state,
+                                 caller_data);
 }
 
 /* keyItems_RemoveFromInventoryAndGive_803CDF8 (0803CDF8, bn6f asm03_1_1.s:9012)
  * inputs:  r0 r1 r5 r7 r9 r10 r11 r12 lr
  * outputs: r0 r2 r3 r5-r12 (as left by GiveItem) */
 Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
-    remove_key_item_and_give(R0, R1, R5, R7, R9, R11, R12);
+    R0 = clear_key_item_slot_and_give(R0, R1, R5, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -17216,15 +17231,7 @@ static inline u32 call_GetCurPETNaviStatsHword(u32 which_navi, u32 which_stat) {
     return get_cur_pet_navi_stats_hword(which_navi, which_stat).value;
 }
 
-typedef struct { u32 r1, r2; bool c, v; } call_SetCurPETNaviStatsHword_result;
-/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
-static inline call_SetCurPETNaviStatsHword_result call_SetCurPETNaviStatsHword(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCurPETNaviStatsHword);
-    return (call_SetCurPETNaviStatsHword_result){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+NaviStatsEntryAddr set_cur_pet_navi_stats_hword(u32 navi, u32 field_offset, u32 value);
 
 EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 /* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
@@ -17244,48 +17251,55 @@ static inline u32 call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
 #define NAVI_STAT_CUR_HP    0x40   /* current HP */
 #define NAVI_STAT_MAX_HP    0x42   /* max HP */
 
-/* Event flag EVENT_PET_NAVI_ACTIVE, passed as the (r0, r1) pair of TestEventFlagFromImmediate. */
-#define EVENT_PET_NAVI_ACTIVE_R0  0x17
-#define EVENT_PET_NAVI_ACTIVE_R1  0x1D
+/* Event flag EVENT_PET_NAVI_ACTIVE, as the two bytes TestEventFlagFromImmediate takes. */
+#define EVENT_PET_NAVI_ACTIVE_HIGH  0x17
+#define EVENT_PET_NAVI_ACTIVE_LOW   0x1D
 
 /* Skipped unless the map group is below 0x80. Recomputes the max HP of PET navi 0 from the
- * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
- * the active navi's max HP and current HP. */
-void sync_active_navi_max_hp(void) {
+ * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, refills
+ * its current HP and then syncs the max and current HP of the active navi.
+ * Returns the last HP value written to the navi stats, or lastHp unchanged if nothing was written. */
+static u32 sync_navi_max_hp(u32 lastHp) {
     GameState *gameState = eToolkit.GameStatePtr;
     u8 mapGroup = gameState->MapGroup;
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START)
-        return;
+        return lastHp;
 
     u32 hpBonus = call_GetCurPETNaviStatsHword(0, NAVI_STAT_HP_BONUS);
     u16 *statsBlock = eToolkit.Unk2004334_Ptr;
     u32 baseHp = *statsBlock;
     u32 newMaxHp = baseHp + hpBonus;
-    call_SetCurPETNaviStatsHword(0, NAVI_STAT_MAX_HP, newMaxHp);
+    set_cur_pet_navi_stats_hword(0, NAVI_STAT_MAX_HP, newMaxHp);
 
-    /* Only continue while EVENT_PET_NAVI_ACTIVE is set (Z clear when the flag is set). */
-    if (call_TestEventFlagFromImmediate_pet_syncNaviActiveNaviMaxHP_803CE44(EVENT_PET_NAVI_ACTIVE_R0, EVENT_PET_NAVI_ACTIVE_R1))
-        return;
+    /* Only continue while EVENT_PET_NAVI_ACTIVE is set. */
+    if (call_TestEventFlagFromImmediate_pet_syncNaviActiveNaviMaxHP_803CE44(EVENT_PET_NAVI_ACTIVE_HIGH, EVENT_PET_NAVI_ACTIVE_LOW))
+        return newMaxHp;
 
-    call_SetCurPETNaviStatsHword(0, NAVI_STAT_CUR_HP, newMaxHp);
+    set_cur_pet_navi_stats_hword(0, NAVI_STAT_CUR_HP, newMaxHp);
 
     /* Active navi index 0 means no navi is out, so nothing more to sync. */
     if (call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44() == 0)
-        return;
+        return newMaxHp;
 
     u32 activeNavi = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44();
     u32 activeHpBonus = call_GetCurPETNaviStatsHword(activeNavi, NAVI_STAT_HP_BONUS);
 
     u32 activeForMaxHp = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44();
-    call_SetCurPETNaviStatsHword(activeForMaxHp, NAVI_STAT_MAX_HP, activeHpBonus);
+    set_cur_pet_navi_stats_hword(activeForMaxHp, NAVI_STAT_MAX_HP, activeHpBonus);
 
     u32 activeForCurHp = call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44();
-    call_SetCurPETNaviStatsHword(activeForCurHp, NAVI_STAT_CUR_HP, activeHpBonus);
+    set_cur_pet_navi_stats_hword(activeForCurHp, NAVI_STAT_CUR_HP, activeHpBonus);
+    return activeHpBonus;
 }
 
-/* pet_syncNaviActiveNaviMaxHP_803CE44 (0x0803CE44): no register results; r10 is the toolkit. */
+/* Sync the PET navi's max HP (and the active navi's HP) for callers that need no result. */
+void sync_active_navi_max_hp(void) {
+    sync_navi_max_hp(0);
+}
+
+/* pet_syncNaviActiveNaviMaxHP_803CE44 (0x0803CE44) */
 Next pet_syncNaviActiveNaviMaxHP_803CE44(void) {
-    sync_active_navi_max_hp();
+    R2 = sync_navi_max_hp(R2);
     RETURN_TO_CALLER();
 }
 
@@ -17986,65 +18000,36 @@ Next gameState_getProtectedBugfrags_803D0F4(void) {
 }
 
 /* ── GiveNaviCustPrograms ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* GiveNaviCustPrograms: resolves the NaviCust program awarded for the current event
+ * and passes it to GiveItem. */
 
-/* battleObject_findSlotByAlliance_803D148 returns the table position of the matching
- * battle object slot. aux2, aux4, aux6 and aux7 are leftovers of the lookup that
- * GiveItem's wrapper does not read. aux5 and aux7 are staged as GiveItem's inputs. */
-typedef struct { u32 table_pos, aux2, aux4, aux5, aux6, aux7; } call_sub_803D148_result_GiveNaviCustPrograms;
-/* register form: generated wrapper: battleObject_findSlotByAlliance_803D148 has no typed C interface yet */
-static inline call_sub_803D148_result_GiveNaviCustPrograms call_sub_803D148_GiveNaviCustPrograms(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_findSlotByAlliance_803D148);
-    return (call_sub_803D148_result_GiveNaviCustPrograms){ R0, R2, R4, R5, R6, R7 };
+u32 find_battle_object_by_alliance(u32 table, u32 alliance);
+u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+
+/* Look up the program's item id from the award's table position and variant, then
+ * give the player that many of it. The caller's chatbox, joypad and other context
+ * values are handed on to GiveItem. Returns GiveItem's status. */
+static u32 give_program_with_context(u32 lookup_key, u32 lookup_ctx, u32 quantity,
+                                     u32 caller_chatbox, u32 caller_joypad,
+                                     u32 ctx9, u32 ctx11, u32 ctx12) {
+    u32 item_id = find_battle_object_by_alliance(lookup_key, lookup_ctx);
+    return give_item_GiveItem(item_id, quantity, caller_chatbox, caller_joypad,
+                              ctx9, ctx11, ctx12);
 }
 
-/* GiveItem's status plus the leftover outputs that the caller still expects. */
-typedef struct { u32 status, out1, out2, out3, out5, out6, out7, out8, out9, out10, out11, out12; } call_GiveItem_result;
-/* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveItem);
-    return (call_GiveItem_result){ R0, R1, R2, R3, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-/* GiveNaviCustPrograms (0x0803D108): find the battle object for the lookup key, then
- * hand its program to the player through GiveItem. Returns GiveItem's status.
- *
- * Why the wrappers stay: the typed functions find_battle_object_by_alliance and
- * give_item_GiveItem are not declared in any project header (the build reports
- * implicit declarations), and GiveItem also leaves outputs (out1..out12) that the
- * caller depends on. A typed call that returns only the status would drop them,
- * so the calls go through the wrappers for now. The status is returned as a value
- * and the adapter writes it to R0. */
+/* Entry for callers that supply no chatbox or joypad context. */
 u32 give_navi_cust_programs(u32 lookup_key, u32 lookup_ctx, u32 quantity,
                                    u32 ctx8, u32 ctx9, u32 ctx11, u32 ctx12) {
-    /* Find the program slot for this lookup. */
-    call_sub_803D148_result_GiveNaviCustPrograms found =
-        call_sub_803D148_GiveNaviCustPrograms(lookup_key, lookup_ctx);
+    (void)ctx8; /* GiveItem takes no such value */
 
-    /* Hand the program to the player. */
-    call_GiveItem_result given = call_GiveItem(found.table_pos, quantity,
-                                               found.aux5, found.aux7,
-                                               ctx8, ctx9, ctx11, ctx12);
-
-    return given.status;
+    return give_program_with_context(lookup_key, lookup_ctx, quantity, 0, 0,
+                                     ctx9, ctx11, ctx12);
 }
 
-/* Adapter. It restores the caller's R4 after the calls, as the original's pop does.
- * R0 carries GiveItem's status back to the caller. */
 Next GiveNaviCustPrograms(void) {
     u32 saved_r4 = R4;
 
-    R0 = give_navi_cust_programs(R0, R1, R2, R8, R9, R11, R12);
+    R0 = give_program_with_context(R0, R1, R2, R5, R7, R9, R11, R12);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -21540,32 +21525,25 @@ static inline bool call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C(voi
     return result == 0;
 }
 
-typedef struct { u32 link_state_code, extra_a, extra_b, extra_c, saved_a, saved_b, toolkit_out, saved_c, saved_d; bool z, n; } call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C;
-/* register form: generated wrapper: battle_getLinkStateCode_803F560 has no typed C interface yet */
-static inline call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f) {
-    R4 = input_a;
-    R5 = input_b;
-    R8 = input_c;
-    R9 = input_d;
-    R11 = input_e;
-    R12 = input_f;
-    GUEST_CALL(battle_getLinkStateCode_803F560);
-    return (call_battle_getLinkStateCode_803F560_result_runPendingWorkIfFlagged_803EA1C){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+struct sub_803F560_result probe_link_state(u32 entry_slot_base, u32 entry_code_arg, u32 entry_loop_arg, u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 
-/* Runs the pending link-state work only when notZero_eByte200AD04 reports
- * zero-flag clear. If the check fails (Z set), nothing is done.
- * The callee's results stay in the guest registers, so nothing is returned. */
+/* Services the pending link-battle work (probes the link state) only when the
+ * event byte at 0x200AD04 is non-zero. The link state code is not used here. */
 void run_pending_work_if_flagged(u32 input_a, u32 input_b, u32 input_c, u32 input_d, u32 input_e, u32 input_f) {
     if (call_notZero_eByte200AD04_runPendingWorkIfFlagged_803EA1C())
         return;
-    call_battle_getLinkStateCode_803F560_runPendingWorkIfFlagged_803EA1C(input_a, input_b, input_c, input_d, input_e, input_f);
+    /* The code and loop arguments are only handed back in the result, which is dropped. */
+    probe_link_state(input_a, 0, 0, input_b, input_c, input_d, input_e, input_f);
 }
 
-/* runPendingWorkIfFlagged_803EA1C: no results of its own. Callee outputs
- * and preserved registers are left as the wrappers leave them. */
+/* runPendingWorkIfFlagged_803EA1C: no results of its own; the caller's values
+ * that the link probe may disturb are put back. */
 Next runPendingWorkIfFlagged_803EA1C(void) {
+    u32 kept_r6 = R6;
+    u32 kept_r7 = R7;
     run_pending_work_if_flagged(R4, R5, R8, R9, R11, R12);
+    R6 = kept_r6;
+    R7 = kept_r7;
     RETURN_TO_CALLER();
 }
 

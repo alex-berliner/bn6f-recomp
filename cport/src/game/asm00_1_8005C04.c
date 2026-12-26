@@ -4122,26 +4122,28 @@ static inline bool call_encryption_testPack_8006e84(u32 index) {
     return result.flag_result == 0;
 }
 
-/* Check one table entry. Z set always implies N clear for a flag-setting result, so the flag value 0
- * covers the callee's flags on the early-exit path. */
+enum {
+    PACK_COPY_XOR_KEY = 0xFE /* the stored copy of each pack byte is obfuscated with this */
+};
+
+/* Check one pack data entry: the flag value is 0 when it passes and 1 when the live byte differs
+ * from the de-obfuscated stored copy. An entry for which the pack byte test reports Z passes
+ * without the comparison. A passing result carries the index, a failing one carries 1. */
 Encryption80070eResult encryption_80070e6_compare(u32 index) {
-    Encryption80070eResult result;
-    result.r0 = index;
-    result.flags = 0;
+    Encryption80070eResult passed = { index, 0 };
 
     if (call_encryption_testPack_8006e84(index))
-        return result;
+        return passed;
 
-    u8 *table = eToolkit.Unk2004e24_Ptr;
-    u8 expected = byte_2001600[index] ^ 0xFE;
-    u8 actual = table[index];
+    u8 *live_pack = eToolkit.Unk2004e24_Ptr;
+    u8 expected = byte_2001600[index] ^ PACK_COPY_XOR_KEY;
+    u8 actual = live_pack[index];
 
     if (expected == actual)
-        return result;
+        return passed;
 
-    result.r0 = 1;
-    result.flags = 1;
-    return result;
+    Encryption80070eResult failed = { 1, 1 };
+    return failed;
 }
 
 Next encryption_80070e6(void) {
@@ -4453,33 +4455,20 @@ Next camera_resetToOrigin_8007338(void) {
 }
 
 /* ── battle_SpawnEnemyObjects_8007358 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result;
-/* register form: generated wrapper: SpawnBattleObjectUsingBattleEntityConfig_8007368 has no typed C interface yet */
-static inline call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result call_SpawnBattleObjectUsingBattleEntityConfig_8007368(u32 r0, u32 r4, u32 r5, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(SpawnBattleObjectUsingBattleEntityConfig_8007368);
-    return (call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result){ R5, R8, R9, R10, R11, R12 };
-}
-
+void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, u32 entry_r4, u32 entry_r7);
 u32 roll_random_drop(void);
-/* generated wrapper: battle_rollRandomItemDrops_80AA88C calls its typed function roll_random_drop directly (C values, no guest registers) */
-static inline void call_battle_rollRandomItemDrops_80AA88C(void) {
-    roll_random_drop();
-}
 
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
- * enemy setup array, then rolls the random item drops. The results of both callees
- * are left in the guest registers by their wrappers, so nothing is returned here. */
-void spawn_enemy_objects(BattleState *battle_state, u32 r4_in, u32 r7_in) {
-    Rec_spawn_enemy_objects_battle_settings *battle_settings = G(Rec_spawn_enemy_objects_battle_settings, battle_state->BattleSettings);
-    u32 enemy_setup_arr = battle_settings->unk_0C;
+ * enemy setup array, then rolls the random item drops. The two spawn values are
+ * only passed through to the object spawner. */
+void spawn_enemy_objects(BattleState *battle_state, u32 spawn_value, u32 spawn_index) {
+    /* the word at this offset of the battle settings is the enemy setup array */
+    const Rec_spawn_enemy_objects_battle_settings *battle_settings =
+        (const Rec_spawn_enemy_objects_battle_settings *)battle_state->BattleSettings;
+    u32 enemy_setup_list = battle_settings->unk_0C;
 
-    call_SpawnBattleObjectUsingBattleEntityConfig_8007368(enemy_setup_arr, r4_in, (uintptr_t)battle_state, r7_in);
-    call_battle_rollRandomItemDrops_80AA88C();
+    spawn_battle_objects_from_config(enemy_setup_list, battle_state, spawn_value, spawn_index);
+    roll_random_drop();
 }
 
 /* battle_SpawnEnemyObjects_8007358: no flags or results of its own to set. */
@@ -4595,81 +4584,46 @@ Next spawnMegaMan_80073CC(void) {
 /* ── spawnEnemy_80073E2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
+u32 adjust_enemy_index(u32 enemy_idx);
+void spawn_enemy_battle_object(u32 entry_r0, u32 entry_r1, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
     return get_battle_effects_GetBattleEffects();
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_computeEnemyEncounterRarity_800EC80_result;
-/* register form: generated wrapper: battle_computeEnemyEncounterRarity_800EC80 has no typed C interface yet */
-static inline call_battle_computeEnemyEncounterRarity_800EC80_result call_battle_computeEnemyEncounterRarity_800EC80(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_computeEnemyEncounterRarity_800EC80);
-    return (call_battle_computeEnemyEncounterRarity_800EC80_result){ R0, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r4, r6, r7; } call_battle_spawnEnemyObject_800768C_result;
-/* register form: generated wrapper: battle_spawnEnemyObject_800768C has no typed C interface yet */
-static inline call_battle_spawnEnemyObject_800768C_result call_battle_spawnEnemyObject_800768C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_spawnEnemyObject_800768C);
-    return (call_battle_spawnEnemyObject_800768C_result){ R4, R6, R7 };
-}
-
-/* GetBattleEffects bit that skips the encounter rarity step */
-#define BATTLE_EFFECT_NO_RARITY_ROLL 0x8000
-
-typedef struct {
-    u32 r4, r6, r7;
-} SpawnedEnemyRegs;
+enum {
+    BATTLE_EFFECT_NO_RARITY_ROLL = 0x8000, /* GetBattleEffects bit that skips the encounter rarity step */
+    SETUP_PANEL_X_MASK = 0x7,              /* panel column bits of the position byte */
+    SETUP_ENEMY_IDX_HIGH_MASK = 0xF        /* bits of the last byte that extend the enemy index */
+};
 
 /* Spawn the enemy described by an EnemySetup entry:
  *   byte 0, bit 0:      alliance
  *   byte 1:             panel X (bits 0-2), panel Y (bits 4-7)
  *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF)
- * r4 and r7 are not used here, only handed on to the object spawner. */
-static SpawnedEnemyRegs spawn_enemy_from_setup(u32 r4, Rec_spawn_enemy_from_setup_setup *setup, u32 r7) {
+ * The two passthrough values are not used here, only handed on to the object spawner. */
+static void spawn_enemy_from_setup(u32 passthrough_first, Rec_spawn_enemy_from_setup_setup *setup, u32 passthrough_second) {
     u32 position = setup->unk_01;
-    u32 panel_x = position & 7;
+    u32 panel_x = position & SETUP_PANEL_X_MASK;
     u32 panel_y = position >> 4;
-    u32 enemy_idx = setup->unk_02 + ((setup->unk_03 & 0xF) << 8);
+    u32 enemy_idx = setup->unk_02 + ((setup->unk_03 & SETUP_ENEMY_IDX_HIGH_MASK) << 8);
     u32 alliance = setup->unk_00 & 1;
-    u32 spawn_r6 = (uintptr_t)setup;
 
     if (!(call_GetBattleEffects() & BATTLE_EFFECT_NO_RARITY_ROLL)) {
         /* the rarity step may replace the enemy index */
-        call_battle_computeEnemyEncounterRarity_800EC80_result rarity =
-            call_battle_computeEnemyEncounterRarity_800EC80(enemy_idx);
-        enemy_idx = rarity.r0;
-        r4 = rarity.r4;
-        spawn_r6 = rarity.r6;
-        r7 = rarity.r7;
+        enemy_idx = adjust_enemy_index(enemy_idx);
     }
 
-    /* the spawner's r5 argument is always 0 here */
-    call_battle_spawnEnemyObject_800768C_result spawned =
-        call_battle_spawnEnemyObject_800768C(enemy_idx, panel_x, panel_y, alliance,
-                                             r4, 0, spawn_r6, r7);
-
-    SpawnedEnemyRegs result = { spawned.r4, spawned.r6, spawned.r7 };
-    return result;
+    /* the spawner's fifth-register argument is always 0 here; it also receives the setup entry's address */
+    spawn_enemy_battle_object(enemy_idx, panel_x, panel_y, alliance,
+                              passthrough_first, 0, (uintptr_t)setup, passthrough_second);
 }
 
-/* spawnEnemy_80073E2(r6 = EnemySetup*, r4, r7) -> r4, r6, r7; r5 is preserved */
+/* spawnEnemy_80073E2(r6 = EnemySetup*, r4, r7) -> r4, r6, r7 as the spawner leaves them; r5 is preserved */
 Next spawnEnemy_80073E2(void) {
     u32 caller_r5 = R5;
-    SpawnedEnemyRegs result = spawn_enemy_from_setup(R4, G(Rec_spawn_enemy_from_setup_setup, R6), R7);
-    R4 = result.r4;
+    spawn_enemy_from_setup(R4, G(Rec_spawn_enemy_from_setup_setup, R6), R7);
     R5 = caller_r5;
-    R6 = result.r6;
-    R7 = result.r7;
     RETURN_TO_CALLER();
 }
 

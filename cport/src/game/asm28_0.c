@@ -5125,116 +5125,65 @@ Next ow_loadEnterMapEntry(void) {
 
 /* ── start_resetProgressAndPetNavi ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlag_result_start_resetProgressAndPetNavi;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_start_resetProgressAndPetNavi call_TestEventFlag_start_resetProgressAndPetNavi(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_start_resetProgressAndPetNavi){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_start_resetProgressAndPetNavi;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_start_resetProgressAndPetNavi call_TestEventFlagFromImmediate_start_resetProgressAndPetNavi(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_start_resetProgressAndPetNavi){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r4, r5, r6; } call_storeGameProgressToGameProgressBuffer_8035364_result;
-/* register form: generated wrapper: storeGameProgressToGameProgressBuffer_8035364 has no typed C interface yet */
-static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_storeGameProgressToGameProgressBuffer_8035364(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(storeGameProgressToGameProgressBuffer_8035364);
-    return (call_storeGameProgressToGameProgressBuffer_8035364_result){ R4, R5, R6 };
-}
-
-typedef struct { u32 r1; bool c, v; } call_ClearEventFlag_result_start_resetProgressAndPetNavi;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_start_resetProgressAndPetNavi call_ClearEventFlag_start_resetProgressAndPetNavi(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_start_resetProgressAndPetNavi){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
 /* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
     write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 }
 
-typedef struct { u32 r3; } call_SetCurPETNavi_result;
-/* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
-static inline call_SetCurPETNavi_result call_SetCurPETNavi(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetCurPETNavi);
-    return (call_SetCurPETNavi_result){ R3 };
-}
+EventFlagByte story_flag_test(u32 flag);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+void store_game_progress(u32 slot);
+EventFlagByte story_flag_clear(u32 flag);
+u32 set_cur_pet_navi_SetCurPETNavi(u8 navi);
+ReloadNaviResult reload_with_frame(u32 entry_r5, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+void reset_pet_navi_setup(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviBaseStats_8120df0_result;
-/* register form: generated wrapper: reloadCurNaviBaseStats_8120df0 has no typed C interface yet */
-static inline call_reloadCurNaviBaseStats_8120df0_result call_reloadCurNaviBaseStats_8120df0(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R5 = r5;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(reloadCurNaviBaseStats_8120df0);
-    return (call_reloadCurNaviBaseStats_8120df0_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CONFIGURED_GAME_PROGRESS = 0x80, /* progress value the script step jumps to */
+    PROGRESS_ARCHIVE_SLOT = 0        /* buffer slot that keeps the old progress */
+};
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; } call_resetPetNaviSetup_8033FDC_result;
-/* register form: generated wrapper: resetPetNaviSetup_8033FDC has no typed C interface yet */
-static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033FDC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(resetPetNaviSetup_8033FDC);
-    return (call_resetPetNaviSetup_8033FDC_result){ R1, R2, R3, R8, R9, R10, R11, R12 };
-}
+/* Reset game progress and set up the PET navi from the script step's settings block:
+ * the navi id, the flag that gates the progress reset and the flag to clear (0 = none).
+ * The caller_* values are only handed on to the navi reload and setup. */
+static void reset_progress_and_pet_navi(CutsceneState *cutscene, u32 caller_value_a, u32 caller_value_b,
+                                        u32 caller_value_c, u32 caller_value_d, u32 caller_value_e,
+                                        u32 caller_value_f) {
+    Rec_reset_progress_and_pet_navi_params *params =
+        (Rec_reset_progress_and_pet_navi_params *)cutscene->DefaultPhaseTable;
 
-/* Reset game progress and set up the PET navi from the new-game parameter block.
- * Parameter block fields: +0x14 navi id, +0x16 flag to test, +0x18 flag to clear. */
-static void reset_progress_and_pet_navi(CutsceneState *params_owner, u32 r8, u32 r9, u32 r11, u32 r12) {
-    CutsceneState *owner = params_owner;
-    Rec_reset_progress_and_pet_navi_params *params = G(Rec_reset_progress_and_pet_navi_params, owner->DefaultScriptTable);
-    u32 test_flag = params->unk_16;
-
-    /* If the flag is set and EVENT_120 is set, reset the saved game progress to 0x80 */
-    if (!call_TestEventFlag_start_resetProgressAndPetNavi(test_flag).z) {
-        if (!call_TestEventFlagFromImmediate_start_resetProgressAndPetNavi(1, 0x20).z) {
-            call_storeGameProgressToGameProgressBuffer_8035364_result stored =
-                call_storeGameProgressToGameProgressBuffer_8035364(0);
-            owner = G(CutsceneState, stored.r5);
-            GameState *game_state = eToolkit.GameStatePtr;
-            game_state->GameProgress = 0x80;
+    /* If the gate flag and EVENT_120 are both set, archive the progress and jump ahead */
+    EventFlagByte gate = story_flag_test(params->unk_16);
+    if ((gate.value & gate.mask) != 0) {
+        EventFlagByte event = story_flag_test_from_immediate(EVENT_120 >> 8, EVENT_120 & 0xFF);
+        if ((event.value & event.mask) != 0) {
+            store_game_progress(PROGRESS_ARCHIVE_SLOT);
+            eToolkit.GameStatePtr->GameProgress = CONFIGURED_GAME_PROGRESS;
         }
     }
 
-    /* Clear the event flag named in the parameter block, if any */
-    params = G(Rec_reset_progress_and_pet_navi_params, owner->DefaultScriptTable);
+    /* Clear the event flag named in the settings block, if any */
+    params = (Rec_reset_progress_and_pet_navi_params *)cutscene->DefaultPhaseTable;
     u32 clear_flag = params->unk_18;
     if (clear_flag != 0)
-        call_ClearEventFlag_start_resetProgressAndPetNavi(clear_flag);
+        story_flag_clear(clear_flag);
 
-    /* Select the navi and reload its stats */
+    /* Select the navi and reload its stats and setup */
     call_writeCurPETNaviToS2001c04_Unk07_80010c6();
-    call_SetCurPETNavi(params->unk_14);
+    set_cur_pet_navi_SetCurPETNavi(params->unk_14);
 
-    call_reloadCurNaviBaseStats_8120df0_result stats =
-        call_reloadCurNaviBaseStats_8120df0((uintptr_t)owner, r8, r9, r11, r12);
-    call_resetPetNaviSetup_8033FDC(stats.r4, stats.r5, stats.r6, stats.r7,
-                                   stats.r9, stats.r11, stats.r12);
+    u32 cutscene_address = (uintptr_t)cutscene;
+    reload_with_frame(cutscene_address, caller_value_c, caller_value_d, caller_value_e, caller_value_f);
+    reset_pet_navi_setup(caller_value_a, cutscene_address, caller_value_b, (uintptr_t)params,
+                         caller_value_d, caller_value_e, caller_value_f);
 }
 
-/* start_resetProgressAndPetNavi(r5 = owner struct, r10 = toolkit, r8, r9, r11, r12) -> returns 0 (Z set) */
+/* start_resetProgressAndPetNavi(r5 = cutscene state, r10 = toolkit, r4, r6, r8, r9, r11, r12) -> Z set */
 Next start_resetProgressAndPetNavi(void) {
-    reset_progress_and_pet_navi(G(CutsceneState, R5), R8, R9, R11, R12);
+    u32 saved_r7 = R7;
+    reset_progress_and_pet_navi(G(CutsceneState, R5), R4, R6, R8, R9, R11, R12);
+    R7 = saved_r7;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5798,37 +5747,49 @@ static inline bool call_TestEventFlag_sub_809CA40(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* Result of the map-entry check. `stride` is r2 as the original leaves it:
- * the entry stride (0x18) on paths that reach the lookup, otherwise the entry value. */
+enum {
+    FIRST_RECORD_INDEX = 0x30,
+    LAST_RECORD_INDEX = 0x33,
+    FIRST_TABLE_MAP_GROUP_ow_testMapRecordEventFlag_809CA40 = 0x90 /* map group of the first entry in off_809C0F0 */
+};
 
-/* Checks whether the event flag of the current map's table entry is set.
- * Valid indices are 0x30..0x33. Returns 1 if the flag is set, else 0.
- * `stride_in` is r2 on entry and is returned unchanged on the early-out paths. */
+/* One map record, layout as this function uses it: only the event flag is read. */
+typedef struct {
+    u8 pad_00[0x10];
+    u32 EventFlag;
+    u8 pad_14[0x4];
+} MapEventRecord;
+
+/* Result of the map-entry check. `stride` is the record size on paths that reach the
+ * record lookup, otherwise the value passed in. */
+
+/* Checks whether the event flag of one of the current map's records is set.
+ * Only indices FIRST_RECORD_INDEX..LAST_RECORD_INDEX have a record. Returns 1 if the flag is set, else 0.
+ * `stride_in` is returned unchanged on the early-out paths. */
 MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in) {
     MapEntryCheck result = { 0, stride_in };
 
-    /* Only indices 0x30..0x33 (signed compare) have an entry. */
-    if ((s32)index < 0x30 || (s32)index > 0x33)
+    /* signed range check */
+    if (index < FIRST_RECORD_INDEX || index > LAST_RECORD_INDEX)
         return result;
 
-    /* Two-level table: first by map group (group - 0x90, 4-byte entries), then by map number. */
+    /* Two-level table: first by map group, then by map number. */
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
-    u32 number_table = (u32)(uintptr_t)off_809C0F0[(map_group - 0x90)];
-    u32 entry_list = LD32(number_table + (map_number << 2));
+    const MapEventRecord *const *map_record_lists =
+        (const MapEventRecord *const *)off_809C0F0[map_group - FIRST_TABLE_MAP_GROUP_ow_testMapRecordEventFlag_809CA40];
+    const MapEventRecord *records = map_record_lists[map_number];
 
-    /* No entry list for this map: nothing to check. */
-    if (entry_list == 0)
+    /* No record list for this map: nothing to check. */
+    if (records == NULL)
         return result;
 
-    /* Entries are 0x18 bytes; the event flag sits at offset 0x10. */
-    u32 entry_stride = 0x18;
-    Rec_check_map_entry_flag_entry *entry = G(Rec_check_map_entry_flag_entry, entry_list + (index - 0x30) * entry_stride);
-    u32 event_flag = entry->unk_10;
+    const MapEventRecord *record = &records[index - FIRST_RECORD_INDEX];
+    u32 event_flag = record->EventFlag;
 
-    result.stride = entry_stride;
-    /* TestEventFlag sets Z when the flag is clear. */
+    result.stride = sizeof(MapEventRecord);
+    /* The test is true when the flag is clear. */
     if (call_TestEventFlag_sub_809CA40(event_flag))
         result.found = 0;
     else

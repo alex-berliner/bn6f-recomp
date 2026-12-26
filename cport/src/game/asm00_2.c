@@ -1313,70 +1313,34 @@ Next getBattleObjectPalette_800F334(void) {
 }
 
 /* ── battle_dispatchActorHandlerByType_800F35C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Results of the dispatcher as the handler leaves them. The handler reads the
- * object and the three extra arguments; the others are its leftover values. */
-typedef struct {
-    u32 dispatch_status;   /* leftover from the dispatcher */
-    u32 dispatch_scratch;  /* leftover from the dispatcher */
-    u32 saved_arg;         /* the first extra argument, as the handler leaves it */
-    u32 object;            /* the object the handler acts on */
-    u32 handler_aux_a;
-    u32 handler_aux_b;
-    u32 handler_aux_c;
-    u32 aux_d;
-    u32 toolkit;           /* the toolkit, as on entry */
-    u32 aux_e;
-    u32 aux_f;
-} call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C;
-/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorHandlerByType_800F35C){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8);
 
 /* battle_dispatchActorHandlerByType_800F35C: 0800F35C-0800F378 THUMB, bn6f asm00_2.s:965
  * Passes the actor-type handler table (virus, navi, player) to the indexing dispatcher,
- * which picks the handler by actor type and AI index. The handler's results stay
- * in the machine state after the call, so nothing is copied back here. */
-void dispatch_actor_handler(u32 extra_arg_a, u32 object, u32 extra_arg_b, u32 extra_arg_c) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorHandlerByType_800F35C(A_off_800F36C, extra_arg_a, object, extra_arg_b, extra_arg_c);
+ * which picks the handler by actor type and AI index and runs it on the battle object.
+ * The AI data and the two other caller values are handed through to the handler. */
+void dispatch_actor_handler(u32 *actor_type_tables, u32 ai_data, BattleObject *object, u32 caller_data, u32 caller_value) {
+    run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(actor_type_tables, object, ai_data, caller_data, caller_value);
 }
 
 Next battle_dispatchActorHandlerByType_800F35C(void) {
-    dispatch_actor_handler(R4, R5, R7, R8);
+    dispatch_actor_handler(G(u32, A_off_800F36C), R4, G(BattleObject, R5), R7, R8);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_dispatchActorByTypeAndAIIdx_800F378 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorByTypeAndAIIdx_800F378;
-/* register form: generated wrapper: indexByActorTypeAndAIIdxThenDispatch_800F420 has no typed C interface yet */
-static inline call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorByTypeAndAIIdx_800F378 call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorByTypeAndAIIdx_800F378(u32 r0, u32 r4, u32 r5, u32 r7, u32 r8) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    R8 = r8;
-    GUEST_CALL(indexByActorTypeAndAIIdxThenDispatch_800F420);
-    return (call_indexByActorTypeAndAIIdxThenDispatch_800F420_result_battle_dispatchActorByTypeAndAIIdx_800F378){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 *actorTable, BattleObject *battleObject, u32 entry_r4, u32 entry_r7, u32 entry_r8);
 
-/* Dispatch an actor through the type/AI-index table at A_off_800F388
- * (virus, navi, player). The callee leaves its results in the guest
- * registers, so nothing is returned here. */
-void dispatch_actor_by_type_and_ai_index(u32 actorType, u32 aiIndex, u32 arg5, u32 arg6) {
-    call_indexByActorTypeAndAIIdxThenDispatch_800F420_battle_dispatchActorByTypeAndAIIdx_800F378(A_off_800F388, actorType, aiIndex, arg5, arg6);
+/* Run the actor's AI handler, picked from the per-actor-type table
+ * (virus, navi, player) and then by the object's AI index. The three extra
+ * values are handed through to the handler unchanged. */
+void dispatch_actor_by_type_and_ai_index(u32 *actorTypeTable, BattleObject *actor, u32 handlerValue, u32 handlerData, u32 handlerExtra) {
+    run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(actorTypeTable, actor, handlerValue, handlerData, handlerExtra);
 }
 
 /* battle_dispatchActorByTypeAndAIIdx_800F378: r4 r5 r7 r8 in, tail-returns to caller */
 Next battle_dispatchActorByTypeAndAIIdx_800F378(void) {
-    dispatch_actor_by_type_and_ai_index(R4, R5, R7, R8);
+    dispatch_actor_by_type_and_ai_index(G(u32, A_off_800F388), G(BattleObject, R5), R4, R7, R8);
     RETURN_TO_CALLER();
 }
 
@@ -1952,15 +1916,8 @@ enum {
     PANEL_FLAGS_ROUTINE = 0x3007959 /* code address the flag test leaves behind */
 };
 
-typedef struct {
-    u32 result;          /* 0 if the panel is off the grid or fails the flag test */
-    u32 row;             /* second result of the last check made */
-    u32 compared, limit; /* operands of the last check's final compare */
-    u32 routine;         /* left by the flag test, or the incoming value if it was not run */
-    u32 leftover;        /* 0 after the flag test, or the incoming value if it was not run */
-} MovePanelCheck;
 
-static MovePanelCheck check_move_panel(u32 column, u32 row, u32 routine, u32 leftover) {
+MovePanelCheck check_move_panel(u32 column, u32 row, u32 routine, u32 leftover) {
     PanelOnGrid at = panel_on_grid(column, row);
 
     if (at.valid == 0)
@@ -10904,102 +10861,83 @@ Next loc_8011698(void) {
 }
 
 /* ── aiAttack_initVarsAndStart_80116AE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n, c, v; } call_object_setAttack4_result;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result call_object_setAttack4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void start_attack4(u32 action, u32 object);
+AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars, u32 entry_r4, u32 entry_r6);
 
-typedef struct { u32 r0, r1, r2, r3, r5, r6, r8, r9, r10, r11, r12; bool z, n, c, v; } call_aiAttack_stepStateMachine_80EB04C_result;
-/* register form: generated wrapper: aiAttack_stepStateMachine_80EB04C has no typed C interface yet */
-static inline call_aiAttack_stepStateMachine_80EB04C_result call_aiAttack_stepStateMachine_80EB04C(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(aiAttack_stepStateMachine_80EB04C);
-    return (call_aiAttack_stepStateMachine_80EB04C_result){ R0, R1, R2, R3, R5, R6, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    AI_ATTACK_ACTION = 0x10, /* action byte the AI attack is started with */
+};
 
-/* Registers the adapter must hand back unchanged: the original's pop restores them. */
-
-/* Store the attack parameters in the AI attack vars (at AI data + 0xA0), clear the
- * target, then set up the attack and run its state machine. */
-SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 difficultyTier,
-                                            BattleObject *battleObject, u32 r6, u32 savedR4, u32 savedR7) {
+/* Store the attack parameters in the AI attack vars, clear the target, then set up
+ * the attack and run one step of its state machine at once. */
+static AttackStepResult_aiAttack_stepStateMachine_80EB04C start_ai_attack(u32 attackBoost2, u32 duration, u32 difficultyTier,
+                                                                         BattleObject *battleObject, u32 callerValue) {
     AIData *aiData = battleObject->AIDataPtr;
-    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + 0xA0);
+    AIAttackVars *attackVars = (AIAttackVars *)aiData->AttackVars;
 
     attackVars->AttackBoost2 = attackBoost2;
     attackVars->AttackDuration = duration;
     attackVars->AttackVariant = difficultyTier;
     attackVars->TargetObjectPtr = NULL;
 
-    call_object_setAttack4(0x10, (uintptr_t)battleObject);
-    call_aiAttack_stepStateMachine_80EB04C((uintptr_t)aiData, (uintptr_t)battleObject, r6, (uintptr_t)attackVars);
+    start_attack4(AI_ATTACK_ACTION, (uintptr_t)battleObject);
+    return step_attack_state_machine((uintptr_t)battleObject, attackVars, (uintptr_t)aiData, callerValue);
+}
 
-    return (SavedRegs_aiAttack_initVarsAndStart_80116AE){savedR4, savedR7};
+/* Start the AI attack and hand the caller's two saved values back unchanged. */
+SavedRegs_aiAttack_initVarsAndStart_80116AE init_attack_vars_and_start(u32 attackBoost2, u32 duration, u32 difficultyTier,
+                                            BattleObject *battleObject, u32 callerValue, u32 savedFirst, u32 savedSecond) {
+    start_ai_attack(attackBoost2, duration, difficultyTier, battleObject, callerValue);
+
+    return (SavedRegs_aiAttack_initVarsAndStart_80116AE){savedFirst, savedSecond};
 }
 
 /* aiAttack_initVarsAndStart_80116AE: r0 = boost2, r1 = duration, r2 = difficulty tier,
  * r5 = battle object, r6 = passed through. Restores r4 and r7. */
 Next aiAttack_initVarsAndStart_80116AE(void) {
-    SavedRegs_aiAttack_initVarsAndStart_80116AE saved = init_attack_vars_and_start(R0, R1, R2, G(BattleObject, R5), R6, R4, R7);
-    R4 = saved.r4;
-    R7 = saved.r7;
+    u32 keptR4 = R4, keptR7 = R7;
+    AttackStepResult_aiAttack_stepStateMachine_80EB04C step = start_ai_attack(R0, R1, R2, G(BattleObject, R5), R6);
+    R0 = step.status;
+    R1 = step.detail;
+    SET_FLAGS_NZ(step.flag_value);
+    R4 = keptR4;
+    R7 = keptR7;
     RETURN_TO_CALLER();
 }
 
 /* ── aiAttack_startBoostedAttack ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; bool z, n, c, v; } call_object_setAttack4_result_aiAttack_startBoostedAttack;
-/* register form: generated wrapper: object_setAttack4 has no typed C interface yet */
-static inline call_object_setAttack4_result_aiAttack_startBoostedAttack call_object_setAttack4_aiAttack_startBoostedAttack(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setAttack4);
-    return (call_object_setAttack4_result_aiAttack_startBoostedAttack){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void start_attack4(u32 action, u32 object);
+AttackStepResult_aiAttack_stepStateMachine_80EB04C step_attack_state_machine(u32 object, AIAttackVars *attack_vars, u32 entry_r4, u32 entry_r6);
 
-typedef struct { u32 r1, r2, r3, r5, r8, r9, r10, r11, r12; bool c, v; } call_aiAttack_stepStateMachine_80EB04C_result_aiAttack_startBoostedAttack;
-/* register form: generated wrapper: aiAttack_stepStateMachine_80EB04C has no typed C interface yet */
-static inline call_aiAttack_stepStateMachine_80EB04C_result_aiAttack_startBoostedAttack call_aiAttack_stepStateMachine_80EB04C_aiAttack_startBoostedAttack(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(aiAttack_stepStateMachine_80EB04C);
-    return (call_aiAttack_stepStateMachine_80EB04C_result_aiAttack_startBoostedAttack){ R1, R2, R3, R5, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    BOOSTED_ATTACK_ACTION = 0x10    /* attack action started by a boosted attack */
+};
 
 /* Start a boosted attack on the battle object: store the attack's boost and duration in its
- * AI attack variables, reset the difficulty tier and target, set up attack 0x10, then run one
- * step of the attack state machine with the AI attack variables as its r7 argument.
- * r4 and r6 are passed to that step unchanged. */
-void start_boosted_attack(u32 boost, u32 duration, u32 r4, BattleObject *object, u32 r6) {
-    AIAttackVars *aiVars = G(AIAttackVars, (u32)(uintptr_t)object->AIDataPtr + 0xA0);
+ * AI attack variables, set the attack variant to 1, clear the target, start the attack action,
+ * then run one step of the attack state machine on those variables.
+ * The caller's AI data and AI state values are passed on to that step unchanged. */
+static AttackStepResult_aiAttack_stepStateMachine_80EB04C start_boosted_attack(u32 boost, u32 duration, BattleObject *object,
+                                                                               u32 caller_ai_data, u32 caller_ai_state) {
+    AIAttackVars *ai_vars = (AIAttackVars *)object->AIDataPtr->AttackVars;
 
-    aiVars->AttackBoost2 = boost;
-    aiVars->AttackDuration = duration;
-    aiVars->AttackVariant = 1;
-    ST32((u32)(uintptr_t)aiVars + oAIAttackVars_TargetObjectPtr, 0);
+    ai_vars->AttackBoost2 = boost;
+    ai_vars->AttackDuration = duration;
+    ai_vars->AttackVariant = 1;
+    ai_vars->TargetObjectPtr = NULL;
 
-    call_object_setAttack4_aiAttack_startBoostedAttack(0x10, (u32)(uintptr_t)object);
-    call_aiAttack_stepStateMachine_80EB04C_aiAttack_startBoostedAttack(r4, (u32)(uintptr_t)object, r6, (u32)(uintptr_t)aiVars);
+    start_attack4(BOOSTED_ATTACK_ACTION, (uintptr_t)object);
+    return step_attack_state_machine((uintptr_t)object, ai_vars, caller_ai_data, caller_ai_state);
 }
 
-/* aiAttack_startBoostedAttack: r0 = boost, r1 = duration, r4/r6 passed through, r5 = battle object.
- * Outputs come from the step wrapper's register results. r7 is restored from the value saved at
- * entry, as the original's push/pop does, because the wrapper call overwrites it.
- * register form: the wrapper clobbers r7, and the original restores it from the stack. */
+/* aiAttack_startBoostedAttack(r0 = boost, r1 = duration, r4/r6 passed through, r5 = battle object) -> r1
+ * r7 is held across the call and put back, as the original's push/pop does. */
 Next aiAttack_startBoostedAttack(void) {
-    u32 savedR7 = R7;
-    start_boosted_attack(R0, R1, R4, G(BattleObject, R5), R6);
-    R7 = savedR7;
+    u32 saved_r7 = R7;
+    AttackStepResult_aiAttack_stepStateMachine_80EB04C result =
+        start_boosted_attack(R0, R1, G(BattleObject, R5), R4, R6);
+    R1 = result.detail;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

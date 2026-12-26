@@ -489,16 +489,7 @@ Next isPetNaviPresent_8123360(void) {
 }
 
 /* ── submenu_restoreSnapshot ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result_submenu_restoreSnapshot;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_submenu_restoreSnapshot call_CopyWords_submenu_restoreSnapshot(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_submenu_restoreSnapshot){ R1, R2, R3, CARRY_FLAG() };
-}
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
 
 #define SUBMENU_SNAPSHOT_SIZE        0x80
 #define SUBMENU_RESTORED_JO_01       0x10
@@ -507,21 +498,21 @@ static inline call_CopyWords_result_submenu_restoreSnapshot call_CopyWords_subme
 /* Restore the submenu state from its saved snapshot, restart its state bytes and
  * switch the main jumptable. Returns the carry left by the copy. */
 bool restore_submenu_snapshot(void) {
-    call_CopyWords_result_submenu_restoreSnapshot copy =
-        call_CopyWords_submenu_restoreSnapshot(A_unk_2037780, A_sSubmenu, SUBMENU_SNAPSHOT_SIZE);
+    CopyWordsFlags copy = copy_words_CopyWords(A_unk_2037780, A_sSubmenu, SUBMENU_SNAPSHOT_SIZE);
 
     sSubmenu.idx_00 = 0;
     sSubmenu.JumpOffset01 = SUBMENU_RESTORED_JO_01;    /* sSubmenu.jo_01 */
     sSubmenu.JumpOffset02 = 0;                         /* sSubmenu.unk_02 */
 
-    u8 *main_index_ptr = eToolkit.MainJumptableIndexPtr;
-    ST8((u32)(uintptr_t)main_index_ptr, MAIN_JUMPTABLE_AFTER_RESTORE);
+    *eToolkit.MainJumptableIndexPtr = MAIN_JUMPTABLE_AFTER_RESTORE;
 
-    return copy.c;
+    return copy.carry;
 }
 
 Next submenu_restoreSnapshot(void) {
-    u32 carry_addend = 0u - (u32)restore_submenu_snapshot();   /* 0xFFFFFFFF carries, 0 does not */
+    u32 saved_r3 = R3;
+    cpu.c = restore_submenu_snapshot();
+    R3 = saved_r3;
     RETURN_TO_CALLER();
 }
 
@@ -790,41 +781,29 @@ Next chipFolder_init_812349C(void) {
 }
 
 /* ── chipFolder_onEnter ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_chipFolder_init_812349C_result;
-/* register form: generated wrapper: chipFolder_init_812349C has no typed C interface yet */
-static inline call_chipFolder_init_812349C_result call_chipFolder_init_812349C(u32 r1, u32 r4, u32 r5, u32 r6) {
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(chipFolder_init_812349C);
-    return (call_chipFolder_init_812349C_result){ R5 };
-}
+enum {
+    CHIP_FOLDER_STATE_AFTER_ENTER = 0x18,   /* screen state that follows the entry setup */
+    SPAWN_DEFAULT_RECORDS = 0               /* selector of the first record table */
+};
 
-typedef struct { u32 r2; Rec_chip_folder_on_enter_folder *r5; u32 r6; } call_battle_spawnEStructVariantRecords_8123D54_result;
-/* register form: generated wrapper: battle_spawnEStructVariantRecords_8123D54 has no typed C interface yet */
-static inline call_battle_spawnEStructVariantRecords_8123D54_result call_battle_spawnEStructVariantRecords_8123D54(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_spawnEStructVariantRecords_8123D54);
-    return (call_battle_spawnEStructVariantRecords_8123D54_result){ R2, G(Rec_chip_folder_on_enter_folder, R5), R6 };
-}
+void chip_folder_init_gfx(u32 entry_r1, u32 entry_r4, u32 entry_r5, u32 entry_r6);
+void spawn_records_from_selected_table(u32 selector);
 
-/* chipFolder_onEnter: run the folder setup, spawn the default record variant,
- * then set the state byte at +2 of the folder object to 0x18.
- * Returns the folder object pointer that the spawn call left in r5. */
-u32 chip_folder_on_enter(u32 r1, u32 r4, u32 r5, u32 r6) {
-    /* The init result in r5 is overwritten by the spawn call, so it is not used. */
-    call_chipFolder_init_812349C(r1, r4, r5, r6);
-
-    Rec_chip_folder_on_enter_folder *folder = call_battle_spawnEStructVariantRecords_8123D54(0).r5;
-    folder->unk_02 = 0x18;
-    return (u32)(uintptr_t)folder;
+/* Entering the chip folder screen: set up its graphics, spawn the default
+ * records, then advance the screen state.
+ * The init values are handed on unchanged to the graphics setup. */
+static void chip_folder_on_enter(SubMenu *submenu, u32 init_value_a, u32 init_value_b,
+                                 u32 submenu_address, u32 init_value_c) {
+    chip_folder_init_gfx(init_value_a, init_value_b, submenu_address, init_value_c);
+    spawn_records_from_selected_table(SPAWN_DEFAULT_RECORDS);
+    submenu->JumpOffset02 = CHIP_FOLDER_STATE_AFTER_ENTER;
 }
 
 /* 081234DC: chipFolder_onEnter(r1, r4, r5, r6) -> r5 */
 Next chipFolder_onEnter(void) {
-    R5 = chip_folder_on_enter(R1, R4, R5, R6);
+    u32 submenu = R5;
+    chip_folder_on_enter(G(SubMenu, submenu), R1, R4, submenu, R6);
+    R5 = submenu;
     RETURN_TO_CALLER();
 }
 

@@ -375,73 +375,68 @@ Next sprite_runFrameAlternatingLists(void) {
 }
 
 /* ── t4_mapEnterSetupObjectsAndFlags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
-/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
-static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
-    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R1, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r4, r5, r7, r8, r9, r10, r11, r12; } call_mapObject_spawnMapObjectsForMap_result;
-/* register form: generated wrapper: mapObject_spawnMapObjectsForMap has no typed C interface yet */
-static inline call_mapObject_spawnMapObjectsForMap_result call_mapObject_spawnMapObjectsForMap(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(mapObject_spawnMapObjectsForMap);
-    return (call_mapObject_spawnMapObjectsForMap_result){ R2, R4, R5, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r3; bool z, n; } call_TestEventFlagFromImmediate_result_t4_mapEnterSetupObjectsAndFlags;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_t4_mapEnterSetupObjectsAndFlags call_TestEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_t4_mapEnterSetupObjectsAndFlags){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
-
 void spawn_selected_object_list(u32 list_index, u32 spawn_arg);
 /* generated wrapper: battle_spawnObjectListByIndex_8035450 calls its typed function spawn_selected_object_list directly (C values, no guest registers) */
 static inline void call_battle_spawnObjectListByIndex_8035450(u32 list_index, u32 spawn_arg) {
     spawn_selected_object_list(list_index, spawn_arg);
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+u32 free_object_types(u32 type_mask);
+void spawn_map_objects_for_map(u32 unused, u32 entry_r5);
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+void soul_weapons_apply(void);
+
+enum {
+    FREED_OBJECT_TYPES_MASK = 0x20,      /* object types cleared on map entry */
+
+    EXTRA_SPAWN_MAP_ID = 0x290,          /* the map that gets extra objects */
+    EXTRA_SPAWN_GAME_PROGRESS = 0x23,    /* story point at which it does */
+
+    EXTRA_SPAWN_FLAG_HIGH = 6,
+    FIRST_LIST_FLAG_LOW = 0x16,
+    SECOND_LIST_FLAG_LOW = 0x1A,
+
+    FIRST_OBJECT_LIST = 0,
+    SECOND_OBJECT_LIST = 1,
+
+    MAP_ENTERED_FLAG_HIGH = 7,           /* story flag set on every map entry */
+    MAP_ENTERED_FLAG_LOW = 0x40
+};
+
+/* True while the story flag is not set. */
+static bool is_story_flag_clear(u32 high, u32 low) {
+    EventFlagByte flag = story_flag_test_from_immediate(high, low);
+    return (flag.value & flag.mask) == 0;
 }
 
-typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_soulWeapons_apply_8142510_result;
-/* register form: generated wrapper: soulWeapons_apply_8142510 has no typed C interface yet */
-static inline call_soulWeapons_apply_8142510_result call_soulWeapons_apply_8142510(void) {
-    GUEST_CALL(soulWeapons_apply_8142510);
-    return (call_soulWeapons_apply_8142510_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-static u32 setup_map_objects_and_flags(u32 mapContext) {
-    call_FreeAllObjectsOfSpecifiedTypes(0x20);
-    call_mapObject_spawnMapObjectsForMap(mapContext);
+/* Map entry: respawn the map objects, set the map-entry story flag and apply the SoulWeapons state. */
+static u32 setup_map_objects_and_flags(u32 spawn_context) {
+    free_object_types(FREED_OBJECT_TYPES_MASK);
+    spawn_map_objects_for_map(A_eToolkit, spawn_context);
 
     /* Spawn the extra objects for this map according to event progress. */
     GameState *mapState = eToolkit.GameStatePtr;
-    if (mapState->MapId == 0x290 && mapState->GameProgress == 0x23) {
-        if (call_TestEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(6, 0x16).z) {
-            call_battle_spawnObjectListByIndex_8035450(0, mapContext);
-        } else if (call_TestEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(6, 0x1A).z) {
-            call_battle_spawnObjectListByIndex_8035450(1, mapContext);
+    if (mapState->MapId == EXTRA_SPAWN_MAP_ID && mapState->GameProgress == EXTRA_SPAWN_GAME_PROGRESS) {
+        if (is_story_flag_clear(EXTRA_SPAWN_FLAG_HIGH, FIRST_LIST_FLAG_LOW)) {
+            call_battle_spawnObjectListByIndex_8035450(FIRST_OBJECT_LIST, spawn_context);
+        } else if (is_story_flag_clear(EXTRA_SPAWN_FLAG_HIGH, SECOND_LIST_FLAG_LOW)) {
+            call_battle_spawnObjectListByIndex_8035450(SECOND_OBJECT_LIST, spawn_context);
         }
     }
 
-    call_SetEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(7, 0x40);
-    call_soulWeapons_apply_8142510();
+    story_flag_set_from_immediate(MAP_ENTERED_FLAG_HIGH, MAP_ENTERED_FLAG_LOW);
+    soul_weapons_apply();
     return 0;
 }
 
 Next t4_mapEnterSetupObjectsAndFlags(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     R0 = setup_map_objects_and_flags(R5);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1838,52 +1833,40 @@ Next battleObject_applyQueuedDamageAfterLockout_808999C(void) {
 }
 
 /* ── sub_80899D8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_80899D8;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_80899D8 call_IsScreenFadeActive_sub_80899D8(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_80899D8){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+u32 screen_fade_active_flag(void);
+u32 tick_chip_lockout(CutsceneState *obj);
+void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7, u32 saved_lr);
 
-typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_sub_80899D8;
-/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
-static inline call_battle_tickChipLockout_8089CB4_result_sub_80899D8 call_battle_tickChipLockout_8089CB4_sub_80899D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_tickChipLockout_8089CB4);
-    return (call_battle_tickChipLockout_8089CB4_result_sub_80899D8){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CUTSCENE_STATE_AFTER_LOCKOUT = 0x58
+};
 
-typedef struct { u32 r1, r2, r3; u8 *r5; bool c, v; } call_sub_8142BF4_result;
-/* register form: generated wrapper: battle_enterLoc8142BFEWithR7Of20_8142BF4 has no typed C interface yet */
-static inline call_sub_8142BF4_result call_sub_8142BF4(u32 r4, u32 r5, u32 r6, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_enterLoc8142BFEWithR7Of20_8142BF4);
-    return (call_sub_8142BF4_result){ R1, R2, R3, G(u8, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The handler state byte at the start of the cutscene state; layout as this function uses it. */
+typedef struct { u8 State; } CutsceneHandlerState;
 
-/* Once the screen fade has finished and the chip lockout is clear, call
- * battle_enterLoc8142BFEWithR7Of20_8142BF4 and set the byte at r5 to 0x58. */
-static void check_fade_and_chip_lockout(u32 arg_r4, u32 arg_r5, u32 arg_r6, u32 arg_r7) {
-    /* Z set means the fade is not active, so skip the rest */
-    if (call_IsScreenFadeActive_sub_80899D8().z)
+/* Once the screen fade has finished and the chip lockout is over, run the routine
+ * entered with 20 and advance the handler state. */
+static void wait_fade_and_lockout(CutsceneState *cutscene, u32 saved_rom_data, u32 saved_cutscene,
+                                  u32 saved_param, u32 saved_work, u32 return_address) {
+    /* a flag of 1 means the first fade slot is still running */
+    if (screen_fade_active_flag() == 1)
         return;
 
-    /* Z set means the chip lockout is still running, so skip the rest */
-    if (call_battle_tickChipLockout_8089CB4_sub_80899D8(arg_r5).z)
+    /* 0 means the lockout timer is still counting down */
+    if (tick_chip_lockout(cutscene) == 0)
         return;
 
-    /* battle_enterLoc8142BFEWithR7Of20_8142BF4 may change r5, so store to the address it returns */
-    call_sub_8142BF4_result res = call_sub_8142BF4(arg_r4, arg_r5, arg_r6, arg_r7);
-    *res.r5 = 0x58;
+    enter_loc_8142BFE_with_20(saved_rom_data, saved_cutscene, saved_param, saved_work, return_address);
+    ((CutsceneHandlerState *)cutscene)->State = CUTSCENE_STATE_AFTER_LOCKOUT;
 }
 
-/* sub_80899D8(r4..r7 = pass-through, r10 = toolkit) -> r0 = 1 always */
+/* sub_80899D8(r4..r7 = pass-through, r5 = cutscene state) -> r0 = 1 always */
 Next sub_80899D8(void) {
-    check_fade_and_chip_lockout(R4, R5, R6, R7);
+    R1 = 1;
+    R3 = 0;
+    cpu.c = true;
+    cpu.v = false;
+    wait_fade_and_lockout(G(CutsceneState, R5), R4, R5, R6, R7, LR);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

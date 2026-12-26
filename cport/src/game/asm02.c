@@ -537,13 +537,20 @@ static inline u8 *call_getChip8021DA8(u32 which_chip) {
     return G(u8, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* Result of the chip-code lookup: the entry address, plus the values the
- * original leaves in r2 (chip id) and r3 (matched code index). */
+enum {
+    CHIP_CODE_SLOTS = 4 /* code letters each chip comes in */
+};
 
-/* Returns the index (0..3) of the first of the chip's four code slots that
- * holds search_code, or 0 if none match. */
+/* One chip's pack stock, layout as this function uses it: a quantity per code slot. */
+typedef struct {
+    u8 quantity[CHIP_CODE_SLOTS];
+    u8 pad_04[8];
+} PackChipEntry;
+
+/* Returns the index of the first of the chip's code slots that holds
+ * search_code, or 0 if none match. */
 static u32 find_chip_code_index(u8 *chip_data, u32 search_code) {
-    for (u32 index = 0; index < 4; index++) {
+    for (u32 index = 0; index < CHIP_CODE_SLOTS; index++) {
         if (chip_data[index] == search_code)
             return index;
     }
@@ -551,14 +558,14 @@ static u32 find_chip_code_index(u8 *chip_data, u32 search_code) {
 }
 
 /* Looks up the chip's data, finds the matching code slot, and returns the
- * address of that entry in the toolkit's 12-byte-per-chip table. */
+ * address of that code's quantity in the pack, with the chip id and code index. */
 ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
     u8 *chip_data = call_getChip8021DA8(chip_id);
     u32 code_index = find_chip_code_index(chip_data, search_code);
-    u32 table = (u32)(uintptr_t)eToolkit.Unk2002230_Ptr;
+    PackChipEntry *pack = (PackChipEntry *)eToolkit.Unk2002230_Ptr;
 
-    found.entry_address = G(u8, table + 12 * chip_id + code_index);
+    found.entry_address = &pack[chip_id].quantity[code_index];
     found.chip_id = chip_id;
     found.code_index = code_index;
     return found;

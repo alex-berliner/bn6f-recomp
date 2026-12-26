@@ -2222,31 +2222,9 @@ Next ow_initAreaState_8086DF8(void) {
 }
 
 /* ── areaState_resetAndSetStoryFlags_8086E70 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_8086E70;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_sub_8086E70 call_ZeroFillByWord_sub_8086E70(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_sub_8086E70){ R2 };
-}
-
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline void call_ClearEventFlagFromImmediate_sub_8086E70(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-}
-
-typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_8086E70;
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline call_SetEventFlagFromImmediate_result_sub_8086E70 call_SetEventFlagFromImmediate_sub_8086E70(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
-    return (call_SetEventFlagFromImmediate_result_sub_8086E70){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void zero_fill_by_word(u32 dest, u32 size);
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 
 /* Event flags touched when this area's state is reset (movflag splits them into high/low bytes). */
 #define EVENT_5F2   0x5F2
@@ -2257,33 +2235,43 @@ static inline call_SetEventFlagFromImmediate_result_sub_8086E70 call_SetEventFla
 
 #define AREA_STATE_SIZE 0x94
 
-/* movflag: r0 = high byte of the flag id, r1 = low byte */
+/* The area state block, and what setting the last story flag reports about it. */
+typedef struct {
+    u32 state;
+    EventFlagByte last_flag;
+} AreaStateReset;
+
+/* movflag: the flag id is passed as its high byte and its low byte */
 static void clear_event_flag(u32 flag) {
-    call_ClearEventFlagFromImmediate_sub_8086E70(flag >> 8, flag & 0xFF);
+    story_flag_clear_from_immediate(flag >> 8, flag & 0xFF);
 }
 
-static void set_event_flag(u32 flag) {
-    call_SetEventFlagFromImmediate_sub_8086E70(flag >> 8, flag & 0xFF);
+static EventFlagByte set_event_flag(u32 flag) {
+    return story_flag_set_from_immediate(flag >> 8, flag & 0xFF);
 }
 
-/* Zero the area state block, clear event 0x5F2 and set events 0x1641..0x1644.
- * Returns the state block pointer (the original leaves it in r5). */
-static u32 reset_area_state(void) {
-    u32 state = (u32)(uintptr_t)areaStatePointer_8086D18;
+/* Zero the area state block, clear event 0x5F2 and set events 0x1641..0x1644. */
+static AreaStateReset reset_area_state(void) {
+    AreaStateReset result;
 
-    call_ZeroFillByWord_sub_8086E70(state, AREA_STATE_SIZE);
+    result.state = (uintptr_t)areaStatePointer_8086D18;
+
+    zero_fill_by_word(result.state, AREA_STATE_SIZE);
 
     clear_event_flag(EVENT_5F2);
     set_event_flag(EVENT_1641);
     set_event_flag(EVENT_1642);
     set_event_flag(EVENT_1643);
-    set_event_flag(EVENT_1644);
-    return state;
+    result.last_flag = set_event_flag(EVENT_1644);
+    return result;
 }
 
-/* areaState_resetAndSetStoryFlags_8086E70() -> r5 = state block; r1/r2/r3 are left behind by the callees */
+/* areaState_resetAndSetStoryFlags_8086E70() -> r5 = state block; r1/r3 are the last set flag's bit mask and byte address */
 Next areaState_resetAndSetStoryFlags_8086E70(void) {
-    R5 = reset_area_state();
+    AreaStateReset result = reset_area_state();
+    R1 = result.last_flag.mask;
+    R3 = result.last_flag.address;
+    R5 = result.state;
     RETURN_TO_CALLER();
 }
 

@@ -12,26 +12,9 @@
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_map_tiles_state(u32 map_group, u32 map_number);
 
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result;
-/* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
-static inline call_decompressCoordEventData_8030aa4_result call_decompressCoordEventData_8030aa4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result){ R5, R6, R7, R8, R9, R12 };
-}
+void decompress_coord_event(s32 map_group, u32 map_number, u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7, u32 in_r8, u32 in_r9, u32 in_r12);
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result;
-/* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
-static inline call_camera_init_802FF4C_result call_camera_init_802FF4C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved);
 
 void decomp_and_copy_map_tiles(void);
 /* generated wrapper: decompAndCopyMapTiles_8030472 calls its typed function decomp_and_copy_map_tiles directly (C values, no guest registers) */
@@ -47,12 +30,7 @@ static inline void call_uncompSprite_8002906(u32 sprite_load) {
     uncomp_sprite_list(sprite_load);
 }
 
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result;
-/* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
-static inline call_chatbox_uncompMapTextArchives_803FD08_result call_chatbox_uncompMapTextArchives_803FD08(void) {
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result){ R5 };
-}
+GameState *chatbox_uncomp_map_text_archives(GameState *unchanged_value);
 
 void spawn_acdc_town_map_objects(u32 r5);
 /* generated wrapper: ACDCTown_SpawnMapObjectsForMap calls its typed function spawn_acdc_town_map_objects directly (C values, no guest registers) */
@@ -62,24 +40,43 @@ static inline void call_ACDCTown_SpawnMapObjectsForMap(u32 r5) {
 
 /* Load ACDC Town's map for the current map number: set the warp data, load
  * tiles, coordinate events, camera, sprites, text archives and map objects,
- * then store the map's per-map data pointer in the game state. */
-static void acdc_town_enter_map_group(GameState *gameState) {
+ * then store the map's per-map data pointer in the game state.
+ * The carried words are values of the caller that are handed on to the
+ * coordinate-event and camera setup; what the camera setup gives back is
+ * returned. */
+static CameraSavedRegisters acdc_town_enter_map_group(GameState *gameState,
+                                                      u32 carriedWord6,
+                                                      u32 carriedWord8,
+                                                      u32 carriedWord9,
+                                                      u32 carriedWord12) {
     u32 mapNumber = gameState->MapNumber;
+    u32 warpTableOffset = mapNumber << 2;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
+    CameraSavedRegisters cameraSaved;
 
     /* Point the warp state at this map's warp data */
     warp->WarpDataPtr = off_804CE68[mapNumber];
 
     /* Map tiles and coordinate-triggered events */
     init_map_tiles_state(gameState->MapGroup, gameState->MapNumber);
-    call_decompressCoordEventData_8030aa4(gameState->MapGroup, gameState->MapNumber);
+    decompress_coord_event(gameState->MapGroup,
+                           gameState->MapNumber,
+                           warpTableOffset,
+                           (uintptr_t)gameState,
+                           carriedWord6,
+                           A_eToolkit,
+                           carriedWord8,
+                           carriedWord9,
+                           carriedWord12);
 
     /* Camera centred on the player */
-    call_camera_init_802FF4C(gameState->PlayerX,
-                             gameState->PlayerY,
-                             gameState->PlayerZ,
-                             gameState->MapGroup,
-                             gameState->MapNumber);
+    cameraSaved = camera_init(gameState->PlayerX,
+                              gameState->PlayerY,
+                              gameState->PlayerZ,
+                              gameState->MapGroup,
+                              gameState->MapNumber,
+                              (CameraSavedRegisters){ gameState, carriedWord6, A_eToolkit,
+                                                      carriedWord8, carriedWord9, carriedWord12 });
     call_decompAndCopyMapTiles_8030472();
 
     /* Uncompressed sprites used by this map */
@@ -88,12 +85,14 @@ static void acdc_town_enter_map_group(GameState *gameState) {
     call_uncompSprite_8002906(off_804CEFC[mapNumber]);
 
     /* Map text and NPC/objects */
-    call_chatbox_uncompMapTextArchives_803FD08();
+    gameState = chatbox_uncomp_map_text_archives(gameState);
     call_ACDCTown_SpawnMapObjectsForMap((uintptr_t)gameState);
 
     /* Per-map data pointer */
     mapNumber = gameState->MapNumber;
     gameState->Unk_64 = off_804D0E4[mapNumber];
+
+    return cameraSaved;
 }
 
 /* ACDCTown_EnterMapGroup(r5 = game state, r10 = toolkit);
@@ -101,11 +100,10 @@ static void acdc_town_enter_map_group(GameState *gameState) {
  * r8-r12 are left as the callees leave them. */
 Next ACDCTown_EnterMapGroup(void) {
     u32 gameState = R5, savedR4 = R4, savedR6 = R6, savedR7 = R7;
-    acdc_town_enter_map_group(G(GameState, gameState));
-    R4 = savedR4;
+    CameraSavedRegisters left = acdc_town_enter_map_group(G(GameState, gameState), R6, R8, R9, R12);
+    R4 = savedR4, R6 = savedR6, R7 = savedR7;
     R5 = gameState;
-    R6 = savedR6;
-    R7 = savedR7;
+    R8 = left.r8, R9 = left.r9, R12 = left.r12;
     RETURN_TO_CALLER();
 }
 

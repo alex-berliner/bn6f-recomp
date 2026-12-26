@@ -11363,41 +11363,72 @@ Next playerAI_stepTryAttackChipOnTarget(void) {
 }
 
 /* ── battle_aiPickRandomRowObject ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_battle_pickRandomRowObjectFields_810971A_result;
-/* register form: generated wrapper: battle_pickRandomRowObjectFields_810971A has no typed C interface yet */
-static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomRowObjectFields_810971A);
-    return (call_battle_pickRandomRowObjectFields_810971A_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+RowPickRegs pick_random_row_object_field(u32 r0_in, u32 r5_in, AIAttackVars *saved_r7);
+
+/* The values the random row-object picker leaves behind: the picked object's id (0 if the pick failed),
+ * its attribute field and two further values that this step only passes on. */
+typedef struct {
+    u32 object_id;
+    u32 attribute;
+    u32 leftover_a;
+    u32 leftover_b;
+} call_battle_pickRandomRowObjectFields_810971A_result;
+
+static inline call_battle_pickRandomRowObjectFields_810971A_result call_battle_pickRandomRowObjectFields_810971A(
+    u32 panel_y, BattleObject *obj, AIAttackVars *attack_vars) {
+    RowPickRegs picked = pick_random_row_object_field(panel_y, (uintptr_t)obj, attack_vars);
+    return (call_battle_pickRandomRowObjectFields_810971A_result){ picked.r0, picked.r1, picked.r2, picked.r3 };
 }
 
-/* Fields of the AI state block pointed to by r6. */
-#define AI_STATE_ACTION 0   /* u16: always set to 8 here */
-#define AI_STATE_COUNTER 4  /* u16: reset once it exceeds the limit or the picker returns non-zero */
+enum {
+    ROW_PICK_AI_ACTION = 8,      /* value this step writes to the AI work struct */
+    ROW_PICK_ATTEMPT_LIMIT = 2,  /* the picker is skipped once the counter is above this */
+    ROW_PICK_RETRY = 0,
+    ROW_PICK_DONE = 2
+};
 
-#define AI_COUNTER_LIMIT_battle_aiPickRandomRowObject 2
+/* Status of this AI step, plus the three further values the picker leaves behind
+ * (the incoming ones when the picker is not called). */
+typedef struct {
+    u32 status;
+    u32 attribute;
+    u32 leftover_a;
+    u32 leftover_b;
+} AiRowPickResult;
 
 /* Try to pick a random object in this object's panel row.
- * Returns 2 (and resets the counter) if the counter has passed its limit or the
- * picker returned non-zero, otherwise 0. The limit check skips the picker. */
-u32 ai_pick_random_row_object(BattleObject *obj, Rec_ai_pick_random_row_object_ai_state *ai_state) {
-    ai_state->unk_00 = 8;
+ * Returns ROW_PICK_DONE (and resets the counter) if the counter has passed its limit or the
+ * picker returned non-zero, otherwise ROW_PICK_RETRY. The limit check skips the picker. */
+static AiRowPickResult ai_pick_random_row_object(BattleObject *obj, Rec_ai_pick_random_row_object_ai_state *ai_state,
+                                                 u32 attribute, u32 leftover_a, u32 leftover_b,
+                                                 AIAttackVars *attack_vars) {
+    AiRowPickResult result = { ROW_PICK_DONE, attribute, leftover_a, leftover_b };
 
-    if ((u32)ai_state->unk_04 <= AI_COUNTER_LIMIT_battle_aiPickRandomRowObject) {
-        u32 panel_y = obj->PanelY;
-        if (call_battle_pickRandomRowObjectFields_810971A(panel_y, (uintptr_t)obj).r0 == 0)
-            return 0;
+    ai_state->unk_00 = ROW_PICK_AI_ACTION;
+
+    if (ai_state->unk_04 <= ROW_PICK_ATTEMPT_LIMIT) {
+        call_battle_pickRandomRowObjectFields_810971A_result picked =
+            call_battle_pickRandomRowObjectFields_810971A(obj->PanelY, obj, attack_vars);
+        result.attribute = picked.attribute;
+        result.leftover_a = picked.leftover_a;
+        result.leftover_b = picked.leftover_b;
+        if (picked.object_id == 0) {
+            result.status = ROW_PICK_RETRY;
+            return result;
+        }
     }
 
     ai_state->unk_04 = 0;
-    return 2;
+    return result;
 }
 
 /* battle_aiPickRandomRowObject(r5 = battle object, r6 = AI state) -> r0, flags */
 Next battle_aiPickRandomRowObject(void) {
-    R0 = ai_pick_random_row_object(G(BattleObject, R5), G(Rec_ai_pick_random_row_object_ai_state, R6));
+    u32 held4 = R4, held5 = R5, held6 = R6, held7 = R7;
+    AiRowPickResult result = ai_pick_random_row_object(G(BattleObject, R5), G(Rec_ai_pick_random_row_object_ai_state, R6),
+                                                       R1, R2, R3, G(AIAttackVars, R7));
+    R0 = result.status, R1 = result.attribute, R2 = result.leftover_a, R3 = result.leftover_b;
+    R4 = held4, R5 = held5, R6 = held6, R7 = held7;
     RETURN_TO_CALLER();
 }
 
@@ -19611,20 +19642,25 @@ Next SetEventFlagRangeFromImmediate(void) {
 /* ── SetEventFlagRange ── */
 /* Register values the original leaves behind after setting a run of flags. */
 
+enum {
+    FIRST_FLAG_MASK_SetEventFlagRange = 0x80,     /* bit of the lowest-numbered flag in a byte */
+    FLAG_BIT_INDEX_MASK_SetEventFlagRange = 7     /* position of a flag within its byte */
+};
+
 /* Set `count` consecutive event flags starting at `first_flag`.
  * Flags are stored most significant bit first. At least one flag is always set,
  * even if count is zero or negative. */
 SetFlagRangeResult set_event_flag_range_SetEventFlagRange(u32 first_flag, u32 count) {
-    u32 event_flags = LD32(A_eToolkit + oToolkit_EventFlagsPtr);
+    u8 *event_flags = eToolkit.EventFlagsPtr;
     u32 flag = first_flag;
     SetFlagRangeResult result;
     bool more;
 
     result.remaining = count;
     do {
-        result.last_byte = G(u8, event_flags + (flag >> 3));
-        result.last_mask = 0x80u >> (flag & 7);
-        ST8((u32)(uintptr_t)result.last_byte, LD8((u32)(uintptr_t)result.last_byte) | result.last_mask);
+        result.last_byte = &event_flags[flag >> 3];
+        result.last_mask = (u32)FIRST_FLAG_MASK_SetEventFlagRange >> (flag & FLAG_BIT_INDEX_MASK_SetEventFlagRange);
+        *result.last_byte |= result.last_mask;
 
         flag++;
         more = (s32)result.remaining > 1;

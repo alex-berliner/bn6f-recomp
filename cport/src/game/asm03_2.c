@@ -4888,70 +4888,54 @@ static inline u32 call_GetCurPETNavi_sub_8048C24(void) {
     return read_cur_pet_navi().navi;
 }
 
-/* Walk a shop's item entries and report whether any "unique" item (kind byte == 1)
- * with a non-sentinel price is being offered while no PET-navi is active.
- * Returns 1 in r0 (and leaves r2 = entry pointer, r3 = active-flag) if such an
- * item is found; returns 0 (with r2 past the last entry, r3 = last flag read) otherwise. */
+/* Walk a shop's item entries and report whether the shop holds an active entry that
+ * locks it: any active entry while the current PET navi is 0, or, with another navi,
+ * any active entry other than a unique item with the sentinel price.
+ * The result holds the locked answer (0/1), the address of the entry where the walk
+ * stopped (past the last one if none locks) and the last active byte read. */
 
+enum {
+    SHOP_KIND_UNIQUE    = 1,
+    SHOP_PRICE_SENTINEL = 0x70
+};
 
-#define SHOP_TABLE_STRIDE   0x10
-#define SHOP_ENTRY_SIZE     8
-#define SHOP_KIND_UNIQUE    1
-#define SHOP_PRICE_SENTINEL 0x70
+/* One item entry of a shop, layout as this function uses it. */
+typedef struct {
+    u8 Kind;
+    u8 Active;
+    u16 Price;
+    u8 pad_04[4];
+} ShopItemEntry;
 
 ShopCheckResult check_shop_entry(u32 shop_index) {
-    /* Locate the per-shop descriptor in the global table at dword_8046B98. */
-    Rec_dword_8046B98 *table_base   = dword_8046B98;
-    Rec_dword_8046B98 *descriptor   = G(Rec_dword_8046B98, (uintptr_t)table_base + shop_index * SHOP_TABLE_STRIDE);
-    u32 slot_count   = descriptor->unk_0C;
-    u32 data_offset  = descriptor->unk_08;
+    /* Per-shop descriptor: number of entries and where they start in the shop data. */
+    Rec_dword_8046B98 *descriptor = &dword_8046B98[shop_index];
+    s32 entry_count = descriptor->unk_0C;
+    u32 data_offset = descriptor->unk_08;
 
-    /* Shop data lives at a toolkit-relative pointer + an offset from the descriptor. */
-    u32 shop_ptr     = (u32)(uintptr_t)eToolkit.ShopDataPtr;
-    u32 cur          = data_offset + shop_ptr;
-    u32 counter      = 0;
-    u32 flag;
+    ShopItemEntry *entry = (ShopItemEntry *)(eToolkit.ShopDataPtr + data_offset);
+    s32 checked = 0;
+    u8 active;
 
-    /* Do-while: the body always executes at least once (matches the assembly
-     * entering loc_8048C3A before the first cmp/blt). */
-    for (;;) {
-        flag = LD8(cur + 1);
+    /* The first entry is examined even if the count is not positive. */
+    do {
+        active = entry->Active;
 
-        if (flag != 0) {
-            /* Query whether a PET-navi is currently active. */
+        if (active != 0) {
             u32 navi = call_GetCurPETNavi_sub_8048C24();
 
-            if (navi == 0) {
-                /* No navi: this is an invalid offering -> return 1. */
-                ShopCheckResult res = { 1, cur, flag };
-                return res;
-            }
-
-            if (LD8(cur) != SHOP_KIND_UNIQUE) {
-                /* Not a "unique" item -> return 1 (unexpected kind). */
-                ShopCheckResult res = { 1, cur, flag };
-                return res;
-            }
-
-            if (LD16(cur + 2) == SHOP_PRICE_SENTINEL) {
-                /* Price is the special sentinel -> skip this slot, advance. */
-            } else {
-                /* Real price on a unique item with navi active -> return 1. */
-                ShopCheckResult res = { 1, cur, flag };
-                return res;
+            if (navi == 0 || entry->Kind != SHOP_KIND_UNIQUE || entry->Price != SHOP_PRICE_SENTINEL) {
+                ShopCheckResult locked = { 1, (uintptr_t)entry, active };
+                return locked;
             }
         }
 
-        cur     += SHOP_ENTRY_SIZE;
-        counter += 1;
+        entry++;
+        checked++;
+    } while (checked < entry_count);
 
-        if ((s32)counter >= (s32)slot_count)
-            break;
-    }
-
-    /* All slots examined without finding a problem. */
-    ShopCheckResult res = { 0, cur, flag };
-    return res;
+    ShopCheckResult unlocked = { 0, (uintptr_t)entry, active };
+    return unlocked;
 }
 
 Next shop_checkUniqueItemLocked_8048C24(void) {
@@ -5008,9 +4992,13 @@ Next shop_resetStockTable_8048C68(void) {
 }
 
 /* ── shop_copyItemTableToShopData_8048C98 ── */
-/* Copy one 8-byte shop item entry from the item table to the shop data slot.
- * Only entries whose flag byte (src+1) is nonzero are copied. */
-static void copy_shop_item_entry(Rec_copy_shop_item_entry_src *src, Rec_copy_shop_item_entry_dst *dst) {
+enum {
+    SHOP_ITEM_SLOT_COUNT = 464   /* entries in the shop item table */
+};
+
+/* Copy one shop item entry from the item table to the same slot of the shop data.
+ * Only entries whose second byte is nonzero are in use and get copied. */
+static void copy_shop_item_entry(const Rec_copy_shop_item_entry_src *src, Rec_copy_shop_item_entry_dst *dst) {
     if (src->unk_01 == 0)
         return;
     dst->unk_00 = src->unk_00;
@@ -5019,17 +5007,14 @@ static void copy_shop_item_entry(Rec_copy_shop_item_entry_src *src, Rec_copy_sho
     dst->unk_06 = src->unk_06;
 }
 
-/* Walk all 0xE80 bytes of the item table in 8-byte entries (462 slots) and
- * copy each in-use entry into the toolkit's shop data buffer. */
+/* Walk every slot of the item table and copy each in-use entry into the
+ * toolkit's shop data buffer, leaving empty slots untouched. */
 void shop_copyItemTableToShopData(void) {
-    u32 src = A_byte_8047DA0;
-    u32 dst = (u32)(uintptr_t)eToolkit.ShopDataPtr;
+    const Rec_copy_shop_item_entry_src *items = (const Rec_copy_shop_item_entry_src *)byte_8047DA0;
+    Rec_copy_shop_item_entry_dst *shop_data = (Rec_copy_shop_item_entry_dst *)eToolkit.ShopDataPtr;
 
-    for (s32 remaining = 0xE80; remaining >= 8; remaining -= 8) {
-        copy_shop_item_entry(G(Rec_copy_shop_item_entry_src, src), G(Rec_copy_shop_item_entry_dst, dst));
-        src += 8;
-        dst += 8;
-    }
+    for (s32 slot = 0; slot < SHOP_ITEM_SLOT_COUNT; slot++)
+        copy_shop_item_entry(&items[slot], &shop_data[slot]);
 }
 
 /* shop_copyItemTableToShopData_8048C98: inputs r10 (toolkit), lr; no outputs */
@@ -5143,42 +5128,45 @@ Next shop_addItemStockEntry(void) {
 }
 
 /* ── shop_incrementPurchaseCount ── */
-/* Shop table in ROM: one 16-byte record per shop. */
-#define SHOP_RECORD_SIZE        0x10
-#define oShopRecord_ItemsOffset 0x8   /* start of the shop's item list within shop data */
-#define oShopRecord_ItemCount   0xC
+/* One entry of a shop's item list in shop data; layout as this function uses it. */
+typedef struct {
+    u8 Type;            /* 0 = empty slot */
+    u8 PurchaseCount;
+    u16 Id;
+    u8 pad_04[4];
+} ShopItem;
 
-/* Item list entries in shop data. */
-#define SHOP_ITEM_SIZE          8
-#define oShopItem_Type          0x0   /* 0 = empty slot */
-#define oShopItem_PurchaseCount 0x1
-#define oShopItem_Id            0x2
+enum {
+    SHOP_ITEM_TYPE_EMPTY = 0,
+    PURCHASE_COUNT_MAX = 0xFF
+};
 
-/* Count one more purchase of an item in a shop (saturating at 255).
+/* Count one more purchase of an item in a shop (saturating at the maximum).
  * Only the first non-empty entry with a matching id is updated. */
 void increment_purchase_count(u32 shopIndex, u32 itemId) {
+    /* The shop's ROM record gives the start of its item list within shop data (unk_08)
+     * and the number of entries (unk_0C). */
     const Rec_dword_8046B98 *shop = &dword_8046B98[shopIndex];
     s32 itemCount = shop->unk_0C;
-    u32 shopData = (u32)(uintptr_t)eToolkit.ShopDataPtr;
-    u32 item = shop->unk_08 + shopData;
+    u8 *shopData = eToolkit.ShopDataPtr;
+    ShopItem *item = (ShopItem *)(shopData + shop->unk_08);
     s32 i = 0;
 
     /* The first entry is checked even if the count is not positive. */
     do {
-        if (LD8(item + oShopItem_Type) != 0 && itemId == LD16(item + oShopItem_Id)) {
-            u32 count = LD8(item + oShopItem_PurchaseCount) + 1;
-            if (count > 0xFF)
-                count = 0xFF;
-            ST8(item + oShopItem_PurchaseCount, count);
+        if (item->Type != SHOP_ITEM_TYPE_EMPTY && itemId == item->Id) {
+            u32 count = item->PurchaseCount + 1;
+            if (count > PURCHASE_COUNT_MAX)
+                count = PURCHASE_COUNT_MAX;
+            item->PurchaseCount = count;
             return;
         }
-        item += SHOP_ITEM_SIZE;
+        item++;
         i++;
     } while (i < itemCount);
 }
 
-/* shop_incrementPurchaseCount(r0 = shop index, r1 = item id);
- * r4-r7 are left as the caller had them. */
+/* Entry point: takes the shop index and the item id. */
 Next shop_incrementPurchaseCount(void) {
     increment_purchase_count(R0, R1);
     RETURN_TO_CALLER();
@@ -6075,109 +6063,69 @@ Next rfu_idMatchAdvanceState(void) {
 }
 
 /* ── rfu_initLinkSessionAndStartFade_804918A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* The link-session object, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 State;
+    u8 pad_02[0xEE];
+    u8 PeerString[8];   /* source of the peer string */
+    u8 pad_F8[8];
+    u8 PeerValues[11];  /* source bytes stored together with the halfword */
+} LinkSessionRecord;
+
 void init_link_session_state_vars(void);
-/* generated wrapper: rfu_initLinkSessionStateVars calls its typed function init_link_session_state_vars directly (C values, no guest registers) */
-static inline void call_rfu_initLinkSessionStateVars_sub_804918A(void) {
-    init_link_session_state_vars();
-}
-
 void receive_peer_string(u8 *source);
-/* generated wrapper: rfu_copy8BytesAndStoreLength_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
-static inline void call_sub_814695C_sub_804918A(u32 source) {
-    receive_peer_string((u8 *)(uintptr_t)source);
-}
-
 u16 read_word_2001800_halfword(void);
-/* generated wrapper: getHalfword2001800_8049D7C calls its typed function read_word_2001800_halfword directly (C values, no guest registers) */
-static inline u32 call_sub_8049D7C_sub_804918A(void) {
-    return read_word_2001800_halfword();
-}
-
 void store_value_bytes(u8 *callee_r0, u32 value);
-/* generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
-static inline void call_sub_81469BC_sub_804918A(u32 callee_r0, u32 value) {
-    store_value_bytes((u8 *)(uintptr_t)callee_r0, value);
-}
+void refresh_pack_screen_navi_id(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
+StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
-typedef struct { u32 r4, r5, r6, r7; } call_e_refreshPackScreenNaviId_8132664_result;
-/* register form: generated wrapper: e_refreshPackScreenNaviId_8132664 has no typed C interface yet */
-static inline call_e_refreshPackScreenNaviId_8132664_result call_e_refreshPackScreenNaviId_8132664(void) {
-    GUEST_CALL(e_refreshPackScreenNaviId_8132664);
-    return (call_e_refreshPackScreenNaviId_8132664_result){ R4, R5, R6, R7 };
-}
+enum {
+    LINK_START_FADE_TYPE = 8,
+    LINK_START_FADE_STEP = 0x10,
+    LINK_START_SCRIPT = 0xA,      /* network text script shown as the link starts */
+    STATE_AFTER_LINK_START = 0x18
+};
 
-typedef struct { u32 r2, r5; } call_SetScreenFade_result_sub_804918A;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_804918A call_SetScreenFade_sub_804918A(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_804918A){ R2, R5 };
-}
+/* Start a link-battle frame for the link-session object. Sets up the link session,
+ * takes in the peer string and values, refreshes the pack screen navi, fades the
+ * screen, shows the network chatbox message, advances the object's state and runs
+ * one battle frame. The remaining arguments are carried through to the chatbox and
+ * frame step. */
+static StepFrameRegs link_battle_begin_frame(LinkSessionRecord *session, u32 script_context,
+                                             u32 step_context_a, u32 step_context_b,
+                                             u32 carried_a, u32 carried_b,
+                                             u32 carried_c, u32 carried_d) {
+    init_link_session_state_vars();
 
-typedef struct { u32 r2, r3, r4; Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_804918A_r5 *r5; u32 r6, r7; bool c, v; } call_chatbox_dispatchNetworkScript_803BB2C_result_sub_804918A;
-/* register form: generated wrapper: chatbox_dispatchNetworkScript_803BB2C has no typed C interface yet */
-static inline call_chatbox_dispatchNetworkScript_803BB2C_result_sub_804918A call_chatbox_dispatchNetworkScript_803BB2C_sub_804918A(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_dispatchNetworkScript_803BB2C);
-    return (call_chatbox_dispatchNetworkScript_803BB2C_result_sub_804918A){ R2, R3, R4, G(Rec_chatbox_dispatchNetworkScript_803BB2C_result_sub_804918A_r5, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    receive_peer_string(session->PeerString);
+    u32 link_value = read_word_2001800_halfword();
+    store_value_bytes(session->PeerValues, link_value);
+    refresh_pack_screen_navi_id();
 
-typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_stepFrame_result_sub_804918A;
-/* register form: generated wrapper: battle_stepFrame has no typed C interface yet */
-static inline call_battle_stepFrame_result_sub_804918A call_battle_stepFrame_sub_804918A(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_stepFrame);
-    return (call_battle_stepFrame_result_sub_804918A){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+    u32 session_address = (uintptr_t)session;
+    /* first fade slot; the fade results are not used */
+    set_screen_fade(LINK_START_FADE_TYPE, LINK_START_FADE_STEP, 0, session_address, 0);
 
-/* Start a link-battle frame for object `obj` (r5). Sets up the link session, two
- * sub-structures at obj+0xF0 and obj+0x100, fades the screen, shows chatbox
- * message 0xA, marks obj's state byte at +1 as 0x18, then runs one battle frame.
- * r8, r9, r11 and r12 are passed through to the frame step unchanged. */
-static void link_battle_begin_frame(u32 obj, u32 r8_in, u32 r9_in, u32 r11_in, u32 r12_in) {
-    call_rfu_initLinkSessionStateVars_sub_804918A();
+    u32 chat_context = run_chatbox_script_for_state(LINK_START_SCRIPT, script_context, session_address);
 
-    /* Only the r4 result of the refresh call reaches the chatbox call. */
-    call_sub_814695C_sub_804918A(obj + 0xF0);
-    u32 link_arg = call_sub_8049D7C_sub_804918A();
-    call_sub_81469BC_sub_804918A(obj + 0x100, link_arg);
-    u32 refresh_r4 = call_e_refreshPackScreenNaviId_8132664().r4;
+    session->State = STATE_AFTER_LINK_START;
 
-    /* Fade parameters: 8 and 0x10. Only the r5 result is used afterwards. */
-    u32 fade_r5 = call_SetScreenFade_sub_804918A(8, 0x10).r5;
-
-    call_chatbox_dispatchNetworkScript_803BB2C_result_sub_804918A chat =
-        call_chatbox_dispatchNetworkScript_803BB2C_sub_804918A(0xA, refresh_r4, fade_r5);
-
-    /* Object state byte at offset 1 becomes 0x18. */
-    chat.r5->unk_01 = 0x18;
-
-    call_battle_stepFrame_sub_804918A(chat.r2, chat.r3, chat.r4, (u32)(uintptr_t)chat.r5, chat.r6, chat.r7,
-                          r8_in, r9_in, r11_in, r12_in);
+    /* the two leading scratch arguments of the frame step carry nothing from here */
+    return battle_stepFrame_body(0, 0, chat_context, session_address, step_context_a, step_context_b,
+                                 carried_a, carried_b, carried_c, carried_d);
 }
 
 /* rfu_initLinkSessionAndStartFade_804918A: thin adapter. The original saves and restores r4-r7 with push/pop,
- * so they are restored here. The flags and r0-r3, r8-r12 come from the last callee. */
+ * so they are restored here. */
 Next rfu_initLinkSessionAndStartFade_804918A(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    link_battle_begin_frame(R5, R8, R9, R11, R12);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    StepFrameRegs res = link_battle_begin_frame(G(LinkSessionRecord, R5), R4, R6, R7, R8, R9, R11, R12);
+    (R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    (R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7);
     RETURN_TO_CALLER();
 }
 
@@ -9491,70 +9439,40 @@ Next battle_beginSetup(void) {
 }
 
 /* ── chatbox_stepState_8049984 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py).
- * They stay for now: these callees have no typed C interface yet, and the flags
- * and results of the battle init call reach the caller through its wrapper. */
+/* Chatbox state step (bn6f 08049984).
+ * While the chatbox's wait flag is set, the state stays as it is. Once it clears, the
+ * chatbox moves to its next state: directly if the text state is nonzero, otherwise
+ * after starting a screen fade. The battle module init always runs last. */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+u32 chatbox_get_state(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+u32 battle_module_init(SubMenu *module_state);
 
-typedef struct { u32 masked_flags; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984;
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984 call_chatbox_mask_eFlags2009F38_chatbox_stepState_8049984(u32 flag_mask) {
-    R0 = flag_mask;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chatbox_stepState_8049984){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+enum {
+    CHATBOX_WAIT_FLAG   = 0x80,
+    CHATBOX_FADE_TYPE   = 0x0C,
+    CHATBOX_FADE_STEP   = 0x10,
+    CHATBOX_STATE_READY = 0x28,
+    CHATBOX_STATE_FADED = 0x3C,
+    FIRST_FADE_SLOT_chatbox_stepState_8049984     = 0
+};
 
-typedef struct { u32 text_state; } call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984;
-/* register form: generated wrapper: chatbox_GetState_8045F4C has no typed C interface yet */
-static inline call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984 call_chatbox_GetState_8045F4C_chatbox_stepState_8049984(void) {
-    GUEST_CALL(chatbox_GetState_8045F4C);
-    return (call_chatbox_GetState_8045F4C_result_chatbox_stepState_8049984){ R0 };
-}
-
-typedef struct { u32 fade_state; } call_SetScreenFade_result;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result call_SetScreenFade(u32 fade_id, u32 fade_params) {
-    R0 = fade_id;
-    R1 = fade_params;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R5 };
-}
-
-typedef struct { u32 init_word0, init_word1, init_word2, init_word3, init_word4, init_word5, init_word6, init_word7, init_word8; bool z, n, c, v; } call_battle_moduleInit_803A820_result_chatbox_stepState_8049984;
-/* register form: generated wrapper: battle_moduleInit_803A820 has no typed C interface yet */
-static inline call_battle_moduleInit_803A820_result_chatbox_stepState_8049984 call_battle_moduleInit_803A820_chatbox_stepState_8049984(u32 module_state) {
-    R5 = module_state;
-    GUEST_CALL(battle_moduleInit_803A820);
-    return (call_battle_moduleInit_803A820_result_chatbox_stepState_8049984){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Chatbox state step (bn6f 08049984). `chatbox` is the chatbox state object and
- * `chatbox_addr` its address as the battle init call expects it.
- * While the chatbox's wait flag is set, nothing happens. Once it clears, the chatbox
- * moves to its next state: a fade-out if the state query returns 0, otherwise a
- * direct transition. The module update always runs last. Returns the chatbox
- * address unchanged. */
-#define CHATBOX_WAIT_FLAG         0x80
-#define CHATBOX_FADE_MODE         0x0C
-#define CHATBOX_FADE_PARAM        0x10
-#define CHATBOX_STATE_READY       0x28
-#define CHATBOX_STATE_FADED       0x3C
-
-static u32 chatbox_step_state(Chatbox *chatbox, u32 chatbox_addr) {
-    /* Z set means the wait flag is clear, so the chatbox may advance. */
-    if (call_chatbox_mask_eFlags2009F38_chatbox_stepState_8049984(CHATBOX_WAIT_FLAG).z) {
-        if (call_chatbox_GetState_8045F4C_chatbox_stepState_8049984().text_state != 0) {
+/* `chatbox_addr` and `prior_fade_params` are handed on to the screen fade setup. */
+static void chatbox_step_state(Chatbox *chatbox, u32 chatbox_addr, u32 prior_fade_params) {
+    if (chatbox_mask_eFlags(CHATBOX_WAIT_FLAG) == 0) {
+        if (chatbox_get_state() != 0) {
             chatbox->TextScriptIdx = CHATBOX_STATE_READY;
         } else {
-            call_SetScreenFade(CHATBOX_FADE_MODE, CHATBOX_FADE_PARAM);
+            set_screen_fade(CHATBOX_FADE_TYPE, CHATBOX_FADE_STEP, prior_fade_params, chatbox_addr,
+                            FIRST_FADE_SLOT_chatbox_stepState_8049984);
             chatbox->TextScriptIdx = CHATBOX_STATE_FADED;
         }
     }
-    call_battle_moduleInit_803A820_chatbox_stepState_8049984(chatbox_addr);
-    return chatbox_addr;
+    battle_module_init((SubMenu *)chatbox);
 }
 
 Next chatbox_stepState_8049984(void) {
-    R5 = chatbox_step_state(G(Chatbox, R5), R5);
+    chatbox_step_state(G(Chatbox, R5), R5, R2);
     RETURN_TO_CALLER();
 }
 

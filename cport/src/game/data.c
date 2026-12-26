@@ -348,10 +348,10 @@ static call_sub_809F904_result_sub_8061BE6 reset_cutscene_fields_and_call(u32 r5
 
 /* cutscene_setWords74And78ThenClearByte19_8061BE6(r5 = arg) -> r0, flags from sub_809F904 */
 Next cutscene_setWords74And78ThenClearByte19_8061BE6(void) {
-    /* Flags come from the callee's result; this adapter sets NZ from its r0,
-     * and the carry flag is whatever sub_809F904 leaves (not exposed by its wrapper). */
+    /* N and Z come from the callee's r0; the carry is clear, from the shift that makes 1 << 15 */
     call_sub_809F904_result_sub_8061BE6 res = reset_cutscene_fields_and_call(R5);
     R0 = res.r0;
+    cpu.c = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

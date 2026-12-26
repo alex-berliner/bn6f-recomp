@@ -6535,27 +6535,7 @@ Next endBattleAndEnterMap_800531C(void) {
 }
 
 /* ── HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 state_nibbles;        /* battle_main result r0: state-byte nibbles */
-    u32 active_effect_count;  /* battle_main result r1: active-effect count */
-    u32 spare_2, spare_3, spare_4, spare_5, spare_6, spare_7, spare_8, spare_9, spare_10, spare_11, spare_12; /* not used by callers */
-    bool z, n, c, v;
-} call_battle_main_8007800_result;
-/* register form: generated wrapper: battle_main_8007800 has no typed C interface yet */
-static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u32 r4, GameState *r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(battle_main_8007800);
-    return (call_battle_main_8007800_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12, u32 entry_r2, u32 entry_r4, u32 entry_r6, u32 entry_r7);
 
 /* HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap: 08005360-0800536E THUMB
  *   inputs:  r2 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr
@@ -6563,23 +6543,28 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
  *   clobbers (unused by callers): nz c v r0 r1 r2 r3 r6 r7 lr
  *   preserved: r4 r5 */
 
-/* Runs one battle_main step. If it returns with Z clear (battle still going),
- * nothing changes. If Z is set (battle over), sets the GameState subsystem
- * index to 0 so the game moves to the EnterMap subsystem next. */
+/* Runs one battle tick. While the tick reports a nonzero value the battle is
+ * still going and nothing changes. On zero (battle over), sets the GameState
+ * subsystem index to 0 so the game moves to the EnterMap subsystem next.
+ * The battle_arg values are only carried through to the battle tick. */
 void run_battle_step_and_maybe_enter_map(u32 battle_arg_2, u32 battle_arg_4, GameState *game_state, u32 battle_arg_6,
-                                                u32 battle_arg_7, u32 battle_arg_8, u32 battle_arg_9, u32 battle_arg_11, u32 battle_arg_12) {
-    call_battle_main_8007800_result battle_step =
-        call_battle_main_8007800(battle_arg_2, battle_arg_4, game_state, battle_arg_6,
-                                 battle_arg_7, battle_arg_8, battle_arg_9, battle_arg_11, battle_arg_12);
-    if (!battle_step.z)
+                                         u32 battle_arg_7, u32 battle_arg_8, u32 battle_arg_9, u32 battle_arg_11,
+                                         u32 battle_arg_12) {
+    BattleMainResult battle_step =
+        battle_main((uintptr_t)game_state, battle_arg_8, battle_arg_9, battle_arg_11, battle_arg_12,
+                    battle_arg_2, battle_arg_4, battle_arg_6, battle_arg_7);
+    if (battle_step.pauseFlag != 0)
         return;
-    game_state->SubsystemIndex = 0;
+    game_state->SubsystemIndex = 0; /* subsystem: enter map */
 }
 
-/* Thin adapter: the callee's register results are already left in the guest
- * registers by the wrapper, so only the call is needed. */
+/* Thin adapter: the battle tick can leave the two preserved registers changed,
+ * so they are held across the call. */
 Next HandlesBattleMainUntilEndOfBattleThenTriggersEnterMap(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
     run_battle_step_and_maybe_enter_map(R2, R4, G(GameState, R5), R6, R7, R8, R9, R11, R12);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

@@ -2119,50 +2119,59 @@ static inline void call_sprite_queueOamEntryThunk_802FE28_reqBBS_813EDE4(u32 att
     queue_sprite_oam_entry(attr01, attr2, layer, order);
 }
 
-/* Table of 8x8 VRAM bank indices, starting two bytes into the word at A_dword_813EE40. */
-#define SEQ_BANK_TABLE        (A_dword_813EE40 + 2)
-#define SEQ_VRAM_DEST         0x6017F80u
-#define SEQ_BANK_SIZE         0x80u
-#define SEQ_OAM_BASE_ATTR     0x40000000u
-#define SEQ_OAM_SHAPE         0x30000u
-#define SEQ_OAM_TILE_OFFSET   0x18u
-#define SEQ_OAM_TILE_SCALE    0x10u
-#define SEQ_OAM_ATTR1         0xC3FCu
-#define SEQ_TABLE_END         0xFFu
+enum {
+    SELECTOR_SEQUENCE_OFFSET = 2,
+    SELECTOR_VRAM_DEST = 0x06017F80,
+    SELECTOR_FRAME_SIZE = 0x80,
+    SELECTOR_SPRITE_SIZE = 0x40000000,
+    SELECTOR_X = 3,
+    SELECTOR_FIRST_ROW_Y = 0x18,
+    SELECTOR_ROW_HEIGHT = 0x10,
+    SELECTOR_ATTR2 = 0xC3FC,
+    SELECTOR_OAM_ORDER = 3,
+    SELECTOR_SEQUENCE_END = 0xFF,
+    SELECTOR_LOOP_START = 1
+};
 
-/* r0..r3 as they were on entry. The original pushes and pops them around its calls. */
+/* The selector animation starts two bytes into the OAM attribute word. */
+static const u8 *const selector_sequence =
+    (const u8 *)(uintptr_t)(A_dword_813EE40 + SELECTOR_SEQUENCE_OFFSET);
 
-/* Streams the current bank of the object's graphics to VRAM, queues its OAM entry,
- * then advances the object's step index (wrapping to 1 at the table terminator).
- * Returns r0..r3 as they came in, since the original restores them on return. */
-struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
-                                                     u32 entry_r2, u32 entry_r3, ReqBBSGui *obj) {
-    u32 step = obj->CursorAnimStep;
-    u32 bank = LD8(SEQ_BANK_TABLE + step);
-    call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(A_unk_201AA04 + (bank << 7), SEQ_VRAM_DEST, SEQ_BANK_SIZE);
+/* Upload the current selector frame, advance its animation and draw it
+ * on the selected BBS row. Preserve the caller's four input values. */
+struct bbs_entry_regs reqbbs_stream_and_queue(u32 saved_first, u32 saved_second,
+                                             u32 saved_third, u32 saved_fourth,
+                                             ReqBBSGui *obj) {
+    u32 frame = selector_sequence[obj->CursorAnimStep];
 
-    /* Re-read after the transfer, as the original does. */
-    u32 tile = obj->CursorPos * SEQ_OAM_TILE_SCALE + SEQ_OAM_TILE_OFFSET;
-    u32 attr0 = SEQ_OAM_SHAPE | tile;
+    call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(
+        A_unk_201AA04 + frame * SELECTOR_FRAME_SIZE,
+        SELECTOR_VRAM_DEST, SELECTOR_FRAME_SIZE);
+
+    /* Read the selected row and re-read the animation step after queuing the transfer. */
+    u32 y = obj->CursorPos * SELECTOR_ROW_HEIGHT + SELECTOR_FIRST_ROW_Y;
+    u32 attr01 = (SELECTOR_X << 16) | y;
 
     u32 next_step = obj->CursorAnimStep + 1;
-    if (LD8(SEQ_BANK_TABLE + next_step) == SEQ_TABLE_END)
-        next_step = 1;
+    if (selector_sequence[next_step] == SELECTOR_SEQUENCE_END)
+        next_step = SELECTOR_LOOP_START;
     obj->CursorAnimStep = next_step;
 
-    call_sprite_queueOamEntryThunk_802FE28_reqBBS_813EDE4(attr0 | SEQ_OAM_BASE_ATTR, SEQ_OAM_ATTR1, 0, 3);
+    call_sprite_queueOamEntryThunk_802FE28_reqBBS_813EDE4(
+        attr01 | SELECTOR_SPRITE_SIZE, SELECTOR_ATTR2, 0, SELECTOR_OAM_ORDER);
 
-    struct bbs_entry_regs entry = { entry_r0, entry_r1, entry_r2, entry_r3 };
-    return entry;
+    return (struct bbs_entry_regs) {
+        saved_first, saved_second, saved_third, saved_fourth
+    };
 }
 
-/* reqBBS_813EDE4: r5 = object. No flag or result outputs; r0..r3 restored, r4..r7 untouched. */
+/* reqBBS_813EDE4: r5 = BBS GUI. All input registers are preserved. */
 Next reqBBS_813EDE4(void) {
-    struct bbs_entry_regs regs = reqbbs_stream_and_queue(R0, R1, R2, R3, G(ReqBBSGui, R5));
-    R0 = regs.r0;
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
+    struct bbs_entry_regs saved = reqbbs_stream_and_queue(R0, R1, R2, R3, G(ReqBBSGui, R5));
+    R0 = saved.r0;
+    R1 = saved.r1;
+    R2 = saved.r2;
+    R3 = saved.r3;
     RETURN_TO_CALLER();
 }
 

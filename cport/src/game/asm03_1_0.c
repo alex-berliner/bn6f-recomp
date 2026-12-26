@@ -1733,121 +1733,77 @@ Next clearWorkBuffer_2011A40_80341AA(void) {
  *
  * byte_2011A40 holds the current jack-in step as a word offset (0, 4 or 8).
  * Depending on whether the map being entered lies in the internet or the real
- * world, that step selects a handler from one of two ROM jump tables, and the
- * handler runs with:
- *   r0 = its own address, as loaded from the table (entered via bx r0),
- *   r1 = the step offset,
- *   r2 = the game state pointer,
- *   r5 = &byte_2011A40 (the handlers advance the step through it),
- * and the flags from the map-group comparison. The handler's r0-r3 and flag
- * results flow straight through to our caller; r4-r7 come back from the
- * original's pop {r4-r7,pc}, i.e. exactly as our caller left them. */
+ * world, that step selects one of two sets of handlers. The handlers advance
+ * the step through the same byte. The values the caller keeps across this
+ * function come back unchanged. */
 
-typedef struct { u32 r4, r5, r6, r7; } JackInSavedRegs;
+enum {
+    STEP_START = 0,
+    STEP_RUN = 4,
+    STEP_ENTER_MAP = 8
+};
 
-/* register form: calls transmission_BeginTransmissionScene_80341F8 outside this file, which has no typed C interface yet */
-static void call_transmission_scene(u32 stepByte, u32 gameState, u32 mapGroup)
+typedef struct { u32 firstKept, secondKept, thirdKept, fourthKept; } JackInCallerValues;
+
+void begin_transmission_scene(u32 music_argument, u8 *scene_state);
+void run_object_state_tick(Rec_run_object_state_tick_obj *obj);
+void setup_enter_map_after_warp(u32 r4, u32 r6);
+void set_jack_in_step_phase(u8 *step_phase);
+void store_byte_eight_sub_80342E4(S20364C0 *addr);
+MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6);
+
+/* Run the handler for the current jack-in step and return the caller's kept
+ * values. Only the internet map entry step updates mapEnterState. */
+static JackInCallerValues run_jack_in_step(u32 callerFirst, u32 callerSecond,
+                                           u32 callerThird, u32 callerFourth,
+                                           MapEnterRegs *mapEnterState)
 {
-    R0 = LD32(A_off_80341DC + stepByte);    /* handler address, entered via bx r0 */
-    R1 = stepByte;                          /* current jack-in step (word offset) */
-    R2 = gameState;
-    R5 = A_byte_2011A40;                    /* handlers reach the step through r5 */
-    SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(transmission_BeginTransmissionScene_80341F8);
-}
-
-/* register form: calls ho_8034218 outside this file, which has no typed C interface yet */
-static void call_ho_8034218(u32 stepByte, u32 gameState, u32 mapGroup)
-{
-    R0 = LD32(A_off_80341DC + stepByte);
-    R1 = stepByte;
-    R2 = gameState;
-    R5 = A_byte_2011A40;
-    SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(ho_8034218);
-}
-
-/* register form: calls map_setupEnterMapAfterWarp_803423C outside this file, which has no typed C interface yet */
-static void call_setup_enter_map_after_warp(u32 stepByte, u32 gameState, u32 mapGroup)
-{
-    R0 = LD32(A_off_80341DC + stepByte);
-    R1 = stepByte;
-    R2 = gameState;
-    R5 = A_byte_2011A40;
-    SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(map_setupEnterMapAfterWarp_803423C);
-}
-
-/* register form: calls jackIn_setR5ByteTo4_80342DC outside this file, which has no typed C interface yet */
-static void call_sub_80342DC(u32 stepByte, u32 gameState, u32 mapGroup)
-{
-    R0 = LD32(A_off_80341E8 + stepByte);
-    R1 = stepByte;
-    R2 = gameState;
-    R5 = A_byte_2011A40;
-    SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(jackIn_setR5ByteTo4_80342DC);
-}
-
-/* register form: calls jackIn_setR5ByteTo8_80342E4 outside this file, which has no typed C interface yet */
-static void call_sub_80342E4(u32 stepByte, u32 gameState, u32 mapGroup)
-{
-    R0 = LD32(A_off_80341E8 + stepByte);
-    R1 = stepByte;
-    R2 = gameState;
-    R5 = A_byte_2011A40;
-    SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(jackIn_setR5ByteTo8_80342E4);
-}
-
-/* register form: calls map_beginEnterMapOnWarpStep4_80342EC outside this file, which has no typed C interface yet */
-static void call_begin_enter_map_on_warp_step4(u32 stepByte, u32 gameState, u32 mapGroup)
-{
-    R0 = LD32(A_off_80341E8 + stepByte);
-    R1 = stepByte;
-    R2 = gameState;
-    R5 = A_byte_2011A40;
-    SET_FLAGS_CMP(mapGroup, INTERNET_MAP_GROUP_START);
-    GUEST_CALL(map_beginEnterMapOnWarpStep4_80342EC);
-}
-
-/* Run the handler for the current jack-in step and return the caller's r4-r7,
- * which the original restores with pop {r4-r7,pc} after the handler returns. */
-static JackInSavedRegs run_jack_in_step(u32 callerR4, u32 callerR5,
-                                        u32 callerR6, u32 callerR7)
-{
-    JackInSavedRegs restored = { callerR4, callerR5, callerR6, callerR7 };
+    JackInCallerValues kept = { callerFirst, callerSecond, callerThird, callerFourth };
     GameState *gameState = eToolkit.GameStatePtr;
-    u32 mapGroup  = gameState->MapGroup;
-    u32 stepByte  = byte_2011A40;
+    u32 mapGroup = gameState->MapGroup;
+    u32 step = byte_2011A40;
 
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* internet map groups */
-        if (stepByte == 4)
-            call_sub_80342E4(stepByte, (u32)(uintptr_t)gameState, mapGroup);
-        else if (stepByte == 8)
-            call_begin_enter_map_on_warp_step4(stepByte, (u32)(uintptr_t)gameState, mapGroup);
-        else
-            call_sub_80342DC(stepByte, (u32)(uintptr_t)gameState, mapGroup);
+        switch (step) {
+        case STEP_START:
+            set_jack_in_step_phase(&byte_2011A40);
+            break;
+        case STEP_RUN:
+            store_byte_eight_sub_80342E4((S20364C0 *)&byte_2011A40);
+            break;
+        case STEP_ENTER_MAP:
+            *mapEnterState = beginEnterMapOnWarpStep4(&eToolkit, callerFirst, callerThird);
+            break;
+        default: /* no such step in the table */
+            break;
+        }
     } else {
         /* real-world map groups */
-        if (stepByte == 4)
-            call_ho_8034218(stepByte, (u32)(uintptr_t)gameState, mapGroup);
-        else if (stepByte == 8)
-            call_setup_enter_map_after_warp(stepByte, (u32)(uintptr_t)gameState, mapGroup);
-        else
-            call_transmission_scene(stepByte, (u32)(uintptr_t)gameState, mapGroup);
+        switch (step) {
+        case STEP_START:
+            begin_transmission_scene((uintptr_t)gameState, &byte_2011A40);
+            break;
+        case STEP_RUN:
+            run_object_state_tick((Rec_run_object_state_tick_obj *)&byte_2011A40);
+            break;
+        case STEP_ENTER_MAP:
+            setup_enter_map_after_warp(callerFirst, callerThird);
+            break;
+        default: /* no such step in the table */
+            break;
+        }
     }
 
-    return restored;
+    return kept;
 }
 
 Next ho_jackIn_80341B6(void) {
-    JackInSavedRegs restored = run_jack_in_step(R4, R5, R6, R7);
-    R4 = restored.r4;
-    R5 = restored.r5;
-    R6 = restored.r6;
-    R7 = restored.r7;
+    JackInCallerValues kept = run_jack_in_step(R4, R5, R6, R7, (MapEnterRegs *)&R8);
+    R4 = kept.firstKept;
+    R5 = kept.secondKept;
+    R6 = kept.thirdKept;
+    R7 = kept.fourthKept;
     RETURN_TO_CALLER();
 }
 

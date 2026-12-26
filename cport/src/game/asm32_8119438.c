@@ -499,40 +499,28 @@ Next submenu_updatePanelChipInfoIfDirty_81196F0(void) {
 }
 
 /* ── sprite_setupScaledSprite_8119730 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { ObjectHeader *r5; u32 r7; } call_sprite_makeScalable_result_sub_8119730;
-/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
-static inline call_sprite_makeScalable_result_sub_8119730 call_sprite_makeScalable_sub_8119730(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeScalable);
-    return (call_sprite_makeScalable_result_sub_8119730){ G(ObjectHeader, R5), R7 };
-}
+void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr);
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
 
-typedef struct { u32 r1, r2, r3, r4; ObjectHeader *r5; u32 r6, r7; } call_sprite_setScaleParameters_result_sub_8119730;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result_sub_8119730 call_sprite_setScaleParameters_sub_8119730(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result_sub_8119730){ R1, R2, R3, R4, G(ObjectHeader, R5), R6, R7 };
-}
+enum {
+    INITIAL_SPRITE_SCALE = 0x90,  /* stored in the object's Scale field */
+    SCALE_PARAM_X = 0x90,         /* horizontal scale parameter */
+    SCALE_PARAM_Y = 0x40,         /* vertical scale parameter */
+    ACTION_AFTER_SCALE_SETUP = 8  /* CurAction once scaling is set up; not known to be a battle object's delay wait */
+};
 
-/* Set up a scalable sprite: mark it with 0x90 at +0x12, make it scalable,
- * apply the 0x90/0x40 scale parameters, then store 8 at +9.
- * Returns the sprite pointer as the last callee left it. */
-static u32 init_scaled_sprite(S2008450 *sprite) {
-    sprite->Scale = 0x90;
-    sprite = (S2008450 *)call_sprite_makeScalable_sub_8119730((uintptr_t)sprite).r5;
-    sprite = (S2008450 *)call_sprite_setScaleParameters_sub_8119730(0, 0x90, 0x40, (uintptr_t)sprite).r5;
-    sprite->CurAction = 8;
-    return (uintptr_t)sprite;
+/* Set up a scalable sprite: record its initial scale, make it scalable,
+ * apply the scale parameters, then advance the object's action. */
+static void init_scaled_sprite(S2008450 *sprite, u32 sprite_addr) {
+    sprite->Scale = INITIAL_SPRITE_SCALE;
+    sprite_make_scalable((ObjectHeader *)sprite, sprite_addr);
+    apply_scale_parameters(0, SCALE_PARAM_X, SCALE_PARAM_Y, (ObjectHeader *)sprite);
+    sprite->CurAction = ACTION_AFTER_SCALE_SETUP;
 }
 
 /* sprite_setupScaledSprite_8119730(r5 = sprite) -> r5 */
 Next sprite_setupScaledSprite_8119730(void) {
-    R5 = init_scaled_sprite(G(S2008450, R5));
+    init_scaled_sprite(G(S2008450, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -554,40 +542,29 @@ Next submenu_clearBusyFlagAndSetMode_811974C(void) {
 }
 
 /* ── npc_stepChainSetState0x10_811975C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 obj, toolkit, scratch; } call_chipPanel_renderChipGfxAndText_8119438_result;
-/* register form: generated wrapper: chipPanel_renderChipGfxAndText_8119438 has no typed C interface yet */
-static inline call_chipPanel_renderChipGfxAndText_8119438_result call_chipPanel_renderChipGfxAndText_8119438(u32 obj) {
-    R5 = obj;
-    GUEST_CALL(chipPanel_renderChipGfxAndText_8119438);
-    return (call_chipPanel_renderChipGfxAndText_8119438_result){ R5, R10, R11 };
-}
-
+void render_chip_gfx_and_text(S2008450 *panel);
 void sprite_zoom_shrink_step(S2008450 *sprite);
-/* generated wrapper: sprite_stepZoomShrinkOut_811976C calls its typed function sprite_zoom_shrink_step directly (C values, no guest registers) */
-static inline u32 call_sprite_stepZoomShrinkOut_811976C(u32 sprite) {
-    sprite_zoom_shrink_step(G(S2008450, sprite));
-    return sprite;
+
+/* State byte value set before the zoom-shrink step runs. */
+enum { PANEL_STATE_AFTER_RENDER = 0x10 };
+
+/* Draw the selected chip's graphics and text into the panel, set the object's
+ * state byte, then advance its zoom-shrink animation. */
+static void npc_stepChainSetState0x10(S2008450 *panel) {
+    render_chip_gfx_and_text(panel);
+    /* the state byte is accessed through the overworld NPC layout */
+    (panel)->CurAction = PANEL_STATE_AFTER_RENDER;
+    sprite_zoom_shrink_step(panel);
 }
 
-/* Action ID the chain step writes into the NPC's CurAction. */
-enum { NPC_CHAIN_STEP_ACTION = 0x10 };
-
-/* Render the chip panel for the NPC, set its current action to the chain
- * step, then advance its zoom-shrink animation. Returns the NPC's address. */
-static u32 npc_stepChainSetState0x10(OverworldNPCObject *npc) {
-    u32 npc_addr;
-
-    npc_addr = call_chipPanel_renderChipGfxAndText_8119438((uintptr_t)npc).obj;
-    npc->CurAction = NPC_CHAIN_STEP_ACTION;
-    npc_addr = call_sprite_stepZoomShrinkOut_811976C(npc_addr);
-
-    return npc_addr;
-}
-
-/* npc_stepChainSetState0x10_811975C: r5 -> r5 */
+/* npc_stepChainSetState0x10_811975C: r5 = object */
 Next npc_stepChainSetState0x10_811975C(void) {
-    R5 = npc_stepChainSetState0x10(G(OverworldNPCObject, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    npc_stepChainSetState0x10(G(S2008450, R5));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2598,34 +2575,24 @@ Next stateObj_cachePendingStateIfChanged_811A0F4(void) {
 }
 
 /* ── battle_initScalableSpriteObject_811A11C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { ObjectHeader *r5; u32 r7; } call_sprite_makeScalable_result;
-/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
-static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeScalable);
-    return (call_sprite_makeScalable_result){ G(ObjectHeader, R5), R7 };
-}
+void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr);
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
 
-typedef struct { u32 r1, r2, r3, r4; ObjectHeader *r5; u32 r6, r7; } call_sprite_setScaleParameters_result;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result){ R1, R2, R3, R4, G(ObjectHeader, R5), R6, R7 };
-}
+enum {
+    INITIAL_SCALE_X = 0x90, /* also kept in the object's Scale byte */
+    INITIAL_SCALE_Y = 0x40,
+    /* this object's action after setup; not a BattleObject, so CUR_ACTION_DELAY_WAIT is not used */
+    ACTION_AFTER_SPRITE_SETUP = 8
+};
 
-/* Set up a battle object's scalable sprite: store 0x90 at +0x12, make the sprite
- * scalable, set its scale parameters (0x40 at 0x90 scale in the original call),
- * then store 8 at +9. Returns the object pointer in r5. */
+/* Set up a battle object's scalable sprite: record the starting scale, make the
+ * sprite scalable, apply the X/Y scale parameters and set the object's action.
+ * Returns the object. */
 static S2008450 *battle_initScalableSpriteObject(S2008450 *object) {
-    object->Scale = 0x90;
-    object = (S2008450 *)call_sprite_makeScalable((uintptr_t)object).r5;
-    object = (S2008450 *)call_sprite_setScaleParameters(0, 0x90, 0x40, (uintptr_t)object).r5;
-    object->CurAction = 8;
+    object->Scale = INITIAL_SCALE_X;
+    sprite_make_scalable((ObjectHeader *)object, (uintptr_t)object);
+    apply_scale_parameters(0, INITIAL_SCALE_X, INITIAL_SCALE_Y, (ObjectHeader *)object);
+    object->CurAction = ACTION_AFTER_SPRITE_SETUP;
     return object;
 }
 
@@ -3516,66 +3483,40 @@ Next initGuiSprite_subEntry(void) {
 }
 
 /* ── battle_objDispatchStateHandler_811A414 ── */
-/* battle_objDispatchStateHandler_811A414: state dispatcher for the battle object in r5.
- *
- * Reads the object's state byte at (r5 + 8) and uses it as a raw byte
- * offset into the jump table at off_811A428 (states are stored
- * pre-multiplied by 4: 0 -> submenuSlotIcon_initSprite_811A434, 4 -> sub_811A4DC, 8 -> sprite_clearScaleAndUnscalable_811A5B4).
- * The chosen handler is entered with r0 = its own table entry (handler
- * address | Thumb bit) and r1 = the raw state byte; every other register
- * passes through untouched. `mov lr, pc; bx r0` makes the handler return to
- * the `pop {pc}` right after the branch, which returns to this function's
- * caller — so the handler's registers (r2, r3, r5, r10, r11) become this
- * function's results.
- */
+/* battle_objDispatchStateHandler_811A414: run the per-frame state handler of a submenu
+ * slot-icon object. The state byte is a byte offset into the handler table
+ * (stored pre-multiplied by 4). */
 
-/* Register results left by a state handler; these are battle_objDispatchStateHandler_811A414's outputs. */
-struct StateHandlerResult {
-    u32 r2;
-    u32 r3;
-    u32 r5;
-    u32 r10;
-    u32 r11;
+u32 setup_submenu_sprite(S2008450 *entry_sprite);
+void update_object_by_state_sub_811A4DC(u32 object);
+void clear_sprite_scale_and_unscalable(u32 scale_counter_addr);
+
+enum {
+    STATE_INIT_SPRITE_battle_objDispatchStateHandler_811A414 = 0,
+    STATE_UPDATE_SPRITE = 4,
+    STATE_CLEAR_SPRITE_SCALE = 8
 };
 
-/* register form: the state handlers are reached through the jump table at
- * off_811A428 (ldr r0,[table]; mov lr,pc; bx r0), i.e. a call through an
- * address that no generated wrapper covers. The table entry is loaded here
- * (it has no struct), then the handler is entered with r0 = its table entry
- * and r1 = the raw state byte. The handler sees every other register exactly
- * as the dispatcher's caller left it; the five output registers are read back
- * after the call (a handler that leaves one of them alone passes its incoming
- * value through, as in the original). */
-static struct StateHandlerResult call_state_handler(u32 state) {
-    u32 handler = LD32(A_off_811A428 + state); /* no struct: jump table indexed by the pre-multiplied state byte */
-
-    R0 = handler; /* table entry as loaded from off_811A428 */
-    R1 = state;   /* raw state byte of the object */
-
-    GUEST_CALL_ADDR(handler);
-
-    struct StateHandlerResult out;
-    out.r2 = R2;
-    out.r3 = R3;
-    out.r5 = R5;
-    out.r10 = R10;
-    out.r11 = R11;
-    return out;
-}
-
-/* Look up and run the state handler of the battle object. */
-static struct StateHandlerResult dispatch_object_state(BattleObject *obj) {
-    u32 state = obj->CurState;
-    return call_state_handler(state);
+/* Run the handler for the object's state. Returns the object address the
+ * handler leaves for the caller: only sprite initialisation gives a new one. */
+static u32 dispatch_object_state(S2008450 *icon, u32 icon_addr) {
+    switch (icon->CurState) {
+    case STATE_INIT_SPRITE_battle_objDispatchStateHandler_811A414:
+        return setup_submenu_sprite(icon);
+    case STATE_UPDATE_SPRITE:
+        update_object_by_state_sub_811A4DC(icon_addr);
+        break;
+    case STATE_CLEAR_SPRITE_SCALE:
+        clear_sprite_scale_and_unscalable(icon_addr);
+        break;
+    default:
+        break; /* past the end of the handler table: not a valid state */
+    }
+    return icon_addr;
 }
 
 Next battle_objDispatchStateHandler_811A414(void) {
-    struct StateHandlerResult out = dispatch_object_state(G(BattleObject, R5));
-    R2 = out.r2;
-    R3 = out.r3;
-    R5 = out.r5;
-    R10 = out.r10;
-    R11 = out.r11;
+    R5 = dispatch_object_state(G(S2008450, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -3589,133 +3530,76 @@ static inline u32 call_initGuiSprite_8002770_sub_811A434(u32 spriteId, u32 fallb
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sub_811A434(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811A434;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_811A434 call_sprite_loadAnimationData_sub_811A434(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_811A434){ R2, R4, R5 };
-}
-
-typedef struct { u32 r1; } call_sprite_noShadow_result;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result call_sprite_noShadow_sub_811A434(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result){ R1 };
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sub_811A434(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_sub_811A434;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_sub_811A434 call_sprite_setPriority_8002E14_sub_811A434(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_sub_811A434){ R2 };
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 void slot_store_halfword_and_clear_field(u16 value, S2008450 *slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811A434(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, G(S2008450, slot));
-}
-
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(u32 bank, u32 r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
-}
-
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_sub_811A434(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 void sprite_setPositionByFlags(S2008450 *sprite);
-/* generated wrapper: sprite_setPositionByFlags_811A5BC calls its typed function sprite_setPositionByFlags directly (C values, no guest registers) */
-static inline void call_sprite_setPositionByFlags_811A5BC(S2008450 *sprite) {
-    sprite_setPositionByFlags(sprite);
-}
-
 void dispatch_submenu_input_action(u32 caller);
-/* generated wrapper: submenu_dispatchInputAction_811A640 calls its typed function dispatch_submenu_input_action directly (C values, no guest registers) */
-static inline u32 call_sub_811A640(u32 caller) {
-    dispatch_submenu_input_action(caller);
-    return caller;
-}
+void update_object_by_state_sub_811A4DC(u32 object);
 
-typedef struct { u32 r2, r3, r10, r11; } call_sub_811A4DC_result;
-/* register form: generated wrapper: sub_811A4DC has no typed C interface yet */
-static inline call_sub_811A4DC_result call_sub_811A4DC(Rec_sub_811A4DC_5 *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_811A4DC);
-    return (call_sub_811A4DC_result){ R2, R3, R10, R11 };
-}
+enum {
+    SLOT_ICON_OBJECT_FLAGS = 0x23,      /* object header flags of a new slot icon */
+    SLOT_ICON_SPRITE_ID = 0x24,         /* GUI sprite used when Param1 is zero */
+    SLOT_ICON_ALT_SPRITE_ID = 0x23,     /* GUI sprite used when Param1 is non-zero */
+    SLOT_ICON_OAM_PRIORITY = 2,
+    SLOT_ICON_SUB_RECORD_FIELD_A = 3,   /* value for field +0xA of the sprite's sub-record */
+    SLOT_ICON_STATE_AFTER_INIT = 4
+};
 
-/* submenuSlotIcon_initSprite_811A434 (0811A434): set up the submenu sprite object at r5.
- * The object's byte +4 selects the init slot and graphics table. The
- * sSubmenu == 0x1C checks in the original pick the same address either
- * way, so they are dropped. The chain ends with sub_811A4DC, whose results
- * (r2, r3, r10, r11) the wrapper call leaves in the registers.
- * Returns the object pointer unchanged (the original pops r5). */
-u32 setup_submenu_sprite(S2008450 *entry_sprite) {
-    u32 sprite = (uintptr_t)entry_sprite;
-    u32 init_slot = 0x24;
+/* Set up a slot-list icon sprite in the submenu. The object's Param1 selects the
+ * sprite, its graphics buffer, palette and the value stored in its slot. The
+ * submenu mode checks of the original pick the same address either way, so they
+ * are dropped. Ends by running the object's state update.
+ * Returns the object's address unchanged. */
+u32 setup_submenu_sprite(S2008450 *sprite) {
+    ObjectHeader *header = (ObjectHeader *)sprite;
+    u32 sprite_id = SLOT_ICON_SPRITE_ID;
     u32 gfx_table = A_byte_20231A0;
-    u32 anim;
+    u8 animation;
 
-    ST8(sprite, 0x23);
+    sprite->Flags = SLOT_ICON_OBJECT_FLAGS;
 
-    if (LD8(sprite + 4) != 0) {
-        init_slot = 0x23;
+    if (sprite->Param1 != 0) {
+        sprite_id = SLOT_ICON_ALT_SPRITE_ID;
         gfx_table = A_eGuiSprite2022AA0;
     }
-    sprite = call_initGuiSprite_8002770_sub_811A434(init_slot, gfx_table, sprite);
+    call_initGuiSprite_8002770_sub_811A434(sprite_id, gfx_table, (uintptr_t)sprite);
 
-    anim = LD8(sprite + 5);
-    ST8(sprite + 0xC, anim);
-    call_sprite_setAnimation_sub_811A434(anim, sprite);
+    animation = sprite->Param2;
+    sprite->Animation = animation;
+    set_sprite_animation_sprite_setAnimation(header, animation);
 
-    sprite = call_sprite_loadAnimationData_sub_811A434(sprite).r5;
-    call_sprite_noShadow_sub_811A434(sprite);
-    call_sprite_setPalette_sub_811A434(0, sprite);
-    call_sprite_setPriority_8002E14_sub_811A434(2, sprite);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(SLOT_ICON_OAM_PRIORITY, header);
 
-    /* Table lookups re-read byte +4, since the calls above may change it. */
-    call_slotList_storeHalfwordAndClearField_800306C_sub_811A434(
-        byte_811A4BC[LD8(sprite + 4)], sprite);
-    call_sprite_setSubEntryPaletteBank_800304A_sub_811A434(
-        off_811A4D8[LD8(sprite + 4)], sprite);
+    /* Table lookups re-read Param1, since the calls above may change it. */
+    slot_store_halfword_and_clear_field(byte_811A4BC[sprite->Param1], sprite);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(
+        off_811A4D8[sprite->Param1], header, (uintptr_t)sprite);
 
-    call_sprite_setSubRecordFieldA_8003060_sub_811A434(3, sprite);
-    call_sprite_setPositionByFlags_811A5BC(G(S2008450, sprite));
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, SLOT_ICON_SUB_RECORD_FIELD_A);
+    sprite_setPositionByFlags(sprite);
 
-    if (LD8(sprite + 4) != 0)
-        sprite = call_sub_811A640(sprite);
+    if (sprite->Param1 != 0)
+        dispatch_submenu_input_action((uintptr_t)sprite);
 
-    ST8(sprite + 8, 4);
-    call_sub_811A4DC(G(Rec_sub_811A4DC_5, sprite));   /* leaves r2, r3, r10, r11 as the original does */
+    sprite->CurState = SLOT_ICON_STATE_AFTER_INIT;
+    update_object_by_state_sub_811A4DC((uintptr_t)sprite);
 
-    return (uintptr_t)entry_sprite;
+    return (uintptr_t)sprite;
 }
 
 /* submenuSlotIcon_initSprite_811A434(r5 = sprite object) -> r5 unchanged, r2 r3 r10 r11 from sub_811A4DC */
 Next submenuSlotIcon_initSprite_811A434(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
     R5 = setup_submenu_sprite(G(S2008450, R5));
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -10228,52 +10112,43 @@ Next battle_beastOutGuiClearSpriteScale_811C1A4(void) {
 }
 
 /* ── battle_dispatchByClass_811C1AC ── */
-/* Dispatch on a battle object's class-selector byte at [obj+8].
- * The three handlers are outside this file with no typed C interface yet.
- * All of R2–R12, R5, and LR pass through to the callee unchanged;
- * the callee's GUEST_CALL leaves every output register (R0, R1, R2–R12, LR)
- * and condition flags in their final state, so the adapter writes nothing back. */
+void setup_gui_sprite_object(S2008450 *work);
+SpriteUpdatePassResult sprite_update_passthrough(S2008450 *sprite);
+void object_clear_sprite_scale(S2008450 *object_ptr);
 
-/* register form: calls sprite_setupGuiResourceObject_811C1CC outside this file, which has no typed C interface yet */
-static void call_battle_handler_0(u32 obj, u8 idx,
-    u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 lr) {
-    R1 = idx; R2 = r2; R3 = r3; R4 = r4; R5 = obj;
-    R6 = r6; R7 = r7; R8 = r8; R9 = r9; R10 = r10; R11 = r11; R12 = r12; LR = lr;
-    GUEST_CALL(sprite_setupGuiResourceObject_811C1CC);
+/* Byte offsets into the handler table, as stored in the object's CurState */
+enum {
+    HANDLER_SETUP_GUI_SPRITE = 0,
+    HANDLER_UPDATE_SPRITE_ANIM = 4,
+    HANDLER_CLEAR_SPRITE_SCALE = 8,
+};
+
+/* Run the handler selected by the object's state: set up its GUI sprite, advance the sprite
+ * animation, or clear the sprite's scaling. Only the animation update hands values on to the
+ * caller; on the other paths the three outputs are not written. */
+static void dispatch_battle_object(S2008450 *obj, u32 *third, u32 *fourth, u32 *sixth) {
+    switch (obj->CurState) {
+    case HANDLER_SETUP_GUI_SPRITE:
+        setup_gui_sprite_object(obj);
+        break;
+    case HANDLER_UPDATE_SPRITE_ANIM: {
+        SpriteUpdatePassResult update = sprite_update_passthrough(obj);
+        *third = update.third;
+        *fourth = update.fourth;
+        *sixth = update.sixth;
+        break;
+    }
+    case HANDLER_CLEAR_SPRITE_SCALE:
+        object_clear_sprite_scale(obj);
+        break;
+    default:
+        break; /* not in the handler table */
+    }
 }
 
-/* register form: calls sprite_updateAnimPassthrough_811C22C outside this file, which has no typed C interface yet */
-static void call_battle_handler_1(S2008450 *obj, u8 idx,
-    u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 lr) {
-    R1 = idx; R2 = r2; R3 = r3; R4 = r4; R5 = (u32)(uintptr_t)obj;
-    R6 = r6; R7 = r7; R8 = r8; R9 = r9; R10 = r10; R11 = r11; R12 = r12; LR = lr;
-    GUEST_CALL(sprite_updateAnimPassthrough_811C22C);
-}
-
-/* register form: calls battle_objectClearSpriteScale_811C234 outside this file, which has no typed C interface yet */
-static void call_battle_handler_2(S2008450 *obj, u8 idx,
-    u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 lr) {
-    R1 = idx; R2 = r2; R3 = r3; R4 = r4; R5 = (u32)(uintptr_t)obj;
-    R6 = r6; R7 = r7; R8 = r8; R9 = r9; R10 = r10; R11 = r11; R12 = r12; LR = lr;
-    GUEST_CALL(battle_objectClearSpriteScale_811C234);
-}
-
-/* Select handler by the class-offset byte stored at [obj + 8].
- * Valid values are 0, 4, or 8 (word offsets into the dispatch table). */
-static void dispatch_battle_object(S2008450 *obj,
-    u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r10, u32 r11, u32 r12, u32 lr) {
-    u8 class_off = obj->CurState;
-    if (class_off == 0)
-        call_battle_handler_0((u32)(uintptr_t)obj, class_off, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12, lr);
-    else if (class_off == 4)
-        call_battle_handler_1(obj, class_off, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12, lr);
-    else
-        call_battle_handler_2(obj, class_off, r2, r3, r4, r6, r7, r8, r9, r10, r11, r12, lr);
-}
-
-/* battle_dispatchByClass_811C1AC(r5 = battle object, r2-r4/r6-r12/lr = handler args) -> all regs + flags */
+/* battle_dispatchByClass_811C1AC(r5 = battle object) -> r2, r3, r5 */
 Next battle_dispatchByClass_811C1AC(void) {
-    dispatch_battle_object(G(S2008450, R5), R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, LR);
+    dispatch_battle_object(G(S2008450, R5), &R2, &R3, &R5);
     RETURN_TO_CALLER();
 }
 

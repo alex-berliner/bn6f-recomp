@@ -2838,7 +2838,7 @@ void sync_sprite_position(u32 object);
  * Nothing is changed if the entry is not in use; its flag byte, address and array
  * offset are then handed back. For an entry in use, only the result of the move is
  * stored (in offset_or_move); the other two words stay as the sprite sync leaves them. */
-static void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_move) {
+void update_object_by_index(u32 index, u32 *status, u32 *entry, u32 *offset_or_move) {
     call_getStructFrom2008450_result_object_updatePosition found = call_getStructFrom2008450_object_updatePosition(index);
 
     if (found.z) {                     /* entry not in use */
@@ -3762,13 +3762,7 @@ static inline void call_sprite_setAnimation_sprite_spawnEffect(u32 animationInde
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_spawnEffect;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sprite_spawnEffect call_sprite_loadAnimationData_sprite_spawnEffect(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sprite_spawnEffect){ R2, R4, R5 };
-}
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 /* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
@@ -3777,10 +3771,6 @@ static inline void call_sprite_noShadow_sprite_spawnEffect(ObjectHeader *object)
 }
 
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_sprite_spawnEffect(u32 bank, u32 r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
-}
 
 u32 set_sprite_palette(u32 palette, ObjectHeader *header);
 /* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
@@ -3794,14 +3784,7 @@ static inline void call_slotList_storeHalfwordAndClearField_800306C_sprite_spawn
     slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sprite_spawnEffect;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_sprite_spawnEffect call_sprite_setPriority_8002E14_sprite_spawnEffect(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_sprite_spawnEffect){ R1, R2 };
-}
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, ObjectHeader *object);
 
 u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
 /* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
@@ -3809,113 +3792,82 @@ static inline void call_sprite_setSubRecordFieldA_8003060_sprite_spawnEffect(u32
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(obj, (u8)value);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sprite_spawnEffect;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sprite_spawnEffect call_PlaySoundEffect_sprite_spawnEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sprite_spawnEffect){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
-typedef struct { u32 block; bool z; bool n; bool c; bool v; } call_sprite_setCoordinates_result_sprite_spawnEffect;
-/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
-static inline call_sprite_setCoordinates_result_sprite_spawnEffect call_sprite_setCoordinates_sprite_spawnEffect(u32 x, u32 y, BattleObject *sprite) {
-    SpriteBlock result = set_sprite_coordinates(x, y, sprite);
-    return (call_sprite_setCoordinates_result_sprite_spawnEffect){ result.block, (u32)result.offset + (u32)(u32)(uintptr_t)sprite == 0, (s32)((u32)result.offset + (u32)(u32)(uintptr_t)sprite) < 0, (u32)result.offset + (u32)(u32)(uintptr_t)sprite < (u32)result.offset, ((~((u32)result.offset ^ (u32)(u32)(uintptr_t)sprite) & ((u32)result.offset ^ ((u32)result.offset + (u32)(u32)(uintptr_t)sprite))) >> 31) != 0 };
-}
 
-/* Animation id, sound ids, and sprite placement used by the effect spawner. */
-#define EFFECT_SPRITE_ARG   0x96   /* first argument to initGuiSprite */
-#define EFFECT_ANIM_ID      0x23   /* byte written to the sprite record at r5 */
-#define EFFECT_PALETTE_BANK 6
-#define EFFECT_SLOT_ARG     0x320  /* argument to slotList_storeHalfwordAndClearField */
-#define EFFECT_PRIORITY     2
-#define EFFECT_SOUND_A      0x193  /* played first */
-#define EFFECT_SOUND_B      0xF3   /* played second */
-#define EFFECT_X            0xC0
-#define EFFECT_Y            0x64
+/* GUI sprite, sound ids and screen placement used by the effect spawner. */
+enum {
+    EFFECT_GUI_SPRITE_ID = 0x96,
+    EFFECT_SPRITE_FLAGS  = 0x23,  /* first byte of the sprite record */
+    EFFECT_PALETTE_BANK  = 6,
+    EFFECT_SLOT_VALUE    = 0x320, /* halfword stored in the sprite's slot */
+    EFFECT_PRIORITY      = 2,
+    EFFECT_FIRST_SOUND   = 0x193,
+    EFFECT_SECOND_SOUND  = 0xF3,
+    EFFECT_SCREEN_X      = 0xC0,
+    EFFECT_SCREEN_Y      = 0x64
+};
 
-/* Final sprite-record pointer, the coordinates left in r0/r1, r3 of the last call
- * (sprite_setCoordinates), and two addends that reproduce that call's flags. */
+/* What the spawner leaves for its caller: the screen position, the sprite priority
+ * mask, the sprite block that was positioned, and the block offset and record address
+ * whose sum sets the final flags. */
 typedef struct {
-    u32 r0, r1;
-    u32 r3;
-    u32 r5;
-    u32 flag_a, flag_b;
-} spawn_effect_result;
+    u32 x, y;
+    u32 priorityMask;
+    u32 block;
+    u32 blockOffset;
+    u32 recordAddress;
+} SpawnEffectResult;
 
-/* Picks addends a, b so that ADDS a, b yields the given N, Z, C and V. */
-static void flag_addends(bool z, bool n, bool c, bool v, u32 *a, u32 *b) {
-    if (c && v) {
-        *a = 0x80000000u;
-        *b = z ? 0x80000000u : 0x80000001u;
-    } else if (c) {
-        *a = 0xFFFFFFFFu;
-        *b = z ? 1u : (n ? 0xFFFFFFFFu : 2u);
-    } else if (v) {
-        *a = 0x7FFFFFFFu;
-        *b = 1u;
-    } else {
-        *a = z ? 0u : (n ? 0x80000000u : 1u);
-        *b = 0u;
-    }
-}
+/* Sets up a new effect sprite in the given record and plays its two sounds.
+ * The fallback sprite is passed through to initGuiSprite. */
+static SpawnEffectResult spawn_effect(u32 fallbackSprite, S2008450 *record) {
+    SpawnEffectResult result;
 
-/* Sets up a new effect sprite in the record at r5 and plays its two sounds.
- * r1_in is passed through to initGuiSprite as the original leaves it. */
-static spawn_effect_result spawn_effect(u32 r1_in, S2008450 *r5) {
-    spawn_effect_result res;
-
-    /* Initialise the GUI sprite; the sprite record pointer may come back changed. */
-    S2008450 *gui =
-        call_initGuiSprite_8002770_sprite_spawnEffect(EFFECT_SPRITE_ARG, r1_in, r5);
-    r5 = gui;
-    r5->Flags = EFFECT_ANIM_ID;
+    /* Initialise the GUI sprite. */
+    S2008450 *effect =
+        call_initGuiSprite_8002770_sprite_spawnEffect(EFFECT_GUI_SPRITE_ID, fallbackSprite, record);
+    effect->Flags = EFFECT_SPRITE_FLAGS;
 
     /* Animation, shadow, palette and slot setup. */
-    call_sprite_setAnimation_sprite_spawnEffect(0, ((ObjectHeader *)r5));
-    call_sprite_loadAnimationData_result_sprite_spawnEffect anim = call_sprite_loadAnimationData_sprite_spawnEffect((u32)(uintptr_t)r5);
-    r5 = G(S2008450, anim.r5);
-    call_sprite_noShadow_sprite_spawnEffect(((ObjectHeader *)r5));
-    call_sprite_setSubEntryPaletteBank_800304A_sprite_spawnEffect(EFFECT_PALETTE_BANK, (u32)(uintptr_t)r5);
-    call_sprite_setPalette_sprite_spawnEffect(0, ((ObjectHeader *)r5));
-    call_slotList_storeHalfwordAndClearField_800306C_sprite_spawnEffect(EFFECT_SLOT_ARG, r5);
-    call_sprite_setPriority_8002E14_result_sprite_spawnEffect pri =
-        call_sprite_setPriority_8002E14_sprite_spawnEffect(EFFECT_PRIORITY, r5);
-    call_sprite_setSubRecordFieldA_8003060_sprite_spawnEffect(1, ((ObjectHeader *)r5));
+    call_sprite_setAnimation_sprite_spawnEffect(0, (ObjectHeader *)effect);
+    load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)effect);
+    call_sprite_noShadow_sprite_spawnEffect((ObjectHeader *)effect);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(
+        EFFECT_PALETTE_BANK, (ObjectHeader *)effect, (uintptr_t)effect);
+    call_sprite_setPalette_sprite_spawnEffect(0, (ObjectHeader *)effect);
+    call_slotList_storeHalfwordAndClearField_800306C_sprite_spawnEffect(EFFECT_SLOT_VALUE, effect);
+    SpritePriorityResult priority =
+        set_sprite_priority_sprite_setPriority_8002E14(EFFECT_PRIORITY, (ObjectHeader *)effect);
+    call_sprite_setSubRecordFieldA_8003060_sprite_spawnEffect(1, (ObjectHeader *)effect);
 
-    /* r2 carries the priority call's result into the first sound call. */
-    u32 r2 = pri.r2;
+    /* The priority mask is what the sound calls receive as their parameter. */
+    play_sound_effect(EFFECT_FIRST_SOUND, priority.priorityMask);
+    play_sound_effect(EFFECT_SECOND_SOUND, priority.priorityMask);
 
-    /* Play both sound effects, threading r2 and r5 through each call. */
-    call_PlaySoundEffect_result_sprite_spawnEffect snd = call_PlaySoundEffect_sprite_spawnEffect(EFFECT_SOUND_A, r2);
-    r5 = G(S2008450, snd.r5);
-    r2 = snd.r2;
-    snd = call_PlaySoundEffect_sprite_spawnEffect(EFFECT_SOUND_B, r2);
-    r5 = G(S2008450, snd.r5);
+    /* Place the sprite on screen; the final flags come from its address calculation. */
+    SpriteBlock position =
+        set_sprite_coordinates(EFFECT_SCREEN_X, EFFECT_SCREEN_Y, (BattleObject *)effect);
 
-    /* Place the sprite on screen; its flags are the final flags of the function. */
-    call_sprite_setCoordinates_result_sprite_spawnEffect pos =
-        call_sprite_setCoordinates_sprite_spawnEffect(EFFECT_X, EFFECT_Y, G(BattleObject, r5));
-
-    res.r0 = EFFECT_X;
-    res.r1 = EFFECT_Y;
-    res.r3 = pos.block;
-    res.r5 = (u32)(uintptr_t)r5;
-    flag_addends(pos.z, pos.n, pos.c, pos.v, &res.flag_a, &res.flag_b);
-    return res;
+    result.x = EFFECT_SCREEN_X;
+    result.y = EFFECT_SCREEN_Y;
+    result.priorityMask = priority.priorityMask;
+    result.block = position.block;
+    result.blockOffset = position.offset;
+    result.recordAddress = (uintptr_t)effect;
+    return result;
 }
 
-/* sprite_spawnEffect(r1 = input, r5 = sprite record) -> r0, r1, r3, r5, flags */
+/* sprite_spawnEffect(r1 = fallback sprite, r5 = sprite record) -> r0, r1, r2, r3, r5, flags */
 Next sprite_spawnEffect(void) {
-    spawn_effect_result res = spawn_effect(R1, G(S2008450, R5));
-    R0 = res.r0;
-    R1 = res.r1;
-    R3 = res.r3;
-    R5 = res.r5;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
+    SpawnEffectResult res = spawn_effect(R1, G(S2008450, R5));
+    R0 = res.x;
+    R1 = res.y;
+    R2 = res.priorityMask;
+    R3 = res.block;
+    R5 = res.recordAddress;
+    SET_FLAGS_ADD(res.blockOffset, res.recordAddress);
     RETURN_TO_CALLER();
 }
 
@@ -10604,44 +10556,54 @@ Next clearS2001c04Byte6_811FB78(void) {
  * pair from two parallel tables of pointers; the key list is a series of
  * word-sized IDs terminated by 0xFFFFFFFF. When the key is found, the
  * pointer list at the same position is indexed by the slot number taken
- * from byte 6 of the toolkit's S2001c04 struct (r10) and that word is the
+ * from byte 6 of the toolkit's S2001c04 struct and that word is the
  * result. A key of 0xFFFFFFFF finds nothing and yields 0xFFFFFFFF.
- * r2/r3 end on whatever the scan last left there; r4-r7 are only pushed
- * and popped by the original, so they pass through unchanged. */
+ * The last ID read and the last list followed are handed back too, and the
+ * four carried values pass through unchanged. */
 
-KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7) {
-    KeyLookup out;
-    out.r4 = inR4;
-    out.r5 = inR5;
-    out.r6 = inR6;
-    out.r7 = inR7;
+#define KEY_LIST_END 0xFFFFFFFF
+#define NO_ENTRY 0xFFFFFFFF
 
-    u32 tableOffset = tableIndex << 2;
-    u32 keyList = (u32)(uintptr_t)off_811FBBC[tableOffset / sizeof(*off_811FBBC)];
-    u32 slotListTable = (u32)(uintptr_t)off_811FBD4[tableOffset / sizeof(*off_811FBD4)];
+/* The toolkit's S2001c04 memory, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[6];
+    u8 slot;    /* which pointer of a key's slot list to return */
+} KeyTableSettings;
 
-    u32 offset = 0;
-    u32 entry = LD32(keyList);
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 carriedFirst, u32 carriedSecond,
+                         u32 carriedThird, u32 carriedFourth) {
+    /* Initialized by position, in KeyLookup's member order: the result, the last ID,
+     * the last list, then the four carried values. */
+    KeyLookup out = {
+        0, 0, 0,
+        carriedFirst, carriedSecond, carriedThird, carriedFourth,
+    };
+
+    const u32 *keyList = off_811FBBC[tableIndex];
+    const u32 *const *slotListTable = (const u32 *const *)off_811FBD4[tableIndex];
+
+    u32 position = 0;
+    u32 entry = keyList[position];
 
     for (;;) {
         if (entry == key) {
-            /* Matched: use the slot chosen by the S2001c04 byte. */
-            u32 slotList = LD32(slotListTable + offset);
-            u32 slot = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 6) << 2;
-            out.value = LD32(slotList + slot);
+            /* Matched: use the slot chosen by the settings byte. */
+            const u32 *slotList = slotListTable[position];
+            const KeyTableSettings *settings = (const KeyTableSettings *)eToolkit.S2001c04_Ptr;
+            out.value = slotList[settings->slot];
             out.lastKey = entry;
-            out.slotList = slotList;
+            out.slotList = (uintptr_t)slotList;
             return out;
         }
-        offset += 4;
-        if (key == 0xFFFFFFFF) {
+        position++;
+        if (key == KEY_LIST_END) {
             /* The key is the terminator itself: no entry matches. */
-            out.value = 0xFFFFFFFF;
-            out.lastKey = 0xFFFFFFFF;
-            out.slotList = keyList;
+            out.value = NO_ENTRY;
+            out.lastKey = KEY_LIST_END;
+            out.slotList = (uintptr_t)keyList;
             return out;
         }
-        entry = LD32(keyList + offset);
+        entry = keyList[position];
     }
 }
 

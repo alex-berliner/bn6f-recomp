@@ -2576,7 +2576,7 @@ typedef struct {
  * and packed the same way into the zero-filled destination buffer.
  *
  * Returns the dy byte of the terminating record. */
-static u32 init_player_offset_matrix(void) {
+u32 init_player_offset_matrix(void) {
     /* Destination buffer (scenario-effect state slot) */
     u32 *buffer_addr = scenario_effect_state_addr();
 
@@ -2892,34 +2892,25 @@ static inline bool call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(u32 po
     return result.adjacent == 0;
 }
 
-/* getSoulWeaponCursorDir8ByEffect (08142B58): cursor direction toward the nearest
- * soul-weapon effect. Returns 0xFF when no effect qualifies. */
+/* getSoulWeaponCursorDir8ByEffect (08142B58): cursor direction toward the first
+ * qualifying soul-weapon effect. Returns 0xFF when no effect qualifies. */
 
-#define SOUL_EFFECT_TABLE        A_byte_2006670
-#define SOUL_EFFECT_ENTRY_SIZE   8
-#define SOUL_EFFECT_ENTRY_COUNT  0x14
-#define SOUL_EFFECT_TILE_OFFSET  4      /* u16 tile index; 0 marks an empty slot */
-#define CURSOR_DIR_NONE          0xFF
-
-static u32 soul_effect_entry(u32 index) {
-    return SOUL_EFFECT_TABLE + index * SOUL_EFFECT_ENTRY_SIZE;
-}
-
-static u32 soul_effect_tile(Rec_soul_effect_tile_entry *entry) {
-    return (u32)entry->unk_04;
-}
+enum {
+    SOUL_EFFECT_ENTRY_COUNT = 0x14,   /* slots in byte_2006670; tile index 0 marks an empty one */
+    CURSOR_DIR_NONE = 0xFF
+};
 
 /* Pass 1: an effect lying exactly on the tile the scenario reports. */
 static bool find_effect_on_scenario_tile(u32 *dir) {
     for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
-        Rec_soul_effect_tile_entry *entry = G(Rec_soul_effect_tile_entry, soul_effect_entry(i));
-        if (soul_effect_tile(entry) == 0)
+        Rec_byte_2006670 *entry = &byte_2006670[i];
+        if (entry->unk_04 == 0)
             continue;
-        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != soul_effect_tile(entry))
+        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != entry->unk_04)
             continue;
         *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
                    call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
-                   soul_effect_tile(entry));
+                   entry->unk_04);
         return true;
     }
     return false;
@@ -2928,16 +2919,16 @@ static bool find_effect_on_scenario_tile(u32 *dir) {
 /* Pass 2: an effect adjacent to the player's current tile. */
 static bool find_effect_adjacent_to_player(u32 *dir) {
     for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
-        Rec_soul_effect_tile_entry *entry = G(Rec_soul_effect_tile_entry, soul_effect_entry(i));
-        if (soul_effect_tile(entry) == 0)
+        Rec_byte_2006670 *entry = &byte_2006670[i];
+        if (entry->unk_04 == 0)
             continue;
         u32 playerTile = call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect();
-        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, soul_effect_tile(entry));
+        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, entry->unk_04);
         if (!adjacent)
             continue;
         *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
                    call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
-                   soul_effect_tile(entry));
+                   entry->unk_04);
         return true;
     }
     return false;

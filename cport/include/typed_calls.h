@@ -14096,4 +14096,48 @@ typedef struct {
     u32 right;      /* the rectangle's right edge, or the width passed in if nothing was drawn */
 } PreviewFillResult;
 
+/* aiAttack_tickWindupThenWaitAnim_810E5F4 */
+typedef struct {
+    u32 last_value;       /* last animation-related value the function worked with */
+    u32 sprite_address;   /* sprite data address from the frame lookup, when one was made */
+} AiAttack810E5F4Result;
+
+/* battleObject_actionParalyze_80175B8 */
+typedef struct {
+    u32 flagWord;    /* the paralysis flag bit, or the collision data address after recovery */
+    u32 timerWord;   /* the last timer position, addend or object flags produced */
+    u32 dataAddress; /* the last table row or AI data address produced */
+    bool carry;
+    bool overflow;
+} ParalysisResult;
+
+/* battle_fadeOutAndDespawnSelfActor_801664E */
+typedef struct {
+    u32 r0, r1;
+    u32 r4, r7;             /* restored to their entry values */
+    u32 flag_value;         /* N and Z come from this value */
+    u32 add_lhs, add_rhs;   /* ADDS operands that give C and V */
+} FadeOutResult;
+
+/* battle_objectStatePendingCommit */
+typedef struct {
+    u32 object_flags; /* object flags while held, 0 once committed */
+    bool overflow;    /* overflow flag left by the sound request, else the one passed in */
+} PendingCommitResult;
+
+/* object_checkMovePanel_800F50C */
+typedef struct {
+    u32 result;          /* 0 if the panel is off the grid or fails the flag test */
+    u32 row;             /* second result of the last check made */
+    u32 compared, limit; /* operands of the last check's final compare */
+    u32 routine;         /* left by the flag test, or the incoming value if it was not run */
+    u32 leftover;        /* 0 after the flag test, or the incoming value if it was not run */
+} MovePanelCheck;
+
+/* playerObjectMovingToPanelValidityRelated_800E618 */
+typedef struct {
+    u32 verdict;    /* 1 if the object may move onto the panel, else 0 */
+    u32 row;        /* second result of the last panel routine */
+} PanelMoveCheck;
+
 #endif

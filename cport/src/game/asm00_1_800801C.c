@@ -8762,51 +8762,54 @@ Next battle_state4WaitCountdownTick_8009D98(void) {
 
 /* ── battle_stateDispatchKind0ThenWaitCrossNet_8009DC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result_sub_8009DC8;
-/* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
-static inline call_battle_dispatchKindEffect_801E792_result_sub_8009DC8 call_battle_dispatchKindEffect_801E792_sub_8009DC8(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, BattleState *r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = (u32)(uintptr_t)r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_dispatchKindEffect_801E792);
-    return (call_battle_dispatchKindEffect_801E792_result_sub_8009DC8){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 CrossNetCheck check_cross_net_battle_ready(bool overflow_in);
 /* generated wrapper: comm_checkCrossNetBattleReady_801E754 calls its typed function check_cross_net_battle_ready directly (C values, no guest registers) */
 static inline u32 call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8(void) {
     return check_cross_net_battle_ready(false).status;
 }
 
-/* One step of the battle sub-phase state machine (battle state at `battleState`). First visit: run the
- * kind-effect dispatch once for the state-4 event count, then mark the sub-phase as initialised (4).
- * On later visits, wait until the cross-net battle is ready; when it is, advance the state phase to 8. */
-void battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 r2, u32 r3, u32 r4, u32 r6, u32 r7) {
-    u32 initFlag = battleState->SubPhaseInitFlag;
+KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 arg3, bool entryOverflow);
 
-    if (initFlag == 0) {
-        u32 eventCount = battleState->State4EventCount;
-        call_battle_dispatchKindEffect_801E792_sub_8009DC8(0, eventCount, r2, r3, r4, battleState, r6, r7);
-        battleState->SubPhaseInitFlag = 4;
-        return;
+enum {
+    STATE_PHASE_AFTER_CROSS_NET_WAIT = 8  /* state phase entered once the cross-net wait is over */
+};
+
+typedef struct {
+    KindEffectResult effect; /* what the kind-effect dispatch leaves behind */
+    u32 carriedValue;        /* takes the dispatch's last argument when the dispatch runs */
+} SubPhaseStepResult;
+
+/* One step of the battle sub-phase state machine. First visit: run the kind-effect dispatch once
+ * (kind 0) for the state-4 event count, then mark the sub-phase as initialised. On later visits,
+ * wait until the cross-net check returns 0, then advance the state phase. */
+static SubPhaseStepResult battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 dispatchArg2, u32 dispatchArg3,
+                                                            u32 carriedValue, bool entryOverflow) {
+    /* Without a dispatch, its second result member keeps the incoming last argument. */
+    SubPhaseStepResult result = { { 0, dispatchArg3, 0, 0 }, carriedValue };
+
+    if (battleState->SubPhaseInitFlag == 0) {
+        result.effect = dispatch_kind_effect(0, battleState->State4EventCount, dispatchArg2, dispatchArg3,
+                                             entryOverflow);
+        battleState->SubPhaseInitFlag = BATTLE_SUBPHASE_INIT_ADVANCE_TO_NEXT;
+        result.carriedValue = dispatchArg3;
+        return result;
     }
 
-    /* Wait until the cross-net battle reports ready. */
-    u32 ready = call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8();
-    if (ready != 0)
-        return;
-
-    battleState->StatePhaseAndInitFlag = 8;
+    /* Wait until the cross-net check returns 0. */
+    if (call_comm_checkCrossNetBattleReady_801E754_sub_8009DC8() == 0)
+        battleState->StatePhaseAndInitFlag = STATE_PHASE_AFTER_CROSS_NET_WAIT;
+    return result;
 }
 
-/* battle_stateDispatchKind0ThenWaitCrossNet_8009DC8: r5 = battle state, r2 r3 r4 r6 r7 forwarded to the dispatch call. */
+/* battle_stateDispatchKind0ThenWaitCrossNet_8009DC8: r5 = battle state, r2 r3 forwarded to the dispatch call. */
 Next battle_stateDispatchKind0ThenWaitCrossNet_8009DC8(void) {
-    battle_sub_phase_step_sub_8009DC8(G(BattleState, R5), R2, R3, R4, R6, R7);
+    u32 saved5 = R5, saved6 = R6, saved7 = R7;
+    SubPhaseStepResult result = battle_sub_phase_step_sub_8009DC8(G(BattleState, R5), R2, R3, R4, OVERFLOW_FLAG());
+    R3 = result.effect.r3;
+    R4 = result.carriedValue;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -11029,49 +11032,47 @@ Next pet_getCurNaviStatusPair_800A506(void) {
 }
 
 /* ── battle_getNaviStatsByte_800A540 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_battle_effects_GetBattleEffects(void);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffects_battle_getNaviStatsByte_800A540(void) {
-    return get_battle_effects_GetBattleEffects();
-}
-
 u32 navi_stats_203cce0_byte(u32 index);
-/* generated wrapper: GetNaviStats203CCE0Byte calls its typed function navi_stats_203cce0_byte directly (C values, no guest registers) */
-static inline u32 call_GetNaviStats203CCE0Byte(u32 index) {
-    return navi_stats_203cce0_byte(index);
-}
-
-typedef struct { u32 statByte; u32 leftover; } call_GetCurPETNaviStatsByte_result;
-/* register form: generated wrapper: GetCurPETNaviStatsByte has no typed C interface yet */
-static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(GetCurPETNaviStatsByte);
-    return (call_GetCurPETNaviStatsByte_result){ R0, R3 };
-}
+NaviStatsByteResult find_curpet_navi_stats_byte(u32 pet_navi, u32 byte_offset);
 
 /* Battle effect bit that selects the alternate navi-stat source. */
 #define BATTLE_EFFECT_BIT_200000 0x200000u
 
-/* Navi stat lookup. If the battle effect bit is set, read the stat through
- * GetNaviStats203CCE0Byte (stat index only). Otherwise read it from the current
- * PET's navi stats for the given slot. Returns the stat byte.
- * The second result of the PET read is left as the callee set it, so only the
- * stat byte is returned. */
+typedef struct {
+    u32 statByte;   /* the navi stat that was read */
+    u32 statsEntry; /* address of the PET NaviStats entry, when that source was read */
+} NaviStatLookup;
+
+/* Navi stat lookup. If the battle effect bit is set, read the stat from the
+ * navi stats block at 0x203CCE0 (stat index only). Otherwise read it from the
+ * current PET's navi stats for the given slot. The entry address is replaced
+ * only by the PET read; the other source hands back the value passed in. */
+static NaviStatLookup look_up_navi_stat(u32 naviSlot, u32 statIndex, u32 statsEntry) {
+    NaviStatLookup lookup = { 0, statsEntry };
+    u32 battleEffects = get_battle_effects_GetBattleEffects();
+
+    if (battleEffects & BATTLE_EFFECT_BIT_200000) {
+        lookup.statByte = navi_stats_203cce0_byte(statIndex);
+    } else {
+        NaviStatsByteResult petStat = find_curpet_navi_stats_byte(naviSlot, statIndex);
+        lookup.statByte = petStat.value;
+        lookup.statsEntry = petStat.entry;
+    }
+    return lookup;
+}
+
+/* Returns one byte of the current navi's stats. */
 u32 battle_getNaviStatsByte(u32 naviSlot, u32 statIndex) {
-    u32 battleEffects = call_GetBattleEffects_battle_getNaviStatsByte_800A540();
-
-    if (battleEffects & BATTLE_EFFECT_BIT_200000)
-        return call_GetNaviStats203CCE0Byte(statIndex);
-
-    return call_GetCurPETNaviStatsByte(naviSlot, statIndex).statByte;
+    return look_up_navi_stat(naviSlot, statIndex, 0).statByte;
 }
 
 /* Adapter: naviSlot and statIndex come in the argument registers, the stat byte
- * goes back in the result register. */
+ * goes back in the result register, along with the PET stats entry address. */
 Next battle_getNaviStatsByte_800A540(void) {
-    R0 = battle_getNaviStatsByte(R0, R1);
+    NaviStatLookup lookup = look_up_navi_stat(R0, R1, R3);
+    R0 = lookup.statByte;
+    R3 = lookup.statsEntry;
     RETURN_TO_CALLER();
 }
 
@@ -11927,26 +11928,23 @@ Next battle_getStateByteNibbles_800A832(void) {
 }
 
 /* ── setTwoStructs_800A840 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_eStruct200A008_setBattleResult_result;
-/* register form: generated wrapper: eStruct200A008_setBattleResult has no typed C interface yet */
-static inline call_eStruct200A008_setBattleResult_result call_eStruct200A008_setBattleResult(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200A008_setBattleResult);
-    return (call_eStruct200A008_setBattleResult_result){ R1 };
+u32 set_battle_result(u32 result);
+
+/* Store the result byte in the current battle state, then run the battle-result routine with the
+ * same value. Returns the address that routine hands back (the base of its result record). */
+static u32 record_battle_result(u32 battle_result) {
+    eToolkit.BattleStatePtr->BattleResult = battle_result;
+    return set_battle_result(battle_result);
 }
 
-/* Store the result byte in the battle state reached through the toolkit,
- * then run the battle-result routine with the same value. */
+/* Record the battle outcome, for callers that do not need the returned address. */
 void store_battle_result(u32 battle_result) {
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    battle_state->BattleResult = battle_result;
-    call_eStruct200A008_setBattleResult(battle_result);
+    record_battle_result(battle_result);
 }
 
-/* setTwoStructs_800A840(r0 = battle result, r10 = toolkit) -> r1 as left by the callee */
+/* setTwoStructs_800A840(r0 = battle result) -> r1 = address returned by the battle-result routine */
 Next setTwoStructs_800A840(void) {
-    store_battle_result(R0);
+    R1 = record_battle_result(R0);
     RETURN_TO_CALLER();
 }
 
@@ -12730,12 +12728,15 @@ static inline void call_setTwoStructs_800A840_battle_endBattleEscaped(u32 battle
     store_battle_result(battle_result);
 }
 
+enum {
+    ESCAPED_BATTLE_RESULT = 2 /* battle result code recorded when the player escapes */
+};
+
 /* battle_endBattleEscaped (0800AAD6): end the battle after the player escapes.
- * Ends the battle state, then sets up the phase-2 result structures.
- * The original saves r5 on entry and restores it on return, so r5 is left unchanged. */
+ * Moves the battle state machine to phase 0x14, then records the escape as the battle result. */
 void end_battle_escaped(void) {
     call_battle_stateGotoPhase14_800AABC_battle_endBattleEscaped();
-    call_setTwoStructs_800A840_battle_endBattleEscaped(2);
+    call_setTwoStructs_800A840_battle_endBattleEscaped(ESCAPED_BATTLE_RESULT);
 }
 
 /* battle_endBattleEscaped: r10 lr -> r5 (preserved) */
@@ -13708,61 +13709,44 @@ Next battle_comparePhaseToCustCharge(void) {
 }
 
 /* ── battle_bustingLevelCategoryForEffect_800AF84 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
-static inline u32 call_GetBattleEffects_battle_bustingLevelCategoryForEffect_800AF84(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
-}
+u32 get_battle_effects_GetBattleEffects(void);
+BattleResultNibbles get_battle_result_nibbles(void);
+BattleScoreResult compute_battle_score(u32 kind, u32 alliance, u32 entry_r6, u32 entry_r4);
 
-typedef struct { u32 r0; } call_battle_getStateByteNibbles_800A832_result_battle_bustingLevelCategoryForEffect_800AF84;
-/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
-static inline call_battle_getStateByteNibbles_800A832_result_battle_bustingLevelCategoryForEffect_800AF84 call_battle_getStateByteNibbles_800A832_battle_bustingLevelCategoryForEffect_800AF84(void) {
-    GUEST_CALL(battle_getStateByteNibbles_800A832);
-    return (call_battle_getStateByteNibbles_800A832_result_battle_bustingLevelCategoryForEffect_800AF84){ R0 };
-}
+/* Battle-effect bits, and the score kinds and result nibble this function uses. */
+enum {
+    EFFECTS_BIT_CATEGORY = 0x1,       /* picks score kind 1 over kind 0 */
+    EFFECTS_BIT_SIDE_PATH = 0x8,      /* score kind 2, with the side taken from the battle state */
+    NIBBLE_PLAYER_SIDE_OK = 1,        /* result nibble that keeps the player side as-is */
+    SCORE_KIND_SIDE_PATH = 2
+};
 
-typedef struct { u32 r0, r2, r3, r5, r6, r7; bool c, v; } call_battle_computeBustingLevelScore_800AC20_result;
-/* register form: generated wrapper: battle_computeBustingLevelScore_800AC20 has no typed C interface yet */
-static inline call_battle_computeBustingLevelScore_800AC20_result call_battle_computeBustingLevelScore_800AC20(u32 r0, u32 r1, u32 r4, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_computeBustingLevelScore_800AC20);
-    return (call_battle_computeBustingLevelScore_800AC20_result){ R0, R2, R3, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Effects bit 3 selects the battle-state path; otherwise bit 0 picks the category.
- * The final battle_computeBustingLevelScore_800AC20 call leaves its results (r0, r2, r3, r5-r7, c, v) in place. */
-#define EFFECTS_BIT_SIDE_PATH   0x8u
-#define EFFECTS_BIT_CATEGORY    0x1u
-#define NIBBLE_PLAYER_SIDE_OK   1u   /* nibble value that keeps the player side as-is */
-#define CATEGORY_SIDE_PATH      2u
-
-void battle_bustingLevelCategoryForEffect(u32 r4, u32 r6, u32 r7) {
-    u32 effects = call_GetBattleEffects_battle_bustingLevelCategoryForEffect_800AF84();
-    u32 arg0;
-    u32 arg1;
+/* Pick the busting level score kind and side from the battle effects, then compute the score.
+ * The two extra values are handed through to the score computation. */
+static BattleScoreResult battle_bustingLevelCategoryForEffect(u32 kept_value, u32 score_context) {
+    u32 effects = get_battle_effects_GetBattleEffects();
+    u32 kind;
+    u32 side;
 
     if (effects & EFFECTS_BIT_SIDE_PATH) {
-        u32 nibble = call_battle_getStateByteNibbles_800A832_battle_bustingLevelCategoryForEffect_800AF84().r0;
-        u32 side = eToolkit.BattleStatePtr->PlayerSide;
-        if (nibble != NIBBLE_PLAYER_SIDE_OK)
+        u32 result_nibble = get_battle_result_nibbles().low;
+        side = eToolkit.BattleStatePtr->PlayerSide;
+        if (result_nibble != NIBBLE_PLAYER_SIDE_OK)
             side ^= 1;
-        arg0 = CATEGORY_SIDE_PATH;
-        arg1 = side;
+        kind = SCORE_KIND_SIDE_PATH;
     } else {
-        arg0 = (effects & EFFECTS_BIT_CATEGORY) ? 1 : 0;
-        arg1 = 0;
+        kind = (effects & EFFECTS_BIT_CATEGORY) ? 1 : 0;
+        side = 0;
     }
-    call_battle_computeBustingLevelScore_800AC20(arg0, arg1, r4, r6, r7);
+    return compute_battle_score(kind, side, kept_value, score_context);
 }
 
-/* battle_bustingLevelCategoryForEffect_800AF84: r4 r6 r7 r10 in; results left by battle_computeBustingLevelScore_800AC20 */
+/* battle_bustingLevelCategoryForEffect_800AF84: r4 r6 r10 in; busting level score results out */
 Next battle_bustingLevelCategoryForEffect_800AF84(void) {
-    battle_bustingLevelCategoryForEffect(R4, R6, R7);
+    BattleScoreResult res = battle_bustingLevelCategoryForEffect(R6, R4);
+    R0 = res.score;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.flags_lhs, res.flags_rhs);
     RETURN_TO_CALLER();
 }
 

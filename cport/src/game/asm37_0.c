@@ -2070,24 +2070,10 @@ Next reloadCurNaviStatBoosts_813c3ac(void) {
 /* Event flag EVENT_170D: bank EVENT_FLAG_BANK_BEAST_OUT, index BEAST_OUT_FLAG_INDEX. */
 enum { BEAST_OUT_FLAG_INDEX = 0xD };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* The rebuild outputs are named A..I in register order (A = first, I = last). */
-typedef struct { u32 rebuildA, rebuildB, rebuildC, rebuildD, rebuildE, rebuildF, rebuildG, rebuildH, rebuildI; } call_battle_initState_813BBD4_result;
-/* register form: generated wrapper: battle_initState_813BBD4 has no typed C interface yet */
-static inline call_battle_initState_813BBD4_result call_battle_initState_813BBD4(void) {
-    GUEST_CALL(battle_initState_813BBD4);
-    return (call_battle_initState_813BBD4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 refreshA, refreshB; } call_battle_refreshPETNaviStats_8136C24_result;
-/* register form: generated wrapper: battle_refreshPETNaviStats_8136C24 has no typed C interface yet */
-static inline call_battle_refreshPETNaviStats_8136C24_result call_battle_refreshPETNaviStats_8136C24(u32 rebuildA, u32 rebuildC, u32 rebuildD) {
-    R4 = rebuildA;
-    R6 = rebuildC;
-    R7 = rebuildD;
-    GUEST_CALL(battle_refreshPETNaviStats_8136C24);
-    return (call_battle_refreshPETNaviStats_8136C24_result){ R6, R7 };
-}
+void init_battle_state_battle_initState_813BBD4(void);
+void save_restore_pet_navi_stats(u32 entry_r4, u32 entry_r6, u32 entry_r7);
+void apply_navicust_programs(void);
+u32 process_navi_bug_slots(u32 r2);
 
 CurPETNaviInfo read_cur_pet_navi(void);
 /* generated wrapper: GetCurPETNavi calls its typed function read_cur_pet_navi directly (C values, no guest registers) */
@@ -2113,35 +2099,18 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_clear_from_immediate(high, low);
 }
 
-/* The outputs A..J are in register order (A = first output after the flags, ...); the caller ignores them. */
-typedef struct { u32 outA, outB, outC, outD, outE, outF, outG, outH, outI, outJ; } call_applyNavicustPrograms_813C684_result;
-/* register form: generated wrapper: applyNavicustPrograms_813C684 has no typed C interface yet */
-static inline call_applyNavicustPrograms_813C684_result call_applyNavicustPrograms_813C684(void) {
-    GUEST_CALL(applyNavicustPrograms_813C684);
-    return (call_applyNavicustPrograms_813C684_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-/* outA = first output register, outB = second output register (the Navi index register, left as the last value written), ... */
-typedef struct { u32 outA, outB, outC, outD, outE, outF, outG, outH, outI, outJ; } call_pet_processPETNaviStatSlots_813CBCC_result;
-/* register form: generated wrapper: pet_processPETNaviStatSlots_813CBCC has no typed C interface yet */
-static inline call_pet_processPETNaviStatSlots_813CBCC_result call_pet_processPETNaviStatSlots_813CBCC(void) {
-    GUEST_CALL(pet_processPETNaviStatSlots_813CBCC);
-    return (call_pet_processPETNaviStatSlots_813CBCC_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 void sync_active_navi_max_hp(void);
 /* generated wrapper: pet_syncNaviActiveNaviMaxHP_803CE44 calls its typed function sync_active_navi_max_hp directly (C values, no guest registers) */
 static inline void call_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
     sync_active_navi_max_hp();
 }
 
-/* Re-apply the Navi stats for the current battle. The Navi index read at the start
- * is selected again at the end, after the Navicust programs and event flag are set.
- * Returns the value the last step left in the object-output slot, which the adapter
- * writes back to the output register. */
-static u32 applyNaviStats(void) {
-    call_battle_initState_813BBD4_result init = call_battle_initState_813BBD4();
-    call_battle_refreshPETNaviStats_8136C24(init.rebuildA, init.rebuildC, init.rebuildD);
+/* Rebuild the NaviCust state, refresh the PET Navi's stats and apply the programs
+ * with Navi 0 selected. Returns the Navi that was selected before, to be reselected.
+ * The three state values are handed on to the stat refresh. */
+static u32 rebuildAndApplyPrograms(u32 refreshStateA, u32 refreshStateB, u32 refreshStateC) {
+    init_battle_state_battle_initState_813BBD4();
+    save_restore_pet_navi_stats(refreshStateA, refreshStateB, refreshStateC);
 
     /* Remember the current Navi, then deselect it while the programs are applied. */
     u32 naviIndex = call_GetCurPETNavi();
@@ -2151,19 +2120,28 @@ static u32 applyNaviStats(void) {
     /* EVENT_170D: flag bank EVENT_FLAG_BANK_BEAST_OUT, index BEAST_OUT_FLAG_INDEX */
     call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, BEAST_OUT_FLAG_INDEX);
 
-    /* The Navi index is held in a local across these steps, so reselect the saved index. */
-    call_applyNavicustPrograms_813C684();
-    call_pet_processPETNaviStatSlots_813CBCC_result slots = call_pet_processPETNaviStatSlots_813CBCC();
+    apply_navicust_programs();
+    return naviIndex;
+}
+
+/* Apply the NaviCust bugs, reselect the saved Navi and sync its max HP.
+ * bugValue is the value the bug dispatch takes and hands back; it is returned. */
+static u32 applyBugsAndReselectNavi(u32 bugValue, u32 naviIndex) {
+    u32 bugResult = process_navi_bug_slots(bugValue);
 
     call_SetCurPETNavi(naviIndex);
     call_pet_syncNaviActiveNaviMaxHP_803CE44();
 
-    return slots.outB;
+    return bugResult;
 }
 
-/* applyNaviStatsMaybe_813C458: the typed function returns the value the entry leaves in the second output register. */
+/* applyNaviStatsMaybe_813C458: rebuild and re-apply the Navi stats. */
 Next applyNaviStatsMaybe_813C458(void) {
-    R4 = applyNaviStats();
+    u32 savedR4 = R4, savedR5 = R5;
+    u32 naviIndex = rebuildAndApplyPrograms(savedR4, R6, R7);
+    R5 = savedR5;
+    R2 = applyBugsAndReselectNavi(R2, naviIndex);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 

@@ -2196,7 +2196,7 @@ enum {
 };
 
 
-static MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr)
+MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr)
 {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex;

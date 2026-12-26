@@ -569,78 +569,55 @@ Next playerObject_init_80172F0(void) {
 #define PHASE_HANDLER_08 0x080174ABu /* battle_objectTickTimerAndSetPhaseC_80174AA + 1 */
 #define PHASE_HANDLER_0C 0x080174BFu /* battle_tickIntroState_80174BE + 1 */
 
+/* CurPhase is a byte offset into the phase handler table. */
 enum {
-    PHASE_00 = 0x0,
-    PHASE_04 = 0x4,
-    PHASE_08 = 0x8,
-    PHASE_0C = 0xC,
+    PHASE_DESTROY = 0x0,
+    PHASE_BEGIN_DESTRUCTION = 0x4,
+    PHASE_TICK_TIMER = 0x8,
+    PHASE_TICK_INTRO = 0xC,
 };
 
-/* register form: calls sprite_forceWhitePalette outside this file, which has no typed C interface yet */
-static void force_white_palette(void) {
-    GUEST_CALL(sprite_forceWhitePalette);
-}
+FinalPaletteResult force_white_palette_sprite_forceWhitePalette(ObjectHeader *object);
+void destroy_battle_object_battle_destroyBattleObject_801741C(BattleObject *object);
+void begin_destruction_sequence(BattleObject *obj, u32 entry_r2);
+void tick_object_timer_and_set_phase_c(BattleObject *obj);
+IntroResult tick_intro(BattleObject *object);
 
-/* register form: calls battle_destroyBattleObject_801741C outside this file, which has no typed C interface yet.
- * The original loads the chosen handler's address into r1 before jumping to it, and a
- * handler may leave r1 untouched, so r1 must carry that address into the call. */
-static void run_phase_00(u32 phase) {
-    R0 = phase;
-    R1 = PHASE_HANDLER_00;
-    GUEST_CALL(battle_destroyBattleObject_801741C);
-}
+/* Flash the battle object white, then run its current phase handler.
+ * The handler's address and the sprite's address are handed back to the caller,
+ * and are stored before the handler runs so that the handler may replace them. */
+static void flash_white_then_run_phase(BattleObject *obj, u32 *handler_address, u32 *sprite_address) {
+    FinalPaletteResult palette = force_white_palette_sprite_forceWhitePalette((ObjectHeader *)obj);
 
-/* register form: calls battleObject_beginDestructionSequence_801746E outside this file, which has no typed C interface yet.
- * The original loads the chosen handler's address into r1 before jumping to it, and a
- * handler may leave r1 untouched, so r1 must carry that address into the call. */
-static void run_phase_04(u32 phase) {
-    R0 = phase;
-    R1 = PHASE_HANDLER_04;
-    GUEST_CALL(battleObject_beginDestructionSequence_801746E);
-}
-
-/* register form: calls battle_objectTickTimerAndSetPhaseC_80174AA outside this file, which has no typed C interface yet.
- * The original loads the chosen handler's address into r1 before jumping to it, and a
- * handler may leave r1 untouched, so r1 must carry that address into the call. */
-static void run_phase_08(u32 phase) {
-    R0 = phase;
-    R1 = PHASE_HANDLER_08;
-    GUEST_CALL(battle_objectTickTimerAndSetPhaseC_80174AA);
-}
-
-/* register form: calls battle_tickIntroState_80174BE outside this file, which has no typed C interface yet.
- * The original loads the chosen handler's address into r1 before jumping to it, and a
- * handler may leave r1 untouched, so r1 must carry that address into the call. */
-static void run_phase_0C(u32 phase) {
-    R0 = phase;
-    R1 = PHASE_HANDLER_0C;
-    GUEST_CALL(battle_tickIntroState_80174BE);
-}
-
-/* Flash the battle object white, then run its current phase handler. */
-static void flash_white_then_run_phase(BattleObject *obj) {
-    force_white_palette();
-
-    /* CurPhase is a byte offset into the phase handler table. */
-    u8 phase = obj->CurPhase;
-    switch (phase) {
-    case PHASE_00:
-        run_phase_00(phase);
+    switch (obj->CurPhase) {
+    case PHASE_DESTROY:
+        *handler_address = PHASE_HANDLER_00;
+        *sprite_address = (uintptr_t)palette.sprite;
+        destroy_battle_object_battle_destroyBattleObject_801741C(obj);
         break;
-    case PHASE_04:
-        run_phase_04(phase);
+    case PHASE_BEGIN_DESTRUCTION:
+        *handler_address = PHASE_HANDLER_04;
+        *sprite_address = (uintptr_t)palette.sprite;
+        begin_destruction_sequence(obj, palette.mask);
         break;
-    case PHASE_08:
-        run_phase_08(phase);
+    case PHASE_TICK_TIMER:
+        *handler_address = PHASE_HANDLER_08;
+        *sprite_address = (uintptr_t)palette.sprite;
+        tick_object_timer_and_set_phase_c(obj);
         break;
-    case PHASE_0C:
-        run_phase_0C(phase);
+    case PHASE_TICK_INTRO:
+        *handler_address = PHASE_HANDLER_0C;
+        *sprite_address = (uintptr_t)palette.sprite;
+        tick_intro(obj);
+        break;
+    default:
+        /* not a phase in the handler table */
         break;
     }
 }
 
 Next battleObject_flashWhiteAndDispatchPhase_80173F4(void) {
-    flash_white_then_run_phase(G(BattleObject, R5));
+    flash_white_then_run_phase(G(BattleObject, R5), &R1, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -1183,13 +1160,6 @@ enum {
     PARALYZE_COUNT_INCREMENT = 1
 };
 
-typedef struct {
-    u32 flagWord;    /* the paralysis flag bit, or the collision data address after recovery */
-    u32 timerWord;   /* the last timer position, addend or object flags produced */
-    u32 dataAddress; /* the last table row or AI data address produced */
-    bool carry;
-    bool overflow;
-} ParalysisResult;
 
 static TableAddResult begin_paralysis(u32 actorContext, BattleObject *object, u32 aiContext, u32 battleContext) {
     dispatch_actor_ai_by_type_and_ai_idx(actorContext, (uintptr_t)object, aiContext, battleContext);
@@ -7880,15 +7850,7 @@ static inline u32 call_battle_getFlags_battleObject_processCollisionResults_801A
     return battle_get_flags();
 }
 
-typedef struct { u32 removal_status; u32 out_4; BattleObject *object_after_removal; u32 out_6; u32 out_7; bool c, v; } call_object_removeCollisionData_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: object_removeCollisionData has no typed C interface yet */
-static inline call_object_removeCollisionData_result_battleObject_processCollisionResults_801A9B8 call_object_removeCollisionData_battleObject_processCollisionResults_801A9B8(u32 r4, u32 r5, u32 r7) {
-    R4 = r4;
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(object_removeCollisionData);
-    return (call_object_removeCollisionData_result_battleObject_processCollisionResults_801A9B8){ R2, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void remove_collision_data_object_removeCollisionData(BattleObject *object);
 
 BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
@@ -7908,22 +7870,8 @@ static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_proc
     update_poison_panel(object);
 }
 
-typedef struct { u32 out_6; u32 out_7; } call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: battle_incrementAllianceStatOnCollisionHit_801A6B4 has no typed C interface yet */
-static inline call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_processCollisionResults_801A9B8 call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_incrementAllianceStatOnCollisionHit_801A6B4);
-    return (call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_processCollisionResults_801A9B8){ R6, R7 };
-}
-
-typedef struct { u32 out_6; CollisionData *hit_modifiers; } call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: battle_buffTwoStatsPlus2OnEventF6_801A720 has no typed C interface yet */
-static inline call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_processCollisionResults_801A9B8 call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_buffTwoStatsPlus2OnEventF6_801A720);
-    return (call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_processCollisionResults_801A9B8){ R6, G(CollisionData, R7) };
-}
-
+AllianceStatHitResult increment_alliance_stat_on_collision_hit(BattleObject *battleObject, u32 entryR6);
+void battle_buffTwoStatsPlus2OnEventF6(BattleObject *battleObject);
 void apply_chip_alliance_effect(BattleObject *battle_object);
 void apply_hit_modifiers(BattleObject *object, CollisionData *hit_modifiers);
 void ice_panel_freeze_tick(BattleObject *object);
@@ -7946,27 +7894,9 @@ static inline void call_battleObject_applyStatusEffect_801A554_battleObject_proc
     apply_status_effect(object);
 }
 
-typedef struct { BattleObject *object_after_toggle; u32 ai_accumulated; } call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: battle_toggleAllianceAndAccumulateCollisionToAiData_801A308 has no typed C interface yet */
-static inline call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResults_801A9B8 call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_toggleAllianceAndAccumulateCollisionToAiData_801A308);
-    return (call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_result_battleObject_processCollisionResults_801A9B8){ G(BattleObject, R5), R6 };
-}
-
-typedef struct { u32 damage; u32 damage_aux; bool c, v; } call_object_calculateFinalDamage1_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: object_calculateFinalDamage1 has no typed C interface yet */
-static inline call_object_calculateFinalDamage1_result_battleObject_processCollisionResults_801A9B8 call_object_calculateFinalDamage1_battleObject_processCollisionResults_801A9B8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_calculateFinalDamage1);
-    return (call_object_calculateFinalDamage1_result_battleObject_processCollisionResults_801A9B8){ R2, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+void toggle_alliance_and_accumulate_collision(BattleObject *battle_object);
+u32 total_panel_damage(BattleObject *object_ptr);
 void tick_counter_timer(BattleObject *battle_object);
-/* generated wrapper: battleObject_tickCounterTimer_801A420 calls its typed function tick_counter_timer directly (C values, no guest registers) */
-static inline void call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResults_801A9B8(u32 battle_object) {
-    tick_counter_timer(G(BattleObject, battle_object));
-}
 
 u32 clear_invis_flash_timer(BattleObject *battle_object);
 /* generated wrapper: battle_clearInvisFlashTimer_801A648 calls its typed function clear_invis_flash_timer directly (C values, no guest registers) */
@@ -7974,14 +7904,7 @@ static inline void call_battle_clearInvisFlashTimer_801A648_battleObject_process
     clear_invis_flash_timer(battle_object);
 }
 
-typedef struct { u32 out_0, out_1, out_2, out_3, out_object, out_6, out_toolkit; bool z, n, c, v; } call_object_spawnHiteffect_result_battleObject_processCollisionResults_801A9B8;
-/* register form: generated wrapper: object_spawnHiteffect has no typed C interface yet */
-static inline call_object_spawnHiteffect_result_battleObject_processCollisionResults_801A9B8 call_object_spawnHiteffect_battleObject_processCollisionResults_801A9B8(u32 r2, BattleObject *r5) {
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(object_spawnHiteffect);
-    return (call_object_spawnHiteffect_result_battleObject_processCollisionResults_801A9B8){ R0, R1, R2, R3, R5, R6, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow);
 
 #define BATTLE_FLAG_ACTIVE        0x1
 #define OBJECT_FLAG_SKIP_HITS     0x100
@@ -7990,38 +7913,35 @@ static inline call_object_spawnHiteffect_result_battleObject_processCollisionRes
 
 /* Apply this frame's collision results to a battle object: status effects,
  * panel effects, stat buffs, damage, and finally the hit effect.
- * Some callees hand back a different object pointer, so the current one is
- * carried from call to call. Returns the object pointer as it stands at the end.
- * entry_r4 is the caller's r4, which object_removeCollisionData receives as is. */
-u32 process_collision_results_battleObject_processCollisionResults_801A9B8(BattleObject *object, u32 entry_r4) {
-    call_sprite_clearFinalPalette_battleObject_processCollisionResults_801A9B8(((ObjectHeader *)object));
-    u32 collision = (uintptr_t)object->CollisionDataPtr;
+ * incoming_value is handed on to the barrier update and the hit effect.
+ * carried_value is handed on to the alliance stat update. */
+static void process_collision_results_battleObject_processCollisionResults_801A9B8(BattleObject *object,
+                                                                                  u32 incoming_value,
+                                                                                  u32 carried_value) {
+    call_sprite_clearFinalPalette_battleObject_processCollisionResults_801A9B8((ObjectHeader *)object);
+    CollisionData *collision = object->CollisionDataPtr;
 
     /* Only while the battle is running */
     if ((call_battle_getFlags_battleObject_processCollisionResults_801A9B8() & BATTLE_FLAG_ACTIVE) == 0)
-        return (u32)(uintptr_t)object;
+        return;
 
-    call_object_removeCollisionData_result_battleObject_processCollisionResults_801A9B8 removed =
-        call_object_removeCollisionData_battleObject_processCollisionResults_801A9B8(entry_r4, (u32)(uintptr_t)object, collision);
-    object = removed.object_after_removal;
+    remove_collision_data_object_removeCollisionData(object);
 
     if (call_battle_isBattleOver_battleObject_processCollisionResults_801A9B8() != 0)
-        return (u32)(uintptr_t)object;
+        return;
     if (call_object_getFlag_battleObject_processCollisionResults_801A9B8(object) & OBJECT_FLAG_SKIP_HITS)
-        return (u32)(uintptr_t)object;
+        return;
 
-    update_barrier_status(object, removed.removal_status);
+    update_barrier_status(object, incoming_value);
     call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResults_801A9B8(object);
     ice_panel_freeze_tick(object);
     battle_tickAiSelfDrain(object);
     handle_battle_object_impact(object);
     hive_block(object);
-    call_battle_incrementAllianceStatOnCollisionHit_801A6B4_battleObject_processCollisionResults_801A9B8((u32)(uintptr_t)object);
-    call_battle_buffTwoStatsPlus2OnEventF6_801A720_result_battleObject_processCollisionResults_801A9B8 buff =
-        call_battle_buffTwoStatsPlus2OnEventF6_801A720_battleObject_processCollisionResults_801A9B8((u32)(uintptr_t)object);
+    increment_alliance_stat_on_collision_hit(object, carried_value);
+    battle_buffTwoStatsPlus2OnEventF6(object);
     apply_chip_alliance_effect(object);
-    CollisionData *hit_modifiers = buff.hit_modifiers;
-    apply_hit_modifiers(object, hit_modifiers);
+    apply_hit_modifiers(object, collision);
     call_battle_applyFlattenHitStatus_800EB26_battleObject_processCollisionResults_801A9B8(object);
 
     /* Objects 0x125..0x12A are immune to status effects */
@@ -8030,22 +7950,23 @@ u32 process_collision_results_battleObject_processCollisionResults_801A9B8(Battl
         call_battleObject_applyStatusEffect_801A554_battleObject_processCollisionResults_801A9B8(object);
 
     clear_chip_selection_on_air_shoe(object);
-    object = call_battle_toggleAllianceAndAccumulateCollisionToAiData_801A308_battleObject_processCollisionResults_801A9B8((u32)(uintptr_t)object).object_after_toggle;
-    u32 damage = call_object_calculateFinalDamage1_battleObject_processCollisionResults_801A9B8((u32)(uintptr_t)object).damage;
-    call_battleObject_tickCounterTimer_801A420_battleObject_processCollisionResults_801A9B8((u32)(uintptr_t)object);
+    toggle_alliance_and_accumulate_collision(object);
+    total_panel_damage(object);
+    tick_counter_timer(object);
     battle_object_clear_pending_hit_if_collision_processed(object);
     call_battle_clearInvisFlashTimer_801A648_battleObject_processCollisionResults_801A9B8(object);
-    return call_object_spawnHiteffect_battleObject_processCollisionResults_801A9B8(damage, object).out_object;
+    spawn_hit_effect((uintptr_t)object, incoming_value, false, false);
 }
 
 /* battleObject_processCollisionResults_801A9B8: the battle object is in the
  * object register, the toolkit is the global eToolkit */
 Next battleObject_processCollisionResults_801A9B8(void) {
-    u32 saved_r4 = R4;   /* the original pushes/pops r4 and r7 */
-    u32 saved_r7 = R7;
-    R5 = process_collision_results_battleObject_processCollisionResults_801A9B8(G(BattleObject, R5), saved_r4);
-    R4 = saved_r4;
-    R7 = saved_r7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* kept across the callees */
+    u32 object = R5;
+    R7 = (u32)(uintptr_t)G(BattleObject, object)->CollisionDataPtr;   /* read by the collision removal routine */
+    process_collision_results_battleObject_processCollisionResults_801A9B8(G(BattleObject, object), R2, saved_r6);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

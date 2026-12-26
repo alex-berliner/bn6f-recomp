@@ -1341,41 +1341,61 @@ Next sprite_transformPieceOffsets(void) {
 /* ── _sprite_loadAnimationData ── */
 /* Animation sub-frame data for one sprite, plus the values the adapter needs
  * to reproduce the original's final flags. The original's last flag-setting
- * instructions are: the lsr (N, Z from the palette row; C = bit 3 of the palette
- * byte) and, before it, the adds (V = signed overflow of loaded + palette_base).
+ * instructions are: the shift that extracts the palette row (N, Z from the row;
+ * C = bit 3 of the palette byte) and, before it, the palette table add
+ * (V = signed overflow of table entry + table address).
  * flag_a/flag_b are operands for SET_FLAGS_ADD whose sum is the palette row and
  * whose carry and overflow match those values. */
 
+enum {
+    SPRITE_FLAGS2_ALTERNATE_LAYOUT = 0x80
+};
+
+#define SIGN_BIT 0x80000000u
+
+/* A table of byte offsets, each relative to a base inside the animation resource
+ * (layout as this function uses it). */
+typedef struct {
+    u32 Offset[1];
+} AnimOffsetTable;
+
+/* Palette data of one frame (layout as this function uses it). */
+typedef struct {
+    u8 pad_00[4];
+    u8 RowInHighNibble;
+} PaletteEntry;
+
 /* Loads the sub-frame and frame pointers for a sprite, stores the frame duration
- * and attribute flags, and sets the palette row index. Sprites with flag 0x80 in
- * SpriteFlags2 use the alternate sub-frame layout. */
+ * and attribute flags, and sets the palette row index. Sprites with the
+ * alternate-layout bit set in SpriteFlags2 use the other sub-frame layout. */
 AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     AnimLoadResult res;
-    u32 resource = (u32)(uintptr_t)sprite->AnimationResourcePtr;
-    u32 anim_offset = sprite->AnimationIndex << 2;
+    AnimOffsetTable *resource = (AnimOffsetTable *)sprite->AnimationResourcePtr;
     Rec_load_animation_frame_subframe *subframe;
-    u32 frame_table;
+    AnimOffsetTable *frame_table;
     Rec_load_animation_frame_frame *frame;
 
-    if ((sprite->SpriteFlags2 & 0x80) == 0) {
+    if ((sprite->SpriteFlags2 & SPRITE_FLAGS2_ALTERNATE_LAYOUT) == 0) {
         /* Normal sprites: the sub-frame is the first entry of the resource. */
-        subframe = G(Rec_load_animation_frame_subframe, resource + LD32(resource));
-        sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, (u32)(uintptr_t)subframe);
+        subframe = (Rec_load_animation_frame_subframe *)((u8 *)resource + resource->Offset[0]);
+        sprite->AnimationSubFramePtr = (Rec_get_shadow_offset_subframe *)subframe;
 
-        frame_table = resource + subframe->unk_08;
-        frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table + anim_offset));
-        sprite->AnimFrameDataPtr = G(u8, (u32)(uintptr_t)frame);
+        frame_table = (AnimOffsetTable *)((u8 *)resource + subframe->unk_08);
+        frame = (Rec_load_animation_frame_frame *)((u8 *)frame_table +
+                                                   frame_table->Offset[sprite->AnimationIndex]);
+        sprite->AnimFrameDataPtr = (u8 *)frame;
         sprite->AnimFrameTimer = frame->unk_01;
         sprite->FrameFlags = frame->unk_02;
     } else {
         /* Flagged sprites: the sub-frame is selected by the animation index,
          * and duration and attributes come from the sub-frame header. */
-        subframe = G(Rec_load_animation_frame_subframe, resource + LD32(resource + anim_offset));
-        sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, (u32)(uintptr_t)subframe);
+        subframe = (Rec_load_animation_frame_subframe *)((u8 *)resource +
+                                                         resource->Offset[sprite->AnimationIndex]);
+        sprite->AnimationSubFramePtr = (Rec_get_shadow_offset_subframe *)subframe;
 
-        frame_table = resource + subframe->unk_08;
-        frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table));
-        sprite->AnimFrameDataPtr = G(u8, (u32)(uintptr_t)frame);
+        frame_table = (AnimOffsetTable *)((u8 *)resource + subframe->unk_08);
+        frame = (Rec_load_animation_frame_frame *)((u8 *)frame_table + frame_table->Offset[0]);
+        sprite->AnimFrameDataPtr = (u8 *)frame;
         sprite->AnimFrameTimer = subframe->unk_10;
         sprite->FrameFlags = subframe->unk_12;
     }
@@ -1383,37 +1403,39 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     /* Common tail: the palette row comes from the palette table entry for this frame. */
     {
         u32 palette_offset = subframe->unk_0C;
-        u32 palette_base = resource + palette_offset;
-        u32 loaded = LD32(palette_base + ((u32)frame->unk_00 << 2));
-        u32 sum = loaded + palette_base;
-        u32 palette_byte = LD8(sum + 4);
+        AnimOffsetTable *palette_table = (AnimOffsetTable *)((u8 *)resource + palette_offset);
+        u32 table_address = (uintptr_t)palette_table;
+        u32 loaded = palette_table->Offset[frame->unk_00];
+        PaletteEntry *palette = (PaletteEntry *)((u8 *)palette_table + loaded);
+        u32 sum = (uintptr_t)palette;
+        u32 palette_byte = palette->RowInHighNibble;
         u32 row = palette_byte >> 4;
         bool carry = ((palette_byte >> 3) & 1) != 0;
-        bool overflow = (((loaded ^ sum) & (palette_base ^ sum)) >> 31) != 0;
+        bool overflow = (((loaded ^ sum) & (table_address ^ sum)) >> 31) != 0;
         u32 flag_a;
         u32 flag_b;
 
         sprite->PaletteRowIndex = row;
 
-        /* Pick ADDS operands whose sum is the row, with the carry and overflow
+        /* Pick add operands whose sum is the row, with the carry and overflow
          * the original leaves behind. Overflow without carry cannot be produced
-         * by any ADDS whose result is the row, so that one case keeps carry = 0
+         * by any add whose result is the row, so that one case keeps carry = 0
          * and V = 0. */
         if (!carry) {
             flag_a = 0;
             flag_b = row;
         } else if (!overflow) {
-            flag_a = 0xFFFFFFFF;
+            flag_a = -1;
             flag_b = row + 1;
         } else {
-            flag_a = 0x80000000;
-            flag_b = 0x80000000 + row;
+            flag_a = SIGN_BIT;
+            flag_b = SIGN_BIT + row;
         }
 
         res.palette_offset = palette_offset;
         res.palette_row = row;
         res.sum = sum;
-        res.subframe = (u32)(uintptr_t)subframe;
+        res.subframe = (uintptr_t)subframe;
         res.flag_a = flag_a;
         res.flag_b = flag_b;
     }
@@ -1438,26 +1460,49 @@ Next _sprite_loadAnimationData(void) {
 #define FRAME_FLAG_END         0x80  /* frame flag bit 7: end marker, do not advance */
 #define FRAME_FLAG_RELOAD      0x40  /* frame flag bit 6: reload the animation data */
 
-#define FRAME_SIZE             3     /* AnimFrameDataPtr entry: index, duration, flags */
-#define SUB_FRAME_SIZE         0x14  /* AnimationSubFramePtr record */
+enum {
+    FRAME_INDEX = 0,            /* AnimFrameDataPtr entry: frame record index */
+    FRAME_DURATION = 1,         /* AnimFrameDataPtr entry: ticks to show it */
+    FRAME_FLAGS = 2,            /* AnimFrameDataPtr entry: frame flags */
+    FRAME_SIZE = 3,             /* bytes per AnimFrameDataPtr entry */
+    RECORD_PALETTE_BYTE = 4     /* frame record: palette row in the high nibble */
+};
+
+/* AnimationSubFramePtr record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[8];
+    u32 FrameListOffset;        /* 0x08: offset of the frame list table in the animation resource */
+    u8 pad_0C[4];
+    u8 Duration;                /* 0x10 */
+    u8 pad_11[1];
+    u8 Flags;                   /* 0x12 */
+    u8 pad_13[1];
+} AnimSubFrame;
 
 AnimLoadResult load_animation_frame(ObjectSprite *sprite);
 
+/* The address the given number of bytes into the animation resource or one of its tables. */
+static u8 *resource_at(void *base, u32 offset) {
+    u8 *bytes = base;
+    return bytes + offset;
+}
+
 /* The C and V the update leaves: x such that x + x produces them. C is the last bit shifted out of the palette byte, V the
  * signed overflow of the addition that gave the record's address. */
-static u32 sprite_update_carry_overflow(u32 record, u32 table) {
-    u32 record_offset = record - table;
-    u32 overflow = (~(record_offset ^ table) & (table ^ record)) >> 31;
-    u32 carry = (LD8(record + 4) >> 3) & 1;
+static u32 sprite_update_carry_overflow(const u8 *record, const u32 *table) {
+    u32 table_address = (uintptr_t)table;
+    u32 record_offset = (uintptr_t)record - table_address;
+    u32 overflow = (~(record_offset ^ table_address) & (table_address ^ (uintptr_t)record)) >> 31;
+    u32 carry = (record[RECORD_PALETTE_BYTE] >> 3) & 1;
     return carry << 31 | (carry ^ overflow) << 30;
 }
 
 /* Tick the sprite's animation, stepping frames as they run out, then pick up the
- * palette row of the frame now showing. Returns the output registers: r0 = frame table
- * offset, r1 = palette row, r2 = frame record, r3 = last sub-frame record or reload
- * result, else r3_in. */
-SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
-    u32 r3 = r3_in;
+ * palette row of the frame now showing. Returns the frame table offset, the palette
+ * row, the frame record and the last sub-frame record or reload result (else the
+ * value passed in). */
+SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 sub_frame_in) {
+    u32 last_sub_frame = sub_frame_in;
 
     /* Count the current frame down; keep advancing while it has run out. */
     for (;;) {
@@ -1468,49 +1513,50 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
 
         u32 frame_flags;
         if ((sprite->SpriteFlags2 & SPRITE_FLAG2_SUB_FRAME) == 0) {
-            /* Plain frame list: step to the next 3-byte entry. */
-            u32 frame = (u32)(uintptr_t)sprite->AnimFrameDataPtr;
-            frame_flags = LD8(frame + 2);
+            /* Plain frame list: step to the next entry. */
+            u8 *frame = sprite->AnimFrameDataPtr;
+            frame_flags = frame[FRAME_FLAGS];
             if ((frame_flags & FRAME_FLAG_END) == 0) {
                 frame += FRAME_SIZE;
-                sprite->AnimFrameDataPtr = G(u8, frame);
-                sprite->AnimFrameTimer = LD8(frame + 1);
-                sprite->FrameFlags = LD8(frame + 2);
+                sprite->AnimFrameDataPtr = frame;
+                sprite->AnimFrameTimer = frame[FRAME_DURATION];
+                sprite->FrameFlags = frame[FRAME_FLAGS];
                 continue;
             }
         } else {
             /* Sub-frame list: step to the next record and point at its frame data. */
-            u32 sub_frame = (u32)(uintptr_t)sprite->AnimationSubFramePtr;
-            r3 = sub_frame;
-            frame_flags = LD8(sub_frame + 0x12);
+            AnimSubFrame *sub_frame = (AnimSubFrame *)sprite->AnimationSubFramePtr;
+            last_sub_frame = (uintptr_t)sub_frame;
+            frame_flags = sub_frame->Flags;
             if ((frame_flags & FRAME_FLAG_END) == 0) {
-                sub_frame += SUB_FRAME_SIZE;
-                r3 = sub_frame;
-                sprite->AnimationSubFramePtr = G(Rec_get_shadow_offset_subframe, sub_frame);
-                u32 table = (u32)(uintptr_t)sprite->AnimationResourcePtr + LD32(sub_frame + 8);
-                sprite->AnimFrameDataPtr = G(u8, table + LD32(table));
-                sprite->AnimFrameTimer = LD8(sub_frame + 0x10);
-                sprite->FrameFlags = LD8(sub_frame + 0x12);
+                sub_frame++;
+                last_sub_frame = (uintptr_t)sub_frame;
+                sprite->AnimationSubFramePtr = (Rec_get_shadow_offset_subframe *)sub_frame;
+                u32 *frame_lists = (u32 *)resource_at(sprite->AnimationResourcePtr, sub_frame->FrameListOffset);
+                sprite->AnimFrameDataPtr = resource_at(frame_lists, frame_lists[0]);
+                sprite->AnimFrameTimer = sub_frame->Duration;
+                sprite->FrameFlags = sub_frame->Flags;
                 continue;
             }
         }
 
         /* End marker: reload the animation if asked, else hold for one more tick. */
         if (frame_flags & FRAME_FLAG_RELOAD)
-            r3 = load_animation_frame(sprite).subframe;
+            last_sub_frame = load_animation_frame(sprite).subframe;
         else
             sprite->AnimFrameTimer = 1;
     }
 
     /* Look up the current frame's record and take its palette row (high nibble). */
-    u32 index = LD8((u32)(uintptr_t)sprite->AnimFrameDataPtr);
-    u32 table_offset = LD32((u32)(uintptr_t)sprite->AnimationSubFramePtr + 0xC);
-    u32 table = (u32)(uintptr_t)sprite->AnimationResourcePtr + table_offset;
-    u32 record = table + LD32(table + index * 4);
-    u32 palette_row = LD8(record + 4) >> 4;
+    u32 index = sprite->AnimFrameDataPtr[FRAME_INDEX];
+    u32 table_offset = sprite->AnimationSubFramePtr->unk_0C;
+    u32 *table = (u32 *)resource_at(sprite->AnimationResourcePtr, table_offset);
+    u8 *record = resource_at(table, table[index]);
+    u32 palette_row = record[RECORD_PALETTE_BYTE] >> 4;
     sprite->PaletteRowIndex = palette_row;
 
-    SpriteUpdateResult result = { table_offset, palette_row, record, r3, sprite_update_carry_overflow(record, table) };
+    SpriteUpdateResult result = { table_offset, palette_row, (uintptr_t)record, last_sub_frame,
+                                  sprite_update_carry_overflow(record, table) };
     return result;
 }
 

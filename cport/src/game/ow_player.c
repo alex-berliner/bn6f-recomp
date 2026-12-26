@@ -710,15 +710,6 @@ Next owPlayer_update_809D348(void) {
 }
 
 /* ── ow_player_perFrameSubstateDispatcher_809D470 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; OWPlayerObject *r5; u32 r8, r9, r10, r11, r12; } call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_perFrameSubstateDispatcher_809D470;
-/* register form: generated wrapper: owMapObject_handlePlayerInteract_809D9E0 has no typed C interface yet */
-static inline call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_perFrameSubstateDispatcher_809D470 call_owMapObject_handlePlayerInteract_809D9E0_ow_player_perFrameSubstateDispatcher_809D470(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(owMapObject_handlePlayerInteract_809D9E0);
-    return (call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_perFrameSubstateDispatcher_809D470){ R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12 };
-}
-
 u32 test_player_advance_forward(void);
 /* generated wrapper: event_TestPlayerAdvanceForward_809DB50 calls its typed function test_player_advance_forward directly (C values, no guest registers) */
 static inline bool call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470(void) {
@@ -726,46 +717,14 @@ static inline bool call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFram
     return result == 0;
 }
 
-/* register form: generated wrapper: owPlayer_setJumptableIndex09AndOthers_809e004 has no typed C interface yet */
-static inline void call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(owPlayer_setJumptableIndex09AndOthers_809e004);
-}
+PlayerInteractionResult handle_player_interaction(OWPlayerObject *player, u32 previousMask);
+void owPlayer_setJumptableIndex09AndOthers(OWPlayerObject *player, u8 value);
+u32 overworldObj_testStateBit10(OWPlayerObject *obj);
+u32 check_sliprun_reward(OWPlayerObject *obj, u32 sound_param);
+TileGateResult ow_gate_tile_interaction(OWPlayerObject *player_obj);
+u32 check_player_jumptable_index(OWPlayerObject *player);
 
-/* register form: generated wrapper: overworldObj_testStateBit10_809DAF8 has no typed C interface yet */
-static inline u32 call_overworldObj_testStateBit10_809DAF8_ow_player_perFrameSubstateDispatcher_809D470(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(overworldObj_testStateBit10_809DAF8);
-    return R0;
-}
-
-typedef struct { u32 r0; OWPlayerObject *r5; u32 r10; } call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_ow_player_perFrameSubstateDispatcher_809D470;
-/* register form: generated wrapper: owPlayer_checkSliprunRewardAndPlaySfx_809DB02 has no typed C interface yet */
-static inline call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_ow_player_perFrameSubstateDispatcher_809D470 call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_ow_player_perFrameSubstateDispatcher_809D470(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(owPlayer_checkSliprunRewardAndPlaySfx_809DB02);
-    return (call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_ow_player_perFrameSubstateDispatcher_809D470){ R0, G(OWPlayerObject, R5), R10 };
-}
-
-typedef struct { u32 r0, r2; OWPlayerObject *r5; u32 r8, r9, r10, r11, r12; } call_ow_gatePendingTileInteraction_809DED4_result_ow_player_perFrameSubstateDispatcher_809D470;
-/* register form: generated wrapper: ow_gatePendingTileInteraction_809DED4 has no typed C interface yet */
-static inline call_ow_gatePendingTileInteraction_809DED4_result_ow_player_perFrameSubstateDispatcher_809D470 call_ow_gatePendingTileInteraction_809DED4_ow_player_perFrameSubstateDispatcher_809D470(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(ow_gatePendingTileInteraction_809DED4);
-    return (call_ow_gatePendingTileInteraction_809DED4_result_ow_player_perFrameSubstateDispatcher_809D470){ R0, R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r0; u8 *r7; } call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_ow_player_perFrameSubstateDispatcher_809D470;
-/* register form: generated wrapper: owPlayer_isJumptableIndex09At0x10_0809DF28 has no typed C interface yet */
-static inline call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_ow_player_perFrameSubstateDispatcher_809D470 call_owPlayer_isJumptableIndex09At0x10_0809DF28_ow_player_perFrameSubstateDispatcher_809D470(OWPlayerObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(owPlayer_isJumptableIndex09At0x10_0809DF28);
-    return (call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_ow_player_perFrameSubstateDispatcher_809D470){ R0, G(u8, R7) };
-}
-
-/* Player action states, passed to owPlayer_setJumptableIndex09AndOthers_809e004,
+/* Player action states, passed to owPlayer_setJumptableIndex09AndOthers,
  * named after the check that triggers each one. */
 enum {
     PLAYER_ACTION_STATE_BIT10        = 0x04,
@@ -775,63 +734,56 @@ enum {
     PLAYER_ACTION_ADVANCE_FORWARD    = 0x14,
 };
 
-/* Size of the original's saved {r4, lr} stack frame */
+/* Sub-state of an action once its first-frame setup is done */
+enum { ACTION_SUBSTATE_ANIMATION_SET = 4 };
+
+/* Size of the original's saved stack frame */
 #define DISPATCHER_FRAME_SIZE 8
 
 /* Per-frame update of the overworld player's current action: handle map object
  * interaction, set up the animation on the first frame, then switch to the
  * first other action whose condition holds. */
-static void update_player_action(OWPlayerObject *player) {
-    call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_perFrameSubstateDispatcher_809D470 interact =
-        call_owMapObject_handlePlayerInteract_809D9E0_ow_player_perFrameSubstateDispatcher_809D470((uintptr_t)player);
-    player = interact.r5;
+static void update_player_action(OWPlayerObject *player, u32 previous_button_mask) {
+    PlayerInteractionResult interaction = handle_player_interaction(player, previous_button_mask);
 
     /* first frame: face the current direction */
     if (player->ActionSubState == 0) {
         player->AnimationSelect = player->FacingDirection;
-        player->ActionSubState = 4;
+        player->ActionSubState = ACTION_SUBSTATE_ANIMATION_SET;
     }
 
     if (!call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470()) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_ADVANCE_FORWARD, (uintptr_t)player);
+        owPlayer_setJumptableIndex09AndOthers(player, PLAYER_ACTION_ADVANCE_FORWARD);
         return;
     }
 
-    if (call_overworldObj_testStateBit10_809DAF8_ow_player_perFrameSubstateDispatcher_809D470((uintptr_t)player) != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_STATE_BIT10, (uintptr_t)player);
+    if (overworldObj_testStateBit10(player) != 0) {
+        owPlayer_setJumptableIndex09AndOthers(player, PLAYER_ACTION_STATE_BIT10);
         return;
     }
 
-    call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_result_ow_player_perFrameSubstateDispatcher_809D470 sliprun =
-        call_owPlayer_checkSliprunRewardAndPlaySfx_809DB02_ow_player_perFrameSubstateDispatcher_809D470(interact.r2, (uintptr_t)player);
-    player = sliprun.r5;
-    if (sliprun.r0 != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_SLIPRUN, (uintptr_t)player);
+    if (check_sliprun_reward(player, interaction.buttonMask) != 0) {
+        owPlayer_setJumptableIndex09AndOthers(player, PLAYER_ACTION_SLIPRUN);
         return;
     }
 
-    call_ow_gatePendingTileInteraction_809DED4_result_ow_player_perFrameSubstateDispatcher_809D470 tile =
-        call_ow_gatePendingTileInteraction_809DED4_ow_player_perFrameSubstateDispatcher_809D470((uintptr_t)player);
-    player = tile.r5;
-    if (tile.r0 != 0) {
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_TILE_INTERACTION, (uintptr_t)player);
+    if (ow_gate_tile_interaction(player).status != 0) {
+        owPlayer_setJumptableIndex09AndOthers(player, PLAYER_ACTION_TILE_INTERACTION);
         return;
     }
 
-    call_owPlayer_isJumptableIndex09At0x10_0809DF28_result_ow_player_perFrameSubstateDispatcher_809D470 check =
-        call_owPlayer_isJumptableIndex09At0x10_0809DF28_ow_player_perFrameSubstateDispatcher_809D470(player);
-    if (check.r0 != 0) {
-        check.r7[1] = 0; /* clear a byte in the record the check points to */
-        call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_10, (uintptr_t)player);
+    if (check_player_jumptable_index(player) != 0) {
+        ((u8 *)&eStruct200ace0)[1] = 0; /* clear the second byte of the record */
+        owPlayer_setJumptableIndex09AndOthers(player, PLAYER_ACTION_10);
     }
 }
 
-/* ow_player_perFrameSubstateDispatcher_809D470(r5 = overworld player object) */
+/* ow_player_perFrameSubstateDispatcher_809D470(r5 = overworld player object, r2 = previous button mask) */
 /* register form: callees leave stack addresses in the output register r8, so SP
  * must be as deep during the calls as in the original (8-byte frame). */
 Next ow_player_perFrameSubstateDispatcher_809D470(void) {
     SP -= DISPATCHER_FRAME_SIZE;
-    update_player_action(G(OWPlayerObject, R5));
+    update_player_action(G(OWPlayerObject, R5), R2);
     SP += DISPATCHER_FRAME_SIZE;
     RETURN_TO_CALLER();
 }

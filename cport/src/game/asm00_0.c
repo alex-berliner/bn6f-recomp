@@ -2990,7 +2990,7 @@ NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat);
 
 /* Read the PET Navi's max HP, then its current HP.
  * Also reports where the current HP stat was read from. */
-static NaviHp read_max_and_cur_hp(u32 which_navi, u32 *cur_hp_addr) {
+NaviHp read_max_and_cur_hp(u32 which_navi, u32 *cur_hp_addr) {
     NaviHp hp;
     NaviStatHword max_lookup = get_cur_pet_navi_stats_hword(which_navi, offsetof(NaviStats, MaxHP));
     NaviStatHword cur_lookup;
@@ -4477,11 +4477,14 @@ Next copyMemory_8001850(void) {
 TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
                                                 u32 screen, u32 tile_id) {
     TileIdWriteResult result;
+    u16 *map;
 
     result.screen_offset = screen << 11;
     result.offset = (column << 1) + (row << 6) + result.screen_offset;
-    result.map_base = (u32)(uintptr_t)eToolkit.iBGTileIdBlocks_Ptr;
-    result.address = G(u16, result.map_base + result.offset);
+    map = eToolkit.iBGTileIdBlocks_Ptr;
+    result.map_base = (uintptr_t)map;
+    /* the byte offset is always even, so it converts exactly to an entry index */
+    result.address = &map[result.offset >> 1];
     *result.address = tile_id;
     return result;
 }

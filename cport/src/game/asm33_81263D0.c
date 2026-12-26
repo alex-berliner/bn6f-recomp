@@ -1367,33 +1367,25 @@ static inline Rec_set_field13_from_chip_at_index_chip *call_getChip8021DA8_e_set
     return G(Rec_set_field13_from_chip_at_index_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-/* register form: generated wrapper: e_setField13 has no typed C interface yet */
-static inline call_e_setField13_result_e_setField13FromChipAtIndex call_e_setField13(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(e_setField13);
-    return (call_e_setField13_result_e_setField13FromChipAtIndex){ R5, R6 };
-}
+void set_field13(u32 value, u32 id);
 
 /* e_setField13FromChipAtIndex: 081268D8-08126B4C.
- * Sums the two 16-bit index fields of the object, uses the sum to pick an entry
- * from the table at dword_201F420, looks up that chip, then calls e_setField13
- * with the chip's byte at offset 7 and argument 1. Returns the r5/r6 values
- * e_setField13 leaves behind. */
+ * Adds the menu's two 16-bit list positions, takes the chip ID in that row of the
+ * table at dword_201F420, and stores that chip's element byte with set_field13.
+ * The returned struct carries nothing: callers ignore it. */
 call_e_setField13_result_e_setField13FromChipAtIndex set_field13_from_chip_at_index(SubMenu *object) {
-    u32 slot_sum = (u32)object->PageScrollPrev + (u32)object->Unk_36;
-    u32 table_offset = slot_sum << 2;
-    u32 chip_id = LD16(A_dword_201F420 + table_offset);
+    u32 selected_row = object->PageScrollPrev + object->Unk_36;
+    /* the chip ID is the first halfword of the row */
+    u32 chip_id = *(u16 *)&dword_201F420[selected_row];
     Rec_set_field13_from_chip_at_index_chip *chip = call_getChip8021DA8_e_setField13FromChipAtIndex(chip_id);
-    u8 chip_field = chip->unk_07;
-    return call_e_setField13(chip_field, 1);
+    set_field13(chip->unk_07, 1);
+    call_e_setField13_result_e_setField13FromChipAtIndex unused = { 0 };
+    return unused;
 }
 
-/* 081268D8(r5 = object, lr = return) -> r5, r6 */
+/* 081268D8(r5 = object, lr = return) -> r5, r6 (both unchanged) */
 Next e_setField13FromChipAtIndex(void) {
-    call_e_setField13_result_e_setField13FromChipAtIndex result = set_field13_from_chip_at_index(G(SubMenu, R5));
-    R5 = result.r5;
-    R6 = result.r6;
+    set_field13_from_chip_at_index(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1940,41 +1932,29 @@ Next battle_petNaviDisplayUpdate_8126CC0(void) {
 }
 
 /* ── chatbox_fadeGuardThenRunState_8126DF8 ── */
-/* Chatbox constants: the EFlag bit cleared on fade, and the hidden state value. */
+/* Chatbox constants: the EFlag bit cleared when hiding, and the hidden state value. */
 enum {
     CHATBOX_FADE_EFLAG_MASK = 0x40,
     CHATBOX_STATE_HIDDEN = 4,
 };
 
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static bool screen_fade_active_sub_8126DF8(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG(); /* Z clear means fade IS active (returned non-zero) */
-}
+u32 screen_fade_active_flag(void);
+u32 clear_eflags_bits(u32 mask);
+void dispatch_next_cmd(BattleObject *obj);
 
-/* register form: calls chatbox_clear_eFlags2009F38 outside this file, which has no typed C interface yet */
-static void clear_chatbox_eflags_sub_8126DF8(u32 mask) {
-    R0 = mask;
-    GUEST_CALL(chatbox_clear_eFlags2009F38);
-}
-
-/* register form: calls battle_dispatchNextCmd_81272C4 outside this file, which has no typed C interface yet */
-static void tail_call_sub_81272C4(void) {
-    GUEST_CALL(battle_dispatchNextCmd_81272C4);
-}
-
-/* Clear chatbox state when a screen fade is active, then jump to the battle-state handler. */
-static void fade_chatbox_guard(Chatbox *chatbox) {
-    if (screen_fade_active_sub_8126DF8()) {
-        clear_chatbox_eflags_sub_8126DF8(CHATBOX_FADE_EFLAG_MASK);
+/* Unless the first screen fade slot's active flag reads 1, clear the chatbox EFlag and mark the
+ * chatbox hidden. In every case, then queue the next command. */
+static void fade_chatbox_guard(Chatbox *chatbox, BattleObject *obj) {
+    if (screen_fade_active_flag() != 1) {
+        clear_eflags_bits(CHATBOX_FADE_EFLAG_MASK);
         chatbox->CurrLine = CHATBOX_STATE_HIDDEN; /* chatbox state byte: hidden */
     }
-    tail_call_sub_81272C4(); /* the battle-state handler takes over the caller's context */
+    dispatch_next_cmd(obj);
 }
 
-/* chatbox_fadeGuardThenRunState_8126DF8(r5 = chatbox struct ptr); the battle-state handler gets the rest of the context unchanged */
+/* chatbox_fadeGuardThenRunState_8126DF8(r5 = chatbox struct ptr, also handed to the command dispatcher) */
 Next chatbox_fadeGuardThenRunState_8126DF8(void) {
-    fade_chatbox_guard(G(Chatbox, R5));
+    fade_chatbox_guard(G(Chatbox, R5), G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6326,34 +6306,25 @@ Next battle_countFlaggedActions_81284B4(void) {
 }
 
 /* ── battle_fieldLockApply ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_fieldLockDispatch_8120018_result;
-/* register form: generated wrapper: battle_fieldLockDispatch_8120018 has no typed C interface yet */
-static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLockDispatch_8120018(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R8 = r8;
-    GUEST_CALL(battle_fieldLockDispatch_8120018);
-    return (call_battle_fieldLockDispatch_8120018_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+FieldLockResult field_lock_dispatch(u32 base, u32 count, u32 index, u32 mode, u32 entry_r8);
+
+/* Apply the field lock: pass the lock work area, the submenu's entry count and
+ * the two bytes of lock state to the field-lock dispatcher, along with the
+ * caller's context value, and hand back what the dispatcher produces. */
+FieldLockResult field_lock_apply(SubMenu *submenu, u32 dispatch_context) {
+    u32 lock_index = byte_2000FE0.unk_00;
+    u32 lock_mode = byte_2000FE1;
+    u32 entry_count = submenu->EntryCount;
+
+    return field_lock_dispatch(A_dword_2027590, entry_count, lock_index, lock_mode, dispatch_context);
 }
 
-/* Apply the field lock: pass the two bytes of lock state at 0x2000FE0/0x2000FE1,
- * the lock work area (0x2027590) and the halfword at +0x1E of the object in r5
- * to the field-lock dispatcher. The dispatcher leaves r4..r12 as this
- * function's outputs, so nothing is returned here. */
-void field_lock_apply(SubMenu *object, u32 r8) {
-    u32 lockByte0 = byte_2000FE0.unk_00;
-    u32 lockByte1 = byte_2000FE1;
-    u32 objectValue = object->EntryCount;
-
-    call_battle_fieldLockDispatch_8120018(A_dword_2027590, objectValue, lockByte0, lockByte1, r8);
-}
-
-/* battle_fieldLockApply(r5 = object, r8 = passthrough) -> r4..r12 (set by the dispatcher) */
+/* battle_fieldLockApply(r5 = submenu, r8 = passthrough) -> r4..r12 (set by the dispatcher) */
 Next battle_fieldLockApply(void) {
-    field_lock_apply(G(SubMenu, R5), R8);
+    FieldLockResult res = field_lock_apply(G(SubMenu, R5), R8);
+    R4 = res.r4;
+    R6 = res.r6;
+    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -12897,89 +12868,64 @@ Next battle_tutorialStepCheckChipSelection(void) {
 }
 
 /* ── object_tickChipCursorSprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_eStruct200BC30_getJumpOffset00_result_object_tickChipCursorSprite;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_object_tickChipCursorSprite call_eStruct200BC30_getJumpOffset00_object_tickChipCursorSprite(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_object_tickChipCursorSprite){ R0 };
-}
-
-typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_cb_8048FD4_result;
-/* register form: generated wrapper: cb_8048FD4 has no typed C interface yet */
-static inline call_cb_8048FD4_result call_cb_8048FD4(u32 r2, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R4 = r4;
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(cb_8048FD4);
-    return (call_cb_8048FD4_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_setupCustomChipCursorState_803C59C_result_object_tickChipCursorSprite;
-/* register form: generated wrapper: battleObject_setupCustomChipCursorState_803C59C has no typed C interface yet */
-static inline call_battleObject_setupCustomChipCursorState_803C59C_result_object_tickChipCursorSprite call_battleObject_setupCustomChipCursorState_803C59C_object_tickChipCursorSprite(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_setupCustomChipCursorState_803C59C);
-    return (call_battleObject_setupCustomChipCursorState_803C59C_result_object_tickChipCursorSprite){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_drawIfFlagSet_812B504_result_object_tickChipCursorSprite;
-/* register form: generated wrapper: sprite_drawIfFlagSet_812B504 has no typed C interface yet */
-static inline call_sprite_drawIfFlagSet_812B504_result_object_tickChipCursorSprite call_sprite_drawIfFlagSet_812B504_object_tickChipCursorSprite(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_drawIfFlagSet_812B504);
-    return (call_sprite_drawIfFlagSet_812B504_result_object_tickChipCursorSprite){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+JumpOffsetResult read_jump_offset00(void);
+CursorSavedRegs update_cursor_state(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7, u32 entry_r2, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y);
+SpriteDrawFlags sprite_drawIfFlagSet(const SubMenu *menu, bool carry, bool overflow, u32 *row, u32 *table);
+void beast_gate_step_tick(u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
+void run_link_pair_scene_step(u32 r3, u32 r4, SubMenu *scene, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12);
 
 /* object_tickChipCursorSprite: 0812A8A4-0812A8EC THUMB, bn6f asm33.s:15957 */
 
-#define CHIP_CURSOR_SPRITE_ID   0xDA
-#define CHIP_CURSOR_MODE        2
-#define JUMP_OFFSET_SPECIAL     8
-#define JUMP_OFFSET_NONE        0
+enum {
+    JUMP_OFFSET_NONE = 0,
+    JUMP_OFFSET_CURSOR_UPDATE = 8,   /* the cursor subsystem also gets its own tick */
 
-/* register form: the callee reads r5 as its table pointer, and the typed wrapper does not take r5 as an argument */
-static void set_guest_r5(u32 value) {
-    R5 = value;
-}
+    STEP_BEAST_LINK_GATE = 0,        /* byte offsets into the state handler table */
+    STEP_LINK_PAIR_SCENE = 4,
 
-/* register form: calls the state handler at a code address with r0 = handler, r1 = state index, r5 = object */
-static void call_state_handler_object_tickChipCursorSprite(u32 handler, u32 state_index) {
-    GUEST_CALL_ADDR(handler);
-}
+    CHIP_CURSOR_X = 0xDA,
+    CHIP_CURSOR_Y = 2
+};
 
-/* Ticks the chip cursor sprite of a battle object. Calls the special-case update when the
- * jump offset is 8, dispatches the per-state handler from the table, then either sets up the
- * custom chip cursor state or draws the sprite, depending on the jump offset. */
-static void tick_chip_cursor_sprite(SubMenu *object, u32 r2, u32 r4, u32 r6, u32 r7,
-                                    u32 r8, u32 r9, u32 r11, u32 r12) {
-    if (call_eStruct200BC30_getJumpOffset00_object_tickChipCursorSprite().r0 == JUMP_OFFSET_SPECIAL) {
-        set_guest_r5(A_eS200A290);
-        call_cb_8048FD4(r2, r4, r6, r7, r8, r9, r11, r12);
-        set_guest_r5((uintptr_t)object);
+/* Ticks the chip cursor sprite object. Runs the cursor subsystem's tick when the jump offset
+ * asks for it, runs the handler for the object's state, then either updates the custom chip
+ * cursor or draws the sprite, depending on the jump offset.
+ * The carried_* values come from the caller and are only handed on to the callees. */
+static void tick_chip_cursor_sprite(SubMenu *object, u32 carried_row, u32 carried_data,
+                                    u32 carried_mask, u32 carried_flags, u32 carried_step,
+                                    u32 carried_pointer, u32 carried_chatbox,
+                                    u32 carried_zero, u32 carried_color) {
+    if (read_jump_offset00().offset_byte == JUMP_OFFSET_CURSOR_UPDATE) {
+        update_cursor_state(carried_mask, A_eS200A290, carried_flags, carried_step, carried_row,
+                            carried_pointer, carried_chatbox, carried_zero, carried_color);
     }
 
-    /* Dispatch the handler for the object's current state (byte at offset 2). */
-    u32 state_index = object->JumpOffset02;
-    u32 handler = off_812A8E4[state_index / sizeof(*off_812A8E4)];
-    call_state_handler_object_tickChipCursorSprite(handler, state_index);
+    switch (object->JumpOffset02) {
+    case STEP_BEAST_LINK_GATE:
+        beast_gate_step_tick(carried_data, carried_mask, (uintptr_t)object, carried_flags,
+                             carried_step, carried_pointer, carried_chatbox, carried_zero,
+                             carried_color);
+        break;
+    case STEP_LINK_PAIR_SCENE:
+        run_link_pair_scene_step(carried_data, carried_mask, object, carried_flags,
+                                 carried_pointer, carried_chatbox, carried_zero, carried_color);
+        break;
+    default:
+        break; /* the table has only these two entries */
+    }
 
-    if (call_eStruct200BC30_getJumpOffset00_object_tickChipCursorSprite().r0 != JUMP_OFFSET_NONE) {
-        call_battleObject_setupCustomChipCursorState_803C59C_object_tickChipCursorSprite(CHIP_CURSOR_SPRITE_ID,
-                                                             CHIP_CURSOR_MODE);
+    if (read_jump_offset00().offset_byte != JUMP_OFFSET_NONE) {
+        update_custom_chip_cursor(CHIP_CURSOR_X, CHIP_CURSOR_Y);
     } else {
-        call_sprite_drawIfFlagSet_812B504_object_tickChipCursorSprite((uintptr_t)object);
+        sprite_drawIfFlagSet(object, false, false, &carried_row, &carried_data);
     }
 }
 
 Next object_tickChipCursorSprite(void) {
-    tick_chip_cursor_sprite(G(SubMenu, R5), R2, R4, R6, R7, R8, R9, R11, R12);
+    u32 object = R5;
+    tick_chip_cursor_sprite(G(SubMenu, R5), R2, R3, R4, R6, R7, R8, R9, R11, R12);
+    R5 = object;
     RETURN_TO_CALLER();
 }
 
@@ -17851,113 +17797,128 @@ Next object_runStateScriptOnTimer(void) {
 }
 
 /* ── link_handleAbPress_812BD60 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_812BD60;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_sub_812BD60 call_IsButtonPressed_sub_812BD60(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_sub_812BD60){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+enum {
+    /* menu kinds (the menu's TextParam byte) in which closing the link depends on the jump offset */
+    LINK_MENU_KIND_CHOICE_A = 0x0F,
+    LINK_MENU_KIND_CHOICE_B = 0x11,
+    /* values for the menu's JumpOffset02 */
+    STATE_LINK_CLOSE = 0x14,
+    STATE_LINK_CLOSE_FROM_CHOICE = 0x18,
+    /* screen fade started when the link is closed */
+    LINK_CLOSE_FADE_TYPE = 0x0C,
+    LINK_CLOSE_FADE_STEP = 0x10,
+    FIRST_FADE_SLOT_OFFSET = 0,
+    /* ROM addresses the wait for the RFU request returns to, one per call site */
+    WAIT_RETURN_ADDR_OTHER_MENU = 0x0812BD95,
+    WAIT_RETURN_ADDR_CHOICE_MENU = 0x0812BDB7
+};
+
+/* What the update leaves for its caller. A "keep" member selects what the last
+ * called function left behind instead of the value given here. */
+typedef struct {
+    u32 value;
+    u32 detail;
+    bool keep_detail;
+    ScreenFadeResult fade; /* all zero unless has_fade */
+    bool has_fade;         /* the fade's leftover values are handed to the caller */
+    u32 menu_addr;
+    u32 nz_value_link_handleAbPress_812BD60;
+    bool keep_nz;
+    bool carry;
+    bool overflow;
+    bool keep_carry_overflow;
+} LinkAbPressResult;
+
+u32 read_pressed_buttons(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+JumpOffsetResult read_jump_offset00(void);
+void request_stop_mode(u32 r9, u32 r11);
+RfuWaitResult rfu_wait_req_complete(u32 return_addr);
+SubStateResult update_menu_sub_state(u32 objectAddr, BattleObject *object);
+
+/* Store the menu state, clear the sub-state, and fade the screen out. */
+static ScreenFadeResult enter_link_close_state(SubMenu *menu, u32 menu_addr, u8 state, u32 fade_scratch) {
+    menu->JumpOffset02 = state;
+    menu->JumpOffset03 = 0;
+    return set_screen_fade(LINK_CLOSE_FADE_TYPE, LINK_CLOSE_FADE_STEP, fade_scratch, menu_addr,
+                           FIRST_FADE_SLOT_OFFSET);
 }
 
-typedef struct { u32 r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_sub_812BD60;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_812BD60 call_SetScreenFade_sub_812BD60(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_812BD60){ R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+/* Stop RFU mode and wait for the request to complete. */
+static LinkAbPressResult stop_rfu_link(u32 menu_addr, u32 stop_arg_a, u32 stop_arg_b, u32 return_addr) {
+    request_stop_mode(stop_arg_a, stop_arg_b);
+    RfuWaitResult wait = rfu_wait_req_complete(return_addr);
+
+    return (LinkAbPressResult){
+        .value = wait.status,
+        .detail = wait.return_addr,
+        .menu_addr = menu_addr,
+        .keep_nz = true,
+        .keep_carry_overflow = true,
+    };
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_sub_812BD60;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
-static inline call_eStruct200BC30_getJumpOffset00_result_sub_812BD60 call_eStruct200BC30_getJumpOffset00_sub_812BD60(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812BD60){ R0, R1 };
-}
+/* Link menu update: on a new A or B press, start closing the wireless link
+ * according to the kind of menu. */
+static LinkAbPressResult handle_link_ab_press(SubMenu *menu, u32 menu_addr, BattleObject *object,
+                                              u32 fade_scratch, u32 stop_arg_a, u32 stop_arg_b) {
+    u32 pressed = read_pressed_buttons();
+    u32 ab_pressed = pressed & (JOYPAD_B | JOYPAD_A);
+    if (ab_pressed == 0) {
+        return (LinkAbPressResult){
+            .value = JOYPAD_B | JOYPAD_A,
+            .detail = pressed,
+            .menu_addr = menu_addr,
+            .nz_value_link_handleAbPress_812BD60 = ab_pressed,
+            .keep_carry_overflow = true,
+        };
+    }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result_sub_812BD60;
-/* register form: generated wrapper: rfu_REQ_stopMode has no typed C interface yet */
-static inline call_rfu_REQ_stopMode_result_sub_812BD60 call_rfu_REQ_stopMode_sub_812BD60(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R6 = r6;
-    R7 = r7;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(rfu_REQ_stopMode);
-    return (call_rfu_REQ_stopMode_result_sub_812BD60){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
+    u8 kind = menu->TextParam;
+    if (kind == LINK_MENU_KIND_CHOICE_B || kind == LINK_MENU_KIND_CHOICE_A) {
+        if (read_jump_offset00().offset_byte == 0) {
+            SubStateResult step = update_menu_sub_state(menu_addr, object);
+            u32 difference = step.cmpLhs - step.cmpRhs;
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_rfu_waitREQComplete_result_sub_812BD60;
-/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
-static inline call_rfu_waitREQComplete_result_sub_812BD60 call_rfu_waitREQComplete_sub_812BD60(void) {
-    GUEST_CALL(rfu_waitREQComplete);
-    return (call_rfu_waitREQComplete_result_sub_812BD60){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8132614_result_sub_812BD60;
-/* register form: generated wrapper: sub_8132614 has no typed C interface yet */
-static inline call_sub_8132614_result_sub_812BD60 call_sub_8132614_sub_812BD60(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_8132614);
-    return (call_sub_8132614_result_sub_812BD60){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* link_handleAbPress_812BD60 helpers. Phase bytes live at battle object +2 (phase) and +3 (sub-phase). */
-
-/* Store the phase, clear the sub-phase, and fade the screen out. */
-static void enter_phase(SubMenu *battle_obj, u8 phase) {
-    battle_obj->JumpOffset02 = phase;
-    battle_obj->JumpOffset03 = 0;
-    call_SetScreenFade_sub_812BD60(0xC, 0x10);
-}
-
-/* Stop RFU mode and wait for the request to complete. The r6..r12 values are
- * the RFU command arguments the caller passed in; they are forwarded unchanged. */
-static void stop_rfu_link(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
-    call_rfu_REQ_stopMode_sub_812BD60(r6, r7, r8, r9, r11, r12);
-    call_rfu_waitREQComplete_sub_812BD60();
-}
-
-/* register form: only the "no link to stop" exit ends on this function's own cmp r0,#0
- * (r0 = 0); every other exit keeps the last callee's flags, so the branch-free adapter
- * cannot set them. */
-static void set_flags_no_link(void) {
-    SET_FLAGS_CMP(0, 0);
-}
-
-/* Battle object update for the RFU link: if A or B is held, advance the link
- * shutdown according to the object's phase byte. */
-static void battle_link_check(SubMenu *battle_obj, u32 r6, u32 r7, u32 r8, u32 r9,
-                              u32 r11, u32 r12) {
-    if (call_IsButtonPressed_sub_812BD60(JOYPAD_B | JOYPAD_A).z)
-        return;                                   /* neither button held */
-
-    u8 phase = battle_obj->TextParam;
-    if (phase == 0x11 || phase == 0x0F) {
-        if (call_eStruct200BC30_getJumpOffset00_sub_812BD60().r0 == 0) {
-            call_sub_8132614_sub_812BD60((uintptr_t)battle_obj);
-            return;
+            return (LinkAbPressResult){
+                .value = step.value,
+                .keep_detail = true,
+                .menu_addr = step.objectAddr,
+                .nz_value_link_handleAbPress_812BD60 = step.value,
+                .carry = step.cmpLhs >= step.cmpRhs,
+                .overflow = (((step.cmpLhs ^ step.cmpRhs) & (step.cmpLhs ^ difference)) >> 31) != 0,
+            };
         }
-        enter_phase(battle_obj, 0x18);
-        stop_rfu_link(r6, r7, r8, r9, r11, r12);
-        return;
+        enter_link_close_state(menu, menu_addr, STATE_LINK_CLOSE_FROM_CHOICE, fade_scratch);
+        return stop_rfu_link(menu_addr, stop_arg_a, stop_arg_b, WAIT_RETURN_ADDR_CHOICE_MENU);
     }
 
-    enter_phase(battle_obj, 0x14);
-    if (call_eStruct200BC30_getJumpOffset00_sub_812BD60().r0 == 0) {
-        set_flags_no_link();
-        return;
+    ScreenFadeResult fade = enter_link_close_state(menu, menu_addr, STATE_LINK_CLOSE, fade_scratch);
+    JumpOffsetResult jump = read_jump_offset00();
+    if (jump.offset_byte == 0) {
+        /* no link to stop: flags of comparing the zero offset with zero */
+        return (LinkAbPressResult){
+            .value = jump.offset_byte,
+            .detail = jump.table_base,
+            .fade = fade,
+            .has_fade = true,
+            .menu_addr = menu_addr,
+            .carry = true,
+        };
     }
-    stop_rfu_link(r6, r7, r8, r9, r11, r12);
+    return stop_rfu_link(menu_addr, stop_arg_a, stop_arg_b, WAIT_RETURN_ADDR_OTHER_MENU);
 }
 
-/* link_handleAbPress_812BD60: battle object update, r5 = battle object.
- * Flags: left as the last callee set them, except on the exit where the jump
- * offset is 0 after entering phase 0x14, which leaves the flags of cmp r0,#0. */
+/* link_handleAbPress_812BD60: link menu update, r5 = menu. */
 Next link_handleAbPress_812BD60(void) {
-    battle_link_check(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
+    LinkAbPressResult result = handle_link_ab_press(G(SubMenu, R5), R5, G(BattleObject, R5), R2, R9, R11);
+    R0 = result.value;
+    R1 = (R1 & -(u32)result.keep_detail) | result.detail;
+    R2 = (R2 & (result.has_fade - 1u)) | result.fade.r2, R3 = (R3 & (result.has_fade - 1u)) | result.fade.r3;
+    R5 = result.menu_addr;
+    SET_FLAGS_NZ(result.nz_value_link_handleAbPress_812BD60 | (-(u32)result.keep_nz & (((u32)NEGATIVE_FLAG() << 31) | !ZERO_FLAG())));
+    cpu.c = result.carry | (result.keep_carry_overflow & CARRY_FLAG()),
+    cpu.v = result.overflow | (result.keep_carry_overflow & OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -18965,31 +18926,46 @@ static inline call_ZeroFillByByte_result call_ZeroFillByByte_event_mergeFlagRegi
 #define FLAG_REGION_B        0x2020
 #define FLAG_REGION_C        0x2220
 
-#define MERGED_REGION_SIZE   0x40   /* bytes per region; the checksum word follows */
+#define MERGED_REGION_SIZE   0x40   /* bytes per region; the trailer follows */
 #define MERGE_BUFFER_SIZE    0x50   /* bytes cleared in the destination */
-#define SIZE_ROUNDING_MASK   0xF0   /* left in r2 when the buffer is only cleared */
+#define SIZE_ROUNDING_MASK   0xF0   /* reported as the byte count when the buffer is only cleared */
 
+enum {
+    TRAILER_WORDS = (MERGE_BUFFER_SIZE - MERGED_REGION_SIZE) / sizeof(u32),
+    TRAILER_CHECKSUM = 0   /* trailer word holding the byte sum of the merged flags */
+};
+
+/* Destination of the merge, layout as this function uses it */
+typedef struct {
+    u8 Flags[MERGED_REGION_SIZE];
+    u32 Trailer[TRAILER_WORDS];
+} MergedFlagBuffer;
+
+typedef struct {
+    u32 byte_count;      /* bytes merged, or the mask when only cleared */
+    u32 region_address;  /* start of the first merged region, or the caller's value when only cleared */
+} EventFlagMergeResult;
 
 /* OR three event flag regions together into dest and append the byte sum.
  * If encryption_800710a reports Z clear, dest is only cleared.
- * r3 is the caller's value, which the clear-only path leaves unchanged. */
-MergeFlagsResult merge_event_flag_regions(u8 *dest, u32 r3) {
-    MergeFlagsResult result;
+ * The clear-only path hands the caller's value back unchanged. */
+EventFlagMergeResult merge_event_flag_regions(MergedFlagBuffer *dest, u32 caller_value) {
+    EventFlagMergeResult result;
 
     if (!call_encryption_800710a()) {
-        call_ZeroFillByByte_event_mergeFlagRegions(dest, MERGE_BUFFER_SIZE);
+        call_ZeroFillByByte_event_mergeFlagRegions(dest->Flags, MERGE_BUFFER_SIZE);
 
-        result.r2 = SIZE_ROUNDING_MASK;
-        result.r3 = r3;
+        result.byte_count = SIZE_ROUNDING_MASK;
+        result.region_address = caller_value;
         return result;
     }
 
-    call_ZeroFillByByte_event_mergeFlagRegions(dest, MERGE_BUFFER_SIZE);
+    call_ZeroFillByByte_event_mergeFlagRegions(dest->Flags, MERGE_BUFFER_SIZE);
 
-    u32 event_flags = (u32)(uintptr_t)eToolkit.EventFlagsPtr;
-    u8 *region_a = G(u8, event_flags + (FLAG_REGION_A >> 3));
-    u8 *region_b = G(u8, event_flags + (FLAG_REGION_B >> 3));
-    u8 *region_c = G(u8, event_flags + (FLAG_REGION_C >> 3));
+    u8 *event_flags = eToolkit.EventFlagsPtr;
+    u8 *region_a = &event_flags[FLAG_REGION_A >> 3];
+    u8 *region_b = &event_flags[FLAG_REGION_B >> 3];
+    u8 *region_c = &event_flags[FLAG_REGION_C >> 3];
 
     u32 checksum = 0;
     u32 i;
@@ -18997,22 +18973,22 @@ MergeFlagsResult merge_event_flag_regions(u8 *dest, u32 r3) {
         u32 merged = region_a[i];
         merged |= region_b[i];
         merged |= region_c[i];
-        dest[i] = merged;
+        dest->Flags[i] = merged;
         checksum += merged;
     }
-    ST32(dest + MERGED_REGION_SIZE, checksum);
+    dest->Trailer[TRAILER_CHECKSUM] = checksum;
 
-    result.r2 = i;
-    result.r3 = (u32)(uintptr_t)region_a;
+    result.byte_count = i;
+    result.region_address = (uintptr_t)region_a;
     /* flags of the loop's last bounds check */
     return result;
 }
 
 /* event_mergeFlagRegions(r0 = destination buffer, r3) -> r2, r3, C, V */
 Next event_mergeFlagRegions(void) {
-    MergeFlagsResult result = merge_event_flag_regions(G(u8, R0), R3);
-    R2 = result.r2;
-    R3 = result.r3;
+    EventFlagMergeResult result = merge_event_flag_regions(G(MergedFlagBuffer, R0), R3);
+    R2 = result.byte_count;
+    R3 = result.region_address;
     RETURN_TO_CALLER();
 }
 

@@ -3311,117 +3311,91 @@ Next submenu_shiftChipSelectUp(void) {
 }
 
 /* ── custMenu_waitFadeThenCheckTutorial_80271C2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_80271C2;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_sub_80271C2 call_IsScreenFadeActive_sub_80271C2(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_80271C2){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_sub_80271C2;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_80271C2 call_chatbox_runScript_sub_80271C2(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_80271C2){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+enum {
+    CUST_MENU_STATE_FADE_DONE = 4,          /* set once the screen fade has finished */
+    CUST_MENU_STATE_TUTORIAL_TEXT = 0x34,   /* set once the tutorial text has been started */
+    FIRST_BATTLE_TUTORIAL_PLAY_STEP = 3,    /* tutorial step at which the text plays */
+    FIRST_BATTLE_TUTORIAL_NEXT_STEP = 4,    /* stored once the text has been started */
+    TUTORIAL_CHATBOX_SCRIPT = 0xA           /* script index in the tutorial's text archive */
+};
 
-/* Fields of the battle object (r5) used here, as byte offsets:
- *   +0x01  u8   state/phase byte (set to 4, then 0x34 after the tutorial starts)
- *   +0x02  u16  companion timer, cleared alongside the phase byte
- *   +0x0C  u8   tutorial index; the tutorial plays only when this is 3
- *   +0x0D  u8   tutorial-done marker, set to 4 once the text has been queued
- */
-#define FIRST_BATTLE_TUTORIAL_INDEX  3u
-#define TUTORIAL_CHATBOX_TEXT_ID     0xAu
+/* Once the screen fade has finished, move the Custom menu on and start the first-battle tutorial
+ * text if the tutorial is at the step that plays it.
+ * fade_check_leftover receives the value the fade check leaves behind; step_leftover receives the
+ * tutorial step when it is not the one that plays, and is otherwise left alone. */
+void start_first_battle_tutorial(struct S20364C0 *cust_menu, u32 *step_leftover, u32 *fade_check_leftover) {
+    u32 fade_active = screen_fade_active_flag();
+    *fade_check_leftover = 0;
+    if (fade_active != 0)
+        return;
 
-/* Once the screen fade has finished, start the first-battle tutorial text if
- * this battle object's tutorial index is 3. Returns the r2 value the original
- * leaves: r2_in when the fade is still running, the tutorial index when the
- * index does not match, and the value the chatbox call leaves in r2 otherwise. */
-u32 start_first_battle_tutorial(Rec_start_first_battle_tutorial_battle_obj *battle_obj, u32 r2_in) {
-    if (call_IsScreenFadeActive_sub_80271C2().r0 != 0)
-        return r2_in;
+    cust_menu->CustMenuState = CUST_MENU_STATE_FADE_DONE;
+    cust_menu->StateHandledAndCustMenuStep = 0;
 
-    /* Mark the object as in the tutorial phase and clear its timer. */
-    battle_obj->unk_01 = 4;
-    battle_obj->unk_02 = 0;
+    u32 tutorial_step = cust_menu->FirstBattleTutorialStep;
+    if (tutorial_step != FIRST_BATTLE_TUTORIAL_PLAY_STEP) {
+        *step_leftover = tutorial_step;
+        return;
+    }
 
-    u32 tutorial_index = battle_obj->unk_0C;
-    if (tutorial_index != FIRST_BATTLE_TUTORIAL_INDEX)
-        return tutorial_index;
+    chatbox_runScript_impl(TextScriptFirstBattleTutorials[tutorial_step], TUTORIAL_CHATBOX_SCRIPT);
 
-    /* Table of tutorial script archives, indexed by 4-byte pointers. */
-    u32 archive = (u32)(uintptr_t)TextScriptFirstBattleTutorials[tutorial_index];
-    u32 r2_after_chatbox = call_chatbox_runScript_sub_80271C2(archive, TUTORIAL_CHATBOX_TEXT_ID).r2;
-
-    /* Tutorial text has been queued: mark it done and set the phase byte. */
-    battle_obj->unk_0D = 4;
-    battle_obj->unk_01 = 0x34;
-    battle_obj->unk_02 = 0;
-    return r2_after_chatbox;
+    /* The tutorial text is running: advance the tutorial step and the menu state. */
+    cust_menu->Unk_0d = FIRST_BATTLE_TUTORIAL_NEXT_STEP;
+    cust_menu->CustMenuState = CUST_MENU_STATE_TUTORIAL_TEXT;
+    cust_menu->StateHandledAndCustMenuStep = 0;
 }
 
 Next custMenu_waitFadeThenCheckTutorial_80271C2(void) {
-    R2 = start_first_battle_tutorial(G(Rec_start_first_battle_tutorial_battle_obj, R5), R2);
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    start_first_battle_tutorial(G(struct S20364C0, R5), &R2, &R3);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
 /* ── customScreen_runShuffleFrameStep_80271F8 ── */
-/* the handlers of off_8027214 (typed functions, called directly) */
+/* the handlers of off_8027214 */
 u32 begin_custom_screen_exit(S20364C0 *state);
-void tick_shuffle_animation(u32 r2, S20364C0 *screen);
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch1, scratch2, scratch3, scratch4, screen_addr, scratch6, scratch7; } call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8;
-/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
-static inline call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8 call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-    return (call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8){ R1, R2, R3, R4, R5, R6, R7 };
-}
+void tick_shuffle_animation(u32 word2, S20364C0 *screen);
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
+FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3);
 
-typedef struct { u32 result, scratch1, scratch2, scratch3, scratch4, screen_addr, scratch6, scratch7; bool z, n, c, v; } call_battleStreamingGfxTransfer_802899C_result;
-/* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
-static inline call_battleStreamingGfxTransfer_802899C_result call_battleStreamingGfxTransfer_802899C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleStreamingGfxTransfer_802899C);
-    return (call_battleStreamingGfxTransfer_802899C_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Selectors of off_8027214 (a byte offset; the ROM words, in order: 0x0802721d, 0x0802723b). */
+/* States of the shuffle step: byte offsets into the handler table off_8027214. */
 enum {
-    RUN_SUB_802721C = 0,
-    RUN_CUSTOM_SCREEN_SHUFFLE_ANIMATION_TICK = 4,
+    STATE_INITIAL_SHUFFLE = 0,
+    STATE_SHUFFLE_ANIMATION = 4,
 };
 
 /* Per-frame custom screen update: run the current state's handler
- * (initial shuffle or the shuffle animation), then tick the chip select animation
- * and stream its graphics. */
-void custom_screen_tick(S20364C0 *screen, u32 screen_addr, u32 arg2) {
-    u32 state = screen->StateHandled;  /* byte offset into the handler table */
-
-    /* State handler jump table in ROM */
-    switch (state) {
-    case RUN_SUB_802721C:
+ * (initial shuffle or the shuffle animation), then tick the chip select animation.
+ * The graphics are streamed right after this. */
+static void custom_screen_tick(S20364C0 *screen, u32 word2) {
+    switch (screen->StateHandled) {
+    case STATE_INITIAL_SHUFFLE:
         begin_custom_screen_exit(screen);
         break;
-    case RUN_CUSTOM_SCREEN_SHUFFLE_ANIMATION_TICK:
-        tick_shuffle_animation(arg2, screen);
+    case STATE_SHUFFLE_ANIMATION:
+        tick_shuffle_animation(word2, screen);
         break;
-    default:   /* out of domain: byte offset 8 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2000b500) */
+    default:   /* out of domain: not an entry of the handler table */
         break;
     }
 
-    call_battleObject_chipSelectAnimTick_8029C08_result_sub_80271F8 anim =
-        call_battleObject_chipSelectAnimTick_8029C08_sub_80271F8(screen_addr);
-    call_battleStreamingGfxTransfer_802899C(anim.screen_addr);
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(screen);
 }
 
-/* customScreen_runShuffleFrameStep_80271F8(r5 = self); registers and flags are left as the last callee sets them */
+/* customScreen_runShuffleFrameStep_80271F8(r5 = screen); the upload takes r2/r3 as the screen update leaves them */
 Next customScreen_runShuffleFrameStep_80271F8(void) {
-    custom_screen_tick(G(S20364C0, R5), R5, R2);
+    custom_screen_tick(G(S20364C0, R5), R2);
+    FrameTileUploadResult upload = upload_frame_tiles(G(S20364C0, R5), R2, R3);
+    R2 = upload.record_word2;
+    R3 = upload.record_word3;
     RETURN_TO_CALLER();
 }
 
@@ -3433,13 +3407,7 @@ static inline void call_sub_8029788(S20364C0 *deck) {
     rebuild_and_shuffle_chip_list(deck);
 }
 
-typedef struct { Rec_begin_custom_screen_exit_chip_location *r0; } call_getLocOfActiveChips_8027E1C_result_sub_802721C;
-/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
-static inline call_getLocOfActiveChips_8027E1C_result_sub_802721C call_getLocOfActiveChips_8027E1C_sub_802721C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getLocOfActiveChips_8027E1C);
-    return (call_getLocOfActiveChips_8027E1C_result_sub_802721C){ G(Rec_begin_custom_screen_exit_chip_location, R0) };
-}
+ActiveChipLoc locate_active_chip(u32 slot);
 
 S20364C0 *customScreen_exitSequence(S20364C0 *selectedSlot);
 /* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
@@ -3447,29 +3415,30 @@ static inline void call_customScreen_ExitSequence_8028E32_sub_802721C(S20364C0 *
     customScreen_exitSequence(selectedSlot);
 }
 
-/* Field offsets in the state block passed in r5 (named from how this function uses them). */
 enum {
-    EXIT_STATE_STEP = 0x02,       /* halfword: current step of the state machine */
-    EXIT_STATE_WORK = 0x40,       /* word: cleared before leaving */
-    ACTIVE_CHIP_ENTRY_FLAG = 0x07 /* byte in the active-chip location record */
+    SHUFFLE_CHIP_SLOT = 8,       /* active-chip entry that gets marked here */
+    SHUFFLE_CHIP_MARK = 2,       /* value written to byte 7 of that entry */
+    CUSTOM_STEP_AFTER_EXIT = 4   /* custom menu step that follows this one */
 };
 
-/* Close out the custom screen: reset its work word, mark the active-chip
- * record for slot 8, run the exit sequence and advance to step 4.
- * Returns the new step. */
+/* Start of the chip shuffle: reset the step timer, rebuild the shuffled chip
+ * list, mark active-chip entry 8, run the custom screen exit sequence and
+ * advance the menu step. Returns the new step. */
 u32 begin_custom_screen_exit(S20364C0 *state) {
-    u32 step = 4;
+    u32 next_step = CUSTOM_STEP_AFTER_EXIT;
 
     state->StepTimer = 0;
     call_sub_8029788(state);
 
-    Rec_begin_custom_screen_exit_chip_location *chip_location = call_getLocOfActiveChips_8027E1C_sub_802721C(8).r0;
-    chip_location->unk_07 = 2;
+    /* layout as this function uses it: only byte 7 of the entry is written */
+    Rec_begin_custom_screen_exit_chip_location *chip_location =
+        (Rec_begin_custom_screen_exit_chip_location *)locate_active_chip(SHUFFLE_CHIP_SLOT).entry;
+    chip_location->unk_07 = SHUFFLE_CHIP_MARK;
 
     call_customScreen_ExitSequence_8028E32_sub_802721C(state);
 
-    state->StateHandledAndCustMenuStep = step;
-    return step;
+    state->StateHandledAndCustMenuStep = next_step;
+    return next_step;
 }
 
 Next customScreen_startShuffle_802721C(void) {
@@ -4597,40 +4566,58 @@ Next state_waitFadeEndThenAdvance(void) {
 }
 
 /* ── battleObjectStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_chipSelectAnimTick_8029C08_result_battleObjectStep;
-/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
-static inline call_battleObject_chipSelectAnimTick_8029C08_result_battleObjectStep call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-    return (call_battleObject_chipSelectAnimTick_8029C08_result_battleObjectStep){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void enter_state_4(BattleState *state);
+WaitFadeResult wait_then_fade_screen(Rec_wait_then_fade_screen_obj *obj);
+u32 wait_frames_then_set_state_c(S20364C0 *object, u32 fade_slot);
+void rotate_selected_chips_and_exit(S20364C0 *customScreen);
+void run_first_tutorial_chatbox_step(S20364C0 *state, u32 *tutorialOut, u32 *fadeCheckOut);
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
 
-/* Run one state handler through its code address.
- * The handler is entered with r0 = its table offset and r1 = its own address,
- * and r5 still pointing at the battle object. */
-static void call_state_handler(u32 stateOffset, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
-    R0 = stateOffset;
-    R1 = handler;
-    GUEST_CALL_ADDR(handler);
-}
+/* States of the object, as byte offsets into the handler table. */
+enum {
+    STEP_ENTER_STATE_4 = 0x0,
+    STEP_WAIT_THEN_FADE_SCREEN = 0x4,
+    STEP_WAIT_THEN_SET_STATE_C = 0x8,
+    STEP_ROTATE_CHIPS_AND_EXIT = 0xC,
+    STEP_FIRST_TUTORIAL_CHATBOX = 0x10
+};
 
 /* Per-frame battle object update: run the handler for the current state,
- * then advance the chip select animation. */
-static void battle_object_step(S20364C0 *self) {
-    /* The byte at +2 is the current state, stored as a byte offset into the handler table:
-     * battleObject_enterState4_8027618, t4_waitThenFadeScreen, objectWaitFramesThenSetStateC,
-     * customScreen_rotateSelectedChipsAndExit_8027672, battle_runFirstTutorialChatboxStep. */
-    u32 stateOffset = self->StateHandled;
-    u32 handler = off_8027604[stateOffset / sizeof(*off_8027604)];
+ * then advance the chip select animation.
+ * tutorial_value and fade_value are the two words that some handlers leave behind for the caller;
+ * they are stored before the animation runs, which may replace them. */
+static void battle_object_step(S20364C0 *self, u32 *tutorial_value, u32 *fade_value) {
+    switch (self->StateHandled) {
+    case STEP_ENTER_STATE_4:
+        enter_state_4((BattleState *)self);
+        break;
+    case STEP_WAIT_THEN_FADE_SCREEN:
+        wait_then_fade_screen((Rec_wait_then_fade_screen_obj *)self);
+        break;
+    case STEP_WAIT_THEN_SET_STATE_C:
+        *fade_value = wait_frames_then_set_state_c(self, *fade_value);
+        break;
+    case STEP_ROTATE_CHIPS_AND_EXIT:
+        rotate_selected_chips_and_exit(self);
+        break;
+    case STEP_FIRST_TUTORIAL_CHATBOX:
+        run_first_tutorial_chatbox_step(self, tutorial_value, fade_value);
+        break;
+    default: /* past the handler table: out of domain */
+        break;
+    }
 
-    call_state_handler(stateOffset, handler);
-    call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep((uintptr_t)self);
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(self);
 }
 
 /* battleObjectStep(r5 = battle object) */
 Next battleObjectStep(void) {
-    battle_object_step(G(S20364C0, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    battle_object_step(G(S20364C0, R5), &R2, &R3);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     RETURN_TO_CALLER();
 }
 
@@ -4994,16 +4981,6 @@ Next object_setStatePhase4_8027738(void) {
 }
 
 /* ── startFadeShakeTransition_802774C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fade_out_a, fade_out_b; } call_SetScreenFade_result_sub_802774C;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_sub_802774C call_SetScreenFade_sub_802774C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_sub_802774C){ R3, R5 };
-}
-
 u32 camera_set_shake(u32 shake_index, u32 shake_frames);
 /* generated wrapper: cameraSetShake calls its typed function camera_set_shake directly (C values, no guest registers) */
 static inline u32 call_sub_80302B6(u32 shake_index, u32 shake_frames) {
@@ -5017,9 +4994,12 @@ static inline u32 call_PlaySoundEffect_sub_802774C(u32 sound_id, u32 sound_param
     return sound_param;
 }
 
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
 enum {
     TRANSITION_FADE_ID = 100,
     FADE_SPEED = 8,
+    FIRST_FADE_SLOT_OFFSET = 0,
     CAMERA_SHAKE_PATTERN = 1,
     CAMERA_SHAKE_FRAMES = 40,
     SOUND_TRANSITION_START = 0x193,
@@ -5027,13 +5007,21 @@ enum {
     TRANSITION_STATE_FADING = 8
 };
 
+typedef struct {
+    u32 sound_param;       /* value from the camera shake setup, handed on to each sound call */
+    ScreenFadeResult fade; /* what starting the screen fade reported */
+} FadeTransitionResult;
+
 /* Open a scripted transition: clear the frame counter, set up a screen fade,
  * start a camera shake, play three sound effects, then advance the object to
- * state 8. Returns the value the last sound call leaves for the caller. */
-u32 start_screen_fade_transition(BattleState *state) {
+ * state 8. */
+static FadeTransitionResult start_screen_fade_transition(BattleState *state, u32 fade_params, u32 state_address) {
+    FadeTransitionResult result;
+
     state->ChipUseFrameCounter = 0;
 
-    call_SetScreenFade_sub_802774C(TRANSITION_FADE_ID, FADE_SPEED);
+    result.fade = set_screen_fade(TRANSITION_FADE_ID, FADE_SPEED, fade_params, state_address,
+                                  FIRST_FADE_SLOT_OFFSET);
 
     u32 chain = call_sub_80302B6(CAMERA_SHAKE_PATTERN, CAMERA_SHAKE_FRAMES);
     chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_START, chain);
@@ -5041,13 +5029,16 @@ u32 start_screen_fade_transition(BattleState *state) {
     chain = call_PlaySoundEffect_sub_802774C(SOUND_TRANSITION_END, chain);
 
     state->StatePhaseAndInitFlag = TRANSITION_STATE_FADING;
-    return chain;
+    result.sound_param = chain;
+    return result;
 }
 
 /* startFadeShakeTransition_802774C(r5 = state object, r10 = toolkit)
- * -> r2 result of the last sound call; r3 r4 r5 r6 r10 as the callees left them. */
+ * -> r2 value handed through the sound calls; r3 fade slot offset; r4 r5 r6 r10 unchanged. */
 Next startFadeShakeTransition_802774C(void) {
-    R2 = start_screen_fade_transition(G(BattleState, R5));
+    FadeTransitionResult result = start_screen_fade_transition(G(BattleState, R5), R2, R5);
+    R2 = result.sound_param;
+    R3 = result.fade.r3;
     RETURN_TO_CALLER();
 }
 
@@ -5422,94 +5413,67 @@ Next battle_customScreen_playOpenAnimStep_8027834(void) {
 }
 
 /* ── battle_customScreenChipUseAnimStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4; S20364C0 *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R3, R4, G(S20364C0, R5), R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+struct InitBgTilemapResult init_bg_tilemap(u32 kept_first, u32 kept_second, u32 kept_third);
+S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen);
+void run_active_chip(S20364C0 *object, u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6);
+ChipSelectTickResult_battleObject_chipSelectAnimTick_8029C08 chip_select_tick_battleObject_chipSelectAnimTick_8029C08(S20364C0 *obj);
+FrameTileUploadResult upload_frame_tiles(S20364C0 *object_ptr, u32 word2, u32 word3);
 
-typedef struct { u32 r4, r5, r6; } call_initBackgroundTilemap_result;
-/* register form: generated wrapper: initBackgroundTilemap has no typed C interface yet */
-static inline call_initBackgroundTilemap_result call_initBackgroundTilemap(void) {
-    GUEST_CALL(initBackgroundTilemap);
-    return (call_initBackgroundTilemap_result){ R4, R5, R6 };
-}
+enum {
+    CHIP_ANIM_LAST_FRAME = 5,         /* the chip-use animation runs while the counter is at most this */
+    CUST_MENU_STATE_AFTER_CHIP = 4    /* menu state once the chip's picker effect has run */
+};
 
-typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; } call_battle_customScreen_clearSelection_80279C8_result;
-/* register form: generated wrapper: battle_customScreen_clearSelection_80279C8 has no typed C interface yet */
-static inline call_battle_customScreen_clearSelection_80279C8_result call_battle_customScreen_clearSelection_80279C8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_customScreen_clearSelection_80279C8);
-    return (call_battle_customScreen_clearSelection_80279C8_result){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r2, r3, r4; S20364C0 *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_battleObject_runCustomScreenChipPickerEffect_8028476_result;
-/* register form: generated wrapper: battleObject_runCustomScreenChipPickerEffect_8028476 has no typed C interface yet */
-static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result call_battleObject_runCustomScreenChipPickerEffect_8028476(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(battleObject_runCustomScreenChipPickerEffect_8028476);
-    return (call_battleObject_runCustomScreenChipPickerEffect_8028476_result){ R2, R3, R4, G(S20364C0, R5), R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreenChipUseAnimStep;
-/* register form: generated wrapper: battleObject_chipSelectAnimTick_8029C08 has no typed C interface yet */
-static inline call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreenChipUseAnimStep call_battleObject_chipSelectAnimTick_8029C08_battle_customScreenChipUseAnimStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_chipSelectAnimTick_8029C08);
-    return (call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreenChipUseAnimStep){ R1, R2, R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_802899C_result_battle_customScreenChipUseAnimStep;
-/* register form: generated wrapper: battleStreamingGfxTransfer_802899C has no typed C interface yet */
-static inline call_sub_802899C_result_battle_customScreenChipUseAnimStep call_sub_802899C_battle_customScreenChipUseAnimStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleStreamingGfxTransfer_802899C);
-    return (call_sub_802899C_result_battle_customScreenChipUseAnimStep){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+typedef struct {
+    S20364C0 *screen;      /* custom screen object the step ended with */
+    u32 record_word2;      /* words of the queued graphics record */
+    u32 record_word3;
+    u32 keep_words;        /* all ones when no graphics record was queued */
+} ChipUseAnimResult;
 
 /* Custom-screen chip-use animation, advanced one step per frame.
- * The phase byte at +2 is 0 until the animation starts. The first step resets the
- * frame counter (+0x40, +0x44) and plays the sound. Once the counter passes 5, the
- * screen moves on to the chip picker and sets the phase to 4, then 0. The entry r2
- * is only read by the sound call. */
-void chip_use_anim_step(u32 entry_r2, S20364C0 *obj) {
+ * The phase byte is 0 until the animation starts. The first step resets the
+ * frame counters and plays the sound. Once the counter passes the last frame, the
+ * selection is cleared, the chip's picker effect runs, the menu state advances
+ * and the phase is reset. */
+static ChipUseAnimResult chip_use_anim_step(u32 word2, u32 word3, u32 kept_first, u32 kept_third, S20364C0 *obj) {
     if (obj->StateHandled == 0) {
         obj->StepTimer2 = 0;
         obj->StepTimer = 0;
         obj->StateHandled = 1;
-        call_PlaySoundEffect_result sound = call_PlaySoundEffect(SOUND_UNK_7D, entry_r2);
-        obj = sound.r5;
+        play_sound_effect(SOUND_UNK_7D, word2);
     }
 
     u32 frame = obj->StepTimer + 1;
     obj->StepTimer = frame;
 
-    if ((s32)frame > 5) {
-        call_initBackgroundTilemap_result tilemap = call_initBackgroundTilemap();
-        call_battle_customScreen_clearSelection_80279C8_result sel =
-            call_battle_customScreen_clearSelection_80279C8(tilemap.r5);
-        call_battleObject_runCustomScreenChipPickerEffect_8028476_result picker =
-            call_battleObject_runCustomScreenChipPickerEffect_8028476(sel.r2, sel.r3, sel.r4, sel.r5, sel.r6);
-        obj = picker.r5;
-        obj->CustMenuState = 4;
+    if ((s32)frame > CHIP_ANIM_LAST_FRAME) {
+        init_bg_tilemap(kept_first, (uintptr_t)obj, kept_third);
+        obj = clear_chip_selection(obj, obj);
+        run_active_chip(obj, word2, word3, kept_first, kept_third);
+        obj->CustMenuState = CUST_MENU_STATE_AFTER_CHIP;
         obj->StateHandledAndCustMenuStep = 0;
     }
 
-    call_battleObject_chipSelectAnimTick_8029C08_result_battle_customScreenChipUseAnimStep tick =
-        call_battleObject_chipSelectAnimTick_8029C08_battle_customScreenChipUseAnimStep((uintptr_t)obj);
-    call_sub_802899C_battle_customScreenChipUseAnimStep(tick.r5);
+    chip_select_tick_battleObject_chipSelectAnimTick_8029C08(obj);
+    FrameTileUploadResult upload = upload_frame_tiles(obj, word2, word3);
+
+    ChipUseAnimResult result;
+    result.screen = obj;
+    result.record_word2 = upload.record_word2;
+    result.record_word3 = upload.record_word3;
+    result.keep_words = upload.record_addr == 0 ? -1 : 0;
+    return result;
 }
 
 Next battle_customScreenChipUseAnimStep(void) {
-    chip_use_anim_step(R2, G(S20364C0, R5));
+    u32 saved = R4;
+    ChipUseAnimResult result = chip_use_anim_step(R2, R3, R4, R6, G(S20364C0, R5));
+    R2 = (R2 & result.keep_words) | (result.record_word2 & ~result.keep_words);
+    R3 = (R3 & result.keep_words) | (result.record_word3 & ~result.keep_words);
+    R4 = saved;
+    R5 = (u32)(uintptr_t)result.screen;
     RETURN_TO_CALLER();
 }
 

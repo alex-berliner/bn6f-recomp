@@ -659,100 +659,72 @@ Next sub_810C604(void) {
 }
 
 /* ── battle_moveXAndReverseAtStepLimit_810C686 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
-/* generated wrapper: object_clearCollisionRegion calls its typed function clear_collision_region_object_clearCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_clearCollisionRegion_sub_810C686(u32 battle_object) {
-    clear_collision_region_object_clearCollisionRegion(G(BattleObject, battle_object));
-}
-
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
-/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
-static inline void call_object_setCollisionRegion_sub_810C686(u32 region, u32 object) {
-    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
-}
-
 u32 set_panels_from_object(BattleObject *obj);
-/* generated wrapper: object_setPanelsFromCoordinates calls its typed function set_panels_from_object directly (C values, no guest registers) */
-static inline void call_object_setPanelsFromCoordinates_sub_810C686(u32 obj) {
-    set_panels_from_object(G(BattleObject, obj));
-}
+CollisionPanelsResult update_collision_panels_object_updateCollisionPanels(BattleObject *object);
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_sub_810C686;
-/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
-static inline call_object_updateCollisionPanels_result_sub_810C686 call_object_updateCollisionPanels_sub_810C686(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_updateCollisionPanels);
-    return (call_object_updateCollisionPanels_result_sub_810C686){ R1, R2, R3, R4, R6 };
-}
+enum {
+    REGION_CLEARING_COLLISION_FLAGS = 0xC000000, /* collision flags that take the object out of its region */
+    BOUNCE_SOUND = 0xC8                          /* sound effect played when the slide turns around */
+};
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_sub_810C686;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_sub_810C686 call_PlaySoundEffect_sub_810C686(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_810C686){ R2, R3, R4, R5, R6, R7, R10 };
-}
-
-/* What the slide step leaves in r1 and r3, which callers read. */
+/* The values the slide step leaves behind for its callers. */
 typedef struct {
-    u32 r1;
-    u32 r3;
-} SlideStepRegs;
+    u32 reverseFactorOrChargeCycles; /* -1 on the turn-around step, else the charge cycle count */
+    u32 oldPanelYOrCollisionData;    /* old panel Y on the turn-around step, else the collision data address */
+} SlideStepResult_battle_moveXAndReverseAtStepLimit_810C686;
 
 /* One step of a battle object sliding horizontally.
  * Updates its collision region, moves it by its X velocity and counts down the step timer.
  * When the timer equals the charge cycle count, it updates the object's panels,
  * plays a sound and reverses the X velocity. */
-static SlideStepRegs step_sliding_object(BattleObject *object, Rec_step_sliding_object_attackVars *attackVars) {
-    SlideStepRegs regs;
+static SlideStepResult_battle_moveXAndReverseAtStepLimit_810C686 step_sliding_object(BattleObject *object, Rec_step_sliding_object_attackVars *attackVars) {
+    SlideStepResult_battle_moveXAndReverseAtStepLimit_810C686 result;
     CollisionData *collisionData = object->CollisionDataPtr;
 
     /* On these collision flags, remember the current panel and clear the region there. */
-    if (collisionData->FlagsFromCollision & 0xC000000) {
+    if (collisionData->FlagsFromCollision & REGION_CLEARING_COLLISION_FLAGS) {
         attackVars->ScratchPointerOrPanel = object->PanelXY;
-        call_object_clearCollisionRegion_sub_810C686((uintptr_t)object);
+        clear_collision_region_object_clearCollisionRegion(object);
     }
 
     /* Restore the collision region unless still on the remembered panel. */
-    if (object->PanelXY !=
-        attackVars->ScratchPointerOrPanel)
-        call_object_setCollisionRegion_sub_810C686(1, (uintptr_t)object);
+    if (object->PanelXY != attackVars->ScratchPointerOrPanel)
+        set_collision_region_object_setCollisionRegion(object, 1);
 
-    u32 xVelocity = object->XVelocity;
-    object->XCoord = object->XCoord + xVelocity;
+    object->XCoord += object->XVelocity;
 
     u32 stepTimer = attackVars->StepTimer;
     u32 chargeCycles = attackVars->ChargeCycles;
 
     if (stepTimer == chargeCycles) {
         attackVars->StepTimer = stepTimer + 1;
-        call_object_setPanelsFromCoordinates_sub_810C686((uintptr_t)object);
-        call_object_updateCollisionPanels_result_sub_810C686 panels =
-            call_object_updateCollisionPanels_sub_810C686((uintptr_t)object);
-        call_PlaySoundEffect_result_sub_810C686 sound = call_PlaySoundEffect_sub_810C686(0xC8, panels.r2);
+        set_panels_from_object(object);
+        CollisionPanelsResult panels = update_collision_panels_object_updateCollisionPanels(object);
+        play_sound_effect(BOUNCE_SOUND, panels.old_x);
 
         /* Turn around. */
-        object->XVelocity = object->XVelocity * 0xFFFFFFFFu;
+        object->XVelocity = -object->XVelocity;
         attackVars->HitElement = AI_ATTACK_STEP_START;
 
-        regs.r1 = 0xFFFFFFFFu;
-        regs.r3 = sound.r3;
+        result.reverseFactorOrChargeCycles = -1;
+        result.oldPanelYOrCollisionData = panels.old_y;
     } else {
-        attackVars->StepTimer = attackVars->StepTimer - 1;
+        attackVars->StepTimer--;
 
-        regs.r1 = chargeCycles;
-        regs.r3 = (uintptr_t)collisionData;
+        result.reverseFactorOrChargeCycles = chargeCycles;
+        result.oldPanelYOrCollisionData = (uintptr_t)collisionData;
     }
-    return regs;
+    return result;
 }
 
 /* battle_moveXAndReverseAtStepLimit_810C686(r5 = battle object, r7 = AI attack vars) -> r1, r3 */
 Next battle_moveXAndReverseAtStepLimit_810C686(void) {
-    SlideStepRegs regs = step_sliding_object(G(BattleObject, R5), G(Rec_step_sliding_object_attackVars, R7));
-    R1 = regs.r1;
-    R3 = regs.r3;
+    SlideStepResult_battle_moveXAndReverseAtStepLimit_810C686 result = step_sliding_object(G(BattleObject, R5), G(Rec_step_sliding_object_attackVars, R7));
+    R1 = result.reverseFactorOrChargeCycles;
+    R3 = result.oldPanelYOrCollisionData;
     RETURN_TO_CALLER();
 }
 
@@ -1114,16 +1086,8 @@ Next battle_useSelectedChip(void) {
 /* ── battle_chooseFrontOrBackPanel_810C850 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_810C850(BattleObject *object) {
-    return object_read_flags(object);
-}
 
 FrontDirection front_direction_of(BattleObject *obj);
-/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
-static inline u32 call_object_getFrontDirection_sub_810C850(u32 obj) {
-    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
-}
 
 PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result;
@@ -1133,95 +1097,70 @@ static inline call_GetAllianceDependentPanelParamArgs_result call_GetAllianceDep
     return (call_GetAllianceDependentPanelParamArgs_result){ result.param, result.args };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5; } call_object_checkPanelParameters_result_sub_810C850;
-/* register form: generated wrapper: object_checkPanelParameters has no typed C interface yet */
-static inline call_object_checkPanelParameters_result_sub_810C850 call_object_checkPanelParameters_sub_810C850(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(object_checkPanelParameters);
-    return (call_object_checkPanelParameters_result_sub_810C850){ R0, R2, R3, R4, R5 };
-}
+PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
 
 /* Panel choose callback (battlePanelChooseCallback_810C8C0). Picks the panel the
  * object attacks: first the panel ahead of it, then the panel behind it. */
 
 #define OBJECT_FLAG_PANEL_LOCKED 0x4000u   /* object may not choose a panel */
 
-/* Guest registers left by the callback. */
+/* What the callback hands back to its caller. */
 typedef struct {
-    u32 r0;   /* chosen panel X, or 0 when no panel is usable */
-    u32 r1;   /* chosen panel Y */
-    u32 r3;   /* r3 as the last check (or the entry value when locked) leaves it */
-    u32 r5;   /* the object, unchanged */
+    u32 panel_x;      /* chosen panel X, or 0 when no panel is usable */
+    u32 panel_y;      /* chosen panel Y */
 } PanelPick;
 
-/* Outcome of object_checkPanelParameters for one candidate panel. */
-typedef struct {
-    bool usable;
-    u32 r3;   /* r3 as the check leaves it */
-} PanelCheck;
-
-static PanelCheck check_panel(u32 panelX, u32 panelY, u32 object) {
-    /* The alliance-dependent argument set: the original loads r3 from off_810C8AC,
-     * which holds the address of byte_810C8B0. */
+/* Whether the candidate panel passes the alliance-dependent parameter check. */
+static bool is_panel_usable(u32 panel_x, u32 panel_y, BattleObject *object) {
+    /* The alliance-dependent argument set comes from the table byte_810C8B0. */
     call_GetAllianceDependentPanelParamArgs_result params =
-        call_GetAllianceDependentPanelParamArgs(A_byte_810C8B0, object);
-    call_object_checkPanelParameters_result_sub_810C850 check =
-        call_object_checkPanelParameters_sub_810C850(panelX, panelY, params.param, params.args);
-    PanelCheck result = { check.r0 != 0, check.r3 };
-    return result;
+        call_GetAllianceDependentPanelParamArgs(A_byte_810C8B0, (uintptr_t)object);
+    return check_panel_flags(panel_x, panel_y, params.param, params.args).result != 0;
 }
 
-static PanelPick pick_attack_panel(BattleObject *object, u32 entryR3) {
+static PanelPick pick_attack_panel(BattleObject *object) {
     PanelPick pick;
-    pick.r5 = (uintptr_t)object;
 
-    /* Locked objects choose no panel; the lock test leaves r3 as it was on entry. */
-    if (call_object_getFlag_sub_810C850(object) & OBJECT_FLAG_PANEL_LOCKED) {
-        pick.r0 = 0;
-        pick.r1 = OBJECT_FLAG_PANEL_LOCKED;
-        pick.r3 = entryR3;
+    /* Locked objects choose no panel. */
+    if (object_read_flags(object) & OBJECT_FLAG_PANEL_LOCKED) {
+        pick.panel_x = 0;
+        pick.panel_y = OBJECT_FLAG_PANEL_LOCKED;
         return pick;
     }
 
     /* First candidate: the panel ahead, facing direction + panel X. */
-    u32 frontDir = call_object_getFrontDirection_sub_810C850((uintptr_t)object);
-    u32 panelX = object->PanelX;
-    u32 panelY = object->PanelY;
-    u32 aheadX = frontDir + panelX;
-    PanelCheck ahead = check_panel(aheadX, panelY, (uintptr_t)object);
-    if (ahead.usable) {
-        pick.r0 = aheadX;
-        pick.r1 = panelY;
-        pick.r3 = ahead.r3;
+    u32 front_dir = front_direction_of(object).facing_multiplier;
+    u32 panel_x = object->PanelX;
+    u32 panel_y = object->PanelY;
+    u32 ahead_x = front_dir + panel_x;
+    if (is_panel_usable(ahead_x, panel_y, object)) {
+        pick.panel_x = ahead_x;
+        pick.panel_y = panel_y;
         return pick;
     }
 
     /* Second candidate: the panel behind, panel X - facing direction. */
-    frontDir = call_object_getFrontDirection_sub_810C850((uintptr_t)object);
-    panelX = object->PanelX;
-    panelY = object->PanelY;
-    u32 behindX = panelX - frontDir;
-    PanelCheck behind = check_panel(behindX, panelY, (uintptr_t)object);
+    front_dir = front_direction_of(object).facing_multiplier;
+    panel_x = object->PanelX;
+    panel_y = object->PanelY;
+    u32 behind_x = panel_x - front_dir;
+    bool behind_usable = is_panel_usable(behind_x, panel_y, object);
 
-    pick.r1 = panelY;
-    pick.r3 = behind.r3;
-    if (behind.usable) {
-        pick.r0 = behindX;
+    pick.panel_y = panel_y;
+    if (behind_usable) {
+        pick.panel_x = behind_x;
     } else {
-        pick.r0 = 0;   /* no usable panel */
+        pick.panel_x = 0;   /* no usable panel */
     }
     return pick;
 }
 
 Next battle_chooseFrontOrBackPanel_810C850(void) {
-    PanelPick pick = pick_attack_panel(G(BattleObject, R5), R3);
-    R0 = pick.r0;
-    R1 = pick.r1;
-    R3 = pick.r3;
-    R5 = pick.r5;
+    u32 object = R5;
+    PanelPick pick = pick_attack_panel(G(BattleObject, object));
+    R0 = pick.panel_x;
+    R1 = pick.panel_y;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

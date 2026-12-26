@@ -8641,110 +8641,52 @@ Next MapScriptCutsceneCmd_stop_sound(void) {
 }
 
 /* ── MapScriptCutsceneCmd_give_or_take_item ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 value; u32 script_cursor; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item){ R4, R7 };
-}
+u8 read_map_script_byte(u8 *base, u32 offset);
+u32 give_item_GiveItem(u32 item_id, u32 quantity, u32 entry_r5, u32 entry_r7, u32 entry_r9, u32 entry_r11, u32 entry_r12);
+TakeItemResult take_item(u32 index, u32 amount);
 
-typedef struct {
-    u32 result_code;
-    u32 out_a;
-    u32 out_b;
-    u32 out_c;
-    u32 out_d;
-    u32 out_e;
-    u32 script_cursor;
-    u32 out_f;
-    u32 out_g;
-    u32 out_h;
-    u32 out_i;
-    u32 out_j;
-} call_GiveItem_result;
-/* register form: generated wrapper: GiveItem has no typed C interface yet */
-static inline call_GiveItem_result call_GiveItem(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    R7 = r7;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(GiveItem);
-    return (call_GiveItem_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
-typedef struct {
-    u32 result_code;
-    u32 aux_a;
-    u32 aux_b;
-    u32 aux_c;
-    u32 aux_d;
-    u32 script_cursor;
-} call_TakeItem_result;
-/* register form: generated wrapper: TakeItem has no typed C interface yet */
-static inline call_TakeItem_result call_TakeItem(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TakeItem);
-    return (call_TakeItem_result){ R2, R3, R4, R5, R6, R7 };
-}
+/* Layout of the script command: offsets of its argument bytes and its total size. */
+enum {
+    SCRIPT_ARG_MODE = 1,
+    SCRIPT_ARG_ITEM_ID = 2,
+    SCRIPT_ARG_QUANTITY = 3,
+    SCRIPT_COMMAND_SIZE_MapScriptCutsceneCmd_give_or_take_item = 4,
+    ITEM_MODE_TAKE = 1,
+    SCRIPT_COMMAND_DONE = 1,
+};
 
 /* Script command: read item id, quantity and mode bytes from the map script.
- * Mode 1 takes the item, any other value gives it. Then skip the 4 bytes of
- * command arguments. Returns the action result (always 1), the item result
- * (GiveItem's result when the item is given, the quantity when it is taken)
- * and the advanced script cursor. */
-typedef struct {
-    u32 action_result;
-    u32 item_result;
-    u32 script_cursor;
-} GiveTakeResult;
+ * Mode 1 takes the item, any other value gives it. Then advance the script past
+ * the command. Returns the action result (always 1).
+ * The out-parameters receive what the command leaves behind: the mode byte, the
+ * quantity, and after taking an item, the key item table and the result code.
+ * After giving an item, GiveItem's own leftovers are kept. */
+static u32 give_or_take_item(u8 *script, u32 *script_addr, u32 *quantity_out, u32 *key_items_out,
+                             u32 *take_code_out, u32 *mode_out, u32 cutscene_state,
+                             u32 carried_a, u32 carried_b, u32 carried_c) {
+    u32 item_id = read_map_script_byte(script, SCRIPT_ARG_ITEM_ID);
+    u32 quantity = read_map_script_byte(script, SCRIPT_ARG_QUANTITY);
+    u32 mode = read_map_script_byte(script, SCRIPT_ARG_MODE);
 
-static GiveTakeResult give_or_take_item(u32 give_ctx_a, u32 script_cursor, u32 give_ctx_b, u32 give_ctx_c, u32 give_ctx_d) {
-    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_give_or_take_item rd;
-    u32 item_id, quantity, mode;
-    u32 item_result;
+    *mode_out = mode;
+    *quantity_out = quantity;
 
-    rd = call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(2, script_cursor);
-    script_cursor = rd.script_cursor;
-    item_id = rd.value;
-
-    rd = call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(3, script_cursor);
-    script_cursor = rd.script_cursor;
-    quantity = rd.value;
-
-    rd = call_ReadMapScriptByte_MapScriptCutsceneCmd_give_or_take_item(1, script_cursor);
-    script_cursor = rd.script_cursor;
-    mode = rd.value;
-
-    if (mode == 1) {
-        call_TakeItem_result taken = call_TakeItem(item_id, quantity);
-        script_cursor = taken.script_cursor;
-        /* TakeItem does not change its quantity argument, so the item result stays the quantity. */
-        item_result = quantity;
+    if (mode == ITEM_MODE_TAKE) {
+        TakeItemResult taken = take_item(item_id, quantity);
+        *key_items_out = taken.keyItems;
+        *take_code_out = taken.result;
     } else {
-        call_GiveItem_result given = call_GiveItem(item_id, quantity, give_ctx_a, script_cursor, give_ctx_b, give_ctx_c, give_ctx_d);
-        script_cursor = given.script_cursor;
-        item_result = given.result_code;
+        give_item_GiveItem(item_id, quantity, cutscene_state, *script_addr, carried_a, carried_b, carried_c);
     }
 
-    /* Skip the command's argument bytes. */
-    script_cursor += 4;
+    *script_addr += SCRIPT_COMMAND_SIZE_MapScriptCutsceneCmd_give_or_take_item;
 
-    return (GiveTakeResult){ 1, item_result, script_cursor };
+    return SCRIPT_COMMAND_DONE;
 }
 
 /* MapScriptCutsceneCmd_give_or_take_item: 0803813E-0803816A THUMB */
 Next MapScriptCutsceneCmd_give_or_take_item(void) {
-    GiveTakeResult res = give_or_take_item(R5, R7, R9, R11, R12);
-    R0 = res.action_result;
-    R1 = res.item_result;
-    R7 = res.script_cursor;
+    R0 = give_or_take_item(G(u8, R7), &R7, &R1, &R2, &R3, &R4, R5, R9, R11, R12);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -9360,49 +9302,26 @@ Next MapScriptCutsceneCmd_init_minigame_effect(void) {
 }
 
 /* ── MapScriptCutsceneCmd_end_minigame_effect ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 handler_result, handler_state, handler_out3, handler_out4, handler_out5;
-    u32 cmd_counter, out8, out9, toolkit, out11, out12;
-} call_endMinigameEffectMaybe_8003a90_result;
-/* register form: generated wrapper: endMinigameEffectMaybe_8003a90 has no typed C interface yet */
-static inline call_endMinigameEffectMaybe_8003a90_result call_endMinigameEffectMaybe_8003a90(u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    R8 = r8;
-    R9 = r9;
-    R11 = r11;
-    R12 = r12;
-    GUEST_CALL(endMinigameEffectMaybe_8003a90);
-    return (call_endMinigameEffectMaybe_8003a90_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
-}
+void end_minigame_effect(u32 entry_r2, u32 entry_r3, u32 entry_r4, u32 entry_r6, u32 entry_r8, u32 entry_r9, u32 entry_r11, u32 entry_r12);
 
-/* Result of ending the minigame effect: the cutscene command counter advanced
- * past this command, and the callee's state word, which the caller passes on. */
-typedef struct {
-    u32 cmd_counter;
-    u32 callee_state;
-} EndMinigameResult;
-
-/* Run the minigame-end effect, then advance the cutscene command counter past
- * this operand-free command. */
-static EndMinigameResult end_minigame_effect_and_advance(u32 in_a, u32 in_b, u32 in_c, u32 in_d,
-                                                         u32 in_e, u32 in_f, u32 in_g, u32 in_h) {
-    call_endMinigameEffectMaybe_8003a90_result out =
-        call_endMinigameEffectMaybe_8003a90(in_a, in_b, in_c, in_d, in_e, in_f, in_g, in_h);
-    EndMinigameResult result = { out.cmd_counter + 1, out.handler_state };
-    return result;
+/* Run the minigame-end effect, then advance the cutscene script cursor past
+ * this operand-free command. The handler arguments are only forwarded to the
+ * effect. Returns the new cursor. */
+static u32 end_minigame_effect_and_advance(u32 script_cursor,
+                                           u32 handler_arg_a, u32 handler_arg_b,
+                                           u32 handler_arg_c, u32 handler_arg_d,
+                                           u32 handler_arg_e, u32 handler_arg_f,
+                                           u32 handler_arg_g, u32 handler_arg_h) {
+    end_minigame_effect(handler_arg_a, handler_arg_b, handler_arg_c, handler_arg_d,
+                        handler_arg_e, handler_arg_f, handler_arg_g, handler_arg_h);
+    return script_cursor + 1;
 }
 
 /* MapScriptCutsceneCmd_end_minigame_effect: 080382AE-080382BA
- * Returns 1 (success), with flags set from it. The command counter and the
- * callee's state word are written back to the caller. */
+ * Returns 1 (success), with flags set from it. The advanced script cursor is
+ * written back to the caller. */
 Next MapScriptCutsceneCmd_end_minigame_effect(void) {
-    EndMinigameResult result = end_minigame_effect_and_advance(R2, R3, R4, R6, R8, R9, R11, R12);
-    R7 = result.cmd_counter;
-    R2 = result.callee_state;
+    R7 = end_minigame_effect_and_advance(R7, R2, R3, R4, R6, R8, R9, R11, R12);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

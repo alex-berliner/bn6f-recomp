@@ -6901,75 +6901,70 @@ Next ow_zModifierTest80315B8_80317A6(void) {
 }
 
 /* ── textbox_sumCursorEntryHeader_80317C2 ── */
-/* Fixed parameters of the cursor blink step: the blink period and the two step lengths. */
+/* End points of the line the target's relative position is tested against:
+ * from (TEST_LINE_START_X, TEST_LINE_Y) to (TEST_LINE_END_X, TEST_LINE_Y). */
 enum {
-    CURSOR_BLINK_PERIOD_textbox_sumCursorEntryHeader_80317C2 = 0x10,
-    CURSOR_BLINK_ON_FRAMES = 8,
-    CURSOR_BLINK_OFF_FRAMES = 8,
+    TEST_LINE_START_X = 0,
+    TEST_LINE_END_X = 0x10,
+    TEST_LINE_Y = 8,
 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target);
+CursorBlinkRegs cursor_blink_setup(Rec_cursor_blink_setup_cursor *cursor, u32 r2, u32 r3, u32 r4, u32 r5);
+EntryHeaderRegs get_current_entry_header(u32 selector);
+
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80317C2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return (u32)(uintptr_t)calc_rel_pos_to_target(G(SourceCoords, source), target).r0;
+static inline Rec_cursor_blink_setup_cursor *call_battle_calcRelPosToTarget_803172E_sub_80317C2(SourceCoords *source, Rec_calc_rel_pos_to_target_target *target) {
+    return (Rec_cursor_blink_setup_cursor *)calc_rel_pos_to_target(source, target).r0;
 }
 
-typedef struct { u32 advance, blink_timer, blink_frame, blink_length; } call_textbox_computeCursorBlinkAdvance_80315B8_result;
-/* register form: generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 has no typed C interface yet */
-static inline call_textbox_computeCursorBlinkAdvance_80315B8_result call_textbox_computeCursorBlinkAdvance_80315B8(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(textbox_computeCursorBlinkAdvance_80315B8);
-    return (call_textbox_computeCursorBlinkAdvance_80315B8_result){ R0, R4, R6, R7 };
+/* generated wrapper: textbox_computeCursorBlinkAdvance_80315B8 calls its typed function cursor_blink_setup directly (C values, no guest registers) */
+static inline u32 call_textbox_computeCursorBlinkAdvance_80315B8(Rec_cursor_blink_setup_cursor *point, u32 start_x, u32 end_x, u32 start_y, u32 end_y) {
+    return cursor_blink_setup(point, start_x, end_x, start_y, end_y).r0;
 }
 
-typedef struct { u32 first_byte, second_byte, third_byte, entry_pointer, entry_offset; } call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2 call_table_GetCurrentEntryHeader_8031760_sub_80317C2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2){ R0, R1, R2, R3, R5 };
-}
-
-/* Sum of the two values returned by the table lookup, plus the operands
- * (the adapter needs them to set N/Z/C/V the way the original ADDS does). */
+/* Sum of two bytes of the current table entry header, with the operands of the
+ * addition and the other header values that are left for the caller. */
 typedef struct {
     u32 sum;
     u32 lhs;
     u32 rhs;
+    Rec_EntryHeaderRegs_header_ptr *header_ptr;
+    u32 header_byte1;
 } EntrySumResult;
 
-/* Finds the target's relative position, computes the cursor blink step from it,
- * then adds the first two bytes of the current table entry header. */
-static EntrySumResult compute_cursor_entry_sum(u32 target, Rec_calc_rel_pos_to_target_target *slot) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317C2(target, slot);
+/* Finds the target's relative position, tests which side of the line it is on,
+ * looks up the current table entry header with that side as the selector,
+ * then adds header bytes 0 and 2. */
+static EntrySumResult compute_cursor_entry_sum(SourceCoords *source, Rec_calc_rel_pos_to_target_target *scratch) {
+    Rec_cursor_blink_setup_cursor *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_80317C2(source, scratch);
 
-    /* The blink step is advanced with the fixed cursor blink parameters. */
-    u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8(rel_pos, 0, CURSOR_BLINK_PERIOD_textbox_sumCursorEntryHeader_80317C2, CURSOR_BLINK_ON_FRAMES, CURSOR_BLINK_OFF_FRAMES).advance;
+    u32 line_side_textbox_sumCursorEntryHeader_80317C2 = call_textbox_computeCursorBlinkAdvance_80315B8(rel_pos,
+                                                                   TEST_LINE_START_X, TEST_LINE_END_X,
+                                                                   TEST_LINE_Y, TEST_LINE_Y);
 
-    call_table_GetCurrentEntryHeader_8031760_result_sub_80317C2 header =
-        call_table_GetCurrentEntryHeader_8031760_sub_80317C2(blink_step);
+    EntryHeaderRegs header = get_current_entry_header(line_side_textbox_sumCursorEntryHeader_80317C2);
 
     EntrySumResult result;
-    result.lhs = header.first_byte;
-    result.rhs = header.second_byte;
+    result.lhs = header.signed_byte0;
+    result.rhs = header.byte2;
     result.sum = result.lhs + result.rhs;
+    result.header_ptr = header.header_ptr;
+    result.header_byte1 = header.byte1;
     return result;
 }
 
-/* textbox_sumCursorEntryHeader_80317C2(r0 = target, r5 = slot) -> r0 = sum, r1 = 0.
- * Flags: N/Z from the final MOV of r1 = 0, C/V from the add.
- * r2/r3 are left as the table lookup left them. */
+/* textbox_sumCursorEntryHeader_80317C2(r0 = source coords, r5 = scratch) -> r0 = sum, r1 = 0,
+ * r2 = entry header address, r3 = header byte 1.
+ * Flags: N/Z from the final MOV of r1 = 0, C/V from the add. */
 Next textbox_sumCursorEntryHeader_80317C2(void) {
-    EntrySumResult res = compute_cursor_entry_sum(R0, G(Rec_calc_rel_pos_to_target_target, R5));
+    EntrySumResult res = compute_cursor_entry_sum(G(SourceCoords, R0), G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = res.sum;
+    R1 = 0;
+    R2 = (u32)(uintptr_t)res.header_ptr;
+    R3 = res.header_byte1;
     SET_FLAGS_ADD(res.lhs, res.rhs);
     SET_FLAGS_NZ(0);
-    R1 = 0;
     RETURN_TO_CALLER();
 }
 

@@ -31,90 +31,66 @@ Next npc_dispatch_809E570(void) {
 }
 
 /* ── npc_init_809E590 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: setNPCScript_809F506 has no typed C interface yet */
-static inline void call_setNPCScript_809F506(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(setNPCScript_809F506);
-}
+void set_npc_script(OverworldNPCObject *npc, u32 script);
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+void update_standard_npc(u32 npc, u32 script_r2);
 
-typedef struct { u32 r4, r5; } call_sprite_load_result_npc_init_809E590;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_npc_init_809E590 call_sprite_load_npc_init_809E590(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_npc_init_809E590){ R4, R5 };
-}
-
-typedef struct { u32 r1, r2, r3, r4, r5; bool c, v; } call_sprite_loadAnimationData_result_npc_init_809E590;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_npc_init_809E590 call_sprite_loadAnimationData_npc_init_809E590(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_npc_init_809E590){ R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r2, r3, r5, r10, r11; } call_npc_standard_809E5E2_result;
-/* register form: generated wrapper: npc_standard_809E5E2 has no typed C interface yet */
-static inline call_npc_standard_809E5E2_result call_npc_standard_809E5E2(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(npc_standard_809E5E2);
-    return (call_npc_standard_809E5E2_result){ R2, R3, R5, R10, R11 };
-}
-
-/* Arguments of the default sprite a new NPC loads before its script picks one. */
 enum {
+    /* Arguments of the default sprite a new NPC loads before its script picks one. */
     NPC_INIT_SPRITE_LOAD_MODE = 0x80,
     NPC_INIT_SPRITE_CATEGORY = 0x1C,
     NPC_INIT_SPRITE_INDEX = 0xA0,
+
+    /* No sprite or animation selected yet. */
+    NPC_SPRITE_NONE = 0xFF,
+    NPC_ANIMATION_NONE = 0xFF,
+
+    NPC_DEFAULT_COLLISION_RADIUS = 4,
+    NPC_DEFAULT_Z_REACH = 8,
 };
 
 /* NPC state 0: set up a freshly spawned overworld NPC from the script pointer
  * its spawner left in UnkFlags_60, load the default sprite, and run the
  * standard state once. */
-static void init_overworld_npc(u32 npc) {
-    call_setNPCScript_809F506(LD32(npc + oOverworldNPCObject_UnkFlags_60), npc);
+static void init_overworld_npc(OverworldNPCObject *npc) {
+    set_npc_script(npc, npc->UnkFlags_60);
 
-    ST32(npc + oOverworldNPCObject_HiddenOAMPieces, 0);
-    ST32(npc + oOverworldNPCObject_HiddenOAMPiecesPrev, 0);
-    ST8(npc + oOverworldNPCObject_MovementDirection, 0);
-    ST8(npc + oOverworldNPCObject_MovementDirectionPrev, 0);
-    ST8(npc + oOverworldNPCObject_InteractionLocked, 0);
-    ST8(npc + oOverworldNPCObject_MovementCoordOffset, 0);
-    ST8(npc + oOverworldNPCObject_PaletteIndex, 0);
-    ST32(npc + oOverworldNPCObject_UnkFlags_60, 0);
-    ST32(npc + oOverworldNPCObject_LayerPriorityOverride, 0);
-    ST32(npc + oOverworldNPCObject_InteractionFlags, 0);
-    ST32(npc + oOverworldNPCObject_InteractionAreaPtr, 0);
-    ST32(npc + oOverworldNPCObject_InteractionAreaHandle, 0);
-    ST8(npc + oOverworldNPCObject_CenterOffsetX, 0);
-    ST8(npc + oOverworldNPCObject_CenterOffsetY, 0);
-    ST8(npc + oOverworldNPCObject_CenterOffsetZ, 0);
+    npc->HiddenOAMPieces = 0;
+    npc->HiddenOAMPiecesPrev = 0;
+    npc->MovementDirection = 0;
+    npc->MovementDirectionPrev = 0;
+    npc->InteractionLocked = 0;
+    npc->MovementCoordOffset = 0;
+    npc->PaletteIndex = 0;
+    npc->UnkFlags_60 = 0;
+    npc->LayerPriorityOverride = 0;
+    npc->InteractionFlags = 0;
+    npc->InteractionAreaPtr = 0;
+    npc->InteractionAreaHandle = 0;
+    npc->CenterOffsetX = 0;
+    npc->CenterOffsetY = 0;
+    npc->CenterOffsetZ = 0;
 
-    /* 0xFF: no sprite or animation selected yet */
-    ST16(npc + oOverworldNPCObject_NPCSprite, 0xFF);
-    ST16(npc + oOverworldNPCObject_LoadedNPCSprite, 0xFF);
-    ST8(npc + oOverworldNPCObject_AnimationSelect, 0xFF);
-    ST8(npc + oOverworldNPCObject_LastAppliedAnimation, 0xFF);
+    npc->NPCSprite = NPC_SPRITE_NONE;
+    npc->LoadedNPCSprite = NPC_SPRITE_NONE;
+    npc->AnimationSelect = NPC_ANIMATION_NONE;
+    npc->LastAppliedAnimation = NPC_ANIMATION_NONE;
 
-    ST8(npc + oOverworldNPCObject_CurState, NPC_CUR_STATE_STANDARD);
-    ST8(npc + oOverworldNPCObject_CollisionRadius, 4);
-    ST8(npc + oOverworldNPCObject_ZReach, 8);
+    npc->CurState = NPC_CUR_STATE_STANDARD;
+    npc->CollisionRadius = NPC_DEFAULT_COLLISION_RADIUS;
+    npc->ZReach = NPC_DEFAULT_Z_REACH;
 
-    call_sprite_load_result_npc_init_809E590 sprite = call_sprite_load_npc_init_809E590(
-        NPC_INIT_SPRITE_LOAD_MODE, NPC_INIT_SPRITE_CATEGORY, NPC_INIT_SPRITE_INDEX, npc);
-    call_sprite_loadAnimationData_result_npc_init_809E590 anim = call_sprite_loadAnimationData_npc_init_809E590(sprite.r5);
-    call_npc_standard_809E5E2(anim.r2, anim.r5);
+    load_object_sprite_sprite_load(NPC_INIT_SPRITE_LOAD_MODE, NPC_INIT_SPRITE_CATEGORY,
+                                   NPC_INIT_SPRITE_INDEX, (ObjectHeader *)npc);
+    AnimLoadResult anim = load_sprite_animation_data_sprite_loadAnimationData((ObjectHeader *)npc);
+    /* The standard state receives the palette table pointer the animation load ended on. */
+    update_standard_npc((uintptr_t)npc, anim.sum);
 }
 
 /* npc_init_809E590(r5 = NPC object); r2, r3, r5, r10, r11 are left as the callees leave them */
 Next npc_init_809E590(void) {
-    init_overworld_npc(R5);
+    init_overworld_npc(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1937,24 +1913,22 @@ Next NPCCommand_set_collision_radius(void) {
 }
 
 /* ── NPCCommand_set_z_reach ── */
-/* NPCCommand_set_z_reach: 0809EE2A-0809EE32 THUMB, bn6f npc.s:1467. Script command: copies the byte
- * after the opcode into the NPC's Z-reach field, then steps the script pointer past the two-byte
- * command. */
+/* Set the maximum height difference at which the player can talk to this NPC. */
+enum {
+    SET_Z_REACH_COMMAND_SIZE = 2
+};
 
-static u32 npc_command_set_z_reach(OverworldNPCObject *npc, Rec_npc_command_set_z_reach_script *script) {
-    u8 z_reach = LD8((u32)(uintptr_t)script + 1);
-    ST8((u32)(uintptr_t)npc + oOverworldNPCObject_ZReach, z_reach);
-
-    u32 result = (u32)(uintptr_t)script + 2;
-    return result;
+static u32 npc_command_set_z_reach(OverworldNPCObject *npc,
+                                  Rec_npc_command_set_z_reach_script *script) {
+    npc->ZReach = script->unk_01;
+    return (uintptr_t)script + SET_Z_REACH_COMMAND_SIZE;
 }
 
-/* Flags come from the final ADDS r6, #2, so they are those of script + 2. */
+/* Flags come from advancing the script past the two-byte command. */
 Next NPCCommand_set_z_reach(void) {
     Rec_npc_command_set_z_reach_script *script = G(Rec_npc_command_set_z_reach_script, R6);
-    u32 result = npc_command_set_z_reach(G(OverworldNPCObject, R5), script);
-    R6 = result;
-    SET_FLAGS_ADD((u32)(uintptr_t)script, 2);
+    R6 = npc_command_set_z_reach(G(OverworldNPCObject, R5), script);
+    SET_FLAGS_ADD((u32)(uintptr_t)script, SET_Z_REACH_COMMAND_SIZE);
     RETURN_TO_CALLER();
 }
 
@@ -2906,68 +2880,48 @@ Next NPCCommand_set_color_shader(void) {
 }
 
 /* ── NPCCommand_set_mosaic ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_sprite_clearMosaic_result;
-/* register form: generated wrapper: sprite_clearMosaic has no typed C interface yet */
-static inline call_sprite_clearMosaic_result call_sprite_clearMosaic(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_clearMosaic);
-    return (call_sprite_clearMosaic_result){ R3 };
-}
+ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address);
+MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, ObjectHeader *object);
 
-typedef struct { u32 r0, r1, r2, r3; } call_sprite_setMosaicSize_result;
-/* register form: generated wrapper: sprite_setMosaicSize has no typed C interface yet */
-static inline call_sprite_setMosaicSize_result call_sprite_setMosaicSize(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setMosaicSize);
-    return (call_sprite_setMosaicSize_result){ R0, R1, R2, R3 };
-}
+enum {
+    SET_MOSAIC_COMMAND_SIZE = 3 /* command byte, horizontal size, vertical size */
+};
 
-/* NPC script command: set the sprite mosaic from two script bytes.
- * Layout: byte 1 = horizontal mosaic, byte 2 = vertical mosaic; the command is 3 bytes long.
- * The sprite is always cleared first. The mosaic size is set only when the two bytes are not both zero. */
 typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 r6;   /* script pointer past this command */
+    MosaicRegs mosaic;  /* values left by the mosaic update */
+    u32 next_script;    /* script address past this command */
 } MosaicCommandResult;
 
-static MosaicCommandResult set_npc_mosaic(u32 r5, Rec_set_npc_mosaic_script *script) {
-    MosaicCommandResult res;
+/* NPC script command: set the sprite mosaic from two script bytes.
+ * Layout: byte 1 = horizontal mosaic, byte 2 = vertical mosaic.
+ * The sprite's mosaic is always cleared first. The size is set only when the two bytes are not both zero. */
+static MosaicCommandResult set_npc_mosaic(ObjectHeader *npc, u32 npc_address, Rec_set_npc_mosaic_script *script) {
+    MosaicCommandResult result;
 
-    call_sprite_clearMosaic(r5);
+    ClearMosaicResult cleared = clear_sprite_mosaic(npc, npc_address);
 
     u32 horizontal = script->unk_01;
     u32 vertical = script->unk_02;
     u32 sum = horizontal + vertical;
 
-    if (sum == 0) {
-        res.r0 = horizontal;
-        res.r1 = vertical;
-        res.r2 = sum;
-    } else {
-        call_sprite_setMosaicSize_result size = call_sprite_setMosaicSize(horizontal, vertical, r5);
-        res.r0 = size.r0;
-        res.r1 = size.r1;
-        res.r2 = size.r2;
-    }
+    if (sum == 0)
+        result.mosaic = (MosaicRegs){ horizontal, vertical, sum, cleared.sprite_address };
+    else
+        result.mosaic = set_mosaic_size(horizontal, vertical, npc);
 
-    res.r6 = (u32)(uintptr_t)script + 3;
-    return res;
+    result.next_script = (uintptr_t)script + SET_MOSAIC_COMMAND_SIZE;
+    return result;
 }
 
-/* NPCCommand_set_mosaic(r5, r6 = script pointer) -> r0 r1 r2 r6, flags from the final ADDS r6, #3 */
+/* NPCCommand_set_mosaic(r5 = NPC, r6 = script pointer) -> r0 r1 r2 r3 r6, flags from advancing the script pointer */
 Next NPCCommand_set_mosaic(void) {
-    u32 script = R6;
-    MosaicCommandResult res = set_npc_mosaic(R5, G(Rec_set_npc_mosaic_script, R6));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R6 = res.r6;
-    SET_FLAGS_ADD(script, 3);
+    MosaicCommandResult result = set_npc_mosaic(G(ObjectHeader, R5), R5, G(Rec_set_npc_mosaic_script, R6));
+    R0 = result.mosaic.r0;
+    R1 = result.mosaic.r1;
+    R2 = result.mosaic.r2;
+    R3 = result.mosaic.r3;
+    SET_FLAGS_ADD(R6, SET_MOSAIC_COMMAND_SIZE);
+    R6 = result.next_script;
     RETURN_TO_CALLER();
 }
 
@@ -3002,68 +2956,43 @@ Next NPCCommand_set_animation_force_update(void) {
 }
 
 /* ── NPCCommand_set_transform ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
-/* generated wrapper: sprite_makeUnscalable calls its typed function sprite_makeUnscalable_body directly (C values, no guest registers) */
-static inline u32 call_sprite_makeUnscalable(u32 object) {
-    sprite_makeUnscalable_body(G(ObjectHeader, object), 0);
-    return object;
-}
+void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr);
+ScaleParameters apply_scale_parameters(u32 affine_tag, u32 raw_x, u32 raw_y, ObjectHeader *object);
 
-typedef struct { u32 object, leftover; } call_sprite_makeScalable_result;
-/* register form: generated wrapper: sprite_makeScalable has no typed C interface yet */
-static inline call_sprite_makeScalable_result call_sprite_makeScalable(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeScalable);
-    return (call_sprite_makeScalable_result){ R5, R7 };
-}
-
-typedef struct { u32 leftover_a, transform_value, leftover_b, leftover_c, object, command, leftover_d; } call_sprite_setScaleParameters_result;
-/* register form: generated wrapper: sprite_setScaleParameters has no typed C interface yet */
-static inline call_sprite_setScaleParameters_result call_sprite_setScaleParameters(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_setScaleParameters);
-    return (call_sprite_setScaleParameters_result){ R1, R2, R3, R4, R5, R6, R7 };
-}
+/* Layout of the "set transform" script command: the opcode, then three scale bytes. */
+enum {
+    COMMAND_AFFINE_TAG = 1,
+    COMMAND_SCALE_X = 2,
+    COMMAND_SCALE_Y = 3,
+    COMMAND_SIZE_NPCCommand_set_transform = 4
+};
 
 /* NPC script opcode "set transform": make the sprite unscalable, then scalable,
  * then apply the three scale bytes that follow the command opcode.
- * Returns the command pointer advanced past this 4-byte command.
- * object_out receives the object left by making the sprite scalable;
- * transform_out receives the value left by applying the scale. */
-static u32 npc_command_set_transform(u32 object, u8 *command,
-                                     u32 *object_out, u32 *transform_out) {
-    u32 unscalable = call_sprite_makeUnscalable(object);
-    call_sprite_makeScalable_result scalable = call_sprite_makeScalable(unscalable);
+ * Returns the size of this command, by which the script pointer advances.
+ * scale_y_out receives the Y value left by applying the scale. */
+static u32 npc_command_set_transform(ObjectHeader *object, u32 object_addr,
+                                     const u8 *command, u32 *scale_y_out) {
+    sprite_makeUnscalable_body(object, 0);
+    sprite_make_scalable(object, object_addr);
 
-    /* Script bytes: [0] is the opcode, [1..3] are the scale arguments.
-     * They are read after the two transform calls, as in the original. */
-    const u8 *script = command;
-    u8 scale_x = script[1];
-    u8 scale_y = script[2];
-    u8 scale_z = script[3];
+    /* The arguments are read after the two transform calls. */
+    u8 affine_tag = command[COMMAND_AFFINE_TAG];
+    u8 raw_x = command[COMMAND_SCALE_X];
+    u8 raw_y = command[COMMAND_SCALE_Y];
 
-    call_sprite_setScaleParameters_result scaled =
-        call_sprite_setScaleParameters(scale_x, scale_y, scale_z, scalable.object);
+    ScaleParameters scaled = apply_scale_parameters(affine_tag, raw_x, raw_y, object);
+    *scale_y_out = scaled.y_after;
 
-    *object_out = scalable.object;
-    *transform_out = scaled.transform_value;
-
-    /* Advance from the command pointer handed back by the scale routine. */
-    return scaled.command + 4;
+    return COMMAND_SIZE_NPCCommand_set_transform;
 }
 
-/* Thin adapter. Assumes the generated wrappers hand LR back unchanged,
- * so RETURN_TO_CALLER returns to the original caller (the original pop {pc}). */
+/* Thin adapter: advances the script pointer past the command. */
 Next NPCCommand_set_transform(void) {
-    u32 object;
-    u32 transform_value;
-    R6 = npc_command_set_transform(R5, G(u8, R6), &object, &transform_value);
-    R5 = object;
-    R2 = transform_value;
+    u32 scale_y;
+    R6 += npc_command_set_transform(G(ObjectHeader, R5), R5, G(u8, R6), &scale_y);
+    R2 = scale_y;
     RETURN_TO_CALLER();
 }
 
