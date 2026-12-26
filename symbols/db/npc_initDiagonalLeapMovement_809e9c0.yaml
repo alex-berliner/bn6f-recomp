@@ -2,48 +2,46 @@ name: npc_initDiagonalLeapMovement_809e9c0
 address: '0x0809E9C0'
 kind: function
 status: probable
-summary: 'Init step for an overworld NPC''s diagonal leap: sets DeltaZ to MovementSpeed << 12 and DeltaY
-  to the signed MovementDistance << 12, sets InteractionLocked to 1 and sets ActionStep to 0x14.'
+summary: 'Init step for an overworld NPC''s diagonal leap: sets DeltaZ to MovementSpeed << 12 and DeltaY to the
+  signed MovementDistance << 12, sets InteractionLocked to 1 and sets ActionStep to 0x14.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_doHopMovement_809e8cc selects this init handler by the movement flag, so it runs once when
-    a leap starts.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initDiagonalLeapMovement_809e9c0' bn6f
-    | grep -v '// symdb:'
+  detail: npc_doHopMovement_809e8cc selects this init handler by the movement flag, so it runs once when a leap
+    starts.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initDiagonalLeapMovement_809e9c0' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It shifts MovementSpeed and MovementDistance left by 12 bits, which is a fixed-point scale.
-    It writes the results to DeltaZ and DeltaY, sets InteractionLocked to TRUE and sets MovementFlag_0a
-    to 0x14 so the next handler is chosen.
+  detail: It shifts MovementSpeed and MovementDistance left by 12 bits, which is a fixed-point scale. It writes
+    the results to DeltaZ and DeltaY, sets InteractionLocked to TRUE and sets MovementFlag_0a to 0x14 so the next
+    handler is chosen.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb MovementSpeed, lsl #0xc, str DeltaZ; then ldrsb MovementDistance, lsl #0xc, str DeltaY.
-    strb TRUE to InteractionLocked and strb 0x14 to MovementFlag_0a. npc_doHopMovement_809e8cc refers
-    to it as one of the handlers selected by MovementFlag_0a, described there as hop, leap and diagonal
-    leap.'
+  detail: 'ldrb MovementSpeed, lsl #0xc, str DeltaZ; then ldrsb MovementDistance, lsl #0xc, str DeltaY. strb TRUE
+    to InteractionLocked and strb 0x14 to MovementFlag_0a. npc_doHopMovement_809e8cc refers to it as one of the
+    handlers selected by MovementFlag_0a, described there as hop, leap and diagonal leap.'
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'ldrb MovementSpeed, lsl #0xc, str DeltaZ. ldrsb MovementDistance, lsl #0xc, str DeltaY. strb
-    1 to InteractionLocked and strb 0x14 to ActionStep. The field written is ActionStep, not MovementFlag_0a.
-    The caller npc_doHopMovement_809e8cc refers to it and picks hop, leap and diagonal leap handlers by
-    ActionStep.'
+  detail: 'ldrb MovementSpeed, lsl #0xc, str DeltaZ. ldrsb MovementDistance, lsl #0xc, str DeltaY. strb 1 to InteractionLocked
+    and strb 0x14 to ActionStep. The field written is ActionStep, not MovementFlag_0a. The caller npc_doHopMovement_809e8cc
+    refers to it and picks hop, leap and diagonal leap handlers by ActionStep.'
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-25'
-  detail: The assembly loads MovementSpeed unsigned and MovementDistance signed, shifts each left by 12
-    and stores them to DeltaZ and DeltaY. It then writes 1 to InteractionLocked and 0x14 to ActionStep.
+  detail: The assembly loads MovementSpeed unsigned and MovementDistance signed, shifts each left by 12 and stores
+    them to DeltaZ and DeltaY. It then writes 1 to InteractionLocked and 0x14 to ActionStep.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initDiagonalLeapMovement_809e9c0' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_initDiagonalLeapMovement_809e9c0' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-25'
-  detail: The confirmed caller npc_doHopMovement_809e8cc dispatches init and update handlers for hop,
-    leap and diagonal leap by ActionStep. This supports the diagonal leap init reading.
+  detail: The confirmed caller npc_doHopMovement_809e8cc dispatches init and update handlers for hop, leap and diagonal
+    leap by ActionStep. This supports the diagonal leap init reading.
   refs:
   - cport/src/game/npc.c
 open_questions:
@@ -71,10 +69,14 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets up a diagonal leap: it stores the movement
-  speed and distance scaled by 4096 into the NPC''s DeltaZ and DeltaY fields, locks interaction and sets
-  the movement state to 0x14.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets up a diagonal leap: it stores the movement speed
+  and distance scaled by 4096 into the NPC''s DeltaZ and DeltaY fields, locks interaction and sets the movement
+  state to 0x14.
 
-  Earlier reading by a model, judged not quite right: Starts an overworld NPC movement: sets DeltaZ to
-  MovementSpeed << 12 and DeltaY to the signed MovementDistance << 12, sets InteractionLocked to 1 and
-  sets MovementFlag_0a to 0x14.'
+  Earlier reading by a model, judged not quite right: Starts an overworld NPC movement: sets DeltaZ to MovementSpeed
+  << 12 and DeltaY to the signed MovementDistance << 12, sets InteractionLocked to 1 and sets MovementFlag_0a to
+  0x14.'

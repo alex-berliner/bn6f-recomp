@@ -2,76 +2,71 @@ name: virusAI_choosePanel_810D69A
 address: '0x0810D69A'
 kind: function
 status: confirmed
-summary: 'Proposed name: virusAI_choosePanel_810D69A. Picks a panel for the object: when object flag 0x4000
-  is clear, runs panelFlagCheck_8015D80 from the object''s own panel with alliance-dependent panel conditions,
-  which draws on the primary RNG. A nonzero result is returned in r0, and on 0 it falls back to the object''s
-  own panel X and Y in r0 and r1.'
+summary: 'Proposed name: virusAI_choosePanel_810D69A. Picks a panel for the object: when object flag 0x4000 is clear,
+  runs panelFlagCheck_8015D80 from the object''s own panel with alliance-dependent panel conditions, which draws
+  on the primary RNG. A nonzero result is returned in r0, and on 0 it falls back to the object''s own panel X and
+  Y in r0 and r1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: virusAI_choosePanel_810D69A.
-  Panel choice callback that returns the object''s own panel X and Y if object flag 0x4000 is set or if
-  the alliance dependent panelFlagCheck_8015D80 returns 0. Otherwise it returns right after that check,
-  with its nonzero result in r0.
+  Panel choice callback that returns the object''s own panel X and Y if object flag 0x4000 is set or if the alliance
+  dependent panelFlagCheck_8015D80 returns 0. Otherwise it returns right after that check, with its nonzero result
+  in r0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Virus AI panel-choice callback;
-  if object flag 0x4000 is set it returns the object''s own panel X and Y in r0 and r1.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Virus AI panel-choice callback; if object
+  flag 0x4000 is set it returns the object''s own panel X and Y in r0 and r1.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D69A sits at 0x0810D69A in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810D69A sits at 0x0810D69A in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D69A::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D61E /  / thumb_local_start / sub_810D69A::
-    / push {lr} / bl object_getFlag // () -> int'
+  result: 'definition and lines around it: thumb_func_end sub_810D61E /  / thumb_local_start / sub_810D69A:: / push
+    {lr} / bl object_getFlag // () -> int'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 3 reference lines name it, from aiPanelChooseCallbackPtr_810D6E8, aiPanelChooseCallbackPtr_810D6F0,
-    byte_810D724.
+  detail: 3 reference lines name it, from aiPanelChooseCallbackPtr_810D6E8, aiPanelChooseCallbackPtr_810D6F0, byte_810D724.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D69A' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: object_getFlag is tested with 1<<14. When the bit is set, execution falls into loc_810D6A8,
-    which loads PanelX into r0 and PanelY into r1 and returns. Otherwise it passes PanelX, PanelY, byte_810D6C8
-    and byte_810D6D4 through GetAllianceDependentPanelParamArgs into panelFlagCheck_8015D80. beq loc_810D6A8
-    returns the own panel on 0, else it pops with the check's registers. sub_810D61E stores sub_810D69A+1
-    in oAIAttackVars_PanelChooseCallback.
+  detail: object_getFlag is tested with 1<<14. When the bit is set, execution falls into loc_810D6A8, which loads
+    PanelX into r0 and PanelY into r1 and returns. Otherwise it passes PanelX, PanelY, byte_810D6C8 and byte_810D6D4
+    through GetAllianceDependentPanelParamArgs into panelFlagCheck_8015D80. beq loc_810D6A8 returns the own panel
+    on 0, else it pops with the check's registers. sub_810D61E stores sub_810D69A+1 in oAIAttackVars_PanelChooseCallback.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It tests object_getFlag against 1 << 14. A set bit falls into loc_810D6A8, which loads PanelX
-    and PanelY and returns.
+  detail: It tests object_getFlag against 1 << 14. A set bit falls into loc_810D6A8, which loads PanelX and PanelY
+    and returns.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D69A' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-22'
   detail: Otherwise it loads the own panel, calls GetAllianceDependentPanelParamArgs and panelFlagCheck_8015D80,
-    and branches back to the own panel return only when r0 is 0. The code never picks a different panel
-    itself, and the context does not show how the caller reads the nonzero case.
+    and branches back to the own panel return only when r0 is 0. The code never picks a different panel itself,
+    and the context does not show how the caller reads the nonzero case.
 - method: caller-analysis
   date: '2026-12-22'
   detail: Its address is stored as oAIAttackVars_PanelChooseCallback by both attack paths of sub_810D61E.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check virusAI_choosePanel_810D69A
-  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 21; beastsp_r9 1 2
   predictions:
   - when: not (result(object_getFlag, 0) & 0x4000)
-    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 3)
-      == 0x810D6D4 and calls(panelFlagCheck_8015D80) == 1
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 3) == 0x810D6D4
+      and calls(panelFlagCheck_8015D80) == 1
     round: 2
   - when: not (result(object_getFlag, 0) & 0x4000)
-    then: arg(panelFlagCheck_8015D80, 0) == BattleObject(r5).PanelX and arg(panelFlagCheck_8015D80, 1)
-      == BattleObject(r5).PanelY
+    then: arg(panelFlagCheck_8015D80, 0) == BattleObject(r5).PanelX and arg(panelFlagCheck_8015D80, 1) == BattleObject(r5).PanelY
     round: 2
   - when: calls(panelFlagCheck_8015D80) == 1 and result(panelFlagCheck_8015D80, 0) != 0
     then: changed(u32(ePrimaryRngSeed))
@@ -83,8 +78,8 @@ evidence:
     then: out(r0) == BattleObject(r5).PanelX and out(r1) == BattleObject(r5).PanelY
     round: 2
 open_questions:
-- The context does not show what panelFlagCheck_8015D80 leaves in r0 and r1 when it is nonzero, or what
-  the parameter blocks test.
+- The context does not show what panelFlagCheck_8015D80 leaves in r0 and r1 when it is nonzero, or what the parameter
+  blocks test.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -109,11 +104,15 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: virusAI_choosePanel_810D69A. Panel choice callback that returns the object''s
-    own panel X and Y if object flag 0x4000 is set or if the alliance dependent panelFlagCheck_8015D80
-    returns 0. Otherwise it returns right after that check, with its nonzero result in r0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: virusAI_choosePanel_810D69A. Panel choice callback that returns the object''s own panel
+    X and Y if object flag 0x4000 is set or if the alliance dependent panelFlagCheck_8015D80 returns 0. Otherwise
+    it returns right after that check, with its nonzero result in r0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810D69A

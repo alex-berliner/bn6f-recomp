@@ -2,16 +2,16 @@ name: ai_attackWaitTimerThenSetMoving_81142F0
 address: '0x081142F0'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackWaitTimerThenSetMoving_81142F0. A wait step of an AI attack: counts
-  down StepTimer and, at zero, clears object flag 0x40, sets another single-bit object flag, reloads StepTimer
-  from AttackDuration, sets AttackSucceeded to 1 and writes the halfword 0xC at HitElement.'
-details: 'Earlier reading by a model, judged not quite right: Waits out a timer, then sets the object
-  to moving, reloads the attack duration and advances the attack to its move step.
+summary: 'Proposed name: ai_attackWaitTimerThenSetMoving_81142F0. A wait step of an AI attack: counts down StepTimer
+  and, at zero, clears object flag 0x40, sets another single-bit object flag, reloads StepTimer from AttackDuration,
+  sets AttackSucceeded to 1 and writes the halfword 0xC at HitElement.'
+details: 'Earlier reading by a model, judged not quite right: Waits out a timer, then sets the object to moving,
+  reloads the attack duration and advances the attack to its move step.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackWaitTimerThenSetMoving_81142F0.
-  Counts down the AI attack StepTimer. At zero it clears object flag 0x40, sets CURRENTLY_MOVING_1, reloads
-  the timer from AttackDuration, sets HasMoved to 1 and writes 0xC to the halfword at the HitElement offset.
+  Counts down the AI attack StepTimer. At zero it clears object flag 0x40, sets CURRENTLY_MOVING_1, reloads the
+  timer from AttackDuration, sets HasMoved to 1 and writes 0xC to the halfword at the HitElement offset.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag set is the currently-moving
@@ -21,49 +21,48 @@ details: 'Earlier reading by a model, judged not quite right: Waits out a timer,
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements StepTimer and does nothing until it reaches zero. Then it clears bit
-    0x40 with object_clearFlag, sets the currently-moving flag with object_setFlag1, reloads StepTimer
-    from AttackDuration, sets HasMoved to 1 and sets HitElement to 0xC.
+  detail: The function decrements StepTimer and does nothing until it reaches zero. Then it clears bit 0x40 with
+    object_clearFlag, sets the currently-moving flag with object_setFlag1, reloads StepTimer from AttackDuration,
+    sets HasMoved to 1 and sets HitElement to 0xC.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8114214 dispatches to this function as one step of the attack. Its successor step is the
-    move step selected by HitElement 0xC, so this is the wait before the move.
+  detail: sub_8114214 dispatches to this function as one step of the attack. Its successor step is the move step
+    selected by HitElement 0xC, so this is the wait before the move.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81142F0|aiAttack_startMoveAfterWaitTimer_81142F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh, sub #1 and strh on oAIAttackVars_StepTimer, then bne to the return, so the rest runs
-    only when the result is zero. object_clearFlag gets 0x40 and object_setFlag1 gets 1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT.
-    Then AttackDuration is copied to StepTimer, 1 goes to HasMoved and 0xC goes to the HitElement halfword.
-    The only referrer, ai_attackDispatchTeleportStep_8114214, is described as choosing a step handler
-    by the HitElement value.'
+  detail: 'ldrh, sub #1 and strh on oAIAttackVars_StepTimer, then bne to the return, so the rest runs only when
+    the result is zero. object_clearFlag gets 0x40 and object_setFlag1 gets 1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT.
+    Then AttackDuration is copied to StepTimer, 1 goes to HasMoved and 0xC goes to the HitElement halfword. The
+    only referrer, ai_attackDispatchTeleportStep_8114214, is described as choosing a step handler by the HitElement
+    value.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly decrements StepTimer and returns early unless it reaches zero. On zero it calls
-    object_clearFlag with 0x40 and object_setFlag1 with the CURRENTLY_MOVING_1 bit.
+  detail: The assembly decrements StepTimer and returns early unless it reaches zero. On zero it calls object_clearFlag
+    with 0x40 and object_setFlag1 with the CURRENTLY_MOVING_1 bit.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81142F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then copies AttackDuration into StepTimer, stores 1 in HasMoved and stores 0xC at the HitElement
-    offset. The dispatcher selects its step from that field, so 0xC likely moves to a later step.
+  detail: It then copies AttackDuration into StepTimer, stores 1 in HasMoved and stores 0xC at the HitElement offset.
+    The dispatcher selects its step from that field, so 0xC likely moves to a later step.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWaitTimerThenSetMoving_81142F0
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 6; beastsp_r6 1 2 3 6
   predictions:
   - when: AIAttackVars(r7).StepTimer != 1
@@ -74,12 +73,11 @@ evidence:
     then: calls(object_clearFlag) == 1 and arg(object_clearFlag, 0) == 0x40
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
-    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) &
-      (arg(object_setFlag1, 0) - 1)) == 0 and arg(object_setFlag1, 0) != 0x40
+    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1,
+      0) - 1)) == 0 and arg(object_setFlag1, 0) != 0x40
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1,
-      0) != 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1, 0) != 0
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
@@ -116,11 +114,15 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackWaitTimerThenSetMoving_81142F0. Counts down the AI attack StepTimer.
-    At zero it clears object flag 0x40, sets CURRENTLY_MOVING_1, reloads the timer from AttackDuration,
-    sets HasMoved to 1 and writes 0xC to the halfword at the HitElement offset.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackWaitTimerThenSetMoving_81142F0. Counts down the AI attack StepTimer. At zero it
+    clears object flag 0x40, sets CURRENTLY_MOVING_1, reloads the timer from AttackDuration, sets HasMoved to 1
+    and writes 0xC to the halfword at the HitElement offset.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81142F0

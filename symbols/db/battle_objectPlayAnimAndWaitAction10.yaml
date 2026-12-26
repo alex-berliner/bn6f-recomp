@@ -2,50 +2,48 @@ name: battle_objectPlayAnimAndWaitAction10
 address: '0x080B8FB6'
 kind: function
 status: confirmed
-summary: 'Battle-object action step: on its first visit it goes to phase 4, sets anim 0xB, damages an
-  object column, plays sound 0x17F and starts a timer of 0x3C. On later visits it counts the timer down.'
+summary: 'Battle-object action step: on its first visit it goes to phase 4, sets anim 0xB, damages an object column,
+  plays sound 0x17F and starts a timer of 0x3C. On later visits it counts the timer down.'
 interface: (r5 = battle object) -> none; writes oBattleObject_CurPhase, CurAnim, Timer, CurAction, CurPhaseAndPhaseInitialized
-details: 'Phase 0 branch sets CurPhase to 4, CurAnim to 0xB, calls sub_80B903A (likely animation start),
-  plays sound effect 0x7F (0x80 + -1), and stores timer 0x3C (60 frames) in oBattleObject_Timer. Subsequent
-  calls decrement the timer until it goes negative, then set CurAction to 0x10 and clear CurPhaseAndPhaseInitialized
-  to 0 so the action state machine restarts at phase 0 of the next action. r5 is a battle object struct
-  using the standard oBattleObject_ layout. The unconditional phase-4 set plus fixed anim suggests a one-shot
-  scripted pose (e.g. boss transformation/telegraph) rather than reusable logic.
+details: 'Phase 0 branch sets CurPhase to 4, CurAnim to 0xB, calls sub_80B903A (likely animation start), plays sound
+  effect 0x7F (0x80 + -1), and stores timer 0x3C (60 frames) in oBattleObject_Timer. Subsequent calls decrement
+  the timer until it goes negative, then set CurAction to 0x10 and clear CurPhaseAndPhaseInitialized to 0 so the
+  action state machine restarts at phase 0 of the next action. r5 is a battle object struct using the standard oBattleObject_
+  layout. The unconditional phase-4 set plus fixed anim suggests a one-shot scripted pose (e.g. boss transformation/telegraph)
+  rather than reusable logic.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object action step: switch to phase
-  4, play anim 0xB with sound 0x7F, wait 60 frames, then set CurAction 0x10
+  The summary before the check on recorded calls (2026-12-25): Battle-object action step: switch to phase 4, play
+  anim 0xB with sound 0x7F, wait 60 frames, then set CurAction 0x10
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer is already
-  0 it sets CurAction to 0x10 and clears the phase.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer is already 0 it sets
+  CurAction to 0x10 and clears the phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne splits phase-0 setup from timer countdown; mov
-    r0,#0xb; strb r0,[r5,#oBattleObject_CurAnim] followed by bl sub_80B903A picks and starts an animation;
-    mov r0,#0x80; add r0,#-1; bl PlaySoundEffect plays sound 0x7F; strh #0x3c into oBattleObject_Timer,
-    then ldrh/sub #1/strh/bge implements a 60-frame delay; timer expiry writes #0x10 to oBattleObject_CurAction
-    and zeroes CurPhaseAndPhaseInitialized'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne splits phase-0 setup from timer countdown; mov r0,#0xb;
+    strb r0,[r5,#oBattleObject_CurAnim] followed by bl sub_80B903A picks and starts an animation; mov r0,#0x80;
+    add r0,#-1; bl PlaySoundEffect plays sound 0x7F; strh #0x3c into oBattleObject_Timer, then ldrh/sub #1/strh/bge
+    implements a 60-frame delay; timer expiry writes #0x10 to oBattleObject_CurAction and zeroes CurPhaseAndPhaseInitialized'
   refs:
   - bn6f/asm/asm31.s:1832
   - 0x080005CC PlaySoundEffect
   - 0x080B903A sub_80B903A
   reproduce: python3 tools/asmcat.py 0x080B8FB6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPlayAnimAndWaitAction10
-  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 3 63 124; scn_w4b_r9_c113 1 2 3 62 63
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -82,10 +80,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object action step: switch to phase 4, play anim 0xB with sound 0x7F, wait 60
-    frames, then set CurAction 0x10'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object action step: switch to phase 4, play anim 0xB with sound 0x7F, wait 60 frames, then set CurAction
+    0x10'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B8FB6

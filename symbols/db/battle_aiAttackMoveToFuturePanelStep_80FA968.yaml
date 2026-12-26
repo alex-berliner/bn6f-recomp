@@ -2,47 +2,46 @@ name: battle_aiAttackMoveToFuturePanelStep_80FA968
 address: '0x080FA968'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968. AI attack step: the first tick
-  (AttackElement 0) sets AttackElement to 4 and animation 3, moves the object to its future panel, releases
-  the panel reservation, updates its flags and collision (region 1), sets collision self damage to the
-  object''s Damage and the stamina/counter disabler to Damage''s low byte, sets StepTimer to 9 and requests
-  despawn of the AiAttackParam object if set. Later ticks count StepTimer down, and when it runs out write
-  0x1C to the halfword at the start of the attack vars to move the attack on.'
-details: 'Earlier reading by a model, judged not quite right: Moves the object onto its future panel,
-  rebuilds its collision, and requests removal of a linked object if one is set, after a short wait.
+summary: 'Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968. AI attack step: the first tick (AttackElement
+  0) sets AttackElement to 4 and animation 3, moves the object to its future panel, releases the panel reservation,
+  updates its flags and collision (region 1), sets collision self damage to the object''s Damage and the stamina/counter
+  disabler to Damage''s low byte, sets StepTimer to 9 and requests despawn of the AiAttackParam object if set. Later
+  ticks count StepTimer down, and when it runs out write 0x1C to the halfword at the start of the attack vars to
+  move the attack on.'
+details: 'Earlier reading by a model, judged not quite right: Moves the object onto its future panel, rebuilds its
+  collision, and requests removal of a linked object if one is set, after a short wait.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968.
-  AI attack step: the first tick sets animation 3, moves the object to its future panel, releases that
-  panel''s reservation, resets flags, collision and self damage, and requests despawn of the AiAttackParam
-  object if set. After a 9 tick count it writes 0x1C to the step halfword of the attack vars.
+  AI attack step: the first tick sets animation 3, moves the object to its future panel, releases that panel''s
+  reservation, resets flags, collision and self damage, and requests despawn of the AiAttackParam object if set.
+  After a 9 tick count it writes 0x1C to the step halfword of the attack vars.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackCallElementHandler dispatches an attack routine per element, so this is one of the
-    element-specific handlers.
+  detail: ai_attackCallElementHandler dispatches an attack routine per element, so this is one of the element-specific
+    handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA968|aiAttack_emergeAndDespawnParentTick_80FA968'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It copies the future panel into the current panel, releases the reservation, updates position
-    and collision, then sets a 9-frame timer. When the timer ends it sets the next step to 0x1c.
+  detail: It copies the future panel into the current panel, releases the reservation, updates position and collision,
+    then sets a 9-frame timer. When the timer ends it sets the next step to 0x1c.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: If the AiAttackParam pointer is non-null, it calls battleObject_requestDespawnIfValid_80E78AE
-    on it, so it removes a linked object when the object arrives.
+  detail: If the AiAttackParam pointer is non-null, it calls battleObject_requestDespawnIfValid_80E78AE on it, so
+    it removes a linked object when the object arrives.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The first tick stores 4 in the AttackElement byte, copies FuturePanelX/Y to PanelX/Y, then calls
-    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels. It clears
-    flag 0x40 and bit 22, sets the CURRENTLY_MOVING_1 bit, calls object_updateCollisionData with 1, 2,
-    3 and object_setCollisionRegion(1). The low half of the damage word goes to SelfDamage. The stamina-disabler
-    byte is written from r0 (the low byte), not from the shifted high half in r1. StepTimer is set to
-    9. If AiAttackParam is nonzero it is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks
-    count down and write 0x1C at zero or below.
+  detail: The first tick stores 4 in the AttackElement byte, copies FuturePanelX/Y to PanelX/Y, then calls object_removePanelReserve,
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It clears flag 0x40 and bit 22, sets the CURRENTLY_MOVING_1
+    bit, calls object_updateCollisionData with 1, 2, 3 and object_setCollisionRegion(1). The low half of the damage
+    word goes to SelfDamage. The stamina-disabler byte is written from r0 (the low byte), not from the shifted high
+    half in r1. StepTimer is set to 9. If AiAttackParam is nonzero it is passed to battleObject_requestDespawnIfValid_80E78AE.
+    Later ticks count down and write 0x1C at zero or below.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -55,28 +54,27 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero AiAttackParam is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks
-    only count down and then store 0x1C at oAIAttackVars_HitElement.
+  detail: A nonzero AiAttackParam is passed to battleObject_requestDespawnIfValid_80E78AE. Later ticks only count
+    down and then store 0x1C at oAIAttackVars_HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiAttackMoveToFuturePanelStep_80FA968
-  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 10 11 20
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 3
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY and calls(object_setCoordinatesFromPanels) >= 1
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY and calls(object_setCoordinatesFromPanels) >= 1
     round: 2
   - when: '1'
     then: calls(object_removePanelReserve) == (AIAttackVars(r7).AttackElement == 0)
@@ -86,16 +84,14 @@ evidence:
       0, 0x40) and any_arg(object_clearFlag, 0, 0x400000) and calls(object_setFlag1) >= 1
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == BattleObject(r5).Damage
-      and after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler) == (BattleObject(r5).Damage
-      & 0xFF)
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == BattleObject(r5).Damage and after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler)
+      == (BattleObject(r5).Damage & 0xFF)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).StepTimer) == 9
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(battleObject_requestDespawnIfValid_80E78AE) == (AIAttackVars(r7).AiAttackParamWord !=
-      0)
+    then: calls(battleObject_requestDespawnIfValid_80E78AE) == (AIAttackVars(r7).AiAttackParamWord != 0)
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(u16(r7))
@@ -129,12 +125,16 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968. AI attack step: the first
-    tick sets animation 3, moves the object to its future panel, releases that panel''s reservation, resets
-    flags, collision and self damage, and requests despawn of the AiAttackParam object if set. After a
-    9 tick count it writes 0x1C to the step halfword of the attack vars.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_aiAttackMoveToFuturePanelStep_80FA968. AI attack step: the first tick sets animation
+    3, moves the object to its future panel, releases that panel''s reservation, resets flags, collision and self
+    damage, and requests despawn of the AiAttackParam object if set. After a 9 tick count it writes 0x1C to the
+    step halfword of the attack vars.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA968

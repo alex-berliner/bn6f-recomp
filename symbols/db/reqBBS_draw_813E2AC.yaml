@@ -2,95 +2,93 @@ name: reqBBS_draw_813E2AC
 address: '0x0813E2AC'
 kind: function
 status: confirmed
-summary: 'Draw state of the request BBS screen: while its counter byte is below 0x40, it raises it by
-  8 and stores a sixteenth of the new value as the step at offset 4 of the BBS work area. It checks chatbox
-  flag mask 0x8 and, while that is clear, redraws the board and returns 0.'
-details: 'Earlier reading by a model, judged not quite right: Opens the selected BBS request entry. It
-  steps a window fade-in, checks a flag, and either clears an entry''s new-message flag and moves to the
-  entry view, or refreshes the list and returns to idle.
+summary: 'Draw state of the request BBS screen: while its counter byte is below 0x40, it raises it by 8 and stores
+  a sixteenth of the new value as the step at offset 4 of the BBS work area. It checks chatbox flag mask 0x8 and,
+  while that is clear, redraws the board and returns 0.'
+details: 'Earlier reading by a model, judged not quite right: Opens the selected BBS request entry. It steps a window
+  fade-in, checks a flag, and either clears an entry''s new-message flag and moves to the entry view, or refreshes
+  the list and returns to idle.
 
-  Earlier reading by a model, judged not quite right: BBS draw handler that steps a counter up by 8 toward
-  0x40 and, once chatbox flag bit 8 is set, clears the selected request''s event flag if set, hides the
-  chatbox, rebuilds the request list and sets state 0x14; it redraws and returns 0.
-
-
-  The summary before the check on recorded calls (2026-12-25): BBS draw state: while a byte counter is
-  below 0x40, raises it by 8. When chatbox flag mask 0x8 is set, it clears the selected request''s event
-  flag if set, hides the chatbox, rebuilds the request list and sets state 0x14. Each path redraws and
-  returns 0.
+  Earlier reading by a model, judged not quite right: BBS draw handler that steps a counter up by 8 toward 0x40
+  and, once chatbox flag bit 8 is set, clears the selected request''s event flag if set, hides the chatbox, rebuilds
+  the request list and sets state 0x14; it redraws and returns 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the counter is raised only
-  while it is below 0x40 (the stop at 0x40 or above was never tested).
+  The summary before the check on recorded calls (2026-12-25): BBS draw state: while a byte counter is below 0x40,
+  raises it by 8. When chatbox flag mask 0x8 is set, it clears the selected request''s event flag if set, hides
+  the chatbox, rebuilds the request list and sets state 0x14. Each path redraws and returns 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the counter is raised only while it
+  is below 0x40 (the stop at 0x40 or above was never tested).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only reqBBS_cb_draw_813E0A4 calls it, and that caller is part of the same BBS draw callback
-    set. This fits a per-frame draw step for the request screen.
+  detail: Only reqBBS_cb_draw_813E0A4 calls it, and that caller is part of the same BBS draw callback set. This
+    fits a per-frame draw step for the request screen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E2AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code adds 8 to a window offset until it reaches 0x40, then sets the state byte to 0x14.
-    The flag test on bit 8 chooses between a list-refresh path and an entry-open path, and the entry-open
-    path sets the state byte to 0x14.
+  detail: The code adds 8 to a window offset until it reaches 0x40, then sets the state byte to 0x14. The flag test
+    on bit 8 chooses between a list-refresh path and an entry-open path, and the entry-open path sets the state
+    byte to 0x14.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry index is built from the page position plus the cursor position and used to index a
-    table of event flag IDs. If that event flag is set, the code clears it and decrements a byte at r5+5,
-    which looks like a count of unread or new entries.
+  detail: The entry index is built from the page position plus the cursor position and used to index a table of
+    event flag IDs. If that event flag is set, the code clears it and decrements a byte at r5+5, which looks like
+    a count of unread or new entries.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If the byte at +6 of Unk2009740 is below 0x40, it adds 8, stores that value >> 4 at +4, and
-    writes 0x1B to Unk200f3a0+9. After chatbox_mask_eFlags2009F38(8), beq goes to loc_813E320, which only
-    calls reqBBS_813E534 and reqBBS_813ED40 and returns 0. Otherwise the index is PagePos + CursorPos.
-    The flag is reqBBS_eRequestEntriesIDs[index] plus the word at +0xC of the pointer at r5+0x28, and
-    it is cleared if TestEventFlag finds it set. It then calls chatbox_8040818 and reqBBS_813E834, writes
-    0x14 to r5+0, 6 to r5+8 and 0xF7, 4, 0x40 to Unk2009740 +0, +4, +6, and calls reqBBS_813E534 and reqBBS_813E890.
+  detail: If the byte at +6 of Unk2009740 is below 0x40, it adds 8, stores that value >> 4 at +4, and writes 0x1B
+    to Unk200f3a0+9. After chatbox_mask_eFlags2009F38(8), beq goes to loc_813E320, which only calls reqBBS_813E534
+    and reqBBS_813ED40 and returns 0. Otherwise the index is PagePos + CursorPos. The flag is reqBBS_eRequestEntriesIDs[index]
+    plus the word at +0xC of the pointer at r5+0x28, and it is cleared if TestEventFlag finds it set. It then calls
+    chatbox_8040818 and reqBBS_813E834, writes 0x14 to r5+0, 6 to r5+8 and 0xF7, 4, 0x40 to Unk2009740 +0, +4, +6,
+    and calls reqBBS_813E534 and reqBBS_813E890.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Byte +6 of Unk2009740 gets +8 while below 0x40, byte +4 gets that value >> 4, and byte +9 of
-    Unk200f3a0 is set to 0x1B. `mov r0, #8; bl chatbox_mask_eFlags2009F38; beq loc_813E320`: when the
-    flag is clear it only calls reqBBS_813E534 and reqBBS_813ED40. The flag is reqBBS_eRequestEntriesIDs[PagePos+CursorPos]
-    plus the word at [r5+0x28]+0xC. ClearEventFlag runs only if TestEventFlag reports it set. It then
-    calls chatbox_8040818 and reqBBS_813E834, writes 0x14 to [r5] and 6 to [r5+8], sets Unk2009740 bytes
-    +0, +4 and +6 to 0xF7, 4 and 0x40, and calls reqBBS_813E534 and reqBBS_813E890.'
+  detail: 'Byte +6 of Unk2009740 gets +8 while below 0x40, byte +4 gets that value >> 4, and byte +9 of Unk200f3a0
+    is set to 0x1B. `mov r0, #8; bl chatbox_mask_eFlags2009F38; beq loc_813E320`: when the flag is clear it only
+    calls reqBBS_813E534 and reqBBS_813ED40. The flag is reqBBS_eRequestEntriesIDs[PagePos+CursorPos] plus the word
+    at [r5+0x28]+0xC. ClearEventFlag runs only if TestEventFlag reports it set. It then calls chatbox_8040818 and
+    reqBBS_813E834, writes 0x14 to [r5] and 6 to [r5+8], sets Unk2009740 bytes +0, +4 and +6 to 0xF7, 4 and 0x40,
+    and calls reqBBS_813E534 and reqBBS_813E890.'
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Byte +6 of the Unk2009740 block grows by 8 while below 0x40, and its value shifted right by
-    4 goes to byte +4.
+  detail: Byte +6 of the Unk2009740 block grows by 8 while below 0x40, and its value shifted right by 4 goes to
+    byte +4.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E2AC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On the flag path, the request at PagePos plus CursorPos has its event flag tested and cleared.
-    Then chatbox_8040818 and reqBBS_813E834 run and 0x14 is stored to the state byte at r5.
+  detail: On the flag path, the request at PagePos plus CursorPos has its event flag tested and cleared. Then chatbox_8040818
+    and reqBBS_813E834 run and 0x14 is stored to the state byte at r5.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The flag path ends with reqBBS_813E534 and reqBBS_813E890. The other path calls reqBBS_813E534
-    and reqBBS_813ED40. Both set r0 to 0.
+  detail: The flag path ends with reqBBS_813E534 and reqBBS_813E890. The other path calls reqBBS_813E534 and reqBBS_813ED40.
+    Both set r0 to 0.
   refs:
   - cport/src/game/reqBBS.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_draw_813E2AC
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 49
   predictions:
   - when: u8(u32(r10 + 0x20) + 6) < 0x40 and result(chatbox_mask_eFlags2009F38, 0) == 0
@@ -103,15 +101,14 @@ evidence:
     then: calls(chatbox_mask_eFlags2009F38) >= 1 and arg(chatbox_mask_eFlags2009F38, 0) == 8
     round: 2
   - when: result(chatbox_mask_eFlags2009F38, 0) == 0
-    then: calls(reqBBS_813E534) == 1 and calls(reqBBS_813ED40) == 1 and calls(CopyBackgroundTiles) >=
-      1
+    then: calls(reqBBS_813E534) == 1 and calls(reqBBS_813ED40) == 1 and calls(CopyBackgroundTiles) >= 1
     round: 2
   - when: '1'
     then: out(r0) == 0
     round: 2
 open_questions:
-- The context does not show what chatbox flag mask 0x8 signals, what the per-request event flag stands
-  for, or what the counter at Unk2009740+6 drives.
+- The context does not show what chatbox flag mask 0x8 signals, what the per-request event flag stands for, or what
+  the counter at Unk2009740+6 drives.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -136,9 +133,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: BBS draw state: while a byte counter is below 0x40, raises it by 8. When chatbox flag
-    mask 0x8 is set, it clears the selected request''s event flag if set, hides the chatbox, rebuilds
-    the request list and sets state 0x14. Each path redraws and returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: BBS draw state: while a byte counter is below 0x40, raises it by 8. When chatbox flag mask 0x8 is set,
+    it clears the selected request''s event flag if set, hides the chatbox, rebuilds the request list and sets state
+    0x14. Each path redraws and returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,85 +2,82 @@ name: battle_setObjectByte0ByCountAndPos_811B6E0
 address: '0x0811B6E0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_setObjectByte0ByCountAndPos_811B6E0. Shows or hides one row sprite of
-  a scrolling list: it sets the first byte of the record at r5 to 0x23 (shown) if min(h,1)+b >= 2, entry
-  h+b-2 is below the count at 0x203779E, and the signed halfword at r5+0x14 is above 0x14 and at most
-  0x80, and otherwise to 1 (hidden). Here h is the halfword at 0x20377A4 and b is the byte at r5+4.'
-details: 'Earlier reading by a model, judged not quite right: Checks an object''s screen position and
-  a shared slot range, then sets the object''s state byte to 0x23 when it is in range or to 1 when it
-  is not
+summary: 'Proposed name: battle_setObjectByte0ByCountAndPos_811B6E0. Shows or hides one row sprite of a scrolling
+  list: it sets the first byte of the record at r5 to 0x23 (shown) if min(h,1)+b >= 2, entry h+b-2 is below the
+  count at 0x203779E, and the signed halfword at r5+0x14 is above 0x14 and at most 0x80, and otherwise to 1 (hidden).
+  Here h is the halfword at 0x20377A4 and b is the byte at r5+4.'
+details: 'Earlier reading by a model, judged not quite right: Checks an object''s screen position and a shared slot
+  range, then sets the object''s state byte to 0x23 when it is in range or to 1 when it is not
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_setObjectByte0ByCountAndPos_811B6E0.
-  Sets byte +0 of the object at r5 to 0x23 if min(h,1)+b >= 2, h+b-2 < the halfword at 0x203779E, and
-  the signed halfword at r5+0x14 is above 0x14 and at most 0x80. Otherwise it sets the byte to 1 (h =
-  halfword at 0x20377A4, b = byte r5+4).
+  Sets byte +0 of the object at r5 to 0x23 if min(h,1)+b >= 2, h+b-2 < the halfword at 0x203779E, and the signed
+  halfword at r5+0x14 is above 0x14 and at most 0x80. Otherwise it sets the byte to 1 (h = halfword at 0x20377A4,
+  b = byte r5+4).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a signed halfword at object offset 0x14 and returns early unless it lies
-    between 0x14 and 0x80, which looks like a horizontal on-screen window. Both branches end by storing
-    a new value into the object's state byte at [r5], with 0x23 on success and 1 on failure.
+  detail: The function reads a signed halfword at object offset 0x14 and returns early unless it lies between 0x14
+    and 0x80, which looks like a horizontal on-screen window. Both branches end by storing a new value into the
+    object's state byte at [r5], with 0x23 on success and 1 on failure.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function also compares values from the shared block unk_2037780 (offsets 0x24 and 0x1e)
-    with an offset from the object's byte at +4. This suggests a slot or count check that gates the state
-    change.
+  detail: The function also compares values from the shared block unk_2037780 (offsets 0x24 and 0x1e) with an offset
+    from the object's byte at +4. This suggests a slot or count check that gates the state change.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stateSpriteSetupHandler runs it as a step of a state handler, and battle_updatePopupDelay
-    and object_scaleGrowStep also call it. It works as a shared state-gating step for battle object sprites
-    and popups.
+  detail: battle_stateSpriteSetupHandler runs it as a step of a state handler, and battle_updatePopupDelay and object_scaleGrowStep
+    also call it. It works as a shared state-gating step for battle object sprites and popups.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6E0|battleObject_checkVisibleAndSetState_811B6E0'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 is h capped at 1, then adds byte [r5,#4] and subtracts 2; blt goes to the path that stores
-    1. cmp of h+b-2 with [r2,#0x1e] uses bge to the store of 1. ldrsh at r5+0x14 is checked with ble #0x14
-    and bgt #0x80; in range stores 0x23.'
+  detail: 'r0 is h capped at 1, then adds byte [r5,#4] and subtracts 2; blt goes to the path that stores 1. cmp
+    of h+b-2 with [r2,#0x1e] uses bge to the store of 1. ldrsh at r5+0x14 is checked with ble #0x14 and bgt #0x80;
+    in range stores 0x23.'
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly clamps h to at most 1, adds byte r5+4, subtracts 2 and fails if negative. It then
-    fails if h+b-2 is greater than or equal to the halfword at r2+0x1E.
+  detail: The assembly clamps h to at most 1, adds byte r5+4, subtracts 2 and fails if negative. It then fails if
+    h+b-2 is greater than or equal to the halfword at r2+0x1E.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B6E0' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The signed halfword at r5+0x14 must be above 0x14 and at most 0x80 for strb 0x23 to [r5]. Every
-    other path stores 1.
+  detail: The signed halfword at r5+0x14 must be above 0x14 and at most 0x80 for strb 0x23 to [r5]. Every other
+    path stores 1.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callers listed run it as a step before sprite setup, which is consistent with setting the
-    object's first byte.
+  detail: The callers listed run it as a step before sprite setup, which is consistent with setting the object's
+    first byte.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setObjectByte0ByCountAndPos_811B6E0
-  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: link_program.a 0 1 2 3 4 5 6 7
   predictions:
   - when: '1'
-    then: after(u8(r5)) == (35 if (min(u16(0x20377A4), 1) + u8(r5+4) >= 2 and u16(0x20377A4) + u8(r5+4)
-      - 2 < u16(0x203779E) and s16(r5+20) > 20 and s16(r5+20) <= 128) else 1)
+    then: after(u8(r5)) == (35 if (min(u16(0x20377A4), 1) + u8(r5+4) >= 2 and u16(0x20377A4) + u8(r5+4) - 2 < u16(0x203779E)
+      and s16(r5+20) > 20 and s16(r5+20) <= 128) else 1)
     round: 3
-  - when: min(u16(0x20377A4), 1) + u8(r5+4) >= 2 and u16(0x20377A4) + u8(r5+4) - 2 < u16(0x203779E) and
-      s16(r5+20) > 20 and s16(r5+20) <= 128
+  - when: min(u16(0x20377A4), 1) + u8(r5+4) >= 2 and u16(0x20377A4) + u8(r5+4) - 2 < u16(0x203779E) and s16(r5+20)
+      > 20 and s16(r5+20) <= 128
     then: after(u8(r5)) == 35
     round: 3
   - when: u16(0x20377A4) + u8(r5+4) - 2 >= u16(0x203779E)
@@ -96,8 +93,8 @@ evidence:
     then: stores() <= 1
     round: 3
 open_questions:
-- The context does not show what the halfwords at 0x20377A4 and 0x203779E, byte +4, halfword +0x14, or
-  the values 1 and 0x23 stand for. It also does not show whether any caller uses the value left in r2.
+- The context does not show what the halfwords at 0x20377A4 and 0x203779E, byte +4, halfword +0x14, or the values
+  1 and 0x23 stand for. It also does not show whether any caller uses the value left in r2.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -122,12 +119,15 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_setObjectByte0ByCountAndPos_811B6E0. Sets byte +0 of the object
-    at r5 to 0x23 if min(h,1)+b >= 2, h+b-2 < the halfword at 0x203779E, and the signed halfword at r5+0x14
-    is above 0x14 and at most 0x80. Otherwise it sets the byte to 1 (h = halfword at 0x20377A4, b = byte
-    r5+4).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_setObjectByte0ByCountAndPos_811B6E0. Sets byte +0 of the object at r5 to 0x23 if
+    min(h,1)+b >= 2, h+b-2 < the halfword at 0x203779E, and the signed halfword at r5+0x14 is above 0x14 and at
+    most 0x80. Otherwise it sets the byte to 1 (h = halfword at 0x20377A4, b = byte r5+4).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_811B6E0

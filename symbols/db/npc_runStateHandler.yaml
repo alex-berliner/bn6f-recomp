@@ -2,57 +2,52 @@ name: npc_runStateHandler
 address: '0x080A8394'
 kind: function
 status: confirmed
-summary: Runs the handler for an overworld actor's current state byte at [r5+8], such as 0, which initialises
-  a beast event actor, and 4, which does the guarded NPC update. The handler gets the work area at 0x02000B40
-  in r6, and its return value is passed back.
-interface: (r5 = actor object, [r5+8] = handler/state index) -> r0 = handler's return value; calls table
-  entry with r6 = unk_2000B40 work area
-details: 'Loads r6 with the fixed IWRAM buffer unk_2000B40, reads a byte index from [r5,#8] of the caller''s
-  object, and uses it to select one of three thumb pointers from the table at off_80A83A8. It performs
-  a tail-style call (mov lr, pc; bx r0) so the chosen handler returns here, then pops pc to return to
-  the caller. The three handlers are sub_80A83B8 (likely the setup/init state), npc_updateGuarded (per-frame
-  update), and ow_cleanupNpcAfterCutscene (teardown), so index 0..2 maps to init/run/cleanup phases of
-  an overworld NPC lifecycle.
+summary: Runs the handler for an overworld actor's current state byte at [r5+8], such as 0, which initialises a
+  beast event actor, and 4, which does the guarded NPC update. The handler gets the work area at 0x02000B40 in r6,
+  and its return value is passed back.
+interface: (r5 = actor object, [r5+8] = handler/state index) -> r0 = handler's return value; calls table entry with
+  r6 = unk_2000B40 work area
+details: 'Loads r6 with the fixed IWRAM buffer unk_2000B40, reads a byte index from [r5,#8] of the caller''s object,
+  and uses it to select one of three thumb pointers from the table at off_80A83A8. It performs a tail-style call
+  (mov lr, pc; bx r0) so the chosen handler returns here, then pops pc to return to the caller. The three handlers
+  are sub_80A83B8 (likely the setup/init state), npc_updateGuarded (per-frame update), and ow_cleanupNpcAfterCutscene
+  (teardown), so index 0..2 maps to init/run/cleanup phases of an overworld NPC lifecycle.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches an NPC/actor handler by indexing
-  a 3-entry thumb jump table at off_80A83A8 with a byte from [r5,#8], passing unk_2000B40 in r6 to the
-  chosen handler.
+  The summary before the check on recorded calls (2026-12-25): Dispatches an NPC/actor handler by indexing a 3-entry
+  thumb jump table at off_80A83A8 with a byte from [r5,#8], passing unk_2000B40 in r6 to the chosen handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 cleans up the NPC after
-  a cutscene.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 cleans up the NPC after a cutscene.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'off_80A83A8: table of exactly 3 handlers: sub_80A83B8+1, npc_updateGuarded+1, ow_cleanupNpcAfterCutscene+1
-    — a 3-phase lifecycle; ldrb r1,[r5,#8]; ldr r0,[off_80A83A8,r1] — state/handler id taken from offset
-    8 of the passed object; ldr r6,=unk_2000B40 before bx — shared IWRAM work area handed to every handler;
-    mov lr,pc; bx r0 ... pop {pc} — plain dispatcher that relays the handler''s return; callee ow_cleanupNpcAfterCutscene
-    ties the lifecycle to cutscene-scoped overworld NPCs'
+    — a 3-phase lifecycle; ldrb r1,[r5,#8]; ldr r0,[off_80A83A8,r1] — state/handler id taken from offset 8 of the
+    passed object; ldr r6,=unk_2000B40 before bx — shared IWRAM work area handed to every handler; mov lr,pc; bx
+    r0 ... pop {pc} — plain dispatcher that relays the handler''s return; callee ow_cleanupNpcAfterCutscene ties
+    the lifecycle to cutscene-scoped overworld NPCs'
   refs:
   - bn6f/asm/asm29.s:6349
   reproduce: python3 tools/asmcat.py 0x080A8394
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The dispatch via a 3-entry table (sub_80A83B8, npc_updateGuarded, ow_cleanupNpcAfterCutscene) and
-    IWRAM buffer unk_2000B40 match the proposal, but the init/cleanup interpretation is unsupported: the
-    code has no known callers or callees, and sub_80A83B8''s role as ''setup/init state'' is speculative.
-    The three entries could equally be three distinct per-frame states rather than init/run/cleanup phases.
-    The prefix and lowerCamel form are fine, but the summary overclaims the lifecycle interpretation.;
-    run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The dispatch
+    via a 3-entry table (sub_80A83B8, npc_updateGuarded, ow_cleanupNpcAfterCutscene) and IWRAM buffer unk_2000B40
+    match the proposal, but the init/cleanup interpretation is unsupported: the code has no known callers or callees,
+    and sub_80A83B8''s role as ''setup/init state'' is speculative. The three entries could equally be three distinct
+    per-frame states rather than init/run/cleanup phases. The prefix and lowerCamel form are fine, but the summary
+    overclaims the lifecycle interpretation.; run wf investigate investigate-20261018-222121; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check npc_runStateHandler
-  result: 4 predictions held on every call that met their condition (14 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3; beastsp_r2a 1 2 3 222 458; beastsp_r2b 1 2 3 170 171 250
   predictions:
   - when: u8(r5 + 8) == 0
@@ -73,11 +68,11 @@ open_questions:
 - what sub_80A83B8 initializes (likely writes unk_2000B40 layout)
 - which callers set [r5+8] and what structure r5 points to
 - whether unk_2000B40 is global scratch or per-actor
-- 'The dispatch via a 3-entry table (sub_80A83B8, npc_updateGuarded, ow_cleanupNpcAfterCutscene) and IWRAM
-  buffer unk_2000B40 match the proposal, but the init/cleanup interpretation is unsupported: the code
-  has no known callers or callees, and sub_80A83B8''s role as ''setup/init state'' is speculative. The
-  three entries could equally be three distinct per-frame states rather than init/run/cleanup phases.
-  The prefix and lowerCamel form are fine, but the summary overclaims the lifecycle interpretation.'
+- 'The dispatch via a 3-entry table (sub_80A83B8, npc_updateGuarded, ow_cleanupNpcAfterCutscene) and IWRAM buffer
+  unk_2000B40 match the proposal, but the init/cleanup interpretation is unsupported: the code has no known callers
+  or callees, and sub_80A83B8''s role as ''setup/init state'' is speculative. The three entries could equally be
+  three distinct per-frame states rather than init/run/cleanup phases. The prefix and lowerCamel form are fine,
+  but the summary overclaims the lifecycle interpretation.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -90,10 +85,14 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches an NPC/actor handler by indexing a 3-entry thumb jump table at off_80A83A8
-    with a byte from [r5,#8], passing unk_2000B40 in r6 to the chosen handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches an NPC/actor handler by indexing a 3-entry thumb jump table at off_80A83A8 with a byte from
+    [r5,#8], passing unk_2000B40 in r6 to the chosen handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A8394

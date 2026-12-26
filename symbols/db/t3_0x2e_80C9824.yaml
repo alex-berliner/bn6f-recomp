@@ -2,31 +2,30 @@ name: t3_0x2e_80C9824
 address: '0x080C9824'
 kind: function
 status: confirmed
-summary: 'Per-frame handler of this type 3 battle object (an attack''s collision object): by CurState
-  it initializes the attack sprite and collision (0, which also runs the collision panel state update
-  in the same frame) or updates the collision panel state (4), then updates the sprite.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame dispatcher for this battle
-  object: it runs one of three state handlers based on the current state, then updates the sprite.
+summary: 'Per-frame handler of this type 3 battle object (an attack''s collision object): by CurState it initializes
+  the attack sprite and collision (0, which also runs the collision panel state update in the same frame) or updates
+  the collision panel state (4), then updates the sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame dispatcher for this battle object:
+  it runs one of three state handlers based on the current state, then updates the sprite.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys the object (state
-  8).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys the object (state 8).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads oBattleObject_CurState and uses it as a byte offset into a table of three
-    handler pointers. The handlers are sub_80C9848, object_updateCollisionPanelState and object_genericDestroy.
-    After the handler returns, it calls object_updateSprite.
+  detail: The function reads oBattleObject_CurState and uses it as a byte offset into a table of three handler pointers.
+    The handlers are sub_80C9848, object_updateCollisionPanelState and object_genericDestroy. After the handler
+    returns, it calls object_updateSprite.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state byte is used directly as an offset into a table of 32-bit words. This suggests the
-    valid state values are 0, 4 and 8, although this is inferred from the code and not confirmed.
+  detail: The state byte is used directly as an offset into a table of 32-bit words. This suggests the valid state
+    values are 0, 4 and 8, although this is inferred from the code and not confirmed.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The handlers do three different jobs: an unnamed update (sub_80C9848), a per-frame panel and
-    collision tick, and a generic destructor that releases resources.'
+  detail: 'The handlers do three different jobs: an unnamed update (sub_80C9848), a per-frame panel and collision
+    tick, and a generic destructor that releases resources.'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of t3_0x2e_80C9824 in bn6f.
@@ -34,14 +33,14 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x2e_80C9824
-  result: 4 predictions held on every call that met their condition (12 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1 2 3 61 62 122; beastsp_r7 1 2; beastsp_r8 1 59; beastsp_r9 1
   predictions:
   - when: '1'
@@ -68,8 +67,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame dispatcher for this battle object: it runs one of three state handlers based
-    on the current state, then updates the sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame dispatcher for this battle object: it runs one of three state handlers based on the current state,
+    then updates the sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

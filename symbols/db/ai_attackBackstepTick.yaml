@@ -2,66 +2,62 @@ name: ai_attackBackstepTick
 address: '0x080EE6A4'
 kind: function
 status: confirmed
-summary: 'Per-frame backstep of an AI attack: while XVelocity is nonzero it moves the object backward
-  by front direction times XVelocity and slows XVelocity by 0x8000, counting down StepTimer. When the
-  timer runs out it re-snaps the object to its panel and, if AttackVariant is zero or AttackBoost2 is
-  4, clears TempAttackObjectPtr and exits the attack state.'
+summary: 'Per-frame backstep of an AI attack: while XVelocity is nonzero it moves the object backward by front direction
+  times XVelocity and slows XVelocity by 0x8000, counting down StepTimer. When the timer runs out it re-snaps the
+  object to its panel and, if AttackVariant is zero or AttackBoost2 is 4, clears TempAttackObjectPtr and exits the
+  attack state.'
 interface: (r5 = battle object, r7 = oAIAttackVars struct, implicit) -> void; no return value
 details: 'Each call reads the object''s facing multiplier via object_getFrontDirection and applies oBattleObject_XVelocity
-  to oBattleObject_X (X -= dir*vel), then lowers the velocity by 0x8000 each tick — so the backward drift
-  accelerates and a zero velocity is skipped. While oAIAttackVars_StepTimer is still positive nothing
-  else happens. When the timer goes negative it calls object_setCoordinatesFromPanels to re-snap pixel
-  X/Y to the panel grid, then checks oAIAttackVars_AttackVariant: on tier >0 with AttackBoost2 < 4 it
-  increments AttackBoost2, on reaching 4 sets SubStepIndex=1 and writes HitElement=4. On tier 0 (or boost
-  maxed out... only tier 0 takes the exit path) it stores NULL into oAIData_TempAttackObjectPtr and calls
-  object_exitAttackState. The trailing dword 0xFFF40000 appears unrelated to this body.
+  to oBattleObject_X (X -= dir*vel), then lowers the velocity by 0x8000 each tick — so the backward drift accelerates
+  and a zero velocity is skipped. While oAIAttackVars_StepTimer is still positive nothing else happens. When the
+  timer goes negative it calls object_setCoordinatesFromPanels to re-snap pixel X/Y to the panel grid, then checks
+  oAIAttackVars_AttackVariant: on tier >0 with AttackBoost2 < 4 it increments AttackBoost2, on reaching 4 sets SubStepIndex=1
+  and writes HitElement=4. On tier 0 (or boost maxed out... only tier 0 takes the exit path) it stores NULL into
+  oAIData_TempAttackObjectPtr and calls object_exitAttackState. The trailing dword 0xFFF40000 appears unrelated
+  to this body.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame tick that pushes the acting AI
-  object backward by dir*XVelocity (accelerating as velocity grows by 0x8000/tick) and, on StepTimer expiry,
-  re-snaps to the panel grid, then either accumulates AttackBoost2 toward 4 (and sets HitElement=4 and
-  SubStepIndex=1 when full) on higher AI tiers, or clears TempAttackObjectPtr and exits the attack state.
+  The summary before the check on recorded calls (2026-12-25): Per-frame tick that pushes the acting AI object backward
+  by dir*XVelocity (accelerating as velocity grows by 0x8000/tick) and, on StepTimer expiry, re-snaps to the panel
+  grid, then either accumulates AttackBoost2 toward 4 (and sets HitElement=4 and SubStepIndex=1 when full) on higher
+  AI tiers, or clears TempAttackObjectPtr and exits the attack state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if AttackVariant is nonzero
-  and AttackBoost2 is not yet 4, it increments AttackBoost2; setting SubStepIndex to 1 on reaching 4;
-  sets HitElement to 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if AttackVariant is nonzero and AttackBoost2
+  is not yet 4, it increments AttackBoost2; setting SubStepIndex to 1 on reaching 4; sets HitElement to 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_getFrontDirection then X -= dir*XVelocity and XVelocity -= 0x8000: accelerating backward
-    movement (0x80EE6A8-0x80EE6BC); StepTimer decrement with bge skip, then object_setCoordinatesFromPanels
-    on expiry: per-frame tick with panel snap (0x80EE6BE-0x80EE6C2); AiDifficultyTier/AttackBoost2<4 increment
-    chain ending in SubStepIndex=1 and HitElement=4 (0x80EE6C6-0x80EE6EC); else path clears oAIData_TempAttackObjectPtr
-    and bl object_exitAttackState (0x80EE6E8-0x80EE6F0); uses only oAIAttackVars_* and oBattleObject_*
-    fields, matching AI attack-state handlers'
+  detail: 'bl object_getFrontDirection then X -= dir*XVelocity and XVelocity -= 0x8000: accelerating backward movement
+    (0x80EE6A8-0x80EE6BC); StepTimer decrement with bge skip, then object_setCoordinatesFromPanels on expiry: per-frame
+    tick with panel snap (0x80EE6BE-0x80EE6C2); AiDifficultyTier/AttackBoost2<4 increment chain ending in SubStepIndex=1
+    and HitElement=4 (0x80EE6C6-0x80EE6EC); else path clears oAIData_TempAttackObjectPtr and bl object_exitAttackState
+    (0x80EE6E8-0x80EE6F0); uses only oAIAttackVars_* and oBattleObject_* fields, matching AI attack-state handlers'
   refs:
   - bn6f/asm/asm31.s:118111
   - 0x0800E2CA object_getFrontDirection
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EE6A4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposal is mostly correct: the drift, velocity decrement, panel re-snap, tier-based boost increment,
-    and exit path all match the asm (e.g. lines at loc_80EE6BE/loc_80EE6E8). However, the proposal misreads
-    the velocity math: `dword_80EE6F8 = 0x8000` is *subtracted from r1*, so velocity *increases* by 0x8000
-    each tick (accelerating backward), not ''lowers''. Also, HitElement=4 is written unconditionally after
-    the tier-0/beq branch sets it for both the boost case and the fall-through, not only on reaching 4
-    — and the exit path is taken on tier==0 OR AttackBoost2==4, not only tier 0.; run wf investigate investigate-20261018-235109;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposal
+    is mostly correct: the drift, velocity decrement, panel re-snap, tier-based boost increment, and exit path all
+    match the asm (e.g. lines at loc_80EE6BE/loc_80EE6E8). However, the proposal misreads the velocity math: `dword_80EE6F8
+    = 0x8000` is *subtracted from r1*, so velocity *increases* by 0x8000 each tick (accelerating backward), not
+    ''lowers''. Also, HitElement=4 is written unconditionally after the tier-0/beq branch sets it for both the boost
+    case and the fall-through, not only on reaching 4 — and the exit path is taken on tier==0 OR AttackBoost2==4,
+    not only tier 0.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by
+    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackBackstepTick
-  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 7 8 31; scn_c11_4 1 2 7 8 31
   predictions:
   - when: AIAttackVars(r7).StepTimer > 0
@@ -83,20 +79,20 @@ evidence:
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0 and (AIAttackVars(r7).AttackVariant == 0 or AIAttackVars(r7).AttackBoost2
       == 4)
-    then: calls(object_exitAttackState) == 1 and after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr)
-      == 0
+    then: calls(object_exitAttackState) == 1 and after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr) ==
+      0
     round: 2
 open_questions:
 - No caller is known, so it is unclear which AI attack routine schedules this tick or what initial XVelocity/StepTimer
   values it passes
 - The meaning of HitElement=4 and SubStepIndex=1 at full boost count is not shown here
 - Whether dword_80EE6F4 (0xFFF40000) belongs to this function or a neighbor is unresolved
-- 'The proposal is mostly correct: the drift, velocity decrement, panel re-snap, tier-based boost increment,
-  and exit path all match the asm (e.g. lines at loc_80EE6BE/loc_80EE6E8). However, the proposal misreads
-  the velocity math: `dword_80EE6F8 = 0x8000` is *subtracted from r1*, so velocity *increases* by 0x8000
-  each tick (accelerating backward), not ''lowers''. Also, HitElement=4 is written unconditionally after
-  the tier-0/beq branch sets it for both the boost case and the fall-through, not only on reaching 4 —
-  and the exit path is taken on tier==0 OR AttackBoost2==4, not only tier 0.'
+- 'The proposal is mostly correct: the drift, velocity decrement, panel re-snap, tier-based boost increment, and
+  exit path all match the asm (e.g. lines at loc_80EE6BE/loc_80EE6E8). However, the proposal misreads the velocity
+  math: `dword_80EE6F8 = 0x8000` is *subtracted from r1*, so velocity *increases* by 0x8000 each tick (accelerating
+  backward), not ''lowers''. Also, HitElement=4 is written unconditionally after the tier-0/beq branch sets it for
+  both the boost case and the fall-through, not only on reaching 4 — and the exit path is taken on tier==0 OR AttackBoost2==4,
+  not only tier 0.'
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -109,12 +105,16 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame tick that pushes the acting AI object backward by dir*XVelocity (accelerating
-    as velocity grows by 0x8000/tick) and, on StepTimer expiry, re-snaps to the panel grid, then either
-    accumulates AttackBoost2 toward 4 (and sets HitElement=4 and SubStepIndex=1 when full) on higher AI
-    tiers, or clears TempAttackObjectPtr and exits the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame tick that pushes the acting AI object backward by dir*XVelocity (accelerating as velocity grows
+    by 0x8000/tick) and, on StepTimer expiry, re-snaps to the panel grid, then either accumulates AttackBoost2 toward
+    4 (and sets HitElement=4 and SubStepIndex=1 when full) on higher AI tiers, or clears TempAttackObjectPtr and
+    exits the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE6A4

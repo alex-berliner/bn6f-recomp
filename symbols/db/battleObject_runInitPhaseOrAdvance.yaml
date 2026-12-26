@@ -3,49 +3,46 @@ address: '0x080E7EE0'
 kind: function
 status: confirmed
 summary: On its first run it spawns a child object on the object's panel through battleObject_spawnChildOnPanel_80BCCDC
-  and marks the phase initialized. When Param2 is 0 it advances to action 0x0C and clears the phase and
-  its initialization.
+  and marks the phase initialized. When Param2 is 0 it advances to action 0x0C and clears the phase and its initialization.
 interface: (r5 = battleObject*) -> void; uses r0,r1,r2,r3,r6,r7 as scratch
-details: 'On entry, if oBattleObject_PhaseInitialized is 0, it gathers the object''s panel coordinates
-  (PanelX, PanelY), its Element, and an aggregate of oBattleObject_DamageAndStaminaDamageCounterDisabler
-  plus oBattleObject_Z16Save, then calls sub_80BCCDC to perform an initialization using a pointer built
-  at r5+5 and the RelatedObject1Ptr. It marks the phase as initialized by writing 4 to PhaseInitialized.
-  After init, if oBattleObject_Param2 is 0, it sets CurAction=0xC and clears CurPhaseAndPhaseInitialized,
-  otherwise it returns. The function name reflects the conditional init-then-advance pattern.
+details: 'On entry, if oBattleObject_PhaseInitialized is 0, it gathers the object''s panel coordinates (PanelX,
+  PanelY), its Element, and an aggregate of oBattleObject_DamageAndStaminaDamageCounterDisabler plus oBattleObject_Z16Save,
+  then calls sub_80BCCDC to perform an initialization using a pointer built at r5+5 and the RelatedObject1Ptr. It
+  marks the phase as initialized by writing 4 to PhaseInitialized. After init, if oBattleObject_Param2 is 0, it
+  sets CurAction=0xC and clears CurPhaseAndPhaseInitialized, otherwise it returns. The function name reflects the
+  conditional init-then-advance pattern.
 
 
   The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s panel-position-related
   state on first execution, then advances to action 0xC if the current Param2 is 0
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the Param2 == 0 advance also
-  happens on the first run.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the Param2 == 0 advance also happens
+  on the first run.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: PhaseInitialized byte at r5 is checked and only set to 4 on first call (asm 2,18); sub_80BCCDC
-    called with PanelX, PanelY, Element and damage+Z16 aggregate (asm 5-13); RelatedObject1Ptr (r5+0x...)
-    and r5+5 are passed to the initializer (asm 12-14); On re-entry, Param2==0 forces CurAction=0xC and
-    clears CurPhaseAndPhaseInitialized (asm 21-25); No callers known — function is reached only as a phase
-    handler, purpose inferred from fields
+  detail: PhaseInitialized byte at r5 is checked and only set to 4 on first call (asm 2,18); sub_80BCCDC called
+    with PanelX, PanelY, Element and damage+Z16 aggregate (asm 5-13); RelatedObject1Ptr (r5+0x...) and r5+5 are
+    passed to the initializer (asm 12-14); On re-entry, Param2==0 forces CurAction=0xC and clears CurPhaseAndPhaseInitialized
+    (asm 21-25); No callers known — function is reached only as a phase handler, purpose inferred from fields
   refs:
   - bn6f/asm/asm31.s:109124
   - 0x080BCCDC sub_80BCCDC
   reproduce: python3 tools/asmcat.py 0x080E7EE0
-  result: 'proposed by minimax/MiniMax-M3, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-023329'
+  result: 'proposed by minimax/MiniMax-M3, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-023329'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runInitPhaseOrAdvance
-  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 3 173; scn_w4b_r9_c121 1 3 173
   predictions:
   - when: '1'
@@ -85,10 +82,14 @@ changes:
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object''s panel-position-related state on first execution, then
-    advances to action 0xC if the current Param2 is 0'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object''s panel-position-related state on first execution, then advances to action
+    0xC if the current Param2 is 0'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7EE0

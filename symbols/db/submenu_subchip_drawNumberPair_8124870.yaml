@@ -4,11 +4,11 @@ kind: function
 previous_names:
 - sub_8124870
 status: confirmed
-summary: 'Proposed name: submenu_subchip_drawNumberPair_8124870. Draws a pair of numbers: passes buffer
-  0x201C4B0 and the halfwords at r5+0x18 and r5+0x1A to scoreboard_buildScoreBcdTilemap_8120900, with
-  r3 = 0x3081E0 when the first number is at most a quarter (rounded down) of the second and 0x3071E0 otherwise.'
-interface: (no args; reads r5 SubMenu and r10 Toolkit) -> r0 = 2 (work restored to r5) ; blits a tilemap
-  row via CopyBackgroundTiles
+summary: 'Proposed name: submenu_subchip_drawNumberPair_8124870. Draws a pair of numbers: passes buffer 0x201C4B0
+  and the halfwords at r5+0x18 and r5+0x1A to scoreboard_buildScoreBcdTilemap_8120900, with r3 = 0x3081E0 when the
+  first number is at most a quarter (rounded down) of the second and 0x3071E0 otherwise.'
+interface: (no args; reads r5 SubMenu and r10 Toolkit) -> r0 = 2 (work restored to r5) ; blits a tilemap row via
+  CopyBackgroundTiles
 details: 'Reads the active-chip count from r5->0x18 and the current cursor/stack count from r5->0x1a
 
   (`ldrh r1, [r5,#0x18]` / `ldrh r2, [r5,#0x1a]`), right-shifts the cursor count by 2
@@ -35,13 +35,13 @@ details: 'Reads the active-chip count from r5->0x18 and the current cursor/stack
 
   display; the precise labels aren''t recoverable from this assembly alone.
 
-  Earlier reading by a model, judged not quite right: Re-renders the Sub-chip "amount" mini-tilemap row
-  on the sub-chip submenu using current cursor/stack counts.
+  Earlier reading by a model, judged not quite right: Re-renders the Sub-chip "amount" mini-tilemap row on the sub-chip
+  submenu using current cursor/stack counts.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: submenu_subchip_drawNumberPair_8124870.
-  Draws the sub-chip menu''s number pair from the halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0,
-  passing r3 = 0x3081E0 if the first is at most a quarter (rounded down) of the second, else 0x3071E0.
+  Draws the sub-chip menu''s number pair from the halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0, passing
+  r3 = 0x3081E0 if the first is at most a quarter (rounded down) of the second, else 0x3071E0.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the sub-chip menu''s.
@@ -50,14 +50,13 @@ details: 'Reads the active-chip count from r5->0x18 and the current cursor/stack
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `ldrh r1, [r5,#0x18]` / `ldrh r2, [r5,#0x1a]` read two u16s from the SubMenu struct (r5).\
-    \ - `lsr r3, r2, #2` followed by `cmp r3, r1` / `blt` chooses between two source buffers\n  `0x3071E0`\
-    \ (low) and `0x3081E0` (high), a thumb/fingered-count swap pattern.\n- Direct `bl` to `scoreboard_buildScoreBcdTilemap_8120900`\
-    \ which is documented as building\n  an 11x2 BCD-score tilemap and blitting it via CopyBackgroundTiles.\n\
-    - Captured-call exit r0=2 in both snapshots matches the `mov r4, #2` (priority terminator)\n  that\
-    \ helper consumes.\n- Both callers (`submenu_subchip_81242D8`, `submenu_subchip_init_8123F7C`) are\
-    \ submenu\n  sub-chip handlers that operate on the same r5 SubMenu, structurally consistent with\n\
-    \  \"re-render sub-chip count row\"."
+  detail: "- `ldrh r1, [r5,#0x18]` / `ldrh r2, [r5,#0x1a]` read two u16s from the SubMenu struct (r5). - `lsr r3,\
+    \ r2, #2` followed by `cmp r3, r1` / `blt` chooses between two source buffers\n  `0x3071E0` (low) and `0x3081E0`\
+    \ (high), a thumb/fingered-count swap pattern.\n- Direct `bl` to `scoreboard_buildScoreBcdTilemap_8120900` which\
+    \ is documented as building\n  an 11x2 BCD-score tilemap and blitting it via CopyBackgroundTiles.\n- Captured-call\
+    \ exit r0=2 in both snapshots matches the `mov r4, #2` (priority terminator)\n  that helper consumes.\n- Both\
+    \ callers (`submenu_subchip_81242D8`, `submenu_subchip_init_8123F7C`) are submenu\n  sub-chip handlers that\
+    \ operate on the same r5 SubMenu, structurally consistent with\n  \"re-render sub-chip count row\"."
   refs:
   - bn6f/asm/asm33.s
   reproduce: 'python3 tools/asmcat.py 0x08124870
@@ -69,15 +68,15 @@ evidence:
     '
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads two counts from the submenu struct, picks one of two tilemap sources by comparing the
-    quartered cursor count with the chip count, then calls scoreboard_buildScoreBcdTilemap_8120900 to
-    build the row into the background buffer.
+  detail: Reads two counts from the submenu struct, picks one of two tilemap sources by comparing the quartered
+    cursor count with the chip count, then calls scoreboard_buildScoreBcdTilemap_8120900 to build the row into the
+    background buffer.
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from submenu_subchip_init_8123F7C and from submenu_subchip_81242D8, which clamps the
-    cursor when the stack shrinks, so it refreshes the displayed amount after those changes.
+  detail: Called from submenu_subchip_init_8123F7C and from submenu_subchip_81242D8, which clamps the cursor when
+    the stack shrinks, so it refreshes the displayed amount after those changes.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124870|submenu_subchip_refreshAmountRow_8124870'
@@ -85,42 +84,42 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh r1,[r5,#0x18]; ldrh r2,[r5,#0x1a]; lsr r3,r2,#2; cmp r3,r1; blt keeps 0x3071E0, otherwise
-    r0 is loaded with 0x3081E0. r3 gets the chosen constant, r0 = unk_201C4B0, r4 = 2, r6 = 3, then bl
-    scoreboard_buildScoreBcdTilemap_8120900, described as drawing two 4-digit numbers with a separator.
-    Both callers are sub-chip submenu functions: submenu_subchip_init_8123F7C and submenu_subchip_81242D8.'
+  detail: 'ldrh r1,[r5,#0x18]; ldrh r2,[r5,#0x1a]; lsr r3,r2,#2; cmp r3,r1; blt keeps 0x3071E0, otherwise r0 is
+    loaded with 0x3081E0. r3 gets the chosen constant, r0 = unk_201C4B0, r4 = 2, r6 = 3, then bl scoreboard_buildScoreBcdTilemap_8120900,
+    described as drawing two 4-digit numbers with a separator. Both callers are sub-chip submenu functions: submenu_subchip_init_8123F7C
+    and submenu_subchip_81242D8.'
   refs:
   - cport/src/game/asm33.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads r5+0x18 into r1 and r5+0x1A into r2. It picks 0x3081E0 when (r2 >> 2) >=
-    r1 and 0x3071E0 otherwise, then calls the builder with r0 = 0x201C4B0, r4 = 2 and r6 = 3.
+  detail: The assembly loads r5+0x18 into r1 and r5+0x1A into r2. It picks 0x3081E0 when (r2 >> 2) >= r1 and 0x3071E0
+    otherwise, then calls the builder with r0 = 0x201C4B0, r4 = 2 and r6 = 3.
   refs:
   - cport/src/game/asm33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8124870' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The confirmed callee builds a tilemap of two 4-digit numbers, and both callers are sub-chip
-    submenu routines. The init caller reads current and max HP, which suggests the pair is HP, but the
-    context does not show that these two fields hold it.
+  detail: The confirmed callee builds a tilemap of two 4-digit numbers, and both callers are sub-chip submenu routines.
+    The init caller reads current and max HP, which suggests the pair is HP, but the context does not show that
+    these two fields hold it.
   refs:
   - cport/src/game/asm33.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_subchip_drawNumberPair_8124870
-  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1 129 130; beastsp_r8 1; scn_w4m_unl 1
   predictions:
   - when: '1'
-    then: calls(scoreboard_buildScoreBcdTilemap_8120900) == 1 and arg(scoreboard_buildScoreBcdTilemap_8120900,
-      0) == 0x201C4B0
+    then: calls(scoreboard_buildScoreBcdTilemap_8120900) == 1 and arg(scoreboard_buildScoreBcdTilemap_8120900, 0)
+      == 0x201C4B0
     round: 3
   - when: '1'
     then: arg(scoreboard_buildScoreBcdTilemap_8120900, 1) == u16(r5 + 0x18) and arg(scoreboard_buildScoreBcdTilemap_8120900,
@@ -133,9 +132,9 @@ evidence:
     then: arg(scoreboard_buildScoreBcdTilemap_8120900, 3) == 0x3071E0
     round: 3
 open_questions:
-- The code here does not show what the two halfwords are. The init caller's description mentions current
-  and max HP, which would fit a low HP display at a quarter or less, but the store to +0x18 and +0x1A
-  is not shown. The effect of the two r3 constants is also not shown.
+- The code here does not show what the two halfwords are. The init caller's description mentions current and max
+  HP, which would fit a low HP display at a quarter or less, but the store to +0x18 and +0x1A is not shown. The
+  effect of the two r3 constants is also not shown.
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
 changes:
@@ -164,9 +163,13 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: submenu_subchip_drawNumberPair_8124870. Draws the sub-chip menu''s number
-    pair from the halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0, passing r3 = 0x3081E0 if the
-    first is at most a quarter (rounded down) of the second, else 0x3071E0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: submenu_subchip_drawNumberPair_8124870. Draws the sub-chip menu''s number pair from the
+    halfwords at r5+0x18 and r5+0x1A into buffer 0x201C4B0, passing r3 = 0x3081E0 if the first is at most a quarter
+    (rounded down) of the second, else 0x3071E0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

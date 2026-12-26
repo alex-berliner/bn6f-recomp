@@ -2,57 +2,53 @@ name: ai_attackWaitEnd
 address: '0x080F15AA'
 kind: function
 status: confirmed
-summary: 'Final AI attack step that pauses before ending the attack: on first entry (AttackElement 0)
-  it sets AttackElement to 4 and StepTimer to 30; later calls count StepTimer down and, when it runs out,
-  call object_exitAttackState.'
-interface: (r0 = latched attack element read from oAIAttackVars_AttackElement, r7 = AI attack vars base,
-  r5 = battle object) -> r0 clobbered; sets AttackElement=4, StepTimer=30, then CurAnim=0 and exits attack
-  state
-details: 'On first invocation (AttackElement == 0) it latches element 4 into oAIAttackVars_AttackElement
-  and stores 30 into the StepTimer halfword, effectively arming a 30-frame delay. On subsequent runs it
-  decrements StepTimer and keeps returning until it hits zero. Once the timer expires it writes animation
-  0 to oBattleObject_CurAnim and tail-calls object_exitAttackState to leave the attack state. It is a
-  stateful per-frame tick whose phase is remembered via AttackElement, a common pattern in the AI attack-var
-  block.
+summary: 'Final AI attack step that pauses before ending the attack: on first entry (AttackElement 0) it sets AttackElement
+  to 4 and StepTimer to 30; later calls count StepTimer down and, when it runs out, call object_exitAttackState.'
+interface: (r0 = latched attack element read from oAIAttackVars_AttackElement, r7 = AI attack vars base, r5 = battle
+  object) -> r0 clobbered; sets AttackElement=4, StepTimer=30, then CurAnim=0 and exits attack state
+details: 'On first invocation (AttackElement == 0) it latches element 4 into oAIAttackVars_AttackElement and stores
+  30 into the StepTimer halfword, effectively arming a 30-frame delay. On subsequent runs it decrements StepTimer
+  and keeps returning until it hits zero. Once the timer expires it writes animation 0 to oBattleObject_CurAnim
+  and tail-calls object_exitAttackState to leave the attack state. It is a stateful per-frame tick whose phase is
+  remembered via AttackElement, a common pattern in the AI attack-var block.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state handler: sets attack element
-  4 and a 30-frame timer on entry, then ends the attack when the timer runs out
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler: sets attack element 4 and
+  a 30-frame timer on entry, then ends the attack when the timer runs out
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: set CurAnim to 0 when the
-  timer runs out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: set CurAnim to 0 when the timer runs
+  out.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne — first-entry check on element field; strb
-    #4 to AttackElement and strh #0x1e to StepTimer arm a 30-frame wait; decrement of StepTimer with bgt
-    keeps it pending for exactly 30 frames; writes #0 to [r5,#oBattleObject_CurAnim] before object_exitAttackState,
-    resetting the object''s animation at attack end; bl object_exitAttackState (0x08011714) — called only
-    on timer expiry, ending the AI attack'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne — first-entry check on element field; strb #4 to
+    AttackElement and strh #0x1e to StepTimer arm a 30-frame wait; decrement of StepTimer with bgt keeps it pending
+    for exactly 30 frames; writes #0 to [r5,#oBattleObject_CurAnim] before object_exitAttackState, resetting the
+    object''s animation at attack end; bl object_exitAttackState (0x08011714) — called only on timer expiry, ending
+    the AI attack'
   refs:
   - bn6f/asm/asm31.s:123303
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080F15AA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWaitEnd
-  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 29 30; beastsp_r2b 2 3 32 62
   predictions:
   - when: '1'
-    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
-      <= 1)
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <=
+      1)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
@@ -66,8 +62,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- No caller is known, so which enemy/boss AI dispatches this state and what element 4 means in that AI's
-  table are unknown
+- No caller is known, so which enemy/boss AI dispatches this state and what element 4 means in that AI's table are
+  unknown
 - Whether the 30-frame wait corresponds to a specific named attack pose (e.g., a BeastOut charge) is unconfirmed
 sources:
 - wf investigate investigate-20261018-203615
@@ -81,10 +77,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state handler: sets attack element 4 and a 30-frame timer on entry, then ends
-    the attack when the timer runs out'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state handler: sets attack element 4 and a 30-frame timer on entry, then ends the attack when
+    the timer runs out'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F15AA

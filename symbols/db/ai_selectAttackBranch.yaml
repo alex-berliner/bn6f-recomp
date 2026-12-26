@@ -2,30 +2,28 @@ name: ai_selectAttackBranch
 address: '0x080F3A24'
 kind: function
 status: confirmed
-summary: Enemy AI decision routine that picks the next attack, fills in the AI attack variables (including
-  the difficulty tier as AttackVariant) and starts it. When sub_80F3C1C returns at most 1, attack 0xA
-  can be chosen without a random roll; otherwise a random roll of 0-15 picks attack 0xB (0-3), 0xC (4-5)
-  or 0xD (6-7) through object_setAttack0, or attack 9 (8-15) through object_setAttack4.
-interface: (r5 = enemy BattleObject, r6 = its AI state, r7 = its AI attack-vars struct) -> r0 = destroyed;
-  sets oAIAttackVars fields and calls object_setAttack0/4
+summary: Enemy AI decision routine that picks the next attack, fills in the AI attack variables (including the difficulty
+  tier as AttackVariant) and starts it. When sub_80F3C1C returns at most 1, attack 0xA can be chosen without a random
+  roll; otherwise a random roll of 0-15 picks attack 0xB (0-3), 0xC (4-5) or 0xD (6-7) through object_setAttack0,
+  or attack 9 (8-15) through object_setAttack4.
+interface: (r5 = enemy BattleObject, r6 = its AI state, r7 = its AI attack-vars struct) -> r0 = destroyed; sets
+  oAIAttackVars fields and calls object_setAttack0/4
 details: 'On entry it checks a condition via sub_80F3C1C; if that fails, it instead counts turns in oAIState_TurnCounter
-  and, once the counter reaches 3, forces one specific setup (attack id 0xA) with InitFlag=3, resetting
-  the counter. Otherwise it draws GetPositiveSignedRNG & 0xF and picks one of four ranges (0-3, 4-5, 6-7,
-  >=8). Each branch stores battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant, sets a
-  duration from a helper (sub_80F3B7A/B8C/BB0/BD4/BF8), a panel-choose callback (sub_80F45B8 in some branches),
-  the opponent object via battle_findPlayer(alliance^1) into oAIAttackVars_TargetObjectPtr, and scratch/param
-  pointers (0x60/0x64/0x68 + r5, i.e. fields inside the object), then dispatches with object_setAttack0(0xA/0xB/0xC/0xD)
-  or object_setAttack4(9). This is the top-level ''pick what the boss does this turn'' handler for one
-  enemy''s AI.
+  and, once the counter reaches 3, forces one specific setup (attack id 0xA) with InitFlag=3, resetting the counter.
+  Otherwise it draws GetPositiveSignedRNG & 0xF and picks one of four ranges (0-3, 4-5, 6-7, >=8). Each branch stores
+  battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant, sets a duration from a helper (sub_80F3B7A/B8C/BB0/BD4/BF8),
+  a panel-choose callback (sub_80F45B8 in some branches), the opponent object via battle_findPlayer(alliance^1)
+  into oAIAttackVars_TargetObjectPtr, and scratch/param pointers (0x60/0x64/0x68 + r5, i.e. fields inside the object),
+  then dispatches with object_setAttack0(0xA/0xB/0xC/0xD) or object_setAttack4(9). This is the top-level ''pick
+  what the boss does this turn'' handler for one enemy''s AI.
 
 
-  The summary before the check on recorded calls (2026-12-25): Enemy AI per-turn decision routine that
-  randomly branches into one of four attack setups and programs the AI attack-vars block for the chosen
-  move.
+  The summary before the check on recorded calls (2026-12-25): Enemy AI per-turn decision routine that randomly
+  branches into one of four attack setups and programs the AI attack-vars block for the chosen move.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a turn counter can force attack
-  0xA (the turn counter as the trigger).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a turn counter can force attack 0xA
+  (the turn counter as the trigger).
 
   '
 evidence:
@@ -33,35 +31,34 @@ evidence:
   date: '2026-10-18'
   detail: GetPositiveSignedRNG result & 0xF drives four-way branch to distinct attack setups (loc_80F3A94/ACE/AF6/fallthrough);
     Each branch ends in object_setAttack0 with a distinct attack id (0xA, 0xB, 0xC, 0xD) or object_setAttack4(9);
-    battle_getAiDifficultyTier_800FE36 result stored to oAIAttackVars_AttackVariant in all four branches;
-    battle_findPlayer(alliance eor 1) result stored to oAIAttackVars_TargetObjectPtr — target is the opposing
-    player; oAIState_TurnCounter increment/reset guards the forced first setup after 3 turns
+    battle_getAiDifficultyTier_800FE36 result stored to oAIAttackVars_AttackVariant in all four branches; battle_findPlayer(alliance
+    eor 1) result stored to oAIAttackVars_TargetObjectPtr — target is the opposing player; oAIState_TurnCounter
+    increment/reset guards the forced first setup after 3 turns
   refs:
   - bn6f/asm/asm31.s:127261
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800FE36 battle_getAiDifficultyTier_800FE36
   - 0x080103BC battle_findPlayer
   reproduce: python3 tools/asmcat.py 0x080F3A24
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_selectAttackBranch
-  result: 9 predictions held on every call that met their condition (14 different calls from 1 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 9 predictions held on every call that met their condition (14 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 4 5 6 7 8 9 11 12 13 14 15
   predictions:
   - when: '1'
     then: calls(object_setAttack0) + calls(object_setAttack4) == 1
     round: 2
   - when: calls(GetPositiveSignedRNG) == 1 and (result(GetPositiveSignedRNG, 0) & 15) < 8
-    then: arg(object_setAttack0, 0) == (0xB if (result(GetPositiveSignedRNG, 0) & 15) < 4 else (0xC if
-      (result(GetPositiveSignedRNG, 0) & 15) < 6 else 0xD))
+    then: arg(object_setAttack0, 0) == (0xB if (result(GetPositiveSignedRNG, 0) & 15) < 4 else (0xC if (result(GetPositiveSignedRNG,
+      0) & 15) < 6 else 0xD))
     round: 2
   - when: calls(GetPositiveSignedRNG) == 1 and (result(GetPositiveSignedRNG, 0) & 15) >= 8
     then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 9
@@ -74,20 +71,19 @@ evidence:
     then: after(AIAttackVars(r7).AttackVariant) == (result(battle_getAiDifficultyTier_800FE36, 0) & 0xFF)
     round: 2
   - when: any_arg(object_setAttack0, 0, 0xB)
-    then: arg(ai_setAttackVarsDamagePair, 0) == 0 and after(AIAttackVars(r7).ScratchVarWord) == r5 + 0x60
-      and after(AIAttackVars(r7).AiAttackParamWord) == r5 + 0x64 and after(AIAttackVars(r7).HitElementFlags)
-      == 3
+    then: arg(ai_setAttackVarsDamagePair, 0) == 0 and after(AIAttackVars(r7).ScratchVarWord) == r5 + 0x60 and after(AIAttackVars(r7).AiAttackParamWord)
+      == r5 + 0x64 and after(AIAttackVars(r7).HitElementFlags) == 3
     round: 2
   - when: any_arg(object_setAttack0, 0, 0xC)
-    then: arg(ai_setAttackVarsDamagePair, 0) == 1 and after(AIAttackVars(r7).ScratchVarWord) == r5 + 0x68
-      and after(AIAttackVars(r7).HitElementFlags) == 3
+    then: arg(ai_setAttackVarsDamagePair, 0) == 1 and after(AIAttackVars(r7).ScratchVarWord) == r5 + 0x68 and after(AIAttackVars(r7).HitElementFlags)
+      == 3
     round: 2
   - when: any_arg(object_setAttack0, 0, 0xD)
     then: arg(ai_setAttackVarsDamagePair, 0) == 2 and after(AIAttackVars(r7).AttackDuration) == (result(sub_80F3BF8,
       0) & 0xFFFF)
     round: 2
-  - when: any_arg(object_setAttack0, 0, 0xB) or any_arg(object_setAttack0, 0, 0xD) or calls(object_setAttack4)
-      == 1
+  - when: any_arg(object_setAttack0, 0, 0xB) or any_arg(object_setAttack0, 0, 0xD) or calls(object_setAttack4) ==
+      1
     then: arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^ 1) and after(AIAttackVars(r7).TargetObjectPtr)
       == result(battle_findPlayer, 0)
     round: 2
@@ -108,10 +104,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Enemy AI per-turn decision routine that randomly branches into one of four attack setups
-    and programs the AI attack-vars block for the chosen move.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Enemy AI per-turn decision routine that randomly branches into one of four attack setups and programs the
+    AI attack-vars block for the chosen move.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F3A24

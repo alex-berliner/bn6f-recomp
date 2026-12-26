@@ -2,64 +2,60 @@ name: getMysteryDataRewards
 address: '0x0809FB4C'
 kind: function
 status: confirmed
-summary: 'Picks the two reward indices for a Mystery Data pickup: for a type that tests event flag r3,
-  while that flag is clear it returns in r0 and r1 the first and second byte stored in the flag''s counter
-  entry.'
-interface: (r0 = mystery data type id, r1 = reward table A (8-byte entries), r2 = reward table B, r3 =
-  event flag id) -> r0 = index into table A, r1 = index into table B; flags clobbered
-details: 'r0 selects between mystery data kinds: BLUE/PURPLE share one path, UNK_2/UNK_4 another. Table
-  entries are 8 bytes each and counted until a zero first byte, giving each list''s length. For blue/purple,
-  if the r3 event flag (TestEventFlag) is clear, it reads the type''s two-byte record from sub_809FADE''s
-  0x02004xxx buffer (offset relative to 0x1400), returns min(stored[0]+1, lenA-1) and min(stored[1]+1,
-  lenB-1) — a cycling/rotating pick bounded by table size; if the flag is set it returns stored[0] and
-  stored[1] unchanged, i.e. the previously determined pair. For the two unknown types the indices are
-  simply 0 (0xFF if a table is empty), ignoring the stored counters. So the function computes which two
-  table entries (likely item/chip + secondary reward) a given Mystery Data yields.
+summary: 'Picks the two reward indices for a Mystery Data pickup: for a type that tests event flag r3, while that
+  flag is clear it returns in r0 and r1 the first and second byte stored in the flag''s counter entry.'
+interface: (r0 = mystery data type id, r1 = reward table A (8-byte entries), r2 = reward table B, r3 = event flag
+  id) -> r0 = index into table A, r1 = index into table B; flags clobbered
+details: 'r0 selects between mystery data kinds: BLUE/PURPLE share one path, UNK_2/UNK_4 another. Table entries
+  are 8 bytes each and counted until a zero first byte, giving each list''s length. For blue/purple, if the r3 event
+  flag (TestEventFlag) is clear, it reads the type''s two-byte record from sub_809FADE''s 0x02004xxx buffer (offset
+  relative to 0x1400), returns min(stored[0]+1, lenA-1) and min(stored[1]+1, lenB-1) — a cycling/rotating pick bounded
+  by table size; if the flag is set it returns stored[0] and stored[1] unchanged, i.e. the previously determined
+  pair. For the two unknown types the indices are simply 0 (0xFF if a table is empty), ignoring the stored counters.
+  So the function computes which two table entries (likely item/chip + secondary reward) a given Mystery Data yields.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns the two reward indices for a Mystery
-  Data pickup: BLUE/PURPLE rotate the per-type counter at sub_809FADE by +1 (clamped to len-1) when its
-  event flag is clear, else reuse the stored counters; UNK_2/UNK_4 return 0 (or len-1).
+  The summary before the check on recorded calls (2026-12-25): Returns the two reward indices for a Mystery Data
+  pickup: BLUE/PURPLE rotate the per-type counter at sub_809FADE by +1 (clamped to len-1) when its event flag is
+  clear, else reuse the stored counters; UNK_2/UNK_4 return 0 (or len-1).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: These index reward table A
-  and reward table B.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: These index reward table A and reward
+  table B.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'cmp r0,#BLUE/PURPLE_MYSTERY_DATA branches: r0 is a mystery-data type, matching caller clearMysteryDataEventFlags_809FB04;
-    counting loops stride r6/r7 by 8 and stop at a zero first byte: null-terminated 8-byte reward tables;
-    bl TestEventFlag with r3, then flag-set path returns ldrb [r0]/[r0,#1] directly: flag locks in the
-    previously stored pair; bl sub_809FADE (halfword record at 0x1400-relative buffer) gives per-type
-    persistent counters used as stored+1 picks; unknown-type path hardcodes r6/r7 = 0, so only blue/purple
-    rotate through the tables'
+    counting loops stride r6/r7 by 8 and stop at a zero first byte: null-terminated 8-byte reward tables; bl TestEventFlag
+    with r3, then flag-set path returns ldrb [r0]/[r0,#1] directly: flag locks in the previously stored pair; bl
+    sub_809FADE (halfword record at 0x1400-relative buffer) gives per-type persistent counters used as stored+1
+    picks; unknown-type path hardcodes r6/r7 = 0, so only blue/purple rotate through the tables'
   refs:
   - bn6f/asm/asm28_1.s:259
   - 0x0809FB04 clearMysteryDataEventFlags_809FB04
   - 0x0802F168 TestEventFlag
   - 0x0809FADE sub_809FADE
   reproduce: python3 tools/asmcat.py 0x0809FB4C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary direction is right: BLUE/PURPLE branch counts table lengths, increments stored bytes
-    from sub_809FADE by +1 and clamps to len-1, while UNK_2/UNK_4 returns index 0 (or len-1) without consulting
-    sub_809FADE. But the ''cycling/rotating'' framing is misleading — sub_809FADE is a separate getter
-    per type that just supplies a stored byte; this function never cycles internally. The .eventFlagSet
-    path returns the raw stored bytes unchanged (ldrb r0/r1, no +1), so the proposal''s claim that ''stored[0]/stored[1]''
-    are returned is correct but ''previously determined pair'' is unverified. A simpler name fits better.;
-    run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    direction is right: BLUE/PURPLE branch counts table lengths, increments stored bytes from sub_809FADE by +1
+    and clamps to len-1, while UNK_2/UNK_4 returns index 0 (or len-1) without consulting sub_809FADE. But the ''cycling/rotating''
+    framing is misleading — sub_809FADE is a separate getter per type that just supplies a stored byte; this function
+    never cycles internally. The .eventFlagSet path returns the raw stored bytes unchanged (ldrb r0/r1, no +1),
+    so the proposal''s claim that ''stored[0]/stored[1]'' are returned is correct but ''previously determined pair''
+    is unverified. A simpler name fits better.; run wf investigate investigate-20261018-182231; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getMysteryDataRewards
-  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 37; beastsp_r5 1 37; beastsp_r6 1 37; beastsp_r8 1 37; title_mash_a 1
   predictions:
   - when: calls(TestEventFlag) == 1 and not event_flag(r3)
@@ -70,8 +66,7 @@ evidence:
     then: arg(TestEventFlag, 0) == r3
     round: 3
   - when: calls(TestEventFlag) == 1 and not event_flag(r3)
-    then: calls(mysteryData_getFlagEntryAddr_809FADE) == 1 and arg(mysteryData_getFlagEntryAddr_809FADE,
-      0) == r3
+    then: calls(mysteryData_getFlagEntryAddr_809FADE) == 1 and arg(mysteryData_getFlagEntryAddr_809FADE, 0) == r3
     round: 3
   - when: '1'
     then: stores() == 0
@@ -96,17 +91,16 @@ coverage:
 - story9
 - wander
 open_questions:
-- What the 8-byte table entries contain (chip id, item id, count?) and who owns the two tables passed
-  in r1/r2
+- What the 8-byte table entries contain (chip id, item id, count?) and who owns the two tables passed in r1/r2
 - Which game feature calls this with UNK_MYSTERY_DATA_2/4 and why they always pick entry 0
-- What the 0x1400-relative 0x02004xxx record is (save-field for mystery data state?) and how byte0/byte1
-  get randomized between calls
-- 'The summary direction is right: BLUE/PURPLE branch counts table lengths, increments stored bytes from
-  sub_809FADE by +1 and clamps to len-1, while UNK_2/UNK_4 returns index 0 (or len-1) without consulting
-  sub_809FADE. But the ''cycling/rotating'' framing is misleading — sub_809FADE is a separate getter per
-  type that just supplies a stored byte; this function never cycles internally. The .eventFlagSet path
-  returns the raw stored bytes unchanged (ldrb r0/r1, no +1), so the proposal''s claim that ''stored[0]/stored[1]''
-  are returned is correct but ''previously determined pair'' is unverified. A simpler name fits better.'
+- What the 0x1400-relative 0x02004xxx record is (save-field for mystery data state?) and how byte0/byte1 get randomized
+  between calls
+- 'The summary direction is right: BLUE/PURPLE branch counts table lengths, increments stored bytes from sub_809FADE
+  by +1 and clamps to len-1, while UNK_2/UNK_4 returns index 0 (or len-1) without consulting sub_809FADE. But the
+  ''cycling/rotating'' framing is misleading — sub_809FADE is a separate getter per type that just supplies a stored
+  byte; this function never cycles internally. The .eventFlagSet path returns the raw stored bytes unchanged (ldrb
+  r0/r1, no +1), so the proposal''s claim that ''stored[0]/stored[1]'' are returned is correct but ''previously
+  determined pair'' is unverified. A simpler name fits better.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -123,11 +117,15 @@ changes:
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the two reward indices for a Mystery Data pickup: BLUE/PURPLE rotate the per-type
-    counter at sub_809FADE by +1 (clamped to len-1) when its event flag is clear, else reuse the stored
-    counters; UNK_2/UNK_4 return 0 (or len-1).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the two reward indices for a Mystery Data pickup: BLUE/PURPLE rotate the per-type counter at sub_809FADE
+    by +1 (clamped to len-1) when its event flag is clear, else reuse the stored counters; UNK_2/UNK_4 return 0
+    (or len-1).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_809FB4C

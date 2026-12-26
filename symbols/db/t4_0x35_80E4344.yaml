@@ -2,34 +2,32 @@ name: t4_0x35_80E4344
 address: '0x080E4344'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a battle object''s lifecycle: state 0 initializes it, moves it to state
-  4 and runs the update handler in the same call; state 4 runs the update handler; state 8 frees its memory.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle object''s
-  lifecycle: initializes it on state 0, runs a middle handler on state 1, and frees its memory on state
-  2.
+summary: 'State dispatcher for a battle object''s lifecycle: state 0 initializes it, moves it to state 4 and runs
+  the update handler in the same call; state 4 runs the update handler; state 8 frees its memory.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle object''s lifecycle:
+  initializes it on state 0, runs a middle handler on state 1, and frees its memory on state 2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads CurState from R5 and calls the handler at that index from a three-entry table.
-    The entries are object_initWithParamTable, sub_80E43A8, and object_freeMemory.
+  detail: The routine reads CurState from R5 and calls the handler at that index from a three-entry table. The entries
+    are object_initWithParamTable, sub_80E43A8, and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine. The callee names show the first handler sets up the object
-    and the last one releases its slot, so the table covers spawn, update, and removal.
+  detail: sub_80042A6 refers to this routine. The callee names show the first handler sets up the object and the
+    last one releases its slot, so the table covers spawn, update, and removal.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x35_80E4344' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x35_80E4344
-  result: 4 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 11 130 176; scn_dc_5 1 2 3 11 130 176; scn_x_r11_2 1 2 3 11 130 176
   predictions:
   - when: '1'
@@ -54,8 +52,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a battle object''s lifecycle: initializes it on state 0, runs a
-    middle handler on state 1, and frees its memory on state 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a battle object''s lifecycle: initializes it on state 0, runs a middle handler on
+    state 1, and frees its memory on state 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

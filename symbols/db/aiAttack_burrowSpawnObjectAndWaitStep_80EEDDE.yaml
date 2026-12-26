@@ -2,29 +2,28 @@ name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE
 address: '0x080EEDDE'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE. Second step of the burrow attack:
-  clears bit 0x02 of the object''s flags and, on first entry, calls sub_80E8396 to spawn the attack object
-  with Damage plus AttackBoost, then sets a 30-frame timer that it counts down on later frames.'
-details: 'Earlier reading by a model, judged not quite right: On its first frame applies the attack damage
-  plus boost and starts a 30-frame wait, then moves the attack to its end state when the wait runs out.
+summary: 'Proposed name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE. Second step of the burrow attack: clears
+  bit 0x02 of the object''s flags and, on first entry, calls sub_80E8396 to spawn the attack object with Damage
+  plus AttackBoost, then sets a 30-frame timer that it counts down on later frames.'
+details: 'Earlier reading by a model, judged not quite right: On its first frame applies the attack damage plus
+  boost and starts a 30-frame wait, then moves the attack to its end state when the wait runs out.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE.
-  Second burrow attack step: clears bit 0x02 of the r5 object''s flags, on first entry calls sub_80E8396
-  (spawns type-4 object 0x6E) with Damage plus AttackBoost and sets a 30 timer, then counts down and sets
-  the step offset to 8 when the timer goes below zero.
+  Second burrow attack step: clears bit 0x02 of the r5 object''s flags, on first entry calls sub_80E8396 (spawns
+  type-4 object 0x6E) with Damage plus AttackBoost and sets a 30 timer, then counts down and sets the step offset
+  to 8 when the timer goes below zero.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves to step 8 when it goes
-  below zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves to step 8 when it goes below zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0, the routine adds AttackBoost to Damage, calls sub_80E8396, sets StepTimer
-    to 0x1e (30) and sets AttackElement to 4. Later frames decrement StepTimer and, on underflow, set
-    HitElement to 8.
+  detail: When AttackElement is 0, the routine adds AttackBoost to Damage, calls sub_80E8396, sets StepTimer to
+    0x1e (30) and sets AttackElement to 4. Later frames decrement StepTimer and, on underflow, set HitElement to
+    8.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80EED56 dispatches to this routine as one of the chip attack steps, which fits a damage-then-wait
@@ -34,25 +33,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb/bic #2/strb on oObjectHeader_Flags runs on every call. When AttackElement is 0: r2 = InitFlag,
-    r6 = word at Damage + halfword AttackBoost, bl sub_80E8396, then StepTimer = 0x1e and AttackElement
-    = 4. StepTimer is decremented; if the result is negative, 8 is stored at HitElement, which is the
-    offset of ai_attackStateUpdate in off_80EED68.'
+  detail: 'ldrb/bic #2/strb on oObjectHeader_Flags runs on every call. When AttackElement is 0: r2 = InitFlag, r6
+    = word at Damage + halfword AttackBoost, bl sub_80E8396, then StepTimer = 0x1e and AttackElement = 4. StepTimer
+    is decremented; if the result is negative, 8 is stored at HitElement, which is the offset of ai_attackStateUpdate
+    in off_80EED68.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When AttackElement is 0, it passes InitFlag in r2 and Damage (a 32-bit load) plus AttackBoost
-    in r6 to sub_80E8396. It then sets StepTimer to 0x1E and AttackElement to 4, so the spawn happens
-    only once.
+  detail: When AttackElement is 0, it passes InitFlag in r2 and Damage (a 32-bit load) plus AttackBoost in r6 to
+    sub_80E8396. It then sets StepTimer to 0x1E and AttackElement to 4, so the spawn happens only once.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEDDE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each call clears flag bit 0x02 and decrements StepTimer. When the result is negative it stores
-    8 in HitElement, which selects ai_attackStateUpdate in the table used by sub_80EED56.
+  detail: Each call clears flag bit 0x02 and decrements StepTimer. When the result is negative it stores 8 in HitElement,
+    which selects ai_attackStateUpdate in the table used by sub_80EED56.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -62,14 +60,13 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 2 3 32 62
   predictions:
   - when: '1'
@@ -89,8 +86,7 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
     round: 2
 open_questions:
-- The context does not show the meaning of flag bit 0x02 or what the spawned 0x6E object looks like or
-  does in game.
+- The context does not show the meaning of flag bit 0x02 or what the spawned 0x6E object looks like or does in game.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -119,12 +115,15 @@ changes:
   where: bn6f 0332261a
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE. Second burrow attack step:
-    clears bit 0x02 of the r5 object''s flags, on first entry calls sub_80E8396 (spawns type-4 object
-    0x6E) with Damage plus AttackBoost and sets a 30 timer, then counts down and sets the step offset
-    to 8 when the timer goes below zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_burrowSpawnObjectAndWaitStep_80EEDDE. Second burrow attack step: clears bit 0x02
+    of the r5 object''s flags, on first entry calls sub_80E8396 (spawns type-4 object 0x6E) with Damage plus AttackBoost
+    and sets a 30 timer, then counts down and sets the step offset to 8 when the timer goes below zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EEDDE

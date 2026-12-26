@@ -2,57 +2,53 @@ name: battle_checkPanelIsHoleForAlliance
 address: '0x080D1700'
 kind: function
 status: confirmed
-summary: Checks whether the panel the battle object stands on carries the status flag belonging to the
-  object's alliance (0x8000000 for alliance 1). It returns 1 and latches 1 into the object's Param2 on
-  a match, and returns 0 otherwise.
-interface: (r5 = battle object) -> r0 = 1 if the panel's status flags include the alliance's bit (0x4000000
-  for alliance 0, 0x8000000 for alliance 1), else 0; writes 1 to oBattleObject_Param2 on match
-details: 'Reads the object''s PanelX/PanelY and fetches the panel status word via object_getPanelParameters.
-  Indexes a two-entry table at off_80D1724 by oBattleObject_Alliance*4 to pick the mask bit (0x4000000
-  or 0x8000000), which appear to mark a hole/removed panel for each side of the field. If the bit is set,
-  stores 1 into oBattleObject_Param2 and returns 1; otherwise returns 0 without touching Param2. Only
-  called from battle_slideToTargetPanelTick, where it presumably lets a sliding object detect that it
-  has reached a hole panel.
+summary: Checks whether the panel the battle object stands on carries the status flag belonging to the object's
+  alliance (0x8000000 for alliance 1). It returns 1 and latches 1 into the object's Param2 on a match, and returns
+  0 otherwise.
+interface: (r5 = battle object) -> r0 = 1 if the panel's status flags include the alliance's bit (0x4000000 for
+  alliance 0, 0x8000000 for alliance 1), else 0; writes 1 to oBattleObject_Param2 on match
+details: 'Reads the object''s PanelX/PanelY and fetches the panel status word via object_getPanelParameters. Indexes
+  a two-entry table at off_80D1724 by oBattleObject_Alliance*4 to pick the mask bit (0x4000000 or 0x8000000), which
+  appear to mark a hole/removed panel for each side of the field. If the bit is set, stores 1 into oBattleObject_Param2
+  and returns 1; otherwise returns 0 without touching Param2. Only called from battle_slideToTargetPanelTick, where
+  it presumably lets a sliding object detect that it has reached a hole panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): Tests the battle object''s current panel
-  against a per-alliance flag bit (hole/void panel) and latches a ''hit hole'' flag into Param2, returning
-  whether it matched.
+  The summary before the check on recorded calls (2026-12-25): Tests the battle object''s current panel against
+  a per-alliance flag bit (hole/void panel) and latches a ''hit hole'' flag into Param2, returning whether it matched.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb PanelX/PanelY + bl object_getPanelParameters: result is the panel status flags word; ldr
-    r1,[r2,r1] with table {0x4000000,0x8000000} indexed by Alliance<<2: per-side panel bit test; strb
-    r4,[r5,#oBattleObject_Param2] and ''mov r0,r4'': match sets Param2=1 and is the return value; sole
-    caller battle_slideToTargetPanelTick slides toward a target panel, so this gates that slide on a panel
-    condition'
+  detail: 'ldrb PanelX/PanelY + bl object_getPanelParameters: result is the panel status flags word; ldr r1,[r2,r1]
+    with table {0x4000000,0x8000000} indexed by Alliance<<2: per-side panel bit test; strb r4,[r5,#oBattleObject_Param2]
+    and ''mov r0,r4'': match sets Param2=1 and is the return value; sole caller battle_slideToTargetPanelTick slides
+    toward a target panel, so this gates that slide on a panel condition'
   refs:
   - bn6f/asm/asm31.s:55531
   - 0x080D1610 battle_slideToTargetPanelTick
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080D1700
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_checkPanelIsHoleForAlliance
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 54 210; scn_w4b_r11_erase 1 2 48 91
   predictions:
   - when: BattleObject(r5).Alliance == 1
     then: out(r0) == (1 if result(object_getPanelParameters, 0) & 0x8000000 else 0)
     round: 2
   - when: BattleObject(r5).Alliance <= 1
-    then: out(r0) == (1 if result(object_getPanelParameters, 0) & (0x4000000 << BattleObject(r5).Alliance)
-      else 0)
+    then: out(r0) == (1 if result(object_getPanelParameters, 0) & (0x4000000 << BattleObject(r5).Alliance) else
+      0)
     round: 2
   - when: out(r0) == 1
     then: after(BattleObject(r5).Param2) == 1
@@ -65,8 +61,8 @@ evidence:
       and arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY
     round: 2
 open_questions:
-- exact meaning of panel flag bits 0x4000000/0x8000000 (hole vs. another per-side status) — needs panel-flag
-  documentation or a setter
+- exact meaning of panel flag bits 0x4000000/0x8000000 (hole vs. another per-side status) — needs panel-flag documentation
+  or a setter
 - what Param2=1 drives in battle_slideToTargetPanelTick's subsequent logic
 sources:
 - wf investigate investigate-20261019-003606
@@ -80,10 +76,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tests the battle object''s current panel against a per-alliance flag bit (hole/void panel)
-    and latches a ''hit hole'' flag into Param2, returning whether it matched.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tests the battle object''s current panel against a per-alliance flag bit (hole/void panel) and latches
+    a ''hit hole'' flag into Param2, returning whether it matched.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D1700

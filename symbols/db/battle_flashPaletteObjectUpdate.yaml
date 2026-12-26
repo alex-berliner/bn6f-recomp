@@ -2,74 +2,69 @@ name: battle_flashPaletteObjectUpdate
 address: '0x080E10C0'
 kind: function
 status: confirmed
-summary: 'Battle-object update that makes a screen flash on software palette slot 9: for Param2 frames
-  it alternates every 4 frames between white (Param4 = 0) or red (Param4 = 1) and colour 0, then ends
-  the palette entry 0x14 and frees the object.'
+summary: 'Battle-object update that makes a screen flash on software palette slot 9: for Param2 frames it alternates
+  every 4 frames between white (Param4 = 0) or red (Param4 = 1) and colour 0, then ends the palette entry 0x14 and
+  frees the object.'
 interface: (r5 = battle object ptr) -> void; palette slot 9 rewritten each frame via sub_8002378
-details: 'r5 is a battle object; Param3 bit 1 (or bit 0) selects the flashing state, otherwise the object
-  only runs while paused or in time-stop, and then fills palette 9 with color 0 (hides the flash during
-  pause/time-stop). On first entry (CurState==0) it copies Param2 into Timer2, clears Timer, and sets
-  CurState=CUR_STATE_UPDATE. Each tick it decrements Timer2 and refills slot 9 (20 colors, table iPalette3001B60):
-  normally with color 0, but on frames where Timer bit 2 is clear with byte_80E113C[Param4*4], i.e. 0x7FFF
-  (white) or 0x001F (red) chosen by Param4. When Timer2 goes negative it terminates ePalette entry 0x14
-  and frees the object via object_freeMemory, so the effect is self-cleaning.
+details: 'r5 is a battle object; Param3 bit 1 (or bit 0) selects the flashing state, otherwise the object only runs
+  while paused or in time-stop, and then fills palette 9 with color 0 (hides the flash during pause/time-stop).
+  On first entry (CurState==0) it copies Param2 into Timer2, clears Timer, and sets CurState=CUR_STATE_UPDATE. Each
+  tick it decrements Timer2 and refills slot 9 (20 colors, table iPalette3001B60): normally with color 0, but on
+  frames where Timer bit 2 is clear with byte_80E113C[Param4*4], i.e. 0x7FFF (white) or 0x001F (red) chosen by Param4.
+  When Timer2 goes negative it terminates ePalette entry 0x14 and frees the object via object_freeMemory, so the
+  effect is self-cleaning.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update handler that flashes
-  software palette slot 9 between white/red and transparent for Param2 frames, then frees the palette
-  entry and the object.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update handler that flashes software
+  palette slot 9 between white/red and transparent for Param2 frames, then frees the palette entry and the object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: While the battle is paused
-  or time is stopped it shows colour 0 and holds its counters; unless bits of Param3 override this.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: While the battle is paused or time is
+  stopped it shows colour 0 and holds its counters; unless bits of Param3 override this.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleObject_Param3] / tst with 2 and 1 gates the flash state vs the pause/timestop
-    path; CurState==0 block stores Param2 into Timer2, 0 into Timer, CUR_STATE_UPDATE into CurState —
-    standard object state init; tst Timer,#4 selects byte_80E113C[Param4<<2] (0x7FFF white / 0x001F red)
-    vs 0 as the fill color every 4 frames; all fill calls pass r2=9, r3=0x14, r4=iPalette3001B60 to sub_8002378
-    (palette 9, 20 colors); exit path calls Terminate_ePalette20097a0_Transform(0x14) then object_freeMemory(r5)
+  detail: ldrb r0,[r5,#oBattleObject_Param3] / tst with 2 and 1 gates the flash state vs the pause/timestop path;
+    CurState==0 block stores Param2 into Timer2, 0 into Timer, CUR_STATE_UPDATE into CurState — standard object
+    state init; tst Timer,#4 selects byte_80E113C[Param4<<2] (0x7FFF white / 0x001F red) vs 0 as the fill color
+    every 4 frames; all fill calls pass r2=9, r3=0x14, r4=iPalette3001B60 to sub_8002378 (palette 9, 20 colors);
+    exit path calls Terminate_ePalette20097a0_Transform(0x14) then object_freeMemory(r5)
   refs:
   - bn6f/asm/asm31.s:87766
   - 0x0800239A Terminate_ePalette20097a0_Transform
   - 0x0800A03C battle_isPaused
   - 0x0800A098 battle_isTimeStop
   reproduce: python3 tools/asmcat.py 0x080E10C0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_flashPaletteObjectUpdate
-  result: 6 predictions held on every call that met their condition (24 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 4 15; beastsp_r6 1 2 4 15; scn_w4b_bxa_dustf3 1 2 4 15; scn_w4b_r9_c111 1 2 4
-    31; scn_w4b_r9_c121 1 2 4 31; scn_w4b_r9_c122 1 2 4 6
+  result: 6 predictions held on every call that met their condition (24 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 4 15; beastsp_r6 1 2 4 15; scn_w4b_bxa_dustf3 1 2 4 15; scn_w4b_r9_c111 1 2 4 31; scn_w4b_r9_c121
+    1 2 4 31; scn_w4b_r9_c122 1 2 4 6
   predictions:
   - when: BattleObject(r5).CurState == 4 and BattleObject(r5).Param4 in [0, 1] and changed(BattleObject(r5).Timer)
       and calls(object_freeMemory) == 0
-    then: arg(palette_fillSoftwareSlot_8002378, 1) == (0 if (after(BattleObject(r5).Timer) & 4) else (0x1f
-      if BattleObject(r5).Param4 else 0x7fff)) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer
-      + 1
+    then: arg(palette_fillSoftwareSlot_8002378, 1) == (0 if (after(BattleObject(r5).Timer) & 4) else (0x1f if BattleObject(r5).Param4
+      else 0x7fff)) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer + 1
     round: 2
   - when: calls(object_freeMemory) == 0
-    then: calls(palette_fillSoftwareSlot_8002378) == 1 and arg(palette_fillSoftwareSlot_8002378, 2) ==
-      9
+    then: calls(palette_fillSoftwareSlot_8002378) == 1 and arg(palette_fillSoftwareSlot_8002378, 2) == 9
     round: 2
   - when: BattleObject(r5).CurState == 4 and BattleObject(r5).Timer2 > 0 and changed(BattleObject(r5).Timer2)
-    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1 and calls(object_freeMemory) ==
-      0
+    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1 and calls(object_freeMemory) == 0
     round: 2
   - when: BattleObject(r5).CurState == 0 and BattleObject(r5).Param2 > 0 and changed(BattleObject(r5).CurState)
-    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Param2 - 1 and after(BattleObject(r5).CurState)
-      == 4
+    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Param2 - 1 and after(BattleObject(r5).CurState) ==
+      4
     round: 2
   - when: BattleObject(r5).CurState == 4 and BattleObject(r5).Timer2 == 0 and changed(BattleObject(r5).Timer2)
     then: calls(object_freeMemory) == 1 and arg(Terminate_ePalette20097a0_Transform, 0) == 0x14
@@ -80,8 +75,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- Which in-game effect object uses this handler (Param4=0 white vs Param4=1 red variant) — no callers
-  captured, so the spawn site and the meaning of Param3 bits are unknown
+- Which in-game effect object uses this handler (Param4=0 white vs Param4=1 red variant) — no callers captured,
+  so the spawn site and the meaning of Param3 bits are unknown
 - What the 20-color palette slot 9 is assigned to (which sprites share it)
 sources:
 - wf investigate investigate-20261018-155607
@@ -99,10 +94,14 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update handler that flashes software palette slot 9 between white/red and
-    transparent for Param2 frames, then frees the palette entry and the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update handler that flashes software palette slot 9 between white/red and transparent for
+    Param2 frames, then frees the palette entry and the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E10C0

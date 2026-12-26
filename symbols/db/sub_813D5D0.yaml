@@ -2,25 +2,25 @@ name: sub_813D5D0
 address: '0x0813D5D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getS200BC50Byte6_813D5D0. Returns the byte at offset 6 of the block at eS200BC50
-  (0x200BC56) in r0.'
+summary: 'Proposed name: rfu_getS200BC50Byte6_813D5D0. Returns the byte at offset 6 of the block at eS200BC50 (0x200BC56)
+  in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the address of eS200BC50 and returns the byte at offset 0x6 (byte_200BC56)
-    in r0. It does nothing else, so it is a simple getter.
+  detail: The function loads the address of eS200BC50 and returns the byte at offset 0x6 (byte_200BC56) in r0. It
+    does nothing else, so it is a simple getter.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_initOrRestartSession tests flag bits in the same RFU session state, so this byte is plausibly
-    one of those status flags read by the RFU code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5D0|rfu_getSessionStateByte_813D5D0'
-    bn6f | grep -v '// symdb:'
+  detail: rfu_initOrRestartSession tests flag bits in the same RFU session state, so this byte is plausibly one
+    of those status flags read by the RFU code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D5D0|rfu_getSessionStateByte_813D5D0' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-25'
-  detail: ldr r1, =eS200BC50; ldrb r0, [r1,#0x6]; mov pc, lr. It reads the same byte that sub_813D5C8
-    writes. The listed callers include rfu_initOrRestartSession, and sub_812A5F8 is described as handling
-    a wireless session restart.
+  detail: ldr r1, =eS200BC50; ldrb r0, [r1,#0x6]; mov pc, lr. It reads the same byte that sub_813D5C8 writes. The
+    listed callers include rfu_initOrRestartSession, and sub_812A5F8 is described as handling a wireless session
+    restart.
 open_questions:
 - The context does not show what the byte at +6 means or how the callers test it.
 sources:
@@ -34,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns one status byte from the shared
-  session state block at 0x200BC50, offset 6.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one status byte from the shared session state
+  block at 0x200BC50, offset 6.'

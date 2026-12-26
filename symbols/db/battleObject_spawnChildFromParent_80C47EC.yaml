@@ -2,13 +2,12 @@ name: battleObject_spawnChildFromParent_80C47EC
 address: '0x080C47EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnChildFromParent_80C47EC. Spawns a type-1 battle object 0x58
-  as a child of the battle object in r5, giving it the parent''s position and alliance, a link back to
-  the parent, the parent''s current animation as its Param2, and flag bits 0x14. Returns the child in
-  r0.'
+summary: 'Proposed name: battleObject_spawnChildFromParent_80C47EC. Spawns a type-1 battle object 0x58 as a child
+  of the battle object in r5, giving it the parent''s position and alliance, a link back to the parent, the parent''s
+  current animation as its Param2, and flag bits 0x14. Returns the child in r0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnChildFromParent_80C47EC.
-  Spawns a type-1 battle object 0x58 as a child of a parent object, copying the parent''s position, alliance
-  and current animation onto it.
+  Spawns a type-1 battle object 0x58 as a child of a parent object, copying the parent''s position, alliance and
+  current animation onto it.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: or 0 if none could be spawned.
@@ -17,22 +16,22 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C47EC(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType1 with index 0x58, then copies X, Y, Z, Alliance and CurAnim
-    from the parent into the new object and stores the parent pointer in RelatedObject1Ptr.
+  detail: The function calls object_spawnType1 with index 0x58, then copies X, Y, Z, Alliance and CurAnim from the
+    parent into the new object and stores the parent pointer in RelatedObject1Ptr.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnAttackOnFacingTile calls it and then spawns the attack, and ai_attackWindup also calls
-    it during a multi-phase attack, so the spawned child is an attack effect tied to the attacker.
+  detail: ai_spawnAttackOnFacingTile calls it and then spawns the attack, and ai_attackWindup also calls it during
+    a multi-phase attack, so the spawned child is an attack effect tied to the attacker.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C47EC|battleObject_spawnChildFromParent_80C47EC'
@@ -40,14 +39,13 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnChildFromParent_80C47EC
-  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -55,8 +53,7 @@ evidence:
     round: 2
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).XCoord) == BattleObject(r5).XCoord and after(BattleObject(result(object_spawnType1,
-      5)).YCoord) == BattleObject(r5).YCoord and after(BattleObject(result(object_spawnType1, 5)).ZCoord)
-      == BattleObject(r5).ZCoord
+      5)).YCoord) == BattleObject(r5).YCoord and after(BattleObject(result(object_spawnType1, 5)).ZCoord) == BattleObject(r5).ZCoord
     round: 2
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance
@@ -88,11 +85,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnChildFromParent_80C47EC. Spawns a type-1 battle object
-    0x58 as a child of a parent object, copying the parent''s position, alliance and current animation
-    onto it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnChildFromParent_80C47EC. Spawns a type-1 battle object 0x58 as a child
+    of a parent object, copying the parent''s position, alliance and current animation onto it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C47EC

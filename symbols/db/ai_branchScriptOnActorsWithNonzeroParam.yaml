@@ -2,54 +2,50 @@ name: ai_branchScriptOnActorsWithNonzeroParam
 address: '0x0810EA70'
 kind: function
 status: confirmed
-summary: AI state handler that selects script 8 and, each time the counter at object+0x74 has reached
-  3, resets it and looks for battle actors with a nonzero property. When none remain it sets the flag
-  word at object+0x7c to 1 and selects script 12 instead.
+summary: AI state handler that selects script 8 and, each time the counter at object+0x74 has reached 3, resets
+  it and looks for battle actors with a nonzero property. When none remain it sets the flag word at object+0x7c
+  to 1 and selects script 12 instead.
 interface: (r4 = AI data ptr, r5 = battle object, r6 = AI state) -> writes oAIState_ScriptId, maybe oBattleObject_ExtraVars+0x1c
   = 1; r0 clobbered
-details: 'First bails out if the AI data''s version byte (oAIData_Version_16) is zero. Keeps a counter
-  at battle_object+0x74; while it is below 3 it does nothing except (fall-through) keep script 8, and
-  once it reaches 3 it is reset to 0 — so the expensive scan runs every 4th invocation. The scan is delegated
-  to FindBattleActorsWithNonzeroParam_ReturnCountAndSum with field offsets 0x7C, 0x49 and 0x4E. If the
-  returned count is zero, it stores 1 at oBattleObject_ExtraVars+0x1c (a phase/done flag) and sets AI
-  script 0xC (12); otherwise it sets script 8. So it is a conditional branch inside a boss/AI script:
-  ''when no actor matching the criteria is left, advance to script 12''.
+details: 'First bails out if the AI data''s version byte (oAIData_Version_16) is zero. Keeps a counter at battle_object+0x74;
+  while it is below 3 it does nothing except (fall-through) keep script 8, and once it reaches 3 it is reset to
+  0 — so the expensive scan runs every 4th invocation. The scan is delegated to FindBattleActorsWithNonzeroParam_ReturnCountAndSum
+  with field offsets 0x7C, 0x49 and 0x4E. If the returned count is zero, it stores 1 at oBattleObject_ExtraVars+0x1c
+  (a phase/done flag) and sets AI script 0xC (12); otherwise it sets script 8. So it is a conditional branch inside
+  a boss/AI script: ''when no actor matching the criteria is left, advance to script 12''.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI state handler that periodically counts
-  battle actors with a nonzero property and switches the AI script (12 with a flag set when none remain,
-  else 8).
+  The summary before the check on recorded calls (2026-12-25): AI state handler that periodically counts battle
+  actors with a nonzero property and switches the AI script (12 with a flag set when none remain, else 8).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the AI''s version byte
-  is nonzero (the zero case was never tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the AI''s version byte is nonzero
+  (the zero case was never tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r4,#oAIData_Version_16]; beq return — version gate on AI data; ldrb/strb [r5,#0x74]
-    cmp #3 blt — periodic 3-count throttle before scanning; bl FindBattleActorsWithNonzeroParam_ReturnCountAndSum
-    with offsets 0x7C/0x49/0x4E; cmp r0,#0 bne — count==0 path sets ExtraVars+0x1c=1 and script 0xC; both
-    paths write r6+oAIState_ScriptId (0xC or 8) — selects AI script branch'
+  detail: 'ldrb r0,[r4,#oAIData_Version_16]; beq return — version gate on AI data; ldrb/strb [r5,#0x74] cmp #3 blt
+    — periodic 3-count throttle before scanning; bl FindBattleActorsWithNonzeroParam_ReturnCountAndSum with offsets
+    0x7C/0x49/0x4E; cmp r0,#0 bne — count==0 path sets ExtraVars+0x1c=1 and script 0xC; both paths write r6+oAIState_ScriptId
+    (0xC or 8) — selects AI script branch'
   refs:
   - bn6f/asm/asm32.s:2081
   - 0x08109630 FindBattleActorsWithNonzeroParam_ReturnCountAndSum
   reproduce: python3 tools/asmcat.py 0x0810EA70
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_branchScriptOnActorsWithNonzeroParam
-  result: 4 predictions held on every call that met their condition (9 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 4; beastsp_r4 1 7; beastsp_r6 1 4 8; scn_battles1_virus2 1 4; scn_battles2_virus2
-    1
+  result: 4 predictions held on every call that met their condition (9 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 4; beastsp_r4 1 7; beastsp_r6 1 4 8; scn_battles1_virus2 1 4; scn_battles2_virus2 1
   predictions:
   - when: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,0)
       == 0
@@ -64,9 +60,8 @@ evidence:
       == 0
     round: 2
   - when: AIData(r4).Version_16 != 0 and u8(r5+0x74) >= 3
-    then: after(u8(r5+0x74)) == 0 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,0) == 0x7c
-      and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,1) == 0x49 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,2)
-      == 0x4e
+    then: after(u8(r5+0x74)) == 0 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,0) == 0x7c and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,1)
+      == 0x49 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,2) == 0x4e
     round: 2
 coverage:
 - battlesweep
@@ -86,10 +81,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI state handler that periodically counts battle actors with a nonzero property and switches
-    the AI script (12 with a flag set when none remain, else 8).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI state handler that periodically counts battle actors with a nonzero property and switches the AI script
+    (12 with a flag set when none remain, else 8).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810EA70

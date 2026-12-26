@@ -2,27 +2,26 @@ name: ai_spawnType6aPanelStrike
 address: '0x080D1B22'
 kind: function
 status: confirmed
-summary: Spawns type 3 battle object 0x6A at panel X r0, panel Y r1, with element r2 and damage word r6,
-  gives it the alliance and direction of the caller's battle object (r5) and sets bit 0x10 in its header
-  flags. Returns the spawned object in r0 with Z clear.
+summary: Spawns type 3 battle object 0x6A at panel X r0, panel Y r1, with element r2 and damage word r6, gives it
+  the alliance and direction of the caller's battle object (r5) and sets bit 0x10 in its header flags. Returns the
+  spawned object in r0 with Z clear.
 interface: (r0 = 0x6A object id, r1 = panel X, r2 = panel Y, r3 = element, r6 = damage word; r5 saved/restored)
   -> r0 = spawned battle object or 0; sets Z from spawn result
-details: 'Wrapper around object_spawnType3 with the object type hard-coded to 0x6A. On failure (r0 ==
-  0) it just returns. On success it writes the caller''s arguments into the new battle object: PanelX,
-  PanelY, Element, the DamageAndStaminaDamageCounterDisabler word from r6, and copies the object''s own
-  AllianceAndDirectionFlip halfword back onto itself. It then sets bit 0x10 in oObjectHeader_Flags, which
-  likely marks the object as an attack/hit-related effect. The ai_attackSweepFrontRow caller invokes it
-  once per panel in front of the AI, staggering hits by 5 frames, consistent with this spawning one strike
-  object per panel.
+details: 'Wrapper around object_spawnType3 with the object type hard-coded to 0x6A. On failure (r0 == 0) it just
+  returns. On success it writes the caller''s arguments into the new battle object: PanelX, PanelY, Element, the
+  DamageAndStaminaDamageCounterDisabler word from r6, and copies the object''s own AllianceAndDirectionFlip halfword
+  back onto itself. It then sets bit 0x10 in oObjectHeader_Flags, which likely marks the object as an attack/hit-related
+  effect. The ai_attackSweepFrontRow caller invokes it once per panel in front of the AI, staggering hits by 5 frames,
+  consistent with this spawning one strike object per panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns battle object type 0x6A and fills
-  in its panel X/Y, element, damage word from r6, and alliance/direction from the caller''s own battle
-  object (r5), setting bit 0x10 in oObjectHeader_Flags.
+  The summary before the check on recorded calls (2026-12-25): Spawns battle object type 0x6A and fills in its panel
+  X/Y, element, damage word from r6, and alliance/direction from the caller''s own battle object (r5), setting bit
+  0x10 in oObjectHeader_Flags.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the spawn fails, writes
-  nothing to an object and returns with Z set; that the spawned object is a panel strike.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the spawn fails, writes nothing to
+  an object and returns with Z set; that the spawned object is a panel strike.
 
   '
 evidence:
@@ -30,33 +29,31 @@ evidence:
   date: '2026-10-19'
   detail: mov r0,#0x6a; bl object_spawnType3 - spawns a fixed battle object type; strb r1/r2/r3 into oBattleObject_PanelX/PanelY/Element
     - caller args become panel position and element; str r6,[r0,#oBattleObject_DamageAndStaminaDamageCounterDisabler]
-    - caller supplies the damage; orr with 0x10 stored to oObjectHeader_Flags - sets a status/attack flag
-    on the new object; caller 0x080F197A ai_attackSweepFrontRow loops over 6 front panels, one call per
-    panel
+    - caller supplies the damage; orr with 0x10 stored to oObjectHeader_Flags - sets a status/attack flag on the
+    new object; caller 0x080F197A ai_attackSweepFrontRow loops over 6 front panels, one call per panel
   refs:
   - bn6f/asm/asm31.s:56437
   - 0x080F197A ai_attackSweepFrontRow
   - 0x080F8E48 sub_80F8E48
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080D1B22
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code does spawn type 0x6A via object_spawnType3, writes PanelX/Y, Element, damage from r6, copies
-    AllianceAndDirectionFlip from r5 (not from itself), and sets bit 0x10 in oObjectHeader_Flags — so
-    the summary''s mechanics match. However, the summary incorrectly states the caller copies the object''s
-    own alliance back onto itself; r5 is an input argument (the caller''s own battle object), not the
-    spawned one. Also the interface has r0 hard-coded to 0x6A and r5 as the source object, not r0=r6A
-    as an input.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    does spawn type 0x6A via object_spawnType3, writes PanelX/Y, Element, damage from r6, copies AllianceAndDirectionFlip
+    from r5 (not from itself), and sets bit 0x10 in oObjectHeader_Flags — so the summary''s mechanics match. However,
+    the summary incorrectly states the caller copies the object''s own alliance back onto itself; r5 is an input
+    argument (the caller''s own battle object), not the spawned one. Also the interface has r0 hard-coded to 0x6A
+    and r5 as the source object, not r0=r6A as an input.; run wf investigate investigate-20261019-022109; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnType6aPanelStrike
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; scn_nv_r2_tom2 1 2
   predictions:
   - when: '1'
@@ -64,8 +61,7 @@ evidence:
       5)
     round: 3
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 3
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
@@ -84,15 +80,15 @@ evidence:
     then: out(Z) == (out(r0) == 0)
     round: 3
 open_questions:
-- What battle object type 0x6A actually is (visual/effect identity) - needs the type-3 spawn table or
-  the object's initializer
+- What battle object type 0x6A actually is (visual/effect identity) - needs the type-3 spawn table or the object's
+  initializer
 - Exact meaning of flag 0x10 in oObjectHeader_Flags
 - What the saved/restored r5 holds in the real (possibly mis-dumped) prologue
-- The code does spawn type 0x6A via object_spawnType3, writes PanelX/Y, Element, damage from r6, copies
-  AllianceAndDirectionFlip from r5 (not from itself), and sets bit 0x10 in oObjectHeader_Flags — so the
-  summary's mechanics match. However, the summary incorrectly states the caller copies the object's own
-  alliance back onto itself; r5 is an input argument (the caller's own battle object), not the spawned
-  one. Also the interface has r0 hard-coded to 0x6A and r5 as the source object, not r0=r6A as an input.
+- The code does spawn type 0x6A via object_spawnType3, writes PanelX/Y, Element, damage from r6, copies AllianceAndDirectionFlip
+  from r5 (not from itself), and sets bit 0x10 in oObjectHeader_Flags — so the summary's mechanics match. However,
+  the summary incorrectly states the caller copies the object's own alliance back onto itself; r5 is an input argument
+  (the caller's own battle object), not the spawned one. Also the interface has r0 hard-coded to 0x6A and r5 as
+  the source object, not r0=r6A as an input.
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -105,10 +101,14 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns battle object type 0x6A and fills in its panel X/Y, element, damage word from
-    r6, and alliance/direction from the caller''s own battle object (r5), setting bit 0x10 in oObjectHeader_Flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns battle object type 0x6A and fills in its panel X/Y, element, damage word from r6, and alliance/direction
+    from the caller''s own battle object (r5), setting bit 0x10 in oObjectHeader_Flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D1B22

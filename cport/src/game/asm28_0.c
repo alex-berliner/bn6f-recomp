@@ -1762,7 +1762,7 @@ Next chipTrader_stepValue74Down_809A3CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809A3EC ── */
+/* ── chipTrader_runScriptAndDraw_809A3EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_sub_809A3EC;
 /* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
@@ -1792,8 +1792,8 @@ static void start_trader_chat(u32 battleObject) {
     call_menu_drawTraderTilesAndText_809A80C_sub_809A3EC(traderData, battleObject);
 }
 
-/* sub_809A3EC(r5 = battle object) -> r0 = 0 (original returns 0 with Z set) */
-Next sub_809A3EC(void) {
+/* chipTrader_runScriptAndDraw_809A3EC(r5 = battle object) -> r0 = 0 (original returns 0 with Z set) */
+Next chipTrader_runScriptAndDraw_809A3EC(void) {
     start_trader_chat(R5);
     R0 = 0;
     SET_FLAGS_NZ(R0);

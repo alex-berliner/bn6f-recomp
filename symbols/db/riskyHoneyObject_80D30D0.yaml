@@ -2,25 +2,24 @@ name: riskyHoneyObject_80D30D0
 address: '0x080D30D0'
 kind: function
 status: confirmed
-summary: 'Per-frame state machine for the risky honey battle object: CurState 0 runs its init, 4 its update
-  and 8 the generic destroy, and every call then does a paused sprite update.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for the
-  risky honey battle object: init on state 0, update on state 1, generic destroy on state 2, then a time-stop
-  immune sprite step.
+summary: 'Per-frame state machine for the risky honey battle object: CurState 0 runs its init, 4 its update and
+  8 the generic destroy, and every call then does a paused sprite update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for the risky honey
+  battle object: init on state 0, update on state 1, generic destroy on state 2, then a time-stop immune sprite
+  step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A three-entry table indexed by oBattleObject_CurState selects init, update, or generic destroy.
-    The function then calls object_updateSpritePaused instead of object_updateSprite.
+  detail: A three-entry table indexed by oBattleObject_CurState selects init, update, or generic destroy. The function
+    then calls object_updateSpritePaused instead of object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused
-    and immune to time-stop, which fits the paused sprite call here. object_genericDestroy is described
-    as releasing tile reserves, collision data, and memory, which fits the destroy state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_80D30D0' bn6f | grep -v '//
-    symdb:'
+  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused and immune
+    to time-stop, which fits the paused sprite call here. object_genericDestroy is described as releasing tile reserves,
+    collision data, and memory, which fits the destroy state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_80D30D0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
@@ -28,24 +27,23 @@ evidence:
     prefix, which supports the name.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check riskyHoneyObject_80D30D0
-  result: 4 predictions held on every call that met their condition (18 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_3 1 2 3; scn_c11_4 1 2 107; scn_c12_2 1 2 27; scn_w4b_r9_c113 1 2 75; scn_w4b_r9_c122
-    1 2 3 23 80 102
+  result: 4 predictions held on every call that met their condition (18 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2 3; scn_c11_4 1 2 107; scn_c12_2 1 2 27; scn_w4b_r9_c113 1 2 75; scn_w4b_r9_c122 1 2 3 23
+    80 102
   predictions:
   - when: BattleObject(r5).CurState == 0
-    then: calls(riskyHoneyObject_init_80D30F4) == 1 and calls(riskyHoneyObject_update_80D317C) == 0 and
-      calls(object_genericDestroy) == 0
+    then: calls(riskyHoneyObject_init_80D30F4) == 1 and calls(riskyHoneyObject_update_80D317C) == 0 and calls(object_genericDestroy)
+      == 0
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(riskyHoneyObject_update_80D317C) == 1 and calls(riskyHoneyObject_init_80D30F4) == 0 and
-      calls(object_genericDestroy) == 0
+    then: calls(riskyHoneyObject_update_80D317C) == 1 and calls(riskyHoneyObject_init_80D30F4) == 0 and calls(object_genericDestroy)
+      == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_genericDestroy) == 1 and calls(riskyHoneyObject_update_80D317C) == 0 and calls(riskyHoneyObject_init_80D30F4)
@@ -55,9 +53,8 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- The contents of the init and update handlers are not in the context, so the honey object's exact behaviour
-  in battle is unknown. The reason this object uses the paused sprite step rather than the normal one
-  is not stated.
+- The contents of the init and update handlers are not in the context, so the honey object's exact behaviour in
+  battle is unknown. The reason this object uses the paused sprite step rather than the normal one is not stated.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -66,8 +63,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state machine for the risky honey battle object: init on state 0, update on
-    state 1, generic destroy on state 2, then a time-stop immune sprite step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state machine for the risky honey battle object: init on state 0, update on state 1, generic
+    destroy on state 2, then a time-stop immune sprite step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,75 +2,74 @@ name: battleObject_lookupBeastOutRow_80A75A4
 address: '0x080A75A4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_lookupBeastOutRow_80A75A4. Returns a pointer to an 8-byte row of
-  a map-dependent ROM table, indexed by the byte at offset 4 (Param1) of the object in r5. In map group
-  0x81 the map number picks the table and any other map group uses table 3; nothing is written.'
+summary: 'Proposed name: battleObject_lookupBeastOutRow_80A75A4. Returns a pointer to an 8-byte row of a map-dependent
+  ROM table, indexed by the byte at offset 4 (Param1) of the object in r5. In map group 0x81 the map number picks
+  the table and any other map group uses table 3; nothing is written.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_lookupBeastOutRow_80A75A4.
-  Returns a pointer into the beast-out table: it picks a table slot from the map group and map number
-  (slot 3 for other groups), reads that slot''s base address, and adds the object''s Param1 byte times
-  8.
+  Returns a pointer into the beast-out table: it picks a table slot from the map group and map number (slot 3 for
+  other groups), reads that slot''s base address, and adds the object''s Param1 byte times 8.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A75A4(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is battleObject_beastOutSpawn_80A72D8, which spawns the beast form when
-    the state moves from 3 to 4, so the lookup likely supplies spawn data.
+  detail: Its only listed caller is battleObject_beastOutSpawn_80A72D8, which spawns the beast form when the state
+    moves from 3 to 4, so the lookup likely supplies spawn data.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A75A4|battleObject_lookupBeastOutRow_80A75A4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A75A4|battleObject_lookupBeastOutRow_80A75A4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It has the same map slot selection as sub_80A70C0 but uses a stride of 8 instead of 4 and reads
-    from a different table, which suggests a sibling lookup with wider rows.
+  detail: It has the same map slot selection as sub_80A70C0 but uses a stride of 8 instead of 4 and reads from a
+    different table, which suggests a sibling lookup with wider rows.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the GameState pointer, compares MapGroup with 0x81, and uses MapNumber as
-    the slot for that group or 3 otherwise. The C branch matches this.
+  detail: The assembly loads the GameState pointer, compares MapGroup with 0x81, and uses MapNumber as the slot
+    for that group or 3 otherwise. The C branch matches this.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A75A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the object byte at +4, multiplies it by 8, reads the word at off_80A75CC
-    plus slot times 4, and adds the two. This matches the C return value base plus row offset.
+  detail: The assembly loads the object byte at +4, multiplies it by 8, reads the word at off_80A75CC plus slot
+    times 4, and adds the two. This matches the C return value base plus row offset.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battleObject_beastOutSpawn_80A72D8 (probable) spawns the beast form on a state change,
-    which fits a beast-out row lookup. The meaning of map group 0x81 depends on the MAP_GROUP_BEAST_OUT
-    constant name, which the context does not verify.
+  detail: The caller battleObject_beastOutSpawn_80A72D8 (probable) spawns the beast form on a state change, which
+    fits a beast-out row lookup. The meaning of map group 0x81 depends on the MAP_GROUP_BEAST_OUT constant name,
+    which the context does not verify.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_lookupBeastOutRow_80A75A4
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: out(r0) == u32(0x80A75CC + 4 * (GameState.MapNumber if GameState.MapGroup == 0x81 else 3)) +
-      u8(r5 + 4) * 8
+    then: out(r0) == u32(0x80A75CC + 4 * (GameState.MapNumber if GameState.MapGroup == 0x81 else 3)) + u8(r5 + 4)
+      * 8
     round: 3
   - when: GameState.MapGroup == 0x81
     then: out(r0) == u32(0x80A75CC + GameState.MapNumber * 4) + u8(r5 + 4) * 8
@@ -83,8 +82,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm29.c
 open_questions:
-- What the rows in byte_80A726C through byte_80A729C hold, and which spawn field they feed, is not known
-  from the context.
+- What the rows in byte_80A726C through byte_80A729C hold, and which spawn field they feed, is not known from the
+  context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -105,11 +104,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_lookupBeastOutRow_80A75A4. Returns a pointer into the beast-out
-    table: it picks a table slot from the map group and map number (slot 3 for other groups), reads that
-    slot''s base address, and adds the object''s Param1 byte times 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_lookupBeastOutRow_80A75A4. Returns a pointer into the beast-out table: it picks
+    a table slot from the map group and map number (slot 3 for other groups), reads that slot''s base address, and
+    adds the object''s Param1 byte times 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A75A4

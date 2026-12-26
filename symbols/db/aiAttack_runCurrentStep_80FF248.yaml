@@ -2,67 +2,65 @@ name: aiAttack_runCurrentStep_80FF248
 address: '0x080FF248'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runCurrentStep_80FF248. Dispatcher for a multi-step AI attack: uses
-  the first byte of the attack variables at r7 (HitElement) as a byte offset into a table of step handlers,
-  calls that handler, and preserves r7.'
-details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a jump
-  table and calls the matching attack step routine.
+summary: 'Proposed name: aiAttack_runCurrentStep_80FF248. Dispatcher for a multi-step AI attack: uses the first
+  byte of the attack variables at r7 (HitElement) as a byte offset into a table of step handlers, calls that handler,
+  and preserves r7.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a jump table and
+  calls the matching attack step routine.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runCurrentStep_80FF248.
-  Runs the current AI attack step: uses the first byte of the attack variables at r7 as a byte offset
-  into the 10-entry handler table off_80FF25C, calls that handler, then restores r7.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runCurrentStep_80FF248. Runs
+  the current AI attack step: uses the first byte of the attack variables at r7 as a byte offset into the 10-entry
+  handler table off_80FF25C, calls that handler, then restores r7.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 10-entry table (the handlers
-  at offsets 0, 16 and 28 are not tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 10-entry table (the handlers at offsets
+  0, 16 and 28 are not tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the byte at AIAttackVars HitElement, indexes a 10-entry table of Thumb function pointers,
-    and calls the selected handler, which is a plain dispatch pattern.
+  detail: It loads the byte at AIAttackVars HitElement, indexes a 10-entry table of Thumb function pointers, and
+    calls the selected handler, which is a plain dispatch pattern.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its callees are many attack step routines (charge, burrow, dive, windup, step update), which
-    all belong to the AI attack state machine, so the function dispatches attack steps by hit element.
+  detail: Its callees are many attack step routines (charge, burrow, dive, windup, step update), which all belong
+    to the AI attack state machine, so the function dispatches attack steps by hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF248|aiAttack_dispatchHitElementStep_80FF248'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1, with r1 = off_80FF25C. The value
-    is used unscaled as a byte offset. push {r7,lr} and pop {r7,pc} keep r7 across the handler call. The
-    table holds 10 code addresses, including charge, burrow, dive and windup steps.
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1, with r1 = off_80FF25C. The value is used
+    unscaled as a byte offset. push {r7,lr} and pop {r7,pc} keep r7 across the handler call. The table holds 10
+    code addresses, including charge, burrow, dive and windup steps.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb r0 from r7 at oAIAttackVars_HitElement, then ldr r1 from [off_80FF25C
-    + r0], then bx r1 with lr set. r7 is pushed and popped around the call.
+  detail: The assembly does ldrb r0 from r7 at oAIAttackVars_HitElement, then ldr r1 from [off_80FF25C + r0], then
+    bx r1 with lr set. r7 is pushed and popped around the call.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF248' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds 10 Thumb handlers, and the described ones are AI attack steps. The only listed
-    referrer, battle_highlightTargetColumns, is marked as a reference and does not show a direct call.
+  detail: The table holds 10 Thumb handlers, and the described ones are AI attack steps. The only listed referrer,
+    battle_highlightTargetColumns, is marked as a reference and does not show a direct call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runCurrentStep_80FF248
-  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; beastsp_r4 1 8 28 39 40 41 53 64 65; scn_n_r11_aie 1 8 9 28 29 39 40 41 48 49
-    59 60 76 77
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 8 28 39 40 41 53 64 65; scn_n_r11_aie 1 8 9 28 29 39 40 41 48 49 59 60 76 77
   predictions:
   - when: u8(r7) == 4
     then: calls(ai_attackBurrowStep) >= 1
@@ -114,11 +112,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runCurrentStep_80FF248. Runs the current AI attack step: uses
-    the first byte of the attack variables at r7 as a byte offset into the 10-entry handler table off_80FF25C,
-    calls that handler, then restores r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runCurrentStep_80FF248. Runs the current AI attack step: uses the first byte of
+    the attack variables at r7 as a byte offset into the 10-entry handler table off_80FF25C, calls that handler,
+    then restores r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF248

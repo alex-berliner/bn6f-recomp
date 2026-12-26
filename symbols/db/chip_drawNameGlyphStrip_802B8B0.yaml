@@ -2,76 +2,74 @@ name: chip_drawNameGlyphStrip_802B8B0
 address: '0x0802B8B0'
 kind: function
 status: confirmed
-summary: 'Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of consecutive tiles,
-  starting at tile id r0, into background tile block 3. The column follows BG2''s horizontal scroll and
-  the row is 5 + 3 * r1.'
+summary: 'Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of consecutive tiles, starting
+  at tile id r0, into background tile block 3. The column follows BG2''s horizontal scroll and the row is 5 + 3
+  * r1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: chip_drawNameGlyphStrip_802B8B0.
-  Draws a 9 by 2 tile strip of chip name glyphs on BG2 at the current scroll column, on the row set by
-  a slot number.
+  Draws a 9 by 2 tile strip of chip name glyphs on BG2 at the current scroll column, on the row set by a slot number.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the strip is a chip name;
-  glyph tiles; r1 is a slot number.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the strip is a chip name; glyph tiles;
+  r1 is a slot number.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802B8B0(' -- cport/src/game
   result: ccf17f17d
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Fills a 9 by 2 block of halfword tile numbers in a stack buffer, counting up across each column,
-    then gets the BG2 X scroll in tile units and copies the block with bg_copyTilesIfRequested. The row
-    is slot * 3 + 5.
+  detail: Fills a 9 by 2 block of halfword tile numbers in a stack buffer, counting up across each column, then
+    gets the BG2 X scroll in tile units and copies the block with bg_copyTilesIfRequested. The row is slot * 3 +
+    5.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both callers are chip screen animation routines. chipAnimFolderCycle renders the next chip name
-    into glyph buffers and updates the BG tilemap row, which matches this strip draw.
+  detail: Both callers are chip screen animation routines. chipAnimFolderCycle renders the next chip name into glyph
+    buffers and updates the BG tilemap row, which matches this strip draw.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B8B0|chip_drawNameGlyphStrip_802B8B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B8B0|chip_drawNameGlyphStrip_802B8B0' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: get_bg2ScrollXTile is described as the chip-preview BG2 X scroll getter, so the strip is placed
-    on the chip screen background.
+  detail: get_bg2ScrollXTile is described as the chip-preview BG2 X scroll getter, so the strip is placed on the
+    chip screen background.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chip_drawNameGlyphStrip_802B8B0
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1
   predictions:
   - when: '1'
-    then: arg(CopyBackgroundTiles, 2) == 3 and arg(CopyBackgroundTiles, 4) == 9 and arg(CopyBackgroundTiles,
-      5) == 2
+    then: arg(CopyBackgroundTiles, 2) == 3 and arg(CopyBackgroundTiles, 4) == 9 and arg(CopyBackgroundTiles, 5)
+      == 2
     round: 2
   - when: '1'
-    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 5) * 64 + result(get_bg2ScrollXTile, 0) * 2))
-      == (r0 & 0xFFFF)
+    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 5) * 64 + result(get_bg2ScrollXTile, 0) * 2)) == (r0 &
+      0xFFFF)
     round: 2
   - when: '1'
-    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 6) * 64 + result(get_bg2ScrollXTile, 0) * 2))
-      == ((r0 + 1) & 0xFFFF)
+    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 6) * 64 + result(get_bg2ScrollXTile, 0) * 2)) == ((r0 +
+      1) & 0xFFFF)
     round: 2
   - when: result(get_bg2ScrollXTile, 0) < 31
-    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 5) * 64 + result(get_bg2ScrollXTile, 0) * 2 +
-      2)) == ((r0 + 2) & 0xFFFF)
+    then: after(u16(iBGTileIdBlocks + 0x1800 + (r1 * 3 + 5) * 64 + result(get_bg2ScrollXTile, 0) * 2 + 2)) == ((r0
+      + 2) & 0xFFFF)
     round: 2
   - when: '1'
     then: arg(CopyBackgroundTiles, 0) == result(get_bg2ScrollXTile, 0)
@@ -81,8 +79,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- The exact content of the 9 by 2 tile block is inferred from the caller descriptions, not from the data
-  it copies.
+- The exact content of the 9 by 2 tile block is inferred from the caller descriptions, not from the data it copies.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -95,10 +92,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of chip name
-    glyphs on BG2 at the current scroll column, on the row set by a slot number.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chip_drawNameGlyphStrip_802B8B0. Draws a 9 by 2 tile strip of chip name glyphs on BG2 at
+    the current scroll column, on the row set by a slot number.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_802B8B0

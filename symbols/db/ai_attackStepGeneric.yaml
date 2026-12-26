@@ -2,71 +2,67 @@ name: ai_attackStepGeneric
 address: '0x080FA8F0'
 kind: function
 status: confirmed
-summary: 'Per-frame AI attack step: on its first frame (AttackElement 0) it sets AttackElement to 4, spawns
-  attacks on shuffled panels, sets StepTimer from AttackBoost2 + 0x14 and shakes the camera, re-shaking
-  every 10 frames via ChargeCycles, and clears the object''s collision region when its collision flags
-  match the alliance''s mask. When StepTimer runs out it decrements TimerOrCycles and either restarts
-  the step (AttackElement 0) or ends it (HitElement 0x18, AttackElement 0).'
-interface: '(r0 = [r7]oAIAttackVars_AttackElement on entry: 0 = first frame; r5 = battle object, r7 =
-  AI attack vars) -> r0 clobbered; updates oAIAttackVars (AttackElement, StepTimer, ChargeCycles, TimerOrCycles,
-  HitElement) and may clear the object''s collision region'
+summary: 'Per-frame AI attack step: on its first frame (AttackElement 0) it sets AttackElement to 4, spawns attacks
+  on shuffled panels, sets StepTimer from AttackBoost2 + 0x14 and shakes the camera, re-shaking every 10 frames
+  via ChargeCycles, and clears the object''s collision region when its collision flags match the alliance''s mask.
+  When StepTimer runs out it decrements TimerOrCycles and either restarts the step (AttackElement 0) or ends it
+  (HitElement 0x18, AttackElement 0).'
+interface: '(r0 = [r7]oAIAttackVars_AttackElement on entry: 0 = first frame; r5 = battle object, r7 = AI attack
+  vars) -> r0 clobbered; updates oAIAttackVars (AttackElement, StepTimer, ChargeCycles, TimerOrCycles, HitElement)
+  and may clear the object''s collision region'
 details: 'On the first frame (AttackElement==0) it sets AttackElement=4, calls sub_80FAC34 (likely spawning/arming
-  the attack object), sets StepTimer=AttackBoost2+0x14, and fires a camera shake effect (magnitude 1,
-  duration 0xA) via camera_initShakeEffect. Every frame it decrements ChargeCycles and re-fires the same
-  camera shake each time it hits 0, resetting it to 10 — the repeated shaking of an ongoing quake. It
-  then reads oCollisionData_FlagsFromCollision via the object''s CollisionDataPtr, indexes byte_80FA960
-  by Alliance<<2 ({0,0,0x580,0xA80}), and calls object_clearCollisionRegion when the flags match, removing
-  the hitbox once it has touched a valid target. StepTimer counts down the length of one step; when it
-  expires, TimerOrCycles is decremented — if still positive the step restarts (AttackElement reset to
-  0 so it re-enters the init path), otherwise it writes 0x18 into HitElement to finalize the attack. The
-  AttackElement value 4 and HitElement value 0x18 are element/attack ids whose exact game meaning is not
-  visible here.
+  the attack object), sets StepTimer=AttackBoost2+0x14, and fires a camera shake effect (magnitude 1, duration 0xA)
+  via camera_initShakeEffect. Every frame it decrements ChargeCycles and re-fires the same camera shake each time
+  it hits 0, resetting it to 10 — the repeated shaking of an ongoing quake. It then reads oCollisionData_FlagsFromCollision
+  via the object''s CollisionDataPtr, indexes byte_80FA960 by Alliance<<2 ({0,0,0x580,0xA80}), and calls object_clearCollisionRegion
+  when the flags match, removing the hitbox once it has touched a valid target. StepTimer counts down the length
+  of one step; when it expires, TimerOrCycles is decremented — if still positive the step restarts (AttackElement
+  reset to 0 so it re-enters the init path), otherwise it writes 0x18 into HitElement to finalize the attack. The
+  AttackElement value 4 and HitElement value 0x18 are element/attack ids whose exact game meaning is not visible
+  here.
 
 
   The summary before the check on recorded calls (2026-12-25): Per-frame AI attack step: initializes AttackElement=4
-  and a step timer on entry, periodically re-fires a camera shake via ChargeCycles, clears the battle
-  object''s collision region when its collision flags match the alliance-indexed mask in byte_80FA960,
-  decrements the step timer, and either restarts the step or finalizes by writing 0x18 into HitElement.
+  and a step timer on entry, periodically re-fires a camera shake via ChargeCycles, clears the battle object''s
+  collision region when its collision flags match the alliance-indexed mask in byte_80FA960, decrements the step
+  timer, and either restarts the step or finalizes by writing 0x18 into HitElement.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — init-once gate, sets element 4 and calls
-    sub_80FAC34 (sub_80FA8F0 lines 2-8); bl camera_initShakeEffect with (1,0xA) both at init and after
-    every ChargeCycles expiry — periodic screen shake (lines 11-13, 20-22); byte_80FA960 per-alliance
-    collision-flag table + tst against oCollisionData_FlagsFromCollision followed by object_clearCollisionRegion
-    — hitbox removal on contact (loc_80FA928-loc_80FA93C); TimerOrCycles countdown: on expiry either restarts
-    (AttackElement=0) or writes 0x18 to HitElement, the attack''s final outcome (loc_80FA93C-loc_80FA954);
-    structure matches other AI attack step handlers using oAIAttackVars fields (StepTimer, ChargeCycles,
-    HitElement) as frame counters'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — init-once gate, sets element 4 and calls sub_80FAC34
+    (sub_80FA8F0 lines 2-8); bl camera_initShakeEffect with (1,0xA) both at init and after every ChargeCycles expiry
+    — periodic screen shake (lines 11-13, 20-22); byte_80FA960 per-alliance collision-flag table + tst against oCollisionData_FlagsFromCollision
+    followed by object_clearCollisionRegion — hitbox removal on contact (loc_80FA928-loc_80FA93C); TimerOrCycles
+    countdown: on expiry either restarts (AttackElement=0) or writes 0x18 to HitElement, the attack''s final outcome
+    (loc_80FA93C-loc_80FA954); structure matches other AI attack step handlers using oAIAttackVars fields (StepTimer,
+    ChargeCycles, HitElement) as frame counters'
   refs:
   - bn6f/asm/asm31.s:143559
   - 0x080302A8 camera_initShakeEffect_80302a8
   - 0x0801A074 object_clearCollisionRegion
   - 0x080FAC34 sub_80FAC34
   reproduce: python3 tools/asmcat.py 0x080FA8F0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposed behavior matches the asm: init branch sets AttackElement=4, calls sub_80FAC34, sets
-    StepTimer=AttackBoost2+0x14, and triggers camera shake (1,0xa); ChargeCycles is reloaded to 0xa and
-    a camera shake re-fires each time it hits 0; collision region is cleared when (flags_from_collision
-    & byte_80FA960[Alliance<<2]) is nonzero; StepTimer decrements, on expiry TimerOrCycles-- and if >0
-    AttackElement is reset to 0, else HitElement=0x18 is written. The name is reasonable but `ai_quakeAttackStep`
-    asserts a quake attack identity not provable here (HitElement=0x18/AttackElement=4 are opaque). A
-    more neutral name like `ai_attackStepGeneric` is safer, and `byte_80FA960` uses little-endian so the
-    alliance table is {0x580000,0x0A80000}, not {0,0,0x580,0xA80}.; run wf investigate investigate-20261019-010606;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposed
+    behavior matches the asm: init branch sets AttackElement=4, calls sub_80FAC34, sets StepTimer=AttackBoost2+0x14,
+    and triggers camera shake (1,0xa); ChargeCycles is reloaded to 0xa and a camera shake re-fires each time it
+    hits 0; collision region is cleared when (flags_from_collision & byte_80FA960[Alliance<<2]) is nonzero; StepTimer
+    decrements, on expiry TimerOrCycles-- and if >0 AttackElement is reset to 0, else HitElement=0x18 is written.
+    The name is reasonable but `ai_quakeAttackStep` asserts a quake attack identity not provable here (HitElement=0x18/AttackElement=4
+    are opaque). A more neutral name like `ai_attackStepGeneric` is safer, and `byte_80FA960` uses little-endian
+    so the alliance table is {0x580000,0x0A80000}, not {0,0,0x580,0xA80}.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepGeneric
-  result: 8 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 10 20 42 43 84 144 168 169 333
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -77,8 +73,8 @@ evidence:
     then: calls(ai_spawnAttackOnShuffledPanels_80FAC34) == (AIAttackVars(r7).AttackElement == 0)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 1 and
-      arg(camera_initShakeEffect_80302a8, 1) == 0xa and after(AIAttackVars(r7).ChargeCycles) == 9
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 1 and arg(camera_initShakeEffect_80302a8,
+      1) == 0xa and after(AIAttackVars(r7).ChargeCycles) == 9
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0
     then: calls(camera_initShakeEffect_80302a8) == (AIAttackVars(r7).ChargeCycles <= 1) and after(AIAttackVars(r7).ChargeCycles)
@@ -97,21 +93,21 @@ evidence:
       - 1) % 256
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
-    then: after(AIAttackVars(r7).HitElement) == (AIAttackVars(r7).HitElement if AIAttackVars(r7).TimerOrCycles
-      > 1 else 0x18)
+    then: after(AIAttackVars(r7).HitElement) == (AIAttackVars(r7).HitElement if AIAttackVars(r7).TimerOrCycles >
+      1 else 0x18)
     round: 2
 open_questions:
 - What sub_80FAC34 spawns or sets up (would confirm the attack's identity)
 - What element id 4 and HitElement id 0x18 denote in this game's tables
-- No callers known — likely an AI attack-table entry; a caller or table reference would confirm which
-  boss/attack this is
+- No callers known — likely an AI attack-table entry; a caller or table reference would confirm which boss/attack
+  this is
 - 'The proposed behavior matches the asm: init branch sets AttackElement=4, calls sub_80FAC34, sets StepTimer=AttackBoost2+0x14,
-  and triggers camera shake (1,0xa); ChargeCycles is reloaded to 0xa and a camera shake re-fires each
-  time it hits 0; collision region is cleared when (flags_from_collision & byte_80FA960[Alliance<<2])
-  is nonzero; StepTimer decrements, on expiry TimerOrCycles-- and if >0 AttackElement is reset to 0, else
-  HitElement=0x18 is written. The name is reasonable but `ai_quakeAttackStep` asserts a quake attack identity
-  not provable here (HitElement=0x18/AttackElement=4 are opaque). A more neutral name like `ai_attackStepGeneric`
-  is safer, and `byte_80FA960` uses little-endian so the alliance table is {0x580000,0x0A80000}, not {0,0,0x580,0xA80}.'
+  and triggers camera shake (1,0xa); ChargeCycles is reloaded to 0xa and a camera shake re-fires each time it hits
+  0; collision region is cleared when (flags_from_collision & byte_80FA960[Alliance<<2]) is nonzero; StepTimer decrements,
+  on expiry TimerOrCycles-- and if >0 AttackElement is reset to 0, else HitElement=0x18 is written. The name is
+  reasonable but `ai_quakeAttackStep` asserts a quake attack identity not provable here (HitElement=0x18/AttackElement=4
+  are opaque). A more neutral name like `ai_attackStepGeneric` is safer, and `byte_80FA960` uses little-endian so
+  the alliance table is {0x580000,0x0A80000}, not {0,0,0x580,0xA80}.'
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -124,12 +120,16 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame AI attack step: initializes AttackElement=4 and a step timer on entry, periodically
-    re-fires a camera shake via ChargeCycles, clears the battle object''s collision region when its collision
-    flags match the alliance-indexed mask in byte_80FA960, decrements the step timer, and either restarts
-    the step or finalizes by writing 0x18 into HitElement.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame AI attack step: initializes AttackElement=4 and a step timer on entry, periodically re-fires
+    a camera shake via ChargeCycles, clears the battle object''s collision region when its collision flags match
+    the alliance-indexed mask in byte_80FA960, decrements the step timer, and either restarts the step or finalizes
+    by writing 0x18 into HitElement.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA8F0

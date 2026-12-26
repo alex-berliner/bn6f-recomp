@@ -4,36 +4,35 @@ kind: function
 previous_names:
 - sub_80A704C
 status: confirmed
-summary: Takes the direction octant from the position of the object in r5 (words at 0x0c and 0x10) to
-  the point at 0x24 and 0x28, and maps it through a small table to an animation number, so the sprite
-  faces that way. If the octant is nonzero and the number differs from the word at 0x2c, it sets that
-  animation, loads the animation data, turns the shadow off and stores the number at 0x2c.
+summary: Takes the direction octant from the position of the object in r5 (words at 0x0c and 0x10) to the point
+  at 0x24 and 0x28, and maps it through a small table to an animation number, so the sprite faces that way. If the
+  octant is nonzero and the number differs from the word at 0x2c, it sets that animation, loads the animation data,
+  turns the shadow off and stores the number at 0x2c.
 interface: (r5 = BattleObjectPtr) -> void
 details: "r5 holds the BattleObject. The function reads the object's current target coords from\n  [r5+0x24]/[r5+0x28]\
   \ (X/Y, 16.16) and the previous target from [r5+0x0C]/[r5+0x10], subtracts\n  them and tail-calls sub_800118A\
   \ which classifies the relative direction (return 0..N-1).\n  The result indexes a small table at byte_80A7084\
-  \ (8 entries: 1,1,0,3,2,0,0,0) yielding the\n  beast-out animation index for that direction. If it differs\
-  \ from the cached value at\n  [r5+0x2C] the new animation is applied via sprite_setAnimation, the per-direction\
-  \ animation\n  data is (re)loaded with sprite_loadAnimationData, and sprite_noShadow clears the shadow\
-  \ flag.\n  The chosen anim is then cached back into [r5+0x2C] so subsequent calls with no panel change\n\
-  \  early-out. r4 only holds the classified direction across the table lookup.\n  Captured calls confirm\
-  \ most invocations re-enter with the same args and exit with r0=1\n  (table found, no anim change needed)\
-  \ and only the first call per direction actually applies.\n  Likely called once per frame from the beast-out\
-  \ battle object update loop (sub_80A6F78).\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Swaps the beast-out form sprite/animation on a battle object when its target panel changes.\n"
+  \ (8 entries: 1,1,0,3,2,0,0,0) yielding the\n  beast-out animation index for that direction. If it differs from\
+  \ the cached value at\n  [r5+0x2C] the new animation is applied via sprite_setAnimation, the per-direction animation\n\
+  \  data is (re)loaded with sprite_loadAnimationData, and sprite_noShadow clears the shadow flag.\n  The chosen\
+  \ anim is then cached back into [r5+0x2C] so subsequent calls with no panel change\n  early-out. r4 only holds\
+  \ the classified direction across the table lookup.\n  Captured calls confirm most invocations re-enter with the\
+  \ same args and exit with r0=1\n  (table found, no anim change needed) and only the first call per direction actually\
+  \ applies.\n  Likely called once per frame from the beast-out battle object update loop (sub_80A6F78).\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Swaps the beast-out form sprite/animation on a battle\
+  \ object when its target panel changes.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- ldr r0,[r5,#0x24]; ldr r1,[r5,#0x28]; ldr r2,[r5,#0xc]; ldr r3,[r5,#0x10] (sub r0,r0,r2;
-    sub r1,r1,r3) reads current and previous target X/Y, matching X/Y at 0x24/0x28 and the smaller "previous"
-    pair at 0x0c/0x10 in BattleObject - bl sub_800118A then cmp r0,#0; beq locret - returns a direction
-    class (0 = "no change") - ldr r0,=byte_80A7084; ldrb r0,[r0,r4]; ldr r1,[r5,#0x2c]; cmp r0,r1; beq
-    locret - looks up the new anim and compares with the cached one at 0x2c - bl sprite_setAnimation;
-    bl sprite_loadAnimationData; bl sprite_noShadow - the three calls to apply the new animation, load
-    its tiles and disable the shadow - str r4,[r5,#0x2c] caches the applied anim so repeat calls early-out
-    - Captured exit r0=1 for repeat invocations confirms the early-out path returns 1 (new table entry
-    was 1 in the table) when the cached value already matches - Only caller is sub_80A6F78, which in turn
-    is invoked from the beast-out/object update'
+  detail: '- ldr r0,[r5,#0x24]; ldr r1,[r5,#0x28]; ldr r2,[r5,#0xc]; ldr r3,[r5,#0x10] (sub r0,r0,r2; sub r1,r1,r3)
+    reads current and previous target X/Y, matching X/Y at 0x24/0x28 and the smaller "previous" pair at 0x0c/0x10
+    in BattleObject - bl sub_800118A then cmp r0,#0; beq locret - returns a direction class (0 = "no change") -
+    ldr r0,=byte_80A7084; ldrb r0,[r0,r4]; ldr r1,[r5,#0x2c]; cmp r0,r1; beq locret - looks up the new anim and
+    compares with the cached one at 0x2c - bl sprite_setAnimation; bl sprite_loadAnimationData; bl sprite_noShadow
+    - the three calls to apply the new animation, load its tiles and disable the shadow - str r4,[r5,#0x2c] caches
+    the applied anim so repeat calls early-out - Captured exit r0=1 for repeat invocations confirms the early-out
+    path returns 1 (new table entry was 1 in the table) when the cached value already matches - Only caller is sub_80A6F78,
+    which in turn is invoked from the beast-out/object update'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080A704C
@@ -49,14 +48,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updateBeastOutSprite_80A704C
-  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 70 3141; beastsp_r2b 1 2 3 4
   predictions:
   - when: result(battle_calcAngleOctant_800118A, 0) != 0
@@ -64,8 +62,8 @@ evidence:
       0))
     round: 2
   - when: '1'
-    then: arg(battle_calcAngleOctant_800118A, 0) == (u32(r5 + 0x24) - u32(r5 + 0x0c)) & 0xFFFFFFFF and
-      arg(battle_calcAngleOctant_800118A, 1) == (u32(r5 + 0x28) - u32(r5 + 0x10)) & 0xFFFFFFFF
+    then: arg(battle_calcAngleOctant_800118A, 0) == (u32(r5 + 0x24) - u32(r5 + 0x0c)) & 0xFFFFFFFF and arg(battle_calcAngleOctant_800118A,
+      1) == (u32(r5 + 0x28) - u32(r5 + 0x10)) & 0xFFFFFFFF
     round: 2
   - when: result(battle_calcAngleOctant_800118A, 0) != 0 and u8(byte_80A7084 + result(battle_calcAngleOctant_800118A,
       0)) != OverworldMapObject(r5).ExtraWord2c
@@ -99,7 +97,11 @@ changes:
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Swaps the beast-out form sprite/animation on a battle object when its target panel changes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Swaps the beast-out form sprite/animation on a battle object when its target panel changes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

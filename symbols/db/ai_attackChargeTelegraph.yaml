@@ -2,49 +2,47 @@ name: ai_attackChargeTelegraph
 address: '0x08108648'
 kind: function
 status: confirmed
-summary: 'AI attack charge-up: the first call sets AttackElement to 4, loads StepTimer from TimerOrCycles
-  and zeroes ChargeCycles. Later calls count ChargeCycles up and StepTimer down, blink a highlight on
-  the panel in front of the user (4 cycles on, 4 off), and when StepTimer runs out set HitElement to 0x1c
-  and AttackElement to 0 so the attack fires.'
+summary: 'AI attack charge-up: the first call sets AttackElement to 4, loads StepTimer from TimerOrCycles and zeroes
+  ChargeCycles. Later calls count ChargeCycles up and StepTimer down, blink a highlight on the panel in front of
+  the user (4 cycles on, 4 off), and when StepTimer runs out set HitElement to 0x1c and AttackElement to 0 so the
+  attack fires.'
 interface: () -> void; r7 = oAIAttackVars struct, r5 = owner battle object; sets oAIAttackVars_AttackElement/StepTimer/ChargeCycles/HitElement
 details: 'Called each frame for the AI-controlled object''s current attack. If AttackElement is 0 it initializes
-  the attack: element = 4, StepTimer = TimerOrCycles, ChargeCycles = 0. During the charge it increments
-  ChargeCycles; every 8th cycle (lsr #3 carry) it calls object_highlightPanelRegion on the panel at PanelX+getFrontDirection,
-  PanelY with region argument 4, repeatedly flashing the target tile. Each frame it also decrements StepTimer,
-  and on reaching 0 writes 0x1c to HitElement, which presumably triggers the real attack handler.
+  the attack: element = 4, StepTimer = TimerOrCycles, ChargeCycles = 0. During the charge it increments ChargeCycles;
+  every 8th cycle (lsr #3 carry) it calls object_highlightPanelRegion on the panel at PanelX+getFrontDirection,
+  PanelY with region argument 4, repeatedly flashing the target tile. Each frame it also decrements StepTimer, and
+  on reaching 0 writes 0x1c to HitElement, which presumably triggers the real attack handler.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack charge-up phase: highlights the
-  panel in front of the user every 8 cycles, then flags the attack (0x1c) to fire when the step timer
-  runs out.
+  The summary before the check on recorded calls (2026-12-25): AI attack charge-up phase: highlights the panel in
+  front of the user every 8 cycles, then flags the attack (0x1c) to fire when the step timer runs out.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/tst on oAIAttackVars_AttackElement gates an init branch that sets element 4 and copies
-    TimerOrCycles into StepTimer; ChargeCycles++ with lsr #3 carry test gates the highlight call at loc_810865E;
-    object_getFrontDirection + PanelX/Y/AllianceAndDirectionFlip feed object_highlightPanelRegion(r2=4);
-    StepTimer-- loop ends by strh #0x1c into oAIAttackVars_HitElement (locret_8108686)'
+  detail: 'ldrb/tst on oAIAttackVars_AttackElement gates an init branch that sets element 4 and copies TimerOrCycles
+    into StepTimer; ChargeCycles++ with lsr #3 carry test gates the highlight call at loc_810865E; object_getFrontDirection
+    + PanelX/Y/AllianceAndDirectionFlip feed object_highlightPanelRegion(r2=4); StepTimer-- loop ends by strh #0x1c
+    into oAIAttackVars_HitElement (locret_8108686)'
   refs:
   - bn6f/asm/asm31.s:170756
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CCD4 object_highlightPanelRegion
   reproduce: python3 tools/asmcat.py 0x08108648
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackChargeTelegraph
-  result: 6 predictions held on every call that met their condition (23 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r10 1 2 5 9 18; beastsp_r11 2 6 7 15; beastsp_r2b 1 2 5 13; beastsp_r9 9; scn_n_r11_ai18
-    1 2 5 13 26; scn_n_r4_ai18 1 2 5 13
+  result: 6 predictions held on every call that met their condition (23 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2 5 9 18; beastsp_r11 2 6 7 15; beastsp_r2b 1 2 5 13; beastsp_r9 9; scn_n_r11_ai18 1 2 5
+    13 26; scn_n_r4_ai18 1 2 5 13
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
     then: calls(object_highlightPanelRegion) == (((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0)
@@ -71,8 +69,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- No callers known, so which AI state machine dispatches element 4 and consumes HitElement 0x1c (the actual
-  attack effect) is unverified
+- No callers known, so which AI state machine dispatches element 4 and consumes HitElement 0x1c (the actual attack
+  effect) is unverified
 - Meaning of element 4 and the highlight region parameter 4 (visual style of the telegraph) not confirmed
 sources:
 - wf investigate investigate-20261018-200615
@@ -86,10 +84,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack charge-up phase: highlights the panel in front of the user every 8 cycles,
-    then flags the attack (0x1c) to fire when the step timer runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack charge-up phase: highlights the panel in front of the user every 8 cycles, then flags the attack
+    (0x1c) to fire when the step timer runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108648

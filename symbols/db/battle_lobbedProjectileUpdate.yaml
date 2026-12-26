@@ -2,48 +2,46 @@ name: battle_lobbedProjectileUpdate
 address: '0x080B86D4'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a lobbed-projectile battle object: calls a helper that steps its sprite
-  and says whether the object may act (alive and unfrozen), and if so runs the handler for CurPhase (0:
-  the landing phase; 4: an empty handler).'
-interface: (r0 = battle object pointer, r5 = same object) -> r0 = phase handler's return; calls phase
-  handler via long bl (lr=pc, bx).
-details: 'First calls battleObject_stepSpriteIfAliveAndUnfrozen_80B881E on the object; if that returns
-  0 (sprite not stepped), it returns immediately. Otherwise it loads oBattleObject_CurPhase from the object
-  and indexes a two-entry dispatch table at off_80B86F0, calling that handler with a manual long bl (mov
-  lr,pc; bx). Phase 0 is battle_lobbedProjectileLandPhase; every other phase falls through to nullsub_8
-  (table index beyond entries would read adjacent data, so phase must be 0 or 1 in practice). This is
-  a standard battle-object ''step + phase dispatch'' routine specialized to the lobbed projectile object.
+summary: 'Per-frame update of a lobbed-projectile battle object: calls a helper that steps its sprite and says whether
+  the object may act (alive and unfrozen), and if so runs the handler for CurPhase (0: the landing phase; 4: an
+  empty handler).'
+interface: (r0 = battle object pointer, r5 = same object) -> r0 = phase handler's return; calls phase handler via
+  long bl (lr=pc, bx).
+details: 'First calls battleObject_stepSpriteIfAliveAndUnfrozen_80B881E on the object; if that returns 0 (sprite
+  not stepped), it returns immediately. Otherwise it loads oBattleObject_CurPhase from the object and indexes a
+  two-entry dispatch table at off_80B86F0, calling that handler with a manual long bl (mov lr,pc; bx). Phase 0 is
+  battle_lobbedProjectileLandPhase; every other phase falls through to nullsub_8 (table index beyond entries would
+  read adjacent data, so phase must be 0 or 1 in practice). This is a standard battle-object ''step + phase dispatch''
+  routine specialized to the lobbed projectile object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a lobbed-projectile
-  battle object: steps its sprite, then dispatches the phase handler for the object''s current phase.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a lobbed-projectile battle object:
+  steps its sprite, then dispatches the phase handler for the object''s current phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battleObject_stepSpriteIfAliveAndUnfrozen_80B881E then beq locret — sprite step gates the
-    phase dispatch; ldrb r0,[r5,#oBattleObject_CurPhase]; ldr r1,[r1,r0]; bx r1 — dispatch on object phase
-    field; table off_80B86F0: battle_lobbedProjectileLandPhase+1, nullsub_8+1 — phase 0 lands the projectile,
-    other phases do nothing; mov lr,pc; bx r1 — Thumb long-call into phase handler, standard bn6 battle
-    pattern'
+  detail: 'bl battleObject_stepSpriteIfAliveAndUnfrozen_80B881E then beq locret — sprite step gates the phase dispatch;
+    ldrb r0,[r5,#oBattleObject_CurPhase]; ldr r1,[r1,r0]; bx r1 — dispatch on object phase field; table off_80B86F0:
+    battle_lobbedProjectileLandPhase+1, nullsub_8+1 — phase 0 lands the projectile, other phases do nothing; mov
+    lr,pc; bx r1 — Thumb long-call into phase handler, standard bn6 battle pattern'
   refs:
   - bn6f/asm/asm31.s:678
   - 0x080B881E battleObject_stepSpriteIfAliveAndUnfrozen_80B881E
   reproduce: python3 tools/asmcat.py 0x080B86D4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_lobbedProjectileUpdate
-  result: 4 predictions held on every call that met their condition (14 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2 7 8 9 10; beastsp_r4 1 2 4 5; beastsp_r6 1 2 4 5
   predictions:
   - when: '1'
@@ -52,12 +50,10 @@ evidence:
   - when: result(battleObject_stepSpriteIfAliveAndUnfrozen_80B881E, 0) == 0
     then: calls(battle_lobbedProjectileLandPhase) == 0 and calls(nullsub_8) == 0
     round: 2
-  - when: result(battleObject_stepSpriteIfAliveAndUnfrozen_80B881E, 0) != 0 and BattleObject(r5).CurPhase
-      == 0
+  - when: result(battleObject_stepSpriteIfAliveAndUnfrozen_80B881E, 0) != 0 and BattleObject(r5).CurPhase == 0
     then: calls(battle_lobbedProjectileLandPhase) == 1 and calls(nullsub_8) == 0
     round: 2
-  - when: result(battleObject_stepSpriteIfAliveAndUnfrozen_80B881E, 0) != 0 and BattleObject(r5).CurPhase
-      == 4
+  - when: result(battleObject_stepSpriteIfAliveAndUnfrozen_80B881E, 0) != 0 and BattleObject(r5).CurPhase == 4
     then: calls(nullsub_8) == 1 and calls(battle_lobbedProjectileLandPhase) == 0
     round: 2
 coverage:
@@ -77,10 +73,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a lobbed-projectile battle object: steps its sprite, then dispatches
-    the phase handler for the object''s current phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a lobbed-projectile battle object: steps its sprite, then dispatches the phase handler
+    for the object''s current phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B86D4

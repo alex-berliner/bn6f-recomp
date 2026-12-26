@@ -2,52 +2,49 @@ name: aiAttack_startOrTickStepPhase_80F7DBA
 address: '0x080F7DBA'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_startOrTickStepPhase_80F7DBA. AI attack step: on its first call it sets
-  attack animation 0x15, a counter time of 0x12 and plays sound 0x189, spawns a linked object from the
-  enemy''s panel aimed with the target column, and starts a step timer (80 frames). When the timer runs
-  out it sets animation 0x10, uses up one repeat (AttackBoost2) and moves the attack to state 0x14, or
-  0x18 after the last repeat.'
+summary: 'Proposed name: aiAttack_startOrTickStepPhase_80F7DBA. AI attack step: on its first call it sets attack
+  animation 0x15, a counter time of 0x12 and plays sound 0x189, spawns a linked object from the enemy''s panel aimed
+  with the target column, and starts a step timer (80 frames). When the timer runs out it sets animation 0x10, uses
+  up one repeat (AttackBoost2) and moves the attack to state 0x14, or 0x18 after the last repeat.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_startOrTickStepPhase_80F7DBA.
-  Starts an AI attack step on its first call, then counts the step timer down and switches the attack
-  animation and hit element when it runs out
+  Starts an AI attack step on its first call, then counts the step timer down and switches the attack animation
+  and hit element when it runs out
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7DBA(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ai_dispatchAttackElement dispatches to this routine based on the current attack element, which
-    matches the two-phase start and count-down structure.
+  detail: ai_dispatchAttackElement dispatches to this routine based on the current attack element, which matches
+    the two-phase start and count-down structure.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7DBA|aiAttack_startOrTickStepPhase_80F7DBA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7DBA|aiAttack_startOrTickStepPhase_80F7DBA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When AttackElement is zero it sets the element to 4, sets the animation to 0x15, plays a sound,
-    loads a step timer from a per-difficulty table and calls sub_80C6EE0 with packed step parameters.
-    Otherwise it decrements StepTimer and, on expiry, sets the animation to 0x10 and HitElement from the
-    remaining boost count.
+  detail: When AttackElement is zero it sets the element to 4, sets the animation to 0x15, plays a sound, loads
+    a step timer from a per-difficulty table and calls sub_80C6EE0 with packed step parameters. Otherwise it decrements
+    StepTimer and, on expiry, sets the animation to 0x10 and HitElement from the remaining boost count.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_startOrTickStepPhase_80F7DBA
-  result: 7 predictions held on every call that met their condition (13 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (13 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 81 82 162; beastsp_r6 1 2 3 81 82 162 405
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -58,8 +55,8 @@ evidence:
     then: arg(object_setCounterTime, 0) == 0x12 and arg(PlaySoundEffect, 0) == 0x189
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackVariant < 4
-    then: calls(battle_spawnLinkedObjectOnPanel_80C6EE0) == 1 and arg(battle_spawnLinkedObjectOnPanel_80C6EE0,
-      0) == BattleObject(r5).PanelX and arg(battle_spawnLinkedObjectOnPanel_80C6EE0, 1) == BattleObject(r5).PanelY
+    then: calls(battle_spawnLinkedObjectOnPanel_80C6EE0) == 1 and arg(battle_spawnLinkedObjectOnPanel_80C6EE0, 0)
+      == BattleObject(r5).PanelX and arg(battle_spawnLinkedObjectOnPanel_80C6EE0, 1) == BattleObject(r5).PanelY
       and arg(battle_spawnLinkedObjectOnPanel_80C6EE0, 2) == AIAttackVars(r7).HitElementFlags and arg(battle_spawnLinkedObjectOnPanel_80C6EE0,
       4) == (AIAttackVars(r7).AttackVariant | (80 << 8) | (AIAttackVars(r7).TargetPanelX << 16))
     round: 2
@@ -75,8 +72,8 @@ evidence:
       - 1) % 256
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
-    then: after(AIAttackVars(r7).HitElement) == (0x18 if AIAttackVars(r7).AttackBoost2 == 1 else 0x14)
-      and after(AIAttackVars(r7).AttackElement) == 0
+    then: after(AIAttackVars(r7).HitElement) == (0x18 if AIAttackVars(r7).AttackBoost2 == 1 else 0x14) and after(AIAttackVars(r7).AttackElement)
+      == 0
     round: 2
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -93,11 +90,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_startOrTickStepPhase_80F7DBA. Starts an AI attack step on its
-    first call, then counts the step timer down and switches the attack animation and hit element when
-    it runs out'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_startOrTickStepPhase_80F7DBA. Starts an AI attack step on its first call, then
+    counts the step timer down and switches the attack animation and hit element when it runs out'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F7DBA

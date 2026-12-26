@@ -2,47 +2,45 @@ name: battle_objectWait30Frames
 address: '0x080BD1B8'
 kind: function
 status: confirmed
-summary: 'Battle-object update step that makes an object wait about 30 frames: when PhaseInitialized is
-  0 it sets Timer to 30 and PhaseInitialized to 4, and every call (that first one included) counts Timer
-  down by 1. When Timer drops below zero it moves the object on to CurAction 0xC with CurPhase and PhaseInitialized
-  cleared.'
+summary: 'Battle-object update step that makes an object wait about 30 frames: when PhaseInitialized is 0 it sets
+  Timer to 30 and PhaseInitialized to 4, and every call (that first one included) counts Timer down by 1. When Timer
+  drops below zero it moves the object on to CurAction 0xC with CurPhase and PhaseInitialized cleared.'
 interface: (r5 = battle object) -> void; clobbers r0, no flags of use
-details: 'Per-frame handler for a battle object in r5. On first entry (oBattleObject_PhaseInitialized
-  == 0) it seeds oBattleObject_Timer with 0x1E (30 frames) and stores 4 into PhaseInitialized so the init
-  only happens once. Each frame it decrements the timer; while it is still >= 0 it returns, keeping the
-  object in this wait state. When the timer runs out it writes 0xC into oBattleObject_CurAction and clears
-  oBattleObject_CurPhaseAndPhaseInitialized to 0, handing the object back to its action dispatcher for
-  the next step. It is a plain timed-delay phase in some object''s action script; which object uses it
-  is unknown since no callers are mapped.
+details: 'Per-frame handler for a battle object in r5. On first entry (oBattleObject_PhaseInitialized == 0) it seeds
+  oBattleObject_Timer with 0x1E (30 frames) and stores 4 into PhaseInitialized so the init only happens once. Each
+  frame it decrements the timer; while it is still >= 0 it returns, keeping the object in this wait state. When
+  the timer runs out it writes 0xC into oBattleObject_CurAction and clears oBattleObject_CurPhaseAndPhaseInitialized
+  to 0, handing the object back to its action dispatcher for the next step. It is a plain timed-delay phase in some
+  object''s action script; which object uses it is unknown since no callers are mapped.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update step that waits 30
-  frames, then advances the object to CurAction 0xC with a fresh phase
+  The summary before the check on recorded calls (2026-12-25): Battle-object update step that waits 30 frames, then
+  advances the object to CurAction 0xC with a fresh phase
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub_80BD1B8: ldrb PhaseInitialized / bne skips the init, showing the 0x1E timer store runs
-    only on first frame; sub_80BD1B8: ldrh Timer; sub r0,#1; bge locret — stays in this phase until the
-    30-frame countdown reaches -1; sub_80BD1B8: strb #0xC into CurAction and strh #0 into CurPhaseAndPhaseInitialized
-    after the timer expires, i.e. the wait ends by switching action; field names oBattleObject_PhaseInitialized/Timer/CurAction
-    show this follows the standard battle-object phase-state pattern'
+  detail: 'sub_80BD1B8: ldrb PhaseInitialized / bne skips the init, showing the 0x1E timer store runs only on first
+    frame; sub_80BD1B8: ldrh Timer; sub r0,#1; bge locret — stays in this phase until the 30-frame countdown reaches
+    -1; sub_80BD1B8: strb #0xC into CurAction and strh #0 into CurPhaseAndPhaseInitialized after the timer expires,
+    i.e. the wait ends by switching action; field names oBattleObject_PhaseInitialized/Timer/CurAction show this
+    follows the standard battle-object phase-state pattern'
   refs:
   - bn6f/asm/asm31.s:11192
   reproduce: python3 tools/asmcat.py 0x080BD1B8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectWait30Frames
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_1 1 2 3 31; scn_w4b_r9_c111 1 2 3 31
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
@@ -79,10 +77,14 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update step that waits 30 frames, then advances the object to CurAction
-    0xC with a fresh phase'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update step that waits 30 frames, then advances the object to CurAction 0xC with a fresh
+    phase'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD1B8

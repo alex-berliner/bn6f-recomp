@@ -2,33 +2,33 @@ name: sub_81469E8
 address: '0x081469E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getUnk2010150Address_81469E8. Returns the address of unk_2010150. It reads
-  and writes nothing at that address.'
+summary: 'Proposed name: rfu_getUnk2010150Address_81469E8. Returns the address of unk_2010150. It reads and writes
+  nothing at that address.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads and returns the constant address unk_2010150 in r0. It is a pure accessor
-    with no side effects.
+  detail: The function only loads and returns the constant address unk_2010150 in r0. It is a pure accessor with
+    no side effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_tryInitSessionStateStep and rfu_initOrRestartSession both work on the link session state,
-    and they reach the same block through this accessor.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469E8|rfu_getLinkWorkArea_81469E8' bn6f
-    | grep -v '// symdb:'
+  detail: rfu_tryInitSessionStateStep and rfu_initOrRestartSession both work on the link session state, and they
+    reach the same block through this accessor.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469E8|rfu_getLinkWorkArea_81469E8' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =unk_2010150; bx lr. The three callers are wireless session state functions.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldr r0, off_81469EC, where the literal is unk_2010150, then bx lr. The three listed callers
-    are described as wireless (RFU) session or link functions, including rfu_initOrRestartSession.
+  detail: ldr r0, off_81469EC, where the literal is unk_2010150, then bx lr. The three listed callers are described
+    as wireless (RFU) session or link functions, including rfu_initOrRestartSession.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: ldr r0, off_81469EC (.word unk_2010150); bx lr. The three listed callers are wireless (RFU)
-    session routines, going by their meanings.
+  detail: ldr r0, off_81469EC (.word unk_2010150); bx lr. The three listed callers are wireless (RFU) session routines,
+    going by their meanings.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -60,8 +60,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns the address of the RFU link work
-  area block.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns the address of the RFU link work area block.
 
   Earlier reading by a model, judged not quite right: Returns the address of unk_2010150.
 

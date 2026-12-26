@@ -2,40 +2,37 @@ name: object_breakPanel_dup3
 address: '0x0800CAE8'
 kind: function
 status: confirmed
-summary: Breaks the panel at column r0, row r1 into a hole (type 1), or only cracks it (type 3) if any
-  of its flag bits 0x0F880080 are set, playing sound 0x97. Returns 1 when applied, and 0 with nothing
-  changed if there is no panel there or its flag bit 0x10 is clear.
-details: 'The summary before the check on recorded calls (2026-12-25): Advances the panel under a battle
-  object one damage stage (state 1 or state 3), plays sound 0x97, and returns 1 when the change is applied.
+summary: Breaks the panel at column r0, row r1 into a hole (type 1), or only cracks it (type 3) if any of its flag
+  bits 0x0F880080 are set, playing sound 0x97. Returns 1 when applied, and 0 with nothing changed if there is no
+  panel there or its flag bit 0x10 is clear.
+details: 'The summary before the check on recorded calls (2026-12-25): Advances the panel under a battle object
+  one damage stage (state 1 or state 3), plays sound 0x97, and returns 1 when the change is applied.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stateBreakPanelHit calls it as part of a state that spawns an effect, breaks the panel
-    under the object, holds a hitbox for 10 frames, and then destroys the object. sub_80E2566 also refers
-    to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup3' bn6f | grep -v '//
-    symdb:'
+  detail: battle_stateBreakPanelHit calls it as part of a state that spawns an effect, breaks the panel under the
+    object, holds a hitbox for 10 frames, and then destroys the object. sub_80E2566 also refers to it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup3' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code is the same as dup2 except that the mask is 0xF880080 and the branch labels differ.
-    It uses the same state 1 and state 3 writes, the same sound 0x97, and returns 1 on success.
+  detail: The code is the same as dup2 except that the mask is 0xF880080 and the branch labels differ. It uses the
+    same state 1 and state 3 writes, the same sound 0x97, and returns 1 on success.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function returns 0 when the panel data is missing or the 0x10 flag is clear, so a caller
-    cannot tell from the return value alone whether a panel changed when the code path is unknown.
+  detail: The function returns 0 when the panel data is missing or the 0x10 flag is clear, so a caller cannot tell
+    from the return value alone whether a panel changed when the code path is unknown.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_breakPanel_dup3
-  result: 7 predictions held on every call that met their condition (14 different calls from 6 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 7 predictions held on every call that met their condition (14 different calls from 6 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2; scn_c11_6 1 9; scn_c12_2 1 5; scn_n_r4_ai18 1 8; scn_nv_r2_tom2 1 2 5 6; scn_w4b_r9_c122
     1 14
   predictions:
@@ -57,16 +54,16 @@ evidence:
   - when: '1'
     then: any_arg(PlaySoundEffect, 0, 0x97) == (out(r0) == 1)
     round: 2
-  - when: result(object_getPanelDataOffset, 0) != 0 and PanelData(result(object_getPanelDataOffset, 0)).Flags
-      & 0x10 != 0
+  - when: result(object_getPanelDataOffset, 0) != 0 and PanelData(result(object_getPanelDataOffset, 0)).Flags &
+      0x10 != 0
     then: out(r0) == 1
     round: 2
   - when: out(r0) != 1
     then: out(r0) == 0 and stores() == 0
     round: 2
 open_questions:
-- The context does not confirm what sub_80E2566 does with this function, nor what states 1 and 3 mean
-  on the panel. The role of flag bit 0x10 is also unconfirmed.
+- The context does not confirm what sub_80E2566 does with this function, nor what states 1 and 3 mean on the panel.
+  The role of flag bit 0x10 is also unconfirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,8 +72,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the panel under a battle object one damage stage (state 1 or state 3), plays
-    sound 0x97, and returns 1 when the change is applied.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the panel under a battle object one damage stage (state 1 or state 3), plays sound 0x97, and returns
+    1 when the change is applied.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

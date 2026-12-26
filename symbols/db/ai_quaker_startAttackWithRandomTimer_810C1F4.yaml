@@ -4,9 +4,8 @@ kind: function
 previous_names:
 - sub_810C1F4
 status: confirmed
-summary: 'Proposed name: ai_quaker_startAttackWithRandomTimer_810C1F4. AI step that starts an attack after
-  a random delay: it sets the step timer to (GetPositiveSignedRNG & 7) * 10 + 30 and switches to attack
-  action 9 via object_setAttack0.'
+summary: 'Proposed name: ai_quaker_startAttackWithRandomTimer_810C1F4. AI step that starts an attack after a random
+  delay: it sets the step timer to (GetPositiveSignedRNG & 7) * 10 + 30 and switches to attack action 9 via object_setAttack0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_quaker_startAttackWithRandomTimer_810C1F4.
   Quaker AI step: GetPositiveSignedRNG & 7, times 10 (0xA), becomes the attack delay via object_setAttack0.
 
@@ -22,20 +21,20 @@ evidence:
   result: bl GetPositiveSignedRNG / mov r1,#7 / and r0,r1 / mov r1,#0xa at body lines 3-6
 - method: assembly-reading
   date: '2026-12-19'
-  detail: The function takes GetPositiveSignedRNG & 7, multiplies by 10 and adds 30, then stores the result
-    as the StepTimer in the attack vars.
+  detail: The function takes GetPositiveSignedRNG & 7, multiplies by 10 and adds 30, then stores the result as the
+    StepTimer in the attack vars.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-19'
-  detail: It calls object_setAttack0 with attack id 9, then stores 4 into the AI state ScriptId, which
-    moves the AI to its next script step.
+  detail: It calls object_setAttack0 with attack id 9, then stores 4 into the AI state ScriptId, which moves the
+    AI to its next script step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: ai_dispatchBeastOutScript selects the beast-out AI script handler by script id and calls this
-    function, so it is one of the script steps.
+  detail: ai_dispatchBeastOutScript selects the beast-out AI script handler by script id and calls this function,
+    so it is one of the script steps.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C1F4|ai_quaker_startAttackWithRandomTimer_810C1F4'
@@ -43,19 +42,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_quaker_startAttackWithRandomTimer_810C1F4
-  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
-    then: after(AIAttackVars(r7).StepTimer) in [30, 40, 50, 60, 70, 80, 90, 100] and calls(object_setAttack0)
-      == 1
+    then: after(AIAttackVars(r7).StepTimer) in [30, 40, 50, 60, 70, 80, 90, 100] and calls(object_setAttack0) ==
+      1
     round: 2
   - when: '1'
     then: calls(GetPositiveSignedRNG) == 1
@@ -87,8 +85,12 @@ changes:
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_quaker_startAttackWithRandomTimer_810C1F4. Quaker AI step: GetPositiveSignedRNG
-    & 7, times 10 (0xA), becomes the attack delay via object_setAttack0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_quaker_startAttackWithRandomTimer_810C1F4. Quaker AI step: GetPositiveSignedRNG & 7,
+    times 10 (0xA), becomes the attack delay via object_setAttack0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -4,29 +4,27 @@ kind: function
 previous_names:
 - sub_80269D0
 status: confirmed
-summary: Asks battle_GetObjectByteAt14_800A9E2 (argument 0) for a byte and returns 1 if that byte has
-  bit 0 or bit 2 set (mask 5), else 0, with Z set on a 0 result. It changes no memory.
+summary: Asks battle_GetObjectByteAt14_800A9E2 (argument 0) for a byte and returns 1 if that byte has bit 0 or bit
+  2 set (mask 5), else 0, with Z set on a 0 result. It changes no memory.
 interface: () -> r0 = 0 or 1 (Z set on r0); no side effects beyond r0, r1, r3.
-details: "- Calls battle_GetObjectByteAt14_800A9E2 with r0=0 to read battleState+0x14 for index 0 (the\n\
-  \    byte used elsewhere for \"is object in front of camera\", per the caller context).\n  - ANDs the\
-  \ returned byte with 0x5 (mask of bits 0 and 2) and returns 1 if any of those bits\n    is set, else\
-  \ 0. The result ends up in r0 with Z flag set when r0 == 0.\n  - The captured-call snapshots show consistent\
-  \ r0/r1/r2/r3 values from camera_doShakeEffect\n    (the only caller), confirming the function is invoked\
-  \ unconditionally on camera-shake\n    frames and is just a quick predicate.\n  - The choice of `0x5`\
-  \ mask is the only \"magic\" here: it likely corresponds to \"alliance\n    bit(s)\" on the indexed\
-  \ battle object (bits 0 and 2 of Unk_14 in BattleState, where 0\n    typically = player row facing friend).\n\
-  \nThe summary before the check on recorded calls (2026-12-25): Battle camera: returns 1 if the current\
-  \ battle actor (from r10's BattleState) is in front of the camera, else 0.\n\nRead from the code, not\
-  \ shown by the recorded calls tested on 2026-12-25: Battle camera check.\n"
+details: "- Calls battle_GetObjectByteAt14_800A9E2 with r0=0 to read battleState+0x14 for index 0 (the\n    byte\
+  \ used elsewhere for \"is object in front of camera\", per the caller context).\n  - ANDs the returned byte with\
+  \ 0x5 (mask of bits 0 and 2) and returns 1 if any of those bits\n    is set, else 0. The result ends up in r0\
+  \ with Z flag set when r0 == 0.\n  - The captured-call snapshots show consistent r0/r1/r2/r3 values from camera_doShakeEffect\n\
+  \    (the only caller), confirming the function is invoked unconditionally on camera-shake\n    frames and is\
+  \ just a quick predicate.\n  - The choice of `0x5` mask is the only \"magic\" here: it likely corresponds to \"\
+  alliance\n    bit(s)\" on the indexed battle object (bits 0 and 2 of Unk_14 in BattleState, where 0\n    typically\
+  \ = player row facing friend).\n\nThe summary before the check on recorded calls (2026-12-25): Battle camera:\
+  \ returns 1 if the current battle actor (from r10's BattleState) is in front of the camera, else 0.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: Battle camera check.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0, #0` then `bl battle_GetObjectByteAt14_800A9E2` at 0x080269d4 - `mov r1, #5`; `and
-    r0, r1`; `beq locret_80269E0`; `mov r0, #1` at 0x080269d8-0x080269de - Single direct callee `battle_GetObjectByteAt14_800A9E2`
-    per the callees list - Caller `camera_doShakeEffect_80301e8` invokes this as part of a "cosmetic advance
-    that still shifts the next folder shuffle", matching a quick per-frame predicate - Captured exits
-    always r0=00000000 Z set, with the branch path returning 0; the non-taken path returns 1, consistent
-    with `beq … mov r0, #1`'
+  detail: '- `mov r0, #0` then `bl battle_GetObjectByteAt14_800A9E2` at 0x080269d4 - `mov r1, #5`; `and r0, r1`;
+    `beq locret_80269E0`; `mov r0, #1` at 0x080269d8-0x080269de - Single direct callee `battle_GetObjectByteAt14_800A9E2`
+    per the callees list - Caller `camera_doShakeEffect_80301e8` invokes this as part of a "cosmetic advance that
+    still shifts the next folder shuffle", matching a quick per-frame predicate - Captured exits always r0=00000000
+    Z set, with the branch path returning 0; the non-taken path returns 1, consistent with `beq … mov r0, #1`'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080269D0
@@ -35,32 +33,30 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^080269d0 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_isObjectInFrontOfCamera_80269D0
-  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1 51; scn_vm_1 367; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 1396;
-    scn_w4m_unl 1
+  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 51; scn_vm_1 367; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 1396; scn_w4m_unl
+    1
   predictions:
   - when: '1'
     then: out(r0) == (1 if (result(battle_GetObjectByteAt14_800A9E2, 0) & 5) != 0 else 0)
     round: 2
   - when: '1'
-    then: calls(battle_GetObjectByteAt14_800A9E2) == 1 and arg(battle_GetObjectByteAt14_800A9E2, 0) ==
-      0
+    then: calls(battle_GetObjectByteAt14_800A9E2) == 1 and arg(battle_GetObjectByteAt14_800A9E2, 0) == 0
     round: 2
   - when: '1'
     then: out(Z) == (out(r0) == 0)
@@ -84,11 +80,15 @@ changes:
   where: bn6f e008e389
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle camera: returns 1 if the current battle actor (from r10''s BattleState) is in
-    front of the camera, else 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle camera: returns 1 if the current battle actor (from r10''s BattleState) is in front of the camera,
+    else 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:90823e2bd3d38069
   range: 0x080269D0-0x080269E2

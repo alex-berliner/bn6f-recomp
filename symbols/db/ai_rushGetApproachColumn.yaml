@@ -2,55 +2,52 @@ name: ai_rushGetApproachColumn
 address: '0x0810F9F6'
 kind: function
 status: confirmed
-summary: 'Returns an approach column for the attacker: the target''s column minus the attacker''s front
-  direction.'
-interface: (r0 = ai attack state ptr (r5 set by caller), r7 = state ptr with TargetObjectPtr) -> r0 =
-  target[0x12] - frontDir (approach column) or 0; r1 = 0 on success
-details: 'Reads a flag byte at state+0x7F; when set, direction comes from sub_810FA2C (called with that
-  byte), otherwise from object_getFrontDirection (+1/-1 based on alliance side and DirectionFlip). Loads
-  the target object pointer from r7+oAIAttackVars_TargetObjectPtr and bails with r0=0 if null. Also requires
-  the halfword at target+0x24 to be > 0 (likely a validity/timer field). On success returns target byte
-  0x12 minus the facing multiplier — the panel column in front of the target toward the attacker — which
-  the caller ai_rushAttackStep uses as the slide destination before enabling the hitbox. r1 is zeroed
-  only on the success paths.
+summary: 'Returns an approach column for the attacker: the target''s column minus the attacker''s front direction.'
+interface: (r0 = ai attack state ptr (r5 set by caller), r7 = state ptr with TargetObjectPtr) -> r0 = target[0x12]
+  - frontDir (approach column) or 0; r1 = 0 on success
+details: 'Reads a flag byte at state+0x7F; when set, direction comes from sub_810FA2C (called with that byte), otherwise
+  from object_getFrontDirection (+1/-1 based on alliance side and DirectionFlip). Loads the target object pointer
+  from r7+oAIAttackVars_TargetObjectPtr and bails with r0=0 if null. Also requires the halfword at target+0x24 to
+  be > 0 (likely a validity/timer field). On success returns target byte 0x12 minus the facing multiplier — the
+  panel column in front of the target toward the attacker — which the caller ai_rushAttackStep uses as the slide
+  destination before enabling the hitbox. r1 is zeroed only on the success paths.
 
 
-  The summary before the check on recorded calls (2026-12-25): For a telegraphed rush attack, computes
-  the column adjacent to the attack target on the attacker''s side, or 0 if the target/state is invalid.
+  The summary before the check on recorded calls (2026-12-25): For a telegraphed rush attack, computes the column
+  adjacent to the attack target on the attacker''s side, or 0 if the target/state is invalid.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: For an enemy''s rush attack;
-  or 0 if there is no target or it has no HP left; If the attacker''s byte 0x7F is set, it instead returns
-  the result of ai_rushPickRandomTargetPanel.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: For an enemy''s rush attack; or 0 if
+  there is no target or it has no HP left; If the attacker''s byte 0x7F is set, it instead returns the result of
+  ai_rushPickRandomTargetPanel.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: caller 0x0810F6C4 ai_rushAttackStep 'pause, slide onto the target panel, then enable hitbox'
-    matches a computed approach column; bl object_getFrontDirection + 'sub r1, r1, r4' gives target[0x12]
-    adjusted by the +1/-1 facing multiplier; ldr r0,[r7,#oAIAttackVars_TargetObjectPtr]; tst/beq loc_810FA28
-    shows target-pointer validity gate returning 0; ldrh r1,[r0,#0x24]; cmp r1,#0; ble loc_810FA28 gates
-    on a positive halfword in the target object; flag at r5+0x7F switches direction source to sub_810FA2C,
-    falling through to the normal path when it returns 0
+  detail: caller 0x0810F6C4 ai_rushAttackStep 'pause, slide onto the target panel, then enable hitbox' matches a
+    computed approach column; bl object_getFrontDirection + 'sub r1, r1, r4' gives target[0x12] adjusted by the
+    +1/-1 facing multiplier; ldr r0,[r7,#oAIAttackVars_TargetObjectPtr]; tst/beq loc_810FA28 shows target-pointer
+    validity gate returning 0; ldrh r1,[r0,#0x24]; cmp r1,#0; ble loc_810FA28 gates on a positive halfword in the
+    target object; flag at r5+0x7F switches direction source to sub_810FA2C, falling through to the normal path
+    when it returns 0
   refs:
   - bn6f/asm/asm32.s:3801
   - 0x0810F6C4 ai_rushAttackStep
   - 0x0800E2CA object_getFrontDirection
   - 0x0810FA2C sub_810FA2C
   reproduce: python3 tools/asmcat.py 0x0810F9F6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_rushGetApproachColumn
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: u8(r5 + 0x7F) == 0 and AIAttackVars(r7).TargetObjectPtr != 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).HP
@@ -70,10 +67,9 @@ open_questions:
 - exact meaning of target object fields 0x12 (assumed panel column) and halfword 0x24
 - semantics of sub_810FA2C and the state+0x7F flag (custom/forced direction?)
 - how ai_rushAttackStep consumes the return value (destination column vs. boolean)
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
-  not always compute target PanelX minus front direction: when the byte at r5+0x7F is nonzero, it calls
-  ai_rushPickRandomTargetPanel and returns that call''s result (0 if it fails), without using TargetObjectPtr
-  or the front direction.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does not always
+  compute target PanelX minus front direction: when the byte at r5+0x7F is nonzero, it calls ai_rushPickRandomTargetPanel
+  and returns that call''s result (0 if it fails), without using TargetObjectPtr or the front direction.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -86,10 +82,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: For a telegraphed rush attack, computes the column adjacent to the attack target on the
-    attacker''s side, or 0 if the target/state is invalid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: For a telegraphed rush attack, computes the column adjacent to the attack target on the attacker''s side,
+    or 0 if the target/state is invalid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810F9F6

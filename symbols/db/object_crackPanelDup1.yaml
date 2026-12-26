@@ -2,56 +2,54 @@ name: object_crackPanelDup1
 address: '0x0800C998'
 kind: function
 status: confirmed
-summary: 'Damages the battle panel at the given column and row: a solid panel cracks, while a cracked
-  panel with something on it is left unchanged. It plays the crack sound (0x97) and returns 1 when the
-  panel changed, else 0.'
-details: 'The summary before the check on recorded calls (2026-12-25): A copy of object_crackPanel. It
-  damages the battle panel at the given coordinates in the same way: a solid panel cracks, and a cracked
-  panel with nothing on it breaks. It plays the crack sound and returns 1 when the panel changed.
+summary: 'Damages the battle panel at the given column and row: a solid panel cracks, while a cracked panel with
+  something on it is left unchanged. It plays the crack sound (0x97) and returns 1 when the panel changed, else
+  0.'
+details: 'The summary before the check on recorded calls (2026-12-25): A copy of object_crackPanel. It damages the
+  battle panel at the given coordinates in the same way: a solid panel cracks, and a cracked panel with nothing
+  on it breaks. It plays the crack sound and returns 1 when the panel changed.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a cracked panel with nothing
-  on it breaks.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a cracked panel with nothing on it breaks.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The instruction sequence matches object_crackPanel line for line. The same masks (0x10, 0x40,
-    0x3F0F, 0x0F880080, 0x3F5F), the same types (3 and 1), and the same sound ID 0x97 are used. Only the
-    local label addresses differ.
+  detail: The instruction sequence matches object_crackPanel line for line. The same masks (0x10, 0x40, 0x3F0F,
+    0x0F880080, 0x3F5F), the same types (3 and 1), and the same sound ID 0x97 are used. Only the local label addresses
+    differ.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers include naviAi_changePanel_8013CC4, which cracks or breaks the panel under a Navi, and
-    object_crackPanelsWithOffsetPattern, which cracks a pattern of tiles. Both fit a panel-damage routine.
-    battle_updateSlideAttackObject also uses it when a slide attack ends on a panel.
+  detail: Callers include naviAi_changePanel_8013CC4, which cracks or breaks the panel under a Navi, and object_crackPanelsWithOffsetPattern,
+    which cracks a pattern of tiles. Both fit a panel-damage routine. battle_updateSlideAttackObject also uses it
+    when a slide attack ends on a panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_crackPanelDup1' bn6f | grep -v '// symdb:'
   result: '9 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_crackPanelDup1
-  result: 6 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_bl_tom 1 2 5; scn_nc_3 1; scn_w4b_bxa_tengu 1 2 3; scn_w4b_r9_c111 1 2 6; scn_w4b_r9_c114
-    1; scn_w4b_r9_c122 1
+  result: 6 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_bl_tom 1 2 5; scn_nc_3 1; scn_w4b_bxa_tengu 1 2 3; scn_w4b_r9_c111 1 2 6; scn_w4b_r9_c114 1; scn_w4b_r9_c122
+    1
   predictions:
-  - when: result(object_getPanelDataOffset,0) != 0 and (PanelData(result(object_getPanelDataOffset,0)).Flags
-      & 0x50) == 0x10
+  - when: result(object_getPanelDataOffset,0) != 0 and (PanelData(result(object_getPanelDataOffset,0)).Flags & 0x50)
+      == 0x10
     then: after(PanelData(result(object_getPanelDataOffset,0)).Type) == 3 and after(PanelData(result(object_getPanelDataOffset,0)).CachedType)
       == 3 and out(r0) == 1
     round: 2
-  - when: result(object_getPanelDataOffset,0) != 0 and (PanelData(result(object_getPanelDataOffset,0)).Flags
-      & 0x50) == 0x10
+  - when: result(object_getPanelDataOffset,0) != 0 and (PanelData(result(object_getPanelDataOffset,0)).Flags & 0x50)
+      == 0x10
     then: after(PanelData(result(object_getPanelDataOffset,0)).Flags) == ((((PanelData(result(object_getPanelDataOffset,0)).Flags
       | 0x40) & ~0x3F0F) + 3) & 0xFFFFFFFF)
     round: 2
-  - when: result(object_getPanelDataOffset,0) != 0 and (PanelData(result(object_getPanelDataOffset,0)).Flags
-      & 0x50) == 0x50 and (PanelData(result(object_getPanelDataOffset,0)).Flags & 0xF880080) != 0
+  - when: result(object_getPanelDataOffset,0) != 0 and (PanelData(result(object_getPanelDataOffset,0)).Flags & 0x50)
+      == 0x50 and (PanelData(result(object_getPanelDataOffset,0)).Flags & 0xF880080) != 0
     then: out(r0) == 0 and stores() == 0
     round: 2
   - when: '1'
@@ -64,8 +62,8 @@ evidence:
     then: out(r0) in [0,1] and (out(r0) == 1) == (stores() > 0)
     round: 2
 open_questions:
-- The name Dup1 only marks it as a duplicate. The reason two identical copies exist, and whether they
-  are used in different code paths, is not known from this context.
+- The name Dup1 only marks it as a duplicate. The reason two identical copies exist, and whether they are used in
+  different code paths, is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -74,9 +72,13 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: A copy of object_crackPanel. It damages the battle panel at the given coordinates in
-    the same way: a solid panel cracks, and a cracked panel with nothing on it breaks. It plays the crack
-    sound and returns 1 when the panel changed.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: A copy of object_crackPanel. It damages the battle panel at the given coordinates in the same way: a solid
+    panel cracks, and a cracked panel with nothing on it breaks. It plays the crack sound and returns 1 when the
+    panel changed.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

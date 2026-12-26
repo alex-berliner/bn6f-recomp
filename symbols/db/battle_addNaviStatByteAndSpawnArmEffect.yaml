@@ -2,23 +2,20 @@ name: battle_addNaviStatByteAndSpawnArmEffect
 address: '0x08010820'
 kind: function
 status: confirmed
-summary: Raises the Attack stat (byte 1) of this object's side in the battle navi stats by the low byte
-  of r4, capped at 9. It then spawns effect 0x31 at the object's arm position and plays sound 0x119, which
-  is left in r0.
-interface: (r0 = amount to add, r5 = battle object ptr) -> r0 = spawned effect object ptr; updates NaviStats
-  byte 1
+summary: Raises the Attack stat (byte 1) of this object's side in the battle navi stats by the low byte of r4, capped
+  at 9. It then spawns effect 0x31 at the object's arm position and plays sound 0x119, which is left in r0.
+interface: (r0 = amount to add, r5 = battle object ptr) -> r0 = spawned effect object ptr; updates NaviStats byte
+  1
 details: 'Masks r0 to 0xFF into r4, reads byte offset 1 of the alliance-side NaviStats via GetBattleNaviStatsByte,
-  adds r4 and clamps the result to a maximum of 9, then stores it back with SetBattleNaviStatsByte. It
-  then reads 12 bytes at object+0x34, calls getBattleArmPositionMaybe_8018810 with NameID, slot 0x20,
-  Alliance and DirectionFlip, sign-extends the returned x (lsl #0x10) and adds it to the first saved word
-  and the returned y (r4 = y<<16) to the third. With these adjusted values and r4=0x31 it calls spawn_t1_0x0_EffectObject
-  and finally plays sound effect 0x119. The clamp at 9 and the add suggest a gauge/charge counter being
-  filled by r0.
+  adds r4 and clamps the result to a maximum of 9, then stores it back with SetBattleNaviStatsByte. It then reads
+  12 bytes at object+0x34, calls getBattleArmPositionMaybe_8018810 with NameID, slot 0x20, Alliance and DirectionFlip,
+  sign-extends the returned x (lsl #0x10) and adds it to the first saved word and the returned y (r4 = y<<16) to
+  the third. With these adjusted values and r4=0x31 it calls spawn_t1_0x0_EffectObject and finally plays sound effect
+  0x119. The clamp at 9 and the add suggest a gauge/charge counter being filled by r0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Adds an amount to a byte in the acting
-  Navi''s battle NaviStats (clamped to 9), then spawns an effect object at an arm-slot offset and plays
-  sound 0x119.
+  The summary before the check on recorded calls (2026-12-25): Adds an amount to a byte in the acting Navi''s battle
+  NaviStats (clamped to 9), then spawns an effect object at an arm-slot offset and plays sound 0x119.
 
   '
 evidence:
@@ -26,37 +23,35 @@ evidence:
   date: '2026-10-18'
   detail: 'bl GetBattleNaviStatsByte / add r2, r0, r4 / cmp r2, #0xa; blt / mov r2, #9 / bl SetBattleNaviStatsByte:
     add-and-clamp-to-9 stat byte at offset 1; ldmia r0! {r1-r3} from r5+0x34 then bl getBattleArmPositionMaybe_8018810
-    with r1=0x20 slot: x/y offsets added into spawn args; mov r4, #0x31 / bl spawn_t1_0x0_EffectObject:
-    spawns battle effect with kind 0x31; mov r0, #0x1a / add r0, #0xff / bl PlaySoundEffect: plays sound
-    0x119 after spawning; r5 fields oBattleObject_Alliance/NameID/DirectionFlip used throughout: operates
-    on a battle object''s acting Navi'
+    with r1=0x20 slot: x/y offsets added into spawn args; mov r4, #0x31 / bl spawn_t1_0x0_EffectObject: spawns battle
+    effect with kind 0x31; mov r0, #0x1a / add r0, #0xff / bl PlaySoundEffect: plays sound 0x119 after spawning;
+    r5 fields oBattleObject_Alliance/NameID/DirectionFlip used throughout: operates on a battle object''s acting
+    Navi'
   refs:
   - bn6f/asm/asm00_2.s:4034
   - 0x080136CC GetBattleNaviStatsByte
   - 0x080005CC PlaySoundEffect
   - 0x080136B0 SetBattleNaviStatsByte
   reproduce: python3 tools/asmcat.py 0x08010820
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_addNaviStatByteAndSpawnArmEffect
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r6 1; scn_w4b_bxa_tengu 1; story2 1; story5 1; story9 1
   predictions:
   - when: '1'
     then: arg(SetBattleNaviStatsByte, 2) == min(result(GetBattleNaviStatsByte, 0) + (r4 & 0xFF), 9)
     round: 2
   - when: '1'
-    then: arg(GetBattleNaviStatsByte, 0) == BattleObject(r5).Alliance and arg(GetBattleNaviStatsByte,
-      1) == 1 and arg(SetBattleNaviStatsByte, 0) == BattleObject(r5).Alliance and arg(SetBattleNaviStatsByte,
-      1) == 1
+    then: arg(GetBattleNaviStatsByte, 0) == BattleObject(r5).Alliance and arg(GetBattleNaviStatsByte, 1) == 1 and
+      arg(SetBattleNaviStatsByte, 0) == BattleObject(r5).Alliance and arg(SetBattleNaviStatsByte, 1) == 1
     round: 2
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x31
@@ -84,10 +79,9 @@ coverage:
 - story5
 - story9
 open_questions:
-- No callers captured, so the gameplay meaning of NaviStats byte 1 (charge/gauge?) and of the argument
-  r0 is unconfirmed
-- The exact spawn-argument layout (what r2 and the 12 bytes at object+0x34 mean for spawn_t1_0x0_EffectObject)
-  is unknown
+- No callers captured, so the gameplay meaning of NaviStats byte 1 (charge/gauge?) and of the argument r0 is unconfirmed
+- The exact spawn-argument layout (what r2 and the 12 bytes at object+0x34 mean for spawn_t1_0x0_EffectObject) is
+  unknown
 - What sound 0x119 and effect kind 0x31 correspond to visually/aurally
 sources:
 - wf investigate investigate-20261018-155607
@@ -101,10 +95,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Adds an amount to a byte in the acting Navi''s battle NaviStats (clamped to 9), then
-    spawns an effect object at an arm-slot offset and plays sound 0x119.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Adds an amount to a byte in the acting Navi''s battle NaviStats (clamped to 9), then spawns an effect object
+    at an arm-slot offset and plays sound 0x119.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8010820

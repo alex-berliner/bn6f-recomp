@@ -2,69 +2,65 @@ name: aiAttack_advanceMoveAndCommitPanel_80F4384
 address: '0x080F4384'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384. AI attack step that moves the object:
-  each call adds its velocity to X and Y, resyncs its panel and collision panels and counts StepTimer
-  down. When the timer runs out it makes the reserved future panel the current one, releases the reservation,
-  snaps the object to that panel, clears flag 0x40, sets a flag and picks the next attack step (0xC if
-  the new PanelY equals ScratchVar, else 4).'
+summary: 'Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384. AI attack step that moves the object: each
+  call adds its velocity to X and Y, resyncs its panel and collision panels and counts StepTimer down. When the
+  timer runs out it makes the reserved future panel the current one, releases the reservation, snaps the object
+  to that panel, clears flag 0x40, sets a flag and picks the next attack step (0xC if the new PanelY equals ScratchVar,
+  else 4).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384.
-  Each frame, adds the velocity to the object''s X and Y and resyncs its panel and collision data. When
-  StepTimer goes below zero, it commits the reserved future panel, releases the reservation, clears the
-  0x40 flag, sets the currently-moving flag, and sets the next hit element: 0xC if the object is on the
-  target row, otherwise 4.
+  Each frame, adds the velocity to the object''s X and Y and resyncs its panel and collision data. When StepTimer
+  goes below zero, it commits the reserved future panel, releases the reservation, clears the 0x40 flag, sets the
+  currently-moving flag, and sets the next hit element: 0xC if the object is on the target row, otherwise 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets the currently-moving
-  flag (only that some single-bit flag is set); both outcomes of the step 0xC / step 4 choice (met on
-  only one call).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets the currently-moving flag (only
+  that some single-bit flag is set); both outcomes of the step 0xC / step 4 choice (met on only one call).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds XVelocity and YVelocity to the object's X and Y, refreshes panel and collision
-    data, and decrements StepTimer. When the timer goes below zero, it copies the future panel into the
-    current panel, releases the reservation, snaps the pixel position back to the panel grid, and clears
-    and sets movement flags.
+  detail: Each call adds XVelocity and YVelocity to the object's X and Y, refreshes panel and collision data, and
+    decrements StepTimer. When the timer goes below zero, it copies the future panel into the current panel, releases
+    the reservation, snaps the pixel position back to the panel grid, and clears and sets movement flags.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: At the end it compares PanelY with ScratchVar and sets HitElement to 0xC when the object is
-    on the target row, or 4 otherwise. This is the state change that follows a completed move.
+  detail: At the end it compares PanelY with ScratchVar and sets HitElement to 0xC when the object is on the target
+    row, or 4 otherwise. This is the state change that follows a completed move.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F42F6 sets up the velocity, timer and reserved future panel that this function consumes,
-    and it is called from there every frame, so the two form one move sequence.
+  detail: sub_80F42F6 sets up the velocity, timer and reserved future panel that this function consumes, and it
+    is called from there every frame, so the two form one move sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4384|aiAttack_advanceMoveAndCommitPanel_80F4384'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first part adds XVelocity to X and YVelocity to Y, then calls object_setPanelsFromCoordinates
-    and object_updateCollisionPanels, which is a per-frame slide step.
+  detail: The first part adds XVelocity to X and YVelocity to Y, then calls object_setPanelsFromCoordinates and
+    object_updateCollisionPanels, which is a per-frame slide step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4384' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: StepTimer is decremented, and the bge after strh returns while the timer is still non-negative.
-    The commit runs only when the timer runs out.
+  detail: StepTimer is decremented, and the bge after strh returns while the timer is still non-negative. The commit
+    runs only when the timer runs out.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The commit copies FuturePanelX/Y into PanelX/Y, calls object_removePanelReserve, then object_setCoordinatesFromPanels
     and object_setCollisionPanelsToCurrent.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The next state is 0xC when PanelY equals ScratchVar (the target row) and 4 otherwise. This is
-    the detail behind the vague 'next attack state' in the summary.
+  detail: The next state is 0xC when PanelY equals ScratchVar (the target row) and 4 otherwise. This is the detail
+    behind the vague 'next attack state' in the summary.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_advanceMoveAndCommitPanel_80F4384
-  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 6 12
   predictions:
   - when: AIAttackVars(r7).StepTimer > 0 and AIAttackVars(r7).StepTimer < 0x8000
@@ -79,22 +75,21 @@ evidence:
       == 0
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: '1'
     then: calls(object_removePanelReserve) == (AIAttackVars(r7).StepTimer == 0)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
-    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_setCollisionPanelsToCurrent) ==
-      1
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_setCollisionPanelsToCurrent) == 1
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
     then: any_arg(object_clearFlag, 0, 0x40)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
-    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) &
-      (arg(object_setFlag1, 0) - 1)) == 0
+    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1,
+      0) - 1)) == 0
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
     then: after(AIAttackVars(r7).HitElement) == (0xC if BattleObject(r5).FuturePanelY == AIAttackVars(r7).ScratchVarWord
@@ -124,12 +119,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384. Each frame, adds the velocity
-    to the object''s X and Y and resyncs its panel and collision data. When StepTimer goes below zero,
-    it commits the reserved future panel, releases the reservation, clears the 0x40 flag, sets the currently-moving
-    flag, and sets the next hit element: 0xC if the object is on the target row, otherwise 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_advanceMoveAndCommitPanel_80F4384. Each frame, adds the velocity to the object''s
+    X and Y and resyncs its panel and collision data. When StepTimer goes below zero, it commits the reserved future
+    panel, releases the reservation, clears the 0x40 flag, sets the currently-moving flag, and sets the next hit
+    element: 0xC if the object is on the target row, otherwise 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4384

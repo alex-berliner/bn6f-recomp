@@ -1171,7 +1171,7 @@ Next sio_timer3EnableUpdate(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8144C24 ── */
+/* ── clearBytesAndFillHalfwordTable_200F460_8144C24 ── */
 /* Timer table: TIMER_TABLE_ROWS rows of TIMER_TABLE_COLS halfwords inside the timer block,
  * ending where the block's two status bytes begin. */
 enum {
@@ -1200,8 +1200,8 @@ static void reset_timer_table(void) {
     }
 }
 
-/* sub_8144C24(lr) -> (no outputs) */
-Next sub_8144C24(void) {
+/* clearBytesAndFillHalfwordTable_200F460_8144C24(lr) -> (no outputs) */
+Next clearBytesAndFillHalfwordTable_200F460_8144C24(void) {
     reset_timer_table();
     RETURN_TO_CALLER();
 }
@@ -1311,7 +1311,7 @@ Next eEnableTimer5(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8144D3C ── */
+/* ── isByte200F440Or200F448Above5_8144D3C ── */
 enum {
     STATE_BYTE_MAX = 5 /* highest value of either battle-state byte that does not count as "above" */
 };
@@ -1326,8 +1326,8 @@ static u32 is_either_state_byte_above_five(void) {
     return 0;
 }
 
-/* sub_8144D3C: returns 1 if either state byte is above STATE_BYTE_MAX, else 0. */
-Next sub_8144D3C(void) {
+/* isByte200F440Or200F448Above5_8144D3C: returns 1 if either state byte is above STATE_BYTE_MAX, else 0. */
+Next isByte200F440Or200F448Above5_8144D3C(void) {
     R0 = is_either_state_byte_above_five();
     RETURN_TO_CALLER();
 }
@@ -4831,7 +4831,7 @@ Next rfu_setCallbackArg(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81463F4 ── */
+/* ── struct200FE00_trySetByte9AndHalf32_81463F4 ── */
 enum {
     SET_STATE_SKIPPED = 5  /* result when the state update is refused */
 };
@@ -4852,8 +4852,8 @@ static u32 set_battle_state_guarded(u8 state, u16 param) {
     return 0;
 }
 
-/* sub_81463F4(r0 = state, r1 = param) -> r0 (SET_STATE_SKIPPED if skipped, else 0) */
-Next sub_81463F4(void) {
+/* struct200FE00_trySetByte9AndHalf32_81463F4(r0 = state, r1 = param) -> r0 (SET_STATE_SKIPPED if skipped, else 0) */
+Next struct200FE00_trySetByte9AndHalf32_81463F4(void) {
     R0 = set_battle_state_guarded((u8)R0, (u16)R1);
     RETURN_TO_CALLER();
 }
@@ -4892,7 +4892,7 @@ Next rfu_setConnState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146474 ── */
+/* ── rfu_setByteBUnlessState9To11_8146474 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ConnCallbackResult fire_conn_callback_and_clear_state(u8 command, u8 result);
 /* generated wrapper: rfu_fireConnCallbackAndClearState calls its typed function fire_conn_callback_and_clear_state directly (C values, no guest registers) */
@@ -4917,8 +4917,8 @@ static u32 handle_rfu_connection_state(u8 request) {
     return 0;
 }
 
-/* sub_8146474(r0 = request) -> r0 (clobbered; r0 = 7 or 0 as in the original) */
-Next sub_8146474(void) {
+/* rfu_setByteBUnlessState9To11_8146474(r0 = request) -> r0 (clobbered; r0 = 7 or 0 as in the original) */
+Next rfu_setByteBUnlessState9To11_8146474(void) {
     R0 = handle_rfu_connection_state((u8)R0);
     RETURN_TO_CALLER();
 }
@@ -5013,7 +5013,7 @@ Next rfu_pollLinkLossState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81464FC ── */
+/* ── struct200FE00_updateByByte4_81464FC ── */
 /* Modes, stages and timer values of the state block, as this function uses them. */
 enum {
     STAGE_IDLE = 0,
@@ -5101,7 +5101,7 @@ static StateMachineExit advance_state_machine(void) {
     return out;
 }
 
-Next sub_81464FC(void) {
+Next struct200FE00_updateByByte4_81464FC(void) {
     StateMachineExit result = advance_state_machine();
     R0 = LR;
     R1 = result.scratch;
@@ -5440,15 +5440,15 @@ Next sub_8146728(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146738 ── */
+/* ── getByte0xA_8146738 ── */
 /* Read the byte at offset 0x0A of the object at `object` (ldrb r0, [r0,#0xa]).
  * No named struct field is known for this offset, so the name describes the access. */
 u32 read_object_byte_0A(Rec_read_object_byte_0A_object *object) {
     return object->unk_0A;
 }
 
-/* sub_8146738(r0 = object pointer) -> r0 = byte at object+0x0A */
-Next sub_8146738(void) {
+/* getByte0xA_8146738(r0 = object pointer) -> r0 = byte at object+0x0A */
+Next getByte0xA_8146738(void) {
     R0 = read_object_byte_0A(G(Rec_read_object_byte_0A_object, R0));
     RETURN_TO_CALLER();
 }
@@ -6159,7 +6159,7 @@ Next e_copyStateIfChanged_8146B70(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146BB8 ── */
+/* ── getIndexedByteRangeClass_8146BB8 ── */
 /* Look up the entry byte for the current slot index and classify it.
  * Returns 4 if the byte is above 0xE5, 3 if it is 0x80..0xE5,
  * 2 if it is 0x1A..0x7F, and 1 otherwise. */
@@ -6177,8 +6177,8 @@ u32 classify_slot_entry(void) {
     return 1;
 }
 
-/* sub_8146BB8(void) -> r0 */
-Next sub_8146BB8(void) {
+/* getIndexedByteRangeClass_8146BB8(void) -> r0 */
+Next getIndexedByteRangeClass_8146BB8(void) {
     R0 = classify_slot_entry();
     RETURN_TO_CALLER();
 }
@@ -23388,7 +23388,7 @@ Next sound_stopAllMusicPlayers(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814EABC ── */
+/* ── audio_setSmshParamsU16_814EABC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SmashFxSetParamsResult battle_smashFx_SetParams(Rec_battle_smashFx_SetParams_object *object, u32 value_arg);
 /* generated wrapper: battle_smashFx_SetParams_814E87C calls its typed function battle_smashFx_SetParams directly (C values, no guest registers) */
@@ -23396,13 +23396,13 @@ static inline void call_battle_smashFx_SetParams_814E87C(Rec_battle_smashFx_SetP
     battle_smashFx_SetParams(object, value_arg);
 }
 
-/* sub_814EABC(r0 = pass-through, r1 = parameter). Forwards r0 unchanged and
+/* audio_setSmshParamsU16_814EABC(r0 = pass-through, r1 = parameter). Forwards r0 unchanged and
  * truncates r1 to its low halfword (lsl/lsr #16) before calling the SetParams routine. */
 static void forward_smash_fx_params(Rec_battle_smashFx_SetParams_object *arg0, u32 param) {
     call_battle_smashFx_SetParams_814E87C(arg0, (u16)param);
 }
 
-Next sub_814EABC(void) {
+Next audio_setSmshParamsU16_814EABC(void) {
     forward_smash_fx_params(G(Rec_battle_smashFx_SetParams_object, R0), R1);
     RETURN_TO_CALLER();
 }

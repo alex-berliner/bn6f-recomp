@@ -2,54 +2,51 @@ name: renderTextPair
 address: '0x081199E4'
 kind: function
 status: confirmed
-summary: 'Renders two text strings into byte_201B200 and byte_201B480 and queues them to VRAM 0x600B800
-  and 0x600BA80: first entry 10 of eTextScript201D280 (entry u16[r6+0x1c] if byte [r5+4] is set), then
-  entry u16[r6+0x1c] of TextScript873EA50. It clears [r5+0x10] and [r5+0x18], leaves [r5+0x14] nonzero
-  and returns 0.'
-interface: (r5 = state struct [byte +4 flag; result slots +0x10/+0x14/+0x18], r6 = context struct [halfword
-  +0x1c = glyph index]) -> r0 = renderer result of 2nd call; writes [r5+0x10]=0, [r5+0x14]=result, [r5+0x18]=0
+summary: 'Renders two text strings into byte_201B200 and byte_201B480 and queues them to VRAM 0x600B800 and 0x600BA80:
+  first entry 10 of eTextScript201D280 (entry u16[r6+0x1c] if byte [r5+4] is set), then entry u16[r6+0x1c] of TextScript873EA50.
+  It clears [r5+0x10] and [r5+0x18], leaves [r5+0x14] nonzero and returns 0.'
+interface: (r5 = state struct [byte +4 flag; result slots +0x10/+0x14/+0x18], r6 = context struct [halfword +0x1c
+  = glyph index]) -> r0 = renderer result of 2nd call; writes [r5+0x10]=0, [r5+0x14]=result, [r5+0x18]=0
 details: 'Calls renderTextGfx_8045F8C twice. First call uses eTextScript201D280 rendered into buffer byte_201B200
-  / VRAM 0x600B800 with glyph index 0xa, or the index in [r6+0x1c] when byte [r5+4] is nonzero. Second
-  call uses TextScript873EA50 into byte_201B480 / VRAM 0x600BA80, always with index [r6+0x1c]. Both calls
-  pass r4=0xa (probably tile/row count), r5=1 (flag), r6=dword_86A5D60 (font/palette table), r7=0. The
-  two buffer pairs (0x201B200/0x201B480, 0x600B800/0x600BA80) are 0x280 apart, i.e. two adjacent 20-tile
-  text blocks. r5 and r6 are preserved via push/pop since they are caller state.
+  / VRAM 0x600B800 with glyph index 0xa, or the index in [r6+0x1c] when byte [r5+4] is nonzero. Second call uses
+  TextScript873EA50 into byte_201B480 / VRAM 0x600BA80, always with index [r6+0x1c]. Both calls pass r4=0xa (probably
+  tile/row count), r5=1 (flag), r6=dword_86A5D60 (font/palette table), r7=0. The two buffer pairs (0x201B200/0x201B480,
+  0x600B800/0x600BA80) are 0x280 apart, i.e. two adjacent 20-tile text blocks. r5 and r6 are preserved via push/pop
+  since they are caller state.
 
 
-  The summary before the check on recorded calls (2026-12-25): Renders two text scripts (via the text-gfx
-  toolkit) into RAM tile buffers and publishes them to VRAM, storing render state on a caller-provided
-  struct.
+  The summary before the check on recorded calls (2026-12-25): Renders two text scripts (via the text-gfx toolkit)
+  into RAM tile buffers and publishes them to VRAM, storing render state on a caller-provided struct.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: stores the second render''s
-  result in [r5+0x14] (only tested as nonzero).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: stores the second render''s result in
+  [r5+0x14] (only tested as nonzero).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'two back-to-back bl renderTextGfx_8045F8C with script pointers eTextScript201D280 and TextScript873EA50;
-    VRAM dests 0x600B800 and 0x600BA80 with RAM sources byte_201B200/byte_201B480, each pair 0x280 apart;
-    glyph index arg r1 = 0xa default, overridden by ldrh [r6,#0x1c] when byte [r5,#4] != 0; results stored
-    to struct fields: str r0,[r5,#0x10] before calls and str r0,[r5,#0x14] after the second call; executed
-    on the beastsp route, consistent with a menu screen drawing two text labels'
+    VRAM dests 0x600B800 and 0x600BA80 with RAM sources byte_201B200/byte_201B480, each pair 0x280 apart; glyph
+    index arg r1 = 0xa default, overridden by ldrh [r6,#0x1c] when byte [r5,#4] != 0; results stored to struct fields:
+    str r0,[r5,#0x10] before calls and str r0,[r5,#0x14] after the second call; executed on the beastsp route, consistent
+    with a menu screen drawing two text labels'
   refs:
   - bn6f/asm/asm32.s:23794
   - 0x081199C0 sub_81199C0
   - 0x08045F8C renderTextGfx_8045F8C
   reproduce: python3 tools/asmcat.py 0x081199E4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check renderTextPair
-  result: 9 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r11 1 2; beastsp_r2a 1 2; beastsp_r2b 1; beastsp_r6 2; beastsp_r8 1 2
   predictions:
   - when: '1'
@@ -98,10 +95,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Renders two text scripts (via the text-gfx toolkit) into RAM tile buffers and publishes
-    them to VRAM, storing render state on a caller-provided struct.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Renders two text scripts (via the text-gfx toolkit) into RAM tile buffers and publishes them to VRAM, storing
+    render state on a caller-provided struct.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81199E4

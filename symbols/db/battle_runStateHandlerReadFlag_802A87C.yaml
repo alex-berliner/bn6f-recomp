@@ -2,12 +2,12 @@ name: battle_runStateHandlerReadFlag_802A87C
 address: '0x0802A87C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_runStateHandlerReadFlag_802A87C. Runs one step of the chip-select screen''s
-  top-level state machine, dispatching on its state byte (4: current step, 8: next phase). It returns
-  the status byte at offset 4 of that state structure so the caller can poll for completion.'
+summary: 'Proposed name: battle_runStateHandlerReadFlag_802A87C. Runs one step of the chip-select screen''s top-level
+  state machine, dispatching on its state byte (4: current step, 8: next phase). It returns the status byte at offset
+  4 of that state structure so the caller can poll for completion.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_runStateHandlerReadFlag_802A87C.
-  Runs the handler for the current battle state and returns the status byte it leaves at +4 so the caller
-  can poll for completion
+  Runs the handler for the current battle state and returns the status byte it leaves at +4 so the caller can poll
+  for completion
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: state 0: screen setup.
@@ -16,50 +16,47 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802A87C(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stateWaitFinishPhase polls this function until it reports done, then branches to phase
-    0x14 or the next state step, so the returned byte is a completion flag.
+  detail: battle_stateWaitFinishPhase polls this function until it reports done, then branches to phase 0x14 or
+    the next state step, so the returned byte is a completion flag.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A87C|battle_runStateHandlerReadFlag_802A87C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A87C|battle_runStateHandlerReadFlag_802A87C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the BattleState pointer, reads the first byte as an offset into a jump table of three
-    handlers (sub_802A8A4, sub_802A974, battle_runNextPhase), calls the matching one, and then returns
-    the byte at BattleState+4.
+  detail: It loads the BattleState pointer, reads the first byte as an offset into a jump table of three handlers
+    (sub_802A8A4, sub_802A974, battle_runNextPhase), calls the matching one, and then returns the byte at BattleState+4.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runStateHandlerReadFlag_802A87C
-  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_vm_1 2 3; scn_vm_2 1; scn_vm_pc 947
   predictions:
   - when: u8(result(get_battleStatePtr,0)) == 4
-    then: calls(battle_runCurrentStepHandler_802A974) >= 1 and calls(battle_chipSelectScreenSetup_802A8A4)
-      == 0
+    then: calls(battle_runCurrentStepHandler_802A974) >= 1 and calls(battle_chipSelectScreenSetup_802A8A4) == 0
     round: 2
   - when: u8(result(get_battleStatePtr,0)) == 8
     then: calls(battle_runNextPhase) >= 1 and calls(battle_chipSelectScreenSetup_802A8A4) == 0
     round: 2
   - when: '1'
-    then: calls(battle_chipSelectScreenSetup_802A8A4) + calls(battle_runCurrentStepHandler_802A974) +
-      calls(battle_runNextPhase) >= 1
+    then: calls(battle_chipSelectScreenSetup_802A8A4) + calls(battle_runCurrentStepHandler_802A974) + calls(battle_runNextPhase)
+      >= 1
     round: 2
   - when: '1'
     then: out(r0) == after(u8(result(get_battleStatePtr,0) + 4))
@@ -79,10 +76,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_runStateHandlerReadFlag_802A87C. Runs the handler for the current
-    battle state and returns the status byte it leaves at +4 so the caller can poll for completion'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_runStateHandlerReadFlag_802A87C. Runs the handler for the current battle state and
+    returns the status byte it leaves at +4 so the caller can poll for completion'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_802A87C

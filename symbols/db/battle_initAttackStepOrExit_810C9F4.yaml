@@ -2,33 +2,32 @@ name: battle_initAttackStepOrExit_810C9F4
 address: '0x0810C9F4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initAttackStepOrExit_810C9F4. Attack step that pins the object to its
-  current panel: when it can move, it sets object flags including bit 22, reserves the current panel as
-  its future panel, spawns effect 0x14 at its position raised by 0x100000, clears its collision region,
-  calls battle_statusListReleaseSlot_801DD34, sets StepTimer to TimerOrCycles minus 10 (at least 1) and
-  advances to attack step 4 (HitElement 4, AttackElement 0).'
-details: 'Earlier reading by a model, judged not quite right: Exits the attack state if the object cannot
-  move; otherwise sets two object flags (cannot slide and bit 22), reserves its current panel, spawns
-  an effect (r4 = 0x14) at its position raised by 0x100000, clears its collision region, calls battle_statusListReleaseSlot_801DD34,
+summary: 'Proposed name: battle_initAttackStepOrExit_810C9F4. Attack step that pins the object to its current panel:
+  when it can move, it sets object flags including bit 22, reserves the current panel as its future panel, spawns
+  effect 0x14 at its position raised by 0x100000, clears its collision region, calls battle_statusListReleaseSlot_801DD34,
+  sets StepTimer to TimerOrCycles minus 10 (at least 1) and advances to attack step 4 (HitElement 4, AttackElement
+  0).'
+details: 'Earlier reading by a model, judged not quite right: Exits the attack state if the object cannot move;
+  otherwise sets two object flags (cannot slide and bit 22), reserves its current panel, spawns an effect (r4 =
+  0x14) at its position raised by 0x100000, clears its collision region, calls battle_statusListReleaseSlot_801DD34,
   and sets StepTimer to TimerOrCycles minus 10 (at least 1) and the HitElement field to 4.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_initAttackStepOrExit_810C9F4.
-  Exits the attack state if the object cannot move. Otherwise it sets the CANNOT_SLIDE and bit 22 flags,
-  sets AttackElement to 1, reserves the current panel, spawns effect 0x14 at its position with the third
-  coordinate raised by 0x100000, clears the collision region, calls battle_statusListReleaseSlot_801DD34,
-  sets StepTimer to TimerOrCycles minus 10 (at least 1) and stores 4 in HitElement.
+  Exits the attack state if the object cannot move. Otherwise it sets the CANNOT_SLIDE and bit 22 flags, sets AttackElement
+  to 1, reserves the current panel, spawns effect 0x14 at its position with the third coordinate raised by 0x100000,
+  clears the collision region, calls battle_statusListReleaseSlot_801DD34, sets StepTimer to TimerOrCycles minus
+  10 (at least 1) and stores 4 in HitElement.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if it cannot move, it exits
-  the attack state; sets the CANNOT_SLIDE flag.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if it cannot move, it exits the attack
+  state; sets the CANNOT_SLIDE flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C9F4 sits at 0x0810C9F4 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C9F4 sits at 0x0810C9F4 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C9F4::?' bn6f/data/dat31.s
@@ -41,56 +40,52 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17923; null deterministic): return:0:
-    oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925 x744,
-    sound_io@17925 x196, screen@134 x59; return:1: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118,
-    vram_obj@17925 x118, display_io@17925 x744, sound_io@17925 x196, screen@134 x59; skip: oam@17925 x118,
-    palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924 x804, sound_io@17924
-    x206, screen@134 x59. Screenshots: At frames 134 and 194 the airshot cloud in the baseline is replaced
-    by a fire effect in the patched run, and the diff marks that area. Verdict hypothesis: The packet
-    records no proposed meaning, so the visible change cannot fit or contradict a named meaning.'
+  detail: 'interventions on story6 (first executed at game frame 17923; null deterministic): return:0: oam@17925
+    x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925 x744, sound_io@17925 x196,
+    screen@134 x59; return:1: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17925
+    x744, sound_io@17925 x196, screen@134 x59; skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925
+    x118, display_io@17924 x804, sound_io@17924 x206, screen@134 x59. Screenshots: At frames 134 and 194 the airshot
+    cloud in the baseline is replaced by a fire effect in the patched run, and the diff marks that area. Verdict
+    hypothesis: The packet records no proposed meaning, so the visible change cannot fit or contradict a named meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810C9F4 --intervention skip --route story6 --frames 120
-  result: 'skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924
-    x804, sound_io@17924 x206, screen@134 x59'
+  result: 'skip: oam@17925 x118, palette@17925 x52, vram_bg@17925 x118, vram_obj@17925 x118, display_io@17924 x804,
+    sound_io@17924 x206, screen@134 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A zero result from object_canMove leads to object_exitAttackState and a return. It stores 1
-    in the AttackElement byte, copies PanelX and PanelY to FuturePanelX and FuturePanelY, and calls object_reservePanel.
-    It then loads three words from +0x34, adds 0x100000 to the third and calls spawn_t1_0x0_EffectObject.
-    After object_clearCollisionRegion and the release call, it subtracts 10 from the TimerOrCycles byte,
-    replaces a result <= 0 with 1, stores it in StepTimer and stores 4 at the HitElement offset.
+  detail: A zero result from object_canMove leads to object_exitAttackState and a return. It stores 1 in the AttackElement
+    byte, copies PanelX and PanelY to FuturePanelX and FuturePanelY, and calls object_reservePanel. It then loads
+    three words from +0x34, adds 0x100000 to the third and calls spawn_t1_0x0_EffectObject. After object_clearCollisionRegion
+    and the release call, it subtracts 10 from the TimerOrCycles byte, replaces a result <= 0 with 1, stores it
+    in StepTimer and stores 4 at the HitElement offset.
 - method: assembly-reading
   date: '2026-12-22'
   detail: bl object_canMove; if the result is 0, bl object_exitAttackState and branch to the return. object_setFlag1
     is called with OBJECT_FLAGS_CANNOT_SLIDE and with 1 << 22. In between, 1 is stored to oAIAttackVars_AttackElement.
-    PanelX and PanelY are copied to FuturePanelX and FuturePanelY before object_reservePanel. r4 = 0x14
-    for spawn_t1_0x0_EffectObject, and r3 gets 0x100000 added. object_clearCollisionRegion and battle_statusListReleaseSlot_801DD34
-    are called. Then TimerOrCycles - 10, or 1 if that is not above 0, goes to StepTimer, and 4 goes to
-    HitElement.
+    PanelX and PanelY are copied to FuturePanelX and FuturePanelY before object_reservePanel. r4 = 0x14 for spawn_t1_0x0_EffectObject,
+    and r3 gets 0x100000 added. object_clearCollisionRegion and battle_statusListReleaseSlot_801DD34 are called.
+    Then TimerOrCycles - 10, or 1 if that is not above 0, goes to StepTimer, and 4 goes to HitElement.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A zero result from object_canMove leads to object_exitAttackState and the return. The other
-    path sets the two flags, copies PanelX and PanelY to the future panel fields and calls object_reservePanel.
+  detail: A zero result from object_canMove leads to object_exitAttackState and the return. The other path sets
+    the two flags, copies PanelX and PanelY to the future panel fields and calls object_reservePanel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C9F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Coordinates are loaded from offset 0x34, 0x100000 is added to the third and r4 is 0x14 for the
-    effect spawn. TimerOrCycles minus 10, floored at 1, goes to StepTimer, then 4 is stored to HitElement.
+  detail: Coordinates are loaded from offset 0x34, 0x100000 is added to the third and r4 is 0x14 for the effect
+    spawn. TimerOrCycles minus 10, floored at 1, goes to StepTimer, then 4 is stored to HitElement.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initAttackStepOrExit_810C9F4
-  result: 8 predictions held on every call that met their condition (12 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2 3; story5 1; story6 1; story9
-    1
+  result: 8 predictions held on every call that met their condition (12 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2 3; story5 1; story6 1; story9 1
   predictions:
   - when: '1'
     then: (calls(object_exitAttackState) >= 1) == (result(object_canMove, 0) == 0)
@@ -100,13 +95,13 @@ evidence:
       & 0x400000 != 0
     round: 2
   - when: result(object_canMove, 0) != 0
-    then: calls(object_reservePanel) == 1 and after(BattleObject(r5).FuturePanelX) == BattleObject(r5).PanelX
-      and after(BattleObject(r5).FuturePanelY) == BattleObject(r5).PanelY
+    then: calls(object_reservePanel) == 1 and after(BattleObject(r5).FuturePanelX) == BattleObject(r5).PanelX and
+      after(BattleObject(r5).FuturePanelY) == BattleObject(r5).PanelY
     round: 2
   - when: result(object_canMove, 0) != 0
     then: arg(spawn_t1_0x0_EffectObject, 4) == 0x14 and arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord
-      and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject,
-      3) == (BattleObject(r5).ZCoord + 0x100000) & 0xFFFFFFFF
+      and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) ==
+      (BattleObject(r5).ZCoord + 0x100000) & 0xFFFFFFFF
     round: 2
   - when: result(object_canMove, 0) != 0
     then: calls(object_clearCollisionRegion) == 1
@@ -121,8 +116,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
 open_questions:
-- The context does not show which attack this belongs to, what flag bit 22 means, or what effect 0x14
-  looks like.
+- The context does not show which attack this belongs to, what flag bit 22 means, or what effect 0x14 looks like.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -152,13 +146,16 @@ changes:
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_initAttackStepOrExit_810C9F4. Exits the attack state if the object
-    cannot move. Otherwise it sets the CANNOT_SLIDE and bit 22 flags, sets AttackElement to 1, reserves
-    the current panel, spawns effect 0x14 at its position with the third coordinate raised by 0x100000,
-    clears the collision region, calls battle_statusListReleaseSlot_801DD34, sets StepTimer to TimerOrCycles
-    minus 10 (at least 1) and stores 4 in HitElement.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_initAttackStepOrExit_810C9F4. Exits the attack state if the object cannot move. Otherwise
+    it sets the CANNOT_SLIDE and bit 22 flags, sets AttackElement to 1, reserves the current panel, spawns effect
+    0x14 at its position with the third coordinate raised by 0x100000, clears the collision region, calls battle_statusListReleaseSlot_801DD34,
+    sets StepTimer to TimerOrCycles minus 10 (at least 1) and stores 4 in HitElement.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810C9F4

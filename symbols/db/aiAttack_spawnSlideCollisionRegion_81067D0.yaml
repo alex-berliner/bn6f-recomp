@@ -2,32 +2,31 @@ name: aiAttack_spawnSlideCollisionRegion_81067D0
 address: '0x081067D0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region on the
-  attacker''s row, one panel ahead in the direction of its X velocity (right if the velocity is above
-  0, otherwise left), giving it the attack''s hit element flags byte and damage.'
+summary: 'Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region on the attacker''s
+  row, one panel ahead in the direction of its X velocity (right if the velocity is above 0, otherwise left), giving
+  it the attack''s hit element flags byte and damage.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0.
-  Spawns a collision region one panel ahead of the attacker in the direction of its X velocity (right
-  if velocity is above 0, otherwise left), on the same row, using the attack''s init flag as element and
-  its damage.
+  Spawns a collision region one panel ahead of the attacker in the direction of its X velocity (right if velocity
+  is above 0, otherwise left), on the same row, using the attack''s init flag as element and its damage.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackSlideUpdate is the only caller and handles the sliding attack. This routine is a thin
-    wrapper that prepares arguments for the region spawn.
+  detail: ai_attackSlideUpdate is the only caller and handles the sliding attack. This routine is a thin wrapper
+    that prepares arguments for the region spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81067D0|aiAttack_spawnSlideCollisionRegion_81067D0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It picks +1 or -1 from the sign of XVelocity, adds that to PanelX to get the panel one step
-    ahead, reads PanelY, the InitFlag and the Damage from the AI attack vars, then tail-calls object_spawnCollisionRegion
-    with a type 3 region constant.
+  detail: It picks +1 or -1 from the sign of XVelocity, adds that to PanelX to get the panel one step ahead, reads
+    PanelY, the InitFlag and the Damage from the AI attack vars, then tail-calls object_spawnCollisionRegion with
+    a type 3 region constant.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets r1 to 1, loads XVelocity, and negates r1 unless the velocity is greater than
-    0. That gives a facing of +1 or -1, which is added to PanelX.
+  detail: The assembly sets r1 to 1, loads XVelocity, and negates r1 unless the velocity is greater than 0. That
+    gives a facing of +1 or -1, which is added to PanelX.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81067D0' bn6f | grep -v '// symdb:'
@@ -39,27 +38,26 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: object_spawnCollisionRegion is called with the InitFlag byte in r2, the damage word in r6, and
-    fixed values 0x57050618 and 3. Its description says it sets the panel position, element and damage,
-    so the InitFlag byte acts as the element.
+  detail: object_spawnCollisionRegion is called with the InitFlag byte in r2, the damage word in r6, and fixed values
+    0x57050618 and 3. Its description says it sets the panel position, element and damage, so the InitFlag byte
+    acts as the element.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller ai_attackSlideUpdate is a per-frame update for a sliding enemy attack, which matches
-    the spawned region being the hit area of the slide.
+  detail: The caller ai_attackSlideUpdate is a per-frame update for a sliding enemy attack, which matches the spawned
+    region being the hit area of the slide.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnSlideCollisionRegion_81067D0
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_hp_r11_falzar 1 2 9 10
   predictions:
   - when: '1'
@@ -103,11 +101,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region
-    one panel ahead of the attacker in the direction of its X velocity (right if velocity is above 0,
-    otherwise left), on the same row, using the attack''s init flag as element and its damage.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnSlideCollisionRegion_81067D0. Spawns a collision region one panel ahead of
+    the attacker in the direction of its X velocity (right if velocity is above 0, otherwise left), on the same
+    row, using the attack''s init flag as element and its damage.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81067D0

@@ -2,60 +2,59 @@ name: ai_attackFlyOffStep
 address: '0x080FA31E'
 kind: function
 status: confirmed
-summary: 'AI attack step in which the object leaves the field: it first arms a 20-frame delay (AttackElement
-  = 4), then removes its collision region and shadow, releases its status-list slot and sets Z16 to 0xFF.
-  It then counts down the cycles and writes the next step (4 or 0x10, depending on the cycle count) to
-  HitElement, with AttackElement cleared.'
-interface: (r5 = battle object, r7 = AI attack vars) -> r0 = destroyed/cleared result of sub_801DD34;
-  updates oAIAttackVars fields on r7 and oBattleObject_Z16 on r5
-details: 'First call (AttackElement==0) arms the attack: sets AttackElement=4 and StepTimer=0x14 (20 frames).
-  On later calls it reads the object''s collision-data flags and, if flags match the per-alliance mask
-  from byte_80FA374 (indexed by Alliance<<2), clears the object''s collision region. It then counts down
-  StepTimer; when it hits zero it clears the collision region again, clears this object''s record in the
-  byte_203EB50 table via sub_801DD34 (keyed by r5), removes its shadow, sets Z16=0xFF (flies off-screen),
-  and decrements TimerOrCycles. While cycles remain it sets HitElement=4, otherwise 0x10 (finished/none).
+summary: 'AI attack step in which the object leaves the field: it first arms a 20-frame delay (AttackElement = 4),
+  then removes its collision region and shadow, releases its status-list slot and sets Z16 to 0xFF. It then counts
+  down the cycles and writes the next step (4 or 0x10, depending on the cycle count) to HitElement, with AttackElement
+  cleared.'
+interface: (r5 = battle object, r7 = AI attack vars) -> r0 = destroyed/cleared result of sub_801DD34; updates oAIAttackVars
+  fields on r7 and oBattleObject_Z16 on r5
+details: 'First call (AttackElement==0) arms the attack: sets AttackElement=4 and StepTimer=0x14 (20 frames). On
+  later calls it reads the object''s collision-data flags and, if flags match the per-alliance mask from byte_80FA374
+  (indexed by Alliance<<2), clears the object''s collision region. It then counts down StepTimer; when it hits zero
+  it clears the collision region again, clears this object''s record in the byte_203EB50 table via sub_801DD34 (keyed
+  by r5), removes its shadow, sets Z16=0xFF (flies off-screen), and decrements TimerOrCycles. While cycles remain
+  it sets HitElement=4, otherwise 0x10 (finished/none).
 
 
-  The summary before the check on recorded calls (2026-12-25): Staged AI attack routine that arms an element-4
-  attack, then after a delay makes the object drop collision, lose its shadow, fly off-screen (Z=0xFF),
-  and deal hit element 4 each cycle until cycles run out.
+  The summary before the check on recorded calls (2026-12-25): Staged AI attack routine that arms an element-4 attack,
+  then after a delay makes the object drop collision, lose its shadow, fly off-screen (Z=0xFF), and deal hit element
+  4 each cycle until cycles run out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: moving to step 4 while cycles
-  remain and to step 0x10 when they run out (only one of the two outcomes was exercised).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: moving to step 4 while cycles remain
+  and to step 0x10 when they run out (only one of the two outcomes was exercised).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'loc_80FA31E arm phase: strb #4,[r7,#oAIAttackVars_AttackElement]; strh #0x14 StepTimer; byte_80FA374
-    masks 0x500/0xA00 checked against oCollisionData_FlagsFromCollision by Alliance index; on timer expiry:
-    object_clearCollisionRegion, sprite_noShadow, strh #0xff -> oBattleObject_Z16; TimerOrCycles>0 sets
-    HitElement=4, else HitElement=0x10 — repeating strike then end; route tags ''battlesweep''/''chips''
-    and callees (collision/shadow) match an airborne attack exit'
+    masks 0x500/0xA00 checked against oCollisionData_FlagsFromCollision by Alliance index; on timer expiry: object_clearCollisionRegion,
+    sprite_noShadow, strh #0xff -> oBattleObject_Z16; TimerOrCycles>0 sets HitElement=4, else HitElement=0x10 —
+    repeating strike then end; route tags ''battlesweep''/''chips'' and callees (collision/shadow) match an airborne
+    attack exit'
   refs:
   - bn6f/asm/asm31.s:140814
   - 0x0801A074 object_clearCollisionRegion
   - 0x08002F90 sprite_noShadow
   - 0x0801DD34 sub_801DD34
   reproduce: python3 tools/asmcat.py 0x080FA31E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackFlyOffStep
-  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 3 21 22 238 301; scn_battles1_virus 1 2 3 21
   predictions:
   - when: '1'
-    then: calls(sprite_noShadow) == (1 if AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
-      <= 1 else 0)
+    then: calls(sprite_noShadow) == (1 if AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <=
+      1 else 0)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 20
@@ -68,8 +67,8 @@ evidence:
     then: calls(object_clearCollisionRegion) >= 1
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
-    then: calls(object_clearCollisionRegion) >= 1 and calls(battle_statusListReleaseSlot_801DD34) == 1
-      and calls(sprite_noShadow) == 1
+    then: calls(object_clearCollisionRegion) >= 1 and calls(battle_statusListReleaseSlot_801DD34) == 1 and calls(sprite_noShadow)
+      == 1
     round: 2
   - when: calls(sprite_noShadow) > 0
     then: after(BattleObject(r5).Z16) == 0xFF
@@ -78,8 +77,8 @@ evidence:
     then: after(AIAttackVars(r7).TimerOrCycles) == ((AIAttackVars(r7).TimerOrCycles - 1) & 0xFF)
     round: 2
   - when: calls(sprite_noShadow) > 0
-    then: after(AIAttackVars(r7).HitElement) == (4 if AIAttackVars(r7).TimerOrCycles > 1 else 0x10) and
-      after(AIAttackVars(r7).AttackElement) == 0
+    then: after(AIAttackVars(r7).HitElement) == (4 if AIAttackVars(r7).TimerOrCycles > 1 else 0x10) and after(AIAttackVars(r7).AttackElement)
+      == 0
     round: 2
 coverage:
 - battlesweep
@@ -104,11 +103,14 @@ changes:
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Staged AI attack routine that arms an element-4 attack, then after a delay makes the
-    object drop collision, lose its shadow, fly off-screen (Z=0xFF), and deal hit element 4 each cycle
-    until cycles run out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Staged AI attack routine that arms an element-4 attack, then after a delay makes the object drop collision,
+    lose its shadow, fly off-screen (Z=0xFF), and deal hit element 4 each cycle until cycles run out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA31E

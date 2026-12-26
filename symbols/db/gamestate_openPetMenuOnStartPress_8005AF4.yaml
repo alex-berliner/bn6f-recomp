@@ -4,42 +4,38 @@ kind: function
 previous_names:
 - sub_8005AF4
 status: confirmed
-summary: Overworld tick check that opens the PET menu by switching the game state from the map (4) to
-  subsystem 0x18. Depending on a PET menu data flag it switches at once to resume the menu; otherwise
-  it needs a fresh START press, consults fade, cutscene and event-flag checks, plays a sound and initializes
-  the menu.
+summary: Overworld tick check that opens the PET menu by switching the game state from the map (4) to subsystem
+  0x18. Depending on a PET menu data flag it switches at once to resume the menu; otherwise it needs a fresh START
+  press, consults fade, cutscene and event-flag checks, plays a sound and initializes the menu.
 interface: 'void gamestate_openPetMenuOnStartPress(void) : r10 (toolkit) -> [r10]'
-details: 'Reads GameState from the toolkit and acts only when oGameState_SubsystemIndex == 4 (the overworld).
-  Guards, each bailing out: EVENT_1717_PLAYER_ADVANCE_FORWARD set, EVENT_IN_SLIPRUN_STATE set, sub_809E462''s
-  flag (oGameState_Unk_10) nonzero, warp_LoadCurrentAndReadUnk10_8005F28''s byte 0x10 nonzero. If TestPETMenuDataFlag(1)
-  is set (PET menu already initialised), it skips straight to the subsystem switch. Otherwise additionally
-  requires: a screen fade active (IsScreenFadeActive), no cutscene script loaded (IsCutsceneScriptNonNull),
-  chatbox event-flag bit 0x80 clear (chatbox_mask_eFlags2009F38), START newly pressed (IsButtonPressed(JOYPAD_START))
-  and EVENT_PET_DISABLED clear. Then PlaySoundEffect(SOUND_SELECT_79), updatePlayerGameState_800107A (snapshot
-  of the player''s position/facing), pet_initMenu_811EC10, scenario_initEffectState_8003962, zeroFill_8003AB2
-  (the 0x48-byte work struct at 0x2001010), and stores 0x18 into oGameState_SubsystemIndex (the cbGameState_80050EC
-  dispatch enters the PET menu next frame; its main state handler is sub_8005462).
+details: 'Reads GameState from the toolkit and acts only when oGameState_SubsystemIndex == 4 (the overworld). Guards,
+  each bailing out: EVENT_1717_PLAYER_ADVANCE_FORWARD set, EVENT_IN_SLIPRUN_STATE set, sub_809E462''s flag (oGameState_Unk_10)
+  nonzero, warp_LoadCurrentAndReadUnk10_8005F28''s byte 0x10 nonzero. If TestPETMenuDataFlag(1) is set (PET menu
+  already initialised), it skips straight to the subsystem switch. Otherwise additionally requires: a screen fade
+  active (IsScreenFadeActive), no cutscene script loaded (IsCutsceneScriptNonNull), chatbox event-flag bit 0x80
+  clear (chatbox_mask_eFlags2009F38), START newly pressed (IsButtonPressed(JOYPAD_START)) and EVENT_PET_DISABLED
+  clear. Then PlaySoundEffect(SOUND_SELECT_79), updatePlayerGameState_800107A (snapshot of the player''s position/facing),
+  pet_initMenu_811EC10, scenario_initEffectState_8003962, zeroFill_8003AB2 (the 0x48-byte work struct at 0x2001010),
+  and stores 0x18 into oGameState_SubsystemIndex (the cbGameState_80050EC dispatch enters the PET menu next frame;
+  its main state handler is sub_8005462).
 
 
-  The summary before the check on recorded calls (2026-12-25): From the overworld tick: on a fresh START
-  press, with every blocker clear, boots or resumes the PET menu subsystem by switching the game state
-  to subsystem 0x18.
+  The summary before the check on recorded calls (2026-12-25): From the overworld tick: on a fresh START press,
+  with every blocker clear, boots or resumes the PET menu subsystem by switching the game state to subsystem 0x18.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: event flags, a busy player
-  or a warp block it; the PET menu data flag tested is flag 1; the fade, cutscene, chatbox and PET-disabled
-  checks must pass.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: event flags, a busy player or a warp
+  block it; the PET menu data flag tested is flag 1; the fade, cutscene, chatbox and PET-disabled checks must pass.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the SubsystemIndex==4 gate, the guard chain, the TestPETMenuDataFlag(1)
-    short-circuit, the START press check, the pet_initMenu_811EC10 boot sequence and the 0x18 store.'
+  detail: 'Body read line by line: the SubsystemIndex==4 gate, the guard chain, the TestPETMenuDataFlag(1) short-circuit,
+    the START press check, the pet_initMenu_811EC10 boot sequence and the 0x18 store.'
   refs:
   - bn6f/asm/asm00_1.s
-  reproduce: 'awk ''/gamestate_openPetMenuOnStartPress_8005AF4:/{f=1} f{print} f&&/thumb_func_end/{exit}''
-    bn6f/asm/asm00_1.s
+  reproduce: 'awk ''/gamestate_openPetMenuOnStartPress_8005AF4:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm00_1.s
 
     '
   result: the body read as described above
@@ -52,26 +48,24 @@ evidence:
   result: bn6f/asm/asm00_1.s:4625 (inside gamestate_OnMapUpdate_8005268)
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^08005af4 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check gamestate_openPetMenuOnStartPress_8005AF4
-  result: 6 predictions held on every call that met their condition (21 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (21 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 75330; beastsp_r2a 26145; beastsp_r2b 21127 24147; beastsp_r6 2017 2225 15562; scn_n_r11_ai3
-    1 2; scn_w4b_bxa_dustf3 1 20 140; scn_w4b_r9_c122 4 159; scn_w4m_unl 1 10 15 138; story8 289 5291
-    6280
+    1 2; scn_w4b_bxa_dustf3 1 20 140; scn_w4b_r9_c122 4 159; scn_w4m_unl 1 10 15 138; story8 289 5291 6280
   predictions:
   - when: after(GameState.SubsystemIndex) != GameState.SubsystemIndex
     then: after(GameState.SubsystemIndex) == 0x18 and GameState.SubsystemIndex == 4
@@ -83,17 +77,14 @@ evidence:
     then: u16(Toolkit.JoypadPtr + 2) & 8 != 0 and after(GameState.SubsystemIndex) == 0x18
     round: 2
   - when: calls(IsButtonPressed) == 1 and u16(Toolkit.JoypadPtr + 2) & 8 == 0
-    then: after(GameState.SubsystemIndex) == GameState.SubsystemIndex and calls(pet_initMenu_811EC10)
-      == 0
+    then: after(GameState.SubsystemIndex) == GameState.SubsystemIndex and calls(pet_initMenu_811EC10) == 0
     round: 2
   - when: calls(pet_initMenu_811EC10) == 1
-    then: calls(PlaySoundEffect) == 1 and calls(IsScreenFadeActive) == 1 and calls(IsCutsceneScriptNonNull)
-      == 1 and calls(TestEventFlagFromImmediate) == 3
+    then: calls(PlaySoundEffect) == 1 and calls(IsScreenFadeActive) == 1 and calls(IsCutsceneScriptNonNull) == 1
+      and calls(TestEventFlagFromImmediate) == 3
     round: 2
-  - when: after(GameState.SubsystemIndex) != GameState.SubsystemIndex and calls(pet_initMenu_811EC10)
-      == 0
-    then: calls(TestPETMenuDataFlag) == 1 and calls(IsButtonPressed) == 0 and calls(PlaySoundEffect) ==
-      0
+  - when: after(GameState.SubsystemIndex) != GameState.SubsystemIndex and calls(pet_initMenu_811EC10) == 0
+    then: calls(TestPETMenuDataFlag) == 1 and calls(IsButtonPressed) == 0 and calls(PlaySoundEffect) == 0
     round: 2
 related:
 - sub_8005462
@@ -113,8 +104,12 @@ changes:
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: From the overworld tick: on a fresh START press, with every blocker clear, boots or resumes
-    the PET menu subsystem by switching the game state to subsystem 0x18.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: From the overworld tick: on a fresh START press, with every blocker clear, boots or resumes the PET menu
+    subsystem by switching the game state to subsystem 0x18.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

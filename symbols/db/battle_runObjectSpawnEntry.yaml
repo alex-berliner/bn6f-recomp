@@ -3,57 +3,54 @@ address: '0x080BDF0E'
 kind: function
 status: confirmed
 summary: 'Opening phase of a battle object: on the first visit it sets animation 4, calls battle_resetObjectPhaseCounter_80B8E58
-  on the two objects held in ExtraWord68 and ExtraWord6c, and starts a 4-frame timer. It counts the timer
-  down each call (including the first) and, when it runs out, moves the object to phase 8 with PhaseInitialized
-  cleared.'
-interface: '(no explicit args; operates on the battle object in r5) -> void; clobbers r0, flags: tail-call
-  to other phase code via pop {pc}'
+  on the two objects held in ExtraWord68 and ExtraWord6c, and starts a 4-frame timer. It counts the timer down each
+  call (including the first) and, when it runs out, moves the object to phase 8 with PhaseInitialized cleared.'
+interface: '(no explicit args; operates on the battle object in r5) -> void; clobbers r0, flags: tail-call to other
+  phase code via pop {pc}'
 details: 'On first entry (PhaseInitialized byte == 0) it sets CurAnim=4, calls battle_resetObjectPhaseCounter_80B8E58
-  on two child objects stored in oBattleObject_ExtraVars+8 and +0xC (likely the object''s spawn helpers),
-  sets Timer=4 and marks PhaseInitialized=4. On every entry it then decrements Timer; when the countdown
-  reaches 0 it writes 8 into the combined CurPhase/PhaseInitialized halfword, advancing the object to
-  the next state-action phase. The function is dispatched through the standard battle-object phase table,
-  so the ''8'' written is the next phase index.
+  on two child objects stored in oBattleObject_ExtraVars+8 and +0xC (likely the object''s spawn helpers), sets Timer=4
+  and marks PhaseInitialized=4. On every entry it then decrements Timer; when the countdown reaches 0 it writes
+  8 into the combined CurPhase/PhaseInitialized halfword, advancing the object to the next state-action phase. The
+  function is dispatched through the standard battle-object phase table, so the ''8'' written is the next phase
+  index.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a newly-spawned battle object''s
-  spawn-in animation/timer once, then ticks a short timer before moving it to its next phase.
+  The summary before the check on recorded calls (2026-12-25): Initializes a newly-spawned battle object''s spawn-in
+  animation/timer once, then ticks a short timer before moving it to its next phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: ldrb r0, [r5,#oBattleObject_PhaseInitialized]; tst r0,r0; bne loc_80BDF2E — one-shot init gated
-    by PhaseInitialized==0; mov r0,#4; strb r0, [r5,#oBattleObject_CurAnim] — kicks a 1-frame/short spawn
-    animation; bl battle_resetObjectPhaseCounter_80B8E58 on ExtraVars+8 and +0xC — resets phase counters
-    of two sub-objects spawned with this object; mov r0,#4; strb r0, [r5,#oBattleObject_PhaseInitialized]
-    — marks init done and stores the in-phase ticks remaining; ldrh r0,[r5,#oBattleObject_Timer]; sub
-    r0,#1; ... mov r0,#8; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized] — counts down Timer
-    then transitions to phase 8
+  detail: ldrb r0, [r5,#oBattleObject_PhaseInitialized]; tst r0,r0; bne loc_80BDF2E — one-shot init gated by PhaseInitialized==0;
+    mov r0,#4; strb r0, [r5,#oBattleObject_CurAnim] — kicks a 1-frame/short spawn animation; bl battle_resetObjectPhaseCounter_80B8E58
+    on ExtraVars+8 and +0xC — resets phase counters of two sub-objects spawned with this object; mov r0,#4; strb
+    r0, [r5,#oBattleObject_PhaseInitialized] — marks init done and stores the in-phase ticks remaining; ldrh r0,[r5,#oBattleObject_Timer];
+    sub r0,#1; ... mov r0,#8; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized] — counts down Timer then transitions
+    to phase 8
   refs:
   - bn6f/asm/asm31.s:13546
   - 0x080B8E58 battle_resetObjectPhaseCounter_80B8E58
   reproduce: python3 tools/asmcat.py 0x080BDF0E
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-023329'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-023329'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runObjectSpawnEntry
-  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 4; scn_co_r11_own 1 2 3 4; scn_w4b_r9_c121 1 2 3 4
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).CurAnim) == 4
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: calls(battle_resetObjectPhaseCounter_80B8E58) == 2 and arg(battle_resetObjectPhaseCounter_80B8E58,
-      0) == BattleObject(r5).ExtraWord68 and any_arg(battle_resetObjectPhaseCounter_80B8E58, 0, BattleObject(r5).ExtraWord6c)
+    then: calls(battle_resetObjectPhaseCounter_80B8E58) == 2 and arg(battle_resetObjectPhaseCounter_80B8E58, 0)
+      == BattleObject(r5).ExtraWord68 and any_arg(battle_resetObjectPhaseCounter_80B8E58, 0, BattleObject(r5).ExtraWord6c)
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) == 3 and after(BattleObject(r5).PhaseInitialized) == 4
@@ -65,10 +62,10 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 8 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
 open_questions:
-- Who calls this function (no callers recorded) — needed to confirm the spawn-entry use and which object
-  type triggers it
-- What phase 8 is for this object and what the two ExtraVars+8/+0xC sub-objects represent (spawn helpers,
-  hitboxes, parts?)
+- Who calls this function (no callers recorded) — needed to confirm the spawn-entry use and which object type triggers
+  it
+- What phase 8 is for this object and what the two ExtraVars+8/+0xC sub-objects represent (spawn helpers, hitboxes,
+  parts?)
 sources:
 - wf investigate investigate-20261021-023329
 changes:
@@ -81,10 +78,14 @@ changes:
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a newly-spawned battle object''s spawn-in animation/timer once, then ticks
-    a short timer before moving it to its next phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a newly-spawned battle object''s spawn-in animation/timer once, then ticks a short timer before
+    moving it to its next phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BDF0E

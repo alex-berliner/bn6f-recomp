@@ -2,59 +2,56 @@ name: battle_objectThink
 address: '0x080D102E'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle object: it removes its collision data, then either runs the handler
-  for its CurAction (skipped during time stop) and presents its collision data again, or despawns it.
-  Despawning, which happens for instance when damage handling returns a negative result, releases its
-  panel reservation, spawns an effect, clears its collision region and sets CurState to 8.'
-interface: (r5 = battle object) -> r0 = destroyed (nonzero) via CUR_STATE_DESTROY set; otherwise updates
-  object in place
-details: 'Runs the shared per-frame logic for a battle object pointed to by r5. It first tears down and
-  respawns the object''s collision data, then checks battle-over: if the battle is over, a damage handler
-  (basicHandleBattleObjectDamage_801156A with r0=0) returns <0, or the collision data reports flag bits
-  from the last collision, the object is destroyed — releasing its reserved panel (by PanelX/PanelY),
-  calling sub_80D11FC (likely unlisting/cleanup), clearing its collision region, and setting oBattleObject_CurState
-  to CUR_STATE_DESTROY. Otherwise, unless a time-stop is active (then it only refreshes collision data),
-  it dispatches through a 4-entry jump table indexed by oBattleObject_CurAction to per-action handlers
-  (sub_80D1094..sub_80D1136).
+summary: 'Per-frame update of a battle object: it removes its collision data, then either runs the handler for its
+  CurAction (skipped during time stop) and presents its collision data again, or despawns it. Despawning, which
+  happens for instance when damage handling returns a negative result, releases its panel reservation, spawns an
+  effect, clears its collision region and sets CurState to 8.'
+interface: (r5 = battle object) -> r0 = destroyed (nonzero) via CUR_STATE_DESTROY set; otherwise updates object
+  in place
+details: 'Runs the shared per-frame logic for a battle object pointed to by r5. It first tears down and respawns
+  the object''s collision data, then checks battle-over: if the battle is over, a damage handler (basicHandleBattleObjectDamage_801156A
+  with r0=0) returns <0, or the collision data reports flag bits from the last collision, the object is destroyed
+  — releasing its reserved panel (by PanelX/PanelY), calling sub_80D11FC (likely unlisting/cleanup), clearing its
+  collision region, and setting oBattleObject_CurState to CUR_STATE_DESTROY. Otherwise, unless a time-stop is active
+  (then it only refreshes collision data), it dispatches through a 4-entry jump table indexed by oBattleObject_CurAction
+  to per-action handlers (sub_80D1094..sub_80D1136).
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update step for a battle object:
-  process damage/collision, run its current action handler, or begin despawn when the battle ends or the
-  object dies.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update step for a battle object: process
+  damage/collision, run its current action handler, or begin despawn when the battle ends or the object dies.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: despawns when the battle is
-  over; despawns when its collision data has any FlagsFromCollision set.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: despawns when the battle is over; despawns
+  when its collision data has any FlagsFromCollision set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_isBattleOver / tst / bne loc_80D1068 routes battle-over into the destroy path; bl
-    basicHandleBattleObjectDamage_801156A with r0=0; negative result branches to destroy; jump table off_80D1084
-    indexed by oBattleObject_CurAction dispatches to four action handlers; bl battle_isTimeStop gates
-    the action dispatch, calling object_presentCollisionData instead during time-stop; destroy path: object_removePanelReserve(PanelX,PanelY),
-    sub_80D11FC, object_clearCollisionRegion, CurState=CUR_STATE_DESTROY'
+  detail: 'bl battle_isBattleOver / tst / bne loc_80D1068 routes battle-over into the destroy path; bl basicHandleBattleObjectDamage_801156A
+    with r0=0; negative result branches to destroy; jump table off_80D1084 indexed by oBattleObject_CurAction dispatches
+    to four action handlers; bl battle_isTimeStop gates the action dispatch, calling object_presentCollisionData
+    instead during time-stop; destroy path: object_removePanelReserve(PanelX,PanelY), sub_80D11FC, object_clearCollisionRegion,
+    CurState=CUR_STATE_DESTROY'
   refs:
   - bn6f/asm/asm31.s:53904
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D102E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectThink
-  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai4 1 2 7 10 43 52 916 919 1811 2254 2657; scn_w4b_r11_erase 1 2 7 10 43 46 85 88 190
-    468 515 516 6551
+  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 7 10 43 52 916 919 1811 2254 2657; scn_w4b_r11_erase 1 2 7 10 43 46 85 88 190 468 515
+    516 6551
   predictions:
   - when: calls(object_presentCollisionData) == 0
     then: after(BattleObject(r5).CurState) == 8 and calls(object_removePanelReserve) >= 1 and calls(object_spawnEffect0AtSelf)
@@ -64,22 +61,21 @@ evidence:
       0), 32) < 0
     then: calls(object_presentCollisionData) == 0 and after(BattleObject(r5).CurState) == 8
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 0
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      0
     then: calls(battle_waitParam2FramesThenAction4) == 1 and calls(object_presentCollisionData) >= 1
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 4
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      4
     then: calls(battleObject_runTimedAppearAction_80D10B8) == 1
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 8
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      8
     then: calls(object_panelReleasePhase) == 1
     round: 2
   - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) != 0
-    then: calls(battle_waitParam2FramesThenAction4) + calls(battleObject_runTimedAppearAction_80D10B8)
-      + calls(object_panelReleasePhase) + calls(battle_moveOffscreenAndDestroy) == 0 and calls(object_presentCollisionData)
-      >= 1
+    then: calls(battle_waitParam2FramesThenAction4) + calls(battleObject_runTimedAppearAction_80D10B8) + calls(object_panelReleasePhase)
+      + calls(battle_moveOffscreenAndDestroy) == 0 and calls(object_presentCollisionData) >= 1
     round: 2
   - when: '1'
     then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) >= 1
@@ -102,10 +98,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update step for a battle object: process damage/collision, run its current
-    action handler, or begin despawn when the battle ends or the object dies.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update step for a battle object: process damage/collision, run its current action handler, or
+    begin despawn when the battle ends or the object dies.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D102E

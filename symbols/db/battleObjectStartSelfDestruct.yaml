@@ -2,47 +2,44 @@ name: battleObjectStartSelfDestruct
 address: '0x080C2F40'
 kind: function
 status: confirmed
-summary: 'Runs the self-destruct step of the current battle object: after the first entry it counts its
-  Timer down, and when the timer runs out it clears object flag 0x2 and moves the object to the destroy
-  state (8).'
+summary: 'Runs the self-destruct step of the current battle object: after the first entry it counts its Timer down,
+  and when the timer runs out it clears object flag 0x2 and moves the object to the destroy state (8).'
 interface: (r0 = battleObject, r1 = ...) -> r0 = ...; flags ...
-details: 'Assumes the current battle object pointer is in r5. If CurPhase is zero and CurAnim is not already
-  4, it sets CurAnim to 4, clears RelatedObject1Ptr, initializes Timer to 5, and enters CurPhase 4. If
-  CurPhase is already 4, it decrements Timer until it reaches zero; the CurAnim == 4 path also skips directly
-  to destruction. Once Timer expires, it clears object flag bit 1 and sets the battle object''s state/action/phase
-  field to CUR_STATE_DESTROY.
+details: 'Assumes the current battle object pointer is in r5. If CurPhase is zero and CurAnim is not already 4,
+  it sets CurAnim to 4, clears RelatedObject1Ptr, initializes Timer to 5, and enters CurPhase 4. If CurPhase is
+  already 4, it decrements Timer until it reaches zero; the CurAnim == 4 path also skips directly to destruction.
+  Once Timer expires, it clears object flag bit 1 and sets the battle object''s state/action/phase field to CUR_STATE_DESTROY.
 
 
   The summary before the check on recorded calls (2026-12-25): Starts or completes a five-tick self-destruction
   sequence for the current battle object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on first entry it switches
-  to animation 4; drops its related object link; starts a 5-tick timer; at once if animation 4 is already
-  set on first entry.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on first entry it switches to animation
+  4; drops its related object link; starts a 5-tick timer; at once if animation 4 is already set on first entry.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
   detail: The entry path initializes oBattleObject_CurPhase to 4, oBattleObject_Timer to 5, and oBattleObject_CurAnim
-    to 4.; The phase-4 branch decrements oBattleObject_Timer and reaches destruction when it is zero or
-    less.; The final block clears oObjectHeader_Flags bit 1 and writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
+    to 4.; The phase-4 branch decrements oBattleObject_Timer and reaches destruction when it is zero or less.; The
+    final block clears oObjectHeader_Flags bit 1 and writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
   refs:
   - bn6f/asm/asm31.s:25293
   reproduce: python3 tools/asmcat.py 0x080C2F40
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-023329'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-023329'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObjectStartSelfDestruct
-  result: 2 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c12_2 1 2 3 6; scn_w4b_r9_c122 1
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
@@ -50,12 +47,11 @@ evidence:
       == 0 and after(BattleObject(r5).Flags) == (BattleObject(r5).Flags & 0xFD)
     round: 3
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer < 0x8000
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState,
-      BattleObject(r5).Flags)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState, BattleObject(r5).Flags)
     round: 3
 open_questions:
-- The exact game-level trigger or caller is unknown; the function itself only establishes and completes
-  the destruction sequence.
+- The exact game-level trigger or caller is unknown; the function itself only establishes and completes the destruction
+  sequence.
 sources:
 - wf investigate investigate-20261021-023329
 changes:
@@ -68,9 +64,13 @@ changes:
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Starts or completes a five-tick self-destruction sequence for the current battle object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Starts or completes a five-tick self-destruction sequence for the current battle object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2F40

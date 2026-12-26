@@ -2,55 +2,52 @@ name: ai_attackUpdate
 address: '0x0810DE96'
 kind: function
 status: confirmed
-summary: 'Per-frame update of an enemy AI attack: the first call (AttackElement 0) sets AttackElement
-  to 1, runs the setup routine sub_810DF2E and plays sound 0xF7. Later calls count StepTimer down, and
-  when it reaches zero the attack ends: animation 0, AI attack state reset and attack state exited.'
-interface: (r0 = battle object?, r5 = object base, r7 = AI attack vars struct) -> r0 = PlaySoundEffect
-  result / clobbered; flags from timer test
-details: 'Reads oAIAttackVars_AttackElement from the r7 struct; if it is still 0, sets it to 1, calls
-  sub_810DF2E (likely spawning/firing the attack object) and plays sound effect 0xF7. Each call then decrements
-  oAIAttackVars_StepTimer; while it is nonzero the function returns immediately. When the timer hits 0
-  it clears the object''s current animation (r5+oBattleObject_CurAnim), calls sub_810DEC4 (cleanup/finish),
-  and calls object_exitAttackState to hand control back. So it is the tick handler of a one-shot AI attack:
-  one-time setup on entry, timed duration, then exit.
+summary: 'Per-frame update of an enemy AI attack: the first call (AttackElement 0) sets AttackElement to 1, runs
+  the setup routine sub_810DF2E and plays sound 0xF7. Later calls count StepTimer down, and when it reaches zero
+  the attack ends: animation 0, AI attack state reset and attack state exited.'
+interface: (r0 = battle object?, r5 = object base, r7 = AI attack vars struct) -> r0 = PlaySoundEffect result /
+  clobbered; flags from timer test
+details: 'Reads oAIAttackVars_AttackElement from the r7 struct; if it is still 0, sets it to 1, calls sub_810DF2E
+  (likely spawning/firing the attack object) and plays sound effect 0xF7. Each call then decrements oAIAttackVars_StepTimer;
+  while it is nonzero the function returns immediately. When the timer hits 0 it clears the object''s current animation
+  (r5+oBattleObject_CurAnim), calls sub_810DEC4 (cleanup/finish), and calls object_exitAttackState to hand control
+  back. So it is the tick handler of a one-shot AI attack: one-time setup on entry, timed duration, then exit.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for an enemy AI attack
-  action: initializes the attack element and sound once, then counts a timer down and ends the attack
-  state when it expires.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for an enemy AI attack action: initializes
+  the attack element and sound once, then counts a timer down and ends the attack state when it expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call also counts
-  StepTimer down.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call also counts StepTimer
+  down.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne skip — setup (set element=1, bl sub_810DF2E,
-    PlaySoundEffect 0xF7) runs only on first tick; ldrh/sub/strh on [r7,#oAIAttackVars_StepTimer] with
-    bne locret — a countdown gate for the attack duration; on expiry: mov r0,#0; strb r0,[r5,#oBattleObject_CurAnim]
-    resets the object animation; bl object_exitAttackState on expiry — this is an attack-state routine
-    per the known callee; callee sub_810DF2E reached only inside the one-time-init branch, consistent
-    with firing the attack once'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne skip — setup (set element=1, bl sub_810DF2E, PlaySoundEffect
+    0xF7) runs only on first tick; ldrh/sub/strh on [r7,#oAIAttackVars_StepTimer] with bne locret — a countdown
+    gate for the attack duration; on expiry: mov r0,#0; strb r0,[r5,#oBattleObject_CurAnim] resets the object animation;
+    bl object_exitAttackState on expiry — this is an attack-state routine per the known callee; callee sub_810DF2E
+    reached only inside the one-time-init branch, consistent with firing the attack once'
   refs:
   - bn6f/asm/asm32.s:640
   - 0x080005CC PlaySoundEffect
   - 0x08011714 object_exitAttackState
   - 0x0810DEC4 sub_810DEC4
   reproduce: python3 tools/asmcat.py 0x0810DE96
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackUpdate
-  result: 9 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2 3 45 164 284; beastsp_r7 221; beastsp_r8 1
   predictions:
   - when: '1'
@@ -83,8 +80,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact identity of sub_810DF2E and sub_810DEC4 (fire projectile vs. cleanup) not confirmed without their
-  bodies
+- exact identity of sub_810DF2E and sub_810DEC4 (fire projectile vs. cleanup) not confirmed without their bodies
 - which battle object/AI enemy uses this handler, and what element value 1 denotes
 sources:
 - wf investigate investigate-20261018-200615
@@ -98,10 +94,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for an enemy AI attack action: initializes the attack element and sound
-    once, then counts a timer down and ends the attack state when it expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for an enemy AI attack action: initializes the attack element and sound once, then counts
+    a timer down and ends the attack state when it expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810DE96

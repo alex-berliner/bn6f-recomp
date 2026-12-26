@@ -2,55 +2,54 @@ name: aiAttack_tickTimerFireOwnPanel_80C3E46
 address: '0x080C3E46'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Per-frame step of an AI attack: when
-  the object''s Timer is 105, 85, 65 or 45 it fires the attack on the object''s own panel (helper argument
-  0, 1, 0, 1), and counts Timer down.'
+summary: 'Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Per-frame step of an AI attack: when the object''s
+  Timer is 105, 85, 65 or 45 it fires the attack on the object''s own panel (helper argument 0, 1, 0, 1), and counts
+  Timer down.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46.
-  Counts down an attack timer, fires the attack on the object''s own panel at four checkpoints, and moves
-  to phase 0xC when the timer ends.
+  Counts down an attack timer, fires the attack on the object''s own panel at four checkpoints, and moves to phase
+  0xC when the timer ends.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: On the frame entered with
-  Timer 0 it sets the animation to 0, reloads Timer with 20 and moves to phase 0xC.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: On the frame entered with Timer 0 it
+  sets the animation to 0, reloads Timer with 20 and moves to phase 0xC.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3E46(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_callPhaseHandler calls this function as one of its per-phase handlers, so it is an attack
-    phase of a battle object.
+  detail: battle_callPhaseHandler calls this function as one of its per-phase handlers, so it is an attack phase
+    of a battle object.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3E46|aiAttack_tickTimerFireOwnPanel_80C3E46'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3E46|aiAttack_tickTimerFireOwnPanel_80C3E46' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer equals 0x69, 0x55, 0x41 or 0x2D, the function calls sub_80C3EBC with alternating
-    side values 0 and 1. sub_80C3EBC places the attack on the object's own panel. When the timer runs
-    out, the function resets the animation to 0, sets Timer to 0x14, and moves to phase 0xC.
+  detail: When the timer equals 0x69, 0x55, 0x41 or 0x2D, the function calls sub_80C3EBC with alternating side values
+    0 and 1. sub_80C3EBC places the attack on the object's own panel. When the timer runs out, the function resets
+    the animation to 0, sets Timer to 0x14, and moves to phase 0xC.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickTimerFireOwnPanel_80C3E46
-  result: 4 predictions held on every call that met their condition (20 different calls from 4 routes
-    or scenarios); the set passes for 4 of 24 other functions
-  calls: scn_n_r11_ai3 16 36 56 76; scn_n_r11_ai5 16 36 56 76 121; scn_n_r11_aib 1 16 36 56 76; scn_n_r11_aie
-    1 16 36 56 76 121
+  result: 4 predictions held on every call that met their condition (20 different calls from 4 routes or scenarios);
+    the set passes for 4 of 24 other functions
+  calls: scn_n_r11_ai3 16 36 56 76; scn_n_r11_ai5 16 36 56 76 121; scn_n_r11_aib 1 16 36 56 76; scn_n_r11_aie 1
+    16 36 56 76 121
   predictions:
   - when: '1'
     then: calls(aiAttack_fireAttackOnOwnPanel_80C3EBC) == (BattleObject(r5).Timer in [105, 85, 65, 45])
@@ -79,10 +78,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Counts down an attack timer, fires
-    the attack on the object''s own panel at four checkpoints, and moves to phase 0xC when the timer ends.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Counts down an attack timer, fires the attack on
+    the object''s own panel at four checkpoints, and moves to phase 0xC when the timer ends.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3E46

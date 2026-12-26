@@ -2,24 +2,23 @@ name: aiAttack_dispatchHitElementStep_810874A
 address: '0x0810874A'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_810874A. Runs the current step of an AI attack:
-  the HitElement byte of the attack variables is a byte offset selecting the step routine (including jumping
-  or snapping to the target panel, charging a panel strike, spawning a projectile and finishing).'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_810874A. Runs the current step of an AI attack: the HitElement
+  byte of the attack variables is a byte offset selecting the step routine (including jumping or snapping to the
+  target panel, charging a panel strike, spawning a projectile and finishing).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementStep_810874A.
-  Dispatches to the AI attack step routine selected by the object''s HitElement byte, which is used as
-  a byte offset into a 12-word jump table.
+  Dispatches to the AI attack step routine selected by the object''s HitElement byte, which is used as a byte offset
+  into a 12-word jump table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a table of 12 step routines;
-  warping to the target panel; hopping to the target panel.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a table of 12 step routines; warping
+  to the target panel; hopping to the target panel.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the AI attack variables, uses it as an index into a table of 12 function
-    pointers, and calls the selected entry with lr set for return. The table entries are the attack step
-    routines.
+  detail: It loads HitElement from the AI attack variables, uses it as an index into a table of 12 function pointers,
+    and calls the selected entry with lr set for return. The table entries are the attack step routines.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its listed callee table includes ai_tryJumpToTargetPanel, ai_attackStepTickFinish, and ai_attackHopToTargetPanel,
@@ -29,28 +28,27 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine loads HitElement with ldrb and then calls through ldr r1, [r1, r0], then bx r1.
-    The table has 12 entries, each 4 bytes apart, so the HitElement value is used directly as a byte offset
-    (0x00 to 0x2C in steps of 4).
+  detail: The routine loads HitElement with ldrb and then calls through ldr r1, [r1, r0], then bx r1. The table
+    has 12 entries, each 4 bytes apart, so the HitElement value is used directly as a byte offset (0x00 to 0x2C
+    in steps of 4).
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810874A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The HitElement values set by neighbouring steps (4, 8, 0xC, 0x10, 0x20) all fall on entry boundaries.
-    For example, sub_81087F0 sets 8, which selects ai_attackStepTickFinish, and sub_8108964 sets 0x20,
-    which selects sub_8108986. This supports the dispatch reading.
+    For example, sub_81087F0 sets 8, which selects ai_attackStepTickFinish, and sub_8108964 sets 0x20, which selects
+    sub_8108986. This supports the dispatch reading.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_810874A
-  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r10 166 183; scn_n_r11_ai18 1 2 5 8 21 42 43 46 49 80 170 195; scn_w4m_cs_ug 1 2 5 8
-    17 38 39 42 45 76
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r10 166 183; scn_n_r11_ai18 1 2 5 8 21 42 43 46 49 80 170 195; scn_w4m_cs_ug 1 2 5 8 17 38 39 42
+    45 76
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
     then: calls(ai_tryJumpToTargetPanel) >= 1
@@ -99,11 +97,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementStep_810874A. Dispatches to the AI attack step
-    routine selected by the object''s HitElement byte, which is used as a byte offset into a 12-word jump
-    table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementStep_810874A. Dispatches to the AI attack step routine selected
+    by the object''s HitElement byte, which is used as a byte offset into a 12-word jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810874A

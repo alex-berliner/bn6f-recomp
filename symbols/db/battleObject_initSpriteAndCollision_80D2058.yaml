@@ -2,30 +2,29 @@ name: battleObject_initSpriteAndCollision_80D2058
 address: '0x080D2058'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initSpriteAndCollision_80D2058. Initializes a battle object: places
-  it from its panels at height 0, loads its sprite, makes it visible with a shadow, animation 0xA, palette
-  0 and its flip, and sets up its collision data with hit effect 6. It then sets HP and MaxHP from a table
-  indexed by Param1, stores a Param1-indexed 16.16 value (0x10000 plus 0x8000 per step) in ExtraWord64,
-  and moves the object to state 4.'
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80D2058. Initializes a battle object: places it from
+  its panels at height 0, loads its sprite, makes it visible with a shadow, animation 0xA, palette 0 and its flip,
+  and sets up its collision data with hit effect 6. It then sets HP and MaxHP from a table indexed by Param1, stores
+  a Param1-indexed 16.16 value (0x10000 plus 0x8000 per step) in ExtraWord64, and moves the object to state 4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initSpriteAndCollision_80D2058.
-  Initializes a battle object from its Param1 index: position, sprite, shadow, animation, palette, flip,
-  collision, and HP and MaxHP from a table. It also sets an extra var and the update state, and frees
-  the object if collision data cannot be created.
+  Initializes a battle object from its Param1 index: position, sprite, shadow, animation, palette, flip, collision,
+  and HP and MaxHP from a table. It also sets an extra var and the update state, and frees the object if collision
+  data cannot be created.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x6d_80D2034 is the per-frame dispatcher for this object, and this function runs once as
-    its setup step before the state machine takes over by setting CUR_STATE_UPDATE.
+  detail: t3_0x6d_80D2034 is the per-frame dispatcher for this object, and this function runs once as its setup
+    step before the state machine takes over by setting CUR_STATE_UPDATE.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2058|battleObject_initSpriteAndCollision_80D2058'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets panel coordinates, loads and configures the sprite and shadow, creates and
-    sets up collision data, and writes HP and MaxHP from a per-Param1 table. If collision creation fails
-    it frees the object's memory instead.
+  detail: The function sets panel coordinates, loads and configures the sprite and shadow, creates and sets up collision
+    data, and writes HP and MaxHP from a per-Param1 table. If collision creation fails it frees the object's memory
+    instead.
 - method: caller-analysis
   date: '2026-12-19'
   detail: The sequence calls object_setCoordinatesFromPanels, sprite_load, sprite_hasShadow, sprite_setAnimation,
@@ -43,26 +42,25 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The function also writes ExtraVars+4 from a second table indexed by Param1 shifted by 2, and
-    sets CurState to CUR_STATE_UPDATE. The existing summary omits these, but they do not contradict it.
+  detail: The function also writes ExtraVars+4 from a second table indexed by Param1 shifted by 2, and sets CurState
+    to CUR_STATE_UPDATE. The existing summary omits these, but they do not contradict it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: If object_createCollisionData returns zero, the code branches to object_freeMemory. This failure
-    path is not in the summary.
+  detail: If object_createCollisionData returns zero, the code branches to object_freeMemory. This failure path
+    is not in the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndCollision_80D2058
-  result: 11 predictions held on every call that met their condition (6 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 11 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r3 1 2; beastsp_r4 1 2
   predictions:
   - when: after(BattleObject(r5).CurState) == 4
@@ -80,8 +78,8 @@ evidence:
     then: calls(object_setCoordinatesFromPanels) == 1 and after(BattleObject(r5).Z16) == 0
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 8 and arg(sprite_load, 2) == 0xF and
-      calls(sprite_hasShadow) == 1
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 8 and arg(sprite_load, 2) == 0xF and calls(sprite_hasShadow)
+      == 1
     round: 2
   - when: '1'
     then: (after(BattleObject(r5).Flags) & 2) != 0
@@ -126,12 +124,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initSpriteAndCollision_80D2058. Initializes a battle object
-    from its Param1 index: position, sprite, shadow, animation, palette, flip, collision, and HP and MaxHP
-    from a table. It also sets an extra var and the update state, and frees the object if collision data
-    cannot be created.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initSpriteAndCollision_80D2058. Initializes a battle object from its Param1
+    index: position, sprite, shadow, animation, palette, flip, collision, and HP and MaxHP from a table. It also
+    sets an extra var and the update state, and frees the object if collision data cannot be created.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D2058

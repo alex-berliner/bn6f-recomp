@@ -2,31 +2,31 @@ name: submenu_positionOptionSprite
 address: '0x0812B29C'
 kind: function
 status: confirmed
-summary: 'Moves the sub-menu''s option sprite (ID 0x78) to the slot of the option given in r0: x = 0x28
-  + 0x20 * the byte at r5+r0, with 2 as the other coordinate.'
+summary: 'Moves the sub-menu''s option sprite (ID 0x78) to the slot of the option given in r0: x = 0x28 + 0x20 *
+  the byte at r5+r0, with 2 as the other coordinate.'
 interface: (r0 = option index into context struct at r5) -> void; r0-r3 clobbered, no return value
-details: 'Reads the flag byte [r5+0x1b]; if bit 0 is set it exits without touching the sprite. Otherwise
-  it loads a byte at r5[index] (the per-option field selected by r0), multiplies it by 0x20 and adds 0x28
-  to build an x coordinate, and calls sprite_setPositionById with sprite ID 0x78, that x, and a fixed
-  y of 2. The 0x20 spacing per index is typical of horizontally laid-out menu entries (e.g. chip folder/grid
-  slots). The flag check acts as a visibility/enable gate for the repositioning.
+details: 'Reads the flag byte [r5+0x1b]; if bit 0 is set it exits without touching the sprite. Otherwise it loads
+  a byte at r5[index] (the per-option field selected by r0), multiplies it by 0x20 and adds 0x28 to build an x coordinate,
+  and calls sprite_setPositionById with sprite ID 0x78, that x, and a fixed y of 2. The 0x20 spacing per index is
+  typical of horizontally laid-out menu entries (e.g. chip folder/grid slots). The flag check acts as a visibility/enable
+  gate for the repositioning.
 
 
-  The summary before the check on recorded calls (2026-12-25): Repositions the sub-menu''s option sprite
-  (ID 0x78) to the x-slot matching the given option index, unless a flag disables it.
+  The summary before the check on recorded calls (2026-12-25): Repositions the sub-menu''s option sprite (ID 0x78)
+  to the x-slot matching the given option index, unless a flag disables it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: It is skipped when bit 0 of
-  the byte at r5+0x1b is set.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: It is skipped when bit 0 of the byte
+  at r5+0x1b is set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#0x1b]; tst r0,r1(=1); bne return — early-out when flag bit0 set; ldrb r1,[r5,r6];
-    mul r1,#0x20; add r1,#0x28 — x coordinate derived from indexed byte; ldr r0,=0x78; mov r2,#2; bl sprite_setPositionById_811C23C
-    — moves sprite ID 0x78 to (x,2); Callers 0x812933C/0x8129400 are sub-menu input/fade-pop handlers
-    that drive cursor movement, matching index-driven repositioning
+  detail: ldrb r0,[r5,#0x1b]; tst r0,r1(=1); bne return — early-out when flag bit0 set; ldrb r1,[r5,r6]; mul r1,#0x20;
+    add r1,#0x28 — x coordinate derived from indexed byte; ldr r0,=0x78; mov r2,#2; bl sprite_setPositionById_811C23C
+    — moves sprite ID 0x78 to (x,2); Callers 0x812933C/0x8129400 are sub-menu input/fade-pop handlers that drive
+    cursor movement, matching index-driven repositioning
   refs:
   - bn6f/asm/asm33.s:16706
   - 0x0812933C battle_submenuInputUpdate_812933C
@@ -34,18 +34,17 @@ evidence:
   - 0x0811C23C sprite_setPositionById_811C23C
   - 0x0812B2FC sub_812B2C4
   reproduce: python3 tools/asmcat.py 0x0812B29C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_positionOptionSprite
-  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1 2; menus3 1; scn_w4m_comm 1 2; story2 1
   predictions:
   - when: u8(r5 + 0x1b) & 1 == 0
@@ -63,8 +62,7 @@ coverage:
 - story2
 open_questions:
 - Which sprite ID 0x78 is (cursor vs. icon) — needs the sprite table at getStructFrom2008450
-- Exact meaning of the byte at r5[index] (slot/column index vs. something else) and what structure r5
-  points to
+- Exact meaning of the byte at r5[index] (slot/column index vs. something else) and what structure r5 points to
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -77,10 +75,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Repositions the sub-menu''s option sprite (ID 0x78) to the x-slot matching the given
-    option index, unless a flag disables it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Repositions the sub-menu''s option sprite (ID 0x78) to the x-slot matching the given option index, unless
+    a flag disables it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812B29C

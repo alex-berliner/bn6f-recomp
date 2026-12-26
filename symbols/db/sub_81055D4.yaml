@@ -2,43 +2,43 @@ name: sub_81055D4
 address: '0x081055D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: nullsub_81055D4. Does nothing: it pushes lr and pops it straight into pc, so
-  the instructions listed after that return are not reached from this entry.'
+summary: 'Proposed name: nullsub_81055D4. Does nothing: it pushes lr and pops it straight into pc, so the instructions
+  listed after that return are not reached from this entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_freeAttackObjects is described as called when the slide-in attack step finishes, and this
-    routine calls it on the object's fields at 0x60, so it is the cleanup for that finish.
+  detail: ai_freeAttackObjects is described as called when the slide-in attack step finishes, and this routine calls
+    it on the object's fields at 0x60, so it is the cleanup for that finish.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81055D4|aiAttack_finishSlideInAndFreeObjects_81055D4'
     bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears flag 0x40, claims a status list slot, sets collision region 1, zeroes field 0x3c,
-    re-applies the object's flip, and resets the timer at 0x64. This is a full reset of the attack state.
+  detail: It clears flag 0x40, claims a status list slot, sets collision region 1, zeroes field 0x3c, re-applies
+    the object's flip, and resets the timer at 0x64. This is a full reset of the attack state.
 - method: assembly-reading
   date: '2026-12-11'
   detail: It has no callers in the context, so the name rests on its callees alone.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The code at 0x081055D4 is only `push {lr}` then `pop {pc}`. The lifted C body does the same
-    and nothing else. The flag, collision, flip and free-object code listed after it comes after this
-    return and after a second push/pop stub. This function never runs it.
+  detail: The code at 0x081055D4 is only `push {lr}` then `pop {pc}`. The lifted C body does the same and nothing
+    else. The flag, collision, flip and free-object code listed after it comes after this return and after a second
+    push/pop stub. This function never runs it.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The entry is `push {lr}` followed at once by `pop {pc}`. The lifted C body does only that. The
-    instructions listed after the `pop {pc}` (flag clear, object freeing and so on) come after the return.
-    No path from this entry reaches them. No callers or referrers were found.
+  detail: The entry is `push {lr}` followed at once by `pop {pc}`. The lifted C body does only that. The instructions
+    listed after the `pop {pc}` (flag clear, object freeing and so on) come after the return. No path from this
+    entry reaches them. No callers or referrers were found.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: The first two instructions are `push {lr}` and `pop {pc}`, and the lifted C body does only that
-    before returning. The later code, including the calls to sprite_setFlip and ai_freeAttackObjects,
-    follows the return, and no branch from this entry reaches it. No callers or referrers were found,
-    and the C header says the function is marked unused.
+  detail: The first two instructions are `push {lr}` and `pop {pc}`, and the lifted C body does only that before
+    returning. The later code, including the calls to sprite_setFlip and ai_freeAttackObjects, follows the return,
+    and no branch from this entry reaches it. No callers or referrers were found, and the C header says the function
+    is marked unused.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -66,11 +66,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Ends a slide-in attack by resetting collision,
-  status, facing and timer, and freeing the attack''s auxiliary objects.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Ends a slide-in attack by resetting collision, status,
+  facing and timer, and freeing the attack''s auxiliary objects.
 
-  Earlier reading by a model, judged not quite right: Empty function: it pushes lr, pops it straight into
-  pc, and changes no game state.
+  Earlier reading by a model, judged not quite right: Empty function: it pushes lr, pops it straight into pc, and
+  changes no game state.
 
-  Earlier reading by a model, judged not quite right: Empty function: it pushes lr, pops it straight into
-  pc and returns, changing no game state.'
+  Earlier reading by a model, judged not quite right: Empty function: it pushes lr, pops it straight into pc and
+  returns, changing no game state.'

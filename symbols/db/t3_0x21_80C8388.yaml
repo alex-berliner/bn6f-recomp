@@ -2,58 +2,53 @@ name: t3_0x21_80C8388
 address: '0x080C8388'
 kind: function
 status: confirmed
-summary: 'Per-frame driver for a flying attack object: by CurState it runs the attack''s initialization
-  (0), its attack collision tick (4) or the generic destroy (8). It then updates the sprite with the time-stop
-  update when Param1 is 4, and with the paused-sprite update otherwise.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame driver for a battle object.
-  It runs one of three state handlers picked by CurState, then updates the sprite with the time-stop-aware
-  update when Param1 is 4, and with the paused (time-stop immune) update otherwise.
+summary: 'Per-frame driver for a flying attack object: by CurState it runs the attack''s initialization (0), its
+  attack collision tick (4) or the generic destroy (8). It then updates the sprite with the time-stop update when
+  Param1 is 4, and with the paused-sprite update otherwise.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame driver for a battle object. It
+  runs one of three state handlers picked by CurState, then updates the sprite with the time-stop-aware update when
+  Param1 is 4, and with the paused (time-stop immune) update otherwise.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The code loads CurState and indexes a three-entry table of handlers: sub_80C83B8, sub_80C8498,
-    and object_genericDestroy. The last one is the usual destructor slot, so state 2 is probably the removal
-    state.'
+  detail: 'The code loads CurState and indexes a three-entry table of handlers: sub_80C83B8, sub_80C8498, and object_genericDestroy.
+    The last one is the usual destructor slot, so state 2 is probably the removal state.'
 - method: assembly-reading
   date: '2026-12-09'
   detail: After the state handler returns, Param1 is compared with 4. Param1 equal to 4 calls object_updateSpriteTimestop,
-    which honors time stop. Any other value calls object_updateSpritePaused, which is described as time-stop
-    immune.
+    which honors time stop. Any other value calls object_updateSpritePaused, which is described as time-stop immune.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed referrer is scene_perFrame_paletteGroupRecordInit_8003E98, whose description
-    is about recording palette counts. That does not clearly match a per-object handler, so the calling
-    context is weak.
+  detail: The only listed referrer is scene_perFrame_paletteGroupRecordInit_8003E98, whose description is about
+    recording palette counts. That does not clearly match a per-object handler, so the calling context is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x21_80C8388' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'The state table at off_80C83AC has three entries: sub_80C83B8, sub_80C8498 and object_genericDestroy.
-    The handler is chosen by the byte at oBattleObject_CurState, so the three-handler part of the summary
-    matches the code.'
+    The handler is chosen by the byte at oBattleObject_CurState, so the three-handler part of the summary matches
+    the code.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x21_80C8388' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: After the handler returns, Param1 is compared with 4. Equal calls object_updateSpriteTimestop,
-    and any other value calls object_updateSpritePaused. The description of object_updateSpriteTimestop
-    (it stops when a time stop freezes the object) and of object_updateSpritePaused (time-stop immune)
-    supports the summary's split.
+  detail: After the handler returns, Param1 is compared with 4. Equal calls object_updateSpriteTimestop, and any
+    other value calls object_updateSpritePaused. The description of object_updateSpriteTimestop (it stops when a
+    time stop freezes the object) and of object_updateSpritePaused (time-stop immune) supports the summary's split.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80C8498 has no entry yet, so its role as the middle state is not confirmed by the context.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x21_80C8388
-  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 4 5 26 68; scn_c11_3 1 2 4 5 142 143; scn_w4b_r9_c113 1 2 3 4 95 96
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -73,8 +68,8 @@ evidence:
     then: calls(object_updateSpritePaused) >= 1 and calls(object_updateSpriteTimestop) == 0
     round: 2
 open_questions:
-- What the two live state handlers (sub_80C83B8 and sub_80C8498) do in game terms, and what Param1 value
-  4 stands for.
+- What the two live state handlers (sub_80C83B8 and sub_80C8498) do in game terms, and what Param1 value 4 stands
+  for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -91,9 +86,12 @@ changes:
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame driver for a battle object. It runs one of three state handlers picked by CurState,
-    then updates the sprite with the time-stop-aware update when Param1 is 4, and with the paused (time-stop
-    immune) update otherwise.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame driver for a battle object. It runs one of three state handlers picked by CurState, then updates
+    the sprite with the time-stop-aware update when Param1 is 4, and with the paused (time-stop immune) update otherwise.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

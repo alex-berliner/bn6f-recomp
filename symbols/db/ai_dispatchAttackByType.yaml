@@ -2,54 +2,50 @@ name: ai_dispatchAttackByType
 address: '0x0810E57C'
 kind: function
 status: confirmed
-summary: 'Runs the current step of an AI attack: the HitElement byte of the attack variables in r7 is
-  used as a byte offset (0 to 0x1C in steps of 4) into an 8-entry jump table, and the selected handler
-  is called. The last entry is the generic exit of the attack state after a delay.'
+summary: 'Runs the current step of an AI attack: the HitElement byte of the attack variables in r7 is used as a
+  byte offset (0 to 0x1C in steps of 4) into an 8-entry jump table, and the selected handler is called. The last
+  entry is the generic exit of the attack state after a delay.'
 interface: (r7 = pointer to AI attack vars struct) -> void; tail-dispatched call via computed table
-details: 'Reads byte oAIAttackVars_HitElement from the AI attack-variables struct in r7 and uses it as
-  an index into an 8-entry table at off_810E590, calling the selected handler with lr=pc (normal call,
-  not a tail jump, since r4-r7 are saved/restored around it). Entry 3 is ai_chargedPanelStrikeUpdate and
-  entry 7 is genericAI_exitAttackStateAffterDelay_81097B4, so the table holds per-element (or per-attack-type)
-  variants of an ongoing attack''s update logic; the shared fallback is the generic exit-after-delay handler.
-  Runs during battle (''battlesweep'' route). The callee receives the same context, evidently still with
-  r7 pointing at the attack vars.
+details: 'Reads byte oAIAttackVars_HitElement from the AI attack-variables struct in r7 and uses it as an index
+  into an 8-entry table at off_810E590, calling the selected handler with lr=pc (normal call, not a tail jump, since
+  r4-r7 are saved/restored around it). Entry 3 is ai_chargedPanelStrikeUpdate and entry 7 is genericAI_exitAttackStateAffterDelay_81097B4,
+  so the table holds per-element (or per-attack-type) variants of an ongoing attack''s update logic; the shared
+  fallback is the generic exit-after-delay handler. Runs during battle (''battlesweep'' route). The callee receives
+  the same context, evidently still with r7 pointing at the attack vars.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches the per-attack-type AI update
-  routine via an 8-entry jump table keyed by the AI attack-variables HitElement/attackType byte.
+  The summary before the check on recorded calls (2026-12-25): Dispatches the per-attack-type AI update routine
+  via an 8-entry jump table keyed by the AI attack-variables HitElement/attackType byte.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — indexed dispatch on the element
-    field; table entry .word ai_chargedPanelStrikeUpdate+1 — element-specific attack update; table entry
-    .word genericAI_exitAttackStateAffterDelay_81097B4+1 — default/generic handler; mov lr,pc; bx r1 with
-    pushed r4-r7 — plain call into handler, same execution context; route: battlesweep — used while an
-    AI attack is active in battle'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — indexed dispatch on the element field;
+    table entry .word ai_chargedPanelStrikeUpdate+1 — element-specific attack update; table entry .word genericAI_exitAttackStateAffterDelay_81097B4+1
+    — default/generic handler; mov lr,pc; bx r1 with pushed r4-r7 — plain call into handler, same execution context;
+    route: battlesweep — used while an AI attack is active in battle'
   refs:
   - bn6f/asm/asm32.s:1466
   reproduce: python3 tools/asmcat.py 0x0810E57C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code dispatches based on HitElement field with 8 table entries, matching the proposal''s structure.
-    However, entry 3 is `ai_chargedPanelStrikeUpdate`, a specific named function (not just a ''generic
-    per-element variant''), suggesting the dispatch is attack-type specific rather than purely element-based.
-    The proposal''s name ''ai_dispatchAttackByElement'' mischaracterizes the index as ''element'' when
-    it''s really an attack-type enum field stored at HitElement offset.; run wf investigate investigate-20261018-222121;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    dispatches based on HitElement field with 8 table entries, matching the proposal''s structure. However, entry
+    3 is `ai_chargedPanelStrikeUpdate`, a specific named function (not just a ''generic per-element variant''),
+    suggesting the dispatch is attack-type specific rather than purely element-based. The proposal''s name ''ai_dispatchAttackByElement''
+    mischaracterizes the index as ''element'' when it''s really an attack-type enum field stored at HitElement offset.;
+    run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchAttackByType
-  result: 8 predictions held on every call that met their condition (23 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 53 74 99 100; beastsp_r6 1 2 53 99 100 154 155 156 351; scn_battles1_virus2 1
-    2 53 74 99 100 148 149
+  result: 8 predictions held on every call that met their condition (23 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 53 74 99 100; beastsp_r6 1 2 53 99 100 154 155 156 351; scn_battles1_virus2 1 2 53 74 99
+    100 148 149
   predictions:
   - when: AIAttackVars(r7).HitElement == 4
     then: calls(aiAttack_tickWindupThenWaitAnim_810E5F4) == 1
@@ -78,15 +74,12 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact meaning of each of the 8 indices (elements vs attack types) — needs the sub_810E5B0..sub_810E6F6
-  bodies
-- which struct r7 points to beyond the oAIAttackVars_HitElement offset, and how the caller reaches this
-  state
-- The code dispatches based on HitElement field with 8 table entries, matching the proposal's structure.
-  However, entry 3 is `ai_chargedPanelStrikeUpdate`, a specific named function (not just a 'generic per-element
-  variant'), suggesting the dispatch is attack-type specific rather than purely element-based. The proposal's
-  name 'ai_dispatchAttackByElement' mischaracterizes the index as 'element' when it's really an attack-type
-  enum field stored at HitElement offset.
+- exact meaning of each of the 8 indices (elements vs attack types) — needs the sub_810E5B0..sub_810E6F6 bodies
+- which struct r7 points to beyond the oAIAttackVars_HitElement offset, and how the caller reaches this state
+- The code dispatches based on HitElement field with 8 table entries, matching the proposal's structure. However,
+  entry 3 is `ai_chargedPanelStrikeUpdate`, a specific named function (not just a 'generic per-element variant'),
+  suggesting the dispatch is attack-type specific rather than purely element-based. The proposal's name 'ai_dispatchAttackByElement'
+  mischaracterizes the index as 'element' when it's really an attack-type enum field stored at HitElement offset.
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -99,10 +92,14 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the per-attack-type AI update routine via an 8-entry jump table keyed by the
-    AI attack-variables HitElement/attackType byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the per-attack-type AI update routine via an 8-entry jump table keyed by the AI attack-variables
+    HitElement/attackType byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E57C

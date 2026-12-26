@@ -2,15 +2,14 @@ name: aiAttack_dispatchHitElementTick_80F8B44
 address: '0x080F8B44'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs one frame of a multi-step AI attack:
-  the byte HitElement in the attack vars, used as the step number (in fours), picks the handler: 0 ai_attackMoveToPanel,
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs one frame of a multi-step AI attack: the
+  byte HitElement in the attack vars, used as the step number (in fours), picks the handler: 0 ai_attackMoveToPanel,
   4 sub_80F8BD8, 8 aiAttack_beginMoveAfterDelayTick_80F8C04, 12 sub_80F8C22, 20 aiAttack_tickPanelStrikeWindup_80F8C7A,
-  24 ai_windAttackUpdate. The handler is called with the step number in r0 and its own address in r1,
-  and r7 is kept.'
+  24 ai_windAttackUpdate. The handler is called with the step number in r0 and its own address in r1, and r7 is
+  kept.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementTick_80F8B44.
-  Runs the per-frame handler for the object''s current hit element. It loads HitElement, uses it as a
-  byte offset into a 7-entry handler table, passes the element in r0 and the handler address in r1, and
-  keeps r7.
+  Runs the per-frame handler for the object''s current hit element. It loads HitElement, uses it as a byte offset
+  into a 7-entry handler table, passes the element in r0 and the handler address in r1, and keeps r7.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: step 16 picks ai_delayedElementAttackTick.
@@ -19,55 +18,52 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the HitElement byte from the AI attack vars, uses it to index a table of seven handler
-    addresses, and calls the selected handler with blx-style dispatch.
+  detail: It loads the HitElement byte from the AI attack vars, uses it to index a table of seven handler addresses,
+    and calls the selected handler with blx-style dispatch.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The table entries are attack-state handlers: ai_attackMoveToPanel, ai_delayedElementAttackTick,
-    and ai_windAttackUpdate, plus sub_80F8BD8, sub_80F8C04, sub_80F8C22, and sub_80F8C7A.'
+  detail: 'The table entries are attack-state handlers: ai_attackMoveToPanel, ai_delayedElementAttackTick, and ai_windAttackUpdate,
+    plus sub_80F8BD8, sub_80F8C04, sub_80F8C22, and sub_80F8C7A.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_pickTargetPanelValue_80F82E2 refers to this function, which fits a dispatcher that
-    runs the attack step for the current element.
+  detail: aiAttack_pickTargetPanelValue_80F82E2 refers to this function, which fits a dispatcher that runs the attack
+    step for the current element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8B44|aiAttack_dispatchHitElementTick_80F8B44'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads HitElement into r0 with ldrb and indexes off_80F8B58 with it. It then calls
-    the entry with mov lr, pc / bx r1, which matches the C dispatch.
+  detail: The assembly loads HitElement into r0 with ldrb and indexes off_80F8B58 with it. It then calls the entry
+    with mov lr, pc / bx r1, which matches the C dispatch.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F8B44' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C sets R0 to the element and R1 to the handler before the call, the same as the assembly
-    does.
+  detail: The C sets R0 to the element and R1 to the handler before the call, the same as the assembly does.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: All seven table entries are per-frame attack tick or update functions (move to panel, delayed
-    tick, wind update, panel strike windup), which supports 'per-frame attack handler'.
+  detail: All seven table entries are per-frame attack tick or update functions (move to panel, delayed tick, wind
+    update, panel strike windup), which supports 'per-frame attack handler'.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C saves and restores R7 around the call, matching the push {r7,lr} and pop {r7,pc} in the
-    assembly.
+  detail: The C saves and restores R7 around the call, matching the push {r7,lr} and pop {r7,pc} in the assembly.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementTick_80F8B44
-  result: 8 predictions held on every call that met their condition (14 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (14 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 5 6 8 9 25 26 56 57 87 88 138
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -83,22 +79,21 @@ evidence:
     then: calls(sub_80F8C22) >= 1
     round: 2
   - when: AIAttackVars(r7).HitElement == 20
-    then: calls(aiAttack_tickPanelStrikeWindup_80F8C7A) >= 1 and arg(aiAttack_tickPanelStrikeWindup_80F8C7A,
-      0) == 20
+    then: calls(aiAttack_tickPanelStrikeWindup_80F8C7A) >= 1 and arg(aiAttack_tickPanelStrikeWindup_80F8C7A, 0)
+      == 20
     round: 2
   - when: AIAttackVars(r7).HitElement == 24
     then: calls(ai_windAttackUpdate) >= 1 and arg(ai_windAttackUpdate, 0) == 24
     round: 2
   - when: AIAttackVars(r7).HitElement == 0
-    then: arg(ai_attackMoveToPanel, 0) == 0 and arg(ai_attackMoveToPanel, 1) - ai_attackMoveToPanel in
-      [0, 1]
+    then: arg(ai_attackMoveToPanel, 0) == 0 and arg(ai_attackMoveToPanel, 1) - ai_attackMoveToPanel in [0, 1]
     round: 2
   - when: '1'
     then: out(r7) == r7
     round: 2
 open_questions:
-- Four of the table handlers (sub_80F8BD8, sub_80F8C04, sub_80F8C22, sub_80F8C7A) are unnamed, so the
-  full set of element behaviours is not known. This function shares a purpose with the existing ai_attackDispatchHitElementStep_81120E4
+- Four of the table handlers (sub_80F8BD8, sub_80F8C04, sub_80F8C22, sub_80F8C7A) are unnamed, so the full set of
+  element behaviours is not known. This function shares a purpose with the existing ai_attackDispatchHitElementStep_81120E4
   and ai_dispatchElementAttackStep_80FFC82, and the relationship between them is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
@@ -121,11 +116,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs the per-frame handler for
-    the object''s current hit element. It loads HitElement, uses it as a byte offset into a 7-entry handler
-    table, passes the element in r0 and the handler address in r1, and keeps r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementTick_80F8B44. Runs the per-frame handler for the object''s current
+    hit element. It loads HitElement, uses it as a byte offset into a 7-entry handler table, passes the element
+    in r0 and the handler address in r1, and keeps r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F8B44

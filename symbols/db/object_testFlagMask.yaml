@@ -2,44 +2,42 @@ name: object_testFlagMask
 address: '0x080D4C6C'
 kind: function
 status: confirmed
-summary: 'Checks a watched flag word against an expected state: reads the word pointed to by the object''s
-  ExtraWord60, masks it with ExtraWord64, and returns 1 if the result differs from ExtraWord68, else 0.'
+summary: 'Checks a watched flag word against an expected state: reads the word pointed to by the object''s ExtraWord60,
+  masks it with ExtraWord64, and returns 1 if the result differs from ExtraWord68, else 0.'
 interface: (r5 = battle object) -> r0 = 1 if (extra->flags & mask) != expected, else 0; flags clobbered
-details: 'Loads the pointer in the object''s ExtraVars field, reads the first word through it as a flags
-  value, ANDs it with the mask word at ExtraVars+4, and compares the result to the word at ExtraVars+8.
-  Sets r3=1 when the masked value differs from the expected value, 0 when equal, and returns it in r0.
-  The three operands (value, mask, expected) form a small condition record attached to the object; no
-  other state is touched. Only object_updateProjectileFrame calls it, choosing between destroying the
-  collided projectile and stepping it forward.
+details: 'Loads the pointer in the object''s ExtraVars field, reads the first word through it as a flags value,
+  ANDs it with the mask word at ExtraVars+4, and compares the result to the word at ExtraVars+8. Sets r3=1 when
+  the masked value differs from the expected value, 0 when equal, and returns it in r0. The three operands (value,
+  mask, expected) form a small condition record attached to the object; no other state is touched. Only object_updateProjectileFrame
+  calls it, choosing between destroying the collided projectile and stepping it forward.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns 1 if (object''s extra flags & mask)
-  != expected value, else 0 — the projectile collision handler uses this to decide destroy vs. continue.
+  The summary before the check on recorded calls (2026-12-25): Returns 1 if (object''s extra flags & mask) != expected
+  value, else 0 — the projectile collision handler uses this to decide destroy vs. continue.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_80D4C6C: ''ldr r0,[r5,#oBattleObject_ExtraVars]; ldr r0,[r0]'' reads flags through the
-    extra-vars pointer; ''and r0,r1'' then ''cmp r0,[ExtraVars+8]'' with r3=0/1 implements a masked-equality
-    test; only caller object_updateProjectileFrame ''destroys it or advances it one step'' matches a boolean
-    branch decision; 12-instruction pure function with no callees fits a simple predicate helper'
+  detail: 'sub_80D4C6C: ''ldr r0,[r5,#oBattleObject_ExtraVars]; ldr r0,[r0]'' reads flags through the extra-vars
+    pointer; ''and r0,r1'' then ''cmp r0,[ExtraVars+8]'' with r3=0/1 implements a masked-equality test; only caller
+    object_updateProjectileFrame ''destroys it or advances it one step'' matches a boolean branch decision; 12-instruction
+    pure function with no callees fits a simple predicate helper'
   refs:
   - bn6f/asm/asm31.s:62207
   - 0x080D4BC0 object_updateProjectileFrame
   reproduce: python3 tools/asmcat.py 0x080D4C6C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_testFlagMask
-  result: 3 predictions held on every call that met their condition (7 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (7 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 142 179; scn_n_r11_ai5 1 119; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -54,10 +52,9 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact semantics of the ExtraVars condition record (which word is mask vs expected is inferred from operand
-  order)
-- which return value the caller maps to destroy vs advance, and what gameplay behavior (pierce? delayed
-  removal?) the flag condition encodes
+- exact semantics of the ExtraVars condition record (which word is mask vs expected is inferred from operand order)
+- which return value the caller maps to destroy vs advance, and what gameplay behavior (pierce? delayed removal?)
+  the flag condition encodes
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -70,10 +67,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if (object''s extra flags & mask) != expected value, else 0 — the projectile
-    collision handler uses this to decide destroy vs. continue.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if (object''s extra flags & mask) != expected value, else 0 — the projectile collision handler
+    uses this to decide destroy vs. continue.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D4C6C

@@ -2,74 +2,69 @@ name: ow_setPlayerPosAndFacing
 address: '0x08098B8C'
 kind: function
 status: confirmed
-summary: 'Places the overworld player at the destination of the current warp: it takes X, Y, Z and the
-  facing direction from the warp table entry selected by the warp data''s 1-based index (16-byte entries),
-  and applies them to the player. It also clears the warp state byte and returns 0.'
+summary: 'Places the overworld player at the destination of the current warp: it takes X, Y, Z and the facing direction
+  from the warp table entry selected by the warp data''s 1-based index (16-byte entries), and applies them to the
+  player. It also clears the warp state byte and returns 0.'
 interface: (unknown arguments, likely target X/Y/Z and facing direction) -> r0 = unknown; flags unknown
-details: 'The function''s own listing was not captured, so its body cannot be inspected; its purpose is
-  inferred only from its two callees. It calls owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188
-  (0x0809E188), which moves the overworld player object to given X/Y/Z coordinates while backing up the
-  old position into the object''s ''Next'' fields. It also calls SetOWPlayerFacingDirection (0x0809E2AE),
-  which sets the player''s facing direction in the current game state. Together this suggests a routine
-  that both teleports the player and orients them, such as a map warp, cutscene repositioning, or spawn-placement
-  helper. Argument order, direction encoding, and any extra setup (camera, collision, event state) are
-  unverifiable without the disassembly.
+details: 'The function''s own listing was not captured, so its body cannot be inspected; its purpose is inferred
+  only from its two callees. It calls owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188
+  (0x0809E188), which moves the overworld player object to given X/Y/Z coordinates while backing up the old position
+  into the object''s ''Next'' fields. It also calls SetOWPlayerFacingDirection (0x0809E2AE), which sets the player''s
+  facing direction in the current game state. Together this suggests a routine that both teleports the player and
+  orients them, such as a map warp, cutscene repositioning, or spawn-placement helper. Argument order, direction
+  encoding, and any extra setup (camera, collision, event state) are unverifiable without the disassembly.
 
 
-  The summary before the check on recorded calls (2026-12-25): Overworld helper that places the player
-  at given coordinates and sets their facing direction.
+  The summary before the check on recorded calls (2026-12-25): Overworld helper that places the player at given
+  coordinates and sets their facing direction.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: callee 0x0809E188 (owPlayer_copyCoordsToNextCoordsWritePlayerCoords...) moves the overworld
-    player to given X/Y/Z and mirrors position into shared player state; callee 0x0809E2AE (SetOWPlayerFacingDirection)
-    sets the overworld player's facing direction; both callees operate on the shared overworld-player
-    state, so the caller is a player-placement routine
+  detail: callee 0x0809E188 (owPlayer_copyCoordsToNextCoordsWritePlayerCoords...) moves the overworld player to
+    given X/Y/Z and mirrors position into shared player state; callee 0x0809E2AE (SetOWPlayerFacingDirection) sets
+    the overworld player's facing direction; both callees operate on the shared overworld-player state, so the caller
+    is a player-placement routine
   refs:
   - bn6f/asm/dat27.s:5780
   - 0x0809E2AE SetOWPlayerFacingDirection
   - 0x0809E188 owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188
   reproduce: python3 tools/asmcat.py 0x08098B8C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: revise
-    — The callees (SetOWPlayerFacingDirection and owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188)
-    clearly indicate setting player coordinates and facing direction, so a teleport/warp-with-orientation
-    helper is plausible. However, arguments and return are unknown, and the name ''WithFacing'' is speculative;
-    a more neutral name reflecting the two-step coord+facing setup is preferable.; run wf investigate
-    investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: revise — The callees
+    (SetOWPlayerFacingDirection and owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188)
+    clearly indicate setting player coordinates and facing direction, so a teleport/warp-with-orientation helper
+    is plausible. However, arguments and return are unknown, and the name ''WithFacing'' is speculative; a more
+    neutral name reflecting the two-step coord+facing setup is preferable.; run wf investigate investigate-20261018-200615;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_setPlayerPosAndFacing
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_battles1_virus 1; story2 1
   predictions:
   - when: '1'
-    then: after(OWPlayerObject.X) == u32(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11)
-      - 1) + 4)
+    then: after(OWPlayerObject.X) == u32(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11) - 1) + 4)
     round: 2
   - when: '1'
-    then: after(OWPlayerObject.Y) == u32(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11)
-      - 1) + 8)
+    then: after(OWPlayerObject.Y) == u32(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11) - 1) + 8)
     round: 2
   - when: '1'
-    then: after(OWPlayerObject.Z) == u32(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11)
-      - 1) + 12)
+    then: after(OWPlayerObject.Z) == u32(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11) - 1) + 12)
     round: 2
   - when: '1'
-    then: calls(SetOWPlayerFacingDirection) == 1 and arg(SetOWPlayerFacingDirection, 0) == u8(u32(u32(r10
-      + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11) - 1) + 3)
+    then: calls(SetOWPlayerFacingDirection) == 1 and arg(SetOWPlayerFacingDirection, 0) == u8(u32(u32(r10 + 0x14)
+      + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11) - 1) + 3)
     round: 2
   - when: '1'
-    then: after(OWPlayerObject.FacingDirection) == u8(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 +
-      0x14) + 0x11) - 1) + 3)
+    then: after(OWPlayerObject.FacingDirection) == u8(u32(u32(r10 + 0x14) + 0x14) + 16 * (u8(u32(r10 + 0x14) + 0x11)
+      - 1) + 3)
     round: 2
   - when: '1'
     then: after(u8(u32(r10 + 0x14) + 0x10)) == 0
@@ -83,14 +78,14 @@ coverage:
 - maps
 - story2
 open_questions:
-- The function's own assembly was not provided, so argument order (position vs facing), which callee is
-  called first, and any additional state updates are unknown
-- A caller context (warp script, cutscene, spawn code) would be needed to distinguish a map warp from
-  a scripted repositioning
+- The function's own assembly was not provided, so argument order (position vs facing), which callee is called first,
+  and any additional state updates are unknown
+- A caller context (warp script, cutscene, spawn code) would be needed to distinguish a map warp from a scripted
+  repositioning
 - The callees (SetOWPlayerFacingDirection and owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188)
-  clearly indicate setting player coordinates and facing direction, so a teleport/warp-with-orientation
-  helper is plausible. However, arguments and return are unknown, and the name 'WithFacing' is speculative;
-  a more neutral name reflecting the two-step coord+facing setup is preferable.
+  clearly indicate setting player coordinates and facing direction, so a teleport/warp-with-orientation helper is
+  plausible. However, arguments and return are unknown, and the name 'WithFacing' is speculative; a more neutral
+  name reflecting the two-step coord+facing setup is preferable.
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -103,9 +98,13 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Overworld helper that places the player at given coordinates and sets their facing direction.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Overworld helper that places the player at given coordinates and sets their facing direction.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8098B8C

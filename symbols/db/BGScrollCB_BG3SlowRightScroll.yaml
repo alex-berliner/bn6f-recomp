@@ -3,14 +3,13 @@ address: '0x08001A46'
 kind: function
 status: hypothesis
 summary: Background scroll callback that adds 1 to the word eBGScrollCBCounters.Counter0 and stores Counter0>>4
-  as the halfword RenderInfo BG2ScrollX, so that value rises by 1 every 16 calls (it writes BG2, although
-  the label says BG3).
+  as the halfword RenderInfo BG2ScrollX, so that value rises by 1 every 16 calls (it writes BG2, although the label
+  says BG3).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes
-    to oRenderInfo_BG2ScrollX instead of oRenderInfo_BG1ScrollX. It increments the same counter and shifts
-    it right by 4.
+  detail: The body matches BGScrollCB_BG1SlowRightScroll exactly, except that the halfword store goes to oRenderInfo_BG2ScrollX
+    instead of oRenderInfo_BG1ScrollX. It increments the same counter and shifts it right by 4.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
@@ -19,27 +18,25 @@ evidence:
     background animation that scrolls right slowly.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3SlowRightScroll' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG3SlowRightScroll' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/maps/GraveyardImmortalArea/loader.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr, add #1, str on eBGScrollCBCounters Counter0, then lsr #4 and strh to oRenderInfo_BG2ScrollX.
-    GraveyardImmortalArea_LoadBGAnim refers to it and installs scroll callbacks by map number.'
+  detail: 'ldr, add #1, str on eBGScrollCBCounters Counter0, then lsr #4 and strh to oRenderInfo_BG2ScrollX. GraveyardImmortalArea_LoadBGAnim
+    refers to it and installs scroll callbacks by map number.'
   refs:
   - cport/src/game/asm00_0.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldr, add r2, #1 and str update Counter0. Then lsr r2, r2, #4 and strh r2 to oRenderInfo_BG2ScrollX.
-    GraveyardImmortalArea_LoadBGAnim refers to it. Its description says it installs the scroll callbacks
-    for the map number.'
+  detail: 'ldr, add r2, #1 and str update Counter0. Then lsr r2, r2, #4 and strh r2 to oRenderInfo_BG2ScrollX. GraveyardImmortalArea_LoadBGAnim
+    refers to it. Its description says it installs the scroll callbacks for the map number.'
   refs:
   - cport/src/game/asm00_0.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'ldr, add #1 and str on Counter0, then lsr r2, #4. strh r2, [r1,#oRenderInfo_BG2ScrollX], with
-    r1 loaded from the toolkit''s RenderInfoPtr. GraveyardImmortalArea_LoadBGAnim refers to it and is
-    described as installing scroll callbacks for the map.'
+  detail: 'ldr, add #1 and str on Counter0, then lsr r2, #4. strh r2, [r1,#oRenderInfo_BG2ScrollX], with r1 loaded
+    from the toolkit''s RenderInfoPtr. GraveyardImmortalArea_LoadBGAnim refers to it and is described as installing
+    scroll callbacks for the map.'
   refs:
   - cport/src/game/asm00_0.c
 readable_c: cport/src/game/asm00_0.c
@@ -72,13 +69,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Scrolls a background layer slowly to the
-  right, about one pixel every 16 frames, by increasing the same shared counter each call. The layer it
-  moves is BG2, not BG3.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scrolls a background layer slowly to the right, about
+  one pixel every 16 frames, by increasing the same shared counter each call. The layer it moves is BG2, not BG3.
 
-  Earlier reading by a model, judged not quite right: Adds 1 to scroll Counter0 and writes Counter0>>4
-  to RenderInfo BG2ScrollX, so the BG2 X scroll value rises by 1 every 16 calls.
+  Earlier reading by a model, judged not quite right: Adds 1 to scroll Counter0 and writes Counter0>>4 to RenderInfo
+  BG2ScrollX, so the BG2 X scroll value rises by 1 every 16 calls.
 
   Earlier reading by a model, judged not quite right: Background scroll callback: adds 1 to eBGScrollCBCounters.Counter0
-  and writes Counter0>>4 to RenderInfo BG2ScrollX, so the BG2 X scroll value rises by 1 every 16 calls
-  (BG2, although the label says BG3).'
+  and writes Counter0>>4 to RenderInfo BG2ScrollX, so the BG2 X scroll value rises by 1 every 16 calls (BG2, although
+  the label says BG3).'

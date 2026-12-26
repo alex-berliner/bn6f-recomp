@@ -2,57 +2,54 @@ name: GetSoulWeaponCursorCameraCoords
 address: '0x08142868'
 kind: function
 status: confirmed
-summary: Turns a packed pair of soul weapon cursor coordinates (x in the low byte, y above it, each biased
-  by 0x80, 32 units per step) into a camera-relative 16.16 fixed-point position. Each is scaled, reduced
-  by the map's cursor camera offset and shifted by +16, and Z is returned as 0.
-details: 'The summary before the check on recorded calls (2026-12-25): Turns a packed pair of tile coordinates
-  into the camera-relative x and y position of the soul weapon cursor, in 16.16 fixed point. It subtracts
-  the map''s cursor camera offset.
+summary: Turns a packed pair of soul weapon cursor coordinates (x in the low byte, y above it, each biased by 0x80,
+  32 units per step) into a camera-relative 16.16 fixed-point position. Each is scaled, reduced by the map's cursor
+  camera offset and shifted by +16, and Z is returned as 0.
+details: 'The summary before the check on recorded calls (2026-12-25): Turns a packed pair of tile coordinates into
+  the camera-relative x and y position of the soul weapon cursor, in 16.16 fixed point. It subtracts the map''s
+  cursor camera offset.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A Div by 0x100 splits the packed value into a quotient (used as y) and a remainder (used as
-    x). Each value is recentred on 0x80, multiplied by 32, and then the offset from GetSoulWeaponCursorCameraOffsetForMap
-    is subtracted. Finally 0x10 is added and the result is shifted left by 16.
+  detail: A Div by 0x100 splits the packed value into a quotient (used as y) and a remainder (used as x). Each value
+    is recentred on 0x80, multiplied by 32, and then the offset from GetSoulWeaponCursorCameraOffsetForMap is subtracted.
+    Finally 0x10 is added and the result is shifted left by 16.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The Beast SP init and update functions, and the cursor direction helpers, all use these coordinates
-    to place and aim the cursor. That supports reading the output as a screen or camera position for the
-    cursor.
+  detail: The Beast SP init and update functions, and the cursor direction helpers, all use these coordinates to
+    place and aim the cursor. That supports reading the output as a screen or camera position for the cursor.
   refs:
   - cport/src/game/asm37_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponCursorCameraCoords' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponCursorCameraCoords' bn6f | grep -v '// symdb:'
   result: '11 lines in 3 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s, bn6f/asm/map_script_cutscene.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: GetSoulWeaponCursorCameraOffsetForMap is the only listed callee. The name of this function matches
-    its role as the source of the per-map camera offset that is subtracted here.
+  detail: GetSoulWeaponCursorCameraOffsetForMap is the only listed callee. The name of this function matches its
+    role as the source of the per-map camera offset that is subtracted here.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check GetSoulWeaponCursorCameraCoords
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: r0 < 0x10000
-    then: out(r0) == ((((r0 % 256) - 128) * 32 - result(GetSoulWeaponCursorCameraOffsetForMap, 0) + 16)
-      << 16) & 0xFFFFFFFF
+    then: out(r0) == ((((r0 % 256) - 128) * 32 - result(GetSoulWeaponCursorCameraOffsetForMap, 0) + 16) << 16) &
+      0xFFFFFFFF
     round: 2
   - when: r0 < 0x10000
-    then: out(r1) == ((((r0 // 256) - 128) * 32 - result(GetSoulWeaponCursorCameraOffsetForMap, 1) + 16)
-      << 16) & 0xFFFFFFFF
+    then: out(r1) == ((((r0 // 256) - 128) * 32 - result(GetSoulWeaponCursorCameraOffsetForMap, 1) + 16) << 16)
+      & 0xFFFFFFFF
     round: 2
   - when: '1'
     then: calls(GetSoulWeaponCursorCameraOffsetForMap) == 1
@@ -74,8 +71,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Turns a packed pair of tile coordinates into the camera-relative x and y position of
-    the soul weapon cursor, in 16.16 fixed point. It subtracts the map''s cursor camera offset.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Turns a packed pair of tile coordinates into the camera-relative x and y position of the soul weapon cursor,
+    in 16.16 fixed point. It subtracts the map''s cursor camera offset.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

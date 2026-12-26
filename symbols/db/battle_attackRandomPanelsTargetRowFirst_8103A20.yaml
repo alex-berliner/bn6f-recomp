@@ -3,33 +3,32 @@ address: '0x08103A20'
 kind: function
 status: confirmed
 summary: 'Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20. Checks six panels in two alliance-picked
-  columns (1 and 4 for alliance 1), shuffles passing panels and attacks them starting in the target''s
-  row, making no more than AttackBoost2 attacks (at least one if any panel passes).'
-details: 'Earlier reading by a model, judged not quite right: Collects the panels that pass a flag check
-  for the attacker''s alliance, shuffles them in random order, and runs an attack on each one.
+  columns (1 and 4 for alliance 1), shuffles passing panels and attacks them starting in the target''s row, making
+  no more than AttackBoost2 attacks (at least one if any panel passes).'
+details: 'Earlier reading by a model, judged not quite right: Collects the panels that pass a flag check for the
+  attacker''s alliance, shuffles them in random order, and runs an attack on each one.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20.
-  Collects the panels in two alliance-picked columns (3 and 6 for alliance 0, 1 and 4 for alliance 1)
-  that pass the panel check, shuffles those in the target''s row and the others separately, then attacks
-  them in that order until the list ends or the attack count reaches AttackBoost2 (at least one attack
-  if the list is not empty).
+  Collects the panels in two alliance-picked columns (3 and 6 for alliance 0, 1 and 4 for alliance 1) that pass
+  the panel check, shuffles those in the target''s row and the others separately, then attacks them in that order
+  until the list ends or the attack count reaches AttackBoost2 (at least one attack if the list is not empty).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: columns 3 and 6 for alliance
-  0; shuffles those in the target''s row and the others separately; until the list ends or the attack
-  count reaches AttackBoost2 (for counts above 1, only the upper bound is tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: columns 3 and 6 for alliance 0; shuffles
+  those in the target''s row and the others separately; until the list ends or the attack count reaches AttackBoost2
+  (for counts above 1, only the upper bound is tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Two passes loop over the alliance's panel table and call object_checkPanelParameters on each
-    panel, storing the ones that pass into a stack buffer. The buffer is then shuffled with ShuffleByteList_PrimaryRNG.
+  detail: Two passes loop over the alliance's panel table and call object_checkPanelParameters on each panel, storing
+    the ones that pass into a stack buffer. The buffer is then shuffled with ShuffleByteList_PrimaryRNG.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The final loop walks the shuffled buffer and calls ai_invokeAttack for each entry, using the
-    high nibble as the column and the low bits as the attack index.
+  detail: The final loop walks the shuffled buffer and calls ai_invokeAttack for each entry, using the high nibble
+    as the column and the low bits as the attack index.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_810354A is the only caller, so this routine is an AI attack helper inside that AI path.
@@ -38,51 +37,50 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: dword_8103B00 is 0x04010603, so its bytes are 3, 6, 1, 4. It is indexed by Alliance*2 + i for
-    i = 0..1, and rows run from 1 to 3. The first pass keeps only rows equal to byte +0x13 of TargetObjectPtr,
-    and the second pass keeps only the other rows. Each part of the list gets its own ShuffleByteList_PrimaryRNG
-    call. Each entry is column | row<<4 and is unpacked into r0 and r1 for ai_invokeAttack. The test against
-    AttackBoost2 comes after the call and the increment.
+  detail: dword_8103B00 is 0x04010603, so its bytes are 3, 6, 1, 4. It is indexed by Alliance*2 + i for i = 0..1,
+    and rows run from 1 to 3. The first pass keeps only rows equal to byte +0x13 of TargetObjectPtr, and the second
+    pass keeps only the other rows. Each part of the list gets its own ShuffleByteList_PrimaryRNG call. Each entry
+    is column | row<<4 and is unpacked into r0 and r1 for ai_invokeAttack. The test against AttackBoost2 comes after
+    the call and the increment.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The bytes of dword_8103B00 are 3, 6, 1, 4, indexed by Alliance*2 plus the column number. Rows
-    1 to 3 are checked with masks 0x10 and 0x0F880080.
+  detail: The bytes of dword_8103B00 are 3, 6, 1, 4, indexed by Alliance*2 plus the column number. Rows 1 to 3 are
+    checked with masks 0x10 and 0x0F880080.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103A20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first pass keeps only rows equal to the target's byte +0x13 and the second keeps the others.
-    Each group is shuffled on its own, so the target's row panels come first.
+  detail: The first pass keeps only rows equal to the target's byte +0x13 and the second keeps the others. Each
+    group is shuffled on its own, so the target's row panels come first.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The final loop passes column (low 3 bits) and row (high nibble) to ai_invokeAttack. It compares
-    the index with AttackBoost2 only after each call.
+  detail: The final loop passes column (low 3 bits) and row (high nibble) to ai_invokeAttack. It compares the index
+    with AttackBoost2 only after each call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_attackRandomPanelsTargetRowFirst_8103A20
-  result: 6 predictions held on every call that met their condition (7 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: '1'
     then: calls(object_checkPanelParameters) == 6
     round: 2
   - when: BattleObject(r5).Alliance == 1
-    then: any_arg(object_checkPanelParameters, 0, 1) and any_arg(object_checkPanelParameters, 0, 4) and
-      not any_arg(object_checkPanelParameters, 0, 3) and not any_arg(object_checkPanelParameters, 0, 6)
+    then: any_arg(object_checkPanelParameters, 0, 1) and any_arg(object_checkPanelParameters, 0, 4) and not any_arg(object_checkPanelParameters,
+      0, 3) and not any_arg(object_checkPanelParameters, 0, 6)
     round: 2
   - when: result(object_checkPanelParameters, 0) != 0
     then: calls(ShuffleByteList_PrimaryRNG) >= 1 and arg(ShuffleByteList_PrimaryRNG, 1) in [1, 2]
@@ -122,12 +120,16 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20. Collects the panels in
-    two alliance-picked columns (3 and 6 for alliance 0, 1 and 4 for alliance 1) that pass the panel check,
-    shuffles those in the target''s row and the others separately, then attacks them in that order until
-    the list ends or the attack count reaches AttackBoost2 (at least one attack if the list is not empty).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20. Collects the panels in two alliance-picked
+    columns (3 and 6 for alliance 0, 1 and 4 for alliance 1) that pass the panel check, shuffles those in the target''s
+    row and the others separately, then attacks them in that order until the list ends or the attack count reaches
+    AttackBoost2 (at least one attack if the list is not empty).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8103A20

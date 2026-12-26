@@ -2,45 +2,44 @@ name: battle_aiDispatchTurnHandler
 address: '0x080F648C'
 kind: function
 status: confirmed
-summary: 'Runs a battle object''s AI turn handler, chosen by the ScriptId byte at AIData+0x80: 0 runs
-  the normal battle_aiTurnHandler, 4 runs object_setAttack0DAndClearScriptState. The handler gets r6 =
-  AIData+0x80 (AI state) and r7 = AIData+0xA0.'
-interface: (r5 = battle object) -> calls handler(r6 = aiData+0x80 AI state struct, r7 = aiData+0xA0);
-  no return value; returns to caller via lr=pc trick
-details: 'Reads oBattleObject_AIDataPtr from the battle object at r5. r6 = aiData+0x80 is the AI state
-  struct whose oAIState_ScriptId byte selects from the jump table at off_80F64A8 (2 entries: battle_aiTurnHandler
-  and sub_80F64E6). r7 = aiData+0xA0 is a second AI-data area passed to the handler. Sets lr=pc before
-  bx so the handler''s return lands directly on the pop, effectively a tail-call with saved r6/r7. The
-  dispatch means some encounters use a scripted AI turn routine instead of the standard one.
+summary: 'Runs a battle object''s AI turn handler, chosen by the ScriptId byte at AIData+0x80: 0 runs the normal
+  battle_aiTurnHandler, 4 runs object_setAttack0DAndClearScriptState. The handler gets r6 = AIData+0x80 (AI state)
+  and r7 = AIData+0xA0.'
+interface: (r5 = battle object) -> calls handler(r6 = aiData+0x80 AI state struct, r7 = aiData+0xA0); no return
+  value; returns to caller via lr=pc trick
+details: 'Reads oBattleObject_AIDataPtr from the battle object at r5. r6 = aiData+0x80 is the AI state struct whose
+  oAIState_ScriptId byte selects from the jump table at off_80F64A8 (2 entries: battle_aiTurnHandler and sub_80F64E6).
+  r7 = aiData+0xA0 is a second AI-data area passed to the handler. Sets lr=pc before bx so the handler''s return
+  lands directly on the pop, effectively a tail-call with saved r6/r7. The dispatch means some encounters use a
+  scripted AI turn routine instead of the standard one.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches the per-turn AI handler for
-  a battle object, chosen by the AI state''s ScriptId (normal AI vs scripted variant).
+  The summary before the check on recorded calls (2026-12-25): Dispatches the per-turn AI handler for a battle object,
+  chosen by the AI state''s ScriptId (normal AI vs scripted variant).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r6,#oAIState_ScriptId]; ldr r1,[r1,r0]; bx r1 — index-of-table dispatch on AI state
-    ScriptId; off_80F64A8 entries: battle_aiTurnHandler+1 and sub_80F64E6+1 — two turn-handler variants;
-    ldr r7,[r5,#oBattleObject_AIDataPtr] then r6=+0x80, r7=+0xA0 — sets up AI data/state pointers before
-    the call; mov lr,pc; bx r1; pop {r6,r7,pc} — tail-call pattern returning to this function''s caller;
-    first table target is the known battle_aiTurnHandler — confirms the called routines are AI turn processors'
+  detail: 'ldrb r0,[r6,#oAIState_ScriptId]; ldr r1,[r1,r0]; bx r1 — index-of-table dispatch on AI state ScriptId;
+    off_80F64A8 entries: battle_aiTurnHandler+1 and sub_80F64E6+1 — two turn-handler variants; ldr r7,[r5,#oBattleObject_AIDataPtr]
+    then r6=+0x80, r7=+0xA0 — sets up AI data/state pointers before the call; mov lr,pc; bx r1; pop {r6,r7,pc} —
+    tail-call pattern returning to this function''s caller; first table target is the known battle_aiTurnHandler
+    — confirms the called routines are AI turn processors'
   refs:
   - bn6f/asm/asm31.s:133811
   reproduce: python3 tools/asmcat.py 0x080F648C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiDispatchTurnHandler
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 4
   predictions:
   - when: u8(BattleObject(r5).AIDataPtr + 0x80) == 0
@@ -76,10 +75,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the per-turn AI handler for a battle object, chosen by the AI state''s ScriptId
-    (normal AI vs scripted variant).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the per-turn AI handler for a battle object, chosen by the AI state''s ScriptId (normal AI vs
+    scripted variant).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F648C

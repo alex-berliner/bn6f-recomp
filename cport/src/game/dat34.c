@@ -639,7 +639,7 @@ Next submenu_dispatchByJumpOffset03_812DD08(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812DD2C ── */
+/* ── link_runModeHandlerAndFadeStep_812DD2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812DD2C;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -733,7 +733,7 @@ static inline call_sub_812F000_result call_sub_812F000(u32 r0, u32 r4, SubMenu *
     return (call_sub_812F000_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_812DD2C: screen-fade step of the link mode handler (bn6f 0812DD2C-0812DDE8).
+/* link_runModeHandlerAndFadeStep_812DD2C: screen-fade step of the link mode handler (bn6f 0812DD2C-0812DDE8).
  *
  * Inputs r3 r4 r5 r6 r8 r9 r11 r12. The original pushes and pops r4-r7, so r4-r6
  * are returned as they came in. The exit flags come from the last flag-setting
@@ -878,8 +878,8 @@ static FadeExit fade_dispatch(u32 r3, u32 r4, SubMenu *r5, u32 r6, u32 r8, u32 r
     return e;
 }
 
-/* sub_812DD2C(r3 r4 r5 r6 r8 r9 r11 r12) -> r0 r2 r4 r5 r6 nz c v */
-Next sub_812DD2C(void) {
+/* link_runModeHandlerAndFadeStep_812DD2C(r3 r4 r5 r6 r8 r9 r11 r12) -> r0 r2 r4 r5 r6 nz c v */
+Next link_runModeHandlerAndFadeStep_812DD2C(void) {
     FadeExit res = fade_dispatch(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = res.r0;
     R2 = res.r2;
@@ -890,7 +890,7 @@ Next sub_812DD2C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812DDE8 ── */
+/* ── link_checkRecordsCompareOrExit_812DDE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -1162,7 +1162,7 @@ static void update_link_menu_sub_812DDE8(u32 dispatchArg, u32 context, SubMenu *
     R1 = LINK_CANCEL_VALUE;
 }
 
-Next sub_812DDE8(void) {
+Next link_checkRecordsCompareOrExit_812DDE8(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     update_link_menu_sub_812DDE8(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R4 = saved4;
@@ -1413,7 +1413,7 @@ Next link_checkTwoRecordsForState8_812DF00(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812DFAC ── */
+/* ── link_updateCursorAndCheckRecords_812DFAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
 /* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
@@ -1693,7 +1693,7 @@ static void update_link_submenu_sub_812DFAC(SubMenu *menu, u32 arg6, u32 arg7,
 
 /* register form: The generated wrappers overwrite the callee-saved
  * registers used by this routine and its caller's return address. */
-Next sub_812DFAC(void) {
+Next link_updateCursorAndCheckRecords_812DFAC(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7, saved_lr = LR;
     update_link_submenu_sub_812DFAC(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
     R4 = saved4;
@@ -2178,7 +2178,7 @@ Next link_dispatchByByte3_812E264(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E280 ── */
+/* ── submenu_linkCheckFedbFedcRecords_812E280 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812E280;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2467,9 +2467,9 @@ static LinkWaitResult_sub_812E280 submenu_wait_for_link_records(SubMenu *menu, u
                             tiles.n, tiles.z, tiles.c, tiles.v);
 }
 
-/* sub_812E280(r5 = submenu state; r3 r4 r6 r8 r9 r11 r12 go to the link handler)
+/* submenu_linkCheckFedbFedcRecords_812E280(r5 = submenu state; r3 r4 r6 r8 r9 r11 r12 go to the link handler)
  * r4-r7 are saved and restored around the call. */
-Next sub_812E280(void) {
+Next submenu_linkCheckFedbFedcRecords_812E280(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     LinkWaitResult_sub_812E280 result = submenu_wait_for_link_records(G(SubMenu, R5), R3, R4, R6, R8, R9, R11, R12);
     R0 = result.r0, R1 = result.r1, R2 = result.r2, R3 = result.r3;
@@ -3296,9 +3296,9 @@ Next clearStruct200BC30AndFadeOnFlag8_812E61C(void) {
 /* ── dispatchByte0CThenCall812EFE4_812E650 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812EFE4_result;
-/* register form: generated wrapper: sub_812EFE4 has no typed C interface yet */
+/* register form: generated wrapper: sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4 has no typed C interface yet */
 static inline call_sub_812EFE4_result call_sub_812EFE4(void) {
-    GUEST_CALL(sub_812EFE4);
+    GUEST_CALL(sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4);
     return (call_sub_812EFE4_result){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -3574,7 +3574,7 @@ Next noop_812E714(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E718 ── */
+/* ── link_checkRecordsThenSetState1C_812E718 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812E718;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -3769,7 +3769,7 @@ static void update_link_connection(u32 dispatchArg, u32 mode, u32 state,
     SET_FLAGS_NZ(0);
 }
 
-Next sub_812E718(void) {
+Next link_checkRecordsThenSetState1C_812E718(void) {
     update_link_connection(R3, R4, R5, R6, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }

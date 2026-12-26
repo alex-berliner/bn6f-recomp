@@ -2,66 +2,64 @@ name: battle_spawnAttackThreePanelsForward_80D7A96
 address: '0x080D7A96'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnAttackThreePanelsForward_80D7A96. Spawns a type 0x93 attack object
-  aimed three panels ahead of the caller in its facing direction: the target panel (X three steps forward,
-  same Y) goes in the high halfword of the spawn parameter and the caller''s own r4 parameter in the low
-  halfword. The caller''s r1-r3 spawn position is passed on unchanged.'
+summary: 'Proposed name: battle_spawnAttackThreePanelsForward_80D7A96. Spawns a type 0x93 attack object aimed three
+  panels ahead of the caller in its facing direction: the target panel (X three steps forward, same Y) goes in the
+  high halfword of the spawn parameter and the caller''s own r4 parameter in the low halfword. The caller''s r1-r3
+  spawn position is passed on unchanged.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnAttackThreePanelsForward_80D7A96.
-  Spawns a type 0x93 battle object three panels ahead of the caller in its facing direction, passing the
-  caller''s spawn parameters in the low halfword.
+  Spawns a type 0x93 battle object three panels ahead of the caller in its facing direction, passing the caller''s
+  spawn parameters in the low halfword.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, multiplies it by 3, and adds the result to the object's PanelXY.
-    It then packs that position with a fixed word and calls battle_spawnObjectType93.
+  detail: It gets the front direction, multiplies it by 3, and adds the result to the object's PanelXY. It then
+    packs that position with a fixed word and calls battle_spawnObjectType93.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tieredAttackStep is the caller, and its description says it spawns a temp attack, which matches
-    a spawn call that places the attack ahead of the owner.
+  detail: ai_tieredAttackStep is the caller, and its description says it spawns a temp attack, which matches a spawn
+    call that places the attack ahead of the owner.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A96|battle_spawnAttackThreePanelsForward_80D7A96'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly calls object_getFrontDirection, multiplies the result by 3 (mov r1, #3; mul),
-    and adds it to the object''s PanelXY halfword (ldrh r4, [r5,#oBattleObject_PanelXY]). This matches
-    the C''s SPAWN_PANELS_AHEAD step.'
+  detail: 'The assembly calls object_getFrontDirection, multiplies the result by 3 (mov r1, #3; mul), and adds it
+    to the object''s PanelXY halfword (ldrh r4, [r5,#oBattleObject_PanelXY]). This matches the C''s SPAWN_PANELS_AHEAD
+    step.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D7A96' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The target panel is shifted into the upper halfword (lsl r4, r4, #0x10) and ORed with the saved
-    caller r4 before calling battle_spawnObjectType93. This matches the C''s (target_panel << 16) | params.'
+  detail: 'The target panel is shifted into the upper halfword (lsl r4, r4, #0x10) and ORed with the saved caller
+    r4 before calling battle_spawnObjectType93. This matches the C''s (target_panel << 16) | params.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_getFrontDirection (confirmed) returns a +1/-1 facing multiplier, which fits the C's use
-    of it as the X step. battle_spawnObjectType93 (probable) passes r1-r4 through, as the C assumes.
+  detail: object_getFrontDirection (confirmed) returns a +1/-1 facing multiplier, which fits the C's use of it as
+    the X step. battle_spawnObjectType93 (probable) passes r1-r4 through, as the C assumes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller, ai_tieredAttackStep (probable), is an enemy attack step, which supports the
-    word 'Attack' in the name, though this function does not show that by itself.
+  detail: The only caller, ai_tieredAttackStep (probable), is an enemy attack step, which supports the word 'Attack'
+    in the name, though this function does not show that by itself.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnAttackThreePanelsForward_80D7A96
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai17 1; scn_n_r11_ai18 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
-    1
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1; scn_n_r11_ai18 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x93
@@ -71,19 +69,18 @@ evidence:
       0), 32)) << 16) | r4) & 0xffffffff)
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).Param3) == ((BattleObject(r5).PanelX + 3 *
-      signed(result(object_getFrontDirection, 0), 32)) & 255)
+    then: after(BattleObject(result(object_spawnType3, 5)).Param3) == ((BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection,
+      0), 32)) & 255)
     round: 2
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).Param4) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
-    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
-      3) == r3
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3, 3) == r3
     round: 2
 open_questions:
-- The meaning of the fixed constants (0x8000, 0x300000, 0x10D04, 0x405FF10, 0x7000) and whether the spawned
-  object is always an attack are not shown.
+- The meaning of the fixed constants (0x8000, 0x300000, 0x10D04, 0x405FF10, 0x7000) and whether the spawned object
+  is always an attack are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -105,11 +102,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnAttackThreePanelsForward_80D7A96. Spawns a type 0x93 battle
-    object three panels ahead of the caller in its facing direction, passing the caller''s spawn parameters
-    in the low halfword.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnAttackThreePanelsForward_80D7A96. Spawns a type 0x93 battle object three panels
+    ahead of the caller in its facing direction, passing the caller''s spawn parameters in the low halfword.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7A96

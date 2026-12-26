@@ -2,90 +2,82 @@ name: ai_targetOrApproach
 address: '0x0810DAAA'
 kind: function
 status: confirmed
-summary: AI handler that looks for a target from the panel ahead and, if one is found, sets ScriptId to
-  0xC. Otherwise it picks a panel to move to, such as a step toward the target, and starts the move there,
-  setting ScriptId to 0xC if no step is available.
-interface: (r5 = battle object, r6 = AI state) -> r0 = result; sets oAIState_ScriptId = 0xC when a panel
-  is picked
-details: 'The handler reads the object''s facing multiplier via object_getFrontDirection and adds it to
-  oBattleObject_PanelX, then passes PanelX, PanelY and ExtraVars+4 to sub_8109708, which picks a random
-  panel relative to the object. If sub_8109708 returns nonzero, the AI state''s ScriptId is set to 0xC
-  (presumably switching to an attack/action script). Otherwise it checks the object flag word for mask
-  0xa000: if set it calls sub_810DB72, else sub_810DB20, both of which step one valid panel toward a target
-  (Y preferred, then X, validated via object_checkPanelParameters); if the step succeeds it calls sub_810DC00
-  to commit the move. If no panel could be reached, the routine just returns without changing state.
+summary: AI handler that looks for a target from the panel ahead and, if one is found, sets ScriptId to 0xC. Otherwise
+  it picks a panel to move to, such as a step toward the target, and starts the move there, setting ScriptId to
+  0xC if no step is available.
+interface: (r5 = battle object, r6 = AI state) -> r0 = result; sets oAIState_ScriptId = 0xC when a panel is picked
+details: 'The handler reads the object''s facing multiplier via object_getFrontDirection and adds it to oBattleObject_PanelX,
+  then passes PanelX, PanelY and ExtraVars+4 to sub_8109708, which picks a random panel relative to the object.
+  If sub_8109708 returns nonzero, the AI state''s ScriptId is set to 0xC (presumably switching to an attack/action
+  script). Otherwise it checks the object flag word for mask 0xa000: if set it calls sub_810DB72, else sub_810DB20,
+  both of which step one valid panel toward a target (Y preferred, then X, validated via object_checkPanelParameters);
+  if the step succeeds it calls sub_810DC00 to commit the move. If no panel could be reached, the routine just returns
+  without changing state.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI handler: picks a target panel ahead
-  via sub_8109708 and on success sets ScriptId=0xC; on failure steps one panel closer via sub_810DB20/DB72,
-  also falling to ScriptId=0xC if no step is possible.
+  The summary before the check on recorded calls (2026-12-25): AI handler: picks a target panel ahead via sub_8109708
+  and on success sets ScriptId=0xC; on failure steps one panel closer via sub_810DB20/DB72, also falling to ScriptId=0xC
+  if no step is possible.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a random relative panel for
-  objects with certain flags; starts the move and falls back to ScriptId 0xC on the random-panel path.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a random relative panel for objects
+  with certain flags; starts the move and falls back to ScriptId 0xC on the random-panel path.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_getFrontDirection + add r0, PanelX then sub_8109708(PanelX+dir, PanelY, ExtraVars+4):
-    picks a panel in front of the object; cmp r0,#0 / bne loc_810DADE: success -> strb #0xc, [r6,#oAIState_ScriptId]
-    switches AI script; tst r0, 0xa000 on object_getFlag chooses between sub_810DB72 and sub_810DB20;
-    sub_810DB20 (known callee) is documented as stepping one panel closer to a target, so failure path
-    is movement toward target; cmp r0,#0 after the step / bl sub_810DC00 commits the chosen move panel'
+  detail: 'bl object_getFrontDirection + add r0, PanelX then sub_8109708(PanelX+dir, PanelY, ExtraVars+4): picks
+    a panel in front of the object; cmp r0,#0 / bne loc_810DADE: success -> strb #0xc, [r6,#oAIState_ScriptId] switches
+    AI script; tst r0, 0xa000 on object_getFlag chooses between sub_810DB72 and sub_810DB20; sub_810DB20 (known
+    callee) is documented as stepping one panel closer to a target, so failure path is movement toward target; cmp
+    r0,#0 after the step / bl sub_810DC00 commits the chosen move panel'
   refs:
   - bn6f/asm/asm32.s:200
   - 0x0801A166 object_getFlag
   - 0x0800E2CA object_getFrontDirection
   - 0x08109708 sub_8109708
   reproduce: python3 tools/asmcat.py 0x0810DAAA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The branch flow is correct: bne loc_810DADE at line 7 sets ScriptId=0xC when sub_8109708 returns
-    nonzero (target found), and the step-failure path (cmp r0,#0/beq loc_810DADE at lines 14-15) also
-    sets ScriptId=0xC when sub_810DB20/DB72 returns 0. The summary says ''otherwise falls back to AI script
-    0xC'' as though only the success branch triggers 0xC, omitting that a failed step also jumps to loc_810DADE.
-    The name emphasizes ''approachTargetStep'' but the primary path is target-selection-or-script-transition;
-    ''ai_targetOrApproach'' better captures the dual branch at lines 7 and 14.; run wf investigate investigate-20261018-155607;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The branch
+    flow is correct: bne loc_810DADE at line 7 sets ScriptId=0xC when sub_8109708 returns nonzero (target found),
+    and the step-failure path (cmp r0,#0/beq loc_810DADE at lines 14-15) also sets ScriptId=0xC when sub_810DB20/DB72
+    returns 0. The summary says ''otherwise falls back to AI script 0xC'' as though only the success branch triggers
+    0xC, omitting that a failed step also jumps to loc_810DADE. The name emphasizes ''approachTargetStep'' but the
+    primary path is target-selection-or-script-transition; ''ai_targetOrApproach'' better captures the dual branch
+    at lines 7 and 14.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_targetOrApproach
-  result: 6 predictions held on every call that met their condition (18 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 5; beastsp_r2a 1 2 19; beastsp_r2b 1 2 8; beastsp_r4 1 5; beastsp_r6 1 2 6; story4
-    3; story6 1 5 8; story9 1
+  result: 6 predictions held on every call that met their condition (18 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 5; beastsp_r2a 1 2 19; beastsp_r2b 1 2 8; beastsp_r4 1 5; beastsp_r6 1 2 6; story4 3; story6
+    1 5 8; story9 1
   predictions:
   - when: '1'
-    then: calls(pickRandomPanelByAlliance_8109708) == 1 and arg(pickRandomPanelByAlliance_8109708, 0)
-      == ((result(object_getFrontDirection, 0) + BattleObject(r5).PanelX) & 0xFFFFFFFF) and arg(pickRandomPanelByAlliance_8109708,
-      1) == BattleObject(r5).PanelY
+    then: calls(pickRandomPanelByAlliance_8109708) == 1 and arg(pickRandomPanelByAlliance_8109708, 0) == ((result(object_getFrontDirection,
+      0) + BattleObject(r5).PanelX) & 0xFFFFFFFF) and arg(pickRandomPanelByAlliance_8109708, 1) == BattleObject(r5).PanelY
     round: 2
   - when: result(pickRandomPanelByAlliance_8109708, 0) != 0
-    then: calls(aiStepPanelTowardTarget_810DB20) == 0 and calls(aiAttack_setTargetPanelAndAttack_810DC00)
-      == 0
+    then: calls(aiStepPanelTowardTarget_810DB20) == 0 and calls(aiAttack_setTargetPanelAndAttack_810DC00) == 0
     round: 2
   - when: result(pickRandomPanelByAlliance_8109708, 0) != 0
-    then: after(u8(r6)) == 0xC or after(u8(r6 + 1)) == 0xC or after(u8(r6 + 2)) == 0xC or after(u8(r6
-      + 3)) == 0xC
+    then: after(u8(r6)) == 0xC or after(u8(r6 + 1)) == 0xC or after(u8(r6 + 2)) == 0xC or after(u8(r6 + 3)) == 0xC
     round: 2
   - when: result(pickRandomPanelByAlliance_8109708, 0) == 0
     then: calls(object_getFlag) >= 1 and calls(aiStepPanelTowardTarget_810DB20) + calls(battle_pickRandomRelPanelByAlliance)
       >= 1
     round: 2
-  - when: calls(aiStepPanelTowardTarget_810DB20) == 1 and result(aiStepPanelTowardTarget_810DB20, 0) !=
-      0
+  - when: calls(aiStepPanelTowardTarget_810DB20) == 1 and result(aiStepPanelTowardTarget_810DB20, 0) != 0
     then: calls(aiAttack_setTargetPanelAndAttack_810DC00) == 1
     round: 2
-  - when: calls(aiStepPanelTowardTarget_810DB20) == 1 and result(aiStepPanelTowardTarget_810DB20, 0) ==
-      0
-    then: calls(aiAttack_setTargetPanelAndAttack_810DC00) == 0 and (after(u8(r6)) == 0xC or after(u8(r6
-      + 1)) == 0xC or after(u8(r6 + 2)) == 0xC or after(u8(r6 + 3)) == 0xC)
+  - when: calls(aiStepPanelTowardTarget_810DB20) == 1 and result(aiStepPanelTowardTarget_810DB20, 0) == 0
+    then: calls(aiAttack_setTargetPanelAndAttack_810DC00) == 0 and (after(u8(r6)) == 0xC or after(u8(r6 + 1)) ==
+      0xC or after(u8(r6 + 2)) == 0xC or after(u8(r6 + 3)) == 0xC)
     round: 2
 coverage:
 - battlesweep
@@ -98,12 +90,12 @@ open_questions:
 - What AI script 0xC does
 - Semantics of the 0xa000 flag bits and the sub_810DB72 vs sub_810DB20 branch
 - Which enemy uses this state and what ExtraVars+4 holds
-- 'The branch flow is correct: bne loc_810DADE at line 7 sets ScriptId=0xC when sub_8109708 returns nonzero
-  (target found), and the step-failure path (cmp r0,#0/beq loc_810DADE at lines 14-15) also sets ScriptId=0xC
-  when sub_810DB20/DB72 returns 0. The summary says ''otherwise falls back to AI script 0xC'' as though
-  only the success branch triggers 0xC, omitting that a failed step also jumps to loc_810DADE. The name
-  emphasizes ''approachTargetStep'' but the primary path is target-selection-or-script-transition; ''ai_targetOrApproach''
-  better captures the dual branch at lines 7 and 14.'
+- 'The branch flow is correct: bne loc_810DADE at line 7 sets ScriptId=0xC when sub_8109708 returns nonzero (target
+  found), and the step-failure path (cmp r0,#0/beq loc_810DADE at lines 14-15) also sets ScriptId=0xC when sub_810DB20/DB72
+  returns 0. The summary says ''otherwise falls back to AI script 0xC'' as though only the success branch triggers
+  0xC, omitting that a failed step also jumps to loc_810DADE. The name emphasizes ''approachTargetStep'' but the
+  primary path is target-selection-or-script-transition; ''ai_targetOrApproach'' better captures the dual branch
+  at lines 7 and 14.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -124,11 +116,14 @@ changes:
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI handler: picks a target panel ahead via sub_8109708 and on success sets ScriptId=0xC;
-    on failure steps one panel closer via sub_810DB20/DB72, also falling to ScriptId=0xC if no step is
-    possible.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI handler: picks a target panel ahead via sub_8109708 and on success sets ScriptId=0xC; on failure steps
+    one panel closer via sub_810DB20/DB72, also falling to ScriptId=0xC if no step is possible.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810DAAA

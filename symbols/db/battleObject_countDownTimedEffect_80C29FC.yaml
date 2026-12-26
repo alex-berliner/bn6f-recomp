@@ -2,31 +2,31 @@ name: battleObject_countDownTimedEffect_80C29FC
 address: '0x080C29FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_countDownTimedEffect_80C29FC. Runs a short-lived battle effect object:
-  after its first frame (CurPhase nonzero) it counts the timer down and, when it runs out, clears flag
-  0x02 of the object header and sends the object to its destroy state (CurState 8).'
+summary: 'Proposed name: battleObject_countDownTimedEffect_80C29FC. Runs a short-lived battle effect object: after
+  its first frame (CurPhase nonzero) it counts the timer down and, when it runs out, clears flag 0x02 of the object
+  header and sends the object to its destroy state (CurState 8).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_countDownTimedEffect_80C29FC.
-  Sets up a short-lived effect''s animation and timer on its first frame, then counts the timer down and
-  destroys the object when it runs out.
+  Sets up a short-lived effect''s animation and timer on its first frame, then counts the timer down and destroys
+  the object when it runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on its first frame it clears
-  RelatedObject1Ptr; sets animation 4, a 5-frame timer and CurPhase 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on its first frame it clears RelatedObject1Ptr;
+  sets animation 4, a 5-frame timer and CurPhase 4.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C29FC(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateByAction runs this as the per-frame handler for the object's current action, so
-    it is the generic update for a timed effect object.
+  detail: object_updateByAction runs this as the per-frame handler for the object's current action, so it is the
+    generic update for a timed effect object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C29FC|battleObject_countDownTimedEffect_80C29FC'
@@ -34,21 +34,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame (CurPhase 0) it writes animation 4, timer 5 and phase 4. On later frames
-    it decrements the timer and, when the timer is no longer positive, clears header flag bit 0x02 and
-    sets the state to destroy.
+  detail: On the first frame (CurPhase 0) it writes animation 4, timer 5 and phase 4. On later frames it decrements
+    the timer and, when the timer is no longer positive, clears header flag bit 0x02 and sets the state to destroy.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_countDownTimedEffect_80C29FC
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai3 6; scn_n_r11_aie 1 2 6; scn_w4b_r9_c113 1 2
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer >= 1
@@ -79,11 +77,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_countDownTimedEffect_80C29FC. Sets up a short-lived effect''s
-    animation and timer on its first frame, then counts the timer down and destroys the object when it
-    runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_countDownTimedEffect_80C29FC. Sets up a short-lived effect''s animation and
+    timer on its first frame, then counts the timer down and destroys the object when it runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C29FC

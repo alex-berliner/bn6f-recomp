@@ -2,71 +2,70 @@ name: reqBBS_813F65C
 address: '0x0813F65C'
 kind: function
 status: confirmed
-summary: 'Per-frame step of the request BBS: while the opening counter (byte 6 of the Unk2009740 structure)
-  is below 0x40 it advances it by 8, and when chatbox flag mask 8 is set it clears the selected request''s
-  event flag if set, starts request text script 2 or 0x11 and sets the request state at r5 to 0x40. It
-  always runs the BBS helper calls and returns 0.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame BBS request step. When
-  chatbox flag bit 8 is set, it checks and clears the request''s event flag, runs a chatbox text script,
-  and sets the request state to 0x40. It then runs the common tail of helper calls.
+summary: 'Per-frame step of the request BBS: while the opening counter (byte 6 of the Unk2009740 structure) is below
+  0x40 it advances it by 8, and when chatbox flag mask 8 is set it clears the selected request''s event flag if
+  set, starts request text script 2 or 0x11 and sets the request state at r5 to 0x40. It always runs the BBS helper
+  calls and returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame BBS request step. When chatbox
+  flag bit 8 is set, it checks and clears the request''s event flag, runs a chatbox text script, and sets the request
+  state to 0x40. It then runs the common tail of helper calls.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the opening counter stops
-  at 0x40; hides the chatbox.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the opening counter stops at 0x40; hides
+  the chatbox.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls chatbox_mask_eFlags2009F38 with mask 8 first. If that bit is clear, it jumps straight
-    to the tail. If the bit is set, it tests the event flag at the index built from the request words
-    at +0x20 and +0x24, and clears that flag when it is set. It then calls chatbox_8040818, which is the
-    only other step before the text script call.
+  detail: It calls chatbox_mask_eFlags2009F38 with mask 8 first. If that bit is clear, it jumps straight to the
+    tail. If the bit is set, it tests the event flag at the index built from the request words at +0x20 and +0x24,
+    and clears that flag when it is set. It then calls chatbox_8040818, which is the only other step before the
+    text script call.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the flag step it calls reqBBS_8140868 and picks script index 2 when the result is nonzero,
-    otherwise 0x11. It passes the reqBBS_eTextScript archive and the reqBBS_textualShades tiles to chatbox_reqBBS_80404C0,
+  detail: After the flag step it calls reqBBS_8140868 and picks script index 2 when the result is nonzero, otherwise
+    0x11. It passes the reqBBS_eTextScript archive and the reqBBS_textualShades tiles to chatbox_reqBBS_80404C0,
     then writes 0x40 to the state byte at +0. The tail calls reqBBS_813F8F0 and two more helpers.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Before the bit test, it advances the animation byte at +6 of the toolkit block by 8 while the
-    value is below 0x40. When it does, it also writes 0x1b to byte +9 of the second toolkit block. The
-    text describes the chatbox state, so this is most likely the opening animation of the chatbox.
+  detail: Before the bit test, it advances the animation byte at +6 of the toolkit block by 8 while the value is
+    below 0x40. When it does, it also writes 0x1b to byte +9 of the second toolkit block. The text describes the
+    chatbox state, so this is most likely the opening animation of the chatbox.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_subsystemCotnrol refers to this function, and the three sibling handlers 813F80C, 813F8B0
-    use the same toolkit and entry layout, so this is probably one of several per-state BBS handlers.
+  detail: reqBBS_subsystemCotnrol refers to this function, and the three sibling handlers 813F80C, 813F8B0 use the
+    same toolkit and entry layout, so this is probably one of several per-state BBS handlers.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813F65C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_813F65C
-  result: 7 predictions held on every call that met their condition (20 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 3 77; beastsp_r2a 1 3 103; beastsp_r2b 1 3 59 905; beastsp_r4 1 3 74; beastsp_r6
-    1 2 3 4 45 118 194
+  result: 7 predictions held on every call that met their condition (20 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3 77; beastsp_r2a 1 3 103; beastsp_r2b 1 3 59 905; beastsp_r4 1 3 74; beastsp_r6 1 2 3 4 45
+    118 194
   predictions:
   - when: u8(Toolkit.Unk2009740_Ptr + 6) < 0x40
     then: after(u8(Toolkit.Unk2009740_Ptr + 6)) == u8(Toolkit.Unk2009740_Ptr + 6) + 8 and after(u8(Toolkit.Unk2009740_Ptr
       + 4)) == (u8(Toolkit.Unk2009740_Ptr + 6) + 8) >> 4
     round: 2
-  - when: result(chatbox_mask_eFlags2009F38, 0) != 0 and event_flag(u8(reqBBS_eRequestEntriesIDs + u16(r5
-      + 0x20) + u16(r5 + 0x24)) + u32(u32(r5 + 0x28) + 0xC)) == 1
-    then: any_arg(ClearEventFlag, 0, u8(reqBBS_eRequestEntriesIDs + u16(r5 + 0x20) + u16(r5 + 0x24)) +
-      u32(u32(r5 + 0x28) + 0xC))
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0 and event_flag(u8(reqBBS_eRequestEntriesIDs + u16(r5 + 0x20)
+      + u16(r5 + 0x24)) + u32(u32(r5 + 0x28) + 0xC)) == 1
+    then: any_arg(ClearEventFlag, 0, u8(reqBBS_eRequestEntriesIDs + u16(r5 + 0x20) + u16(r5 + 0x24)) + u32(u32(r5
+      + 0x28) + 0xC))
     round: 2
   - when: result(chatbox_mask_eFlags2009F38, 0) != 0
     then: calls(chatbox_reqBBS_80404C0) == 1 and arg(chatbox_reqBBS_80404C0, 1) == (2 if result(reqBBS_8140868,
@@ -79,17 +78,17 @@ evidence:
     then: calls(chatbox_reqBBS_80404C0) == 0 and calls(ClearEventFlag) == 0
     round: 2
   - when: '1'
-    then: calls(reqBBS_813F8F0) == 1 and calls(reqBBS_8140588) == 1 and calls(reqBBS_81402CC) == 1 and
-      out(r0) == 0
+    then: calls(reqBBS_813F8F0) == 1 and calls(reqBBS_8140588) == 1 and calls(reqBBS_81402CC) == 1 and out(r0) ==
+      0
     round: 2
   - when: '1'
     then: arg(chatbox_mask_eFlags2009F38, 0) == 8
     round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What chatbox flag bit 8 means and what reqBBS_8140868 checks. The meaning of 0x1b and of the 0x11 and
-  2 script indices is unknown. The clear path writes back the same byte (add 0), which may be a leftover.
-  The code after the first pop is unreachable.
+- What chatbox flag bit 8 means and what reqBBS_8140868 checks. The meaning of 0x1b and of the 0x11 and 2 script
+  indices is unknown. The clear path writes back the same byte (add 0), which may be a leftover. The code after
+  the first pop is unreachable.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -98,9 +97,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame BBS request step. When chatbox flag bit 8 is set, it checks and clears the
-    request''s event flag, runs a chatbox text script, and sets the request state to 0x40. It then runs
-    the common tail of helper calls.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame BBS request step. When chatbox flag bit 8 is set, it checks and clears the request''s event flag,
+    runs a chatbox text script, and sets the request state to 0x40. It then runs the common tail of helper calls.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -4,19 +4,18 @@ kind: function
 previous_names:
 - sub_810A724
 status: confirmed
-summary: 'Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker returning r0 = the
-  object''s column and r1 = a row (1-3): with its own panel temporarily reserved, it checks the rows set
-  in battle_getUnoccupiedRowMask with object_checkPanelParameters for that column and picks one of the
-  mask''s rows at random. In its fallback it checks row u8(r0+0x13), then can take a random panel from
-  object_getPanelsInColumnFiltered, or the current row if that list is empty. The reservation is removed
-  before returning.'
+summary: 'Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker returning r0 = the object''s
+  column and r1 = a row (1-3): with its own panel temporarily reserved, it checks the rows set in battle_getUnoccupiedRowMask
+  with object_checkPanelParameters for that column and picks one of the mask''s rows at random. In its fallback
+  it checks row u8(r0+0x13), then can take a random panel from object_getPanelsInColumnFiltered, or the current
+  row if that list is empty. The reservation is removed before returning.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiPiranha_pickRandomValidPanel_810A724.
   Piranha panel picker: validates the candidate panel (GetAllianceDependentPanelParamArgs + object_checkPanelParameters,
   object_reservePanel), then rolls GetPositiveSignedRNG % count over the valid panels (svc 6).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the random pick is limited
-  to rows that pass object_checkPanelParameters; with none, it takes row u8(r0+0x13) if that panel passes.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the random pick is limited to rows that
+  pass object_checkPanelParameters; with none, it takes row u8(r0+0x13) if that panel passes.
 
   '
 evidence:
@@ -30,14 +29,13 @@ evidence:
   detail: The existing description calls this the piranha panel picker, and sub_810A610 is its caller.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A724|aiPiranha_pickRandomValidPanel_810A724'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A724|aiPiranha_pickRandomValidPanel_810A724' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loops over the unoccupied rows and tests each panel with object_checkPanelParameters, collects
-    valid ones into a stack buffer, then takes a random index from GetPositiveSignedRNG with svc 6 to
-    choose one.
+  detail: It loops over the unoccupied rows and tests each panel with object_checkPanelParameters, collects valid
+    ones into a stack buffer, then takes a random index from GetPositiveSignedRNG with svc 6 to choose one.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
@@ -48,40 +46,36 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiPiranha_pickRandomValidPanel_810A724
-  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 3; beastsp_r2a 1 13 15; beastsp_r2b 1 4 6; beastsp_r6 1 2 9; scn_battles1_virus3
-    1
+  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3; beastsp_r2a 1 13 15; beastsp_r2b 1 4 6; beastsp_r6 1 2 9; scn_battles1_virus3 1
   predictions:
   - when: '1'
     then: out(r0) == BattleObject(r5).PanelX and out(r1) >= 1 and out(r1) <= 3
     round: 3
   - when: '1'
-    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
-      arg(object_reservePanel, 1) == BattleObject(r5).PanelY and calls(object_removePanelReserve) == 1
-      and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX and arg(object_removePanelReserve,
-      1) == BattleObject(r5).PanelY
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel,
+      1) == BattleObject(r5).PanelY and calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve,
+      0) == BattleObject(r5).PanelX and arg(object_removePanelReserve, 1) == BattleObject(r5).PanelY
     round: 3
   - when: calls(GetPositiveSignedRNG) == 1 and calls(object_getPanelsInColumnFiltered) == 0
     then: ((result(battle_getUnoccupiedRowMask, 0) >> (out(r1) - 1)) & 1) == 1 and calls(object_checkPanelParameters)
-      == (result(battle_getUnoccupiedRowMask, 0) & 1) + ((result(battle_getUnoccupiedRowMask, 0) >> 1)
-      & 1) + ((result(battle_getUnoccupiedRowMask, 0) >> 2) & 1)
+      == (result(battle_getUnoccupiedRowMask, 0) & 1) + ((result(battle_getUnoccupiedRowMask, 0) >> 1) & 1) + ((result(battle_getUnoccupiedRowMask,
+      0) >> 2) & 1)
     round: 3
   - when: calls(object_getPanelsInColumnFiltered) == 1
     then: any_arg(object_checkPanelParameters, 1, u8(r0 + 0x13))
     round: 3
-  - when: calls(object_getPanelsInColumnFiltered) == 1 and result(object_getPanelsInColumnFiltered, 0)
-      != 0
+  - when: calls(object_getPanelsInColumnFiltered) == 1 and result(object_getPanelsInColumnFiltered, 0) != 0
     then: calls(GetPositiveSignedRNG) == 1
     round: 3
-  - when: calls(object_getPanelsInColumnFiltered) == 1 and result(object_getPanelsInColumnFiltered, 0)
-      == 0
+  - when: calls(object_getPanelsInColumnFiltered) == 1 and result(object_getPanelsInColumnFiltered, 0) == 0
     then: out(r1) == BattleObject(r5).PanelY and calls(GetPositiveSignedRNG) == 0
     round: 3
 refs:
@@ -104,9 +98,13 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker: validates
-    the candidate panel (GetAllianceDependentPanelParamArgs + object_checkPanelParameters, object_reservePanel),
-    then rolls GetPositiveSignedRNG % count over the valid panels (svc 6).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiPiranha_pickRandomValidPanel_810A724. Piranha panel picker: validates the candidate panel
+    (GetAllianceDependentPanelParamArgs + object_checkPanelParameters, object_reservePanel), then rolls GetPositiveSignedRNG
+    % count over the valid panels (svc 6).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

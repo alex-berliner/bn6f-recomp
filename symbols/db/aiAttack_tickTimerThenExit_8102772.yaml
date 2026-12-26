@@ -2,59 +2,57 @@ name: aiAttack_tickTimerThenExit_8102772
 address: '0x08102772'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickTimerThenExit_8102772. Timed closing step of an AI attack: on its
-  first run it loads the step timer from TimerOrCycles and counts it once. When the timer expires it clears
-  the object''s related-object and temporary-attack pointers, resets its animation to 0 and ends the attack
-  through object_exitAttackState.'
+summary: 'Proposed name: aiAttack_tickTimerThenExit_8102772. Timed closing step of an AI attack: on its first run
+  it loads the step timer from TimerOrCycles and counts it once. When the timer expires it clears the object''s
+  related-object and temporary-attack pointers, resets its animation to 0 and ends the attack through object_exitAttackState.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickTimerThenExit_8102772.
-  On first entry loads the step timer from TimerOrCycles and sets the phase to 4. Each frame it counts
-  the timer down and, once it goes below zero, clears the related object and temp attack pointers, resets
-  the animation to 0 and calls object_exitAttackState to end the attack.
+  On first entry loads the step timer from TimerOrCycles and sets the phase to 4. Each frame it counts the timer
+  down and, once it goes below zero, clears the related object and temp attack pointers, resets the animation to
+  0 and calls object_exitAttackState to end the attack.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: each later frame counts the
-  step timer down (the running-timer branch was never tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each later frame counts the step timer
+  down (the running-timer branch was never tested).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_dispatchAttackByElement is the battle AI attack dispatcher, so this routine is
-    one of the per-element attack steps it runs.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102772|aiAttack_tickTimerThenExit_8102772'
-    bn6f | grep -v '// symdb:'
+  detail: The caller ai_dispatchAttackByElement is the battle AI attack dispatcher, so this routine is one of the
+    per-element attack steps it runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102772|aiAttack_tickTimerThenExit_8102772' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it loads the step timer from the attack's timer/cycle count and sets the attack
-    element to 4. Each frame it decrements the timer. When the timer goes negative it zeroes RelatedObject1Ptr
-    and the AI temp attack pointer, clears CurAnim, and calls object_exitAttackState.
+  detail: On the first call it loads the step timer from the attack's timer/cycle count and sets the attack element
+    to 4. Each frame it decrements the timer. When the timer goes negative it zeroes RelatedObject1Ptr and the AI
+    temp attack pointer, clears CurAnim, and calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is 0 it copies TimerOrCycles into StepTimer and sets AttackElement to 4.
-    Otherwise it goes straight to the countdown. This is the initialisation part of the meaning.
+  detail: When AttackElement is 0 it copies TimerOrCycles into StepTimer and sets AttackElement to 4. Otherwise
+    it goes straight to the countdown. This is the initialisation part of the meaning.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102772' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It decrements StepTimer and returns while the result is still non-negative (bge). When the timer
-    goes below zero it clears RelatedObject1Ptr and TempAttackObjectPtr, sets CurAnim to 0, and calls
-    object_exitAttackState. This matches the clear, reset and end-state description.
+  detail: It decrements StepTimer and returns while the result is still non-negative (bge). When the timer goes
+    below zero it clears RelatedObject1Ptr and TempAttackObjectPtr, sets CurAnim to 0, and calls object_exitAttackState.
+    This matches the clear, reset and end-state description.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_dispatchAttackByElement is an attack dispatcher, and object_exitAttackState is
-    described as ending the current AI attack and resetting the animation, which is consistent with this
-    routine's exit path.
+  detail: The caller ai_dispatchAttackByElement is an attack dispatcher, and object_exitAttackState is described
+    as ending the current AI attack and resetting the animation, which is consistent with this routine's exit path.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickTimerThenExit_8102772
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_r4_boss1 1 2 3 19
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
@@ -94,12 +92,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickTimerThenExit_8102772. On first entry loads the step timer
-    from TimerOrCycles and sets the phase to 4. Each frame it counts the timer down and, once it goes
-    below zero, clears the related object and temp attack pointers, resets the animation to 0 and calls
-    object_exitAttackState to end the attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickTimerThenExit_8102772. On first entry loads the step timer from TimerOrCycles
+    and sets the phase to 4. Each frame it counts the timer down and, once it goes below zero, clears the related
+    object and temp attack pointers, resets the animation to 0 and calls object_exitAttackState to end the attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8102772

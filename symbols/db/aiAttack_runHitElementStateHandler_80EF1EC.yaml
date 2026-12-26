@@ -2,65 +2,63 @@ name: aiAttack_runHitElementStateHandler_80EF1EC
 address: '0x080EF1EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the current step of an enemy
-  AI attack, chosen by the state byte HitElement: 0 begins the wind-up animation, 4 counts down the effect
-  timer.'
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the current step of an enemy AI attack,
+  chosen by the state byte HitElement: 0 begins the wind-up animation, 4 counts down the effect timer.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStateHandler_80EF1EC.
-  Runs the attack handler for the current hit element state by reading the HitElement byte, using it as
-  an offset into a two-entry handler table, and calling the handler found there.
+  Runs the attack handler for the current hit element state by reading the HitElement byte, using it as an offset
+  into a two-entry handler table, and calling the handler found there.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 4 ''then ends the attack''
-  once the effect timer runs out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 4 ''then ends the attack'' once
+  the effect timer runs out.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement from the attack vars, uses it as an offset into
-    a table of two handler pointers, and calls the selected handler through a bx r1 indirect call.
+  detail: The function loads oAIAttackVars_HitElement from the attack vars, uses it as an offset into a table of
+    two handler pointers, and calls the selected handler through a bx r1 indirect call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two targets, sub_80EF208 and sub_80EF248, are a startup step and a countdown step that both
-    act on the same attack variables, so this is a per-state dispatcher for the attack.
+  detail: Its two targets, sub_80EF208 and sub_80EF248, are a startup step and a countdown step that both act on
+    the same attack variables, so this is a per-state dispatcher for the attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1EC|aiAttack_runHitElementStateHandler_80EF1EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: nullsub_105 is listed as a stub at the start of the AI attack jump table region, which fits
-    this function being part of that AI attack dispatch structure.
+  detail: nullsub_105 is listed as a stub at the start of the AI attack jump table region, which fits this function
+    being part of that AI attack dispatch structure.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads HitElement from oAIAttackVars with ldrb, loads a code address from off_80EF200
-    indexed by that byte, then calls it with mov lr, pc and bx r1. This is a jump-table dispatch, as the
-    summary says.
+  detail: The assembly loads HitElement from oAIAttackVars with ldrb, loads a code address from off_80EF200 indexed
+    by that byte, then calls it with mov lr, pc and bx r1. This is a jump-table dispatch, as the summary says.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1EC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds sub_80EF208 at offset 0 and sub_80EF248 at offset 4. The C comment notes that
-    HitElement is already a byte offset (0 or 4) rather than a plain index, which is a small detail the
-    summary does not spell out but does not contradict.
+  detail: The table holds sub_80EF208 at offset 0 and sub_80EF248 at offset 4. The C comment notes that HitElement
+    is already a byte offset (0 or 4) rather than a plain index, which is a small detail the summary does not spell
+    out but does not contradict.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStateHandler_80EF1EC
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_bxa_tom 1 2 11 12
   predictions:
   - when: '1'
-    then: calls(aiAttack_beginWindupAnimation_80EF208) + calls(aiAttack_countdownEffectAndEndAttack_80EF248)
-      == 1
+    then: calls(aiAttack_beginWindupAnimation_80EF208) + calls(aiAttack_countdownEffectAndEndAttack_80EF248) ==
+      1
     round: 3
   - when: '1'
     then: calls(aiAttack_beginWindupAnimation_80EF208) == (AIAttackVars(r7).HitElement == 0)
@@ -95,11 +93,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the attack handler for
-    the current hit element state by reading the HitElement byte, using it as an offset into a two-entry
-    handler table, and calling the handler found there.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runHitElementStateHandler_80EF1EC. Runs the attack handler for the current hit
+    element state by reading the HitElement byte, using it as an offset into a two-entry handler table, and calling
+    the handler found there.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EF1EC

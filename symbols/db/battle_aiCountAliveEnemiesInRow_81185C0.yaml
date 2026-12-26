@@ -4,30 +4,27 @@ kind: function
 previous_names:
 - sub_81185C0
 status: confirmed
-summary: Returns the count byte at r5+0xC, plus 1 if the record for the selected list entry has a nonzero
-  byte at offset 1. The entry number is the sum of the halfwords at r6+0x38 and r6+0x3A; its 4-byte table
-  row gives an id, and id minus 0x90 is looked up with battleObject_getByIndex_813B780. It changes no
-  memory.
+summary: Returns the count byte at r5+0xC, plus 1 if the record for the selected list entry has a nonzero byte at
+  offset 1. The entry number is the sum of the halfwords at r6+0x38 and r6+0x3A; its 4-byte table row gives an id,
+  and id minus 0x90 is looked up with battleObject_getByIndex_813B780. It changes no memory.
 interface: (r5 = AIData? r6 = BattleState?) -> r0 = u8 count of alive enemies in row ; side effects none
-details: "Reads BattleState fields Unk_3a (r6+0x3a) and Unk_38 (r6+0x38) as a row index and\n  base. Sums\
-  \ them, scales by 4, adds the EWRAM table base at word_201DA80 (off_81186A4)\n  and reads a u16 entry;\
-  \ subtracts 0x90 to get a battle-object index, then calls\n  battleObject_getByIndex_813B780 to fetch\
-  \ that object. Checks byte offset 0x01 of the\n  fetched object (object header Index field, byte 1 =\
-  \ the second byte which appears to\n  be used as an alive/active flag in BN's header); if non-zero the\
-  \ count (the original\n  AIData.Unk_0c byte loaded at r5+0xc) is incremented by 1 and returned in r0.\n\
-  \  Falls straight through to the return when no live enemy is found.\n\nThe summary before the check\
-  \ on recorded calls (2026-12-25): AI helper: return the count of alive enemy battle-objects in a row\
-  \ (incremented when found)\n"
+details: "Reads BattleState fields Unk_3a (r6+0x3a) and Unk_38 (r6+0x38) as a row index and\n  base. Sums them,\
+  \ scales by 4, adds the EWRAM table base at word_201DA80 (off_81186A4)\n  and reads a u16 entry; subtracts 0x90\
+  \ to get a battle-object index, then calls\n  battleObject_getByIndex_813B780 to fetch that object. Checks byte\
+  \ offset 0x01 of the\n  fetched object (object header Index field, byte 1 = the second byte which appears to\n\
+  \  be used as an alive/active flag in BN's header); if non-zero the count (the original\n  AIData.Unk_0c byte\
+  \ loaded at r5+0xc) is incremented by 1 and returned in r0.\n  Falls straight through to the return when no live\
+  \ enemy is found.\n\nThe summary before the check on recorded calls (2026-12-25): AI helper: return the count\
+  \ of alive enemy battle-objects in a row (incremented when found)\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrh r0, [r6,#0x3a]` / `[r6,#0x38]` are the row/col pair from BattleState (Unk_38/Unk_3a).
-    - `ldr r1, off_81186A4` -> `word_201DA80`, the per-row enemy table base. - `lsl r0, r0, #2` and `ldrh
-    r0, [r0]` then `sub r0, #0x90` gives a battle-object index. - `bl battleObject_getByIndex_813B780`
-    resolves that index to a BattleObject pointer. - `ldrb r1, [r1,#1]` reads the byte right after the
-    BattleObject pointer dereference (likely an alive flag bit packed in the object header). - `ldrb r0,
-    [r5,#0xc]` reads the running counter (AIData.Unk_0c) and `add r0, #1` only when the liveness byte
-    is non-zero, then returns r0.'
+  detail: '- `ldrh r0, [r6,#0x3a]` / `[r6,#0x38]` are the row/col pair from BattleState (Unk_38/Unk_3a). - `ldr
+    r1, off_81186A4` -> `word_201DA80`, the per-row enemy table base. - `lsl r0, r0, #2` and `ldrh r0, [r0]` then
+    `sub r0, #0x90` gives a battle-object index. - `bl battleObject_getByIndex_813B780` resolves that index to a
+    BattleObject pointer. - `ldrb r1, [r1,#1]` reads the byte right after the BattleObject pointer dereference (likely
+    an alive flag bit packed in the object header). - `ldrb r0, [r5,#0xc]` reads the running counter (AIData.Unk_0c)
+    and `add r0, #1` only when the liveness byte is non-zero, then returns r0.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x081185C0
@@ -43,27 +40,24 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiCountAliveEnemiesInRow_81185C0
-  result: 4 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 432; beastsp_r2a 315; beastsp_r2b 1 97; beastsp_r6 1 10508; beastsp_r8 1; beastsp_r9
-    1391
+  result: 4 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 432; beastsp_r2a 315; beastsp_r2b 1 97; beastsp_r6 1 10508; beastsp_r8 1; beastsp_r9 1391
   predictions:
   - when: '1'
-    then: out(r0) == u8(r5 + 0xc) + (1 if u8(result(battleObject_getByIndex_813B780, 0) + 1) != 0 else
-      0)
+    then: out(r0) == u8(r5 + 0xc) + (1 if u8(result(battleObject_getByIndex_813B780, 0) + 1) != 0 else 0)
     round: 2
   - when: '1'
     then: calls(battleObject_getByIndex_813B780) == 1
     round: 2
   - when: '1'
-    then: arg(battleObject_getByIndex_813B780, 0) == ((u16(u32(off_81186A4) + 4 * (u16(r6 + 0x38) + u16(r6
-      + 0x3a))) - 0x90) & 0xffffffff)
+    then: arg(battleObject_getByIndex_813B780, 0) == ((u16(u32(off_81186A4) + 4 * (u16(r6 + 0x38) + u16(r6 + 0x3a)))
+      - 0x90) & 0xffffffff)
     round: 2
   - when: '1'
     then: stores() == 0
@@ -84,8 +78,11 @@ changes:
   where: bn6f c2454a87
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI helper: return the count of alive enemy battle-objects in a row (incremented when
-    found)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI helper: return the count of alive enemy battle-objects in a row (incremented when found)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

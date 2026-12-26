@@ -2,48 +2,46 @@ name: _object_updatePanelParameters
 address: '0x030078E0'
 kind: function
 status: confirmed
-summary: 'Recomputes the flags word of the battle panel at column r0, row r1: it ORs the panel type, that
-  type''s entry in a flag table, the alliance shifted left by 5, 0x80 if a reserver object is attached,
-  and the collision flags of the entities on the panel. It also copies Type to CachedType and Alliance
-  to DisplayAlliance, and does nothing when there is no panel data for the position.'
-details: 'The summary before the check on recorded calls (2026-12-25): Recomputes the flags word of one
-  battle panel. It combines the panel''s type, its alliance, whether a reserver object is attached, and
-  collision flags for the entities on that panel.
+summary: 'Recomputes the flags word of the battle panel at column r0, row r1: it ORs the panel type, that type''s
+  entry in a flag table, the alliance shifted left by 5, 0x80 if a reserver object is attached, and the collision
+  flags of the entities on the panel. It also copies Type to CachedType and Alliance to DisplayAlliance, and does
+  nothing when there is no panel data for the position.'
+details: 'The summary before the check on recorded calls (2026-12-25): Recomputes the flags word of one battle panel.
+  It combines the panel''s type, its alliance, whether a reserver object is attached, and collision flags for the
+  entities on that panel.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Four routines call it: _object_removeCollisionData, object_updateCollisionPanels_300777C, object_updateAllPanelParameters,
-    and _object_setPanelType. All of them change panel state, so this routine is the shared refresh step
-    for panel flags. That supports the name.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_updatePanelParameters' bn6f | grep
-    -v '// symdb:'
+    and _object_setPanelType. All of them change panel state, so this routine is the shared refresh step for panel
+    flags. That supports the name.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_updatePanelParameters' bn6f | grep -v '// symdb:'
   result: '11 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It fetches the panel record with _object_getPanelDataOffset and stores the type in the animation
-    field. It ORs in a word from a 7-entry table indexed by type, shifts the alliance left by 5, and sets
-    0x80 when the reserver object pointer is nonzero. It then ORs in the result of object_orHighCollisionFlagsForMaskedEntities
+  detail: It fetches the panel record with _object_getPanelDataOffset and stores the type in the animation field.
+    It ORs in a word from a 7-entry table indexed by type, shifts the alliance left by 5, and sets 0x80 when the
+    reserver object pointer is nonzero. It then ORs in the result of object_orHighCollisionFlagsForMaskedEntities
     and writes the total to the flags field.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check _object_updatePanelParameters
-  result: 6 predictions held on every call that met their condition (14 different calls from 7 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r6 2237; scn_n_r11_ai3 9 564; scn_st_r11_gs 1591; scn_vm_1 9; scn_w4b_bxa_dustf3 1 9
-    29; scn_w4b_r9_c122 1 9 1141; scn_w4m_cs_ug 1 16 918
+  result: 6 predictions held on every call that met their condition (14 different calls from 7 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r6 2237; scn_n_r11_ai3 9 564; scn_st_r11_gs 1591; scn_vm_1 9; scn_w4b_bxa_dustf3 1 9 29; scn_w4b_r9_c122
+    1 9 1141; scn_w4m_cs_ug 1 16 918
   predictions:
   - when: result(_object_getPanelDataOffset, 0) != 0
     then: after(PanelData(result(_object_getPanelDataOffset, 0)).Flags) == (PanelData(result(_object_getPanelDataOffset,
       0)).Type | u32(0x3007924 + 4 * PanelData(result(_object_getPanelDataOffset, 0)).Type) | (PanelData(result(_object_getPanelDataOffset,
-      0)).Alliance << 5) | (0x80 if PanelData(result(_object_getPanelDataOffset, 0)).ReserverObjectPtr
-      != 0 else 0) | result(object_orHighCollisionFlagsForMaskedEntities, 0))
+      0)).Alliance << 5) | (0x80 if PanelData(result(_object_getPanelDataOffset, 0)).ReserverObjectPtr != 0 else
+      0) | result(object_orHighCollisionFlagsForMaskedEntities, 0))
     round: 2
   - when: '1'
     then: calls(_object_getPanelDataOffset) == 1 and arg(_object_getPanelDataOffset, 0) == r0 and arg(_object_getPanelDataOffset,
@@ -65,8 +63,8 @@ evidence:
     then: stores() == 0 and calls(object_orHighCollisionFlagsForMaskedEntities) == 0
     round: 2
 open_questions:
-- The exact meaning of the table words and the bit values is not given in the context. The alliance and
-  the reserver bit are only inferred from how they are combined.
+- The exact meaning of the table words and the bit values is not given in the context. The alliance and the reserver
+  bit are only inferred from how they are combined.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,8 +73,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Recomputes the flags word of one battle panel. It combines the panel''s type, its alliance,
-    whether a reserver object is attached, and collision flags for the entities on that panel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Recomputes the flags word of one battle panel. It combines the panel''s type, its alliance, whether a reserver
+    object is attached, and collision flags for the entities on that panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

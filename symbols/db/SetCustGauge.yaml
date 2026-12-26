@@ -2,53 +2,53 @@ name: SetCustGauge
 address: '0x0801DFA2'
 kind: function
 status: confirmed
-summary: Sets the custom gauge (the halfword at 0x020352A0) to the requested value, limited to at most
-  0x4000. It returns the limited value in r0 and keeps r1 intact.
-details: 'The summary before the check on recorded calls (2026-12-25): Stores the custom gauge value,
-  capped at 0x4000, and returns the stored value.
+summary: Sets the custom gauge (the halfword at 0x020352A0) to the requested value, limited to at most 0x4000. It
+  returns the limited value in r0 and keeps r1 intact.
+details: 'The summary before the check on recorded calls (2026-12-25): Stores the custom gauge value, capped at
+  0x4000, and returns the stored value.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: limited by a signed comparison
-  (no negative value was tried).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: limited by a signed comparison (no negative
+  value was tried).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_fillCustGauge adds to the custom gauge each tick and passes the result through SetCustGauge,
-    normally using 0x4000. This matches the cap in the code.
+  detail: battle_fillCustGauge adds to the custom gauge each tick and passes the result through SetCustGauge, normally
+    using 0x4000. This matches the cap in the code.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetCustGauge' bn6f | grep -v '// symdb:'
   result: '11 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stateBattleStart and battle_startIntro zero the custom gauge at battle start. Their use
-    of the same gauge slot fits a store function that the battle code calls to set the gauge.
+  detail: battle_stateBattleStart and battle_startIntro zero the custom gauge at battle start. Their use of the
+    same gauge slot fits a store function that the battle code calls to set the gauge.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_updateCustGauge_8116720 refreshes the gauge from HP, MaxHP and charge values, so it is
-    another writer of the same value.
+  detail: battle_updateCustGauge_8116720 refreshes the gauge from HP, MaxHP and charge values, so it is another
+    writer of the same value.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine compares the input against 0x4000 with a signed compare and replaces larger values
-    with 0x4000. It then stores the halfword at eStruct2035280 + 0x20 and returns it in r0.
+  detail: The routine compares the input against 0x4000 with a signed compare and replaces larger values with 0x4000.
+    It then stores the halfword at eStruct2035280 + 0x20 and returns it in r0.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SetCustGauge
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1; scn_vm_2 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
@@ -65,8 +65,7 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The on-screen meaning of the 0x4000 scale (for example, whether it is a full gauge) is not shown in
-  the context.
+- The on-screen meaning of the 0x4000 scale (for example, whether it is a full gauge) is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,7 +74,11 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Stores the custom gauge value, capped at 0x4000, and returns the stored value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Stores the custom gauge value, capped at 0x4000, and returns the stored value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

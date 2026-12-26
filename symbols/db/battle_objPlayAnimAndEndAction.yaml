@@ -2,20 +2,18 @@ name: battle_objPlayAnimAndEndAction
 address: '0x080B9A60'
 kind: function
 status: confirmed
-summary: 'One-shot battle object state handler: on first entry it starts animation 7 with sound effect
-  0xE1 and a 19-frame timer, and when the timer runs out it ends the action by setting CurAction to 4
-  and resetting the phase.'
+summary: 'One-shot battle object state handler: on first entry it starts animation 7 with sound effect 0xE1 and
+  a 19-frame timer, and when the timer runs out it ends the action by setting CurAction to 4 and resetting the phase.'
 interface: (r5 = battle object) -> void; r0 = scratch/return of callees
-details: 'Runs on phase 0 of the object''s CurPhase: stores phase 4, sets CurAnim to 7, plays sound effect
-  0xE1 via PlaySoundEffect, sets bit 1 of the object header flags, and loads TimerAndTimer2 with 0x13.
-  On later calls (phase != 0) it decrements the 16-bit Timer and, when it reaches 0, sets CurAction to
-  4 and clears CurPhaseAndPhaseInitialized to 0, handing control back to the object''s action dispatcher.
-  The bit set in oObjectHeader_Flags likely marks the object as no longer interactive/intangible during
-  this animation.
+details: 'Runs on phase 0 of the object''s CurPhase: stores phase 4, sets CurAnim to 7, plays sound effect 0xE1
+  via PlaySoundEffect, sets bit 1 of the object header flags, and loads TimerAndTimer2 with 0x13. On later calls
+  (phase != 0) it decrements the 16-bit Timer and, when it reaches 0, sets CurAction to 4 and clears CurPhaseAndPhaseInitialized
+  to 0, handing control back to the object''s action dispatcher. The bit set in oObjectHeader_Flags likely marks
+  the object as no longer interactive/intangible during this animation.
 
 
-  The summary before the check on recorded calls (2026-12-25): One-shot battle object state handler: plays
-  animation 7 with sound effect 0xE1, waits ~19 frames, then finishes the object''s current action.
+  The summary before the check on recorded calls (2026-12-25): One-shot battle object state handler: plays animation
+  7 with sound effect 0xE1, waits ~19 frames, then finishes the object''s current action.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: counts the timer down.
@@ -24,27 +22,26 @@ details: 'Runs on phase 0 of the object''s CurPhase: stores phase 4, sets CurAni
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: phase-0 branch stores 4 to oBattleObject_CurPhase and 7 to oBattleObject_CurAnim before calling
-    PlaySoundEffect(0xE1); same branch sets bit 1 of oObjectHeader_Flags and TimerAndTimer2 = 0x13; phase!=0
-    branch decrements oBattleObject_Timer and exits with CurAction=4, CurPhase=0 when it hits zero; only
-    callee is PlaySoundEffect, confirming r0 there is a sound ID; r5-based field layout matches the standard
-    battle object struct (CurPhase/CurAnim/Timer/CurAction offsets)
+  detail: phase-0 branch stores 4 to oBattleObject_CurPhase and 7 to oBattleObject_CurAnim before calling PlaySoundEffect(0xE1);
+    same branch sets bit 1 of oObjectHeader_Flags and TimerAndTimer2 = 0x13; phase!=0 branch decrements oBattleObject_Timer
+    and exits with CurAction=4, CurPhase=0 when it hits zero; only callee is PlaySoundEffect, confirming r0 there
+    is a sound ID; r5-based field layout matches the standard battle object struct (CurPhase/CurAnim/Timer/CurAction
+    offsets)
   refs:
   - bn6f/asm/asm31.s:3338
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080B9A60
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objPlayAnimAndEndAction
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 3 20
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
@@ -75,10 +72,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: One-shot battle object state handler: plays animation 7 with sound effect 0xE1, waits
-    ~19 frames, then finishes the object''s current action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: One-shot battle object state handler: plays animation 7 with sound effect 0xE1, waits ~19 frames, then
+    finishes the object''s current action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9A60

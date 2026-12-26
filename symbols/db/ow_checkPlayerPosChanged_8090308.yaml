@@ -2,54 +2,52 @@ name: ow_checkPlayerPosChanged_8090308
 address: '0x08090308'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_checkPlayerPosChanged_8090308. Checks whether the overworld player is moving
-  or has a pending move: it compares the player''s current X and Y with the NextX and NextY stored in
-  the player object. Returns 1 if either differs and 0 if both match, with the Z flag set on a match,
-  and only reads memory.'
+summary: 'Proposed name: ow_checkPlayerPosChanged_8090308. Checks whether the overworld player is moving or has
+  a pending move: it compares the player''s current X and Y with the NextX and NextY stored in the player object.
+  Returns 1 if either differs and 0 if both match, with the Z flag set on a match, and only reads memory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_checkPlayerPosChanged_8090308.
-  Compares the overworld player''s current X and Y with the stored pair in the player object and reports
-  whether they differ.
+  Compares the overworld player''s current X and Y with the stored pair in the player object and reports whether
+  they differ.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm25.c, installed by recomp ccf17f17d; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm25.c, installed by recomp ccf17f17d; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm25.c
   reproduce: git log -1 --format=%h -S'Next sub_8090308(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller weatherComp_layOrbTrail_809005C is a per-frame Weather-component step that spawns
-    orb trail particles and resets event flags, so a check for whether the player has moved fits its logic.
+  detail: The caller weatherComp_layOrbTrail_809005C is a per-frame Weather-component step that spawns orb trail
+    particles and resets event flags, so a check for whether the player has moved fits its logic.
   refs:
   - cport/src/game/asm25.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8090308|ow_checkPlayerPosChanged_8090308'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8090308|ow_checkPlayerPosChanged_8090308' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm25.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls ReadOWPlayerObjectCoords for the current position, loads the stored pair
-    from offsets 0x28 and 0x2C of the player object, and returns 1 in r0 when either coordinate differs.
+  detail: The function calls ReadOWPlayerObjectCoords for the current position, loads the stored pair from offsets
+    0x28 and 0x2C of the player object, and returns 1 in r0 when either coordinate differs.
   refs:
   - cport/src/game/asm25.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_checkPlayerPosChanged_8090308
-  result: 3 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 18 20 32 33; beastsp_r2b 1 2 12 18 19 20
   predictions:
   - when: '1'
-    then: out(r0) == (result(ReadOWPlayerObjectCoords, 0) != u32(GameState.OverworldPlayerObjectPtr +
-      0x28) or result(ReadOWPlayerObjectCoords, 1) != u32(GameState.OverworldPlayerObjectPtr + 0x2c))
+    then: out(r0) == (result(ReadOWPlayerObjectCoords, 0) != u32(GameState.OverworldPlayerObjectPtr + 0x28) or result(ReadOWPlayerObjectCoords,
+      1) != u32(GameState.OverworldPlayerObjectPtr + 0x2c))
     round: 2
   - when: '1'
     then: out(Z) == (out(r0) == 0)
@@ -72,10 +70,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_checkPlayerPosChanged_8090308. Compares the overworld player''s current
-    X and Y with the stored pair in the player object and reports whether they differ.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_checkPlayerPosChanged_8090308. Compares the overworld player''s current X and Y with
+    the stored pair in the player object and reports whether they differ.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8090308

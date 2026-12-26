@@ -2,54 +2,52 @@ name: sound_mplayStop
 address: '0x0814EB1C'
 kind: function
 status: confirmed
-summary: 'm4a immediate track initialization for a MusicPlayerInfo carrying the m4a ident: a track flagged
-  both existing (0x80) and starting (0x40), as checked on the first track, is passed to the track handler,
-  left flagged 0x80, has its channel pointer cleared and gets default settings.'
+summary: 'm4a immediate track initialization for a MusicPlayerInfo carrying the m4a ident: a track flagged both
+  existing (0x80) and starting (0x40), as checked on the first track, is passed to the track handler, left flagged
+  0x80, has its channel pointer cleared and gets default settings.'
 interface: (r0 = MusicPlayerInfo* song) -> r0 = undefined; no flags used by callers
-details: 'r0 is an m4a MusicPlayerInfo: +0x08 is the track count, +0x2C the pointer to the 0x50-byte track
-  structs, and +0x34 an ''ident'' guard that must equal the magic 0x68736D53 (''Smsh''). On entry it increments
-  the guard (+0x34) so the IRQ-side player code skips that player, then loops over all tracks; for each
-  track whose flag byte has both 0x80 (track allocated/active) and 0x40 (voice playing) set, it invokes
-  that track''s own handler through mplay_trackHandler_814ECB4 with command 0x80 passed on the stack (the
-  m4a convention), silencing the channel. It then resets the track to defaults: flags back to 0x80 (active
-  but silent), +0xF = 2, +0x13 = 0x40, +0x19 = 0x16, and +0x24 = 1. Finally it restores the magic into
-  +0x34 so normal playback processing resumes. This mirrors the stock m4a library''s MPlayStop behaviour.
+details: 'r0 is an m4a MusicPlayerInfo: +0x08 is the track count, +0x2C the pointer to the 0x50-byte track structs,
+  and +0x34 an ''ident'' guard that must equal the magic 0x68736D53 (''Smsh''). On entry it increments the guard
+  (+0x34) so the IRQ-side player code skips that player, then loops over all tracks; for each track whose flag byte
+  has both 0x80 (track allocated/active) and 0x40 (voice playing) set, it invokes that track''s own handler through
+  mplay_trackHandler_814ECB4 with command 0x80 passed on the stack (the m4a convention), silencing the channel.
+  It then resets the track to defaults: flags back to 0x80 (active but silent), +0xF = 2, +0x13 = 0x40, +0x19 =
+  0x16, and +0x24 = 1. Finally it restores the magic into +0x34 so normal playback processing resumes. This mirrors
+  the stock m4a library''s MPlayStop behaviour.
 
 
-  The summary before the check on recorded calls (2026-12-25): m4a music-player stop: kills every active
-  track''s sounding channel and resets the track state for one MusicPlayerInfo.
+  The summary before the check on recorded calls (2026-12-25): m4a music-player stop: kills every active track''s
+  sounding channel and resets the track state for one MusicPlayerInfo.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: every track (only the first
-  track was checked); the first 64 bytes are cleared (only the channel pointer was checked); tracks without
-  both flags are not initialised; acts only when the ident word is the m4a magic value.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: every track (only the first track was
+  checked); the first 64 bytes are cleared (only the channel pointer was checked); tracks without both flags are
+  not initialised; acts only when the ident word is the m4a magic value.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr r1,[r7,#0x34]; cmp with dword_814EB80=0x68736D53 and increment/restore matches the m4a ident
-    reentrancy guard around MPlayStop; ldrb r5,[r7,#8] / ldr r4,[r7,#0x2c] with 0x50-byte stride = MusicPlayerInfo
-    trackCount and TrackData array; test of flag bits 0x80 and 0x40 on track byte 0 selects only sounding
-    tracks; bl mplay_trackHandler_814ECB4 with 0x80 pushed on the stack is the m4a pattern for invoking
-    a track's handler with a stop command; constant reset of track fields 0xF/0x13/0x19/0x24 after stopping
-    matches clearing per-track playback state to defaults
+  detail: ldr r1,[r7,#0x34]; cmp with dword_814EB80=0x68736D53 and increment/restore matches the m4a ident reentrancy
+    guard around MPlayStop; ldrb r5,[r7,#8] / ldr r4,[r7,#0x2c] with 0x50-byte stride = MusicPlayerInfo trackCount
+    and TrackData array; test of flag bits 0x80 and 0x40 on track byte 0 selects only sounding tracks; bl mplay_trackHandler_814ECB4
+    with 0x80 pushed on the stack is the m4a pattern for invoking a track's handler with a stop command; constant
+    reset of track fields 0xF/0x13/0x19/0x24 after stopping matches clearing per-track playback state to defaults
   refs:
   - bn6f/asm/libs.s:23194
   - 0x0814ECB4 mplay_trackHandler_814ECB4
   reproduce: python3 tools/asmcat.py 0x0814EB1C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sound_mplayStop
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2a 1; beastsp_r2b 1 2; story9 1
   predictions:
   - when: u32(r0 + 0x34) == 0x68736D53 and u8(r0 + 8) > 0 and (u8(u32(r0 + 0x2C)) & 0xC0) == 0xC0
@@ -73,8 +71,8 @@ coverage:
 - story9
 open_questions:
 - exact semantics of track fields +0xF, +0x13, +0x19 and +0x24 in this engine's TrackData
-- no direct caller captured — it is likely invoked via function pointer or from unrecorded routes; a caller
-  would confirm which songs/players are stopped with it
+- no direct caller captured — it is likely invoked via function pointer or from unrecorded routes; a caller would
+  confirm which songs/players are stopped with it
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -87,10 +85,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: m4a music-player stop: kills every active track''s sounding channel and resets the track
-    state for one MusicPlayerInfo.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: m4a music-player stop: kills every active track''s sounding channel and resets the track state for one
+    MusicPlayerInfo.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_814EB1C

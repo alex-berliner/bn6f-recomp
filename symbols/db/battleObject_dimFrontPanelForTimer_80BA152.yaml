@@ -2,31 +2,31 @@ name: battleObject_dimFrontPanelForTimer_80BA152
 address: '0x080BA152'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dimFrontPanelForTimer_80BA152. Attack action step that on its first
-  call sets animation 0x10, plays sound 0x158, spawns the front-panel dimming effect and starts a 30-frame
-  timer. On later calls it counts the timer down.'
+summary: 'Proposed name: battleObject_dimFrontPanelForTimer_80BA152. Attack action step that on its first call sets
+  animation 0x10, plays sound 0x158, spawns the front-panel dimming effect and starts a 30-frame timer. On later
+  calls it counts the timer down.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dimFrontPanelForTimer_80BA152.
-  Starts the front panel dimming animation and effect, holds it for 30 frames, then moves the object to
-  the next action.
+  Starts the front panel dimming animation and effect, holds it for 30 frames, then moves the object to the next
+  action.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when it runs out, moves the
-  object to action 0x1C with its phase reset.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when it runs out, moves the object to
+  action 0x1C with its phase reset.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BA152(' -- cport/src/game
   result: b2e7974f5
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objDispatchCurAction dispatches this routine by the object's current action id, so it
-    is one step of the object action state machine.
+  detail: battle_objDispatchCurAction dispatches this routine by the object's current action id, so it is one step
+    of the object action state machine.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BA152|battleObject_dimFrontPanelForTimer_80BA152'
@@ -34,27 +34,26 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame it sets the phase to 4, sets the dimming animation 0x10, plays sound 0x59
-    + 0xFF, and calls battle_spawnFrontDimRegionAndFlipEffect. It then arms a 30-frame timer. Later frames
-    count the timer down and set the action to 0x1C when it ends.
+  detail: On the first frame it sets the phase to 4, sets the dimming animation 0x10, plays sound 0x59 + 0xFF, and
+    calls battle_spawnFrontDimRegionAndFlipEffect. It then arms a 30-frame timer. Later frames count the timer down
+    and set the action to 0x1C when it ends.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee battle_spawnFrontDimRegionAndFlipEffect spawns a dim region on the front panel, which
-    matches the dimming behaviour.
+  detail: The callee battle_spawnFrontDimRegionAndFlipEffect spawns a dim region on the front panel, which matches
+    the dimming behaviour.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dimFrontPanelForTimer_80BA152
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 31
   predictions:
   - when: BattleObject(r5).CurPhase != 0
@@ -86,10 +85,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dimFrontPanelForTimer_80BA152. Starts the front panel dimming
-    animation and effect, holds it for 30 frames, then moves the object to the next action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dimFrontPanelForTimer_80BA152. Starts the front panel dimming animation and
+    effect, holds it for 30 frames, then moves the object to the next action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BA152

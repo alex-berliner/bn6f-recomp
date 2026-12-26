@@ -2,12 +2,12 @@ name: aiAttack_dispatchStepByHitElement_80F4FFE
 address: '0x080F4FFE'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Runs the current step of an AI attack,
-  chosen by the HitElement byte of the attack variables (steps of 4): 4 ai_attackAdvancePanelStep, 8 ai_dashAttack,
-  12 sub_80F5168, 16 ai_woodAttackStep, 20 ai_attackWaitTimer.'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Runs the current step of an AI attack, chosen
+  by the HitElement byte of the attack variables (steps of 4): 4 ai_attackAdvancePanelStep, 8 ai_dashAttack, 12
+  sub_80F5168, 16 ai_woodAttackStep, 20 ai_attackWaitTimer.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE.
-  Dispatches to one of six AI attack step handlers, chosen by the HitElement byte in the attack variables
-  (used as a byte offset into a table of code addresses in steps of 4).
+  Dispatches to one of six AI attack step handlers, chosen by the HitElement byte in the attack variables (used
+  as a byte offset into a table of code addresses in steps of 4).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 ai_panelStep.
@@ -16,47 +16,45 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of Thumb function
-    pointers, and calls the selected entry, then returns. It is a pure state dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of Thumb function pointers,
+    and calls the selected entry, then returns. It is a pure state dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Every table target (ai_panelStep, ai_attackAdvancePanelStep, ai_dashAttack, ai_woodAttackStep,
-    ai_attackWaitTimer) is an AI attack step, so this dispatcher drives the attack state machine. Its
-    caller sub_80F4778 has no description.
+  detail: Every table target (ai_panelStep, ai_attackAdvancePanelStep, ai_dashAttack, ai_woodAttackStep, ai_attackWaitTimer)
+    is an AI attack step, so this dispatcher drives the attack state machine. Its caller sub_80F4778 has no description.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FFE|aiAttack_dispatchStepByHitElement_80F4FFE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads HitElement with ldrb from the attack variables in r7, then loads the handler
-    address with ldr r1, [r1, r0] from the table at off_80F5010, and calls it with bx r1.
+  detail: The assembly loads HitElement with ldrb from the attack variables in r7, then loads the handler address
+    with ldr r1, [r1, r0] from the table at off_80F5010, and calls it with bx r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FFE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table off_80F5010 holds six Thumb code addresses (ai_panelStep, ai_attackAdvancePanelStep,
-    ai_dashAttack, sub_80F5168, ai_woodAttackStep, ai_attackWaitTimer), so the byte offset selects one
-    step handler per hit-element stage.
+  detail: The table off_80F5010 holds six Thumb code addresses (ai_panelStep, ai_attackAdvancePanelStep, ai_dashAttack,
+    sub_80F5168, ai_woodAttackStep, ai_attackWaitTimer), so the byte offset selects one step handler per hit-element
+    stage.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The only caller, ai_spawnEffectOnFrontPanel_80F4778, refers to it, and the listed callees are
-    the six handlers, which matches a step dispatcher.
+  detail: The only caller, ai_spawnEffectOnFrontPanel_80F4778, refers to it, and the listed callees are the six
+    handlers, which matches a step dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_80F4FFE
-  result: 5 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 5 6 9 10 52 53 116 117 132 133
   predictions:
   - when: AIAttackVars(r7).HitElement == 4
@@ -97,11 +95,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Dispatches to one of six AI
-    attack step handlers, chosen by the HitElement byte in the attack variables (used as a byte offset
-    into a table of code addresses in steps of 4).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Dispatches to one of six AI attack step handlers,
+    chosen by the HitElement byte in the attack variables (used as a byte offset into a table of code addresses
+    in steps of 4).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4FFE

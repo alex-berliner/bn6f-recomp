@@ -50,6 +50,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8d10de41
   tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

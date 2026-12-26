@@ -2,13 +2,12 @@ name: aiAttack_runHitElementStepHandler_80FA41E
 address: '0x080FA41E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Per-frame AI attack step dispatcher:
-  uses the HitElement byte of the attack variables as the offset into a step table and runs that step,
-  including: 0 sub_80FA44C, 8 wind-up then spawn a random pattern, 0xC lunge, 0x10 slide across panels,
-  0x14 sub_80FA644.'
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Per-frame AI attack step dispatcher: uses the
+  HitElement byte of the attack variables as the offset into a step table and runs that step, including: 0 sub_80FA44C,
+  8 wind-up then spawn a random pattern, 0xC lunge, 0x10 slide across panels, 0x14 sub_80FA644.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStepHandler_80FA41E.
-  Calls the per-frame attack step handler selected by the HitElement value from a seven-entry table. Like
-  its sibling, it uses the raw byte value as the table offset.
+  Calls the per-frame attack step handler selected by the HitElement value from a seven-entry table. Like its sibling,
+  it uses the raw byte value as the table offset.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 melee; 0x18 wait.
@@ -17,39 +16,38 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the AI attack variables and uses it as an index into a table of seven
-    handler pointers, then calls the chosen handler with a bx call. This is a plain jump table dispatch.
+  detail: It loads HitElement from the AI attack variables and uses it as an index into a table of seven handler
+    pointers, then calls the chosen handler with a bx call. This is a plain jump table dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table entries include ai_attackMeleeInitOrTick, ai_stepAttackLunge and ai_attackWaitTick,
-    which are all attack steps. The function is therefore the per-frame driver for the attack sequence.
+  detail: The table entries include ai_attackMeleeInitOrTick, ai_stepAttackLunge and ai_attackWaitTick, which are
+    all attack steps. The function is therefore the per-frame driver for the attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA41E|aiAttack_runHitElementStepHandler_80FA41E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The code matches sub_80FA1AE: it reads HitElement as a byte, loads the table entry at that
-    offset and calls it. The table has seven handler pointers, not six.'
+  detail: 'The code matches sub_80FA1AE: it reads HitElement as a byte, loads the table entry at that offset and
+    calls it. The table has seven handler pointers, not six.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA41E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Callees such as ai_attackWaitTick (timer countdown), ai_stepAttackLunge (teleport onto target)
-    and sub_80FA644 (move to future panel) show the handlers are per-frame steps of an attack.
+  detail: Callees such as ai_attackWaitTick (timer countdown), ai_stepAttackLunge (teleport onto target) and sub_80FA644
+    (move to future panel) show the handlers are per-frame steps of an attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80FA44C writes HitElement = 4 when its timer runs out, which advances the attack to the
-    next table entry. This confirms that HitElement acts as the current step index.
+  detail: sub_80FA44C writes HitElement = 4 when its timer runs out, which advances the attack to the next table
+    entry. This confirms that HitElement acts as the current step index.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStepHandler_80FA41E
-  result: 6 predictions held on every call that met their condition (14 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (14 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 6 7 16 17 47 48 72 73 125 126 135 136
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -71,8 +69,8 @@ evidence:
     then: calls(ai_attackWaitTick) == 0
     round: 2
 open_questions:
-- The caller spawn_illusionObject is an odd fit for an attack dispatcher, so the true caller chain is
-  unclear. The meaning of each unnamed table entry is also unknown.
+- The caller spawn_illusionObject is an odd fit for an attack dispatcher, so the true caller chain is unclear. The
+  meaning of each unnamed table entry is also unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -94,11 +92,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Calls the per-frame attack
-    step handler selected by the HitElement value from a seven-entry table. Like its sibling, it uses
-    the raw byte value as the table offset.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Calls the per-frame attack step handler selected
+    by the HitElement value from a seven-entry table. Like its sibling, it uses the raw byte value as the table
+    offset.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA41E

@@ -2,24 +2,23 @@ name: ai_spawnPatternObjects
 address: '0x080EC97C'
 kind: function
 status: confirmed
-summary: AI attack step that, while AttackElement is 0, starts anim 0x0C with sound 0xD8, the default
-  counter time, object flag 0x400000 and StepTimer 15; on the frame entered with StepTimer 13 it spawns
-  type-0x33 attack objects. It counts StepTimer down each frame and when it runs out sets HitElement to
-  4, the attack's next step.
-interface: (r7 = working AI attack vars (oAIAttackVars), r5 = owner battle object) -> void; runs over
-  multiple frames, sets HitElement=4 when the timer expires
-details: 'Per-frame AI attack handler. On the first call (AttackElement==0) it starts animation 0xC, plays
-  SFX 0xD8, sets ObjectFlags1 bit 22, sets StepTimer=15 and AttackElement=4. Each frame decrements StepTimer;
-  when it hits 0xD it looks up an offset-list index from dword_80ECA08 using AiDifficultyTier (values
-  1,2,4 — higher tiers pick bigger patterns), gets the front-direction (+1/-1), and walks a table of signed
-  (dx,dy) byte pairs terminated by 0x7F, spawning object type 0x33 at panelX + dir*dx, panelY + dy with
-  power = Damage + AttackBoost and element from InitFlag. When StepTimer reaches 0 it resets it to 5 and
-  sets HitElement=4, presumably ending the attack and enabling the hit check.
+summary: AI attack step that, while AttackElement is 0, starts anim 0x0C with sound 0xD8, the default counter time,
+  object flag 0x400000 and StepTimer 15; on the frame entered with StepTimer 13 it spawns type-0x33 attack objects.
+  It counts StepTimer down each frame and when it runs out sets HitElement to 4, the attack's next step.
+interface: (r7 = working AI attack vars (oAIAttackVars), r5 = owner battle object) -> void; runs over multiple frames,
+  sets HitElement=4 when the timer expires
+details: 'Per-frame AI attack handler. On the first call (AttackElement==0) it starts animation 0xC, plays SFX 0xD8,
+  sets ObjectFlags1 bit 22, sets StepTimer=15 and AttackElement=4. Each frame decrements StepTimer; when it hits
+  0xD it looks up an offset-list index from dword_80ECA08 using AiDifficultyTier (values 1,2,4 — higher tiers pick
+  bigger patterns), gets the front-direction (+1/-1), and walks a table of signed (dx,dy) byte pairs terminated
+  by 0x7F, spawning object type 0x33 at panelX + dir*dx, panelY + dy with power = Damage + AttackBoost and element
+  from InitFlag. When StepTimer reaches 0 it resets it to 5 and sets HitElement=4, presumably ending the attack
+  and enabling the hit check.
 
 
   The summary before the check on recorded calls (2026-12-25): AI attack step that plays a startup animation/sound,
-  then on a countdown spawns a difficulty-dependent pattern of type-0x33 attack objects on the panels
-  in front of the user.
+  then on a countdown spawns a difficulty-dependent pattern of type-0x33 attack objects on the panels in front of
+  the user.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: in a pattern chosen by AttackVariant;
@@ -29,30 +28,29 @@ details: 'Per-frame AI attack handler. On the first call (AttackElement==0) it s
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_setAnimation(#0xC) / PlaySoundEffect(0xD8) / object_setDefaultCounterTime on first
-    frame — attack startup; off_80ECA04->dword_80ECA08 = 0x40201: per-difficulty indices (1,2,4) into
-    PanelOffsetListsPointerTable, chosen by AiDifficultyTier; loop at loc_80EC9CE reads signed (dx,dy)
-    pairs until 0x7F terminator and calls battle_spawnAndInitObject0x33_80CA686 with r0=x+dir*dx, r1=y+dy,
-    r2=damage, r3=element; mul r3, r7 after pop {r7} = object_getFrontDirection result multiplies x offsets
-    — mirror for facing; StepTimer 15->0 countdown; on expiry strh #5 to StepTimer and strh #4 to HitElement'
+  detail: 'bl object_setAnimation(#0xC) / PlaySoundEffect(0xD8) / object_setDefaultCounterTime on first frame —
+    attack startup; off_80ECA04->dword_80ECA08 = 0x40201: per-difficulty indices (1,2,4) into PanelOffsetListsPointerTable,
+    chosen by AiDifficultyTier; loop at loc_80EC9CE reads signed (dx,dy) pairs until 0x7F terminator and calls battle_spawnAndInitObject0x33_80CA686
+    with r0=x+dir*dx, r1=y+dy, r2=damage, r3=element; mul r3, r7 after pop {r7} = object_getFrontDirection result
+    multiplies x offsets — mirror for facing; StepTimer 15->0 countdown; on expiry strh #5 to StepTimer and strh
+    #4 to HitElement'
   refs:
   - bn6f/asm/asm31.s:112632
   - 0x080005CC PlaySoundEffect
   - 0x080CA686 battle_spawnAndInitObject0x33_80CA686
   - 0x0800E2CA object_getFrontDirection
   reproduce: python3 tools/asmcat.py 0x080EC97C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnPatternObjects
-  result: 7 predictions held on every call that met their condition (22 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (22 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 16; beastsp_r6 1 2 3 16; scn_n_r11_ai3 1 2 3 16; scn_n_r11_ai5 1 3; scn_w4b_bxa_dustf3
     1 2 3 16; story8 1 2 3 16
   predictions:
@@ -78,8 +76,8 @@ evidence:
     round: 2
   - when: calls(battle_spawnAndInitObject0x33_80CA686) > 0
     then: calls(object_getFrontDirection) >= 1 and arg(battle_spawnAndInitObject0x33_80CA686, 2) == AIAttackVars(r7).HitElementFlags
-      and arg(battle_spawnAndInitObject0x33_80CA686, 4) == 5 and arg(battle_spawnAndInitObject0x33_80CA686,
-      6) == (u32(r7 + 8) + AIAttackVars(r7).AttackBoost) & 0xFFFFFFFF
+      and arg(battle_spawnAndInitObject0x33_80CA686, 4) == 5 and arg(battle_spawnAndInitObject0x33_80CA686, 6) ==
+      (u32(r7 + 8) + AIAttackVars(r7).AttackBoost) & 0xFFFFFFFF
     round: 2
 coverage:
 - battles1
@@ -107,10 +105,14 @@ changes:
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that plays a startup animation/sound, then on a countdown spawns a difficulty-dependent
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that plays a startup animation/sound, then on a countdown spawns a difficulty-dependent
     pattern of type-0x33 attack objects on the panels in front of the user.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EC97C

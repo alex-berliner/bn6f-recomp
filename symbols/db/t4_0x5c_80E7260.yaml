@@ -2,41 +2,38 @@ name: t4_0x5c_80E7260
 address: '0x080E7260'
 kind: function
 status: confirmed
-summary: 'Time-freeze step dispatcher indexed by the object''s CurState byte: state 0 begins the time
-  freeze (object_timefreezeBegin), state 4 runs the freeze''s effect handler (battleObject_dispatchFreezeStateVariant_80E7280),
-  and state 8 ends the freeze (object_timefreezeEnd).'
-details: 'The summary before the check on recorded calls (2026-12-25): Three-state time-freeze dispatcher,
-  indexed by the object''s current state. State 0 begins the freeze, state 1 runs sub_80E7280, and state
-  2 ends the freeze.
+summary: 'Time-freeze step dispatcher indexed by the object''s CurState byte: state 0 begins the time freeze (object_timefreezeBegin),
+  state 4 runs the freeze''s effect handler (battleObject_dispatchFreezeStateVariant_80E7280), and state 8 ends
+  the freeze (object_timefreezeEnd).'
+details: 'The summary before the check on recorded calls (2026-12-25): Three-state time-freeze dispatcher, indexed
+  by the object''s current state. State 0 begins the freeze, state 1 runs sub_80E7280, and state 2 ends the freeze.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads oBattleObject_CurState from r5 and dispatches through a three-entry word table with bx
-    r1. The entries are object_timefreezeBegin, sub_80E7280, and object_timefreezeEnd.
+  detail: Reads oBattleObject_CurState from r5 and dispatches through a three-entry word table with bx r1. The entries
+    are object_timefreezeBegin, sub_80E7280, and object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this function. The begin and end callees are time-freeze lifecycle handlers,
-    so the table reads as begin, middle step, end.
+  detail: sub_80042A6 refers to this function. The begin and end callees are time-freeze lifecycle handlers, so
+    the table reads as begin, middle step, end.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5c_80E7260' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x5c_80E7260
-  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 146; scn_c12_2 146; scn_w4b_r9_c122 1 2 3 146; scn_w5b_r11_life 1 2 3 146 147 292
   predictions:
   - when: BattleObject(r5).CurState in [0,4,8]
     then: calls(object_timefreezeBegin) == (BattleObject(r5).CurState == 0) and calls(battleObject_dispatchFreezeStateVariant_80E7280)
-      == (BattleObject(r5).CurState == 4) and calls(object_timefreezeEnd) == (BattleObject(r5).CurState
-      == 8)
+      == (BattleObject(r5).CurState == 4) and calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
     round: 2
   - when: BattleObject(r5).CurState == 0
     then: calls(object_timefreezeBegin) == 1
@@ -49,9 +46,9 @@ evidence:
     round: 2
 open_questions:
 - What sub_80E7280 does in the middle state, and which object variant selects this dispatcher.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States
-  are not 0, 1, 2: CurState is used directly as a byte offset into the word table, so the sub_80E7280
-  handler runs for state 4 and the freeze ends at state 8 (only state 0 is right).'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States are not
+  0, 1, 2: CurState is used directly as a byte offset into the word table, so the sub_80E7280 handler runs for state
+  4 and the freeze ends at state 8 (only state 0 is right).'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -64,8 +61,12 @@ changes:
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Three-state time-freeze dispatcher, indexed by the object''s current state. State 0 begins
-    the freeze, state 1 runs sub_80E7280, and state 2 ends the freeze.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Three-state time-freeze dispatcher, indexed by the object''s current state. State 0 begins the freeze,
+    state 1 runs sub_80E7280, and state 2 ends the freeze.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

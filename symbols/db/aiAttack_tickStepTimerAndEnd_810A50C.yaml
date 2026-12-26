@@ -2,50 +2,48 @@ name: aiAttack_tickStepTimerAndEnd_810A50C
 address: '0x0810A50C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickStepTimerAndEnd_810A50C. Attack step tick: counts down the attack
-  step timer and, when it reaches zero, switches the object to animation 6 and moves the attack to step
-  0x18, written as a halfword at the start of the attack variables.'
+summary: 'Proposed name: aiAttack_tickStepTimerAndEnd_810A50C. Attack step tick: counts down the attack step timer
+  and, when it reaches zero, switches the object to animation 6 and moves the attack to step 0x18, written as a
+  halfword at the start of the attack variables.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickStepTimerAndEnd_810A50C.
-  Counts down the attack step timer, and when it reaches zero switches the object to animation 6 and sets
-  the hit element to 0x18.
+  Counts down the attack step timer, and when it reaches zero switches the object to animation 6 and sets the hit
+  element to 0x18.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_810A50C(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiAttackVars_dispatch_810A3AC dispatches to this as one of the AI attack-vars handlers,
-    so it is a per-frame step of the attack.
+  detail: battle_aiAttackVars_dispatch_810A3AC dispatches to this as one of the AI attack-vars handlers, so it is
+    a per-frame step of the attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A50C|aiAttack_tickStepTimerAndEnd_810A50C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A50C|aiAttack_tickStepTimerAndEnd_810A50C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements StepTimer with strh and returns while the result is nonzero. On zero it stores
-    animation 6 to CurAnim and 0x18 to HitElement, which matches the end of an attack step.
+  detail: It decrements StepTimer with strh and returns while the result is nonzero. On zero it stores animation
+    6 to CurAnim and 0x18 to HitElement, which matches the end of an attack step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickStepTimerAndEnd_810A50C
-  result: 4 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 78; beastsp_r2a 1; beastsp_r2b 1 95; beastsp_r6 1 2 54 108; scn_battles1_virus3
-    1 83
+  result: 4 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 78; beastsp_r2a 1; beastsp_r2b 1 95; beastsp_r6 1 2 54 108; scn_battles1_virus3 1 83
   predictions:
   - when: '1'
     then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
@@ -74,10 +72,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickStepTimerAndEnd_810A50C. Counts down the attack step timer,
-    and when it reaches zero switches the object to animation 6 and sets the hit element to 0x18.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickStepTimerAndEnd_810A50C. Counts down the attack step timer, and when it reaches
+    zero switches the object to animation 6 and sets the hit element to 0x18.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810A50C

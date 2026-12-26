@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_3005B00 ── */
+/* ── irq_mainHandler_3005B00 ── */
 #define IRQ_IE_IF_ADDRESS      0x04000200  /* IE in the low half, IF in the high half */
 #define IRQ_IF_ADDRESS         0x04000202
 #define IRQ_IME_ADDRESS        0x04000208
@@ -112,9 +112,9 @@ static InterruptedState handle_interrupt(void) {
     return saved;
 }
 
-/* sub_3005B00() -> r0 = SPSR, r1 = IME, r2 = IE/IF, r3 = 0x4000200;
+/* irq_mainHandler_3005B00() -> r0 = SPSR, r1 = IME, r2 = IE/IF, r3 = 0x4000200;
  * r12 and the flags are as the interrupt callback leaves them */
-Next sub_3005B00(void) {
+Next irq_mainHandler_3005B00(void) {
     InterruptedState saved = handle_interrupt();
     R0 = saved.spsr;
     R1 = saved.ime;

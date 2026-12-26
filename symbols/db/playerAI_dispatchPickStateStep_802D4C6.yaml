@@ -2,56 +2,54 @@ name: playerAI_dispatchPickStateStep_802D4C6
 address: '0x0802D4C6'
 kind: function
 status: confirmed
-summary: 'Proposed name: playerAI_dispatchPickStateStep_802D4C6. Runs the current step of a player-side
-  AI''s pick state: the byte at AIData+0xF0 selects the step (0 the random chip pick, 8 the panel attack
-  start). The step is given the AI''s attack variables (AIData+0xA0) in r7.'
+summary: 'Proposed name: playerAI_dispatchPickStateStep_802D4C6. Runs the current step of a player-side AI''s pick
+  state: the byte at AIData+0xF0 selects the step (0 the random chip pick, 8 the panel attack start). The step is
+  given the AI''s attack variables (AIData+0xA0) in r7.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: playerAI_dispatchPickStateStep_802D4C6.
-  Runs the current step of a player-side AI pick state. It reads a state byte at AIDataPtr+0xf0 and calls
-  one of three step functions from a jump table: the random chip pick, the row object pick, or the panel
-  attack start.
+  Runs the current step of a player-side AI pick state. It reads a state byte at AIDataPtr+0xf0 and calls one of
+  three step functions from a jump table: the random chip pick, the row object pick, or the panel attack start.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 selects the row object pick;
-  through a jump table.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 selects the row object pick; through
+  a jump table.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerAI_sub_80F0354 is a per-frame action picker for player-side battle objects and calls this
-    function, so it is the per-frame AI dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D4C6|playerAI_dispatchPickStateStep_802D4C6'
-    bn6f | grep -v '// symdb:'
+  detail: playerAI_sub_80F0354 is a per-frame action picker for player-side battle objects and calls this function,
+    so it is the per-frame AI dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D4C6|playerAI_dispatchPickStateStep_802D4C6' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a state byte from the AI data block and indexes a three-entry table of step routines,
-    then calls the selected one. The table targets are sub_802D4F0, ai_tryPickRowObject and ai_pickTargetPanelAndStartAttack.
+  detail: It reads a state byte from the AI data block and indexes a three-entry table of step routines, then calls
+    the selected one. The table targets are sub_802D4F0, ai_tryPickRowObject and ai_pickTargetPanelAndStartAttack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The state byte is read with ldrb from [r6], where r6 is AIDataPtr plus 0xf0. It indexes the
-    table off_802D4E4 with ldr r1,[r1,r0], then calls the chosen entry with bx r1.
+  detail: The state byte is read with ldrb from [r6], where r6 is AIDataPtr plus 0xf0. It indexes the table off_802D4E4
+    with ldr r1,[r1,r0], then calls the chosen entry with bx r1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D4C6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table entries are sub_802D4F0 at value 0, ai_tryPickRowObject at value 4, and ai_pickTargetPanelAndStartAttack
-    at value 8. sub_802D4F0 writes 4 and 8 to the same state byte, and ai_tryPickRowObject writes 8 on
-    failure, which matches these values.
+    at value 8. sub_802D4F0 writes 4 and 8 to the same state byte, and ai_tryPickRowObject writes 8 on failure,
+    which matches these values.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller playerAI_sub_80F0354 is a per-frame action picker, which fits this function as the
-    step runner inside a pick state. The caller's status is still hypothesis.
+  detail: The caller playerAI_sub_80F0354 is a per-frame action picker, which fits this function as the step runner
+    inside a pick state. The caller's status is still hypothesis.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check playerAI_dispatchPickStateStep_802D4C6
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_7 1 2 3 4
   predictions:
   - when: '1'
@@ -86,12 +84,16 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: playerAI_dispatchPickStateStep_802D4C6. Runs the current step of a player-side
-    AI pick state. It reads a state byte at AIDataPtr+0xf0 and calls one of three step functions from
-    a jump table: the random chip pick, the row object pick, or the panel attack start.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: playerAI_dispatchPickStateStep_802D4C6. Runs the current step of a player-side AI pick state.
+    It reads a state byte at AIDataPtr+0xf0 and calls one of three step functions from a jump table: the random
+    chip pick, the row object pick, or the panel attack start.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 open_questions:
 - The exact meaning of the state byte at AI data offset 0xF0 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

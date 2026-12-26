@@ -4,40 +4,38 @@ kind: function
 previous_names:
 - sub_802BD60
 status: confirmed
-summary: 'Per-frame driver of the chip-select (custom) screen, working on the state at eS20364C0: it sets
-  byte 5 to 1, stores the current state table entry pointer at +0x18 and runs the step chosen by JumpOffset00
-  (0, 4 or 8, where step 8 clears byte 5). It then draws a tile rectangle from unk_2034B30, handles up/down
-  input and returns byte 5.'
-interface: '(r0 = unused=4) -> r0 = 1 ; side effects: writes eS20364C0.Unk_05, copies tiles to a BG block,
-  calls sub_802C460'
-details: "- Sets r5 = eS20364C0 (0x020364C0), the chip-select state struct (S20364C0).\n  - Writes 1 to\
-  \ eS20364C0.Unk_05 (`strb r0, [r5,#0x5]`).\n  - Calls battle_getStateTableEntryPtr_802C8EA to get a\
-  \ 8-byte entry from the table at 0x02036820 selected by BattleState.Unk_0d, stores the pointer in eS20364C0\
-  \ +0x18 (`str r0, [r5,#0x18]`).\n  - Copies Unk_06 to Unk_07 (`strb r0,[r5,#0x6]; strb r0,[r5,#0x7]`).\n\
-  \  - Reads eS20364C0.Index_00 (`ldrb r0, [r5]`) and jumps via the table at off_802BDA0 to one of: sub_802BDB4\
-  \ (BX +1 trick so it's actually a Thumb+1 dispatch), sub_802BDC0, or sub_802C348. Each of those writes\
-  \ a different sized 32x32 tile block by reading signed byte offset +0x6 of eS20364C0, setting j=that\
-  \ signed value, i=2, tileBlock32x32=3, tileIds=unk_2034B30, j_size=0x18, i_size=0x12 and calling CopyBackgroundTiles.\n\
-  \  - After the dispatched call returns it calls sub_802C460, which scans panel positions and may raise\
-  \ a type-3 notification.\n  - Restores the value of eS20364C0.Unk_05 into r0 and returns 1 in r0 (via\
-  \ `ldrb r0, [r5,#5]; pop {r5,pc}`).\n  - The captured-call returns show r0=1 always, with r1,r2,r3 typically\
-  \ left from the previous sub_802C460 call.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Initializes the chip-select/custom-screen state at eS20364C0, dispatches by Index_00 to a tile-copy\
-  \ routine, then runs a panel scan\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
-  \ copies byte 6 to the cursor byte 7.\n"
+summary: 'Per-frame driver of the chip-select (custom) screen, working on the state at eS20364C0: it sets byte 5
+  to 1, stores the current state table entry pointer at +0x18 and runs the step chosen by JumpOffset00 (0, 4 or
+  8, where step 8 clears byte 5). It then draws a tile rectangle from unk_2034B30, handles up/down input and returns
+  byte 5.'
+interface: '(r0 = unused=4) -> r0 = 1 ; side effects: writes eS20364C0.Unk_05, copies tiles to a BG block, calls
+  sub_802C460'
+details: "- Sets r5 = eS20364C0 (0x020364C0), the chip-select state struct (S20364C0).\n  - Writes 1 to eS20364C0.Unk_05\
+  \ (`strb r0, [r5,#0x5]`).\n  - Calls battle_getStateTableEntryPtr_802C8EA to get a 8-byte entry from the table\
+  \ at 0x02036820 selected by BattleState.Unk_0d, stores the pointer in eS20364C0 +0x18 (`str r0, [r5,#0x18]`).\n\
+  \  - Copies Unk_06 to Unk_07 (`strb r0,[r5,#0x6]; strb r0,[r5,#0x7]`).\n  - Reads eS20364C0.Index_00 (`ldrb r0,\
+  \ [r5]`) and jumps via the table at off_802BDA0 to one of: sub_802BDB4 (BX +1 trick so it's actually a Thumb+1\
+  \ dispatch), sub_802BDC0, or sub_802C348. Each of those writes a different sized 32x32 tile block by reading signed\
+  \ byte offset +0x6 of eS20364C0, setting j=that signed value, i=2, tileBlock32x32=3, tileIds=unk_2034B30, j_size=0x18,\
+  \ i_size=0x12 and calling CopyBackgroundTiles.\n  - After the dispatched call returns it calls sub_802C460, which\
+  \ scans panel positions and may raise a type-3 notification.\n  - Restores the value of eS20364C0.Unk_05 into\
+  \ r0 and returns 1 in r0 (via `ldrb r0, [r5,#5]; pop {r5,pc}`).\n  - The captured-call returns show r0=1 always,\
+  \ with r1,r2,r3 typically left from the previous sub_802C460 call.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Initializes the chip-select/custom-screen state at eS20364C0, dispatches by Index_00 to\
+  \ a tile-copy routine, then runs a panel scan\n\nRead from the code, not shown by the recorded calls tested on\
+  \ 2026-12-25: copies byte 6 to the cursor byte 7.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r5, off_802BDAC` loads 0x020364C0 (eS20364C0) per the constant table in the asm file.
-    - `strb r0, [r5,#0x5]` with `mov r0,#1` sets Unk_05 to 1. - `bl battle_getStateTableEntryPtr_802C8EA`
-    followed by `str r0,[r5,#0x18]` saves the entry ptr at +0x18. - Dispatch table `off_802BDA0: .word
-    sub_802BDB4+1, sub_802BDC0+1, sub_802C348+1` indexed by `ldrb r0, [r5]` (Index_00). - The three dispatched
-    routines all do `ldrsb r0,[r5,r1]` with `mov r1,#6` (Unk_06) and call `CopyBackgroundTiles` with the
-    parameters enumerated above, so they draw a 24x18 tile area into BG block 3 from `unk_2034B30`. -
-    `bl sub_802C460` is called once after the tile copy regardless of which dispatch ran. - Final `ldrb
-    r0,[r5,#5]; pop {r5,pc}` returns Unk_05 (which was set to 1) and exits. - Callers (sub_80094B6/9916/9C06/9F3A)
-    match the contract: all four are battle sub-state handlers and the consistent 0x4 in r0 across captured
-    calls is the battle substate id argument reused.'
+  detail: '- `ldr r5, off_802BDAC` loads 0x020364C0 (eS20364C0) per the constant table in the asm file. - `strb
+    r0, [r5,#0x5]` with `mov r0,#1` sets Unk_05 to 1. - `bl battle_getStateTableEntryPtr_802C8EA` followed by `str
+    r0,[r5,#0x18]` saves the entry ptr at +0x18. - Dispatch table `off_802BDA0: .word sub_802BDB4+1, sub_802BDC0+1,
+    sub_802C348+1` indexed by `ldrb r0, [r5]` (Index_00). - The three dispatched routines all do `ldrsb r0,[r5,r1]`
+    with `mov r1,#6` (Unk_06) and call `CopyBackgroundTiles` with the parameters enumerated above, so they draw
+    a 24x18 tile area into BG block 3 from `unk_2034B30`. - `bl sub_802C460` is called once after the tile copy
+    regardless of which dispatch ran. - Final `ldrb r0,[r5,#5]; pop {r5,pc}` returns Unk_05 (which was set to 1)
+    and exits. - Callers (sub_80094B6/9916/9C06/9F3A) match the contract: all four are battle sub-state handlers
+    and the consistent 0x4 in r0 across captured calls is the battle substate id argument reused.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0802BD60
@@ -46,24 +44,23 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8,
-    story9'
+  detail: 'Executed by: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0802bd60 '' tools/traces/coverage/*.prof
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initChipSelect_802BD60
-  result: 10 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 142; beastsp_r5 1 2 146; beastsp_r6 1 2 134; beastsp_r8 1 2 225; scn_w4b_r9_c121
-    1 2; story8 1 2 180
+  result: 10 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 142; beastsp_r5 1 2 146; beastsp_r6 1 2 134; beastsp_r8 1 2 225; scn_w4b_r9_c121 1 2; story8
+    1 2 180
   predictions:
   - when: S20364C0.JumpOffset00 == 0
     then: calls(sub_802BDB4) == 1 and calls(battle_chipSelectStep_802BDC0) == 0
@@ -96,9 +93,8 @@ evidence:
     then: out(r0) == after(S20364C0.Unk_05)
     round: 3
 open_questions:
-- The actual semantics of Index_00 (three sub-modes) and what the 3 dispatched routines differ on. They
-  all use Unk_06 as the j (signed column offset), so they likely draw different tile subsets based on
-  sub-mode.
+- The actual semantics of Index_00 (three sub-modes) and what the 3 dispatched routines differ on. They all use
+  Unk_06 as the j (signed column offset), so they likely draw different tile subsets based on sub-mode.
 - What type-3 notification sub_802C460 raises here; not derivable from this function alone.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
@@ -116,8 +112,12 @@ changes:
   where: bn6f 4efa6ddc
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the chip-select/custom-screen state at eS20364C0, dispatches by Index_00
-    to a tile-copy routine, then runs a panel scan'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the chip-select/custom-screen state at eS20364C0, dispatches by Index_00 to a tile-copy routine,
+    then runs a panel scan'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

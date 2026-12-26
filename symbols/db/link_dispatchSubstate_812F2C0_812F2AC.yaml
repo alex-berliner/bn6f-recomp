@@ -2,24 +2,22 @@ name: link_dispatchSubstate_812F2C0_812F2AC
 address: '0x0812F2AC'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_dispatchSubstate_812F2C0_812F2AC. Link substate dispatcher: calls the handler
-  taken from the table at off_812F2C0, using the byte at r5+3 as a byte offset. Offsets 0 and 4 both run
-  sub_812F2D0.'
+summary: 'Proposed name: link_dispatchSubstate_812F2C0_812F2AC. Link substate dispatcher: calls the handler taken
+  from the table at off_812F2C0, using the byte at r5+3 as a byte offset. Offsets 0 and 4 both run sub_812F2D0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: link_dispatchSubstate_812F2C0_812F2AC.
-  Calls a handler from the table at off_812F2C0, using the byte at r5+3 as a byte offset: 0 and 4 go to
-  sub_812F2D0, 8 to sub_812F390, 12 to sub_812F494.
+  Calls a handler from the table at off_812F2C0, using the byte at r5+3 as a byte offset: 0 and 4 go to sub_812F2D0,
+  8 to sub_812F390, 12 to sub_812F494.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F2AC sits at 0x0812F2AC in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F2AC sits at 0x0812F2AC in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F2AC::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F190 /  / thumb_local_start / sub_812F2AC::
-    / push {r4-r7,lr} / ldr r0, off_812F2BC // =off_812F2C0'
+  result: 'definition and lines around it: thumb_func_end sub_812F190 /  / thumb_local_start / sub_812F2AC:: / push
+    {r4-r7,lr} / ldr r0, off_812F2BC // =off_812F2C0'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, off_812F2C0.
@@ -27,15 +25,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1, [r5,#3]; ldr r0, [r0,r1]; bx r0, with r4-r7 pushed before and popped after the call.
-    off_812F2C0 holds sub_812F2D0, sub_812F2D0, sub_812F390 and sub_812F494. The function is itself referred
-    to by the table off_812F0C0.
+  detail: ldrb r1, [r5,#3]; ldr r0, [r0,r1]; bx r0, with r4-r7 pushed before and popped after the call. off_812F2C0
+    holds sub_812F2D0, sub_812F2D0, sub_812F390 and sub_812F494. The function is itself referred to by the table
+    off_812F0C0.
   refs:
   - cport/src/game/dat35.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the table pointer, reads the byte at r5+3, loads the word at that unscaled
-    offset and calls it with bx. The C does the same.
+  detail: The assembly loads the table pointer, reads the byte at r5+3, loads the word at that unscaled offset and
+    calls it with bx. The C does the same.
   refs:
   - cport/src/game/dat35.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F2AC' bn6f | grep -v '// symdb:'
@@ -47,19 +45,17 @@ evidence:
   - cport/src/game/dat35.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check link_dispatchSubstate_812F2C0_812F2AC
-  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_folder.b 0 1 2 3 4 5 6 7
   predictions:
   - when: u8(r5 + 3) in [0, 4]
-    then: (arg(sub_812F2D0,0) & ~1) == (u32(off_812F2C0 + u8(r5 + 3)) & ~1) and arg(sub_812F2D0,1) ==
-      u8(r5 + 3)
+    then: (arg(sub_812F2D0,0) & ~1) == (u32(off_812F2C0 + u8(r5 + 3)) & ~1) and arg(sub_812F2D0,1) == u8(r5 + 3)
     round: 2
   - when: u8(r5 + 3) in [0, 4]
     then: calls(sub_812F2D0) == 1
@@ -90,11 +86,14 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: link_dispatchSubstate_812F2C0_812F2AC. Calls a handler from the table
-    at off_812F2C0, using the byte at r5+3 as a byte offset: 0 and 4 go to sub_812F2D0, 8 to sub_812F390,
-    12 to sub_812F494.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: link_dispatchSubstate_812F2C0_812F2AC. Calls a handler from the table at off_812F2C0, using
+    the byte at r5+3 as a byte offset: 0 and 4 go to sub_812F2D0, 8 to sub_812F390, 12 to sub_812F494.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812F2AC

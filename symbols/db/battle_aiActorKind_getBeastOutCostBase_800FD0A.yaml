@@ -4,35 +4,33 @@ kind: function
 previous_names:
 - sub_800FD0A
 status: confirmed
-summary: Returns in r0 the byte_80212BB entry for the battle object's side, indexed by navi stats byte
-  0x29, times a factor. The factor is 4 if the side's battle emotion is 2. For an actor of type 2 whose
-  AI data 0x48 flags do not match the mask, it is a table byte chosen by the actor's Version_16.
-interface: '(r5 = BattleObject) -> r0 = byte_80212BB[mapping_idx(NaviStats_0x29)] * cost_factor ; side
-  effects: clobbers r4,r7,nz,cv'
-details: "Loads the BattleObject's AIData pointer (r4) and the player's BattleObjectAlliance. Reads\n\
-  \  NaviStats byte at offset 0x29 via GetBattleNaviStatsByte_AllianceFromBattleObject(r5,r1=0x29),\n\
-  \  uses it to index byte_80212BB (a small lookup table, r7). Then:\n    - If the player's battle emotion\
-  \ return value == 2, cost_factor = 4\n    - Else if ActorType == ACTOR_TYPE_PLAYER and the AI Unk_48\
-  \ bit 0x200 is set, factor = 1\n    - Else cost_factor = byte_800FD5C[AIData.Version_16]\n  Returns\
-  \ r0 = r7 * factor (mul). The caller (sub_801002C, AI action scoring) uses this as\n  one term in a\
-  \ beast-out/spam-style decision. Pure arithmetic, no memory writes.\n  Pre-snapshot captured at the\
-  \ AI tick loop (lr=0x0801009b, r2=0x80 / r3=3 = param payload to AIData\n  written earlier by sub_801002C).\
-  \ The actor-type 2 path forces factor 1, suggesting players\n  getting a cheap cost when AI flag 0x200\
-  \ (possibly \"player controlled this tick\") is set.\n\nThe summary before the check on recorded calls\
-  \ (2026-12-25): Compute a per-battle-actor beast-out cost multiplier (NaviStats 0x29 * mapping byte)\
-  \ for AI choice\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: the value\
-  \ is a beast-out cost; factor 1 for an actor of type 2 whose AI data 0x48 flags match the mask; the\
-  \ table-byte factor for actors not of type 2.\n"
+summary: Returns in r0 the byte_80212BB entry for the battle object's side, indexed by navi stats byte 0x29, times
+  a factor. The factor is 4 if the side's battle emotion is 2. For an actor of type 2 whose AI data 0x48 flags do
+  not match the mask, it is a table byte chosen by the actor's Version_16.
+interface: '(r5 = BattleObject) -> r0 = byte_80212BB[mapping_idx(NaviStats_0x29)] * cost_factor ; side effects:
+  clobbers r4,r7,nz,cv'
+details: "Loads the BattleObject's AIData pointer (r4) and the player's BattleObjectAlliance. Reads\n  NaviStats\
+  \ byte at offset 0x29 via GetBattleNaviStatsByte_AllianceFromBattleObject(r5,r1=0x29),\n  uses it to index byte_80212BB\
+  \ (a small lookup table, r7). Then:\n    - If the player's battle emotion return value == 2, cost_factor = 4\n\
+  \    - Else if ActorType == ACTOR_TYPE_PLAYER and the AI Unk_48 bit 0x200 is set, factor = 1\n    - Else cost_factor\
+  \ = byte_800FD5C[AIData.Version_16]\n  Returns r0 = r7 * factor (mul). The caller (sub_801002C, AI action scoring)\
+  \ uses this as\n  one term in a beast-out/spam-style decision. Pure arithmetic, no memory writes.\n  Pre-snapshot\
+  \ captured at the AI tick loop (lr=0x0801009b, r2=0x80 / r3=3 = param payload to AIData\n  written earlier by\
+  \ sub_801002C). The actor-type 2 path forces factor 1, suggesting players\n  getting a cheap cost when AI flag\
+  \ 0x200 (possibly \"player controlled this tick\") is set.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Compute a per-battle-actor beast-out cost multiplier (NaviStats 0x29 * mapping byte) for AI choice\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: the value is a beast-out cost; factor 1 for\
+  \ an actor of type 2 whose AI data 0x48 flags match the mask; the table-byte factor for actors not of type 2.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r4, [r5,#oBattleObject_AIDataPtr]` at 0x800FD10: derives AIData pointer from BattleObject
-    - `mov r1,#0x29; bl GetBattleNaviStatsByte_AllianceFromBattleObject`: request NaviStats[0x29] (confirmed
-    callee is the alliance-aware stats reader) - `ldrb r7,[r1,r0]` at 0x800FD1A: r7 = byte_80212BB[NaviStats_0x29]
-    - `cmp r0,#2; bne ...; mov r0,#4`: emotion==2 (confirmed-emotion return) hardcodes 4 - `ldrb r0,[r4,#oAIData_ActorType];
-    cmp r0,#2`: ACTOR_TYPE_PLAYER gate (struct constant 0x02) - `bl GetAIDataUnk0x48Flag; tst r0,#0x200`:
-    checks AIData.Unk_48 bit 0x200 - `ldrb r2,[r4,#oAIData_Version_16]; ldrb r0,[r1,r2]`: factor table
-    byte_800FD5C indexed by AIData.Version_16 - `mul r0,r7; pop {r4,r7,pc}`: returns r7 * factor'
+  detail: '- `ldr r4, [r5,#oBattleObject_AIDataPtr]` at 0x800FD10: derives AIData pointer from BattleObject - `mov
+    r1,#0x29; bl GetBattleNaviStatsByte_AllianceFromBattleObject`: request NaviStats[0x29] (confirmed callee is
+    the alliance-aware stats reader) - `ldrb r7,[r1,r0]` at 0x800FD1A: r7 = byte_80212BB[NaviStats_0x29] - `cmp
+    r0,#2; bne ...; mov r0,#4`: emotion==2 (confirmed-emotion return) hardcodes 4 - `ldrb r0,[r4,#oAIData_ActorType];
+    cmp r0,#2`: ACTOR_TYPE_PLAYER gate (struct constant 0x02) - `bl GetAIDataUnk0x48Flag; tst r0,#0x200`: checks
+    AIData.Unk_48 bit 0x200 - `ldrb r2,[r4,#oAIData_Version_16]; ldrb r0,[r1,r2]`: factor table byte_800FD5C indexed
+    by AIData.Version_16 - `mul r0,r7; pop {r4,r7,pc}`: returns r7 * factor'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0800FD0A
@@ -48,16 +46,15 @@ evidence:
   result: battlesweep, beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiActorKind_getBeastOutCostBase_800FD0A
-  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2a 1606; beastsp_r2b 1 549 550; scn_nv_r2_dust2 1 866; scn_nv_r2_tom2
-    581; scn_w4b_r2_m7_idle 1
+  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1606; beastsp_r2b 1 549 550; scn_nv_r2_dust2 1 866; scn_nv_r2_tom2 581; scn_w4b_r2_m7_idle
+    1
   predictions:
   - when: '1'
     then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == 1 and arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
@@ -71,8 +68,8 @@ evidence:
     round: 2
   - when: result(callPossiblyGetBattleEmotion_8015B54, 0) != 2 and AIData(BattleObject(r5).AIDataPtr).ActorType
       == 2 and (result(GetAIDataUnk0x48Flag, 0) & u32(0x800FEE4)) == 0
-    then: out(r0) == u8(u32(0x800FD58) + AIData(BattleObject(r5).AIDataPtr).Version_16) * u8(byte_80212BB
-      + result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0))
+    then: out(r0) == u8(u32(0x800FD58) + AIData(BattleObject(r5).AIDataPtr).Version_16) * u8(byte_80212BB + result(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      0))
     round: 2
   - when: '1'
     then: calls(GetAIDataUnk0x48Flag) == (result(callPossiblyGetBattleEmotion_8015B54, 0) != 2 and AIData(BattleObject(r5).AIDataPtr).ActorType
@@ -94,8 +91,11 @@ changes:
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Compute a per-battle-actor beast-out cost multiplier (NaviStats 0x29 * mapping byte)
-    for AI choice'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Compute a per-battle-actor beast-out cost multiplier (NaviStats 0x29 * mapping byte) for AI choice'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

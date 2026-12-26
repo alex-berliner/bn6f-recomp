@@ -2,12 +2,10 @@ name: t4_0x48_80E5C2C
 address: '0x080E5C2C'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a battle object: state 0 loads its sprite from the spawn parameters, moves
-  to state 4 and runs the update routine in the same call; state 4 runs the update routine; state 8 frees
-  the object.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle object.
-  State 0 loads its sprite from the spawn parameters, state 1 runs an update routine, state 2 frees the
-  object.
+summary: 'State dispatcher for a battle object: state 0 loads its sprite from the spawn parameters, moves to state
+  4 and runs the update routine in the same call; state 4 runs the update routine; state 8 frees the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle object. State
+  0 loads its sprite from the spawn parameters, state 1 runs an update routine, state 2 frees the object.
 
   '
 evidence:
@@ -17,26 +15,25 @@ evidence:
     sub_80E5CA0 and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine alongside t4_0x46_80E59E8 and t4_0x49_80E5D44, so it is one of
-    several per-state object handlers.
+  detail: sub_80042A6 calls this routine alongside t4_0x46_80E59E8 and t4_0x49_80E5D44, so it is one of several
+    per-state object handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x48_80E5C2C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x48_80E5C2C
-  result: 4 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bl_tom 1 2 62; scn_bo_r9_1 1 2 62; scn_c11_2 1 2 10; scn_c11_7 1 2; scn_co_r11_own 1 2 121;
-    scn_w4b_r9_c111 1 2 121
+  result: 4 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2 62; scn_bo_r9_1 1 2 62; scn_c11_2 1 2 10; scn_c11_7 1 2; scn_co_r11_own 1 2 121; scn_w4b_r9_c111
+    1 2 121
   predictions:
   - when: '1'
-    then: calls(battle_initSpriteFromParams) == (BattleObject(r5).CurState == 0) and calls(sprite_load)
-      == (BattleObject(r5).CurState == 0)
+    then: calls(battle_initSpriteFromParams) == (BattleObject(r5).CurState == 0) and calls(sprite_load) == (BattleObject(r5).CurState
+      == 0)
     round: 2
   - when: BattleObject(r5).CurState == 0
     then: after(BattleObject(r5).CurState) == 4
@@ -48,8 +45,8 @@ evidence:
     then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
     round: 2
 open_questions:
-- The meaning of sub_80E5CA0 is unknown. The index scaling question from the sibling dispatcher applies
-  here too. The specific object type this serves is not known.
+- The meaning of sub_80E5CA0 is unknown. The index scaling question from the sibling dispatcher applies here too.
+  The specific object type this serves is not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,8 +55,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a battle object. State 0 loads its sprite from the spawn parameters,
-    state 1 runs an update routine, state 2 frees the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a battle object. State 0 loads its sprite from the spawn parameters, state 1 runs
+    an update routine, state 2 frees the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

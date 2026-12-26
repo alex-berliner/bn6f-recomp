@@ -4,53 +4,51 @@ kind: function
 previous_names:
 - sub_80EB128
 status: confirmed
-summary: 'Per-tick AI-attack step that finishes a panel move: it clears the AI flag bits 0xF and counts
-  StepTimer down, returning the remaining count while it is not zero. At zero it runs the panel-change
-  helper on the panel being left, moves the object onto its future panel, releases that panel''s reservation,
-  syncs coordinates and collision, sets animation 3 if the mystery-data check says so, reloads StepTimer
-  with 5, stores 8 in the first halfword of the attack variables and returns 8.'
-interface: '(r5 = battle object, r7 = AIAttackVars, r10 = toolkit, lr) -> r0 = next state/phase code (1,
-  2 or 8) ; side effects: writes AIData+0x48 flag, mutates BattleObject PanelX/PanelY/FuturePanelX/FuturePanelY
-  and timer fields'
-details: "1. Calls ClearAIDataUnk0x48Flag(r0=0xF) up front (mov r0,#0xf ; bl 0x0801031c), so 0x0F is the\
-  \ bit mask being cleared in AIData.Unk_48.\n  2. Decrements AIAttackVars.Unk_10 by 1 (`ldrh r0,[r7,#oAIAttackVars_Unk_10];\
-  \ sub r0,#1; strh r0,[r7,#oAIAttackVars_Unk_10]`) and bails out (`bne locret_80EB188`) while it is still\
-  \ non-zero: i.e. this function is the per-frame tick of a frame counter and only acts when it wraps\
-  \ to 0.\n  3. When the counter expires, asks naviAi_changePanel_8013CC4(r0=PanelX, r1=PanelY) to probabilistically\
-  \ alter/break the panel under the object's feet, playing the SFX.\n  4. Commits the move: copies FuturePanelX/FuturePanelY\
-  \ into PanelX/PanelY, then runs object_removePanelReserve, object_setCoordinatesFromPanels, object_updateCollisionPanels\
-  \ so the object's pixel/collision state matches the new panel.\n  5. If AIAttackVars.Unk_2c is non-zero,\
-  \ inspects the current column pattern via GetBattlePanelColumnPattern; if it is 0x31, 0x23 or 0x33 (three\
-  \ of the \"holy\"/rare battle-board patterns) it forwards Unk_2c into sub_800F2FC (probably plays a\
-  \ custom reaction animation/SFX for that board).\n  6. Calls battle_aiAttack_checkMysteryDataUnk_80F02A2;\
-  \ if it returns non-zero, kicks off object_setAnimation(r0=3) on the object (a hit/contact anim).\n\
-  \  7. Resets the phase: AIAttackVars.Unk_10 = 5 (next delay before this step runs again) and AIAttackVars.Unk_00\
-  \ = 8 (the next AI-attack phase/state the controller should switch to), then returns. The exit r0 values\
-  \ in the captures (1, 2, 8) match these phases/Unk_10 outcomes.\n  8. r10 (toolkit) is in the contract\
-  \ because naviAi_changePanel_8013CC4 and GetBattlePanelColumnPattern both expect it, and r5 (battle\
-  \ object) is the subject of all the mutation calls.\n\nThe summary before the check on recorded calls\
-  \ (2026-12-25): Per-tick AI-attack step that finalises a panel move: clears an AI flag, may roll a panel\
-  \ change under the object, commits the panel move (release reserve, sync coords/collision), plays a\
-  \ column-pattern reaction, and resets the attack timer/phase.\n"
+summary: 'Per-tick AI-attack step that finishes a panel move: it clears the AI flag bits 0xF and counts StepTimer
+  down, returning the remaining count while it is not zero. At zero it runs the panel-change helper on the panel
+  being left, moves the object onto its future panel, releases that panel''s reservation, syncs coordinates and
+  collision, sets animation 3 if the mystery-data check says so, reloads StepTimer with 5, stores 8 in the first
+  halfword of the attack variables and returns 8.'
+interface: '(r5 = battle object, r7 = AIAttackVars, r10 = toolkit, lr) -> r0 = next state/phase code (1, 2 or 8)
+  ; side effects: writes AIData+0x48 flag, mutates BattleObject PanelX/PanelY/FuturePanelX/FuturePanelY and timer
+  fields'
+details: "1. Calls ClearAIDataUnk0x48Flag(r0=0xF) up front (mov r0,#0xf ; bl 0x0801031c), so 0x0F is the bit mask\
+  \ being cleared in AIData.Unk_48.\n  2. Decrements AIAttackVars.Unk_10 by 1 (`ldrh r0,[r7,#oAIAttackVars_Unk_10];\
+  \ sub r0,#1; strh r0,[r7,#oAIAttackVars_Unk_10]`) and bails out (`bne locret_80EB188`) while it is still non-zero:\
+  \ i.e. this function is the per-frame tick of a frame counter and only acts when it wraps to 0.\n  3. When the\
+  \ counter expires, asks naviAi_changePanel_8013CC4(r0=PanelX, r1=PanelY) to probabilistically alter/break the\
+  \ panel under the object's feet, playing the SFX.\n  4. Commits the move: copies FuturePanelX/FuturePanelY into\
+  \ PanelX/PanelY, then runs object_removePanelReserve, object_setCoordinatesFromPanels, object_updateCollisionPanels\
+  \ so the object's pixel/collision state matches the new panel.\n  5. If AIAttackVars.Unk_2c is non-zero, inspects\
+  \ the current column pattern via GetBattlePanelColumnPattern; if it is 0x31, 0x23 or 0x33 (three of the \"holy\"\
+  /rare battle-board patterns) it forwards Unk_2c into sub_800F2FC (probably plays a custom reaction animation/SFX\
+  \ for that board).\n  6. Calls battle_aiAttack_checkMysteryDataUnk_80F02A2; if it returns non-zero, kicks off\
+  \ object_setAnimation(r0=3) on the object (a hit/contact anim).\n  7. Resets the phase: AIAttackVars.Unk_10 =\
+  \ 5 (next delay before this step runs again) and AIAttackVars.Unk_00 = 8 (the next AI-attack phase/state the controller\
+  \ should switch to), then returns. The exit r0 values in the captures (1, 2, 8) match these phases/Unk_10 outcomes.\n\
+  \  8. r10 (toolkit) is in the contract because naviAi_changePanel_8013CC4 and GetBattlePanelColumnPattern both\
+  \ expect it, and r5 (battle object) is the subject of all the mutation calls.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Per-tick AI-attack step that finalises a panel move: clears an AI flag, may\
+  \ roll a panel change under the object, commits the panel move (release reserve, sync coords/collision), plays\
+  \ a column-pattern reaction, and resets the attack timer/phase.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0,#0xf; bl ClearAIDataUnk0x48Flag` clears a flag bitmask in AIData+0x48 at function
-    entry. - `ldrh r0,[r7,#oAIAttackVars_Unk_10]; sub r0,#1; strh r0,[r7,#oAIAttackVars_Unk_10]; bne locret_80EB188`
-    shows the function is gated on AIAttackVars.Unk_10 counting down to 0. - `ldrb r0,[r5,#oBattleObject_PanelX];
-    ldrb r1,[r5,#oBattleObject_PanelY]; bl naviAi_changePanel_8013CC4` is a probabilistic panel-change
-    call using the object''s current panel coordinates. - `ldrb r0,[r5,#oBattleObject_FuturePanelX]; strb
-    r0,[r5,#oBattleObject_PanelX]; ldrb r1,[r5,#oBattleObject_FuturePanelY]; strb r1,[r5,#oBattleObject_PanelY]`
-    commits the queued FuturePanel* into PanelX/PanelY. - The three `bl object_removePanelReserve / object_setCoordinatesFromPanels
-    / object_updateCollisionPanels` sequence is the standard "I''m moving to a new panel, sync everything"
-    chain used by battle object movers. - `ldr r0,[r7,#oAIAttackVars_Unk_2c]; tst r0,r0; beq loc_80EB172`
-    skips the column-pattern reaction when Unk_2c is zero. - `cmp r0,#0x31 / #0x23 / #0x33; beq loc_80EB16C`
-    lists exactly three "holy"/special column patterns that trigger sub_800F2FC, matching the in-game
-    boards that have unique reactions. - `bl battle_aiAttack_checkMysteryDataUnk_80F02A2; tst r0,r0; beq
-    loc_80EB180; mov r0,#3; bl object_setAnimation` shows that a "mystery data" condition forces animation
-    3 on the object. - `mov r0,#5; strh r0,[r7,#oAIAttackVars_Unk_10]; mov r0,#8; strh r0,[r7,#oAIAttackVars_Unk_00]`
-    resets the per-tick delay to 5 frames and writes the next AI-attack phase/state = 8. - The captured
-    exit r0 values (1, 2, 8) correspond to Unk_10 residue and the Unk_00=8 phase write.'
+  detail: '- `mov r0,#0xf; bl ClearAIDataUnk0x48Flag` clears a flag bitmask in AIData+0x48 at function entry. -
+    `ldrh r0,[r7,#oAIAttackVars_Unk_10]; sub r0,#1; strh r0,[r7,#oAIAttackVars_Unk_10]; bne locret_80EB188` shows
+    the function is gated on AIAttackVars.Unk_10 counting down to 0. - `ldrb r0,[r5,#oBattleObject_PanelX]; ldrb
+    r1,[r5,#oBattleObject_PanelY]; bl naviAi_changePanel_8013CC4` is a probabilistic panel-change call using the
+    object''s current panel coordinates. - `ldrb r0,[r5,#oBattleObject_FuturePanelX]; strb r0,[r5,#oBattleObject_PanelX];
+    ldrb r1,[r5,#oBattleObject_FuturePanelY]; strb r1,[r5,#oBattleObject_PanelY]` commits the queued FuturePanel*
+    into PanelX/PanelY. - The three `bl object_removePanelReserve / object_setCoordinatesFromPanels / object_updateCollisionPanels`
+    sequence is the standard "I''m moving to a new panel, sync everything" chain used by battle object movers. -
+    `ldr r0,[r7,#oAIAttackVars_Unk_2c]; tst r0,r0; beq loc_80EB172` skips the column-pattern reaction when Unk_2c
+    is zero. - `cmp r0,#0x31 / #0x23 / #0x33; beq loc_80EB16C` lists exactly three "holy"/special column patterns
+    that trigger sub_800F2FC, matching the in-game boards that have unique reactions. - `bl battle_aiAttack_checkMysteryDataUnk_80F02A2;
+    tst r0,r0; beq loc_80EB180; mov r0,#3; bl object_setAnimation` shows that a "mystery data" condition forces
+    animation 3 on the object. - `mov r0,#5; strh r0,[r7,#oAIAttackVars_Unk_10]; mov r0,#8; strh r0,[r7,#oAIAttackVars_Unk_00]`
+    resets the per-tick delay to 5 frames and writes the next AI-attack phase/state = 8. - The captured exit r0
+    values (1, 2, 8) correspond to Unk_10 residue and the Unk_00=8 phase write.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080EB128
@@ -59,33 +57,31 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^080eb128 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiAttack_applyPanelMove_80EB128
-  result: 8 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1 3; scn_n_r11_ai3 3; scn_st_r11_gs 1 3; scn_w4b_bxa_dustf3 3; scn_w4b_r9_c122 1 3;
-    story8 1 3
+  result: 8 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 3; scn_n_r11_ai3 3; scn_st_r11_gs 1 3; scn_w4b_bxa_dustf3 3; scn_w4b_r9_c122 1 3; story8 1
+    3
   predictions:
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: '1'
-    then: arg(ClearAIDataUnk0x48Flag, 0) == 0xF and after(AIData(BattleObject(r5).AIDataPtr).Flags) &
-      0xF == 0
+    then: arg(ClearAIDataUnk0x48Flag, 0) == 0xF and after(AIData(BattleObject(r5).AIDataPtr).Flags) & 0xF == 0
     round: 2
   - when: AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and out(r0) == AIAttackVars(r7).StepTimer
@@ -102,8 +98,7 @@ evidence:
   - when: AIAttackVars(r7).StepTimer == 1
     then: calls(object_setCoordinatesFromPanels) >= 1 and calls(object_updateCollisionPanels) >= 1
     round: 2
-  - when: AIAttackVars(r7).StepTimer == 1 and result(battle_aiAttack_checkMysteryDataUnk_80F02A2, 0) !=
-      0
+  - when: AIAttackVars(r7).StepTimer == 1 and result(battle_aiAttack_checkMysteryDataUnk_80F02A2, 0) != 0
     then: any_arg(object_setAnimation, 0, 3)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
@@ -112,9 +107,8 @@ evidence:
 open_questions:
 - Exact semantics of AIAttackVars.Unk_2c (object/animation/SFX handle passed to sub_800F2FC) and AIAttackVars.Unk_00
   (which downstream AI state value 8 means).
-- Why exactly the three column patterns 0x23, 0x31, 0x33 are singled out (one of the game's "holies" or
-  rare boards); would be settled by reading what GetBattlePanelColumnPattern returns and matching against
-  a board list.
+- Why exactly the three column patterns 0x23, 0x31, 0x33 are singled out (one of the game's "holies" or rare boards);
+  would be settled by reading what GetBattlePanelColumnPattern returns and matching against a board list.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -127,9 +121,13 @@ changes:
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick AI-attack step that finalises a panel move: clears an AI flag, may roll a panel
-    change under the object, commits the panel move (release reserve, sync coords/collision), plays a
-    column-pattern reaction, and resets the attack timer/phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick AI-attack step that finalises a panel move: clears an AI flag, may roll a panel change under the
+    object, commits the panel move (release reserve, sync coords/collision), plays a column-pattern reaction, and
+    resets the attack timer/phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

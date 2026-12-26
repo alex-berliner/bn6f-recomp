@@ -2,53 +2,49 @@ name: battle_initSpriteFromRelatedObject
 address: '0x080C11CC'
 kind: function
 status: confirmed
-summary: 'Sets up the sprite of a battle object that follows another object: loads sprite category 4,
-  index 0x10 without a shadow, takes the palette of its related object (RelatedObject1Ptr) and starts
-  animation 7. It then puts the object in the update state (CurState 4) and immediately runs battleObject_mirrorRelatedSpriteAndRunAction_80C1204,
+summary: 'Sets up the sprite of a battle object that follows another object: loads sprite category 4, index 0x10
+  without a shadow, takes the palette of its related object (RelatedObject1Ptr) and starts animation 7. It then
+  puts the object in the update state (CurState 4) and immediately runs battleObject_mirrorRelatedSpriteAndRunAction_80C1204,
   returning its result.'
-interface: (r5 = battle object, args r0=0x80 sprite ID, r1=4, r2=0x10) -> r0 = result of sub_80C1204;
-  object state word set to CUR_STATE_UPDATE
-details: 'Runs entirely on the battle object held in r5. It loads sprite 0x80 with parameters 4 and 0x10,
-  attaches animation data, and flags the sprite to render without a shadow. It then reads the related-object
-  pointer at oBattleObject_RelatedObject1Ptr, fetches that object''s sprite palette via sprite_getPalette,
-  and writes it onto this object with sprite_setPalette. Animation index 7 is selected, animation data
-  is (re)loaded, and sprite_update runs once. Finally the state/phase word oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  is set to CUR_STATE_UPDATE before tail-calling sub_80C1204. The palette copy suggests the sprite is
-  meant to visually match the related object (e.g. a shared effect or clone).
+interface: (r5 = battle object, args r0=0x80 sprite ID, r1=4, r2=0x10) -> r0 = result of sub_80C1204; object state
+  word set to CUR_STATE_UPDATE
+details: 'Runs entirely on the battle object held in r5. It loads sprite 0x80 with parameters 4 and 0x10, attaches
+  animation data, and flags the sprite to render without a shadow. It then reads the related-object pointer at oBattleObject_RelatedObject1Ptr,
+  fetches that object''s sprite palette via sprite_getPalette, and writes it onto this object with sprite_setPalette.
+  Animation index 7 is selected, animation data is (re)loaded, and sprite_update runs once. Finally the state/phase
+  word oBattleObject_CurStateActionPhaseAndPhaseInitialized is set to CUR_STATE_UPDATE before tail-calling sub_80C1204.
+  The palette copy suggests the sprite is meant to visually match the related object (e.g. a shared effect or clone).
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s sprite (ID
-  0x80, no shadow), copying the palette from its related object, then starts animation 7 and enters the
-  update state.
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s sprite (ID 0x80, no
+  shadow), copying the palette from its related object, then starts animation 7 and enters the update state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl sprite_load with r0=0x80, r1=4, r2=0x10 then sprite_loadAnimationData/sprite_noShadow: sprite
-    setup on r5''s object; ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; bl sprite_getPalette; bl sprite_setPalette:
-    palette copied from related object; mov r0,#7; bl sprite_setAnimation; bl sprite_loadAnimationData;
-    bl sprite_update: animation 7 started; str CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized:
-    hands object over to update state; Reached on the ''battlesweep'' recorded route: battle-mode effect/object
-    initializer'
+  detail: 'bl sprite_load with r0=0x80, r1=4, r2=0x10 then sprite_loadAnimationData/sprite_noShadow: sprite setup
+    on r5''s object; ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; bl sprite_getPalette; bl sprite_setPalette: palette
+    copied from related object; mov r0,#7; bl sprite_setAnimation; bl sprite_loadAnimationData; bl sprite_update:
+    animation 7 started; str CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized: hands object
+    over to update state; Reached on the ''battlesweep'' recorded route: battle-mode effect/object initializer'
   refs:
   - bn6f/asm/asm31.s:19901
   - 0x08002D8C sprite_getPalette
   - 0x080026E4 sprite_load
   - 0x080026A4 sprite_loadAnimationData
   reproduce: python3 tools/asmcat.py 0x080C11CC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initSpriteFromRelatedObject
-  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: '1'
@@ -59,8 +55,8 @@ evidence:
     then: calls(sprite_noShadow) == 1
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0
-    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0)
-      == result(sprite_getPalette, 0)
+    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0) == result(sprite_getPalette,
+      0)
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0
     then: after(BattleObject(r5).PaletteIndex) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex
@@ -81,9 +77,8 @@ open_questions:
 - Purpose of sub_80C1204 (the state handler entered next) is unknown
 - Which gameplay effect sprite 0x80 / animation 7 corresponds to (needs sprite data table)
 - What parameters 4 and 0x10 mean for sprite_load
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sprite
-  ID 0x80'': 0x80 is only the first argument (r0) of sprite_load; the sprite is selected by r1=4 (category)
-  and r2=0x10 (index)'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sprite ID 0x80'':
+  0x80 is only the first argument (r0) of sprite_load; the sprite is selected by r1=4 (category) and r2=0x10 (index)'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -100,10 +95,14 @@ changes:
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object''s sprite (ID 0x80, no shadow), copying the palette from
-    its related object, then starts animation 7 and enters the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object''s sprite (ID 0x80, no shadow), copying the palette from its related object,
+    then starts animation 7 and enters the update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C11CC

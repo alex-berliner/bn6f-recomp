@@ -2,32 +2,32 @@ name: battle_spawnAnimEffectFromSource_80CA4D8
 address: '0x080CA4D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnAnimEffectFromSource_80CA4D8. Spawns type 3 battle object 0x32 and
-  places it on the panel given in r0 (column) and r1 (row), with the element from r2 and the damage word
-  from r6. It gives the new object the alliance and facing direction of the source object in r5.'
+summary: 'Proposed name: battle_spawnAnimEffectFromSource_80CA4D8. Spawns type 3 battle object 0x32 and places it
+  on the panel given in r0 (column) and r1 (row), with the element from r2 and the damage word from r6. It gives
+  the new object the alliance and facing direction of the source object in r5.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnAnimEffectFromSource_80CA4D8.
-  Spawns a type 0x32 effect object at a panel and copies position, element and alliance or facing from
-  the source object.
+  Spawns a type 0x32 effect object at a panel and copies position, element and alliance or facing from the source
+  object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if one was obtained (no failed
-  spawn was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if one was obtained (no failed spawn
+  was tested).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CA4D8(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_playSideVariantAnim picks one of four animation variants for a battle object based on
-    its alliance and facing, then plays it through this helper. The helper therefore exists to create
-    the animation object for that source.
+  detail: battle_playSideVariantAnim picks one of four animation variants for a battle object based on its alliance
+    and facing, then plays it through this helper. The helper therefore exists to create the animation object for
+    that source.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CA4D8|battle_spawnAnimEffectFromSource_80CA4D8'
@@ -35,21 +35,19 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls object_spawnType3 with type 0x32, then writes panel X, panel Y, element and
-    a damage-counter disabler into the new object. It also copies the AllianceAndDirectionFlip halfword
-    from the source object (r5).
+  detail: The routine calls object_spawnType3 with type 0x32, then writes panel X, panel Y, element and a damage-counter
+    disabler into the new object. It also copies the AllianceAndDirectionFlip halfword from the source object (r5).
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnAnimEffectFromSource_80CA4D8
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
@@ -66,13 +64,13 @@ evidence:
     then: after(u32(result(object_spawnType3, 5) + 0x2c)) == r6
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType3,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact visual effect of type 0x32 is not shown in the context, so the effect kind is inferred from
-  the animation caller.
+- The exact visual effect of type 0x32 is not shown in the context, so the effect kind is inferred from the animation
+  caller.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -85,10 +83,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnAnimEffectFromSource_80CA4D8. Spawns a type 0x32 effect object
-    at a panel and copies position, element and alliance or facing from the source object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnAnimEffectFromSource_80CA4D8. Spawns a type 0x32 effect object at a panel and
+    copies position, element and alliance or facing from the source object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CA4D8

@@ -2,34 +2,33 @@ name: owPlayer_stepTowardTarget
 address: '0x0808F9C4'
 kind: function
 status: confirmed
-summary: 'Walks the overworld player toward a target point (halfword X and Y at offsets 0x12 and 0x14
-  of a state struct): turns the player toward it, moves each axis by 0x10000 when that axis is at least
-  0x10000 away (otherwise the axis keeps its value), and writes the resulting X and Y with Z = 0x400000.
-  Returns 1 if either axis moved this call, else 0.'
+summary: 'Walks the overworld player toward a target point (halfword X and Y at offsets 0x12 and 0x14 of a state
+  struct): turns the player toward it, moves each axis by 0x10000 when that axis is at least 0x10000 away (otherwise
+  the axis keeps its value), and writes the resulting X and Y with Z = 0x400000. Returns 1 if either axis moved
+  this call, else 0.'
 interface: (void) -> r0 = 1 if the player moved this call, 0 if already at target; no flags meaningful
-details: 'Loads a state struct pointer via off_808F5D4, which holds target X at +0x12 and target Y at
-  +0x14 (sign-extended to 32-bit fixed point). After calling sub_808FA38 (likely a state/tick helper),
-  it reads the player object''s current X/Y via ReadOWPlayerObjectCoords. For each axis, if |current -
-  target| >= 0x10000 it steps current by +/-0x10000 toward the target and sets a ''moved'' flag; otherwise
-  it clamps to exactly the target. Finally it writes the resulting (X, Y, Z=0x400000) via owPlayer_copyCoordsToNextCoords...,
-  which relocates the player object and mirrors coords into the shared player state. Returns nonzero when
-  at least one axis moved, zero when the player is already on target — a classic walk-until-arrive step
-  used inside the bus-boarding sequence.
+details: 'Loads a state struct pointer via off_808F5D4, which holds target X at +0x12 and target Y at +0x14 (sign-extended
+  to 32-bit fixed point). After calling sub_808FA38 (likely a state/tick helper), it reads the player object''s
+  current X/Y via ReadOWPlayerObjectCoords. For each axis, if |current - target| >= 0x10000 it steps current by
+  +/-0x10000 toward the target and sets a ''moved'' flag; otherwise it clamps to exactly the target. Finally it
+  writes the resulting (X, Y, Z=0x400000) via owPlayer_copyCoordsToNextCoords..., which relocates the player object
+  and mirrors coords into the shared player state. Returns nonzero when at least one axis moved, zero when the player
+  is already on target — a classic walk-until-arrive step used inside the bus-boarding sequence.
 
 
-  The summary before the check on recorded calls (2026-12-25): Steps the overworld player one 0x10000
-  unit per axis toward the target coords stored in the state struct (loaded via off_808F5D4), clamping
-  to the target when within one step, writes the new (X, Y, Z=0x400000) coords, and returns 1 if any axis
-  moved this frame or 0 if already on target.
+  The summary before the check on recorded calls (2026-12-25): Steps the overworld player one 0x10000 unit per axis
+  toward the target coords stored in the state struct (loaded via off_808F5D4), clamping to the target when within
+  one step, writes the new (X, Y, Z=0x400000) coords, and returns 1 if any axis moved this frame or 0 if already
+  on target.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: target X/Y read from struct fields +0x12/+0x14 (ldrh r1,[r5,#0x12]; ldr r1,[r5,#0x14]); step
-    size 0x10000 (dword_808FA34) applied add/sub per axis with clamp-to-target when within range; callees
-    ReadOWPlayerObjectCoords and owPlayer_copyCoords... confirm it repositions the overworld player object;
-    Z argument 0x40<<16 passed to the coordinate-setter on the final relocate call; sole caller busStation_runBusMoveSequence_controller_808F900
+  detail: target X/Y read from struct fields +0x12/+0x14 (ldrh r1,[r5,#0x12]; ldr r1,[r5,#0x14]); step size 0x10000
+    (dword_808FA34) applied add/sub per axis with clamp-to-target when within range; callees ReadOWPlayerObjectCoords
+    and owPlayer_copyCoords... confirm it repositions the overworld player object; Z argument 0x40<<16 passed to
+    the coordinate-setter on the final relocate call; sole caller busStation_runBusMoveSequence_controller_808F900
     fits a walk-into-the-bus scripted move
   refs:
   - bn6f/asm/asm25.s:206
@@ -38,48 +37,44 @@ evidence:
   - 0x0809E188 owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188
   - 0x0808FA38 sub_808FA38
   reproduce: python3 tools/asmcat.py 0x0808F9C4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The function does step the player toward target X/Y using 0x10000 step increments and writes Z=0x400000,
-    but the return is r4 (1 if either axis moved this call, 0 if already at target) — and importantly
-    the caller busStation_runBusMoveSequence_controller_808F900 uses this for the bus-boarding walk, so
-    the ''ow'' prefix fits. However, the proposed name mixes ''busStation'' which is caller-specific,
-    while the function itself is a generic ''step player toward target each frame'' helper; also the return
-    is whether movement occurred, not ''in progress''. A name like owPlayer_stepTowardTarget better reflects
-    the code.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The function
+    does step the player toward target X/Y using 0x10000 step increments and writes Z=0x400000, but the return is
+    r4 (1 if either axis moved this call, 0 if already at target) — and importantly the caller busStation_runBusMoveSequence_controller_808F900
+    uses this for the bus-boarding walk, so the ''ow'' prefix fits. However, the proposed name mixes ''busStation''
+    which is caller-specific, while the function itself is a generic ''step player toward target each frame'' helper;
+    also the return is whether movement occurred, not ''in progress''. A name like owPlayer_stepTowardTarget better
+    reflects the code.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_stepTowardTarget
-  result: 5 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 1 36 50 54 60 105 419 683 826; beastsp_r2b 1 11 26 37 48 102 116 129 150 160 246
-    404 431 526 532
+  result: 5 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 36 50 54 60 105 419 683 826; beastsp_r2b 1 11 26 37 48 102 116 129 150 160 246 404 431 526
+    532
   predictions:
   - when: '1'
     then: signed(arg(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188,
       0) - result(ReadOWPlayerObjectCoords, 0), 32) == (65536 if signed(u16(arg(owPlayer_turnTowardTarget_808FA38,
-      5) + 0x12) << 16, 32) - signed(result(ReadOWPlayerObjectCoords, 0), 32) >= 65536 else (-65536 if
-      signed(result(ReadOWPlayerObjectCoords, 0), 32) - signed(u16(arg(owPlayer_turnTowardTarget_808FA38,
-      5) + 0x12) << 16, 32) >= 65536 else 0))
+      5) + 0x12) << 16, 32) - signed(result(ReadOWPlayerObjectCoords, 0), 32) >= 65536 else (-65536 if signed(result(ReadOWPlayerObjectCoords,
+      0), 32) - signed(u16(arg(owPlayer_turnTowardTarget_808FA38, 5) + 0x12) << 16, 32) >= 65536 else 0))
     round: 2
   - when: '1'
     then: signed(arg(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188,
       1) - result(ReadOWPlayerObjectCoords, 1), 32) == (65536 if signed(u16(arg(owPlayer_turnTowardTarget_808FA38,
-      5) + 0x14) << 16, 32) - signed(result(ReadOWPlayerObjectCoords, 1), 32) >= 65536 else (-65536 if
-      signed(result(ReadOWPlayerObjectCoords, 1), 32) - signed(u16(arg(owPlayer_turnTowardTarget_808FA38,
-      5) + 0x14) << 16, 32) >= 65536 else 0))
+      5) + 0x14) << 16, 32) - signed(result(ReadOWPlayerObjectCoords, 1), 32) >= 65536 else (-65536 if signed(result(ReadOWPlayerObjectCoords,
+      1), 32) - signed(u16(arg(owPlayer_turnTowardTarget_808FA38, 5) + 0x14) << 16, 32) >= 65536 else 0))
     round: 2
   - when: '1'
     then: calls(owPlayer_turnTowardTarget_808FA38) == 1
     round: 2
   - when: '1'
-    then: arg(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188,
-      2) == 0x400000
+    then: arg(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188, 2) ==
+      0x400000
     round: 2
   - when: '1'
     then: out(r0) == (arg(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188,
@@ -92,12 +87,12 @@ open_questions:
 - exact meaning of sub_808FA38
 - whether other callers besides the bus station reuse this helper
 - semantics of the struct at off_808F5D4 fields +0x12/+0x14 beyond being target coords
-- The function does step the player toward target X/Y using 0x10000 step increments and writes Z=0x400000,
-  but the return is r4 (1 if either axis moved this call, 0 if already at target) — and importantly the
-  caller busStation_runBusMoveSequence_controller_808F900 uses this for the bus-boarding walk, so the
-  'ow' prefix fits. However, the proposed name mixes 'busStation' which is caller-specific, while the
-  function itself is a generic 'step player toward target each frame' helper; also the return is whether
-  movement occurred, not 'in progress'. A name like owPlayer_stepTowardTarget better reflects the code.
+- The function does step the player toward target X/Y using 0x10000 step increments and writes Z=0x400000, but the
+  return is r4 (1 if either axis moved this call, 0 if already at target) — and importantly the caller busStation_runBusMoveSequence_controller_808F900
+  uses this for the bus-boarding walk, so the 'ow' prefix fits. However, the proposed name mixes 'busStation' which
+  is caller-specific, while the function itself is a generic 'step player toward target each frame' helper; also
+  the return is whether movement occurred, not 'in progress'. A name like owPlayer_stepTowardTarget better reflects
+  the code.
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -114,11 +109,15 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Steps the overworld player one 0x10000 unit per axis toward the target coords stored
-    in the state struct (loaded via off_808F5D4), clamping to the target when within one step, writes
-    the new (X, Y, Z=0x400000) coords, and returns 1 if any axis moved this frame or 0 if already on target.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Steps the overworld player one 0x10000 unit per axis toward the target coords stored in the state struct
+    (loaded via off_808F5D4), clamping to the target when within one step, writes the new (X, Y, Z=0x400000) coords,
+    and returns 1 if any axis moved this frame or 0 if already on target.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_808F9C4

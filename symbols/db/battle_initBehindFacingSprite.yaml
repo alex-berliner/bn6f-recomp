@@ -2,60 +2,57 @@ name: battle_initBehindFacingSprite
 address: '0x080D6C04'
 kind: function
 status: confirmed
-summary: 'Initializes a battle object as a sprite placed behind its panel position relative to its facing,
-  raised in Z by the same distance: loads sprite category 0xC, index 0x31, with no shadow, animation 0
-  and palette 0, sets object flag 0x02, mirrors it to match its flip, and switches to the update state.'
-interface: (r5 = battle object) -> void; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to
-  CUR_STATE_UPDATE
-details: 'Operating on the battle object in r5, it first recomputes pixel X/Y from panel coordinates,
-  then reads the +1/-1 facing multiplier via object_getFrontDirection and adds -facing*0xC00000 to oBattleObject_X,
-  so the object is displaced (12 units in fixed point) opposite to the direction it faces; oBattleObject_Z
-  is set to 0xC00000. It then loads sprite resource (0x80, 0x31, 0xC) via sprite_load and sprite_noShadow,
-  sets oObjectHeader_Flags bit 2 (likely a no-collision/intangible flag), selects animation 0 (also copied
-  to CurAnimCopy) and palette 0, and mirrors the sprite according to object_getFlip. Finally it stores
-  CUR_STATE_UPDATE into the state/phase field so the object''s per-frame update takes over. No callers
-  are known, so which enemy/attack spawns this effect is unknown.
+summary: 'Initializes a battle object as a sprite placed behind its panel position relative to its facing, raised
+  in Z by the same distance: loads sprite category 0xC, index 0x31, with no shadow, animation 0 and palette 0, sets
+  object flag 0x02, mirrors it to match its flip, and switches to the update state.'
+interface: (r5 = battle object) -> void; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to CUR_STATE_UPDATE
+details: 'Operating on the battle object in r5, it first recomputes pixel X/Y from panel coordinates, then reads
+  the +1/-1 facing multiplier via object_getFrontDirection and adds -facing*0xC00000 to oBattleObject_X, so the
+  object is displaced (12 units in fixed point) opposite to the direction it faces; oBattleObject_Z is set to 0xC00000.
+  It then loads sprite resource (0x80, 0x31, 0xC) via sprite_load and sprite_noShadow, sets oObjectHeader_Flags
+  bit 2 (likely a no-collision/intangible flag), selects animation 0 (also copied to CurAnimCopy) and palette 0,
+  and mirrors the sprite according to object_getFlip. Finally it stores CUR_STATE_UPDATE into the state/phase field
+  so the object''s per-frame update takes over. No callers are known, so which enemy/attack spawns this effect is
+  unknown.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object initializer that offsets
-  the object behind its facing using front-direction math, loads sprite 0x80 with no shadow/animation
-  0/palette 0, sets the no-shadow/intangible flag bit, mirrors via object_getFlip, and transitions to
-  CUR_STATE_UPDATE.
+  The summary before the check on recorded calls (2026-12-25): Battle-object initializer that offsets the object
+  behind its facing using front-direction math, loads sprite 0x80 with no shadow/animation 0/palette 0, sets the
+  no-shadow/intangible flag bit, mirrors via object_getFlip, and transitions to CUR_STATE_UPDATE.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'neg r0,r0; mul with 0xC00000; add into [r5,#oBattleObject_X] then str 0xC00000 to Z: repositions
-    object behind its facing; mov r0,#0x80 / r1=0xc / r2=0x31 then bl sprite_load followed by sprite_noShadow:
-    loads a shadowless sprite resource; ldrb r0,[r5,#oObjectHeader_Flags]; orr #2; strb: sets flag bit
-    2 on the object header; cur anim/copies zeroed, sprite_setAnimation(0), sprite_loadAnimationData,
-    sprite_setPalette(0), sprite_setFlip(object_getFlip()): full sprite (re)initialization; str CUR_STATE_UPDATE
-    to the state field and pop {pc}: typical tail of a state-entry function'
+  detail: 'neg r0,r0; mul with 0xC00000; add into [r5,#oBattleObject_X] then str 0xC00000 to Z: repositions object
+    behind its facing; mov r0,#0x80 / r1=0xc / r2=0x31 then bl sprite_load followed by sprite_noShadow: loads a
+    shadowless sprite resource; ldrb r0,[r5,#oObjectHeader_Flags]; orr #2; strb: sets flag bit 2 on the object header;
+    cur anim/copies zeroed, sprite_setAnimation(0), sprite_loadAnimationData, sprite_setPalette(0), sprite_setFlip(object_getFlip()):
+    full sprite (re)initialization; str CUR_STATE_UPDATE to the state field and pop {pc}: typical tail of a state-entry
+    function'
   refs:
   - bn6f/asm/asm31.s:66663
   - 0x0800E456 object_getFlip
   - 0x0800E2CA object_getFrontDirection
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080D6C04
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary''s ''object behind its own facing'' framing fits: object_setCoordinatesFromPanels is
-    called, then -facing*0xC00000 is added to oBattleObject_X and oBattleObject_Z is set to 0xC00000 (offset
-    behind). Sprite 0x80, no shadow, animation 0, palette 0, flip mirroring, and CUR_STATE_UPDATE write
-    are all confirmed in the asm. Minor inaccuracies: sprite_loadAnimationData is also called (not just
-    sprite_load), and the bit set is #2 of oObjectHeader_Flags (animation 0 is also written to CurAnimCopy,
-    so that part is right).; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary''s
+    ''object behind its own facing'' framing fits: object_setCoordinatesFromPanels is called, then -facing*0xC00000
+    is added to oBattleObject_X and oBattleObject_Z is set to 0xC00000 (offset behind). Sprite 0x80, no shadow,
+    animation 0, palette 0, flip mirroring, and CUR_STATE_UPDATE write are all confirmed in the asm. Minor inaccuracies:
+    sprite_loadAnimationData is also called (not just sprite_load), and the bit set is #2 of oObjectHeader_Flags
+    (animation 0 is also written to CurAnimCopy, so that part is right).; run wf investigate investigate-20261018-223614;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initBehindFacingSprite
-  result: 9 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2; scn_c11_2 1; scn_c12_1 1
   predictions:
   - when: '1'
@@ -90,15 +87,13 @@ open_questions:
 - Which caller spawns this (attack/effect id) and what sprite 0x80 depicts
 - Exact meaning of ObjectHeader_Flags bit 2
 - Coordinate fixed-point format, to confirm the 12-unit displacement and Z meaning
-- 'The summary''s ''object behind its own facing'' framing fits: object_setCoordinatesFromPanels is called,
-  then -facing*0xC00000 is added to oBattleObject_X and oBattleObject_Z is set to 0xC00000 (offset behind).
-  Sprite 0x80, no shadow, animation 0, palette 0, flip mirroring, and CUR_STATE_UPDATE write are all confirmed
-  in the asm. Minor inaccuracies: sprite_loadAnimationData is also called (not just sprite_load), and
-  the bit set is #2 of oObjectHeader_Flags (animation 0 is also written to CurAnimCopy, so that part is
-  right).'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''loads
-  sprite 0x80'': 0x80 is only the first argument (r0) of sprite_load; the sprite is selected by r1=0xC
-  and r2=0x31'
+- 'The summary''s ''object behind its own facing'' framing fits: object_setCoordinatesFromPanels is called, then
+  -facing*0xC00000 is added to oBattleObject_X and oBattleObject_Z is set to 0xC00000 (offset behind). Sprite 0x80,
+  no shadow, animation 0, palette 0, flip mirroring, and CUR_STATE_UPDATE write are all confirmed in the asm. Minor
+  inaccuracies: sprite_loadAnimationData is also called (not just sprite_load), and the bit set is #2 of oObjectHeader_Flags
+  (animation 0 is also written to CurAnimCopy, so that part is right).'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''loads sprite
+  0x80'': 0x80 is only the first argument (r0) of sprite_load; the sprite is selected by r1=0xC and r2=0x31'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -111,11 +106,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object initializer that offsets the object behind its facing using front-direction
-    math, loads sprite 0x80 with no shadow/animation 0/palette 0, sets the no-shadow/intangible flag bit,
-    mirrors via object_getFlip, and transitions to CUR_STATE_UPDATE.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object initializer that offsets the object behind its facing using front-direction math, loads sprite
+    0x80 with no shadow/animation 0/palette 0, sets the no-shadow/intangible flag bit, mirrors via object_getFlip,
+    and transitions to CUR_STATE_UPDATE.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6C04

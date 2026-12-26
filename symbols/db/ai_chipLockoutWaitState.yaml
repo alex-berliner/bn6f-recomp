@@ -2,50 +2,46 @@ name: ai_chipLockoutWaitState
 address: '0x08089ACA'
 kind: function
 status: confirmed
-summary: AI state handler that waits while the chip lockout timer runs. When the timer expires it runs
-  chat script 0xC, restarts the lockout at 30 frames and switches the AI state byte to 0x68; it always
-  returns 1.
+summary: AI state handler that waits while the chip lockout timer runs. When the timer expires it runs chat script
+  0xC, restarts the lockout at 30 frames and switches the AI state byte to 0x68; it always returns 1.
 interface: (r5 = AIData struct pointer, r0 unused on entry) -> r0 = 1 always; flags from battle_tickChipLockout
   used internally
-details: 'Per-frame AI step returning 1 (continue/handled). Calls battle_tickChipLockout, which decrements
-  AIData+0x18 and reports whether it reached zero; if not, the function does nothing else and returns
-  1. When the lockout expires it calls sub_8089CA4 with r0=0xC (unknown — likely queues an AI action/command),
-  writes 0x1E back to AIData+0x18 so the 30-frame lockout restarts, and stores byte 0x68 to AIData+0x00
-  to select the next AI state. The r4-r7 push/pop is vestigial. Runs on the beastsp recorded route, i.e.
-  during battle AI updates.
+details: 'Per-frame AI step returning 1 (continue/handled). Calls battle_tickChipLockout, which decrements AIData+0x18
+  and reports whether it reached zero; if not, the function does nothing else and returns 1. When the lockout expires
+  it calls sub_8089CA4 with r0=0xC (unknown — likely queues an AI action/command), writes 0x1E back to AIData+0x18
+  so the 30-frame lockout restarts, and stores byte 0x68 to AIData+0x00 to select the next AI state. The r4-r7 push/pop
+  is vestigial. Runs on the beastsp recorded route, i.e. during battle AI updates.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI state handler that idles while the chip
-  lockout timer runs, then on expiry performs an action, restarts the 30-frame lockout, and switches the
-  AI state to 0x68.
+  The summary before the check on recorded calls (2026-12-25): AI state handler that idles while the chip lockout
+  timer runs, then on expiry performs an action, restarts the 30-frame lockout, and switches the AI state to 0x68.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_tickChipLockout_8089CB4; beq loc_8089AE4 — return 1 without changes while the lockout
-    timer is still counting; bl ai_setAIDataUnk18_8089CB4-path: mov r0,#0x1e — reloads AIData+0x18 (ChipLockoutTimer)
-    with 30 frames on expiry; strb r0(=0x68),[r5] — writes 0x68 to AIData+0x00, the AI state/state byte;
-    mov r0,#0xc; bl sub_8089CA4 — unknown side action taken once when the lockout lapses; always mov r0,#1
-    before pop — a boolean ''still busy/continue'' return typical of AI step handlers'
+  detail: 'bl battle_tickChipLockout_8089CB4; beq loc_8089AE4 — return 1 without changes while the lockout timer
+    is still counting; bl ai_setAIDataUnk18_8089CB4-path: mov r0,#0x1e — reloads AIData+0x18 (ChipLockoutTimer)
+    with 30 frames on expiry; strb r0(=0x68),[r5] — writes 0x68 to AIData+0x00, the AI state/state byte; mov r0,#0xc;
+    bl sub_8089CA4 — unknown side action taken once when the lockout lapses; always mov r0,#1 before pop — a boolean
+    ''still busy/continue'' return typical of AI step handlers'
   refs:
   - bn6f/asm/asm23.s:1477
   - 0x08089CB0 ai_setAIDataUnk18_8089CB0
   - 0x08089CB4 battle_tickChipLockout_8089CB4
   - 0x08089CA4 sub_8089CA4
   reproduce: python3 tools/asmcat.py 0x08089ACA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chipLockoutWaitState
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 31 62; beastsp_r2b 1 2 31 62
   predictions:
   - when: result(battle_tickChipLockout_8089CB4, 0) != 0
@@ -84,10 +80,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI state handler that idles while the chip lockout timer runs, then on expiry performs
-    an action, restarts the 30-frame lockout, and switches the AI state to 0x68.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI state handler that idles while the chip lockout timer runs, then on expiry performs an action, restarts
+    the 30-frame lockout, and switches the AI state to 0x68.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8089ACA

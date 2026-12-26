@@ -4,46 +4,43 @@ kind: function
 status: confirmed
 summary: 'Sets up a battle actor''s extras: spawns its owned companion object through battleObject_spawnOwnedObjectOnce_810DCCE,
   then loads ExtraWord60 and ExtraWord64 from a table indexed by the actor''s AI version.'
-interface: (r0 = battle object pointer, r5 = battle object pointer used implicitly) -> no return value;
-  flags unspecified
-details: 'Calls sub_810DCCE to lazily instantiate the type-4 auxiliary entity and cache its handle at
-  ExtraVars+8. Reads the battle object''s AI data pointer and version byte, then indexes the table at
-  byte_810D964 using that version. Stores the selected first table byte at ExtraVars and the byte six
-  positions later at ExtraVars+4. No callers are known, so the exact lifecycle role and broader initialization
-  contract remain unclear.
+interface: (r0 = battle object pointer, r5 = battle object pointer used implicitly) -> no return value; flags unspecified
+details: 'Calls sub_810DCCE to lazily instantiate the type-4 auxiliary entity and cache its handle at ExtraVars+8.
+  Reads the battle object''s AI data pointer and version byte, then indexes the table at byte_810D964 using that
+  version. Stores the selected first table byte at ExtraVars and the byte six positions later at ExtraVars+4. No
+  callers are known, so the exact lifecycle role and broader initialization contract remain unclear.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s auxiliary
-  entity and loads version-specific ExtraVars values.
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s auxiliary entity and
+  loads version-specific ExtraVars values.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 3 and 6 for versions 0 to
-  5 (three calls cannot cover all six versions).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 3 and 6 for versions 0 to 5 (three calls
+  cannot cover all six versions).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: The function unconditionally calls sub_810DCCE before accessing the battle object's AIDataPtr.;
-    The version byte at oAIData_Version_16 indexes byte_810D964, whose entries contain pairs separated
-    by six bytes.; The loaded values are written to oBattleObject_ExtraVars and oBattleObject_ExtraVars+4.;
-    sub_810DCCE is documented as caching the auxiliary entity handle at ExtraVars+8.
+  detail: The function unconditionally calls sub_810DCCE before accessing the battle object's AIDataPtr.; The version
+    byte at oAIData_Version_16 indexes byte_810D964, whose entries contain pairs separated by six bytes.; The loaded
+    values are written to oBattleObject_ExtraVars and oBattleObject_ExtraVars+4.; sub_810DCCE is documented as caching
+    the auxiliary entity handle at ExtraVars+8.
   refs:
   - bn6f/asm/dat31.s:2414
   - 0x0810DCCE sub_810DCCE
   reproduce: python3 tools/asmcat.py 0x0810D940
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-024121'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-024121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleInitObjectExtraVarsFromVersion
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; story6 1; story9 1
   predictions:
   - when: '1'
@@ -80,10 +77,13 @@ changes:
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object''s auxiliary entity and loads version-specific ExtraVars
-    values.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object''s auxiliary entity and loads version-specific ExtraVars values.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810D940

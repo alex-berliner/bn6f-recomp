@@ -4,23 +4,22 @@ kind: function
 previous_names:
 - sub_81065A8
 status: confirmed
-summary: 'Proposed name: aiAttack_pickPanelInPreferredColumns_81065A8. Attack step that returns a target
-  panel (column in r0, row in r1) using the two columns preferred for the attacker''s side (6 and 5 for
-  alliance 0, 1 and 2 for alliance 1). When TimerOrCycles equals SubStepIndex, it can return the target
-  object''s panel after checking that it is valid. Otherwise the filtered panels of both columns are collected,
-  shuffled with the primary RNG, and one differing from the current TargetPanelX/Y is picked.'
+summary: 'Proposed name: aiAttack_pickPanelInPreferredColumns_81065A8. Attack step that returns a target panel (column
+  in r0, row in r1) using the two columns preferred for the attacker''s side (6 and 5 for alliance 0, 1 and 2 for
+  alliance 1). When TimerOrCycles equals SubStepIndex, it can return the target object''s panel after checking that
+  it is valid. Otherwise the filtered panels of both columns are collected, shuffled with the primary RNG, and one
+  differing from the current TargetPanelX/Y is picked.'
 details: 'Body (asm31.s): byte compares, object_isValidPanel on the stored panel, a <= 1 loop over dword_810665C[Alliance*2
   + i]. The doc''s "(byte shuffle)" wording did not show a Shuffle call — it is byte-field bookkeeping.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickPanelInPreferredColumns_81065A8.
-  Falzar panel-state step: byte fields in AIAttackVars (Unk_0d/0e, the panel bytes at Unk_2c+0x12/0x13
-  via object_isValidPanel) and an alliance-indexed byte table dword_810665C; no RNG call itself.
+  Falzar panel-state step: byte fields in AIAttackVars (Unk_0d/0e, the panel bytes at Unk_2c+0x12/0x13 via object_isValidPanel)
+  and an alliance-indexed byte table dword_810665C; no RNG call itself.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Falzar; r0 = 0 if none; the
-  returned panel is in the two preferred columns; the target object''s panel is returned only when it
-  is in those columns.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Falzar; r0 = 0 if none; the returned
+  panel is in the two preferred columns; the target object''s panel is returned only when it is in those columns.
 
   '
 evidence:
@@ -31,8 +30,8 @@ evidence:
   result: the byte-field body above; grep for Shuffle/GetPositive/GetRNG in the body is empty
 - method: caller-analysis
   date: '2026-12-16'
-  detail: ai_attackCycleRepeatStep strikes a target panel over several cycles, and this function selects
-    that panel, so it fits as the selection helper of that step.
+  detail: ai_attackCycleRepeatStep strikes a target panel over several cycles, and this function selects that panel,
+    so it fits as the selection helper of that step.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81065A8|aiAttack_pickPanelInPreferredColumns_81065A8'
@@ -40,21 +39,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-16'
-  detail: The code first tests whether the target object's panel is valid and lies in one of the two alliance
-    columns from dword_810665C. Otherwise it collects matching panels from both columns with object_getPanelsInColumnFiltered,
+  detail: The code first tests whether the target object's panel is valid and lies in one of the two alliance columns
+    from dword_810665C. Otherwise it collects matching panels from both columns with object_getPanelsInColumnFiltered,
     shuffles them with ShuffleByteList_PrimaryRNG, and returns the first one that matches the target coordinates.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_pickPanelInPreferredColumns_81065A8
-  result: 6 predictions held on every call that met their condition (23 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (23 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; scn_c11_1 1 2 4 7; scn_c11_7 1; scn_hp_r11_falzar 1 13; scn_sb_r11_1 1; scn_w4b_bxa_dustf3
     1 2 3 5 12; scn_w4p_cs2 1 3; scn_w4p_cs4 1; scn_w4p_cs5 1 2 3 6 8; scn_w4p_cs6 1
   predictions:
@@ -65,13 +63,12 @@ evidence:
     then: out(r0) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX and out(r1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
     round: 2
   - when: calls(object_getPanelsInColumnFiltered) == 0
-    then: AIAttackVars(r7).TimerOrCycles == AIAttackVars(r7).SubStepIndex and calls(object_isValidPanel)
-      == 1 and calls(ShuffleByteList_PrimaryRNG) == 0
+    then: AIAttackVars(r7).TimerOrCycles == AIAttackVars(r7).SubStepIndex and calls(object_isValidPanel) == 1 and
+      calls(ShuffleByteList_PrimaryRNG) == 0
     round: 2
   - when: calls(object_getPanelsInColumnFiltered) > 0
-    then: calls(object_getPanelsInColumnFiltered) == 2 and arg(object_getPanelsInColumnFiltered, 0) ==
-      (6 if BattleObject(r5).Alliance == 0 else 1) and any_arg(object_getPanelsInColumnFiltered, 0, 5
-      if BattleObject(r5).Alliance == 0 else 2)
+    then: calls(object_getPanelsInColumnFiltered) == 2 and arg(object_getPanelsInColumnFiltered, 0) == (6 if BattleObject(r5).Alliance
+      == 0 else 1) and any_arg(object_getPanelsInColumnFiltered, 0, 5 if BattleObject(r5).Alliance == 0 else 2)
     round: 2
   - when: calls(object_getPanelsInColumnFiltered) > 0 and out(r0) != 0
     then: calls(ShuffleByteList_PrimaryRNG) == 1
@@ -100,9 +97,13 @@ changes:
   where: bn6f 99a9ba81
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickPanelInPreferredColumns_81065A8. Falzar panel-state step:
-    byte fields in AIAttackVars (Unk_0d/0e, the panel bytes at Unk_2c+0x12/0x13 via object_isValidPanel)
-    and an alliance-indexed byte table dword_810665C; no RNG call itself.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickPanelInPreferredColumns_81065A8. Falzar panel-state step: byte fields in AIAttackVars
+    (Unk_0d/0e, the panel bytes at Unk_2c+0x12/0x13 via object_isValidPanel) and an alliance-indexed byte table
+    dword_810665C; no RNG call itself.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

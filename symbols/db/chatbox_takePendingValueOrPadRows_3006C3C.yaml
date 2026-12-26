@@ -2,44 +2,44 @@ name: chatbox_takePendingValueOrPadRows_3006C3C
 address: '0x03006C3C'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_takePendingValueOrPadRows_3006C3C. Chatbox row padding, with p the pointer
-  at r10+0x38: when word p+0x30 is zero, it calls chatbox_addOffsetToRow with r1 = 0 repeatedly while
-  r5 (signed) is below byte p+1, then returns with r3 = 0.'
-details: 'Earlier reading by a model, judged not quite right: Returns the next pending output value from
-  a row counter, or emits blank chatbox rows until the requested row count is reached.
+summary: 'Proposed name: chatbox_takePendingValueOrPadRows_3006C3C. Chatbox row padding, with p the pointer at r10+0x38:
+  when word p+0x30 is zero, it calls chatbox_addOffsetToRow with r1 = 0 repeatedly while r5 (signed) is below byte
+  p+1, then returns with r3 = 0.'
+details: 'Earlier reading by a model, judged not quite right: Returns the next pending output value from a row counter,
+  or emits blank chatbox rows until the requested row count is reached.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: chatbox_takePendingValueOrPadRows_3006C3C.
-  With p = the pointer at r10+0x38: if word p+0x30 is nonzero, subtracts 1 from it and from word p+0x34
-  and returns word p+0x2C in r0. Otherwise calls chatbox_addOffsetToRow with r1 = 0 while r5 < byte p+1
-  (byte zero-extended, signed compare), then sets r3 = 0.
+  With p = the pointer at r10+0x38: if word p+0x30 is nonzero, subtracts 1 from it and from word p+0x34 and returns
+  word p+0x2C in r0. Otherwise calls chatbox_addOffsetToRow with r1 = 0 while r5 < byte p+1 (byte zero-extended,
+  signed compare), then sets r3 = 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If a pending counter at state+0x30 is nonzero, it decrements the counter and returns the value
-    at state+0x2c. Otherwise it loops calling chatbox_addOffsetToRow until the row index in r5 reaches
-    the row count stored at state+1, then returns 0 in r3.
+  detail: If a pending counter at state+0x30 is nonzero, it decrements the counter and returns the value at state+0x2c.
+    Otherwise it loops calling chatbox_addOffsetToRow until the row index in r5 reaches the row count stored at
+    state+1, then returns 0 in r3.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_3006A5E, which is also a neighbour of sub_3006C38 and sub_3006B94's
-    text-drawing group, so it fits as a step of the same text output path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006C3C|textGfx_stepRowOutputOrPad_3006C3C'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_3006A5E, which is also a neighbour of sub_3006C38 and sub_3006B94's text-drawing
+    group, so it fits as a step of the same text output path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006C3C|textGfx_stepRowOutputOrPad_3006C3C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r4, [r4,#0x38]`, `ldr r1, [r4,#0x30]`, `tst r1, r1`, `beq loc_3006C5E` selects the path.
-    The nonzero path stores r1 - 1 to +0x30, decrements the word at +0x34, then does `ldr r0, [r4,#0x2c]`
-    and returns. loc_3006C5E loads byte +1 into r8, loops `cmp r5, r8` / `bge` around `bl chatbox_addOffsetToRow`
-    with r1 = 0, then does `mov r3, #0`.'
+  detail: '`ldr r4, [r4,#0x38]`, `ldr r1, [r4,#0x30]`, `tst r1, r1`, `beq loc_3006C5E` selects the path. The nonzero
+    path stores r1 - 1 to +0x30, decrements the word at +0x34, then does `ldr r0, [r4,#0x2c]` and returns. loc_3006C5E
+    loads byte +1 into r8, loops `cmp r5, r8` / `bge` around `bl chatbox_addOffsetToRow` with r1 = 0, then does
+    `mov r3, #0`.'
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: '`ldr r1, [r4,#0x30]` and `tst` select the path. The nonzero path decrements p+0x30 and p+0x34,
-    then loads p+0x2C into r0.'
+  detail: '`ldr r1, [r4,#0x30]` and `tst` select the path. The nonzero path decrements p+0x30 and p+0x34, then loads
+    p+0x2C into r0.'
   refs:
   - cport/src/game/asm38.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006C3C' bn6f | grep -v '// symdb:'
@@ -52,16 +52,14 @@ evidence:
   - cport/src/game/asm38.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_takePendingValueOrPadRows_3006C3C
-  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1 8; scn_w4b_bxa_dustf3 1 451; scn_w4b_r9_c122 1 62; scn_w4m_cs_ug 1 111; scn_w4m_unl
-    1 14
+  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 8; scn_w4b_bxa_dustf3 1 451; scn_w4b_r9_c122 1 62; scn_w4m_cs_ug 1 111; scn_w4m_unl 1 14
   predictions:
   - when: u32(u32(r10 + 0x38) + 0x30) == 0
     then: calls(chatbox_addOffsetToRow) == max(u8(u32(r10 + 0x38) + 1) - signed(r5, 32), 0)
@@ -76,8 +74,8 @@ evidence:
     then: out(r3) == 0
     round: 2
 open_questions:
-- The context does not show what the fields at +0x01, +0x2C, +0x30 and +0x34 mean, or what the returned
-  word is used for.
+- The context does not show what the fields at +0x01, +0x2C, +0x30 and +0x34 mean, or what the returned word is
+  used for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -102,13 +100,17 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chatbox_takePendingValueOrPadRows_3006C3C. With p = the pointer at r10+0x38:
-    if word p+0x30 is nonzero, subtracts 1 from it and from word p+0x34 and returns word p+0x2C in r0.
-    Otherwise calls chatbox_addOffsetToRow with r1 = 0 while r5 < byte p+1 (byte zero-extended, signed
-    compare), then sets r3 = 0.; taken out as wrong against the assembly: that the padding happens only
-    when word p+0x30 is zero, and the return with r3 = 0 when it is not'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chatbox_takePendingValueOrPadRows_3006C3C. With p = the pointer at r10+0x38: if word p+0x30
+    is nonzero, subtracts 1 from it and from word p+0x34 and returns word p+0x2C in r0. Otherwise calls chatbox_addOffsetToRow
+    with r1 = 0 while r5 < byte p+1 (byte zero-extended, signed compare), then sets r3 = 0.; taken out as wrong
+    against the assembly: that the padding happens only when word p+0x30 is zero, and the return with r3 = 0 when
+    it is not'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_3006C3C

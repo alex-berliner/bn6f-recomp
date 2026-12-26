@@ -2849,7 +2849,7 @@ Next sub_800F7D4(void) {
     return DONE;
 }
 
-/* ── sub_800F806 ── */
+/* ── battle_getObjectListSlotCode_800F806 ── */
 /* Looks up `object` in the 6-entry BattleObjectList of the battle state.
  * Returns the byte at byte_800F828[slot], where slot is the matching index,
  * or 6 if the object is not in the list. Entry 6 is 0xFF, the "not found" value. */
@@ -2866,8 +2866,8 @@ u32 battle_object_slot_code(u32 object) {
     return byte_800F828[slot];
 }
 
-/* sub_800F806(r5 = object) -> r0 */
-Next sub_800F806(void) {
+/* battle_getObjectListSlotCode_800F806(r5 = object) -> r0 */
+Next battle_getObjectListSlotCode_800F806(void) {
     R0 = battle_object_slot_code(R5);
     RETURN_TO_CALLER();
 }

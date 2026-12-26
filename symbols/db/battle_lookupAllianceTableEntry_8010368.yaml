@@ -2,33 +2,33 @@ name: battle_lookupAllianceTableEntry_8010368
 address: '0x08010368'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_lookupAllianceTableEntry_8010368. Returns in r2 and r3 a pair of words
-  for a battle object from a ROM table at 0x8010388, with one 8-byte entry per alliance. An object with
-  object flag 0x10 uses a second table 0x10 bytes further on.'
+summary: 'Proposed name: battle_lookupAllianceTableEntry_8010368. Returns in r2 and r3 a pair of words for a battle
+  object from a ROM table at 0x8010388, with one 8-byte entry per alliance. An object with object flag 0x10 uses
+  a second table 0x10 bytes further on.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_lookupAllianceTableEntry_8010368.
-  Looks up a pair of table words for a battle object, choosing the table by its alliance and by whether
-  it has object flag 0x10.
+  Looks up a pair of table words for a battle object, choosing the table by its alliance and by whether it has object
+  flag 0x10.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8010368(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_getFlag, tests bit 0x10, adds 0x10 to the table base when the bit
-    is set, then indexes by the object's alliance byte times 8 and loads two words from byte_8010388.
+  detail: The function calls object_getFlag, tests bit 0x10, adds 0x10 to the table base when the bit is set, then
+    indexes by the object's alliance byte times 8 and loads two words from byte_8010388.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_findPanelInAllianceDir uses this function while searching a row or column in the direction
-    tied to the object's alliance, so the table likely gives per-alliance direction data.
+  detail: battle_findPanelInAllianceDir uses this function while searching a row or column in the direction tied
+    to the object's alliance, so the table likely gives per-alliance direction data.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010368|battle_lookupAllianceTableEntry_8010368'
@@ -36,19 +36,18 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_lookupAllianceTableEntry_8010368
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; beastsp_r8 1; scn_bx_tengu 118; scn_bx_tom 460; scn_nc_3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: BattleObject(r5).Alliance <= 1
-    then: out(r2) == (0 if result(object_getFlag, 0) & 0x10 else 0x10) + 0x20 * BattleObject(r5).Alliance
-      and out(r3) == 0x0F8800A0 - 0x20 * BattleObject(r5).Alliance
+    then: out(r2) == (0 if result(object_getFlag, 0) & 0x10 else 0x10) + 0x20 * BattleObject(r5).Alliance and out(r3)
+      == 0x0F8800A0 - 0x20 * BattleObject(r5).Alliance
     round: 2
   - when: '1'
     then: out(r1) == 0x8010388 + (0x10 if result(object_getFlag, 0) & 0x10 else 0) + 8 * BattleObject(r5).Alliance
@@ -77,10 +76,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_lookupAllianceTableEntry_8010368. Looks up a pair of table words
-    for a battle object, choosing the table by its alliance and by whether it has object flag 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_lookupAllianceTableEntry_8010368. Looks up a pair of table words for a battle object,
+    choosing the table by its alliance and by whether it has object flag 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8010368

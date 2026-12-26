@@ -2,29 +2,28 @@ name: classifyActiveChipElements_8028E4C
 address: '0x08028E4C'
 kind: function
 status: confirmed
-summary: 'Scans the chips selected on the Custom screen to record which go together: the common chip code
-  goes to screen-state byte +9 (0x1A if only * or no codes, 0xFF as the mixed-code marker) and the common
-  chip ID to halfword +0x20 (0xFFFF if none, 0xFFFE as the mixed-ID marker). Chips with code 0x1B or 0x1C
-  count toward neither; their code is stored in byte +0xA, which is otherwise 0.'
-interface: 'void sub_8028E4C(void);  /* inputs: r2 r4 r5 r6 r7 r10 lr; outputs: r2 r3 r4 r5 r6 r7; clobbers
-  r0 r1 r3 lr */'
-details: "Operates on a caller-supplied struct in r5. Reads [r5+8] as a count of active chips, then\n\
-  iterates chip indices starting at offset 0x48 in the struct. For each chip it calls\ngetLocOfActiveChips_8027E1C\
-  \ to obtain a chip pointer; if [ptr] is non-zero the chip is\nskipped. Otherwise it calls getChipID_802A54E\
-  \ on the chip's id and splits it:\n  - bits >>9 become the element code (r1)\n  - low byte becomes a\
-  \ chip-id discriminator (r0, after the masked shift)\nSkips chips for which chipIDIs13f_8029FF4 returns\
-  \ true. Writes back into r5:\n  - [r5+0xA] = element code if it falls in range \"0x1B-0x1C\" (else left\
-  \ at 0)\n  - [r5+9]   = element-code candidate from the 0x1A-family classifier (initialised to 0x1A,\n\
-  \               overwritten with the first non-0x1A code, or set to 0xFF if two different\n        \
-  \       codes are seen)\n  - [r5+0x20] = u16 sentinel built from r0 (low-byte chip id): -1 sentinel\
-  \ until the first\n               chip sets r6 to its low byte; matching low bytes leave it, mismatches\
-  \ set\n               it to -2. Initial value is \"0:\" style sentinel -1 (no match).\nr4 is the per-chip\
-  \ offset counter (starts at 0x48, increments by 1). r3 is the loop counter\nread from [r5+8]. All loop\
-  \ branches and sentinels are derived purely from the decoded\nchip id, no other r5 fields are touched.\n\
-  \nThe summary before the check on recorded calls (2026-12-25): Walks r5's chip list, classifying chips\
-  \ by element/ID and writing element code and ID sentinel back to r5.\n\nRead from the code, not shown\
-  \ by the recorded calls tested on 2026-12-25: skipping entries whose first byte is nonzero; skipping\
-  \ chips rejected by chipIDIs13f; 0xFFFE whenever IDs differ.\n"
+summary: 'Scans the chips selected on the Custom screen to record which go together: the common chip code goes to
+  screen-state byte +9 (0x1A if only * or no codes, 0xFF as the mixed-code marker) and the common chip ID to halfword
+  +0x20 (0xFFFF if none, 0xFFFE as the mixed-ID marker). Chips with code 0x1B or 0x1C count toward neither; their
+  code is stored in byte +0xA, which is otherwise 0.'
+interface: 'void sub_8028E4C(void);  /* inputs: r2 r4 r5 r6 r7 r10 lr; outputs: r2 r3 r4 r5 r6 r7; clobbers r0 r1
+  r3 lr */'
+details: "Operates on a caller-supplied struct in r5. Reads [r5+8] as a count of active chips, then\niterates chip\
+  \ indices starting at offset 0x48 in the struct. For each chip it calls\ngetLocOfActiveChips_8027E1C to obtain\
+  \ a chip pointer; if [ptr] is non-zero the chip is\nskipped. Otherwise it calls getChipID_802A54E on the chip's\
+  \ id and splits it:\n  - bits >>9 become the element code (r1)\n  - low byte becomes a chip-id discriminator (r0,\
+  \ after the masked shift)\nSkips chips for which chipIDIs13f_8029FF4 returns true. Writes back into r5:\n  - [r5+0xA]\
+  \ = element code if it falls in range \"0x1B-0x1C\" (else left at 0)\n  - [r5+9]   = element-code candidate from\
+  \ the 0x1A-family classifier (initialised to 0x1A,\n               overwritten with the first non-0x1A code, or\
+  \ set to 0xFF if two different\n               codes are seen)\n  - [r5+0x20] = u16 sentinel built from r0 (low-byte\
+  \ chip id): -1 sentinel until the first\n               chip sets r6 to its low byte; matching low bytes leave\
+  \ it, mismatches set\n               it to -2. Initial value is \"0:\" style sentinel -1 (no match).\nr4 is the\
+  \ per-chip offset counter (starts at 0x48, increments by 1). r3 is the loop counter\nread from [r5+8]. All loop\
+  \ branches and sentinels are derived purely from the decoded\nchip id, no other r5 fields are touched.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Walks r5's chip list, classifying chips by element/ID\
+  \ and writing element code and ID sentinel back to r5.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: skipping entries whose first byte is nonzero; skipping chips rejected by chipIDIs13f;\
+  \ 0xFFFE whenever IDs differ.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -32,16 +31,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 59' --file inbox_farm_59.c
-    classifyActiveChipElements_8028E4C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 59' --file inbox_farm_59.c classifyActiveChipElements_8028E4C
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function classifyActiveChipElements_8028E4C
 
     ./wf verify --function classifyActiveChipElements_8028E4C --snapshots build-snapshots'
-  result: 'captured calls: 33 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    213 out of domain (verify run convert-20261011-004616-verify-2)'
+  result: 'captured calls: 33 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 213 out
+    of domain (verify run convert-20261011-004616-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,33 +56,33 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-004616-verify-2)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08028e4c ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-05'
-  detail: 'Selection rule on the custom screen: a chip is selectable with the already selected ones when
-    its code equals theirs or is ''*'' (26); a chip that lists ''*'' among its codes is entered with ''*''
-    and fits every hand. Only 2 chips of a hand were selected until the pile was built from hands sharing
-    a code (tools/chip_scenarios.py pack_hands).'
+  detail: 'Selection rule on the custom screen: a chip is selectable with the already selected ones when its code
+    equals theirs or is ''*'' (26); a chip that lists ''*'' among its codes is entered with ''*'' and fits every
+    hand. Only 2 chips of a hand were selected until the pile was built from hands sharing a code (tools/chip_scenarios.py
+    pack_hands).'
   reproduce: tools/wf/.venv/bin/python -P tools/chip_probe.py watch scn_c11_2 0x020364C0 12
   result: hands of five sharing a code select whole (byte 8 of 0x020364C0 reaches 5)
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check classifyActiveChipElements_8028E4C
-  result: 9 predictions held on every call that met their condition (24 different calls from 13 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: battles2 21; beastsp_r2b 46 1786; beastsp_r6 92 251 265 269; scn_bo_r9_1 1; scn_co_r11_own 6;
-    scn_n_r11_ai3 1 5 12; scn_r3_boss1 4; scn_r4_boss4 36; scn_w4b_bxa_dustf3 7 11 128 133; scn_w4b_bxa_tengu
-    158; scn_w4b_r9_c113 14; scn_w4b_r9_c121 11 12 14; story8 2
+  result: 9 predictions held on every call that met their condition (24 different calls from 13 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: battles2 21; beastsp_r2b 46 1786; beastsp_r6 92 251 265 269; scn_bo_r9_1 1; scn_co_r11_own 6; scn_n_r11_ai3
+    1 5 12; scn_r3_boss1 4; scn_r4_boss4 36; scn_w4b_bxa_dustf3 7 11 128 133; scn_w4b_bxa_tengu 158; scn_w4b_r9_c113
+    14; scn_w4b_r9_c121 11 12 14; story8 2
   predictions:
-  - when: calls(getChipID_802A54E) >= 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E,
-      0) >> 9) < 0x1A
+  - when: calls(getChipID_802A54E) >= 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E, 0)
+      >> 9) < 0x1A
     then: after(S20364C0(r5).Unk_09) in [result(getChipID_802A54E, 0) >> 9, 0xFF]
     round: 3
   - when: calls(getChipID_802A54E) >= 1 and result(chipIDIs13f_8029FF4, 0) == 0 and not (result(getChipID_802A54E,
@@ -94,12 +92,12 @@ evidence:
   - when: calls(getChipID_802A54E) == 0
     then: after(S20364C0(r5).Unk_20) == 0xFFFF and after(S20364C0(r5).Unk_09) == 0x1A
     round: 3
-  - when: calls(getChipID_802A54E) == 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E,
-      0) >> 9) in [0x1B, 0x1C]
+  - when: calls(getChipID_802A54E) == 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E, 0)
+      >> 9) in [0x1B, 0x1C]
     then: after(S20364C0(r5).Unk_20) == 0xFFFF and after(S20364C0(r5).Unk_09) == 0x1A
     round: 3
-  - when: calls(getChipID_802A54E) >= 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E,
-      0) >> 9) in [0x1B, 0x1C]
+  - when: calls(getChipID_802A54E) >= 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E, 0)
+      >> 9) in [0x1B, 0x1C]
     then: after(S20364C0(r5).Unk_0a) in [0x1B, 0x1C]
     round: 3
   - when: calls(getChipID_802A54E) == 0
@@ -108,15 +106,14 @@ evidence:
   - when: after(S20364C0(r5).Unk_09) == 0xFF or after(S20364C0(r5).Unk_20) == 0xFFFE
     then: calls(getChipID_802A54E) >= 2
     round: 3
-  - when: calls(getChipID_802A54E) == 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E,
-      0) >> 9) < 0x1A
-    then: after(S20364C0(r5).Unk_09) == result(getChipID_802A54E, 0) >> 9 and after(S20364C0(r5).Unk_20)
-      == result(getChipID_802A54E, 0) & 0x1FF
-    round: 3
-  - when: calls(getChipID_802A54E) == 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E,
-      0) >> 9) == 0x1A
-    then: after(S20364C0(r5).Unk_09) == 0x1A and after(S20364C0(r5).Unk_20) == result(getChipID_802A54E,
+  - when: calls(getChipID_802A54E) == 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E, 0)
+      >> 9) < 0x1A
+    then: after(S20364C0(r5).Unk_09) == result(getChipID_802A54E, 0) >> 9 and after(S20364C0(r5).Unk_20) == result(getChipID_802A54E,
       0) & 0x1FF
+    round: 3
+  - when: calls(getChipID_802A54E) == 1 and result(chipIDIs13f_8029FF4, 0) == 0 and (result(getChipID_802A54E, 0)
+      >> 9) == 0x1A
+    then: after(S20364C0(r5).Unk_09) == 0x1A and after(S20364C0(r5).Unk_20) == result(getChipID_802A54E, 0) & 0x1FF
     round: 3
 changes:
 - date: '2026-10-11'
@@ -132,23 +129,26 @@ changes:
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm03_0.c after review against the assembly (the lifted
-    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that
-    differs from the original: after chipIDIs13f_8029FF4 the original tests the returned r0 (tst r0, r0);
-    the readable C tests the Z flag the callee leaves, which its contract does not return and its readable
-    version does not set, so chips are skipped or kept wrongly (CPU oracle of verify-20261011-170143:
-    [r5+0xA] port 0, original 0x1b)'
+  what: 'readable C taken out of cport/src/game/asm03_0.c after review against the assembly (the lifted original
+    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
+    after chipIDIs13f_8029FF4 the original tests the returned r0 (tst r0, r0); the readable C tests the Z flag the
+    callee leaves, which its contract does not return and its readable version does not set, so chips are skipped
+    or kept wrongly (CPU oracle of verify-20261011-170143: [r5+0xA] port 0, original 0x1b)'
   tool: review (Claude, workstream J)
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Walks r5''s chip list, classifying chips by element/ID and writing element code and ID
-    sentinel back to r5.; taken out as wrong against the assembly: 0xFF whenever codes differ'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Walks r5''s chip list, classifying chips by element/ID and writing element code and ID sentinel back to
+    r5.; taken out as wrong against the assembly: 0xFF whenever codes differ'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 coverage:
 - battle
 - battles1
@@ -167,8 +167,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- Exact meaning of the "0x1B-0x1C" and "0x1A" element-code ranges (which in-game elements they correspond
-  to, e.g. Null/Elementless vs. specific elements).
+- Exact meaning of the "0x1B-0x1C" and "0x1A" element-code ranges (which in-game elements they correspond to, e.g.
+  Null/Elementless vs. specific elements).
 - Which struct type r5 points to (battle chip-tray / folder / cursor state) and what the offset 0x48 chip-index
   list represents.
 - How [r5+0xA], [r5+9] and [r5+0x20] are consumed downstream (UI highlight? valid-battle guard?).
@@ -196,6 +196,6 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 33 calls, struct eS20364C0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

@@ -2,34 +2,32 @@ name: battle_beastTransformEffectStep_80151D4
 address: '0x080151D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_beastTransformEffectStep_80151D4. Timed effect step of an attack: when
-  the step timer runs out in phase 0 (AttackElement), it spawns two effect objects and a linked object,
-  plays sounds, shakes the camera, adds 0xC00000 to the object''s Y, starts a 0x36-frame countdown and
-  enters phase 4; while the timer is running it counts down.'
+summary: 'Proposed name: battle_beastTransformEffectStep_80151D4. Timed effect step of an attack: when the step
+  timer runs out in phase 0 (AttackElement), it spawns two effect objects and a linked object, plays sounds, shakes
+  the camera, adds 0xC00000 to the object''s Y, starts a 0x36-frame countdown and enters phase 4; while the timer
+  is running it counts down.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_beastTransformEffectStep_80151D4.
-  Runs the windup and launch effect step of a beast transformation attack. It counts down a step timer,
-  spawns two effect objects with a sound and camera shake, then sets the hit element when the timer runs
-  out.
+  Runs the windup and launch effect step of a beast transformation attack. It counts down a step timer, spawns two
+  effect objects with a sound and camera shake, then sets the hit element when the timer runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: of a beast transformation;
-  when that countdown runs out, it sets HitElement to 8 and AttackElement to 0 to advance the attack.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: of a beast transformation; when that
+  countdown runs out, it sets HitElement to 8 and AttackElement to 0 to advance the attack.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 99d6513c1; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: git log -1 --format=%h -S'Next sub_80151D4(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is battle_runBeastTransformationAction_8014A38, which dispatches the per-actor
-    AI step for a beast transformation attack. That places this function inside the transformation attack
-    flow.
+  detail: Its only caller is battle_runBeastTransformationAction_8014A38, which dispatches the per-actor AI step
+    for a beast transformation attack. That places this function inside the transformation attack flow.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80151D4|battle_beastTransformEffectStep_80151D4'
@@ -37,23 +35,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass it decrements a step timer, spawns two effect objects, adds a Y offset, plays
-    sound 0x19B plus 0xFF, shakes the camera and spawns a linked type 4 object. A later pass plays sound
-    on specific timer values and sets the hit element to 8 when the timer ends.
+  detail: On the first pass it decrements a step timer, spawns two effect objects, adds a Y offset, plays sound
+    0x19B plus 0xFF, shakes the camera and spawns a linked type 4 object. A later pass plays sound on specific timer
+    values and sets the hit element to 8 when the timer ends.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastTransformEffectStep_80151D4
-  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bl_tom 7 61; scn_nc_1 7 8; scn_w4b_bxa_dustf3 2 7 9; scn_w4b_bxa_tengu 1 7; scn_w4b_bxa_tom
-    7
+  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 7 61; scn_nc_1 7 8; scn_w4b_bxa_dustf3 2 7 9; scn_w4b_bxa_tengu 1 7; scn_w4b_bxa_tom 7
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 0
     then: calls(spawn_t1_0x0_EffectObject) == 2 and calls(battle_spawnLinkedType4Object) == 1
@@ -81,8 +78,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The exact visual of the effects and the meaning of the Y offset are not clear from the context. The
-  name describes the step shape, not the specific beast.
+- The exact visual of the effects and the meaning of the Y offset are not clear from the context. The name describes
+  the step shape, not the specific beast.
 sources:
 - tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
 changes:
@@ -95,11 +92,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_beastTransformEffectStep_80151D4. Runs the windup and launch effect
-    step of a beast transformation attack. It counts down a step timer, spawns two effect objects with
-    a sound and camera shake, then sets the hit element when the timer runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_beastTransformEffectStep_80151D4. Runs the windup and launch effect step of a beast
+    transformation attack. It counts down a step timer, spawns two effect objects with a sound and camera shake,
+    then sets the hit element when the timer runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80151D4

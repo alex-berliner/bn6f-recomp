@@ -2,20 +2,19 @@ name: submenu_tryExit
 address: '0x0803AD04'
 kind: function
 status: confirmed
-summary: 'Tries to leave the current submenu: if the chatbox stack pop (arguments 0x11, 0x90) succeeds,
-  it clears the menu-state byte at r5+0x13, plays a sound effect and tears down the submenu.'
-interface: (r4/r5 = menu/UI state struct, preserved) -> r0 = clobbered; sets byte [r5,#0x13]=0 when exit
-  condition holds
-details: 'Calls sub_803C068 with r0=0x11, r1=0x90 and exits without doing anything if the call yields
-  equal (beq to the epilogue). Otherwise it stores 0 into the flag byte at +0x13 of the struct in r5,
-  plays SOUND_EXIT_SUBMENU through the PlaySoundEffect wrapper, and calls sub_803A86A, which most likely
-  closes the submenu and returns to the previous screen. The arguments 0x11/0x90 to the condition call
-  are not interpretable without knowing sub_803C068. r4-r7 are only preserved, never used, suggesting
-  the surrounding code conventionally passes state in those registers.
+summary: 'Tries to leave the current submenu: if the chatbox stack pop (arguments 0x11, 0x90) succeeds, it clears
+  the menu-state byte at r5+0x13, plays a sound effect and tears down the submenu.'
+interface: (r4/r5 = menu/UI state struct, preserved) -> r0 = clobbered; sets byte [r5,#0x13]=0 when exit condition
+  holds
+details: 'Calls sub_803C068 with r0=0x11, r1=0x90 and exits without doing anything if the call yields equal (beq
+  to the epilogue). Otherwise it stores 0 into the flag byte at +0x13 of the struct in r5, plays SOUND_EXIT_SUBMENU
+  through the PlaySoundEffect wrapper, and calls sub_803A86A, which most likely closes the submenu and returns to
+  the previous screen. The arguments 0x11/0x90 to the condition call are not interpretable without knowing sub_803C068.
+  r4-r7 are only preserved, never used, suggesting the surrounding code conventionally passes state in those registers.
 
 
-  The summary before the check on recorded calls (2026-12-25): If the exit check passes, clears a menu-state
-  flag, plays the exit-submenu sound, and tears down the submenu.
+  The summary before the check on recorded calls (2026-12-25): If the exit check passes, clears a menu-state flag,
+  plays the exit-submenu sound, and tears down the submenu.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the sound played is the exit-submenu
@@ -25,36 +24,34 @@ details: 'Calls sub_803C068 with r0=0x11, r1=0x90 and exits without doing anythi
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl sub_803C068 with r0=0x11, r1=0x90 guards the whole body (beq locret_803AD1E); strb r0,[r5,#0x13]
-    with r0=0 clears a state byte in the menu struct; mov r0,#SOUND_EXIT_SUBMENU; bl PlaySoundEffect identifies
-    this as a submenu-exit action; bl sub_803A86A right after the sound suggests the submenu close/return
-    routine; no callers known; condition and teardown callees are both undocumented
+  detail: bl sub_803C068 with r0=0x11, r1=0x90 guards the whole body (beq locret_803AD1E); strb r0,[r5,#0x13] with
+    r0=0 clears a state byte in the menu struct; mov r0,#SOUND_EXIT_SUBMENU; bl PlaySoundEffect identifies this
+    as a submenu-exit action; bl sub_803A86A right after the sound suggests the submenu close/return routine; no
+    callers known; condition and teardown callees are both undocumented
   refs:
   - bn6f/asm/asm03_1_1.s:4478
   - 0x080005CC PlaySoundEffect
   - 0x0803A86A sub_803A86A
   - 0x0803C068 sub_803C068
   reproduce: python3 tools/asmcat.py 0x0803AD04
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_tryExit
-  result: 7 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_fight.a 0 1 2 3 4 5; link_fight.b 0 1 2 3 4 5 6 7; link_fight_real.b 0 1
   predictions:
   - when: calls(PlaySoundEffect) >= 1
     then: after(u8(r5 + 0x13)) == 0
     round: 2
   - when: '1'
-    then: calls(chatbox_stackPop) == 1 and arg(chatbox_stackPop, 0) == 0x11 and arg(chatbox_stackPop,
-      1) == 0x90
+    then: calls(chatbox_stackPop) == 1 and arg(chatbox_stackPop, 0) == 0x11 and arg(chatbox_stackPop, 1) == 0x90
     round: 2
   - when: u8(r5 + 0x13) != 0 and after(u8(r5 + 0x13)) == 0
     then: calls(PlaySoundEffect) == 1
@@ -87,10 +84,13 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: If the exit check passes, clears a menu-state flag, plays the exit-submenu sound, and
-    tears down the submenu.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: If the exit check passes, clears a menu-state flag, plays the exit-submenu sound, and tears down the submenu.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_803AD04

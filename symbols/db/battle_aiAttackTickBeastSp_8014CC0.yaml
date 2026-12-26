@@ -4,43 +4,41 @@ kind: function
 previous_names:
 - sub_8014CC0
 status: confirmed
-summary: 'Per-tick AI update that times an attack and ends it: the first tick starts a 20-tick step timer,
-  and once the timer runs out it sets entry 0x0B of the object''s alliance table to 1, clears AI flags
-  0x80 and 0x80000, AIFlags bits 0x80008600 and battle flag 0x20, and exits the attack state.'
-interface: '(r5 = ActorBattleObjectPtr, r6 = ?, r7 = ActorAIDataPtr, r10 = ToolkitPtr, lr = caller) ->
-  r0 = new Alliance value passed to sub_800AB2E ; side effects: edits ActorAIData->AttackVars offsets
-  0x01 and 0x10, clears AIData bits 0x80 / 0x80000, AIData->Unk_44 bits 0x80008600, battle-state flags
-  0x20, then calls object_exitAttackState'
-details: "Initial guard: ldrb r0,[r7,#oAIAttackVars_Unk_01]; tst r0,r0; bne loc_8014CD0 — when AttackVars\
-  \ byte 0x01 hasn't been primed yet, it seeds AttackVars_Unk_01 = 4 and AttackVars_Unk_10 = 0x14 (a 0x14-frame\
-  \ window, matching the count-downs seen across consecutive captured snapshots: 0x13, 0x12, ..., 0x06).\n\
-  \  Each call decrements AttackVars_Unk_10 (`sub r0,#1 / strh r0,... / bge locret_8014CFE`) and returns\
-  \ while it is still >=0; the captured snapshots show the field decreasing monotonically through r0 in\
-  \ r0={0x13,0x12,0x09,0x08,0x07,0x06}.\n  When the counter underflows: ldrb r0,[r5,#oBattleObject_Alliance],\
-  \ mov r1,#0xb, mov r2,#1, bl sub_800AB2E (the captured-call r0=0x0c / r1/lr out of band match this same\
-  \ template across calls, so sub_800AB2E is likely an \"object state/Alliance\" resolver). It then clears\
-  \ bit 0x80 in AIData via ClearAIDataUnk0x48Flag, clears bit 0x20 in BattleState via battle_clearFlags,\
-  \ clears bits 0x80000 in AIData, clears bits 0x80008600 in AIData->Unk_44 (where bit 0x8600 looks like\
-  \ a BeastOut/transform flag pair), and finally bl object_exitAttackState to leave the attack state cleanly.\n\
-  \  Callee ordering and the AttackVars prefix tell us this is the dedicated per-actor tick for the \"\
-  beast spam\" / counterattack-style move that MMBN6 uses (the captured-call snapshot name `snap_beastsp_*`\
-  \ corroborates).\n  The \"_ADDRESS\" suffix is kept: while the role is clearly \"end the beast-out counter\
-  \ timer and clean up\", the exact bit meanings (0x80, 0x80000, 0x80008600, 0x20) are inferred from context.\n\
-  \nThe summary before the check on recorded calls (2026-12-25): Per-tick AI attack update that cancels\
-  \ the Beast Out spam (atkvars Unk_10) once elapsed and tears down its state.\n\nRead from the code,\
-  \ not shown by the recorded calls tested on 2026-12-25: the Beast Out spam attack (identity of the attack).\n"
+summary: 'Per-tick AI update that times an attack and ends it: the first tick starts a 20-tick step timer, and once
+  the timer runs out it sets entry 0x0B of the object''s alliance table to 1, clears AI flags 0x80 and 0x80000,
+  AIFlags bits 0x80008600 and battle flag 0x20, and exits the attack state.'
+interface: '(r5 = ActorBattleObjectPtr, r6 = ?, r7 = ActorAIDataPtr, r10 = ToolkitPtr, lr = caller) -> r0 = new
+  Alliance value passed to sub_800AB2E ; side effects: edits ActorAIData->AttackVars offsets 0x01 and 0x10, clears
+  AIData bits 0x80 / 0x80000, AIData->Unk_44 bits 0x80008600, battle-state flags 0x20, then calls object_exitAttackState'
+details: "Initial guard: ldrb r0,[r7,#oAIAttackVars_Unk_01]; tst r0,r0; bne loc_8014CD0 — when AttackVars byte 0x01\
+  \ hasn't been primed yet, it seeds AttackVars_Unk_01 = 4 and AttackVars_Unk_10 = 0x14 (a 0x14-frame window, matching\
+  \ the count-downs seen across consecutive captured snapshots: 0x13, 0x12, ..., 0x06).\n  Each call decrements\
+  \ AttackVars_Unk_10 (`sub r0,#1 / strh r0,... / bge locret_8014CFE`) and returns while it is still >=0; the captured\
+  \ snapshots show the field decreasing monotonically through r0 in r0={0x13,0x12,0x09,0x08,0x07,0x06}.\n  When\
+  \ the counter underflows: ldrb r0,[r5,#oBattleObject_Alliance], mov r1,#0xb, mov r2,#1, bl sub_800AB2E (the captured-call\
+  \ r0=0x0c / r1/lr out of band match this same template across calls, so sub_800AB2E is likely an \"object state/Alliance\"\
+  \ resolver). It then clears bit 0x80 in AIData via ClearAIDataUnk0x48Flag, clears bit 0x20 in BattleState via\
+  \ battle_clearFlags, clears bits 0x80000 in AIData, clears bits 0x80008600 in AIData->Unk_44 (where bit 0x8600\
+  \ looks like a BeastOut/transform flag pair), and finally bl object_exitAttackState to leave the attack state\
+  \ cleanly.\n  Callee ordering and the AttackVars prefix tell us this is the dedicated per-actor tick for the \"\
+  beast spam\" / counterattack-style move that MMBN6 uses (the captured-call snapshot name `snap_beastsp_*` corroborates).\n\
+  \  The \"_ADDRESS\" suffix is kept: while the role is clearly \"end the beast-out counter timer and clean up\"\
+  , the exact bit meanings (0x80, 0x80000, 0x80008600, 0x20) are inferred from context.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Per-tick AI attack update that cancels the Beast Out spam (atkvars Unk_10)\
+  \ once elapsed and tears down its state.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the Beast Out spam attack (identity of the attack).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldrh r0,[r7,#oAIAttackVars_Unk_10]; sub r0,#1; strh r0,[r7,#oAIAttackVars_Unk_10]; bge locret_8014CFE`
-    — explicit 16-bit countdown of an AttackVars halfword at offset 0x10. - Initial priming writes `mov
-    r0,#0x14 / strh r0,[r7,#0x10]` and `mov r0,#4 / strb r0,[r7,#0x01]` — seeds a 0x14-tick window once.
-    - Captured-call r0 progresses {0x13,0x12,0x09,0x08,0x07,0x06} across snapshots snap_beastsp_0/1/10/11/12/13
-    — matches a countdown that terminates when r0 goes negative. - ClearAIDataUnk0x48Flag(0x80) and ClearAIDataUnk0x48Flag(0x80000)
-    (both via `dword_8014D00`) clear bits in AIData->Unk_48. - ClearAIData_Unk_44_Flag(0x80008600) clears
-    bits in AIData->Unk_44 (mask includes 0x8000 and 0x800 + 0x600; combined high bits look like beast-out
-    / transformation flags). - battle_clearFlags(0x20) clears an Unk_11-style battle flag (0x20 = BATTLE_STATE_UNK_11_FLAG_UNK_BIT_05).
-    - `bl object_exitAttackState` is the explicit teardown of the AI''s current attack action.'
+    — explicit 16-bit countdown of an AttackVars halfword at offset 0x10. - Initial priming writes `mov r0,#0x14
+    / strh r0,[r7,#0x10]` and `mov r0,#4 / strb r0,[r7,#0x01]` — seeds a 0x14-tick window once. - Captured-call
+    r0 progresses {0x13,0x12,0x09,0x08,0x07,0x06} across snapshots snap_beastsp_0/1/10/11/12/13 — matches a countdown
+    that terminates when r0 goes negative. - ClearAIDataUnk0x48Flag(0x80) and ClearAIDataUnk0x48Flag(0x80000) (both
+    via `dword_8014D00`) clear bits in AIData->Unk_48. - ClearAIData_Unk_44_Flag(0x80008600) clears bits in AIData->Unk_44
+    (mask includes 0x8000 and 0x800 + 0x600; combined high bits look like beast-out / transformation flags). - battle_clearFlags(0x20)
+    clears an Unk_11-style battle flag (0x20 = BATTLE_STATE_UNK_11_FLAG_UNK_BIT_05). - `bl object_exitAttackState`
+    is the explicit teardown of the AI''s current attack action.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08014CC0
@@ -56,31 +54,30 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiAttackTickBeastSp_8014CC0
-  result: 7 predictions held on every call that met their condition (8 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 21; beastsp_r5 2; beastsp_r6 21; scn_r4_boss1 1 21; scn_w4b_bxa_dustf3 1 2 21
   predictions:
   - when: '1'
-    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
-      == 0)
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer ==
+      0)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).StepTimer) == 0x13 and after(AIAttackVars(r7).AttackElement) == 4 and
-      calls(object_exitAttackState) == 0
-    round: 2
-  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
-    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(setIndexedTableByte)
+    then: after(AIAttackVars(r7).StepTimer) == 0x13 and after(AIAttackVars(r7).AttackElement) == 4 and calls(object_exitAttackState)
       == 0
     round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(setIndexedTableByte) ==
+      0
+    round: 2
   - when: calls(object_exitAttackState) == 1
-    then: arg(setIndexedTableByte, 0) == BattleObject(r5).Alliance and arg(setIndexedTableByte, 1) ==
-      0x0B and arg(setIndexedTableByte, 2) == 1
+    then: arg(setIndexedTableByte, 0) == BattleObject(r5).Alliance and arg(setIndexedTableByte, 1) == 0x0B and arg(setIndexedTableByte,
+      2) == 1
     round: 2
   - when: calls(object_exitAttackState) == 1
     then: any_arg(ClearAIDataUnk0x48Flag, 0, 0x80) and any_arg(ClearAIDataUnk0x48Flag, 0, 0x80000)
@@ -92,10 +89,9 @@ evidence:
     then: arg(battle_clearFlags, 0) == 0x20
     round: 2
 open_questions:
-- Exact semantics of bit 0x80000 in AIData->Unk_48 and the 0x80008600 mask in AIData->Unk_44 (Beast Out
-  related but not directly confirmed by symbol).
-- What sub_800AB2E(r0=Alliance, r1=0xb, r2=1) actually does — only known by signature; would settle with
-  its decomp.
+- Exact semantics of bit 0x80000 in AIData->Unk_48 and the 0x80008600 mask in AIData->Unk_44 (Beast Out related
+  but not directly confirmed by symbol).
+- What sub_800AB2E(r0=Alliance, r1=0xb, r2=1) actually does — only known by signature; would settle with its decomp.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -112,8 +108,12 @@ changes:
   where: bn6f feeac2b3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick AI attack update that cancels the Beast Out spam (atkvars Unk_10) once elapsed
-    and tears down its state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick AI attack update that cancels the Beast Out spam (atkvars Unk_10) once elapsed and tears down
+    its state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

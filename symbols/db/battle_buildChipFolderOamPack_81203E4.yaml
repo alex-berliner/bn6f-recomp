@@ -4,53 +4,50 @@ kind: function
 previous_names:
 - sub_81203E4
 status: confirmed
-summary: Builds the tile-number pairs that draw the chip icons for a window of r5 rows of a chip list
-  (0x20-byte records at r1, starting at record r0; chip id = halfword at +0x1C >> 7) into the 0x38-byte
-  buffer at r2, 8 bytes per row. An empty row gets two zero words; otherwise the first word is t | (t+1)<<16
-  with t = r3 + 4 * an index derived from chip data byte 6, the second word is the first plus 0x20002,
-  and r0 returns r5.
-interface: (r0 = folder_index, r1 = ptr to folder chip-IDs array of 0x20-stride slots, r2 = memBlock dest
-  (size 0x38), r3 = ptr to 4-byte-stride chip-element→OAM-base table, stack r5 = num_chip_slots) -> r0
-  = num_oeams_written ; side effects ZeroFillByWord on the 0x38-byte dest, writes 8 bytes per occupied
-  slot
-details: 'Clears the 0x38-byte output block via ZeroFillByWord. Computes the source slot start as `r1
-  + r0*0x20` and walks one chip-slot-halfword per iteration (stepping the source by 0x20, which reads
-  chip ID at +0x1c of each folder entry). For each slot: if the high bit (0x8000) of the chip-ID halfword
-  is clear, writes two u32 zeros into the dest at offsets r6*4 and r6*4+4. If set, calls getChip8021DA8(id)
-  to fetch the chip''s 44-byte data record, reads element/code at +6, then calls battle_synthesizePackEntryFromChipSearchResult_811FF54(elem)
-  and multiplies the returned index by 4 to fetch a u32 entry from the table in r3. Packs that entry''s
-  low halfword into both halves of a u32 (`lsl r3,r3,#16; orr r3,r1`) and then a second u32 = first +
-  0x20002 (an OAM attr2 with affine-enable + shape bits) and writes both at the same dest offsets. Iterates
-  `stack_r5` times. Returns the iteration count (r0).
+summary: Builds the tile-number pairs that draw the chip icons for a window of r5 rows of a chip list (0x20-byte
+  records at r1, starting at record r0; chip id = halfword at +0x1C >> 7) into the 0x38-byte buffer at r2, 8 bytes
+  per row. An empty row gets two zero words; otherwise the first word is t | (t+1)<<16 with t = r3 + 4 * an index
+  derived from chip data byte 6, the second word is the first plus 0x20002, and r0 returns r5.
+interface: (r0 = folder_index, r1 = ptr to folder chip-IDs array of 0x20-stride slots, r2 = memBlock dest (size
+  0x38), r3 = ptr to 4-byte-stride chip-element→OAM-base table, stack r5 = num_chip_slots) -> r0 = num_oeams_written
+  ; side effects ZeroFillByWord on the 0x38-byte dest, writes 8 bytes per occupied slot
+details: 'Clears the 0x38-byte output block via ZeroFillByWord. Computes the source slot start as `r1 + r0*0x20`
+  and walks one chip-slot-halfword per iteration (stepping the source by 0x20, which reads chip ID at +0x1c of each
+  folder entry). For each slot: if the high bit (0x8000) of the chip-ID halfword is clear, writes two u32 zeros
+  into the dest at offsets r6*4 and r6*4+4. If set, calls getChip8021DA8(id) to fetch the chip''s 44-byte data record,
+  reads element/code at +6, then calls battle_synthesizePackEntryFromChipSearchResult_811FF54(elem) and multiplies
+  the returned index by 4 to fetch a u32 entry from the table in r3. Packs that entry''s low halfword into both
+  halves of a u32 (`lsl r3,r3,#16; orr r3,r1`) and then a second u32 = first + 0x20002 (an OAM attr2 with affine-enable
+  + shape bits) and writes both at the same dest offsets. Iterates `stack_r5` times. Returns the iteration count
+  (r0).
 
-  The 0x8000 high-bit flag marks a valid chip in this fold. Per-chip OAM tile bases come from the table
-  at 0xa35c (table indexed by chip element), so chips without an entry in that table are silently skipped
-  (no OAM written but iteration still counts toward r0). The fixed `+0x20002` overlay is the OAM attr2
-  affine+size constant for the small square chip icon.
+  The 0x8000 high-bit flag marks a valid chip in this fold. Per-chip OAM tile bases come from the table at 0xa35c
+  (table indexed by chip element), so chips without an entry in that table are silently skipped (no OAM written
+  but iteration still counts toward r0). The fixed `+0x20002` overlay is the OAM attr2 affine+size constant for
+  the small square chip icon.
 
 
-  The summary before the check on recorded calls (2026-12-25): Build OAM tile-attribute pairs for the
-  chips in one folder for the chip-pack (folder preview) sprite layer
+  The summary before the check on recorded calls (2026-12-25): Build OAM tile-attribute pairs for the chips in one
+  folder for the chip-pack (folder preview) sprite layer
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0, r2; mov r1, #0x38; bl ZeroFillByWord` clears exactly 0x38 bytes of dest (5 chips
-    × 8 bytes fits; observed `memBlock` in `r2` is the cleared output) - `ldr r0, [sp]; mul r0, r5` (r5
-    = 0x20) computes `r0*0x20` — the 0x20 stride matches a folder slot size; `add r5, r0, r1` yields the
-    base of one slot - `ldrh r0, [r5,#0x1c]; lsr r0,#7; tst r0,r0` reads a halfword at +0x1c and the high-bit
-    test checks bit 7 of the high byte = 0x8000 mask, matching the captured `80 00 01 00 …` pattern at
-    r1 - `bl getChip8021DA8; ldrb r0,[r0,#6]` looks up the chip database and reads byte +6, consistent
-    with the callee''s known "44-byte chip data record" contract - `bl battle_synthesizePackEntryFromChipSearchResult_811FF54`
-    is called immediately after, matching the table-driven reordering summary - `lsl r3,r3,#16; orr r3,r1`
-    builds a u32 with the table value in both halfwords (packed OAM attr0|attr1) - `ldr r1, dword_8120454
-    = 0x20002` and `add r3,r3,r1` then `str r3,[r7,r2]` builds the second u32 = first + 0x20002 (OAM attr2
-    with affine-enable 0x20000 + shape 0x2) - Captured entry r1 = 0x0201d220 with the repeating `80 00
-    XX 00` chip-ID pattern; r3 = 0x0000a35c (a chip-element→tile-base table pointer); r2 = 0x0201d7f8
-    (a 0x38-byte memBlock for OAMs) - All callers are folder-edit / submenu / BG-tile rendering paths
-    that need to render chip-pack (folder preview) OAMs - Exit r0 = 5 matches the number of chip OAMs
-    produced for the captured folder (six slots have 0x8000 set, but the table lookup filters one)'
+  detail: '- `mov r0, r2; mov r1, #0x38; bl ZeroFillByWord` clears exactly 0x38 bytes of dest (5 chips × 8 bytes
+    fits; observed `memBlock` in `r2` is the cleared output) - `ldr r0, [sp]; mul r0, r5` (r5 = 0x20) computes `r0*0x20`
+    — the 0x20 stride matches a folder slot size; `add r5, r0, r1` yields the base of one slot - `ldrh r0, [r5,#0x1c];
+    lsr r0,#7; tst r0,r0` reads a halfword at +0x1c and the high-bit test checks bit 7 of the high byte = 0x8000
+    mask, matching the captured `80 00 01 00 …` pattern at r1 - `bl getChip8021DA8; ldrb r0,[r0,#6]` looks up the
+    chip database and reads byte +6, consistent with the callee''s known "44-byte chip data record" contract - `bl
+    battle_synthesizePackEntryFromChipSearchResult_811FF54` is called immediately after, matching the table-driven
+    reordering summary - `lsl r3,r3,#16; orr r3,r1` builds a u32 with the table value in both halfwords (packed
+    OAM attr0|attr1) - `ldr r1, dword_8120454 = 0x20002` and `add r3,r3,r1` then `str r3,[r7,r2]` builds the second
+    u32 = first + 0x20002 (OAM attr2 with affine-enable 0x20000 + shape 0x2) - Captured entry r1 = 0x0201d220 with
+    the repeating `80 00 XX 00` chip-ID pattern; r3 = 0x0000a35c (a chip-element→tile-base table pointer); r2 =
+    0x0201d7f8 (a 0x38-byte memBlock for OAMs) - All callers are folder-edit / submenu / BG-tile rendering paths
+    that need to render chip-pack (folder preview) OAMs - Exit r0 = 5 matches the number of chip OAMs produced for
+    the captured folder (six slots have 0x8000 set, but the table lookup filters one)'
   refs:
   - bn6f/asm/asm32.s
   reproduce: 'python3 tools/asmcat.py 0x081203E4
@@ -62,20 +59,18 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_buildChipFolderOamPack_81203E4
-  result: 7 predictions held on every call that met their condition (14 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: battles1 53; beastsp_r1 235; beastsp_r11 1290; beastsp_r2b 1 118 3707 3708; beastsp_r6 1 888;
-    beastsp_r9 8284 8285; menus3 50; scn_n_r11_ai3 1; story8 1
+  result: 7 predictions held on every call that met their condition (14 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: battles1 53; beastsp_r1 235; beastsp_r11 1290; beastsp_r2b 1 118 3707 3708; beastsp_r6 1 888; beastsp_r9
+    8284 8285; menus3 50; scn_n_r11_ai3 1; story8 1
   predictions:
   - when: (u16(r1 + 32 * r0 + 0x1c) >> 7) != 0
-    then: after(u16(r2)) == ((r3 + 4 * result(battle_synthesizePackEntryFromChipSearchResult_811FF54,0))
-      & 0xffff)
+    then: after(u16(r2)) == ((r3 + 4 * result(battle_synthesizePackEntryFromChipSearchResult_811FF54,0)) & 0xffff)
     round: 2
   - when: '1'
     then: arg(ZeroFillByWord,0) == r2 and arg(ZeroFillByWord,1) == 0x38
@@ -98,12 +93,11 @@ evidence:
       == u8(result(getChip8021DA8,0) + 6)
     round: 2
 open_questions:
-- Exact meaning of `battle_synthesizePackEntryFromChipSearchResult_811FF54`'s return when a chip has no
-  entry (likely returns a sentinel index that produces a no-op OAM, but could return 0xFFFF and the `mul
-  r0, r1` would overflow). Settled by inspecting that callee.
-- What stack slot +0xc (saved r5) actually holds in callers — it's used as the loop bound; presumably
-  num chip slots in the folder (always 7 for MMBN, but observed exit r0 = 5 suggests a smaller active
-  count)
+- Exact meaning of `battle_synthesizePackEntryFromChipSearchResult_811FF54`'s return when a chip has no entry (likely
+  returns a sentinel index that produces a no-op OAM, but could return 0xFFFF and the `mul r0, r1` would overflow).
+  Settled by inspecting that callee.
+- What stack slot +0xc (saved r5) actually holds in callers — it's used as the loop bound; presumably num chip slots
+  in the folder (always 7 for MMBN, but observed exit r0 = 5 suggests a smaller active count)
 sources:
 - discovery session 2026-10-14 batch 40 (outside model minimax/MiniMax-M3)
 changes:
@@ -116,11 +110,14 @@ changes:
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Build OAM tile-attribute pairs for the chips in one folder for the chip-pack (folder
-    preview) sprite layer'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Build OAM tile-attribute pairs for the chips in one folder for the chip-pack (folder preview) sprite layer'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:4530747584d489c6
   range: 0x081203E4-0x08120458

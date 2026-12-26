@@ -90,7 +90,7 @@ Next commMenu_runSubStateAndUpdateSprites_812C2C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C320 ── */
+/* ── link_waitForBothRecordsDcThenInitChipPack_812C320 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812C320;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -327,8 +327,8 @@ static LinkMenuResult link_menu_wait_for_partner(u32 r3, u32 r4, u32 menu, u32 r
     return result;
 }
 
-/* sub_812C320(r3, r4, r5 = menu state, r6, r8, r9, r11, r12) -> r0-r3, nz, c, v */
-Next sub_812C320(void) {
+/* link_waitForBothRecordsDcThenInitChipPack_812C320(r3, r4, r5 = menu state, r6, r8, r9, r11, r12) -> r0-r3, nz, c, v */
+Next link_waitForBothRecordsDcThenInitChipPack_812C320(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
     LinkMenuResult result = link_menu_wait_for_partner(R3, R4, R5, R6, R8, R9, R11, R12);
     R0 = result.r0, R1 = result.r1;
@@ -627,7 +627,7 @@ Next submenu_runStateHandler_812C4E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C50C ── */
+/* ── submenu_updateLinkFadeState_812C50C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -850,7 +850,7 @@ static void update_link_dialog(u32 r3, u32 r4, SubMenu *menu, u32 r6,
     leave_compare_flags(4, 0);   /* N, Z clear and C set, as after the original's mov */
 }
 
-Next sub_812C50C(void) {
+Next submenu_updateLinkFadeState_812C50C(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     update_link_dialog(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R4 = savedR4;
@@ -860,7 +860,7 @@ Next sub_812C50C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C5D0 ── */
+/* ── link_checkRecordCodesOrCancelStep_812C5D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812C5D0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -1178,7 +1178,7 @@ static void update_link_exchange(u32 dispatchArg, u32 context, SubMenu *screen,
     check_link_cancel(screen, 0x10, script.r3, localState, 8);
 }
 
-Next sub_812C5D0(void) {
+Next link_checkRecordCodesOrCancelStep_812C5D0(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     update_link_exchange(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R4 = saved4;
@@ -2178,7 +2178,7 @@ Next dispatchByR5Byte3_812CA68(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CA84 ── */
+/* ── link_checkRecordIdsUpdateChipPack_812CA84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812CA84;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2457,7 +2457,7 @@ ChipPackLinkResult update_chip_pack_link(u32 dispatchArg, u32 context,
                             draw.z, draw.n, draw.c, draw.v);
 }
 
-Next sub_812CA84(void) {
+Next link_checkRecordIdsUpdateChipPack_812CA84(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     ChipPackLinkResult result =
         update_chip_pack_link(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);

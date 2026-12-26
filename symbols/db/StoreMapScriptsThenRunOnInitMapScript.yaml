@@ -2,47 +2,43 @@ name: StoreMapScriptsThenRunOnInitMapScript
 address: '0x0803600E'
 kind: function
 status: confirmed
-summary: Clears the 0x14-byte map script state and stores the on-init script pointer (r0) and the continuous
-  script pointer (r1) in it. It then runs the on-init script command by command through command handlers
-  until a command ends the loop.
-details: 'The summary before the check on recorded calls (2026-12-25): Sets up the map script state from
-  two script pointers, then runs the on-init script through the command loop until it finishes.
+summary: Clears the 0x14-byte map script state and stores the on-init script pointer (r0) and the continuous script
+  pointer (r1) in it. It then runs the on-init script command by command through command handlers until a command
+  ends the loop.
+details: 'The summary before the check on recorded calls (2026-12-25): Sets up the map script state from two script
+  pointers, then runs the on-init script through the command loop until it finishes.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: each script byte selecting
-  a handler.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each script byte selecting a handler.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function clears a 0x14-byte map script state block with ZeroFillByWord. It then stores the
-    on-init script pointer and the continuous script pointer into that block.
+  detail: The function clears a 0x14-byte map script state block with ZeroFillByWord. It then stores the on-init
+    script pointer and the continuous script pointer into that block.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It then loops over the on-init script, reading each command opcode and calling the handler from
-    MapScriptCommandJumptable. The loop repeats while the handler leaves the zero flag clear, so the script
-    runs in order.
+  detail: It then loops over the on-init script, reading each command opcode and calling the handler from MapScriptCommandJumptable.
+    The loop repeats while the handler leaves the zero flag clear, so the script runs in order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: map_8034B4C loads a map and installs its on-init and on-update scripts, and it is the only listed
-    caller. That matches this function taking both script pointers and running the init script at load
-    time.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'StoreMapScriptsThenRunOnInitMapScript' bn6f
-    | grep -v '// symdb:'
+  detail: map_8034B4C loads a map and installs its on-init and on-update scripts, and it is the only listed caller.
+    That matches this function taking both script pointers and running the init script at load time.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'StoreMapScriptsThenRunOnInitMapScript' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check StoreMapScriptsThenRunOnInitMapScript
-  result: 5 predictions held on every call that met their condition (24 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 4 5 32 38; beastsp_r2a 32; beastsp_r2b 13 17 36; beastsp_r4 31; beastsp_r6 7 8 9 13
-    32 34 35 36; beastsp_r8 37; scn_vm_1 1; scn_w4m_unl 1; story5 25; story8 5 7 10
+  result: 5 predictions held on every call that met their condition (24 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 4 5 32 38; beastsp_r2a 32; beastsp_r2b 13 17 36; beastsp_r4 31; beastsp_r6 7 8 9 13 32 34 35
+    36; beastsp_r8 37; scn_vm_1 1; scn_w4m_unl 1; story5 25; story8 5 7 10
   predictions:
   - when: '1'
     then: (calls(MapScriptCutsceneCmd_jump_if_progress_in_range) >= 1 and arg(MapScriptCutsceneCmd_jump_if_progress_in_range,
@@ -50,14 +46,14 @@ evidence:
       7) == r0) or (calls(MapScriptCutsceneCmd_jump_if_flag_set) >= 1 and arg(MapScriptCutsceneCmd_jump_if_flag_set,
       7) == r0) or (calls(MapScriptCutsceneCmd_set_event_flag) >= 1 and arg(MapScriptCutsceneCmd_set_event_flag,
       7) == r0) or (calls(MapScriptCutsceneCmd_set_event_flag_range) >= 1 and arg(MapScriptCutsceneCmd_set_event_flag_range,
-      7) == r0) or (calls(MapScriptCutsceneCmd_jump) >= 1 and arg(MapScriptCutsceneCmd_jump, 7) == r0)
-      or (calls(MapScriptCmd_start_cutscene) >= 1 and arg(MapScriptCmd_start_cutscene, 7) == r0) or (calls(MapScriptCutsceneCmd_set_enter_map_screen_fade)
+      7) == r0) or (calls(MapScriptCutsceneCmd_jump) >= 1 and arg(MapScriptCutsceneCmd_jump, 7) == r0) or (calls(MapScriptCmd_start_cutscene)
+      >= 1 and arg(MapScriptCmd_start_cutscene, 7) == r0) or (calls(MapScriptCutsceneCmd_set_enter_map_screen_fade)
       >= 1 and arg(MapScriptCutsceneCmd_set_enter_map_screen_fade, 7) == r0) or (calls(MapScriptCutsceneCmd_jump_if_battle_result_not_equal)
       >= 1 and arg(MapScriptCutsceneCmd_jump_if_battle_result_not_equal, 7) == r0) or (calls(MapScriptCutsceneCmd_clear_event_flag_range)
       >= 1 and arg(MapScriptCutsceneCmd_clear_event_flag_range, 7) == r0) or (calls(MapScriptCmd_call_native_function)
       >= 1 and arg(MapScriptCmd_call_native_function, 7) == r0) or (calls(MapScriptCutsceneCmd_clear_event_flag)
-      >= 1 and arg(MapScriptCutsceneCmd_clear_event_flag, 7) == r0) or (calls(MapScriptCmd_end) >= 1 and
-      arg(MapScriptCmd_end, 7) == r0)
+      >= 1 and arg(MapScriptCutsceneCmd_clear_event_flag, 7) == r0) or (calls(MapScriptCmd_end) >= 1 and arg(MapScriptCmd_end,
+      7) == r0)
     round: 2
   - when: '1'
     then: arg(ZeroFillByWord, 1) == 0x14
@@ -74,8 +70,8 @@ evidence:
     then: calls(MapScriptCmd_end) == 1
     round: 2
 open_questions:
-- The exact flag convention each command uses to end the loop is not documented in the context, so the
-  stop condition is inferred from the branch.
+- The exact flag convention each command uses to end the loop is not documented in the context, so the stop condition
+  is inferred from the branch.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -84,8 +80,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets up the map script state from two script pointers, then runs the on-init script through
-    the command loop until it finishes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets up the map script state from two script pointers, then runs the on-init script through the command
+    loop until it finishes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

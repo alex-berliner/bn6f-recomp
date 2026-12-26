@@ -2,11 +2,9 @@ name: setUnk200a220Word8FromHalfword_8132FB8
 address: '0x08132FB8'
 kind: function
 status: confirmed
-summary: 'Proposed name: setUnk200a220Word8FromHalfword_8132FB8. Loads the halfword at r1 + r0 (r0 is
-  a byte offset) and stores it zero-extended as the word at +8 of the block at the toolkit''s Unk200a220
-  pointer.'
-interface: void sub_8132FB8(u16 index /*r0*/, const u16 *table /*r1*/); reads toolkit from r10; no return
-  value
+summary: 'Proposed name: setUnk200a220Word8FromHalfword_8132FB8. Loads the halfword at r1 + r0 (r0 is a byte offset)
+  and stores it zero-extended as the word at +8 of the block at the toolkit''s Unk200a220 pointer.'
+interface: void sub_8132FB8(u16 index /*r0*/, const u16 *table /*r1*/); reads toolkit from r10; no return value
 details: 'Trivial setter/lookup helper: loads the halfword at [r1 + r0] (r0 is an index/offset into a
 
   halfword table passed in r1, so r0 may be a byte offset, not an element index), zero-extends it
@@ -26,11 +24,11 @@ details: 'Trivial setter/lookup helper: loads the halfword at [r1 + r0] (r0 is a
   Earlier reading by a model, judged not quite right: Copies a halfword selected by index from a caller-provided
   table into field +8 of the struct behind the toolkit''s oToolkit_Unk200a220_Ptr
 
-  Earlier reading by a model, judged not quite right: Reads the halfword at table r1 plus byte offset
-  r0 and stores it, zero-extended, as the word at +8 of the block pointed to by the toolkit''s Unk200a220_Ptr.
+  Earlier reading by a model, judged not quite right: Reads the halfword at table r1 plus byte offset r0 and stores
+  it, zero-extended, as the word at +8 of the block pointed to by the toolkit''s Unk200a220_Ptr.
 
-  Earlier reading by a model, judged not quite right: Reads the halfword at address r1 + r0 (r0 is a byte
-  offset) and stores it, zero-extended, as the word at +8 of the block pointed to by the toolkit''s Unk200a220_Ptr.'
+  Earlier reading by a model, judged not quite right: Reads the halfword at address r1 + r0 (r0 is a byte offset)
+  and stores it, zero-extended, as the word at +8 of the block pointed to by the toolkit''s Unk200a220_Ptr.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -38,16 +36,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
-    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_8132FB8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
+    10 more bn6f files)' --file leaves_farm_1.c sub_8132FB8
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8132FB8
 
     ./wf verify --function sub_8132FB8 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
+    domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -76,32 +74,32 @@ evidence:
   result: '5 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a halfword at table plus index and writes it as a 32-bit value to offset +8 of the
-    structure behind the toolkit's Unk200a220 pointer. It has no other effects.
+  detail: It loads a halfword at table plus index and writes it as a 32-bit value to offset +8 of the structure
+    behind the toolkit's Unk200a220 pointer. It has no other effects.
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrh r0,[r1,r0]` loads from r1+r0 with no scaling of r0. `ldr r2,[r10,#oToolkit_Unk200a220_Ptr]`
-    then `str r0,[r2,#8]`. The only listed caller is saveMenu_8132D9C.'
+  detail: '`ldrh r0,[r1,r0]` loads from r1+r0 with no scaling of r0. `ldr r2,[r10,#oToolkit_Unk200a220_Ptr]` then
+    `str r0,[r2,#8]`. The only listed caller is saveMenu_8132D9C.'
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r2,r10; ldr r2,[r2,#oToolkit_Unk200a220_Ptr]; ldrh r0,[r1,r0]; str r0,[r2,#8]. The only
-    listed caller is saveMenu_8132D9C, which is described as rendering the save-menu UI.
+  detail: mov r2,r10; ldr r2,[r2,#oToolkit_Unk200a220_Ptr]; ldrh r0,[r1,r0]; str r0,[r2,#8]. The only listed caller
+    is saveMenu_8132D9C, which is described as rendering the save-menu UI.
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldr r2, [r2,#oToolkit_Unk200a220_Ptr] with r2 = r10; ldrh r0, [r1,r0]; str r0, [r2,#8]. The
-    only listed caller is saveMenu_8132D9C.
+  detail: ldr r2, [r2,#oToolkit_Unk200a220_Ptr] with r2 = r10; ldrh r0, [r1,r0]; str r0, [r2,#8]. The only listed
+    caller is saveMenu_8132D9C.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly loads the toolkit's Unk200a220 pointer through r10, does ldrh r0, [r1,r0], then
-    str r0, [r2,#8]. Nothing else is written apart from the saved registers on the stack.
+  detail: The assembly loads the toolkit's Unk200a220 pointer through r10, does ldrh r0, [r1,r0], then str r0, [r2,#8].
+    Nothing else is written apart from the saved registers on the stack.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132FB8' bn6f | grep -v '// symdb:'
@@ -113,12 +111,12 @@ evidence:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8132FB8
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; story8 1
   predictions:
   - when: '1'
@@ -137,8 +135,8 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm36.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm36.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -181,6 +179,10 @@ changes:
   what: rename sub_8132FB8 -> setUnk200a220Word8FromHalfword_8132FB8
   where: bn6f 1d30bfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:
 - battles1
@@ -215,8 +217,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r1'
   - 'r0: captures: 3 calls, int 0xc, 0xe, 0x10'
   - 'r1: captures: 3 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a8b8c396291a6001

@@ -2,73 +2,69 @@ name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70
 address: '0x080FCD70'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. AI targeting helper: with the
-  target object in r0, finds a panel in the target''s row that the filters accept for the attacker''s
-  side, and returns its X column if it lies within three columns of the target, or zero if none was found
-  or it is too far.'
+summary: 'Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. AI targeting helper: with the target object
+  in r0, finds a panel in the target''s row that the filters accept for the attacker''s side, and returns its X
+  column if it lies within three columns of the target, or zero if none was found or it is too far.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70.
-  Finds a panel in the target''s row that the filters accept, and returns its X column if it lies within
-  three columns of the target, or zero if none is close enough.
+  Finds a panel in the target''s row that the filters accept, and returns its X column if it lies within three columns
+  of the target, or zero if none is close enough.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_getClosestPanelMatchingRowFiltered to find a panel column. It returns zero if
-    none is found. Otherwise it returns that column only when its distance from the stored column at offset
-    0x12 is at most 3, and returns zero when the distance is greater.
+  detail: It calls object_getClosestPanelMatchingRowFiltered to find a panel column. It returns zero if none is
+    found. Otherwise it returns that column only when its distance from the stored column at offset 0x12 is at most
+    3, and returns zero when the distance is greater.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, ai_initProtoManAttack0A and ai_loadVersionedAttackParams, are ProtoMan attack
-    setup routines, which suggests the function chooses a usable target panel during attack setup.
+  detail: Both callers, ai_initProtoManAttack0A and ai_loadVersionedAttackParams, are ProtoMan attack setup routines,
+    which suggests the function chooses a usable target panel during attack setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCD70|aiAttack_pickPanelWithinRangeOfTarget_80FCD70'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It passes the acting object's alliance (from r5 offset 0x16) and the target's PanelY (from r4
-    offset 0x13) to object_getClosestPanelMatchingRowFiltered, along with the filter registers r2 and
-    r3.
+  detail: It passes the acting object's alliance (from r5 offset 0x16) and the target's PanelY (from r4 offset 0x13)
+    to object_getClosestPanelMatchingRowFiltered, along with the filter registers r2 and r3.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCD70' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It returns zero at once if no panel is found. Otherwise it takes the absolute difference between
-    the target's PanelX (offset 0x12) and the found panel X.
+  detail: It returns zero at once if no panel is found. Otherwise it takes the absolute difference between the target's
+    PanelX (offset 0x12) and the found panel X.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: If that difference is greater than 3, it returns zero. Otherwise it returns the panel X, which
-    matches the C helper's MAX_COLUMN_DISTANCE check.
+  detail: If that difference is greater than 3, it returns zero. Otherwise it returns the panel X, which matches
+    the C helper's MAX_COLUMN_DISTANCE check.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee's own description mentions scanning from a panel six rows behind. The arguments passed
-    here are alliance and row, so the callee's description may not match this call exactly. This does
-    not change the meaning of sub_80FCD70 itself.
+  detail: The callee's own description mentions scanning from a panel six rows behind. The arguments passed here
+    are alliance and row, so the callee's description may not match this call exactly. This does not change the
+    meaning of sub_80FCD70 itself.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_pickPanelWithinRangeOfTarget_80FCD70
-  result: 3 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_anti_r9_1 1; scn_w4b_r9_c111 1 4 5; scn_w4b_r9_c114 3; scn_w4b_r9_c121 1 3 4; scn_w4b_r9_c122
-    1 4 5
+  result: 3 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_anti_r9_1 1; scn_w4b_r9_c111 1 4 5; scn_w4b_r9_c114 3; scn_w4b_r9_c121 1 3 4; scn_w4b_r9_c122 1 4 5
   predictions:
   - when: '1'
     then: out(r0) == (result(object_getClosestPanelMatchingRowFiltered, 0) if result(object_getClosestPanelMatchingRowFiltered,
-      0) != 0 and abs(BattleObject(r0).PanelX - result(object_getClosestPanelMatchingRowFiltered, 0))
-      <= 3 else 0)
+      0) != 0 and abs(BattleObject(r0).PanelX - result(object_getClosestPanelMatchingRowFiltered, 0)) <= 3 else
+      0)
     round: 2
   - when: '1'
     then: calls(object_getClosestPanelMatchingRowFiltered) == 1 and arg(object_getClosestPanelMatchingRowFiltered,
@@ -78,8 +74,8 @@ evidence:
     then: out(r0) == 0
     round: 2
 open_questions:
-- The exact meaning of the stored value at offset 0x12 and the row argument at offset 0x13 is not clear
-  from this function alone.
+- The exact meaning of the stored value at offset 0x12 and the row argument at offset 0x13 is not clear from this
+  function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -101,11 +97,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. Finds a panel in the target''s
-    row that the filters accept, and returns its X column if it lies within three columns of the target,
-    or zero if none is close enough.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickPanelWithinRangeOfTarget_80FCD70. Finds a panel in the target''s row that the
+    filters accept, and returns its X column if it lies within three columns of the target, or zero if none is close
+    enough.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FCD70

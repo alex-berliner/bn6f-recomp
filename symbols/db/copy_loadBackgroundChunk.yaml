@@ -2,61 +2,56 @@ name: copy_loadBackgroundChunk
 address: '0x08136B58'
 kind: function
 status: confirmed
-summary: Draws one background strip, 32 tiles wide and 3 high, into BG tile block 3 at column 0, using
-  the tile ids from entry r0 of the table at 0x8136B90. The row is taken from the byte table at 0x8136B9C,
-  indexed by the byte at r5+0xF.
-interface: (r0 = chunk index selecting tile_ids from table off_8136B90) -> r0 = destroyed; uses global
-  r5 state, field [r5+0xF] selects row via table dword_8136B9C
-details: 'Reads the byte at [r5+0xF] and uses it as an index into dword_8136B9C to get the destination
-  row j; the r0 argument indexes off_8136B90 to pick a tile_ids array. It then calls CopyBackgroundTiles(j,
-  0, 3, tileIds, 0x20, 3), i.e. copies a chunk of tiles into tile block 3 (32 tiles wide, 3 tall per the
-  j/i size args). r4 is set to 0x20 but never passed, a leftover. The r5 global and the two lookup tables
-  suggest a scrolling/segmented background where each call renders one segment of a selected background
-  variant.
+summary: Draws one background strip, 32 tiles wide and 3 high, into BG tile block 3 at column 0, using the tile
+  ids from entry r0 of the table at 0x8136B90. The row is taken from the byte table at 0x8136B9C, indexed by the
+  byte at r5+0xF.
+interface: (r0 = chunk index selecting tile_ids from table off_8136B90) -> r0 = destroyed; uses global r5 state,
+  field [r5+0xF] selects row via table dword_8136B9C
+details: 'Reads the byte at [r5+0xF] and uses it as an index into dword_8136B9C to get the destination row j; the
+  r0 argument indexes off_8136B90 to pick a tile_ids array. It then calls CopyBackgroundTiles(j, 0, 3, tileIds,
+  0x20, 3), i.e. copies a chunk of tiles into tile block 3 (32 tiles wide, 3 tall per the j/i size args). r4 is
+  set to 0x20 but never passed, a leftover. The r5 global and the two lookup tables suggest a scrolling/segmented
+  background where each call renders one segment of a selected background variant.
 
 
-  The summary before the check on recorded calls (2026-12-25): Loads one 32-wide background chunk into
-  BG tile block 3 at vertical slot selected by [r5+0xF], with the source tile_ids chosen by r0 indexing
-  into off_8136B90.
+  The summary before the check on recorded calls (2026-12-25): Loads one 32-wide background chunk into BG tile block
+  3 at vertical slot selected by [r5+0xF], with the source tile_ids chosen by r0 indexing into off_8136B90.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#0xf]; ldrb r1,[r1,r0] with r1=dword_8136B9C: destination row comes from a per-state
-    byte table; ldr r3,[r3,r7] with r7=r0*4 off off_8136B90: source tile_ids table indexed by the argument;
-    bl CopyBackgroundTiles with (j, 0, 3, tileIds, 0x20, 3): writes a 32x3-tile chunk into BG block 3;
-    callers sub_813686C and sub_813691C (beastsp routes) both run on the beastsp recorded route, consistent
-    with a beast/SP background renderer'
+  detail: 'ldrb r0,[r5,#0xf]; ldrb r1,[r1,r0] with r1=dword_8136B9C: destination row comes from a per-state byte
+    table; ldr r3,[r3,r7] with r7=r0*4 off off_8136B90: source tile_ids table indexed by the argument; bl CopyBackgroundTiles
+    with (j, 0, 3, tileIds, 0x20, 3): writes a 32x3-tile chunk into BG block 3; callers sub_813686C and sub_813691C
+    (beastsp routes) both run on the beastsp recorded route, consistent with a beast/SP background renderer'
   refs:
   - bn6f/asm/asm36.s:13975
   - 0x0813686C sub_813686C
   - 0x0813691C sub_813691C
   - 0x080018C2 CopyBackgroundTiles
   reproduce: python3 tools/asmcat.py 0x08136B58
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposed name/summary is essentially correct: it reads [r5+0xF] as an index into dword_8136B9C
-    to pick the destination row j, and r0 indexes off_8136B90 to pick a tile_ids array. However, r0 is
-    used as an index into off_8136B90 (the chunk selector), not ''destroyed'' — the claim that r0 is destroyed
-    is wrong since lsl r7,r0,#2 preserves it conceptually. The prefix ''beastsp'' is too narrow since
-    the function isn''t background-specific to beastsp; it dispatches via tables with multiple chunk variants.;
-    run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposed
+    name/summary is essentially correct: it reads [r5+0xF] as an index into dword_8136B9C to pick the destination
+    row j, and r0 indexes off_8136B90 to pick a tile_ids array. However, r0 is used as an index into off_8136B90
+    (the chunk selector), not ''destroyed'' — the claim that r0 is destroyed is wrong since lsl r7,r0,#2 preserves
+    it conceptually. The prefix ''beastsp'' is too narrow since the function isn''t background-specific to beastsp;
+    it dispatches via tables with multiple chunk variants.; run wf investigate investigate-20261018-203615; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check copy_loadBackgroundChunk
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
-    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 0) == 0 and arg(CopyBackgroundTiles,
-      4) == 32 and arg(CopyBackgroundTiles, 5) == 3
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 0) == 0 and arg(CopyBackgroundTiles, 4) ==
+      32 and arg(CopyBackgroundTiles, 5) == 3
     round: 2
   - when: '1'
     then: arg(CopyBackgroundTiles, 2) == 3
@@ -72,13 +67,13 @@ coverage:
 open_questions:
 - Exact meaning of the 0x20 and 3 size arguments (which is row width vs column count) needs CopyBackgroundTiles'
   parameter order confirmed
-- What structure r5 points to and what field 0xF selects (background variant vs scroll offset) would be
-  clear from sub_813686C/sub_813691C
-- 'The proposed name/summary is essentially correct: it reads [r5+0xF] as an index into dword_8136B9C
-  to pick the destination row j, and r0 indexes off_8136B90 to pick a tile_ids array. However, r0 is used
-  as an index into off_8136B90 (the chunk selector), not ''destroyed'' — the claim that r0 is destroyed
-  is wrong since lsl r7,r0,#2 preserves it conceptually. The prefix ''beastsp'' is too narrow since the
-  function isn''t background-specific to beastsp; it dispatches via tables with multiple chunk variants.'
+- What structure r5 points to and what field 0xF selects (background variant vs scroll offset) would be clear from
+  sub_813686C/sub_813691C
+- 'The proposed name/summary is essentially correct: it reads [r5+0xF] as an index into dword_8136B9C to pick the
+  destination row j, and r0 indexes off_8136B90 to pick a tile_ids array. However, r0 is used as an index into off_8136B90
+  (the chunk selector), not ''destroyed'' — the claim that r0 is destroyed is wrong since lsl r7,r0,#2 preserves
+  it conceptually. The prefix ''beastsp'' is too narrow since the function isn''t background-specific to beastsp;
+  it dispatches via tables with multiple chunk variants.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -91,10 +86,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Loads one 32-wide background chunk into BG tile block 3 at vertical slot selected by
-    [r5+0xF], with the source tile_ids chosen by r0 indexing into off_8136B90.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Loads one 32-wide background chunk into BG tile block 3 at vertical slot selected by [r5+0xF], with the
+    source tile_ids chosen by r0 indexing into off_8136B90.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8136B58

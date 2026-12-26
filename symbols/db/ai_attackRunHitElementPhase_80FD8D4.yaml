@@ -2,64 +2,63 @@ name: ai_attackRunHitElementPhase_80FD8D4
 address: '0x080FD8D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackRunHitElementPhase_80FD8D4. Runs the current phase of an AI attack that
-  moves to a chosen panel, selected by HitElement in steps of 4: 0 chooses a future panel and starts the
-  move, 4 commits it, 8 runs a timer handler, 16 calls sub_80FD9CE and 24 runs a wait handler.'
+summary: 'Proposed name: ai_attackRunHitElementPhase_80FD8D4. Runs the current phase of an AI attack that moves
+  to a chosen panel, selected by HitElement in steps of 4: 0 chooses a future panel and starts the move, 4 commits
+  it, 8 runs a timer handler, 16 calls sub_80FD9CE and 24 runs a wait handler.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackRunHitElementPhase_80FD8D4.
   Reads the HitElement byte from the attack variables, looks up a handler address in the jump table off_80FD8E8
   by that offset, and calls it. Runs the current phase of an AI attack.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handlers at HitElement
-  12 and 20 (including the attack-step via ai_attackStepElement4); that the handlers are read from the
-  jump table off_80FD8E8 itself.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handlers at HitElement 12 and 20
+  (including the attack-step via ai_attackStepElement4); that the handlers are read from the jump table off_80FD8E8
+  itself.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FCFD2 refers to this function, which places it in the same AI dispatch chain as the attack
-    handlers it calls.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD8D4|ai_attackRunHitElementPhase_80FD8D4'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80FCFD2 refers to this function, which places it in the same AI dispatch chain as the attack handlers
+    it calls.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD8D4|ai_attackRunHitElementPhase_80FD8D4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at the AI attack vars hit element offset, uses it as an index into an 8-entry
-    handler table, and calls that handler. The callees include a panel choose and reserve step (sub_80FD904),
-    a timer expiry step (ai_attackTimerExpired), an element 4 staging step (ai_attackStepElement4), and
-    an attack wait countdown (ai_attackWaitUpdate), which together form the phases of an attack.
+  detail: It loads the byte at the AI attack vars hit element offset, uses it as an index into an 8-entry handler
+    table, and calls that handler. The callees include a panel choose and reserve step (sub_80FD904), a timer expiry
+    step (ai_attackTimerExpired), an element 4 staging step (ai_attackStepElement4), and an attack wait countdown
+    (ai_attackWaitUpdate), which together form the phases of an attack.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the byte at oAIAttackVars_HitElement from r7, indexes off_80FD8E8 with it
-    through r1, and calls the entry with bx r1. The C does the same dispatch through call_hit_element_handler_sub_80FD8D4.
+  detail: The assembly loads the byte at oAIAttackVars_HitElement from r7, indexes off_80FD8E8 with it through r1,
+    and calls the entry with bx r1. The C does the same dispatch through call_hit_element_handler_sub_80FD8D4.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD8D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The jump table off_80FD8E8 holds seven Thumb handler addresses. Several of them are named functions
-    that set up or advance attack phases (choose future panel, commit move, timer expired, wait update),
-    which supports a phase dispatcher.
+  detail: The jump table off_80FD8E8 holds seven Thumb handler addresses. Several of them are named functions that
+    set up or advance attack phases (choose future panel, commit move, timer expired, wait update), which supports
+    a phase dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_spawnIllusionForAttackStep_80FCFD2 packs the step index into the attack
-    data, which fits HitElement being the current phase index that this function reads.
+  detail: The caller aiAttack_spawnIllusionForAttackStep_80FCFD2 packs the step index into the attack data, which
+    fits HitElement being the current phase index that this function reads.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackRunHitElementPhase_80FD8D4
-  result: 5 predictions held on every call that met their condition (14 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 5 6 9 10 30 31 160 161 170 171 211
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -78,8 +77,8 @@ evidence:
     then: calls(ai_attackWaitUpdate) >= 1
     round: 2
 open_questions:
-- The meanings of the unnamed handlers (sub_80FD960, sub_80FD9AA, sub_80FD9CE) are not known, and it is
-  not clear whether the hit element value is always the attack phase or only sometimes.
+- The meanings of the unnamed handlers (sub_80FD960, sub_80FD9AA, sub_80FD9CE) are not known, and it is not clear
+  whether the hit element value is always the attack phase or only sometimes.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -101,11 +100,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackRunHitElementPhase_80FD8D4. Reads the HitElement byte from the
-    attack variables, looks up a handler address in the jump table off_80FD8E8 by that offset, and calls
-    it. Runs the current phase of an AI attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackRunHitElementPhase_80FD8D4. Reads the HitElement byte from the attack variables,
+    looks up a handler address in the jump table off_80FD8E8 by that offset, and calls it. Runs the current phase
+    of an AI attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FD8D4

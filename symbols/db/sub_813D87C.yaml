@@ -6,19 +6,19 @@ summary: 'Proposed name: t1_setFlag20_813D87C. Sets bit 0x20 in the word at r5+0
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from t1StepSequence, which runs the 21-state sequence and calls per-state handlers. This
-    is a single-purpose flag setter in the same group as sub_813D838.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D87C|t1_setStatusFlag0x20_813D87C' bn6f
-    | grep -v '// symdb:'
+  detail: Called from t1StepSequence, which runs the 21-state sequence and calls per-state handlers. This is a single-purpose
+    flag setter in the same group as sub_813D838.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D87C|t1_setStatusFlag0x20_813D87C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the constant 0x20, ORs it into the word at [r5,#0x1c], and stores it back. It has no other
-    side effects.
+  detail: Loads the constant 0x20, ORs it into the word at [r5,#0x1c], and stores it back. It has no other side
+    effects.
 - method: assembly-reading
   date: '2026-12-25'
-  detail: ldr r0, =0x20; ldr r1, [r5,#0x1c]; orr r1, r0; str r1, [r5,#0x1c]. There are no other writes
-    and no calls. t1StepSequence refers to this function.
+  detail: ldr r0, =0x20; ldr r1, [r5,#0x1c]; orr r1, r0; str r1, [r5,#0x1c]. There are no other writes and no calls.
+    t1StepSequence refers to this function.
 open_questions:
 - The context does not show what the object at r5 is or what bit 0x20 controls.
 sources:
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets bit 0x20 in the status word at offset
-  0x1c of the object in r5, one step of the t1 sequence.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets bit 0x20 in the status word at offset 0x1c of
+  the object in r5, one step of the t1 sequence.'

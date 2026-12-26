@@ -4,28 +4,28 @@ kind: function
 previous_names:
 - sub_80465F8
 status: confirmed
-summary: 'Per-frame sprite pipeline over eStruct records of 0x58 bytes: for each record whose flag byte
-  has bit 0x2, it scans hitboxes, reloads the palette if bits 0x40 and 0x80 are clear, loads the current
-  animation frame''s tiles if bit 0x20 is set and bit 0x40 is clear, and queues the frame pieces for drawing.'
-interface: 'void battle_updateEStructSprites(void) : (nothing, only lr) -> [nz c v r0 r1 r2 r3 r4 r5 r6
-  r7 r8 r9 r12] (callee-saved restored)'
-details: 'Forces its saved argument to 0 (mov r0,#0 before the prologue; it is passed on to sub_8002694
-  as r0, with r1 = 0), then walks the 15 records of eStructArr2008450 with a 0x58-byte stride. Each record:
-  byte 0 is a flags byte, the ObjectSprite struct sits at +0x20. Records whose flags byte has bit 0x2
-  get, in order: battleObject_scanHitboxesAndSetFlags_80466D8(sprite) (mirror flags, on-screen flag, active-hitbox
-  mask); then the same flags byte gates the graphics work - bit 0x40 skips palette AND anim-frame tiles,
-  bit 0x80 skips only the palette, otherwise sprite_loadPalette_8002818; bit 0x20 is required for sprite_loadAnimFrameTiles_8002874;
-  finally sub_8002694(sprite, 0, 0) always runs (rebuilds the record''s render/OAM data). Called by essentially
-  every per-frame scene tick (PET menus, chip folder, battle submenus, world map, shop).
+summary: 'Per-frame sprite pipeline over eStruct records of 0x58 bytes: for each record whose flag byte has bit
+  0x2, it scans hitboxes, reloads the palette if bits 0x40 and 0x80 are clear, loads the current animation frame''s
+  tiles if bit 0x20 is set and bit 0x40 is clear, and queues the frame pieces for drawing.'
+interface: 'void battle_updateEStructSprites(void) : (nothing, only lr) -> [nz c v r0 r1 r2 r3 r4 r5 r6 r7 r8 r9
+  r12] (callee-saved restored)'
+details: 'Forces its saved argument to 0 (mov r0,#0 before the prologue; it is passed on to sub_8002694 as r0, with
+  r1 = 0), then walks the 15 records of eStructArr2008450 with a 0x58-byte stride. Each record: byte 0 is a flags
+  byte, the ObjectSprite struct sits at +0x20. Records whose flags byte has bit 0x2 get, in order: battleObject_scanHitboxesAndSetFlags_80466D8(sprite)
+  (mirror flags, on-screen flag, active-hitbox mask); then the same flags byte gates the graphics work - bit 0x40
+  skips palette AND anim-frame tiles, bit 0x80 skips only the palette, otherwise sprite_loadPalette_8002818; bit
+  0x20 is required for sprite_loadAnimFrameTiles_8002874; finally sub_8002694(sprite, 0, 0) always runs (rebuilds
+  the record''s render/OAM data). Called by essentially every per-frame scene tick (PET menus, chip folder, battle
+  submenus, world map, shop).
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame sprite pipeline over the eStruct
-  record array: for each of the 15 records whose flag byte has bit 0x2 (active/visible), rescans hitboxes,
-  reloads palette and the current anim frame''s tiles when flagged, and rebuilds its render data.
+  The summary before the check on recorded calls (2026-12-25): Per-frame sprite pipeline over the eStruct record
+  array: for each of the 15 records whose flag byte has bit 0x2 (active/visible), rescans hitboxes, reloads palette
+  and the current anim frame''s tiles when flagged, and rebuilds its render data.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: over 15 eStruct records (only
-  at most 15 was tested, not the exact count).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: over 15 eStruct records (only at most
+  15 was tested, not the exact count).
 
   '
 evidence:
@@ -43,37 +43,36 @@ evidence:
   date: '2026-10-14'
   detail: About 14 direct bl sites across the scene tick routines (pet_menu_runFrame_81237BC, pet_tickEntitiesAndExitToMap_812AEC8,
     ChipTraderControl, battle submenu handlers, ...).
-  reproduce: 'grep -c ''bl battle_updateEStructSprites_80465F8'' bn6f/asm/asm03_1_0.s bn6f/asm/asm03_1_1.s
-    bn6f/asm/asm03_2.s
+  reproduce: 'grep -c ''bl battle_updateEStructSprites_80465F8'' bn6f/asm/asm03_1_0.s bn6f/asm/asm03_1_1.s bn6f/asm/asm03_2.s
 
     '
   result: 14 direct call sites across the asm03_* scene files
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^080465f8 '' tools/traces/coverage/*.prof
 
     '
-  result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
-    story4, story5, story6, story7, story8, story9
+  result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3, story4,
+    story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateEStructSprites_80465F8
-  result: 8 predictions held on every call that met their condition (18 different calls from 8 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r6 97; scn_n_r11_ai3 1 242 270; scn_st_r11_gs 190 241; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122
-    1 2 27; scn_w4m_bc 171; scn_w4m_unl 1 8 10 22 146; story8 10 1661
+  result: 8 predictions held on every call that met their condition (18 different calls from 8 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r6 97; scn_n_r11_ai3 1 242 270; scn_st_r11_gs 190 241; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1
+    2 27; scn_w4m_bc 171; scn_w4m_unl 1 8 10 22 146; story8 10 1661
   predictions:
   - when: calls(battleObject_scanHitboxesAndSetFlags_80466D8) >= 1
     then: u8(arg(battleObject_scanHitboxesAndSetFlags_80466D8, 5) - 0x20) & 2 != 0 and calls(sprite_queueFramePiecesViaSub_8002694)
-      == calls(battleObject_scanHitboxesAndSetFlags_80466D8) and arg(sprite_queueFramePiecesViaSub_8002694,
-      5) == arg(battleObject_scanHitboxesAndSetFlags_80466D8, 5)
+      == calls(battleObject_scanHitboxesAndSetFlags_80466D8) and arg(sprite_queueFramePiecesViaSub_8002694, 5) ==
+      arg(battleObject_scanHitboxesAndSetFlags_80466D8, 5)
     round: 3
   - when: calls(battleObject_scanHitboxesAndSetFlags_80466D8) >= 1 and u8(arg(battleObject_scanHitboxesAndSetFlags_80466D8,
       5) + 0x38) & 2 != 0
@@ -96,20 +95,20 @@ evidence:
     round: 3
   - when: calls(battleObject_scanHitboxesAndSetFlags_80466D8) >= 1 and (u8(arg(battleObject_scanHitboxesAndSetFlags_80466D8,
       5) - 0x20) & 0x60) == 0x20
-    then: calls(sprite_loadAnimFrameTiles_8002874) >= 1 and arg(sprite_loadAnimFrameTiles_8002874, 5)
-      == arg(battleObject_scanHitboxesAndSetFlags_80466D8, 5)
+    then: calls(sprite_loadAnimFrameTiles_8002874) >= 1 and arg(sprite_loadAnimFrameTiles_8002874, 5) == arg(battleObject_scanHitboxesAndSetFlags_80466D8,
+      5)
     round: 3
   - when: calls(sprite_queueFramePiecesViaSub_8002694) >= 1
-    then: arg(sprite_queueFramePiecesViaSub_8002694, 0) == 0 and arg(sprite_queueFramePiecesViaSub_8002694,
-      1) == 0
+    then: arg(sprite_queueFramePiecesViaSub_8002694, 0) == 0 and arg(sprite_queueFramePiecesViaSub_8002694, 1) ==
+      0
     round: 3
 related:
 - battle_resetEStructRecords_8046664
 - battle_initEStructArr_804657C
 - battleObject_scanHitboxesAndSetFlags_80466D8
 open_questions:
-- The exact semantics of record flag bits 0x20/0x40/0x80 (palette-dirty vs palette-locked readings) and
-  the role of sub_8002694's zeroed first argument.
+- The exact semantics of record flag bits 0x20/0x40/0x80 (palette-dirty vs palette-locked readings) and the role
+  of sub_8002694's zeroed first argument.
 sources:
 - discovery session 2026-10-14 (outside model hyper/glm-5.3-flash, build/repro/discover)
 changes:
@@ -122,9 +121,13 @@ changes:
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame sprite pipeline over the eStruct record array: for each of the 15 records whose
-    flag byte has bit 0x2 (active/visible), rescans hitboxes, reloads palette and the current anim frame''s
-    tiles when flagged, and rebuilds its render data.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame sprite pipeline over the eStruct record array: for each of the 15 records whose flag byte has
+    bit 0x2 (active/visible), rescans hitboxes, reloads palette and the current anim frame''s tiles when flagged,
+    and rebuilds its render data.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

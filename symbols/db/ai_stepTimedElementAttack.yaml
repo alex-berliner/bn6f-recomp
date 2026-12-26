@@ -2,53 +2,50 @@ name: ai_stepTimedElementAttack
 address: '0x080FC2DC'
 kind: function
 status: confirmed
-summary: 'AI attack-state tick for a timed attack: on its first run (AttackElement is 0) it sets AttackElement
-  to 4 and loads StepTimer from AttackDuration. On a later run with StepTimer at 1 or less it passes the
-  ScratchVar word to clearWordIfNonNull and exits the attack state.'
-interface: (no args; r7 = enemy object with oAIAttackVars) -> r0 = ScratchVar passed to sub_80FCF9C; flags
-  from sub_80FCF9C/exitAttackState
+summary: 'AI attack-state tick for a timed attack: on its first run (AttackElement is 0) it sets AttackElement to
+  4 and loads StepTimer from AttackDuration. On a later run with StepTimer at 1 or less it passes the ScratchVar
+  word to clearWordIfNonNull and exits the attack state.'
+interface: (no args; r7 = enemy object with oAIAttackVars) -> r0 = ScratchVar passed to sub_80FCF9C; flags from
+  sub_80FCF9C/exitAttackState
 details: 'Runs each frame while the object is in this AI attack state. On first invocation, when oAIAttackVars_AttackElement
-  is 0, it writes element 4 into AttackElement and copies AttackDuration into StepTimer, arming a countdown
-  (element is only chosen once, so a nonzero value persists across re-entry). On later frames it decrements
-  StepTimer and does nothing until it reaches 0. When the timer expires it reads oAIAttackVars_ScratchVar
-  and calls sub_80FCF9C with it — presumably the routine that actually performs/spawns the attack — then
-  calls object_exitAttackState to leave the attack state.
+  is 0, it writes element 4 into AttackElement and copies AttackDuration into StepTimer, arming a countdown (element
+  is only chosen once, so a nonzero value persists across re-entry). On later frames it decrements StepTimer and
+  does nothing until it reaches 0. When the timer expires it reads oAIAttackVars_ScratchVar and calls sub_80FCF9C
+  with it — presumably the routine that actually performs/spawns the attack — then calls object_exitAttackState
+  to leave the attack state.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state tick: arms an element and
-  delay on entry, then on expiry fires the attack and exits the attack state
+  The summary before the check on recorded calls (2026-12-25): AI attack-state tick: arms an element and delay on
+  entry, then on expiry fires the attack and exits the attack state
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Later runs count StepTimer
-  down.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Later runs count StepTimer down.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/tst on oAIAttackVars_AttackElement with mov #4 store: one-time element setup on entry
-    (asm lines 3-8); ldrh AttackDuration -> strh StepTimer: initializes the countdown from a per-attack
-    duration field; sub StepTimer / bgt locret: per-frame countdown, idle until it hits zero; ldr ScratchVar;
-    bl sub_80FCF9C then bl object_exitAttackState: fires the attack payload once, then leaves attack state;
-    Field names oAIAttackVars_* and callee object_exitAttackState place this in the enemy AI attack-state
-    framework'
+  detail: 'ldrb/tst on oAIAttackVars_AttackElement with mov #4 store: one-time element setup on entry (asm lines
+    3-8); ldrh AttackDuration -> strh StepTimer: initializes the countdown from a per-attack duration field; sub
+    StepTimer / bgt locret: per-frame countdown, idle until it hits zero; ldr ScratchVar; bl sub_80FCF9C then bl
+    object_exitAttackState: fires the attack payload once, then leaves attack state; Field names oAIAttackVars_*
+    and callee object_exitAttackState place this in the enemy AI attack-state framework'
   refs:
   - bn6f/asm/asm31.s:145114
   - 0x08011714 object_exitAttackState
   - 0x080FCF9C sub_80FCF9C
   reproduce: python3 tools/asmcat.py 0x080FC2DC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_stepTimedElementAttack
-  result: 4 predictions held on every call that met their condition (12 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_anti_r9_1 21; scn_w4b_r9_c111 1 2 21; scn_w4b_r9_c121 1 2 21; scn_w4b_r9_c122 1 2; scn_w4b_r9_tier
     1 2 21
   predictions:
@@ -86,10 +83,14 @@ changes:
   where: bn6f feeac2b3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state tick: arms an element and delay on entry, then on expiry fires the attack
-    and exits the attack state'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state tick: arms an element and delay on entry, then on expiry fires the attack and exits the
+    attack state'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC2DC

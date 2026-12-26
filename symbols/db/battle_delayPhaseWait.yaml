@@ -2,57 +2,53 @@ name: battle_delayPhaseWait
 address: '0x080D0916'
 kind: function
 status: confirmed
-summary: 'Battle object phase handler for a short timed wait: on entry it moves to phase 4, sets animation
-  1 and collision region 1, and loads the timer (15 frames when Param1 is 1). Later calls count the timer
-  down, and the call that finds it at 0 sets action 8 and resets the phase; every call first runs the
-  B-press slash wave confirm check.'
-interface: (r0 = battle object? passed via r5 convention, r5 = object pointer) -> r0 = clobbered; sets
-  oBattleObject_CurPhase=4, CurAnim=1, collision region 1 on entry phase; on timer expiry sets CurAction=8
-  and resets phase
-details: 'This is a per-frame phase/state routine for a battle object whose pointer lives in r5. On phase
-  0 (entry) it calls sub_80D0A80 once, sets CurPhase to 4 and CurAnim to 1, sets collision region index
-  1 via object_setCollisionRegion, then loads oBattleObject_Timer from the 2-entry table byte_80D0950
-  indexed by oBattleObject_Param1 ({0x0A,0x0F} = 10 or 15 frames). In subsequent frames it decrements
-  Timer; when the subtraction goes negative (bge fails) it sets oBattleObject_CurAction to 8 and zeroes
-  CurPhaseAndPhaseInitialized, moving the object to its next action. So Param1 selects between two wait
-  durations before the state machine advances.
+summary: 'Battle object phase handler for a short timed wait: on entry it moves to phase 4, sets animation 1 and
+  collision region 1, and loads the timer (15 frames when Param1 is 1). Later calls count the timer down, and the
+  call that finds it at 0 sets action 8 and resets the phase; every call first runs the B-press slash wave confirm
+  check.'
+interface: (r0 = battle object? passed via r5 convention, r5 = object pointer) -> r0 = clobbered; sets oBattleObject_CurPhase=4,
+  CurAnim=1, collision region 1 on entry phase; on timer expiry sets CurAction=8 and resets phase
+details: 'This is a per-frame phase/state routine for a battle object whose pointer lives in r5. On phase 0 (entry)
+  it calls sub_80D0A80 once, sets CurPhase to 4 and CurAnim to 1, sets collision region index 1 via object_setCollisionRegion,
+  then loads oBattleObject_Timer from the 2-entry table byte_80D0950 indexed by oBattleObject_Param1 ({0x0A,0x0F}
+  = 10 or 15 frames). In subsequent frames it decrements Timer; when the subtraction goes negative (bge fails) it
+  sets oBattleObject_CurAction to 8 and zeroes CurPhaseAndPhaseInitialized, moving the object to its next action.
+  So Param1 selects between two wait durations before the state machine advances.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object phase handler that initializes
-  a short timed wait (10 or 15 frames, chosen by Param1) and then advances the object to action 8 when
-  the timer expires.
+  The summary before the check on recorded calls (2026-12-25): Battle object phase handler that initializes a short
+  timed wait (10 or 15 frames, chosen by Param1) and then advances the object to action 8 when the timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the timer with 10 frames
-  (Param1 0).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the timer with 10 frames (Param1
+  0).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; tst/beq gates an init block that stores phase 4, anim
-    1 and calls object_setCollisionRegion with region 1; ldrb r0,[r5,#oBattleObject_Param1]; ldrb r0,[r1,r0]
-    with r1=byte_80D0950 loads the timer value {0xA,0xF} into oBattleObject_Timer; Non-init path decrements
-    oBattleObject_Timer with sub/bge, i.e. a frame countdown; On timer underflow stores 8 to oBattleObject_CurAction
-    and 0 to oBattleObject_CurPhaseAndPhaseInitialized, the standard phase-reset transition; Callee object_setCollisionRegion
-    is the known helper that writes a collision region index into the object's collision data
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; tst/beq gates an init block that stores phase 4, anim 1 and calls
+    object_setCollisionRegion with region 1; ldrb r0,[r5,#oBattleObject_Param1]; ldrb r0,[r1,r0] with r1=byte_80D0950
+    loads the timer value {0xA,0xF} into oBattleObject_Timer; Non-init path decrements oBattleObject_Timer with
+    sub/bge, i.e. a frame countdown; On timer underflow stores 8 to oBattleObject_CurAction and 0 to oBattleObject_CurPhaseAndPhaseInitialized,
+    the standard phase-reset transition; Callee object_setCollisionRegion is the known helper that writes a collision
+    region index into the object's collision data
   refs:
   - bn6f/asm/asm31.s:54018
   - 0x0801A07C object_setCollisionRegion
   - 0x080D0A80 sub_80D0A80
   reproduce: python3 tools/asmcat.py 0x080D0916
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_delayPhaseWait
-  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 4 5 49 50
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
@@ -81,10 +77,10 @@ evidence:
     then: calls(battle_slashWaveConfirmOnBPress_80D0A80) == 1
     round: 2
 open_questions:
-- sub_80D0A80 is unknown — it may reveal what kind of object this is (trap, effect, enemy) and what the
-  one-time init does
-- No callers known, so the object type and the meaning of action 8 / the two Param1 values (10 vs 15 frames)
-  are unconfirmed
+- sub_80D0A80 is unknown — it may reveal what kind of object this is (trap, effect, enemy) and what the one-time
+  init does
+- No callers known, so the object type and the meaning of action 8 / the two Param1 values (10 vs 15 frames) are
+  unconfirmed
 - Whether r5 is loaded by the caller from the standard battle object iteration is unverified
 sources:
 - wf investigate investigate-20261019-030611
@@ -98,10 +94,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object phase handler that initializes a short timed wait (10 or 15 frames, chosen
-    by Param1) and then advances the object to action 8 when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object phase handler that initializes a short timed wait (10 or 15 frames, chosen by Param1) and
+    then advances the object to action 8 when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D0916

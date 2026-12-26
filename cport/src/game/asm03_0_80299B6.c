@@ -3571,9 +3571,9 @@ static inline call_sub_800EC3C_result call_sub_800EC3C(u32 r0) {
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_sub_8002ADE_result;
-/* register form: generated wrapper: sub_8002ADE has no typed C interface yet */
+/* register form: generated wrapper: sprite_popLastEntryIfBit31_8002ADE has no typed C interface yet */
 static inline call_sub_8002ADE_result call_sub_8002ADE(void) {
-    GUEST_CALL(sub_8002ADE);
+    GUEST_CALL(sprite_popLastEntryIfBit31_8002ADE);
     return (call_sub_8002ADE_result){ R1, R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -9228,7 +9228,7 @@ Next digits_tickRandomPair_802CC1A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802CC50 ── */
+/* ── battle_digitsStorePairTimed_802CC50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool z, n, c, v; } call_sub_801E914_result_sub_802CC50;
 /* register form: generated wrapper: digits_storePairInByte2036840_801E914 has no typed C interface yet */
@@ -9276,8 +9276,8 @@ void update_timed_effect_sub_802CC50(u32 obj) {
     call_sub_801E914_sub_802CC50(x, y);
 }
 
-/* sub_802CC50 (r5 = object, r10 = toolkit) */
-Next sub_802CC50(void) {
+/* battle_digitsStorePairTimed_802CC50 (r5 = object, r10 = toolkit) */
+Next battle_digitsStorePairTimed_802CC50(void) {
     update_timed_effect_sub_802CC50(R5);
     RETURN_TO_CALLER();
 }
@@ -15353,7 +15353,7 @@ static inline call_getChip8021DA8_result_battle_processSelectedChip call_getChip
 }
 
 typedef struct { u32 r0, r2, r6, r7; } call_sub_802E82A_result;
-/* register form: generated wrapper: sub_802E82A has no typed C interface yet */
+/* register form: generated wrapper: battle_enter802E834WithR7Zero_802E82A has no typed C interface yet */
 static inline call_sub_802E82A_result call_sub_802E82A(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -15361,7 +15361,7 @@ static inline call_sub_802E82A_result call_sub_802E82A(u32 r0, u32 r1, u32 r4, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_802E82A);
+    GUEST_CALL(battle_enter802E834WithR7Zero_802E82A);
     return (call_sub_802E82A_result){ R0, R2, R6, R7 };
 }
 
@@ -15434,7 +15434,7 @@ static inline call_queueRecordHalfwordEntry_result call_queueRecordHalfwordEntry
 }
 
 typedef struct { u32 r0, r1, r2, r6, r7, r8, r9, r10, r11, r12; } call_sub_8029514_result;
-/* register form: generated wrapper: sub_8029514 has no typed C interface yet */
+/* register form: generated wrapper: battle_enterLoc802952AWithFlag1_8029514 has no typed C interface yet */
 static inline call_sub_8029514_result call_sub_8029514(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -15442,7 +15442,7 @@ static inline call_sub_8029514_result call_sub_8029514(u32 r0, u32 r1, u32 r4, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_8029514);
+    GUEST_CALL(battle_enterLoc802952AWithFlag1_8029514);
     return (call_sub_8029514_result){ R0, R1, R2, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -16737,7 +16737,7 @@ Next battle_tickRecordListShuffle_802E790(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_802E82A ── */
+/* ── battle_enter802E834WithR7Zero_802E82A ── */
 /* register form: the original pushes {r4-r7,lr} and branches into loc_802E834,
  * which works on that stack frame and pops it. The frame must be on the guest
  * stack, and r0, r1, r4, r5 and r6 pass through to the loop unchanged.
@@ -16766,8 +16766,8 @@ void run_loop_from_zero(u32 entry_r0, u32 entry_r1, u32 entry_r4, u32 entry_r5, 
     LR = return_address;
 }
 
-/* sub_802E82A(r0, r1, r4, r5, r6, r7) -> r0, r2, r6, r7 (all left by loc_802E834) */
-Next sub_802E82A(void) {
+/* battle_enter802E834WithR7Zero_802E82A(r0, r1, r4, r5, r6, r7) -> r0, r2, r6, r7 (all left by loc_802E834) */
+Next battle_enter802E834WithR7Zero_802E82A(void) {
     run_loop_from_zero(R0, R1, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -18615,9 +18615,9 @@ Next nullsub_802EE14(void) {
     return DONE;
 }
 
-/* ── sub_802EE18 ── */
+/* ── battle_getRandom0To7PlusStat29TableByte_802EE18 ── */
 /*
- * sub_802EE18: Proposed name: battle_rollRandomStatOffset_802EE18. Rolls a random offset from 0 to 7 and adds a
+ * battle_getRandom0To7PlusStat29TableByte_802EE18: Proposed name: battle_rollRandomStatOffset_802EE18. Rolls a random offset from 0 to 7 and adds a
  * per-alliance table value taken from the battle object's NaviStats byte.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -18625,7 +18625,7 @@ Next nullsub_802EE14(void) {
  * THUMB, bn6f asm03_0.s:19796). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_802EE18_typed) */
-static Next L_sub_802EE18(void) {
+static Next L_battle_getRandom0To7PlusStat29TableByte_802EE18(void) {
 #define SAVE do { R0 = r0; R1 = r1; R4 = r4; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r4 = R4; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, lr = LR;
@@ -18666,14 +18666,14 @@ static Next L_sub_802EE18(void) {
 static void sub_802EE18_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_802EE18);
+    run(L_battle_getRandom0To7PlusStat29TableByte_802EE18);
     LR = return_address;
 }
 
 /*
- * sub_802EE18(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_getRandom0To7PlusStat29TableByte_802EE18(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_802EE18(void) {
+Next battle_getRandom0To7PlusStat29TableByte_802EE18(void) {
     sub_802EE18_typed(R5);
     return DONE;
 }

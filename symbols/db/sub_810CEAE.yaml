@@ -2,16 +2,15 @@ name: sub_810CEAE
 address: '0x0810CEAE'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleAi_getColumnBesideObject_810CEAE. Takes an object in r0 and returns 0 if
-  r5''s object flags have 0x4000, or those flags ORed with r7 PanelParamFlags2 have 0x2000. If the ORed
-  value has 0x8000, it returns the result of sub_8015C94. Otherwise it returns in r0 that object''s column
-  minus r5''s front direction, with r5''s row in r1, if the column equals r5''s own column or object_checkPanelParameters
-  accepts the panel, else r0=0.'
+summary: 'Proposed name: battleAi_getColumnBesideObject_810CEAE. Takes an object in r0 and returns 0 if r5''s object
+  flags have 0x4000, or those flags ORed with r7 PanelParamFlags2 have 0x2000. If the ORed value has 0x8000, it
+  returns the result of sub_8015C94. Otherwise it returns in r0 that object''s column minus r5''s front direction,
+  with r5''s row in r1, if the column equals r5''s own column or object_checkPanelParameters accepts the panel,
+  else r0=0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CEAE sits at 0x0810CEAE in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810CEAE sits at 0x0810CEAE in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CEAE::?' bn6f/data/dat31.s
@@ -24,14 +23,13 @@ evidence:
   result: '5 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17922; null deterministic): return:0:
-    oam@17925 x117, palette@17925 x51, vram_bg@17925 x117, vram_obj@17925 x117, display_io@17923 x912,
-    sound_io@17923 x224, screen@134 x59; return:1: oam@17944 x98, palette@17947 x18, vram_bg@17946 x96,
-    vram_obj@17946 x96, display_io@17924 x828, sound_io@17924 x210, screen@152 x50; skip: oam@17944 x98,
-    palette@17947 x18, vram_bg@17946 x96, vram_obj@17946 x96, display_io@17932 x804, sound_io@17932 x206,
-    screen@152 x50. Screenshots: At frames 134 (return:0) and 152 (return:1) the diff marks changes in
-    the fire and trail effect area near the player. Verdict hypothesis: The packet records no proposed
-    meaning, so the visible effect change cannot fit or contradict a named meaning.'
+  detail: 'interventions on story6 (first executed at game frame 17922; null deterministic): return:0: oam@17925
+    x117, palette@17925 x51, vram_bg@17925 x117, vram_obj@17925 x117, display_io@17923 x912, sound_io@17923 x224,
+    screen@134 x59; return:1: oam@17944 x98, palette@17947 x18, vram_bg@17946 x96, vram_obj@17946 x96, display_io@17924
+    x828, sound_io@17924 x210, screen@152 x50; skip: oam@17944 x98, palette@17947 x18, vram_bg@17946 x96, vram_obj@17946
+    x96, display_io@17932 x804, sound_io@17932 x206, screen@152 x50. Screenshots: At frames 134 (return:0) and 152
+    (return:1) the diff marks changes in the fire and trail effect area near the player. Verdict hypothesis: The
+    packet records no proposed meaning, so the visible effect change cannot fit or contradict a named meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CEAE --intervention return:0 --route story6 --frames 120
@@ -39,29 +37,27 @@ evidence:
     x912, sound_io@17923 x224, screen@134 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: object_getFlag is tested with 1<<14. It is then ORed with [r7,#oAIAttackVars_PanelParamFlags2]
-    and tested with 1<<13 and 1<<15. The 1<<15 branch loads byte_810CFC0, calls GetAllianceDependentPanelParamArgs
-    and sub_8015C94, then returns. r0 = [sp]->PanelX - object_getFrontDirection(). The PanelY loaded from
-    the passed object is overwritten at once by ldrb r1,[r5,#oBattleObject_PanelY]. If r0 and r1 match
-    r5's PanelX and PanelY they are returned directly. Otherwise byte_810CFAC supplies the arguments to
-    object_checkPanelParameters, and a zero result sets r0 to 0.
+  detail: object_getFlag is tested with 1<<14. It is then ORed with [r7,#oAIAttackVars_PanelParamFlags2] and tested
+    with 1<<13 and 1<<15. The 1<<15 branch loads byte_810CFC0, calls GetAllianceDependentPanelParamArgs and sub_8015C94,
+    then returns. r0 = [sp]->PanelX - object_getFrontDirection(). The PanelY loaded from the passed object is overwritten
+    at once by ldrb r1,[r5,#oBattleObject_PanelY]. If r0 and r1 match r5's PanelX and PanelY they are returned directly.
+    Otherwise byte_810CFAC supplies the arguments to object_checkPanelParameters, and a zero result sets r0 to 0.
 - method: assembly-reading
   date: '2026-12-23'
   detail: tst with 0x4000 runs on the object_getFlag result alone. Then orr with [r7,#oAIAttackVars_PanelParamFlags2]
     is tested for 0x2000 (to r0 = 0) and then 0x8000 (to loc_810CF08). loc_810CF08 calls GetAllianceDependentPanelParamArgs
-    with byte_810CFC0, then sub_8015C94, and leaves its r0 as the result. r0 = PanelX of the object saved
-    from r0, minus object_getFrontDirection. The ldrb of that object's PanelY into r1 is overwritten at
-    once by r5's PanelY. If column and row equal r5's PanelX and PanelY, it returns. Otherwise it calls
-    object_checkPanelParameters with args from byte_810CFAC, restores r0 and r1, and sets r0 = 0 if the
-    check returned 0.
+    with byte_810CFC0, then sub_8015C94, and leaves its r0 as the result. r0 = PanelX of the object saved from r0,
+    minus object_getFrontDirection. The ldrb of that object's PanelY into r1 is overwritten at once by r5's PanelY.
+    If column and row equal r5's PanelX and PanelY, it returns. Otherwise it calls object_checkPanelParameters with
+    args from byte_810CFAC, restores r0 and r1, and sets r0 = 0 if the check returned 0.
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: tst with 0x4000 on the object_getFlag result, then orr with PanelParamFlags2 and tst with 0x2000
-    and 0x8000. r0 is the saved object's PanelX minus the object_getFrontDirection result. r1 is overwritten
-    with r5's PanelY, so the own-panel test depends only on the column. loc_810CEF2 uses table byte_810CFAC
-    with object_checkPanelParameters. loc_810CF08 uses byte_810CFC0 with sub_8015C94.
+  detail: tst with 0x4000 on the object_getFlag result, then orr with PanelParamFlags2 and tst with 0x2000 and 0x8000.
+    r0 is the saved object's PanelX minus the object_getFrontDirection result. r1 is overwritten with r5's PanelY,
+    so the own-panel test depends only on the column. loc_810CEF2 uses table byte_810CFAC with object_checkPanelParameters.
+    loc_810CF08 uses byte_810CFC0 with sub_8015C94.
   refs:
   - cport/src/game/dat31.c
 open_questions:
@@ -94,12 +90,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns in r0 the column of the object passed
-  in r0 minus r5''s front direction, and in r1 r5''s row, if that is r5''s own panel or passes object_checkPanelParameters,
-  else r0 = 0. Flag bit 0x4000 (object flags) or 0x2000 (flags ORed with PanelParamFlags2) returns 0,
-  and bit 0x8000 of the ORed value returns the result of sub_8015C94 instead.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns in r0 the column of the object passed in r0
+  minus r5''s front direction, and in r1 r5''s row, if that is r5''s own panel or passes object_checkPanelParameters,
+  else r0 = 0. Flag bit 0x4000 (object flags) or 0x2000 (flags ORed with PanelParamFlags2) returns 0, and bit 0x8000
+  of the ORed value returns the result of sub_8015C94 instead.
 
-  Earlier reading by a model, judged not quite right: Returns 0 if r5''s object flags have 0x4000, or
-  those flags ORed with PanelParamFlags2 have 0x2000; with 0x8000 returns sub_8015C94''s result; otherwise
-  returns the r0 object''s column minus r5''s front direction (r1 = r5''s row) if that is r5''s own panel
-  or passes object_checkPanelParameters, else 0.'
+  Earlier reading by a model, judged not quite right: Returns 0 if r5''s object flags have 0x4000, or those flags
+  ORed with PanelParamFlags2 have 0x2000; with 0x8000 returns sub_8015C94''s result; otherwise returns the r0 object''s
+  column minus r5''s front direction (r1 = r5''s row) if that is r5''s own panel or passes object_checkPanelParameters,
+  else 0.'

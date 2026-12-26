@@ -4,14 +4,14 @@ kind: function
 previous_names:
 - sub_80F91A2
 status: confirmed
-summary: 'Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step that starts his next attack:
-  picks GetPositiveSignedRNG & 3, bumped by one (& 3) if it equals the previous pick (the word at object
-  offset 0x60), stores it there, puts it (plus 4 above difficulty tier 0) in TimerOrCycles and puts the
-  difficulty tier in AttackVariant. It then sets HitElementFlags to 0x20, loads the attack damage, rolls
-  the attack boost, targets the opposing player and enters action 0xB with object_setAttack0.'
+summary: 'Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step that starts his next attack: picks
+  GetPositiveSignedRNG & 3, bumped by one (& 3) if it equals the previous pick (the word at object offset 0x60),
+  stores it there, puts it (plus 4 above difficulty tier 0) in TimerOrCycles and puts the difficulty tier in AttackVariant.
+  It then sets HitElementFlags to 0x20, loads the attack damage, rolls the attack boost, targets the opposing player
+  and enters action 0xB with object_setAttack0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguRollAttackVariant_80F91A2.
-  TenguMan AI step: GetPositiveSignedRNG & 3 compared against ExtraVars (a 0-3 rotating pick , equal means
-  advance: +1 & 3).
+  TenguMan AI step: GetPositiveSignedRNG & 3 compared against ExtraVars (a 0-3 rotating pick , equal means advance:
+  +1 & 3).
 
   '
 evidence:
@@ -19,40 +19,40 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80F91A2:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bl GetPositiveSignedRNG / mov r1,#3 / and r0,r1 / ldr r1,[r5,#oBattleObject_ExtraVars] / cmp
-    r0,r1 / bne / add r0,#1 / mov r1,#3 / and r0,r1
+  result: bl GetPositiveSignedRNG / mov r1,#3 / and r0,r1 / ldr r1,[r5,#oBattleObject_ExtraVars] / cmp r0,r1 / bne
+    / add r0,#1 / mov r1,#3 / and r0,r1
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller sub_80F9000 is the TenguMan turn chooser, and this function is the attack setup it
-    calls when it decides to start an attack.
+  detail: The caller sub_80F9000 is the TenguMan turn chooser, and this function is the attack setup it calls when
+    it decides to start an attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F91A2|ai_tenguRollAttackVariant_80F91A2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F91A2|ai_tenguRollAttackVariant_80F91A2' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-19'
-  detail: It rolls RNG and 3, avoids repeating the previous value in ExtraVars, and stores the result.
-    It adds 4 when the difficulty tier is nonzero, then writes the tier, damage, boost and panel callback
-    into the AI attack vars.
+  detail: It rolls RNG and 3, avoids repeating the previous value in ExtraVars, and stores the result. It adds 4
+    when the difficulty tier is nonzero, then writes the tier, damage, boost and panel callback into the AI attack
+    vars.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-19'
-  detail: It finds the opposing player with battle_findPlayer using the inverted alliance bit, then calls
-    object_setAttack0 with 0xB, the same attack state number used by the SpoutMan attack setup.
+  detail: It finds the opposing player with battle_findPlayer using the inverted alliance bit, then calls object_setAttack0
+    with 0xB, the same attack state number used by the SpoutMan attack setup.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tenguRollAttackVariant_80F91A2
-  result: 8 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2 4
   predictions:
   - when: '1'
@@ -104,8 +104,12 @@ changes:
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step: GetPositiveSignedRNG
-    & 3 compared against ExtraVars (a 0-3 rotating pick , equal means advance: +1 & 3).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tenguRollAttackVariant_80F91A2. TenguMan AI step: GetPositiveSignedRNG & 3 compared against
+    ExtraVars (a 0-3 rotating pick , equal means advance: +1 & 3).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

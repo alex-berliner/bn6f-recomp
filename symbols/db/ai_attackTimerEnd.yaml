@@ -2,22 +2,21 @@ name: ai_attackTimerEnd
 address: '0x08103660'
 kind: function
 status: confirmed
-summary: 'Per-frame end-of-attack timer: counts down the object''s attack step timer and, when the decremented
-  value reaches zero, resets the animation to 0, clears object flag 0x40, sets an object flag, and moves
-  the attack to step 0x0C (HitElement = 0x0C, AttackElement = 0).'
+summary: 'Per-frame end-of-attack timer: counts down the object''s attack step timer and, when the decremented value
+  reaches zero, resets the animation to 0, clears object flag 0x40, sets an object flag, and moves the attack to
+  step 0x0C (HitElement = 0x0C, AttackElement = 0).'
 interface: (r0,r1 unused by caller?) -> void; r5 = battle object, r7 = oAIAttackVars of the object
-details: 'Every call decrements the halfword StepTimer at r7+oAIAttackVars_StepTimer and returns while
-  it is still positive. When the timer reaches zero it executes a one-time transition: CurAnim (byte at
-  r5+oBattleObject_CurAnim) is set to 0 (idle/neutral animation), ObjectFlags bit 0x40 is cleared via
-  object_clearFlag, the CURRENTLY_MOVING_1 bit (1<<OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) is set via object_setFlag1,
-  and oAIAttackVars_HitElement is set to 0xC. This reads like the end of an AI wind-up/pause phase before
-  an attack whose hit element is 0xC. The function never reloads StepTimer, so the caller (an AI state
-  machine) must reinitialize it to restart the phase.
+details: 'Every call decrements the halfword StepTimer at r7+oAIAttackVars_StepTimer and returns while it is still
+  positive. When the timer reaches zero it executes a one-time transition: CurAnim (byte at r5+oBattleObject_CurAnim)
+  is set to 0 (idle/neutral animation), ObjectFlags bit 0x40 is cleared via object_clearFlag, the CURRENTLY_MOVING_1
+  bit (1<<OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) is set via object_setFlag1, and oAIAttackVars_HitElement is set to
+  0xC. This reads like the end of an AI wind-up/pause phase before an attack whose hit element is 0xC. The function
+  never reloads StepTimer, so the caller (an AI state machine) must reinitialize it to restart the phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack timer tick: counts
-  down the object''s attack step timer and, once expired, resets the animation, clears a state flag, marks
-  the object as moving, and sets the attack element.
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack timer tick: counts down the object''s
+  attack step timer and, once expired, resets the animation, clears a state flag, marks the object as moving, and
+  sets the attack element.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the set flag is the currently-moving
@@ -27,29 +26,28 @@ details: 'Every call decrements the halfword StepTimer at r7+oAIAttackVars_StepT
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrh/strh on r7+oAIAttackVars_StepTimer with `sub r0,#1; bgt` skips all side effects until the
-    timer runs out; strb r0(=0) into r5+oBattleObject_CurAnim resets the object's current animation when
-    the timer expires; object_clearFlag with 0x40 and object_setFlag1 with 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT
-    touch the object's CollisionData ObjectFlags; strh r0(=0xC) into r7+oAIAttackVars_HitElement assigns
-    a fixed hit element for the upcoming attack; r5/r7 set up by the caller plus oAIAttackVars fields
-    show this is an AI attack-state helper called per frame
+  detail: ldrh/strh on r7+oAIAttackVars_StepTimer with `sub r0,#1; bgt` skips all side effects until the timer runs
+    out; strb r0(=0) into r5+oBattleObject_CurAnim resets the object's current animation when the timer expires;
+    object_clearFlag with 0x40 and object_setFlag1 with 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT touch the object's
+    CollisionData ObjectFlags; strh r0(=0xC) into r7+oAIAttackVars_HitElement assigns a fixed hit element for the
+    upcoming attack; r5/r7 set up by the caller plus oAIAttackVars fields show this is an AI attack-state helper
+    called per frame
   refs:
   - bn6f/asm/asm31.s:160004
   - 0x0801A15C object_clearFlag
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x08103660
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackTimerEnd
-  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r5 1 2 6; beastsp_r6 1 2 3
   predictions:
   - when: '1'
@@ -74,8 +72,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- No caller is known, so the AI state/branch that uses this (and what StepTimer is initialized to) is
-  unknown
+- No caller is known, so the AI state/branch that uses this (and what StepTimer is initialized to) is unknown
 - Meaning of ObjectFlags bit 0x40 and of HitElement value 0xC is not confirmed from the shown code
 - Whether the function is invoked every frame from a shared AI dispatch or only in one attack routine
 sources:
@@ -90,11 +87,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame AI attack timer tick: counts down the object''s attack step timer and, once
-    expired, resets the animation, clears a state flag, marks the object as moving, and sets the attack
-    element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame AI attack timer tick: counts down the object''s attack step timer and, once expired, resets the
+    animation, clears a state flag, marks the object as moving, and sets the attack element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8103660

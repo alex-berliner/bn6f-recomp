@@ -3,25 +3,22 @@ address: '0x08015D80'
 kind: function
 previous_names: []
 status: confirmed
-summary: 'AI helper that picks a panel from a 0x7F-terminated list of relative (x, y) offsets at r4: each
-  x offset is multiplied by object_getEnemyDirection and added to base column r0, each y offset is added
-  to base row r1, and each panel is checked with object_checkPanelParameters with masks r2 and r3. A returned
-  panel is drawn using GetPositiveSignedRNG, as r0 = column, r1 = row; when no random number is drawn,
-  r0 = 0.'
-details: 'Body (asm00_2.s:15942-...): candidates at [r4] as signed byte pairs (dx, dy) rotated by the
-  facing multiplier, each tested against the passed panel-check arguments; the RNG roll at 15989-15991
-  picks among the valid ones.
+summary: 'AI helper that picks a panel from a 0x7F-terminated list of relative (x, y) offsets at r4: each x offset
+  is multiplied by object_getEnemyDirection and added to base column r0, each y offset is added to base row r1,
+  and each panel is checked with object_checkPanelParameters with masks r2 and r3. A returned panel is drawn using
+  GetPositiveSignedRNG, as r0 = column, r1 = row; when no random number is drawn, r0 = 0.'
+details: 'Body (asm00_2.s:15942-...): candidates at [r4] as signed byte pairs (dx, dy) rotated by the facing multiplier,
+  each tested against the passed panel-check arguments; the RNG roll at 15989-15991 picks among the valid ones.
 
 
-  The summary before the check on recorded calls (2026-12-25): Filtered random relative panel picker used
-  by AI: walks a candidate panel list (relative offsets, 0x7F terminator), transforms each by the object''s
-  facing (object_getEnemyDirection), checks the panel, and rolls GetPositiveSignedRNG (svc 6) over the
-  survivors; 0 candidates -> 0 draws.
+  The summary before the check on recorded calls (2026-12-25): Filtered random relative panel picker used by AI:
+  walks a candidate panel list (relative offsets, 0x7F terminator), transforms each by the object''s facing (object_getEnemyDirection),
+  checks the panel, and rolls GetPositiveSignedRNG (svc 6) over the survivors; 0 candidates -> 0 draws.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when several panels are kept,
-  the returned one is chosen from among the kept ones; if none pass, r0 = 0 and no random number is drawn
-  (tested only as: no draw gives r0 = 0).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when several panels are kept, the returned
+  one is chosen from among the kept ones; if none pass, r0 = 0 and no random number is drawn (tested only as: no
+  draw gives r0 = 0).
 
   '
 evidence:
@@ -29,24 +26,22 @@ evidence:
   date: '2026-10-13'
   detail: Body read.
   reproduce: awk 'index($0,"panelFlagCheck_8015D80:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_2.s
-  result: 'the body above (asm00_2.s:15942..): object_getEnemyDirection at 15949, the 0x7F terminator
-    test at 15956, bl GetPositiveSignedRNG at 15989 with svc 6 at 15991'
+  result: 'the body above (asm00_2.s:15942..): object_getEnemyDirection at 15949, the 0x7F terminator test at 15956,
+    bl GetPositiveSignedRNG at 15989 with svc 6 at 15991'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check panelFlagCheck_8015D80
-  result: 9 predictions held on every call that met their condition (17 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 1 7; beastsp_r2b 1 3 9; beastsp_r4 2; beastsp_r6 1 2 3; scn_battles1_virus4 1 3 9;
-    scn_c12_1 1; scn_n_r11_aie 1; scn_st2_r11_ed 1 3; scn_w4b_r9_c121 1
+  result: 9 predictions held on every call that met their condition (17 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 7; beastsp_r2b 1 3 9; beastsp_r4 2; beastsp_r6 1 2 3; scn_battles1_virus4 1 3 9; scn_c12_1
+    1; scn_n_r11_aie 1; scn_st2_r11_ed 1 3; scn_w4b_r9_c121 1
   predictions:
   - when: calls(object_checkPanelParameters) == 1 and result(object_checkPanelParameters, 0) != 0
-    then: out(r0) == (arg(object_checkPanelParameters, 0) & 7) and out(r1) == arg(object_checkPanelParameters,
-      1)
+    then: out(r0) == (arg(object_checkPanelParameters, 0) & 7) and out(r1) == arg(object_checkPanelParameters, 1)
     round: 2
   - when: calls(GetPositiveSignedRNG) == 1
     then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
@@ -86,12 +81,16 @@ changes:
   where: bn6f 868e75cf
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Filtered random relative panel picker used by AI: walks a candidate panel list (relative
-    offsets, 0x7F terminator), transforms each by the object''s facing (object_getEnemyDirection), checks
-    the panel, and rolls GetPositiveSignedRNG (svc 6) over the survivors; 0 candidates -> 0 draws.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Filtered random relative panel picker used by AI: walks a candidate panel list (relative offsets, 0x7F
+    terminator), transforms each by the object''s facing (object_getEnemyDirection), checks the panel, and rolls
+    GetPositiveSignedRNG (svc 6) over the survivors; 0 candidates -> 0 draws.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 signature:
   c: U32Pair panelFlagCheck_8015D80(const u8 *r4)
   params:
@@ -111,6 +110,6 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r4'
   - 'r4: captures: 5 calls, rom byte_8110FDC, byte_8110FE4, byte_8110FEC'
   - 'result: captures at exit: r0 int 0x4, 0x5, 0x6'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-15'

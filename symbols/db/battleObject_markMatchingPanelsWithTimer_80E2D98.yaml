@@ -2,68 +2,65 @@ name: battleObject_markMatchingPanelsWithTimer_80E2D98
 address: '0x080E2D98'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Scans all 18 battle field panels
-  (columns 1 to 6, rows 1 to 3) with a panel type check against the object''s alliance. For each panel
-  it marks, it spawns effect 0x3B at the panel and sets a short alliance timer. It stores the number of
-  panels marked in ExtraWord60 and returns it.'
+summary: 'Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Scans all 18 battle field panels (columns
+  1 to 6, rows 1 to 3) with a panel type check against the object''s alliance. For each panel it marks, it spawns
+  effect 0x3B at the panel and sets a short alliance timer. It stores the number of panels marked in ExtraWord60
+  and returns it.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98.
-  Loops over the battle field panels (outer loop 1 to 6, inner loop 1 to 3). For each panel whose type
-  matches the object''s alliance, it spawns an effect there, sets a short alliance timer on that panel,
-  and counts it. It stores the count in the object''s extra variables and returns it in r0.
+  Loops over the battle field panels (outer loop 1 to 6, inner loop 1 to 3). For each panel whose type matches the
+  object''s alliance, it spawns an effect there, sets a short alliance timer on that panel, and counts it. It stores
+  the count in the object''s extra variables and returns it in r0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only panels that match the
-  alliance by the panel type check are marked (no prediction ties the check''s result to which panels
-  get marked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only panels that match the alliance
+  by the panel type check are marked (no prediction ties the check''s result to which panels get marked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Nested loops over panel columns 1 to 3 and rows 1 to 6 call the panel type check with the object's
-    alliance byte. On a match, it gets the panel's screen coordinates, spawns an effect, and calls the
-    short alliance timer setter, then increments a counter.
+  detail: Nested loops over panel columns 1 to 3 and rows 1 to 6 call the panel type check with the object's alliance
+    byte. On a match, it gets the panel's screen coordinates, spawns an effect, and calls the short alliance timer
+    setter, then increments a counter.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The final count is written to oBattleObject_ExtraVars and also returned in r0, so the caller
-    can use how many panels were affected.
+  detail: The final count is written to oBattleObject_ExtraVars and also returned in r0, so the caller can use how
+    many panels were affected.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, sub_80E2D08, has no description, so the surrounding use is not known. The callees
-    alone support a panel sweep that marks matching panels.
+  detail: The only caller, sub_80E2D08, has no description, so the surrounding use is not known. The callees alone
+    support a panel sweep that marks matching panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D98|battleObject_markMatchingPanelsWithTimer_80E2D98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The nested loops visit r6 from 1 to 6 and r7 from 1 to 3, so 18 panels are checked. The summary's
-    '3 by 6' is the same grid, just described in the other order.
+  detail: The nested loops visit r6 from 1 to 6 and r7 from 1 to 3, so 18 panels are checked. The summary's '3 by
+    6' is the same grid, just described in the other order.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D98' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Each panel is tested with object_checkPanelTypeMatchesValue_800D618, passing the object's alliance
-    byte (ldrb r2, [r5,#oBattleObject_Alliance]) as the value. Only a non-zero result leads to the spawn
-    and timer branch.
+  detail: Each panel is tested with object_checkPanelTypeMatchesValue_800D618, passing the object's alliance byte
+    (ldrb r2, [r5,#oBattleObject_Alliance]) as the value. Only a non-zero result leads to the spawn and timer branch.
 - method: caller-analysis
   date: '2026-12-15'
   detail: On a match, the function gets the panel's pixel coordinates, spawns an effect with object_getCoordinatesForPanels
-    and spawn_t1_0x0_EffectObject, calls object_setPanelAllianceTimerShort on panel r6, and increments
-    the counter in r4.
+    and spawn_t1_0x0_EffectObject, calls object_setPanelAllianceTimerShort on panel r6, and increments the counter
+    in r4.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: At the end, r4 is stored to [r5,#oBattleObject_ExtraVars] and also returned in r0. The return
-    value is not mentioned in the summary but does not contradict it.
+  detail: At the end, r4 is stored to [r5,#oBattleObject_ExtraVars] and also returned in r0. The return value is
+    not mentioned in the summary but does not contradict it.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_markMatchingPanelsWithTimer_80E2D98
-  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1; scn_pg_r9_1 1 2; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -94,8 +91,8 @@ evidence:
     then: out(r0) == calls(object_getCoordinatesForPanels) and out(r0) <= 18
     round: 2
 open_questions:
-- The caller sub_80E2D08 is unnamed, so the exact game event that triggers this panel sweep is not confirmed.
-  The effect type 0x3b is not identified.
+- The caller sub_80E2D08 is unnamed, so the exact game event that triggers this panel sweep is not confirmed. The
+  effect type 0x3b is not identified.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -117,12 +114,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Loops over the battle
-    field panels (outer loop 1 to 6, inner loop 1 to 3). For each panel whose type matches the object''s
-    alliance, it spawns an effect there, sets a short alliance timer on that panel, and counts it. It
-    stores the count in the object''s extra variables and returns it in r0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_markMatchingPanelsWithTimer_80E2D98. Loops over the battle field panels (outer
+    loop 1 to 6, inner loop 1 to 3). For each panel whose type matches the object''s alliance, it spawns an effect
+    there, sets a short alliance timer on that panel, and counts it. It stores the count in the object''s extra
+    variables and returns it in r0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2D98

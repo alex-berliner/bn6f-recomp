@@ -2,13 +2,12 @@ name: aiAttack_fireAttackOnOwnPanel_80C3EBC
 address: '0x080C3EBC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_fireAttackOnOwnPanel_80C3EBC. Fires an attack on the panel the object
-  is standing on, carrying the object''s damage word, by calling battle_setObjectFlag10AtPanel with the
-  object''s panel and a parameter word 0x02dd03, where dd is a direction byte that is minus one for side
-  argument 0.'
+summary: 'Proposed name: aiAttack_fireAttackOnOwnPanel_80C3EBC. Fires an attack on the panel the object is standing
+  on, carrying the object''s damage word, by calling battle_setObjectFlag10AtPanel with the object''s panel and
+  a parameter word 0x02dd03, where dd is a direction byte that is minus one for side argument 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_fireAttackOnOwnPanel_80C3EBC.
-  Fires an attack on the panel the object is standing on, with a direction of minus one or plus one chosen
-  by the side argument.
+  Fires an attack on the panel the object is standing on, with a direction of minus one or plus one chosen by the
+  side argument.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: plus one (side argument 1).
@@ -17,39 +16,37 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3EBC(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its caller aiAttack_tickTimerFireOwnPanel_80C3E46 fires the attack on the object's own panel
-    at timed checkpoints, which matches this function's purpose.
+  detail: Its caller aiAttack_tickTimerFireOwnPanel_80C3E46 fires the attack on the object's own panel at timed
+    checkpoints, which matches this function's purpose.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3EBC|aiAttack_fireAttackOnOwnPanel_80C3EBC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3EBC|aiAttack_fireAttackOnOwnPanel_80C3EBC' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function builds the parameter word 0x02:direction:0x03 from the side argument, reads the
-    object's damage and panel coordinates, and calls battle_setObjectFlag10AtPanel to place the attack.
+  detail: The function builds the parameter word 0x02:direction:0x03 from the side argument, reads the object's
+    damage and panel coordinates, and calls battle_setObjectFlag10AtPanel to place the attack.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_fireAttackOnOwnPanel_80C3EBC
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
-    1
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
     then: calls(battle_setObjectFlag10AtPanel) == 1 and arg(battle_setObjectFlag10AtPanel, 0) == BattleObject(r5).PanelX
@@ -79,10 +76,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_fireAttackOnOwnPanel_80C3EBC. Fires an attack on the panel the
-    object is standing on, with a direction of minus one or plus one chosen by the side argument.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_fireAttackOnOwnPanel_80C3EBC. Fires an attack on the panel the object is standing
+    on, with a direction of minus one or plus one chosen by the side argument.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3EBC

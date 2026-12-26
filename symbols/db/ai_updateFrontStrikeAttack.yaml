@@ -2,62 +2,59 @@ name: ai_updateFrontStrikeAttack
 address: '0x081072FE'
 kind: function
 status: confirmed
-summary: 'Warning step of an enemy''s strike on the panel in front of it: once started (AttackElement
-  nonzero), each call counts ticks in ChargeCycles, blinks that panel''s highlight (on while bit 2 of
-  the incremented counter is clear) and counts StepTimer down, moving the attack to step 0x1C and clearing
-  AttackElement when it runs out.'
+summary: 'Warning step of an enemy''s strike on the panel in front of it: once started (AttackElement nonzero),
+  each call counts ticks in ChargeCycles, blinks that panel''s highlight (on while bit 2 of the incremented counter
+  is clear) and counts StepTimer down, moving the attack to step 0x1C and clearing AttackElement when it runs out.'
 interface: (r5 = battle object ptr, r7 = oAIAttackVars state) -> updates oAIAttackVars fields; sets AttackElement=4
   on start, HitElement=0x1C when the step timer expires
-details: 'If oAIAttackVars_AttackElement is 0 the attack begins: element is set to 4, StepTimer is loaded
-  from TimerOrCycles, and ChargeCycles is cleared. Otherwise ChargeCycles increments; every 8th increment
-  (lsr #3 sets carry) the code computes the facing direction with object_getFrontDirection, adds it to
-  oBattleObject_PanelX, and calls object_highlightPanelRegion with PanelY and AllianceAndDirectionFlip
-  to mark the target panel (r2=4, likely a highlight size/type). StepTimer is decremented each call; when
-  it reaches zero, HitElement is set to 0x1C so the engine resolves the strike on the highlighted panel.
+details: 'If oAIAttackVars_AttackElement is 0 the attack begins: element is set to 4, StepTimer is loaded from TimerOrCycles,
+  and ChargeCycles is cleared. Otherwise ChargeCycles increments; every 8th increment (lsr #3 sets carry) the code
+  computes the facing direction with object_getFrontDirection, adds it to oBattleObject_PanelX, and calls object_highlightPanelRegion
+  with PanelY and AllianceAndDirectionFlip to mark the target panel (r2=4, likely a highlight size/type). StepTimer
+  is decremented each call; when it reaches zero, HitElement is set to 0x1C so the engine resolves the strike on
+  the highlighted panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-AI attack step: charges up, telegraphs
-  and strikes the panel in front of the enemy, then triggers the hit.
+  The summary before the check on recorded calls (2026-12-25): Battle-AI attack step: charges up, telegraphs and
+  strikes the panel in front of the enemy, then triggers the hit.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call sets the step
-  byte at AIAttackVars+1 to 4; loads StepTimer from TimerOrCycles; zeroes the tick counter ChargeCycles.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call sets the step byte at
+  AIAttackVars+1 to 4; loads StepTimer from TimerOrCycles; zeroes the tick counter ChargeCycles.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb/tst on oAIAttackVars_AttackElement gates a one-time init that stores 4 and copies TimerOrCycles
-    to StepTimer; ChargeCycles incremented and 'lsr r0,#3; bcs' makes the panel highlight fire every 8
-    cycles; object_getFrontDirection result is added to oBattleObject_PanelX before object_highlightPanelRegion,
-    so the marked panel is the one in front; StepTimer counts down and expiry stores 0x1C into oAIAttackVars_HitElement,
-    arming the attack's damage resolution
+  detail: ldrb/tst on oAIAttackVars_AttackElement gates a one-time init that stores 4 and copies TimerOrCycles to
+    StepTimer; ChargeCycles incremented and 'lsr r0,#3; bcs' makes the panel highlight fire every 8 cycles; object_getFrontDirection
+    result is added to oBattleObject_PanelX before object_highlightPanelRegion, so the marked panel is the one in
+    front; StepTimer counts down and expiry stores 0x1C into oAIAttackVars_HitElement, arming the attack's damage
+    resolution
   refs:
   - bn6f/asm/asm31.s:168178
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CCD4 object_highlightPanelRegion
   reproduce: python3 tools/asmcat.py 0x081072FE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_updateFrontStrikeAttack
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 5 6 13
   predictions:
   - when: calls(object_highlightPanelRegion) >= 1
-    then: arg(object_highlightPanelRegion, 0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFFFFFFFF) and arg(object_highlightPanelRegion, 1) == BattleObject(r5).PanelY
+    then: arg(object_highlightPanelRegion, 0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection, 0))
+      & 0xFFFFFFFF) and arg(object_highlightPanelRegion, 1) == BattleObject(r5).PanelY
     round: 2
   - when: calls(object_highlightPanelRegion) >= 1
-    then: arg(object_highlightPanelRegion, 2) == 4 and arg(object_highlightPanelRegion, 3) == u16(r5 +
-      0x16)
+    then: arg(object_highlightPanelRegion, 2) == 4 and arg(object_highlightPanelRegion, 3) == u16(r5 + 0x16)
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0
     then: after(AIAttackVars(r7).ChargeCycles) == ((AIAttackVars(r7).ChargeCycles + 1) & 0xFFFF)
@@ -75,10 +72,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What element/state value 0x1C in HitElement means exactly (damage trigger vs animation cue) is not shown
-  here
-- Which enemy/attack uses this handler and what the highlighted region's size parameter 4 corresponds
-  to visually
+- What element/state value 0x1C in HitElement means exactly (damage trigger vs animation cue) is not shown here
+- Which enemy/attack uses this handler and what the highlighted region's size parameter 4 corresponds to visually
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -91,10 +86,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-AI attack step: charges up, telegraphs and strikes the panel in front of the enemy,
-    then triggers the hit.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-AI attack step: charges up, telegraphs and strikes the panel in front of the enemy, then triggers
+    the hit.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81072FE

@@ -2,46 +2,46 @@ name: battle_runBlinkOrCollisionAction_80CFD64
 address: '0x080CFD64'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_runBlinkOrCollisionAction_80CFD64. Action dispatcher for a battle object
-  at r5, chosen by CurAction: 0 runs the panel highlight blink phase (object_phaseHighlightPanelBlink);
-  4 runs a timed step (battle_spawnCollisionRegionAndExpire) that counts Timer, spawns a collision region
-  and ends the object by changing its Flags.'
-details: 'Earlier reading by a model, judged not quite right: Looks up the current action in a small table
-  and runs the matching per-frame routine for a timed object
+summary: 'Proposed name: battle_runBlinkOrCollisionAction_80CFD64. Action dispatcher for a battle object at r5,
+  chosen by CurAction: 0 runs the panel highlight blink phase (object_phaseHighlightPanelBlink); 4 runs a timed
+  step (battle_spawnCollisionRegionAndExpire) that counts Timer, spawns a collision region and ends the object by
+  changing its Flags.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the current action in a small table and runs
+  the matching per-frame routine for a timed object
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_runBlinkOrCollisionAction_80CFD64.
-  Calls one of two handlers for the battle object at r5, using CurAction as a byte offset into off_80CFD78:
-  0 is the panel highlight blink phase, 4 spawns a collision region and expires.
+  Calls one of two handlers for the battle object at r5, using CurAction as a byte offset into off_80CFD78: 0 is
+  the panel highlight blink phase, 4 spawns a collision region and expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when it finishes (no prediction
-  ties the spawn to the Timer running out).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when it finishes (no prediction ties
+  the spawn to the Timer running out).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x5b_80CFCF8 is a per-frame handler that runs a state routine from a table, and this function
-    is that dispatch step.
+  detail: t3_0x5b_80CFCF8 is a per-frame handler that runs a state routine from a table, and this function is that
+    dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFD64|battleObject_runTimedStateRoutine_80CFD64'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It indexes a two-entry pointer table with oBattleObject_CurAction and calls the chosen routine.
-    The routines are object_phaseHighlightPanelBlink (panel blink) and battle_spawnCollisionRegionAndExpire
-    (collision region then expire).
+  detail: It indexes a two-entry pointer table with oBattleObject_CurAction and calls the chosen routine. The routines
+    are object_phaseHighlightPanelBlink (panel blink) and battle_spawnCollisionRegionAndExpire (collision region
+    then expire).
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1. The handler's address is read
-    from off_80CFD78. The table holds object_phaseHighlightPanelBlink+1 and then battle_spawnCollisionRegionAndExpire+1.
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1. The handler's address is read from off_80CFD78.
+    The table holds object_phaseHighlightPanelBlink+1 and then battle_spawnCollisionRegionAndExpire+1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurAction as a byte, reads a word at off_80CFD78 plus that value and branches
-    to it with a return address set.
+  detail: The assembly loads CurAction as a byte, reads a word at off_80CFD78 plus that value and branches to it
+    with a return address set.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CFD64' bn6f | grep -v '// symdb:'
@@ -54,23 +54,21 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runBlinkOrCollisionAction_80CFD64
-  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 11; scn_c11_5 1 11; scn_co_r11_own 1 2 11 12; scn_w4p_cs4 2 11 12
   predictions:
   - when: BattleObject(r5).CurAction == 0
-    then: calls(object_phaseHighlightPanelBlink) == 1 and calls(battle_spawnCollisionRegionAndExpire)
-      == 0
+    then: calls(object_phaseHighlightPanelBlink) == 1 and calls(battle_spawnCollisionRegionAndExpire) == 0
     round: 3
   - when: BattleObject(r5).CurAction == 4
-    then: calls(battle_spawnCollisionRegionAndExpire) == 1 and calls(object_phaseHighlightPanelBlink)
-      == 0
+    then: calls(battle_spawnCollisionRegionAndExpire) == 1 and calls(object_phaseHighlightPanelBlink) == 0
     round: 3
   - when: BattleObject(r5).CurAction == 4 and BattleObject(r5).PhaseInitialized != 0
     then: abs(signed(after(BattleObject(r5).Timer), 16) - signed(BattleObject(r5).Timer, 16)) == 1
@@ -107,11 +105,15 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_runBlinkOrCollisionAction_80CFD64. Calls one of two handlers for
-    the battle object at r5, using CurAction as a byte offset into off_80CFD78: 0 is the panel highlight
-    blink phase, 4 spawns a collision region and expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_runBlinkOrCollisionAction_80CFD64. Calls one of two handlers for the battle object
+    at r5, using CurAction as a byte offset into off_80CFD78: 0 is the panel highlight blink phase, 4 spawns a collision
+    region and expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CFD64

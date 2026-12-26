@@ -22379,7 +22379,7 @@ Next battle_EndRelatedObject2Anim_80F06CE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80F0700 ── */
+/* ── battle_endRelatedObject2Anim_80F0700 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_battle_EndObjectCurrentAnim_80C44D2_result_sub_80F0700;
 /* register form: generated wrapper: battle_EndObjectCurrentAnim_80C44D2 has no typed C interface yet */
@@ -22415,8 +22415,8 @@ static EndRelatedAnimResult end_related_object_anim(u32 object, bool carry, bool
     return (EndRelatedAnimResult){ ended.r0, nz_value, ended.c, ended.v };
 }
 
-/* sub_80F0700(r5 = battle object) -> r0, nz, c, v */
-Next sub_80F0700(void) {
+/* battle_endRelatedObject2Anim_80F0700(r5 = battle object) -> r0, nz, c, v */
+Next battle_endRelatedObject2Anim_80F0700(void) {
     EndRelatedAnimResult r = end_related_object_anim(R5, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = r.r0;
     SET_FLAGS_NZ(r.nz_value);
@@ -80083,9 +80083,9 @@ Next loc_80FE95A(void) {
     RETURN_POP_FRAME(0);
 }
 
-/* ── sub_80FE98A ── */
+/* ── ai_getTierByteAddWord64Times32_80FE98A ── */
 /*
- * sub_80FE98A: Proposed name: ai_scaleByDifficultyTier_80FE98A. Computes a difficulty scaled value by reading
+ * ai_getTierByteAddWord64Times32_80FE98A: Proposed name: ai_scaleByDifficultyTier_80FE98A. Computes a difficulty scaled value by reading
  * two tier table entries and combining them with a per-object field at offset 0x64.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -80093,7 +80093,7 @@ Next loc_80FE95A(void) {
  * THUMB, bn6f asm31.s:163292). Contract: inputs r5 lr; outputs r0.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80FE98A_typed) */
-static Next L_sub_80FE98A(void) {
+static Next L_ai_getTierByteAddWord64Times32_80FE98A(void) {
 #define SAVE do { R0 = r0; R1 = r1; R4 = r4; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r4 = R4; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r4 = R4, r5 = R5, lr = LR;
@@ -80138,15 +80138,15 @@ static Next L_sub_80FE98A(void) {
 static u32 sub_80FE98A_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80FE98A);
+    run(L_ai_getTierByteAddWord64Times32_80FE98A);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80FE98A(r5 = a5) -> r0. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * ai_getTierByteAddWord64Times32_80FE98A(r5 = a5) -> r0. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80FE98A(void) {
+Next ai_getTierByteAddWord64Times32_80FE98A(void) {
     R0 = sub_80FE98A_typed(R5);
     return DONE;
 }
@@ -80433,8 +80433,8 @@ static Next L_aiCircusMan_unusedStartAttack9_80FEAFC(void) {
     r0 = (A_sub_80FF528 + 1);
     /* 080FEB00: str r0, [r7,#0x28] */
     ST32(r7 + 0x28, r0);
-    /* 080FEB02: bl sub_80FE98A */
-    {  SYNC_SNAP(R5, R7) LR = (u32)0x80FEB06 | 1u; CALL_LEAF(sub_80FE98A, 0x80FEB06); SYNC_CHECK(0x80FEB06, R5, R7); r0 = R0; lr = LR; RET_ASSERT(0x80FEB06); }
+    /* 080FEB02: bl ai_getTierByteAddWord64Times32_80FE98A */
+    {  SYNC_SNAP(R5, R7) LR = (u32)0x80FEB06 | 1u; CALL_LEAF(ai_getTierByteAddWord64Times32_80FE98A, 0x80FEB06); SYNC_CHECK(0x80FEB06, R5, R7); r0 = R0; lr = LR; RET_ASSERT(0x80FEB06); }
     /* 080FEB06: strh r0, [r7,#0x18] */
     ST16(r7 + 0x18, r0);
     /* 080FEB08: ldr r0, [r5,#0x64] */
@@ -119319,9 +119319,9 @@ Next object_pickRandomPanelPosFiltered(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8107914 ── */
+/* ── battle_getPanelBehindOrRandomNearby_8107914 ── */
 /*
- * sub_8107914: Proposed name: ai_pickRandomPanelFromRegion_8107914. Picks one random panel from a shape of
+ * battle_getPanelBehindOrRandomNearby_8107914: Proposed name: ai_pickRandomPanelFromRegion_8107914. Picks one random panel from a shape of
  * panels around a point and returns its packed position, if the front panel passes the flag check.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -119330,7 +119330,7 @@ Next object_pickRandomPanelPosFiltered(void) {
  * r4 r5 r6 r7 lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8107914_typed) */
-static Next L_sub_8107914(void) {
+static Next L_battle_getPanelBehindOrRandomNearby_8107914(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -119452,17 +119452,17 @@ static u32 sub_8107914_typed(u32 a0, u32 a2, u32 a3, u32 a5) {
     R3 = a3;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8107914);
+    run(L_battle_getPanelBehindOrRandomNearby_8107914);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_8107914(r0 = a0, r2 = a2, r3 = a3, r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3
+ * battle_getPanelBehindOrRandomNearby_8107914(r0 = a0, r2 = a2, r3 = a3, r5 = a5) -> r0. The other results its contract lists (nz c v r1 r2 r3
  * r4 r5 r6 r7 lr) stay in the guest registers as the lifted body leaves them. The lifted body has set cpu.ret,
  * so the adapter returns DONE.
  */
-Next sub_8107914(void) {
+Next battle_getPanelBehindOrRandomNearby_8107914(void) {
     R0 = sub_8107914_typed(R0, R2, R3, R5);
     return DONE;
 }

@@ -2,56 +2,53 @@ name: object_actionSlideForward
 address: '0x080D6020'
 kind: function
 status: confirmed
-summary: Battle-object action that slides the object two panels forward in its front direction, at 2 pixels
-  per frame when Param1 is below 4, keeping its panel and collision position up to date. When Timer runs
-  out it goes to CurAction 4 with the phase cleared.
-interface: (r5 = battle object pointer) -> void; moves object X by XVelocity each frame until Timer expires,
-  then sets CurAction=4 and clears phase
-details: 'On phase 0 it sets phase=4, gets the facing multiplier from object_getFrontDirection, computes
-  a target PanelX = PanelX + 2*dir (so it slides two panels toward the front), and calls sub_80D61D2 with
-  that target and a table entry indexed by Param1*4 from byte_80D6088 (all entries 0x00020000); the call
-  returns an XVelocity and a frame Timer which are stored. Each later frame it adds XVelocity to X, clears
-  the collision region if the current one has flags, recomputes PanelX/PanelY via object_setPanelsFromCoordinates
-  and object_updateCollisionPanels, and re-enters collision region 1 whenever the panel actually changed.
-  When the Timer counts below zero it sets CurAction=4 and resets CurPhaseAndPhaseInitialized to 0, ending
-  the move.
+summary: Battle-object action that slides the object two panels forward in its front direction, at 2 pixels per
+  frame when Param1 is below 4, keeping its panel and collision position up to date. When Timer runs out it goes
+  to CurAction 4 with the phase cleared.
+interface: (r5 = battle object pointer) -> void; moves object X by XVelocity each frame until Timer expires, then
+  sets CurAction=4 and clears phase
+details: 'On phase 0 it sets phase=4, gets the facing multiplier from object_getFrontDirection, computes a target
+  PanelX = PanelX + 2*dir (so it slides two panels toward the front), and calls sub_80D61D2 with that target and
+  a table entry indexed by Param1*4 from byte_80D6088 (all entries 0x00020000); the call returns an XVelocity and
+  a frame Timer which are stored. Each later frame it adds XVelocity to X, clears the collision region if the current
+  one has flags, recomputes PanelX/PanelY via object_setPanelsFromCoordinates and object_updateCollisionPanels,
+  and re-enters collision region 1 whenever the panel actually changed. When the Timer counts below zero it sets
+  CurAction=4 and resets CurPhaseAndPhaseInitialized to 0, ending the move.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object action handler that slides
-  the object forward (toward the enemy side) a Param1 number of panels at a fixed velocity, then finishes
-  into CurAction 4.
+  The summary before the check on recorded calls (2026-12-25): Battle-object action handler that slides the object
+  forward (toward the enemy side) a Param1 number of panels at a fixed velocity, then finishes into CurAction 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: at a speed picked by Param1
-  (only the 2 pixels per frame case with Param1 below 4 is tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: at a speed picked by Param1 (only the
+  2 pixels per frame case with Param1 below 4 is tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'phase-0 block: front direction*2 added to PanelX builds the slide target before calling sub_80D61D2
-    for velocity+timer; byte_80D6088 is a 4-byte-stride table indexed by Param1<<2, all words 0x00020000,
-    consumed only by sub_80D61D2; per-frame loop adds XVelocity to X then calls object_setPanelsFromCoordinates
-    and object_updateCollisionPanels, entering region 1 when PanelX changed; timer countdown reaching
-    negative sets CurAction=4 and zeroes CurPhaseAndPhaseInitialized, the standard action-exit pattern'
+  detail: 'phase-0 block: front direction*2 added to PanelX builds the slide target before calling sub_80D61D2 for
+    velocity+timer; byte_80D6088 is a 4-byte-stride table indexed by Param1<<2, all words 0x00020000, consumed only
+    by sub_80D61D2; per-frame loop adds XVelocity to X then calls object_setPanelsFromCoordinates and object_updateCollisionPanels,
+    entering region 1 when PanelX changed; timer countdown reaching negative sets CurAction=4 and zeroes CurPhaseAndPhaseInitialized,
+    the standard action-exit pattern'
   refs:
   - bn6f/asm/asm31.s:65178
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800E2CA object_getFrontDirection
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D6020
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_actionSlideForward
-  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 4 5 31 32 121 122
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -59,15 +56,13 @@ evidence:
       0)) & 0xffffffff)
     round: 2
   - when: BattleObject(r5).CurPhase == 0 and BattleObject(r5).Param1 < 4
-    then: arg(object_getPanelXStepDirAndQuot, 1) == 0x20000 and abs(signed(after(BattleObject(r5).XVelocity),
-      32)) == 0x20000
+    then: arg(object_getPanelXStepDirAndQuot, 1) == 0x20000 and abs(signed(after(BattleObject(r5).XVelocity), 32))
+      == 0x20000
     round: 2
   - when: BattleObject(r5).CurPhase != 0
-    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
-      0xffffffff)
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff)
     round: 2
-  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer >= 1 and BattleObject(r5).Timer <
-      0x8000
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer >= 1 and BattleObject(r5).Timer < 0x8000
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
@@ -95,10 +90,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object action handler that slides the object forward (toward the enemy side) a
-    Param1 number of panels at a fixed velocity, then finishes into CurAction 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object action handler that slides the object forward (toward the enemy side) a Param1 number of
+    panels at a fixed velocity, then finishes into CurAction 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6020

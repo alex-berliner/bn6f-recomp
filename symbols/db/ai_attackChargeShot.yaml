@@ -2,59 +2,56 @@ name: ai_attackChargeShot
 address: '0x08105F66'
 kind: function
 status: confirmed
-summary: 'AI enemy attack handler for a charge-shot burst: on its first run it sets animation 0x1A, targets
-  the front panel and plays sound 0x12B (played again when the ChargeCycles counter runs out), then fires
-  a shot (sub_81066EA) each time StepTimer runs out, reloading it from AttackBoost2. When the TimerOrCycles
-  shot count reaches zero it advances the attack by setting HitElement to 0x10.'
-interface: (r7 = enemy AI attack vars, r5 = battle object; uses only globals/struct fields, no args) ->
-  void
-details: 'Runs as a per-frame AI attack step. On entry, if AttackElement is 0 it initializes the attack:
-  sets AttackElement = 4, plays animation 0x1A on the battle object, calls sub_81066C0 (likely charge/start
-  pose setup), plays sound effect 0x2B, copies AttackBoost2 into StepTimer, and loads ChargeCycles = 0x10.
-  While charging, it decrements ChargeCycles each frame and replays sound 0x2B, resetting ChargeCycles
-  to 0x10 when it expires. Once charging finishes, StepTimer counts down and sub_81066EA is called on
-  each expiry (likely spawning/firing a projectile), reloading StepTimer from AttackBoost2; TimerOrCycles
-  counts the shots fired, and when it reaches 0 the handler writes 0x10 to HitElement, which presumably
-  signals the attack script/state machine that this attack phase is complete.
+summary: 'AI enemy attack handler for a charge-shot burst: on its first run it sets animation 0x1A, targets the
+  front panel and plays sound 0x12B (played again when the ChargeCycles counter runs out), then fires a shot (sub_81066EA)
+  each time StepTimer runs out, reloading it from AttackBoost2. When the TimerOrCycles shot count reaches zero it
+  advances the attack by setting HitElement to 0x10.'
+interface: (r7 = enemy AI attack vars, r5 = battle object; uses only globals/struct fields, no args) -> void
+details: 'Runs as a per-frame AI attack step. On entry, if AttackElement is 0 it initializes the attack: sets AttackElement
+  = 4, plays animation 0x1A on the battle object, calls sub_81066C0 (likely charge/start pose setup), plays sound
+  effect 0x2B, copies AttackBoost2 into StepTimer, and loads ChargeCycles = 0x10. While charging, it decrements
+  ChargeCycles each frame and replays sound 0x2B, resetting ChargeCycles to 0x10 when it expires. Once charging
+  finishes, StepTimer counts down and sub_81066EA is called on each expiry (likely spawning/firing a projectile),
+  reloading StepTimer from AttackBoost2; TimerOrCycles counts the shots fired, and when it reaches 0 the handler
+  writes 0x10 to HitElement, which presumably signals the attack script/state machine that this attack phase is
+  complete.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI enemy attack handler: charges up a shot
-  (with charge sound), then repeatedly fires it on a timer until the burst count runs out.
+  The summary before the check on recorded calls (2026-12-25): AI enemy attack handler: charges up a shot (with
+  charge sound), then repeatedly fires it on a timer until the burst count runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sound repeated every 16 frames
-  (the reload of the counter to 16 after the first interval is not tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sound repeated every 16 frames (the
+  reload of the counter to 16 after the first interval is not tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb/strb on oAIAttackVars_AttackElement with 'tst; bne' picks init vs ongoing path; init writes
-    4 and plays SFX 0x2B; mov r0,#0x1a; strb r5,CurAnim; bl sub_81066C0 sets the object's charge/startup
-    animation; ChargeCycles decremented and reloaded to 0x10 with sound 0x2B both at init and charge-expiry
-    (charge loop); StepTimer expiry calls sub_81066EA then reloads from AttackBoost2 and counts TimerOrCycles
-    down (repeated firing); TimerOrCycles == 0 writes 0x10 to oAIAttackVars_HitElement, ending the attack
-    phase
+  detail: ldrb/strb on oAIAttackVars_AttackElement with 'tst; bne' picks init vs ongoing path; init writes 4 and
+    plays SFX 0x2B; mov r0,#0x1a; strb r5,CurAnim; bl sub_81066C0 sets the object's charge/startup animation; ChargeCycles
+    decremented and reloaded to 0x10 with sound 0x2B both at init and charge-expiry (charge loop); StepTimer expiry
+    calls sub_81066EA then reloads from AttackBoost2 and counts TimerOrCycles down (repeated firing); TimerOrCycles
+    == 0 writes 0x10 to oAIAttackVars_HitElement, ending the attack phase
   refs:
   - bn6f/asm/asm31.s:168557
   - 0x080005CC PlaySoundEffect
   - 0x081066C0 sub_81066C0
   - 0x081066EA sub_81066EA
   reproduce: python3 tools/asmcat.py 0x08105F66
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackChargeShot
-  result: 9 predictions held on every call that met their condition (24 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 17 21 81 161; scn_c11_1 1 2 17 21 81 161; scn_w4b_bxa_dustf3 1 2 17 21 81 161;
-    scn_w4p_cs5 1 2 17 21 81 161
+  result: 9 predictions held on every call that met their condition (24 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 17 21 81 161; scn_c11_1 1 2 17 21 81 161; scn_w4b_bxa_dustf3 1 2 17 21 81 161; scn_w4p_cs5
+    1 2 17 21 81 161
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
     then: calls(sub_81066EA) == (AIAttackVars(r7).StepTimer <= 1)
@@ -86,8 +83,8 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 0x10 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
 open_questions:
-- What element value 4 and HitElement 0x10 mean in the attack-script state machine (no consumers of these
-  fields were shown)
+- What element value 4 and HitElement 0x10 mean in the attack-script state machine (no consumers of these fields
+  were shown)
 - What sub_81066C0 and sub_81066EA do exactly (charge-start setup vs projectile spawn)
 - No callers known, so the trigger (which AI attack script selects this handler) is unconfirmed
 sources:
@@ -102,10 +99,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI enemy attack handler: charges up a shot (with charge sound), then repeatedly fires
-    it on a timer until the burst count runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI enemy attack handler: charges up a shot (with charge sound), then repeatedly fires it on a timer until
+    the burst count runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105F66

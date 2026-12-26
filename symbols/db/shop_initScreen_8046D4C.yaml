@@ -4,37 +4,35 @@ kind: function
 previous_names:
 - sub_8046D4C
 status: confirmed
-summary: 'One-time setup of the shop screen: packs the chip stock lists, builds the purchasable list,
-  draws the five-row chip list, spawns the shop''s screen elements, runs a chatbox script, fades the screen
-  and loads the player''s balance in the shop''s currency (bug-frags or zenny). It then advances the shop
-  to its next state and returns 0.'
-details: 'Reads the shop id/mode byte r5+4 and packShopChipLists_8048DF8 with byte_2019A00/byte_201AE00.
-  Asset load: copyData_804747C, text_decompressMessageAssets_80471F8. sub_8047B88(0) builds the filtered
-  purchasable-item list into byte_2019A00; the count is stored as a halfword at r5+0x12. chatbox_uploadWindowTileGfx_804754C,
-  copy_table_80469F0_to_202F800_8047CEC, drawChipListFiveRows_8047594(0, byte_2019A00), sub_804758C, background_LoadAreaTiles_8047800.
-  battle_spawnEStructRecordsFromTable_80465A0(byte_8046B8C). chatbox_runScript(archive at r5+0x24, script
-  0). Frame config: SetRenderInfoLCDControl(0x1F40), renderInfo_8001788/80017A0, toolkit_applyOverlayPalette_80015FC(0x18),
-  SetScreenFade(8, 12). Currency: when the word at [r5+0x1c] == 1, sub_803D0F4''s (bug-frag count) result
-  goes to r5+0x28, otherwise protectedZennyOrZero_803D06C''s (zenny); storeObfuscatedRandomToken_804733C(r5)
+summary: 'One-time setup of the shop screen: packs the chip stock lists, builds the purchasable list, draws the
+  five-row chip list, spawns the shop''s screen elements, runs a chatbox script, fades the screen and loads the
+  player''s balance in the shop''s currency (bug-frags or zenny). It then advances the shop to its next state and
+  returns 0.'
+details: 'Reads the shop id/mode byte r5+4 and packShopChipLists_8048DF8 with byte_2019A00/byte_201AE00. Asset load:
+  copyData_804747C, text_decompressMessageAssets_80471F8. sub_8047B88(0) builds the filtered purchasable-item list
+  into byte_2019A00; the count is stored as a halfword at r5+0x12. chatbox_uploadWindowTileGfx_804754C, copy_table_80469F0_to_202F800_8047CEC,
+  drawChipListFiveRows_8047594(0, byte_2019A00), sub_804758C, background_LoadAreaTiles_8047800. battle_spawnEStructRecordsFromTable_80465A0(byte_8046B8C).
+  chatbox_runScript(archive at r5+0x24, script 0). Frame config: SetRenderInfoLCDControl(0x1F40), renderInfo_8001788/80017A0,
+  toolkit_applyOverlayPalette_80015FC(0x18), SetScreenFade(8, 12). Currency: when the word at [r5+0x1c] == 1, sub_803D0F4''s
+  (bug-frag count) result goes to r5+0x28, otherwise protectedZennyOrZero_803D06C''s (zenny); storeObfuscatedRandomToken_804733C(r5)
   writes the obfuscated token.
 
 
-  The summary before the check on recorded calls (2026-12-25): One-time setup of the shop screen: packs
-  the chip stock lists, loads graphics/text assets, builds the purchasable list, draws the five-row chip
-  list, spawns the shop''s eStruct records, runs the greeting script and picks the currency (zenny or
-  bug-frags).
+  The summary before the check on recorded calls (2026-12-25): One-time setup of the shop screen: packs the chip
+  stock lists, loads graphics/text assets, builds the purchasable list, draws the five-row chip list, spawns the
+  shop''s eStruct records, runs the greeting script and picks the currency (zenny or bug-frags).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads graphics and text; the
-  script it runs is a greeting.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads graphics and text; the script
+  it runs is a greeting.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the packShopChipLists_8048DF8 call, the asset loads, the sub_8047B88(0)
-    count into r5+0x12, the draw chain, the byte_8046B8C record spawn, the script start, and the currency
-    branch (sub_803D0F4 vs protectedZennyOrZero_803D06C).'
+  detail: 'Body read line by line: the packShopChipLists_8048DF8 call, the asset loads, the sub_8047B88(0) count
+    into r5+0x12, the draw chain, the byte_8046B8C record spawn, the script start, and the currency branch (sub_803D0F4
+    vs protectedZennyOrZero_803D06C).'
   refs:
   - bn6f/asm/asm03_2.s
   reproduce: 'python3 tools/asmcat.py 0x08046D4C
@@ -50,16 +48,15 @@ evidence:
   result: battles1, battles2, beastsp, story2
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check shop_initScreen_8046D4C
-  result: 10 predictions held on every call that met their condition (10 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 7; beastsp_r6 1; beastsp_r8 1 2; beastsp_r9 1; scn_w4m_ncs
-    1; story2 1
+  result: 10 predictions held on every call that met their condition (10 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 7; beastsp_r6 1; beastsp_r8 1 2; beastsp_r9 1; scn_w4m_ncs 1;
+    story2 1
   predictions:
   - when: '1'
     then: after(u8(r5)) == 4
@@ -111,9 +108,13 @@ changes:
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: One-time setup of the shop screen: packs the chip stock lists, loads graphics/text assets,
-    builds the purchasable list, draws the five-row chip list, spawns the shop''s eStruct records, runs
-    the greeting script and picks the currency (zenny or bug-frags).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: One-time setup of the shop screen: packs the chip stock lists, loads graphics/text assets, builds the purchasable
+    list, draws the five-row chip list, spawns the shop''s eStruct records, runs the greeting script and picks the
+    currency (zenny or bug-frags).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,67 +2,62 @@ name: ai_chargeAttackInitAndStep
 address: '0x081151CC'
 kind: function
 status: confirmed
-summary: 'Opening step of an AI attack, run while AttackElement is 0: if the object cannot move it ends
-  the attack. Otherwise it sets up the attack (collision data, two object flags, counter time 0x10 except
-  in battle mode 6, a speed-table parameter chosen by AttackBoost2, anim 2, a 12-tick timer, front-panel
-  highlight) and advances to step HitElement 4.'
-interface: (r7 = AI attack vars, r5 = battle object) -> void; branch into runMoveStep once AttackElement
-  is set
-details: 'Acts as the per-frame driver of one AI attack. If oAIAttackVars_AttackElement is 0 it initializes:
-  sets AttackElement = 1 as a ''started'' marker (later calls tail-branch into ai_attackVars_runMoveStep_8115272
-  at loc_81152CA instead). If object_canMove reports the object blocked, it bails out via object_exitAttackState.
-  Otherwise it sets up collision via object_updateCollisionData (modifier 0x35, args 2 and 3), ORs OBJECT_FLAGS_CANNOT_SLIDE
-  and the bit-22 flag with object_setFlag1, and — unless GetBattleMode returns 6 — arms a counter window
-  of 0x10 via object_setCounterTime. It then picks oAIAttackVars_AiAttackParam from table off_8115234
-  (1,1,2,6,7,0x20,8,8) indexed by AttackBoost2, sets the object''s current animation to 2, StepTimer to
-  0xC, TimerOrCycles and SubStepIndex to 1, HitElement to 4, and calls sub_8115492 to finish setup/start
-  the first step.
+summary: 'Opening step of an AI attack, run while AttackElement is 0: if the object cannot move it ends the attack.
+  Otherwise it sets up the attack (collision data, two object flags, counter time 0x10 except in battle mode 6,
+  a speed-table parameter chosen by AttackBoost2, anim 2, a 12-tick timer, front-panel highlight) and advances to
+  step HitElement 4.'
+interface: (r7 = AI attack vars, r5 = battle object) -> void; branch into runMoveStep once AttackElement is set
+details: 'Acts as the per-frame driver of one AI attack. If oAIAttackVars_AttackElement is 0 it initializes: sets
+  AttackElement = 1 as a ''started'' marker (later calls tail-branch into ai_attackVars_runMoveStep_8115272 at loc_81152CA
+  instead). If object_canMove reports the object blocked, it bails out via object_exitAttackState. Otherwise it
+  sets up collision via object_updateCollisionData (modifier 0x35, args 2 and 3), ORs OBJECT_FLAGS_CANNOT_SLIDE
+  and the bit-22 flag with object_setFlag1, and — unless GetBattleMode returns 6 — arms a counter window of 0x10
+  via object_setCounterTime. It then picks oAIAttackVars_AiAttackParam from table off_8115234 (1,1,2,6,7,0x20,8,8)
+  indexed by AttackBoost2, sets the object''s current animation to 2, StepTimer to 0xC, TimerOrCycles and SubStepIndex
+  to 1, HitElement to 4, and calls sub_8115492 to finish setup/start the first step.
 
 
-  The summary before the check on recorded calls (2026-12-25): Runs an AI battle object''s charging/ramming
-  attack across the panels: initializes it on the first call, then advances its scripted move each frame.
+  The summary before the check on recorded calls (2026-12-25): Runs an AI battle object''s charging/ramming attack
+  across the panels: initializes it on the first call, then advances its scripted move each frame.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the attack is a charging
-  (ramming) attack.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the attack is a charging (ramming)
+  attack.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne loc_81152CA — later calls continue via the known
-    runMoveStep callee; bl object_canMove / bl object_exitAttackState — aborts the attack if the object
-    cannot act; bl object_updateCollisionData (r1=0x35, r2=2, r3=3) + object_setFlag1(CANNOT_SLIDE, bit22)
-    — arms collision for a body charge; bl GetBattleMode; cmp r0,#6; mov r0,#0x10; bl object_setCounterTime
-    — counterable except in mode 6; ldrb r0,[r1,r0] off_8115234 -> AiAttackParam, anim 2, HitElement 4,
-    then sub_8115492 — parameterizes and starts the attack
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne loc_81152CA — later calls continue via the known runMoveStep
+    callee; bl object_canMove / bl object_exitAttackState — aborts the attack if the object cannot act; bl object_updateCollisionData
+    (r1=0x35, r2=2, r3=3) + object_setFlag1(CANNOT_SLIDE, bit22) — arms collision for a body charge; bl GetBattleMode;
+    cmp r0,#6; mov r0,#0x10; bl object_setCounterTime — counterable except in mode 6; ldrb r0,[r1,r0] off_8115234
+    -> AiAttackParam, anim 2, HitElement 4, then sub_8115492 — parameterizes and starts the attack
   refs:
   - bn6f/asm/asm32.s:14131
   - 0x0802D234 GetBattleMode
   - 0x081152CA ai_attackVars_runMoveStep_8115272
   - 0x0800E5E2 object_canMove
   reproduce: python3 tools/asmcat.py 0x081151CC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargeAttackInitAndStep
-  result: 8 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r9 1; scn_st_r11_ke 1 8 9
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0 and result(object_canMove, 0) != 0
     then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(object_canMove) == 1 and calls(object_exitAttackState) == (result(object_canMove, 0) ==
-      0)
+    then: calls(object_canMove) == 1 and calls(object_exitAttackState) == (result(object_canMove, 0) == 0)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0 and result(object_canMove, 0) != 0
     then: calls(object_updateCollisionData) == 1 and arg(object_updateCollisionData, 1) == 0x35 and arg(object_updateCollisionData,
@@ -89,8 +84,8 @@ coverage:
 - beastsp
 open_questions:
 - What sub_8115492 does (likely first movement/attack step) would confirm the attack's identity
-- Which enemy/move this belongs to — no caller captured on the recorded routes; the table off_8115234's
-  meaning (per-boost damage or reach?) is unverified
+- Which enemy/move this belongs to — no caller captured on the recorded routes; the table off_8115234's meaning
+  (per-boost damage or reach?) is unverified
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -103,10 +98,14 @@ changes:
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs an AI battle object''s charging/ramming attack across the panels: initializes it
-    on the first call, then advances its scripted move each frame.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs an AI battle object''s charging/ramming attack across the panels: initializes it on the first call,
+    then advances its scripted move each frame.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81151CC

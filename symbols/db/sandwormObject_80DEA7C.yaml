@@ -2,44 +2,41 @@ name: sandwormObject_80DEA7C
 address: '0x080DEA7C'
 kind: function
 status: confirmed
-summary: 'Per-frame handler of a battle object: runs the routine for its CurState (0: setup; 4: active;
-  8: destroy), then updates its sprite through object_updateSpritePaused, the pause-aware sprite updater.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
-  object whose logic can be paused by time stop: runs the routine for its current state, then advances
-  its sprite without being affected by the pause.
+summary: 'Per-frame handler of a battle object: runs the routine for its CurState (0: setup; 4: active; 8: destroy),
+  then updates its sprite through object_updateSpritePaused, the pause-aware sprite updater.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle object
+  whose logic can be paused by time stop: runs the routine for its current state, then advances its sprite without
+  being affected by the pause.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sandworm; setup, which also
-  runs the active routine.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sandworm; setup, which also runs the
+  active routine.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Same dispatch as the other state handler: reads CurState, picks a routine from a three-entry
-    table at off_80DE94, calls it, then calls object_updateSpritePaused instead of object_updateSprite.'
+  detail: 'Same dispatch as the other state handler: reads CurState, picks a routine from a three-entry table at
+    off_80DE94, calls it, then calls object_updateSpritePaused instead of object_updateSprite.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The third state is snakearmRelated_destroy_80DEAA0, which only calls object_genericDestroy,
-    so state 2 is a destroy state.
+  detail: The third state is snakearmRelated_destroy_80DEAA0, which only calls object_genericDestroy, so state 2
+    is a destroy state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from the per-frame scene routine scene_perFrame_paletteGroupRecordInit_8003E98. The callee
-    names mention a snake arm, which may point to a worm-like enemy, but that is not shown in the code
-    itself.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sandwormObject_80DEA7C' bn6f | grep -v '//
-    symdb:'
+  detail: Called from the per-frame scene routine scene_perFrame_paletteGroupRecordInit_8003E98. The callee names
+    mention a snake arm, which may point to a worm-like enemy, but that is not shown in the code itself.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sandwormObject_80DEA7C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sandwormObject_80DEA7C
-  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 38; scn_c11_5 1 2 3 38; scn_c11_6 1 2 3 38
   predictions:
   - when: BattleObject(r5).CurState == 4
@@ -58,9 +55,9 @@ evidence:
     then: u32(0x80DEA94) == 0x80DEAA9 and u32(0x80DEA98) == 0x80DEB1D and u32(0x80DEA9C) == 0x80DEAA1
     round: 2
 open_questions:
-- The name says sandworm, but the code only shows a generic state machine. The snakearm callee names hint
-  at a worm-like enemy, and the real identity is not confirmed. The same unscaled state index question
-  as the sibling function applies.
+- The name says sandworm, but the code only shows a generic state machine. The snakearm callee names hint at a worm-like
+  enemy, and the real identity is not confirmed. The same unscaled state index question as the sibling function
+  applies.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -69,8 +66,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state handler for a battle object whose logic can be paused by time stop: runs
-    the routine for its current state, then advances its sprite without being affected by the pause.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state handler for a battle object whose logic can be paused by time stop: runs the routine for
+    its current state, then advances its sprite without being affected by the pause.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

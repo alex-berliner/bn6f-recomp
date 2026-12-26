@@ -2,54 +2,50 @@ name: aiAttack_reservePanelAndWindupStep_81059C0
 address: '0x081059C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. Windup step of an enemy attack: on
-  first entry it checks that the object can move, reserves a target panel as its future panel, sets an
-  object flag, starts animation 0x15 and a 4-frame timer. When the timer runs out it advances the attack
-  to its next step (HitElement = 8, AttackElement = 0).'
-interface: (r5 = battle object, r7 = object's AIAttackVars) -> void; sets object anim/flags and AI attack
-  fields
-details: 'Two-phase state keyed on oAIAttackVars_AttackElement: when 0, it sets it to 4 (phase started),
-  checks object_canMove, then reads a per-Alliance table (byte_8105A1C, Alliance*8: alliance 0 gets 0,0;
-  alliance 1 gets 0x20,0) and passes those words as r2/r3 to the stored oAIAttackVars_PanelChooseCallback
-  (thumb long-call via mov lr,pc/bx). The callback returns a target panel in r0/r1 (r0==0 treated as abort);
-  on success the coords are written to oBattleObject_FuturePanelX/Y, object_reservePanel claims the panel,
-  OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1, CurAnim is set to 0x15 and StepTimer to 4. On
-  subsequent calls (element==4) it counts StepTimer down and, at zero, sets oAIAttackVars_HitElement to
-  8 to trigger the hit phase. If the object cannot move or the callback fails, it plays anim 0x14 and
-  calls object_exitAttackState_801171C to tear the attack down.
+summary: 'Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. Windup step of an enemy attack: on first entry
+  it checks that the object can move, reserves a target panel as its future panel, sets an object flag, starts animation
+  0x15 and a 4-frame timer. When the timer runs out it advances the attack to its next step (HitElement = 8, AttackElement
+  = 0).'
+interface: (r5 = battle object, r7 = object's AIAttackVars) -> void; sets object anim/flags and AI attack fields
+details: 'Two-phase state keyed on oAIAttackVars_AttackElement: when 0, it sets it to 4 (phase started), checks
+  object_canMove, then reads a per-Alliance table (byte_8105A1C, Alliance*8: alliance 0 gets 0,0; alliance 1 gets
+  0x20,0) and passes those words as r2/r3 to the stored oAIAttackVars_PanelChooseCallback (thumb long-call via mov
+  lr,pc/bx). The callback returns a target panel in r0/r1 (r0==0 treated as abort); on success the coords are written
+  to oBattleObject_FuturePanelX/Y, object_reservePanel claims the panel, OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1,
+  CurAnim is set to 0x15 and StepTimer to 4. On subsequent calls (element==4) it counts StepTimer down and, at zero,
+  sets oAIAttackVars_HitElement to 8 to trigger the hit phase. If the object cannot move or the callback fails,
+  it plays anim 0x14 and calls object_exitAttackState_801171C to tear the attack down.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_reservePanelAndWindupStep_81059C0.
-  AI attack state machine step: reserves the target panel under an enemy''s jump/lunge attack, locks it,
-  plays a charge animation, and after a short delay arms the strike element.
+  AI attack state machine step: reserves the target panel under an enemy''s jump/lunge attack, locks it, plays a
+  charge animation, and after a short delay arms the strike element.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: jump/lunge attack; only if
-  the panel-choose callback returns a target; blocks sliding (which flag is set); otherwise sets animation
-  0x14 and exits the attack.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: jump/lunge attack; only if the panel-choose
+  callback returns a target; blocks sliding (which flag is set); otherwise sets animation 0x14 and exits the attack.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne loc_8105A00 splits started vs. pending phases;
-    ldr r0,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r0 then stores r0/r1 into FuturePanelX/Y;
-    bl object_reservePanel then mov r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1 claims and locks
-    the panel; StepTimer countdown (sub r0,#1; bgt) ends by setting HitElement = 8; Failure path: CurAnim=0x14
-    + bl object_exitAttackState_801171C'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne loc_8105A00 splits started vs. pending phases; ldr r0,[r7,#oAIAttackVars_PanelChooseCallback];
+    mov lr,pc; bx r0 then stores r0/r1 into FuturePanelX/Y; bl object_reservePanel then mov r0,#OBJECT_FLAGS_CANNOT_SLIDE;
+    bl object_setFlag1 claims and locks the panel; StepTimer countdown (sub r0,#1; bgt) ends by setting HitElement
+    = 8; Failure path: CurAnim=0x14 + bl object_exitAttackState_801171C'
   refs:
   - bn6f/asm/asm31.s:163949
   - 0x0800E5E2 object_canMove
   - 0x0801171C object_exitAttackState_801171C
   - 0x0801BB1C object_reservePanel
   reproduce: python3 tools/asmcat.py 0x081059C0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-16'
-  detail: sub_8105970 dispatches to this step by hit element, so it is one of the attack step handlers
-    in the same aiAttack_ family. The proposed name for the caller is aiAttack_runHitElementHandler_8105970.
+  detail: sub_8105970 dispatches to this step by hit element, so it is one of the attack step handlers in the same
+    aiAttack_ family. The proposed name for the caller is aiAttack_runHitElementHandler_8105970.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81059C0|aiAttack_reservePanelAndWindupStep_81059C0'
@@ -57,42 +53,41 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-16'
-  detail: On the first call it sets AttackElement to 4, checks object_canMove, calls the panel chooser
-    callback, and on success writes the panel X and Y and calls object_reservePanel. It then sets the
-    cannot-slide flag through object_setFlag1, sets CurAnim to 0x15, and loads StepTimer with 4.
+  detail: On the first call it sets AttackElement to 4, checks object_canMove, calls the panel chooser callback,
+    and on success writes the panel X and Y and calls object_reservePanel. It then sets the cannot-slide flag through
+    object_setFlag1, sets CurAnim to 0x15, and loads StepTimer with 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-16'
-  detail: On later calls it counts StepTimer down. When the timer runs out it stores 8 into HitElement,
-    which arms the strike. If the object cannot move or no panel is chosen, it sets CurAnim to 0x14 and
-    calls object_exitAttackState_801171C to end the attack.
+  detail: On later calls it counts StepTimer down. When the timer runs out it stores 8 into HitElement, which arms
+    the strike. If the object cannot move or no panel is chosen, it sets CurAnim to 0x14 and calls object_exitAttackState_801171C
+    to end the attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-16'
-  detail: The callees match the name. object_reservePanel claims the panel, object_setFlag1 locks movement,
-    and object_exitAttackState_801171C is the abort and cleanup path.
+  detail: The callees match the name. object_reservePanel claims the panel, object_setFlag1 locks movement, and
+    object_exitAttackState_801171C is the abort and cleanup path.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_reservePanelAndWindupStep_81059C0
-  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 5; scn_bx_dust 5; scn_c11_1 1 2 5; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs5 1
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: calls(object_canMove) == 1 and after(AIAttackVars(r7).AttackElement) == 4
     round: 2
   - when: calls(object_reservePanel) > 0
-    then: arg(object_reservePanel, 0) == after(BattleObject(r5).FuturePanelX) and arg(object_reservePanel,
-      1) == after(BattleObject(r5).FuturePanelY)
+    then: arg(object_reservePanel, 0) == after(BattleObject(r5).FuturePanelX) and arg(object_reservePanel, 1) ==
+      after(BattleObject(r5).FuturePanelY)
     round: 2
   - when: calls(object_reservePanel) > 0
     then: calls(object_setFlag1) == 1
@@ -114,8 +109,7 @@ coverage:
 - battlesweep
 open_questions:
 - Which enemy/attack uses this (HitElement 8 and anims 0x14/0x15 not matched to a known attack)
-- What the PanelChooseCallback does with the per-alliance offsets and its exact return convention (r0
-  x, r1 y assumed)
+- What the PanelChooseCallback does with the per-alliance offsets and its exact return convention (r0 x, r1 y assumed)
 - No known caller; route data only shows it runs during battle sweep
 sources:
 - wf investigate investigate-20261018-155607
@@ -133,11 +127,15 @@ changes:
   where: bn6f d7a28e81
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. AI attack state machine step:
-    reserves the target panel under an enemy''s jump/lunge attack, locks it, plays a charge animation,
-    and after a short delay arms the strike element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. AI attack state machine step: reserves the target
+    panel under an enemy''s jump/lunge attack, locks it, plays a charge animation, and after a short delay arms
+    the strike element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81059C0

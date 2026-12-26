@@ -2,36 +2,36 @@ name: ai_setupAttack9PanelChoose
 address: '0x08101F08'
 kind: function
 status: confirmed
-summary: 'AI attack setup: saves the panel-choose callback given in r0 and the AI''s battle object as
-  the target object, stores a value obtained from sub_800FE28 in the attack variables, and starts attack
-  9 through object_setAttack4. Returns 0.'
-interface: (r0 = panel-choose callback result/index, r5 = current battle object) -> r0 = 9 (attack id
-  passed to object_setAttack4); no flags carried
-details: 'Stores r0 into oAIAttackVars_PanelChooseCallback of the AI attack-vars block at r7, then resolves
-  the target by reading oAIData_BattleObjectPtr from the object''s AIDataPtr and storing it in oAIAttackVars_TargetObjectPtr.
-  It calls sub_800FE28 twice with table pointers (dword_8101978, dword_810197C), storing the first result
-  as the byte oAIAttackVars_AttackDuration and the second into oAIAttackVars_ScratchVar. It ends by invoking
-  object_setAttack4(9), i.e. attack family 4 / id 9, so the duration and scratch value parameterize that
-  attack''s step logic (the PanelChooseCallback is presumably consulted when the attack executes). Called
-  six times from the dispatcher sub_8101CC0, matching the pattern of per-attack-id setup handlers.
+summary: 'AI attack setup: saves the panel-choose callback given in r0 and the AI''s battle object as the target
+  object, stores a value obtained from sub_800FE28 in the attack variables, and starts attack 9 through object_setAttack4.
+  Returns 0.'
+interface: (r0 = panel-choose callback result/index, r5 = current battle object) -> r0 = 9 (attack id passed to
+  object_setAttack4); no flags carried
+details: 'Stores r0 into oAIAttackVars_PanelChooseCallback of the AI attack-vars block at r7, then resolves the
+  target by reading oAIData_BattleObjectPtr from the object''s AIDataPtr and storing it in oAIAttackVars_TargetObjectPtr.
+  It calls sub_800FE28 twice with table pointers (dword_8101978, dword_810197C), storing the first result as the
+  byte oAIAttackVars_AttackDuration and the second into oAIAttackVars_ScratchVar. It ends by invoking object_setAttack4(9),
+  i.e. attack family 4 / id 9, so the duration and scratch value parameterize that attack''s step logic (the PanelChooseCallback
+  is presumably consulted when the attack executes). Called six times from the dispatcher sub_8101CC0, matching
+  the pattern of per-attack-id setup handlers.
 
 
   The summary before the check on recorded calls (2026-12-25): AI attack-setup callback: saves the chosen-panel
   result and target object, loads duration/scratch value from tables, and starts attack 9
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the attack duration;
-  a scratch value from tables; tables chosen by difficulty tier.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the attack duration; a scratch
+  value from tables; tables chosen by difficulty tier.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: str r0,[r7,#oAIAttackVars_PanelChooseCallback] + ldr via oAIData_BattleObjectPtr -> stores callback
-    result and target object; bl sub_800FE28 on =dword_8101978, strb r0,[r7,#oAIAttackVars_AttackDuration]
-    — table-driven attack duration; second sub_800FE28 on =dword_810197C stored to oAIAttackVars_ScratchVar;
-    mov r0,#9; bl object_setAttack4 — launches attack 9 at the end; six call sites inside sub_8101CC0
-    show it is one of a family of per-attack setup handlers
+  detail: str r0,[r7,#oAIAttackVars_PanelChooseCallback] + ldr via oAIData_BattleObjectPtr -> stores callback result
+    and target object; bl sub_800FE28 on =dword_8101978, strb r0,[r7,#oAIAttackVars_AttackDuration] — table-driven
+    attack duration; second sub_800FE28 on =dword_810197C stored to oAIAttackVars_ScratchVar; mov r0,#9; bl object_setAttack4
+    — launches attack 9 at the end; six call sites inside sub_8101CC0 show it is one of a family of per-attack setup
+    handlers
   refs:
   - bn6f/asm/asm31.s:157122
   - 0x08101CC0 sub_8101CC0
@@ -40,20 +40,18 @@ evidence:
   - 0x08011690 object_setAttack4
   - 0x0800FE28 sub_800FE28
   reproduce: python3 tools/asmcat.py 0x08101F08
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_setupAttack9PanelChoose
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1; beastsp_r4 1; beastsp_r9 1; scn_hp_r11_bass 1; scn_l_r11_f13_2 1; scn_r4_boss1
-    1
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r4 1; beastsp_r9 1; scn_hp_r11_bass 1; scn_l_r11_f13_2 1; scn_r4_boss1 1
   predictions:
   - when: '1'
     then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 9
@@ -73,10 +71,9 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What sub_800FE28 indexes on (probably an attack-ID/data lookup) and the contents of dword_8101978/810197C
-  tables
-- Exactly how PanelChooseCallback is consumed by attack 9's step logic — would need the attack-4/9 handler
-  to confirm the panel choice is where the attack lands
+- What sub_800FE28 indexes on (probably an attack-ID/data lookup) and the contents of dword_8101978/810197C tables
+- Exactly how PanelChooseCallback is consumed by attack 9's step logic — would need the attack-4/9 handler to confirm
+  the panel choice is where the attack lands
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -89,10 +86,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-setup callback: saves the chosen-panel result and target object, loads duration/scratch
-    value from tables, and starts attack 9'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-setup callback: saves the chosen-panel result and target object, loads duration/scratch value
+    from tables, and starts attack 9'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8101F08

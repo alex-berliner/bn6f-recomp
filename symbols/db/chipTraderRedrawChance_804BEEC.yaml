@@ -2,12 +2,12 @@ name: chipTraderRedrawChance_804BEEC
 address: '0x0804BEEC'
 kind: function
 status: confirmed
-summary: 'Chip trader yes/no roll: if r2 is below 3 it returns 1 without rolling. Otherwise it makes a
-  weighted random roll, with the weight table picked by how many of the chip in r0 are owned (capped at
-  4), and returns 1 if the roll is nonzero, else 0.'
-details: 'The summary before the check on recorded calls (2026-12-25): Rolls whether the chip trader may
-  redraw its reward. The roll is a weighted random pick, and its weight comes from the number of owned
-  chips, capped at 4, but only when the input value is at least 3.
+summary: 'Chip trader yes/no roll: if r2 is below 3 it returns 1 without rolling. Otherwise it makes a weighted
+  random roll, with the weight table picked by how many of the chip in r0 are owned (capped at 4), and returns 1
+  if the roll is nonzero, else 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Rolls whether the chip trader may redraw
+  its reward. The roll is a weighted random pick, and its weight comes from the number of owned chips, capped at
+  4, but only when the input value is at least 3.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: about redrawing a reward.
@@ -16,31 +16,27 @@ details: 'The summary before the check on recorded calls (2026-12-25): Rolls whe
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If r2 is below 3, the function returns 1 straight away. Otherwise it calls GetTotalChipCount,
-    caps the result at 4, and uses it to index the table off_804B048 with a shift of 2 to get a weight
-    value.
+  detail: If r2 is below 3, the function returns 1 straight away. Otherwise it calls GetTotalChipCount, caps the
+    result at 4, and uses it to index the table off_804B048 with a shift of 2 to get a weight value.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It passes that value and r1=2 to chipTraderWeightedRandomMaybe_804BD7C. If that result is nonzero
-    it returns 1, and if it is zero it returns 0. So the function returns a yes or no flag from a weighted
-    roll.
+  detail: It passes that value and r1=2 to chipTraderWeightedRandomMaybe_804BD7C. If that result is nonzero it returns
+    1, and if it is zero it returns 0. So the function returns a yes or no flag from a weighted roll.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Its only caller is chipTraderRollReward, which picks the final chip and resolves or redraws
-    it. That matches the name: the function decides whether a redraw chance applies.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chipTraderRedrawChance_804BEEC' bn6f | grep
-    -v '// symdb:'
+  detail: 'Its only caller is chipTraderRollReward, which picks the final chip and resolves or redraws it. That
+    matches the name: the function decides whether a redraw chance applies.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chipTraderRedrawChance_804BEEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chipTraderRedrawChance_804BEEC
-  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r8 1 2 3 4 5 6; beastsp_r9 1 2 23 24 35
   predictions:
   - when: signed(r2, 32) < 3
@@ -51,16 +47,16 @@ evidence:
       == 1
     round: 2
   - when: signed(r2, 32) >= 3
-    then: arg(chipTraderWeightedRandomMaybe_804BD7C, 0) == u32(0x804B048 + 4 * min(result(GetTotalChipCount,
-      0), 4)) and arg(chipTraderWeightedRandomMaybe_804BD7C, 1) == 2
+    then: arg(chipTraderWeightedRandomMaybe_804BD7C, 0) == u32(0x804B048 + 4 * min(result(GetTotalChipCount, 0),
+      4)) and arg(chipTraderWeightedRandomMaybe_804BD7C, 1) == 2
     round: 2
   - when: signed(r2, 32) >= 3
     then: out(r0) == (result(chipTraderWeightedRandomMaybe_804BD7C, 0) != 0)
     round: 2
 open_questions:
-- The returned 1 and 0 are not fully clear. It is not certain whether 1 means redraw allowed or redraw
-  denied. GetTotalChipCount is described as taking a chip, but this call passes no chip ID, so that description
-  may be wrong or may refer to a total for the whole folder.
+- The returned 1 and 0 are not fully clear. It is not certain whether 1 means redraw allowed or redraw denied. GetTotalChipCount
+  is described as taking a chip, but this call passes no chip ID, so that description may be wrong or may refer
+  to a total for the whole folder.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -69,9 +65,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Rolls whether the chip trader may redraw its reward. The roll is a weighted random pick,
-    and its weight comes from the number of owned chips, capped at 4, but only when the input value is
-    at least 3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Rolls whether the chip trader may redraw its reward. The roll is a weighted random pick, and its weight
+    comes from the number of owned chips, capped at 4, but only when the input value is at least 3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

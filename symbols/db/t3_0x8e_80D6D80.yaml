@@ -2,20 +2,20 @@ name: t3_0x8e_80D6D80
 address: '0x080D6D80'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a spawned battle object: it runs the handler for its current state (0 init,
-  4 collision processing, 8 destroy), then updates its sprite. A nonzero Param3 selects object_updateSpriteTimestop
-  and zero selects object_updateSpritePaused.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame update for a spawned
-  battle object. It runs the handler for its current state (init, collision processing, or destroy), then
-  advances its sprite with the time stop rule selected by Param3.
+summary: 'Per-frame update for a spawned battle object: it runs the handler for its current state (0 init, 4 collision
+  processing, 8 destroy), then updates its sprite. A nonzero Param3 selects object_updateSpriteTimestop and zero
+  selects object_updateSpritePaused.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame update for a spawned battle object.
+  It runs the handler for its current state (init, collision processing, or destroy), then advances its sprite with
+  the time stop rule selected by Param3.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state dispatch table holds object_initSpawnedBattleObject, object_processCollisionFrame
-    and object_genericDestroy, which form a spawn, live and destroy lifecycle. After the handler returns,
-    Param3 being zero selects object_updateSpritePaused, and any other value selects object_updateSpriteTimestop.
+  detail: The state dispatch table holds object_initSpawnedBattleObject, object_processCollisionFrame and object_genericDestroy,
+    which form a spawn, live and destroy lifecycle. After the handler returns, Param3 being zero selects object_updateSpritePaused,
+    and any other value selects object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callees match the lifecycle of a generic battle object. The caller scene_perFrame_paletteGroupRecordInit_8003E98
@@ -24,14 +24,13 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x8e_80D6D80
-  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 4 5 97 98; scn_c11_2 1 2 4 5 97 98; scn_c11_5 1 2 4 5 97 98
   predictions:
   - when: '1'
@@ -53,8 +52,7 @@ evidence:
     then: calls(object_updateSpritePaused) + calls(object_updateSpriteTimestop) == 1
     round: 2
 open_questions:
-- Why Param3 (rather than Param1 as in the sibling function) controls the time stop choice for this object
-  type.
+- Why Param3 (rather than Param1 as in the sibling function) controls the time stop choice for this object type.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,9 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a spawned battle object. It runs the handler for its current state
-    (init, collision processing, or destroy), then advances its sprite with the time stop rule selected
-    by Param3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a spawned battle object. It runs the handler for its current state (init, collision
+    processing, or destroy), then advances its sprite with the time stop rule selected by Param3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

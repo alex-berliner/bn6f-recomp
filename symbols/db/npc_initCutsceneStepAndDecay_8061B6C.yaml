@@ -1,0 +1,74 @@
+name: npc_initCutsceneStepAndDecay_8061B6C
+address: '0x08061B6C'
+kind: function
+status: probable
+summary: 'Proposed name: npc_initCutsceneStepAndDecay_8061B6C. Sets the cutscene state word +0x74 to 0x50000
+  and word +0x78 to 0x8000, then calls sub_809F904, which clears byte +0x19 of the object in r5.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores the constant 0x50000 to the cutscene state at offset 0x74 and 0x8000 to
+    offset 0x78, which are the same fields sub_8061422 reads as its value and decay step.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It ends by calling sub_809F904, the same reset that the step routines call, so it is an init
+    step before the motion starts.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8061422 refers to this function, which fits an init routine for the motion that sub_8061422
+    steps.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061B6C|npc_initCutsceneMotionParams_8061B6C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/SkyTown/data.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 5 << 0x10 is stored at [r7,#0x74] and 1 << 0xF
+    at [r7,#0x78]. bl sub_809F904, whose known meaning is that it clears the byte at +0x19 of the object
+    in r5. sub_8061B84 and sub_8061BB6 subtract word +0x78 from word +0x74 and add the result to [r5,#0x2C].
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly builds 0x50000 and 0x8000, stores them at +0x74 and +0x78 of the CutsceneStatePtr
+    block, and then calls sub_809F904.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061B6C' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/SkyTown/data.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The referrer subtracts +0x78 from +0x74 and adds the result to r5+0x2C. This supports reading
+    the two words as a motion step and its decay.
+  refs:
+  - cport/src/game/data.c
+open_questions:
+- The context does not show what byte +0x19 controls, or how sub_8061422 uses its reference to this function.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_8061B6C -> npc_initCutsceneStepAndDecay_8061B6C
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets the starting motion values for a cutscene
+  NPC move (a large first value and a smaller decay step) and then clears the NPC''s byte 0x19 field.'
+previous_names:
+- sub_8061B6C

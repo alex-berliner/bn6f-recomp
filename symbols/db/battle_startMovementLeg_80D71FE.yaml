@@ -2,47 +2,45 @@ name: battle_startMovementLeg_80D71FE
 address: '0x080D71FE'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_startMovementLeg_80D71FE. Starts the next leg of a battle object''s movement:
-  speed is 0x40000 + Param1 * 0x8000, Timer is the leg distance picked by ExtraWord64 (0xC80000, 0x300000
-  or 0xF00000) divided by the speed, and the X and Y velocities are the direction pair picked by ExtraWord60
-  times the speed, X also times the enemy direction. ExtraWord60 then advances by 1 and r1 returns the
-  Y velocity.'
-details: 'Earlier reading by a model, judged not quite right: Sets up a linear move for a battle object:
-  it sets the timer, then derives X and Y velocity from lookup tables and the enemy facing direction.
+summary: 'Proposed name: battle_startMovementLeg_80D71FE. Starts the next leg of a battle object''s movement: speed
+  is 0x40000 + Param1 * 0x8000, Timer is the leg distance picked by ExtraWord64 (0xC80000, 0x300000 or 0xF00000)
+  divided by the speed, and the X and Y velocities are the direction pair picked by ExtraWord60 times the speed,
+  X also times the enemy direction. ExtraWord60 then advances by 1 and r1 returns the Y velocity.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a linear move for a battle object: it sets
+  the timer, then derives X and Y velocity from lookup tables and the enemy facing direction.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_startMovementLeg_80D71FE.
-  Starts the next movement leg: speed is chosen by Param1, Timer = distance (chosen by ExtraVars+4) /
-  speed, X and Y velocity are a direction pair (chosen by ExtraVars) times speed, with X also times the
-  enemy direction, then ExtraVars goes up by 1. r1 returns the Y velocity.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_startMovementLeg_80D71FE. Starts
+  the next movement leg: speed is chosen by Param1, Timer = distance (chosen by ExtraVars+4) / speed, X and Y velocity
+  are a direction pair (chosen by ExtraVars) times speed, with X also times the enemy direction, then ExtraVars
+  goes up by 1. r1 returns the Y velocity.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_moveLinearStepHandler moves the object along its velocity for three steps and then destroys
-    it, so this routine is the setup that gives the object its velocity for that move.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE|battle_initLinearMoveVelocity_80D71FE'
-    bn6f | grep -v '// symdb:'
+  detail: battle_moveLinearStepHandler moves the object along its velocity for three steps and then destroys it,
+    so this routine is the setup that gives the object its velocity for that move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE|battle_initLinearMoveVelocity_80D71FE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine writes a timer from a table, multiplies table-driven X and Y speed values by the
-    result of object_getEnemyDirection, stores them into XVelocity and YVelocity, and bumps ExtraVars
-    as a step counter.
+  detail: The routine writes a timer from a table, multiplies table-driven X and Y speed values by the result of
+    object_getEnemyDirection, stores them into XVelocity and YVelocity, and bumps ExtraVars as a step counter.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The word from byte_80D7248[Param1] goes to r6. svc 6 divides byte_80D725C[ExtraVars+4] by it,
-    and the result is stored in Timer. Two signed bytes from byte_80D726C + ExtraVars*2 are each multiplied
-    by r6. X is then multiplied by the result of object_getEnemyDirection and stored in XVelocity, and
-    Y is stored in YVelocity. ExtraVars is incremented and stored back. r1 still holds the Y velocity
-    at pop {r6,pc}. The only listed caller is battle_moveLinearStepHandler.
+  detail: The word from byte_80D7248[Param1] goes to r6. svc 6 divides byte_80D725C[ExtraVars+4] by it, and the
+    result is stored in Timer. Two signed bytes from byte_80D726C + ExtraVars*2 are each multiplied by r6. X is
+    then multiplied by the result of object_getEnemyDirection and stored in XVelocity, and Y is stored in YVelocity.
+    ExtraVars is incremented and stored back. r1 still holds the Y velocity at pop {r6,pc}. The only listed caller
+    is battle_moveLinearStepHandler.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code reads a word speed from byte_80D7248 and a word distance from byte_80D725C, divides
-    them with svc 6, and stores the result to Timer.
+  detail: The code reads a word speed from byte_80D7248 and a word distance from byte_80D725C, divides them with
+    svc 6, and stores the result to Timer.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D71FE' bn6f | grep -v '// symdb:'
@@ -55,40 +53,39 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller battle_moveLinearStepHandler is described as moving an object along its velocity
-    in steps, which agrees with a per leg setup.
+  detail: The caller battle_moveLinearStepHandler is described as moving an object along its velocity in steps,
+    which agrees with a per leg setup.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_startMovementLeg_80D71FE
-  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: BattleObject(r5).Param1 < 4 and BattleObject(r5).ExtraWord64 < 3
-    then: after(BattleObject(r5).Timer) == (0xC80000 if BattleObject(r5).ExtraWord64 == 0 else (0x300000
-      if BattleObject(r5).ExtraWord64 == 1 else 0xF00000)) // (0x40000 + BattleObject(r5).Param1 * 0x8000)
+    then: after(BattleObject(r5).Timer) == (0xC80000 if BattleObject(r5).ExtraWord64 == 0 else (0x300000 if BattleObject(r5).ExtraWord64
+      == 1 else 0xF00000)) // (0x40000 + BattleObject(r5).Param1 * 0x8000)
     round: 2
   - when: BattleObject(r5).Param1 < 4 and BattleObject(r5).ExtraWord60 < 6
-    then: signed(after(BattleObject(r5).XVelocity), 32) == s8(byte_80D726C + 2 * BattleObject(r5).ExtraWord60)
-      * (0x40000 + BattleObject(r5).Param1 * 0x8000) * signed(result(object_getEnemyDirection, 0), 32)
+    then: signed(after(BattleObject(r5).XVelocity), 32) == s8(byte_80D726C + 2 * BattleObject(r5).ExtraWord60) *
+      (0x40000 + BattleObject(r5).Param1 * 0x8000) * signed(result(object_getEnemyDirection, 0), 32)
     round: 2
   - when: BattleObject(r5).Param1 < 4 and BattleObject(r5).ExtraWord60 < 6
-    then: signed(after(BattleObject(r5).YVelocity), 32) == s8(byte_80D726C + 2 * BattleObject(r5).ExtraWord60
-      + 1) * (0x40000 + BattleObject(r5).Param1 * 0x8000)
+    then: signed(after(BattleObject(r5).YVelocity), 32) == s8(byte_80D726C + 2 * BattleObject(r5).ExtraWord60 +
+      1) * (0x40000 + BattleObject(r5).Param1 * 0x8000)
     round: 2
   - when: '1'
     then: after(BattleObject(r5).ExtraWord60) == BattleObject(r5).ExtraWord60 + 1
     round: 2
   - when: '1'
-    then: only(BattleObject(r5), XVelocity, YVelocity, Timer, ExtraWord60) and calls(object_getEnemyDirection)
-      == 1
+    then: only(BattleObject(r5), XVelocity, YVelocity, Timer, ExtraWord60) and calls(object_getEnemyDirection) ==
+      1
     round: 2
   - when: '1'
     then: out(r1) == after(BattleObject(r5).YVelocity)
@@ -118,12 +115,15 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_startMovementLeg_80D71FE. Starts the next movement leg: speed is
-    chosen by Param1, Timer = distance (chosen by ExtraVars+4) / speed, X and Y velocity are a direction
-    pair (chosen by ExtraVars) times speed, with X also times the enemy direction, then ExtraVars goes
-    up by 1. r1 returns the Y velocity.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_startMovementLeg_80D71FE. Starts the next movement leg: speed is chosen by Param1,
+    Timer = distance (chosen by ExtraVars+4) / speed, X and Y velocity are a direction pair (chosen by ExtraVars)
+    times speed, with X also times the enemy direction, then ExtraVars goes up by 1. r1 returns the Y velocity.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D71FE

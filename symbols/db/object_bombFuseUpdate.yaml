@@ -2,63 +2,60 @@ name: object_bombFuseUpdate
 address: '0x080C5760'
 kind: function
 status: confirmed
-summary: 'Per-frame fuse of a bomb object in battle: Timer2 counts down and, when it runs out, plays a
-  sound and reloads to 8 (every 9 frames); Timer does the same to spawn effect 0x23 at the object''s position,
-  reloading to 0x1A (every 27 frames). Param1 is the fuse length: when it reaches zero the object clears
-  its collision region and goes to the destroy state.'
+summary: 'Per-frame fuse of a bomb object in battle: Timer2 counts down and, when it runs out, plays a sound and
+  reloads to 8 (every 9 frames); Timer does the same to spawn effect 0x23 at the object''s position, reloading to
+  0x1A (every 27 frames). Param1 is the fuse length: when it reaches zero the object clears its collision region
+  and goes to the destroy state.'
 interface: (r5 = battle object) -> void; mutates oBattleObject_Timer2, oBattleObject_Timer, oBattleObject_Param1,
   oBattleObject_CurStateActionPhaseAndPhaseInitialized
-details: 'r5 points to a battle object; this is its per-frame state handler. Timer2 counts down each frame;
-  when it expires it plays SOUND_HIT_BOMB_1 and reloads Timer2 = 8, giving a repeating sound every 8 frames.
-  The main Timer also counts down; on expiry it copies three words from the object at offset 0x34 (its
-  position/parameter block), calls spawn_t1_0x0_EffectObject with r4 = 0x23 (effect kind), and reloads
-  Timer = 0x1A, so a type-0x23 effect object is emitted every 26 frames. Independently, Param1 is decremented
-  each frame; when it reaches zero the object''s collision region byte is cleared (object_clearCollisionRegion)
-  and its state word is set to CUR_STATE_DESTROY, removing it from play. The three counters thus run on
-  independent periods, with the object persisting for Param1 frames while beeping and emitting effects.
+details: 'r5 points to a battle object; this is its per-frame state handler. Timer2 counts down each frame; when
+  it expires it plays SOUND_HIT_BOMB_1 and reloads Timer2 = 8, giving a repeating sound every 8 frames. The main
+  Timer also counts down; on expiry it copies three words from the object at offset 0x34 (its position/parameter
+  block), calls spawn_t1_0x0_EffectObject with r4 = 0x23 (effect kind), and reloads Timer = 0x1A, so a type-0x23
+  effect object is emitted every 26 frames. Independently, Param1 is decremented each frame; when it reaches zero
+  the object''s collision region byte is cleared (object_clearCollisionRegion) and its state word is set to CUR_STATE_DESTROY,
+  removing it from play. The three counters thus run on independent periods, with the object persisting for Param1
+  frames while beeping and emitting effects.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle hazard object:
-  beeps via PlaySoundEffect every 8 frames, spawns a type-0 effect object every 26 frames from its position
-  block, and destroys itself (clearCollisionRegion + state = CUR_STATE_DESTROY) when Param1 reaches zero.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle hazard object: beeps
+  via PlaySoundEffect every 8 frames, spawns a type-0 effect object every 26 frames from its position block, and
+  destroys itself (clearCollisionRegion + state = CUR_STATE_DESTROY) when Param1 reaches zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldrh/strh on oBattleObject_Timer2 with ''sub 1, bge'' and reload of #8 plus bl PlaySoundEffect(SOUND_HIT_BOMB_1)
-    = periodic sound; ldmia r0!,{r1-r3} from obj+0x34 then bl spawn_t1_0x0_EffectObject with r4=#0x23
-    and Timer reload #0x1A = periodic effect spawn; ldrb oBattleObject_Param1 decrement with bne skip,
-    then bl object_clearCollisionRegion and str CUR_STATE_DESTROY = timed self-destruct; callee object_clearCollisionRegion
-    known to remove object from its collision region; callee PlaySoundEffect known to start an M4A sound
-    by ID in r0'
+    = periodic sound; ldmia r0!,{r1-r3} from obj+0x34 then bl spawn_t1_0x0_EffectObject with r4=#0x23 and Timer
+    reload #0x1A = periodic effect spawn; ldrb oBattleObject_Param1 decrement with bne skip, then bl object_clearCollisionRegion
+    and str CUR_STATE_DESTROY = timed self-destruct; callee object_clearCollisionRegion known to remove object from
+    its collision region; callee PlaySoundEffect known to start an M4A sound by ID in r0'
   refs:
   - bn6f/asm/asm31.s:29195
   - 0x080005CC PlaySoundEffect
   - 0x0801A074 object_clearCollisionRegion
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080C5760
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary captures the three counter logic, but the callee `spawn_t1_0x0_EffectObject` is documented
-    as spawning a type-4 battle object with effect type 0, not a type-0x23 effect object — the 0x23 is
-    the spawn argument passed in r4, not the type of object spawned. Also, the function does not set `oBattleObject_CurStateActionPhaseAndPhaseInitialized`
-    to `CUR_STATE_DESTROY`; it stores r0 (CUR_STATE_DESTROY) into the state word which is at that offset,
-    but the write is `str r0, [r5,...]` so it overwrites the full word; the summary''s wording is acceptable.
-    The bigger issue is the effect type description.; run wf investigate investigate-20261018-182231;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    captures the three counter logic, but the callee `spawn_t1_0x0_EffectObject` is documented as spawning a type-4
+    battle object with effect type 0, not a type-0x23 effect object — the 0x23 is the spawn argument passed in r4,
+    not the type of object spawned. Also, the function does not set `oBattleObject_CurStateActionPhaseAndPhaseInitialized`
+    to `CUR_STATE_DESTROY`; it stores r0 (CUR_STATE_DESTROY) into the state word which is at that offset, but the
+    write is `str r0, [r5,...]` so it overwrites the full word; the summary''s wording is acceptable. The bigger
+    issue is the effect type description.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_bombFuseUpdate
-  result: 9 predictions held on every call that met their condition (23 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 3 21 49; beastsp_r2a 1 3 21 49; beastsp_r2b 1 4 31 73; beastsp_r6 1 2 3 4 21 22 49
-    50; scn_st2_r11_sw 1 5 41 97
+  result: 9 predictions held on every call that met their condition (23 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 3 21 49; beastsp_r2a 1 3 21 49; beastsp_r2b 1 4 31 73; beastsp_r6 1 2 3 4 21 22 49 50; scn_st2_r11_sw
+    1 5 41 97
   predictions:
   - when: '1'
     then: after(BattleObject(r5).Param1) == (BattleObject(r5).Param1 - 1) & 0xFF
@@ -67,8 +64,7 @@ evidence:
     then: calls(PlaySoundEffect) == (BattleObject(r5).Timer2 == 0)
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).Timer2) == (8 if BattleObject(r5).Timer2 == 0 else BattleObject(r5).Timer2
-      - 1)
+    then: after(BattleObject(r5).Timer2) == (8 if BattleObject(r5).Timer2 == 0 else BattleObject(r5).Timer2 - 1)
     round: 2
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == (BattleObject(r5).Timer == 0)
@@ -77,12 +73,11 @@ evidence:
     then: arg(spawn_t1_0x0_EffectObject, 4) == 0x23
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 1
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == BattleObject(r5).ZCoord
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == BattleObject(r5).ZCoord
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).Timer) == (0x1A if BattleObject(r5).Timer == 0 else BattleObject(r5).Timer
-      - 1)
+    then: after(BattleObject(r5).Timer) == (0x1A if BattleObject(r5).Timer == 0 else BattleObject(r5).Timer - 1)
     round: 2
   - when: '1'
     then: calls(object_clearCollisionRegion) == (BattleObject(r5).Param1 == 1)
@@ -93,20 +88,20 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Exact gameplay identity of the object (which bomb/hazard script spawns it) and meaning of the three
-  words at obj+0x34 passed to the effect spawner
+- Exact gameplay identity of the object (which bomb/hazard script spawns it) and meaning of the three words at obj+0x34
+  passed to the effect spawner
 - Which object uses effect kind 0x23; a caller/spawner table would confirm the name
-- The summary captures the three counter logic, but the callee `spawn_t1_0x0_EffectObject` is documented
-  as spawning a type-4 battle object with effect type 0, not a type-0x23 effect object — the 0x23 is the
-  spawn argument passed in r4, not the type of object spawned. Also, the function does not set `oBattleObject_CurStateActionPhaseAndPhaseInitialized`
-  to `CUR_STATE_DESTROY`; it stores r0 (CUR_STATE_DESTROY) into the state word which is at that offset,
-  but the write is `str r0, [r5,...]` so it overwrites the full word; the summary's wording is acceptable.
-  The bigger issue is the effect type description.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Sound
-  ''on 8-frame multiples'': Timer2 reloads to 8 and fires only when it goes below 0, so after the first
-  beep it plays every 9 frames. The first beep depends on the initial Timer2.; Effect ''on 26-frame multiples'':
-  Timer reloads to 0x1a and fires only when it goes below 0, so after the first spawn it spawns every
-  27 frames. The first spawn depends on the initial Timer.'
+- The summary captures the three counter logic, but the callee `spawn_t1_0x0_EffectObject` is documented as spawning
+  a type-4 battle object with effect type 0, not a type-0x23 effect object — the 0x23 is the spawn argument passed
+  in r4, not the type of object spawned. Also, the function does not set `oBattleObject_CurStateActionPhaseAndPhaseInitialized`
+  to `CUR_STATE_DESTROY`; it stores r0 (CUR_STATE_DESTROY) into the state word which is at that offset, but the
+  write is `str r0, [r5,...]` so it overwrites the full word; the summary's wording is acceptable. The bigger issue
+  is the effect type description.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Sound ''on 8-frame
+  multiples'': Timer2 reloads to 8 and fires only when it goes below 0, so after the first beep it plays every 9
+  frames. The first beep depends on the initial Timer2.; Effect ''on 26-frame multiples'': Timer reloads to 0x1a
+  and fires only when it goes below 0, so after the first spawn it spawns every 27 frames. The first spawn depends
+  on the initial Timer.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -119,11 +114,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle hazard object: beeps via PlaySoundEffect every 8 frames,
-    spawns a type-0 effect object every 26 frames from its position block, and destroys itself (clearCollisionRegion
-    + state = CUR_STATE_DESTROY) when Param1 reaches zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle hazard object: beeps via PlaySoundEffect every 8 frames, spawns a type-0
+    effect object every 26 frames from its position block, and destroys itself (clearCollisionRegion + state = CUR_STATE_DESTROY)
+    when Param1 reaches zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C5760

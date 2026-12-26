@@ -2,65 +2,60 @@ name: owPlayer_beastOutFacingStep
 address: '0x0808964C'
 kind: function
 status: confirmed
-summary: 'Overworld Beast Out step: with a scenario effect counter set, it turns the player to the direction
-  picked from the soul weapon cursor, plays the matching animation (0x29 plus half the facing), prepares
-  the Beast Out AI chip queues, clears scenario effect state B and starts a camera cutscene script. It
-  then sets the state byte at r5 to 4 and returns 1.'
-interface: (r0 = arg passed to sub_814219C, r5 = caller object whose first byte is the next state) ->
-  r0 = 1 always; flags from sub_814219C branch
-details: 'Entry first calls sub_814219C; on the zero path it forces facing via SetOWPlayerFacingDirection(4),
-  reads it back, plays fixed overworld animation 0 through owPlayer_setS200ace0_fixedAnimationSelect,
-  zeroes AIData+0x18, and stores state 0x74 into [r5]. On the nonzero path it computes a direction (sub_81428D4/8142990/8142896
-  chain), sets the player to that facing, and indexes byte_80896A8 by the returned direction to pick animation
-  0x29-0x2C (0xFF for even indices), then calls sub_8089D26, sub_81421C8(0), sub_8089CC4 and stores state
-  4 into [r5]. Both paths return 1, consistent with a cutscene/AI step handler reporting continuation.
-  The per-direction byte table ties the animation to the player''s facing, and the recorded beastsp route
-  supports a Beast-Out overworld context.
+summary: 'Overworld Beast Out step: with a scenario effect counter set, it turns the player to the direction picked
+  from the soul weapon cursor, plays the matching animation (0x29 plus half the facing), prepares the Beast Out
+  AI chip queues, clears scenario effect state B and starts a camera cutscene script. It then sets the state byte
+  at r5 to 4 and returns 1.'
+interface: (r0 = arg passed to sub_814219C, r5 = caller object whose first byte is the next state) -> r0 = 1 always;
+  flags from sub_814219C branch
+details: 'Entry first calls sub_814219C; on the zero path it forces facing via SetOWPlayerFacingDirection(4), reads
+  it back, plays fixed overworld animation 0 through owPlayer_setS200ace0_fixedAnimationSelect, zeroes AIData+0x18,
+  and stores state 0x74 into [r5]. On the nonzero path it computes a direction (sub_81428D4/8142990/8142896 chain),
+  sets the player to that facing, and indexes byte_80896A8 by the returned direction to pick animation 0x29-0x2C
+  (0xFF for even indices), then calls sub_8089D26, sub_81421C8(0), sub_8089CC4 and stores state 4 into [r5]. Both
+  paths return 1, consistent with a cutscene/AI step handler reporting continuation. The per-direction byte table
+  ties the animation to the player''s facing, and the recorded beastsp route supports a Beast-Out overworld context.
 
 
-  The summary before the check on recorded calls (2026-12-25): Overworld Beast-Out step: sets player facing
-  then plays the matching fixed animation (facing value as id on the zero path, table-indexed 0x29–0x2C
-  on the nonzero path), clears AIData+0x18 or runs a sub-chain, and writes the next state byte (0x74 or
-  4) into [r5].
+  The summary before the check on recorded calls (2026-12-25): Overworld Beast-Out step: sets player facing then
+  plays the matching fixed animation (facing value as id on the zero path, table-indexed 0x29–0x2C on the nonzero
+  path), clears AIData+0x18 or runs a sub-chain, and writes the next state byte (0x74 or 4) into [r5].
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the turn, animation,
-  AI chip queues, state clear and camera script depend on a scenario effect counter being set (the unset
-  case is not tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the turn, animation, AI chip queues,
+  state clear and camera script depend on a scenario effect counter being set (the unset case is not tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'byte_80896A8: {FF,29,FF,2A,FF,2B,FF,2C} indexed by GetOWPlayerFacingDirection result to choose
-    the animation id; calls SetOWPlayerFacingDirection then GetOWPlayerFacingDirection then owPlayer_setS200ace0_fixedAnimationSelect_809e13c
-    on both paths; strb #0x74,[r5] / strb #4,[r5] write distinct next-state bytes before returning 1;
-    ai_setAIDataUnk18_8089CB0(0) clears AIData+0x18 only on the sub_814219C==0 path; no known callers;
-    only executed on the beastsp recorded route'
+  detail: 'byte_80896A8: {FF,29,FF,2A,FF,2B,FF,2C} indexed by GetOWPlayerFacingDirection result to choose the animation
+    id; calls SetOWPlayerFacingDirection then GetOWPlayerFacingDirection then owPlayer_setS200ace0_fixedAnimationSelect_809e13c
+    on both paths; strb #0x74,[r5] / strb #4,[r5] write distinct next-state bytes before returning 1; ai_setAIDataUnk18_8089CB0(0)
+    clears AIData+0x18 only on the sub_814219C==0 path; no known callers; only executed on the beastsp recorded
+    route'
   refs:
   - bn6f/asm/asm23.s:860
   - 0x0809E2B8 GetOWPlayerFacingDirection
   - 0x0809E2AE SetOWPlayerFacingDirection
   - 0x08089CB0 ai_setAIDataUnk18_8089CB0
   reproduce: python3 tools/asmcat.py 0x0808964C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The zero-path animation is not ''fixed overworld animation 0''; the code passes the return value
-    of GetOWPlayerFacingDirection (after setting facing to 4) directly as the argument to owPlayer_setS200ace0_fixedAnimationSelect,
-    so the animation id equals the facing value, not 0. All other details (0x74 vs 4 state bytes, byte_80896A8
-    indexing to 0x29–0x2C, the sub_81428D4/8142990/8142896 chain, returning 1) match the assembly. The
-    name and overall Beast-Out overworld-step framing fit the recorded ''beastsp'' route and callees.;
-    run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The zero-path
+    animation is not ''fixed overworld animation 0''; the code passes the return value of GetOWPlayerFacingDirection
+    (after setting facing to 4) directly as the argument to owPlayer_setS200ace0_fixedAnimationSelect, so the animation
+    id equals the facing value, not 0. All other details (0x74 vs 4 state bytes, byte_80896A8 indexing to 0x29–0x2C,
+    the sub_81428D4/8142990/8142896 chain, returning 1) match the assembly. The name and overall Beast-Out overworld-step
+    framing fit the recorded ''beastsp'' route and callees.; run wf investigate investigate-20261018-155607; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_beastOutFacingStep
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: result(e_scenarioEffectStateCountersAnySet, 0) != 0
@@ -68,8 +63,8 @@ evidence:
       0)
     round: 2
   - when: result(e_scenarioEffectStateCountersAnySet, 0) != 0
-    then: arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c, 0) == 0x29 + arg(SetOWPlayerFacingDirection,
-      0) // 2
+    then: arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c, 0) == 0x29 + arg(SetOWPlayerFacingDirection, 0)
+      // 2
     round: 2
   - when: result(e_scenarioEffectStateCountersAnySet, 0) != 0
     then: calls(battle_initBeastSpAIChipQueues) == 1
@@ -93,10 +88,10 @@ open_questions:
 - what structure r5 points to and what states 0x74 and 4 mean
 - which caller invokes this and with what r0 argument
 - The zero-path animation is not 'fixed overworld animation 0'; the code passes the return value of GetOWPlayerFacingDirection
-  (after setting facing to 4) directly as the argument to owPlayer_setS200ace0_fixedAnimationSelect, so
-  the animation id equals the facing value, not 0. All other details (0x74 vs 4 state bytes, byte_80896A8
-  indexing to 0x29–0x2C, the sub_81428D4/8142990/8142896 chain, returning 1) match the assembly. The name
-  and overall Beast-Out overworld-step framing fit the recorded 'beastsp' route and callees.
+  (after setting facing to 4) directly as the argument to owPlayer_setS200ace0_fixedAnimationSelect, so the animation
+  id equals the facing value, not 0. All other details (0x74 vs 4 state bytes, byte_80896A8 indexing to 0x29–0x2C,
+  the sub_81428D4/8142990/8142896 chain, returning 1) match the assembly. The name and overall Beast-Out overworld-step
+  framing fit the recorded 'beastsp' route and callees.
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -109,11 +104,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Overworld Beast-Out step: sets player facing then plays the matching fixed animation
-    (facing value as id on the zero path, table-indexed 0x29–0x2C on the nonzero path), clears AIData+0x18
-    or runs a sub-chain, and writes the next state byte (0x74 or 4) into [r5].'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Overworld Beast-Out step: sets player facing then plays the matching fixed animation (facing value as id
+    on the zero path, table-indexed 0x29–0x2C on the nonzero path), clears AIData+0x18 or runs a sub-chain, and
+    writes the next state byte (0x74 or 4) into [r5].'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_808964C

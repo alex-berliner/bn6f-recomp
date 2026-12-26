@@ -2,46 +2,44 @@ name: battle_selfDestructAfterDelay
 address: '0x080CCF88'
 kind: function
 status: confirmed
-summary: 'Battle-object per-tick routine that lets an object linger and then removes it: the first tick
-  starts a 30-frame timer, later ticks count it down, and on the tick that takes it below zero it clears
-  the collision region and sets the destroy state.'
+summary: 'Battle-object per-tick routine that lets an object linger and then removes it: the first tick starts a
+  30-frame timer, later ticks count it down, and on the tick that takes it below zero it clears the collision region
+  and sets the destroy state.'
 interface: (r5 = battle object ptr, r0 = tick/arg ignored on entry) -> void; no return value
-details: 'A no-op-argument per-tick handler for a battle object (r5 is the object struct, as callers of
-  such phase/timer handlers pass). On the first tick (CurPhase == 0) it advances the phase to 4, sets
-  the 16-bit Timer to 0x1E (30 frames), and returns. On subsequent ticks it decrements the Timer each
-  frame until it goes negative; then it calls object_clearCollisionRegion to unlink the object''s collision
-  region and writes CUR_STATE_DESTROY into CurState, ending the object. This is the generic ''despawn
-  after a short delay'' behavior used for transient battle entities.
+details: 'A no-op-argument per-tick handler for a battle object (r5 is the object struct, as callers of such phase/timer
+  handlers pass). On the first tick (CurPhase == 0) it advances the phase to 4, sets the 16-bit Timer to 0x1E (30
+  frames), and returns. On subsequent ticks it decrements the Timer each frame until it goes negative; then it calls
+  object_clearCollisionRegion to unlink the object''s collision region and writes CUR_STATE_DESTROY into CurState,
+  ending the object. This is the generic ''despawn after a short delay'' behavior used for transient battle entities.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object per-tick routine that makes
-  the object linger 30 frames then remove itself (clears collision region, sets destroy state).
+  The summary before the check on recorded calls (2026-12-25): Battle-object per-tick routine that makes the object
+  linger 30 frames then remove itself (clears collision region, sets destroy state).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleObject_CurPhase] / phase==0 sets phase=4 and Timer=0x1E — one-shot delay
-    setup on first tick; timer decrement `sub r0,#1; strh; bge` — counts 30 frames before acting; bl object_clearCollisionRegion
-    before destruction — removes the object from collision processing; mov r0,#CUR_STATE_DESTROY; strb
-    into CurState — standard battle-object teardown path; callee object_clearCollisionRegion is the known
-    battle-object collision-unlink routine, confirming r5 is a battle object
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase] / phase==0 sets phase=4 and Timer=0x1E — one-shot delay setup on
+    first tick; timer decrement `sub r0,#1; strh; bge` — counts 30 frames before acting; bl object_clearCollisionRegion
+    before destruction — removes the object from collision processing; mov r0,#CUR_STATE_DESTROY; strb into CurState
+    — standard battle-object teardown path; callee object_clearCollisionRegion is the known battle-object collision-unlink
+    routine, confirming r5 is a battle object
   refs:
   - bn6f/asm/asm31.s:45473
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CCF88
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_selfDestructAfterDelay
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 4 5 94 95; scn_n_r11_ai8 1 2 4 5 94 95
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
@@ -60,8 +58,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- No known caller, so which battle entities use this handler is unknown; a caller assigning it as an object's
-  tick handler would confirm the entity type
+- No known caller, so which battle entities use this handler is unknown; a caller assigning it as an object's tick
+  handler would confirm the entity type
 - The meaning of phase value 4 (vs other phase codes) in this object's state machine is not confirmed
 sources:
 - wf investigate investigate-20261018-203615
@@ -75,10 +73,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object per-tick routine that makes the object linger 30 frames then remove itself
-    (clears collision region, sets destroy state).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object per-tick routine that makes the object linger 30 frames then remove itself (clears collision
+    region, sets destroy state).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CCF88

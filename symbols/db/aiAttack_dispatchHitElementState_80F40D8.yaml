@@ -2,27 +2,27 @@ name: aiAttack_dispatchHitElementState_80F40D8
 address: '0x080F40D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementState_80F40D8. Runs the current step of an AI attack,
-  using the HitElement byte as a byte offset into a handler table, including: 4 begin dash, 8 step movement,
-  16 attack windup, 24 count down the duration and exit.'
+summary: 'Proposed name: aiAttack_dispatchHitElementState_80F40D8. Runs the current step of an AI attack, using
+  the HitElement byte as a byte offset into a handler table, including: 4 begin dash, 8 step movement, 16 attack
+  windup, 24 count down the duration and exit.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementState_80F40D8.
-  Runs the attack-state handler selected by the HitElement byte, which is a byte offset into a seven-entry
-  code address table.
+  Runs the attack-state handler selected by the HitElement byte, which is a byte offset into a seven-entry code
+  address table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: seven-entry table (full extent);
-  0 select attack state; 12 set hit element from the scratch tile; 20 initialize element and hit state.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: seven-entry table (full extent); 0 select
+  attack state; 12 set hit element from the scratch tile; 20 initialize element and hit state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from oAIAttackVars_HitElement, uses it as an index into a 7-entry
-    table of handler pointers, and calls the selected handler through a register branch.
+  detail: The function loads a byte from oAIAttackVars_HitElement, uses it as an index into a 7-entry table of handler
+    pointers, and calls the selected handler through a register branch.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table entries are the other AI attack step functions (select state, begin dash, step movement,
-    set hit element, windup, and two more), so this is a state dispatcher for the attack.
+  detail: The table entries are the other AI attack step functions (select state, begin dash, step movement, set
+    hit element, windup, and two more), so this is a state dispatcher for the attack.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller ai_highlightPanelUnderObject is a panel-effect routine, and the callees are all attack-step
@@ -40,26 +40,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table lists seven handlers, and each callee is a distinct attack-state step such as selecting
-    the state, dashing, moving, windup, and duration exit. This matches a state dispatcher.
+  detail: The table lists seven handlers, and each callee is a distinct attack-state step such as selecting the
+    state, dashing, moving, windup, and duration exit. This matches a state dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The value is a byte offset in steps of 4, not a plain index. The C divides it by the entry size
-    to get the index. The summary's wording 'hit element index' is loose but the behaviour is correct.
+  detail: The value is a byte offset in steps of 4, not a plain index. The C divides it by the entry size to get
+    the index. The summary's wording 'hit element index' is loose but the behaviour is correct.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementState_80F40D8
-  result: 4 predictions held on every call that met their condition (14 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 4 56 57 138 139 140 160 161 239 240 415
   predictions:
   - when: AIAttackVars(r7).HitElement == 4
@@ -72,12 +71,12 @@ evidence:
     then: calls(ai_stepAttackWindup) >= 1 and arg(ai_stepAttackWindup, 0) == 16
     round: 2
   - when: AIAttackVars(r7).HitElement == 24
-    then: calls(aiAttack_tickDurationThenExit_80F4274) >= 1 and arg(aiAttack_tickDurationThenExit_80F4274,
-      0) == 24
+    then: calls(aiAttack_tickDurationThenExit_80F4274) >= 1 and arg(aiAttack_tickDurationThenExit_80F4274, 0) ==
+      24
     round: 2
 open_questions:
-- The meaning of the table index values is not known beyond the handler names; the caller that invokes
-  this per frame is not shown.
+- The meaning of the table index values is not known beyond the handler names; the caller that invokes this per
+  frame is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -99,10 +98,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementState_80F40D8. Runs the attack-state handler
-    selected by the HitElement byte, which is a byte offset into a seven-entry code address table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementState_80F40D8. Runs the attack-state handler selected by the
+    HitElement byte, which is a byte offset into a seven-entry code address table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F40D8

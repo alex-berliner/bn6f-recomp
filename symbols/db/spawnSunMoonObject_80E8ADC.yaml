@@ -2,43 +2,41 @@ name: spawnSunMoonObject_80E8ADC
 address: '0x080E8ADC'
 kind: function
 status: hypothesis
-summary: Spawns type 4 object 0x75 and, if the spawn works, sets its panel X, panel Y and element from
-  r0, r1 and r2, its related object 1 to the caller's r5, its alliance from that object, its damage word
-  from r6 and its ChipID word from r7; returns the new object or 0.
+summary: Spawns type 4 object 0x75 and, if the spawn works, sets its panel X, panel Y and element from r0, r1 and
+  r2, its related object 1 to the caller's r5, its alliance from that object, its damage word from r6 and its ChipID
+  word from r7; returns the new object or 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function passes 0x75 to object_spawnType4. It then stores the caller's r0, r1 and r2 as
-    panel X, panel Y and element. It also sets the related object pointer to r5 and copies r5's alliance,
-    so the new object is tied to the caller.
+  detail: The function passes 0x75 to object_spawnType4. It then stores the caller's r0, r1 and r2 as panel X, panel
+    Y and element. It also sets the related object pointer to r5 and copies r5's alliance, so the new object is
+    tied to the caller.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_802CCAE is not described, so the exact situation that triggers the spawn is unknown.
-    Only object_spawnType4 is listed as a callee, and its description says it spawns a type 4 object from
-    five parameters.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSunMoonObject_80E8ADC' bn6f | grep -v
-    '// symdb:'
+  detail: The caller sub_802CCAE is not described, so the exact situation that triggers the spawn is unknown. Only
+    object_spawnType4 is listed as a callee, and its description says it spawns a type 4 object from five parameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnSunMoonObject_80E8ADC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0x75; bl object_spawnType4; mov r0, r5`, then `pop {r1-r3,r5}` puts the incoming
-    r0-r2 into r1-r3 for the PanelX, PanelY and Element stores. `str r5` to RelatedObject1Ptr, `ldrb/strb`
-    of Alliance from r5, `str r6` to the damage word, `str r7` to ChipID. `beq` skips all of these when
-    the spawn fails. The C comment says symbols/coverage-exclude.tsv marks it unreachable. The only referrer
-    listed is a `refers to` entry, not a call.'
+  detail: '`mov r0, #0x75; bl object_spawnType4; mov r0, r5`, then `pop {r1-r3,r5}` puts the incoming r0-r2 into
+    r1-r3 for the PanelX, PanelY and Element stores. `str r5` to RelatedObject1Ptr, `ldrb/strb` of Alliance from
+    r5, `str r6` to the damage word, `str r7` to ChipID. `beq` skips all of these when the spawn fails. The C comment
+    says symbols/coverage-exclude.tsv marks it unreachable. The only referrer listed is a `refers to` entry, not
+    a call.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'mov r0, #0x75 then bl object_spawnType4; mov r0, r5 takes the new object pointer and sets the
-    flags that beq tests. push {r0-r2,r5} followed by pop {r1-r3,r5} moves the inputs r0, r1, r2 into
-    r1, r2, r3, which are stored to PanelX, PanelY and Element. str r5 to RelatedObject1Ptr, ldrb and
-    strb of Alliance, str r6 to the damage word and str r7 at oBattleObject_ChipID.'
+  detail: 'mov r0, #0x75 then bl object_spawnType4; mov r0, r5 takes the new object pointer and sets the flags that
+    beq tests. push {r0-r2,r5} followed by pop {r1-r3,r5} moves the inputs r0, r1, r2 into r1, r2, r3, which are
+    stored to PanelX, PanelY and Element. str r5 to RelatedObject1Ptr, ldrb and strb of Alliance, str r6 to the
+    damage word and str r7 at oBattleObject_ChipID.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The code does not show what object 0x75 is, so the sun/moon label is not confirmed. The readable C marks
-  the function as unreachable.
+- The code does not show what object 0x75 is, so the sun/moon label is not confirmed. The readable C marks the function
+  as unreachable.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,10 +56,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 sun/moon battle object (ID
-  0x75) on a given panel and links it to the object that spawned it, copying that object''s alliance.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 sun/moon battle object (ID 0x75) on
+  a given panel and links it to the object that spawned it, copying that object''s alliance.
 
-  Earlier reading by a model, judged not quite right: Spawns type 4 object 0x75 and, if that works, sets
-  its panel X, panel Y and element from r0-r2, parent from r5, the parent''s alliance, the damage word
-  from r6 and the word at the ChipID field from r7; returns the object or 0 (marked unreachable in the
-  C source).'
+  Earlier reading by a model, judged not quite right: Spawns type 4 object 0x75 and, if that works, sets its panel
+  X, panel Y and element from r0-r2, parent from r5, the parent''s alliance, the damage word from r6 and the word
+  at the ChipID field from r7; returns the object or 0 (marked unreachable in the C source).'

@@ -5,15 +5,14 @@ previous_names:
 - sub_80FDB84
 status: confirmed
 summary: 'Proposed name: aiBlastMan_pickRowPanel_80FDB84. Target panel picker: asks object_getClosestPanelMatchingRowFiltered
-  for the closest panel on the row of the object passed in r0, using the alliance of the object in r5
-  and the caller''s filters in r2 and r3. When the search finds a panel, it returns that panel''s coordinates
-  in r0 and r1.'
+  for the closest panel on the row of the object passed in r0, using the alliance of the object in r5 and the caller''s
+  filters in r2 and r3. When the search finds a panel, it returns that panel''s coordinates in r0 and r1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiBlastMan_pickRowPanel_80FDB84.
   BlastMan picker (third): GetPositiveSignedRNG % count (svc 6) over the candidate panels.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: BlastMan''s (the character
-  the picker belongs to).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: BlastMan''s (the character the picker
+  belongs to).
 
   '
 evidence:
@@ -28,26 +27,26 @@ evidence:
     It is one of the panel pickers that the BlastMan AI uses.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDB84|aiBlastMan_pickRowPanel_80FDB84'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDB84|aiBlastMan_pickRowPanel_80FDB84' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: It first calls object_getClosestPanelMatchingRowFiltered. If that finds nothing, it calls object_getPanelsExceptCurrentFiltered
-    and, when the list is non-empty, uses GetPositiveSignedRNG modulo the count to choose one entry. If
-    the list is empty, it returns the object's bytes at offsets 0x12 and 0x13.
+    and, when the list is non-empty, uses GetPositiveSignedRNG modulo the count to choose one entry. If the list
+    is empty, it returns the object's bytes at offsets 0x12 and 0x13.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiBlastMan_pickRowPanel_80FDB84
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r4 1; scn_r4_boss3 1; story7 1
   predictions:
   - when: '1'
@@ -55,9 +54,8 @@ evidence:
       1) & 0xff) == BattleObject(r0).PanelY
     round: 3
   - when: '1'
-    then: (arg(object_getClosestPanelMatchingRowFiltered, 0) & 0xff) == BattleObject(r5).Alliance and
-      arg(object_getClosestPanelMatchingRowFiltered, 2) == r2 and arg(object_getClosestPanelMatchingRowFiltered,
-      3) == r3
+    then: (arg(object_getClosestPanelMatchingRowFiltered, 0) & 0xff) == BattleObject(r5).Alliance and arg(object_getClosestPanelMatchingRowFiltered,
+      2) == r2 and arg(object_getClosestPanelMatchingRowFiltered, 3) == r3
     round: 3
   - when: result(object_getClosestPanelMatchingRowFiltered, 0) != 0
     then: out(r0) == result(object_getClosestPanelMatchingRowFiltered, 0) and out(r1) == result(object_getClosestPanelMatchingRowFiltered,
@@ -84,8 +82,12 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiBlastMan_pickRowPanel_80FDB84. BlastMan picker (third): GetPositiveSignedRNG
-    % count (svc 6) over the candidate panels.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiBlastMan_pickRowPanel_80FDB84. BlastMan picker (third): GetPositiveSignedRNG % count (svc
+    6) over the candidate panels.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

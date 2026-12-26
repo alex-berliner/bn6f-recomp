@@ -5838,14 +5838,14 @@ static inline void call_storeNextRngSeed_8049D70(void) {
 }
 
 typedef struct { u32 r3; Rec_copy_init_data_obj *r5; } call_sub_803C1A8_result_initPostBattleScene;
-/* register form: generated wrapper: sub_803C1A8 has no typed C interface yet */
+/* register form: generated wrapper: text_convertTwoCodeListsToIndices_803C1A8 has no typed C interface yet */
 static inline call_sub_803C1A8_result_initPostBattleScene call_sub_803C1A8_initPostBattleScene(u32 r0, u32 r1, u32 r2, u32 r3, Rec_copy_init_data_obj *r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_803C1A8);
+    GUEST_CALL(text_convertTwoCodeListsToIndices_803C1A8);
     return (call_sub_803C1A8_result_initPostBattleScene){ R3, G(Rec_copy_init_data_obj, R5) };
 }
 
@@ -7541,7 +7541,7 @@ Next rfu_refreshConnectedPlayerDisplay_80494CA(void) {
 /* ── sub_80494D6_callSub81291D8_80494D6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_81291D8_result;
-/* register form: generated wrapper: sub_81291D8 has no typed C interface yet */
+/* register form: generated wrapper: battle_tutorialRunChipSelectionCheck_81291D8 has no typed C interface yet */
 static inline call_sub_81291D8_result call_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -7552,12 +7552,12 @@ static inline call_sub_81291D8_result call_sub_81291D8(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_81291D8);
+    GUEST_CALL(battle_tutorialRunChipSelectionCheck_81291D8);
     return (call_sub_81291D8_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_80494D6_callSub81291D8_80494D6: a pass-through to sub_81291D8. The original saves r4-r7 and lr, calls
- * sub_81291D8, then restores them and returns. The callee leaves its results in
+/* sub_80494D6_callSub81291D8_80494D6: a pass-through to battle_tutorialRunChipSelectionCheck_81291D8. The original saves r4-r7 and lr, calls
+ * battle_tutorialRunChipSelectionCheck_81291D8, then restores them and returns. The callee leaves its results in
  * r0-r3, r8-r12 and the flags, and it does not touch r4-r7, so nothing needs copying here. */
 static void forward_to_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7,
                                    u32 r8, u32 r9, u32 r11, u32 r12) {
@@ -7565,7 +7565,7 @@ static void forward_to_sub_81291D8(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7,
     call_sub_81291D8(r2, r3, r4, r6, r7, r8, r9, r11, r12);
 }
 
-/* sub_80494D6_callSub81291D8_80494D6: passes its arguments straight through to sub_81291D8 and returns. */
+/* sub_80494D6_callSub81291D8_80494D6: passes its arguments straight through to battle_tutorialRunChipSelectionCheck_81291D8 and returns. */
 Next sub_80494D6_callSub81291D8_80494D6(void) {
     forward_to_sub_81291D8(R2, R3, R4, R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
@@ -9854,10 +9854,10 @@ static inline call_rfu_lookupSlotDataPointers_803C440_result call_rfu_lookupSlot
     return (call_rfu_lookupSlotDataPointers_803C440_result){ R1 };
 }
 
-/* register form: generated wrapper: sub_8146738 has no typed C interface yet */
+/* register form: generated wrapper: getByte0xA_8146738 has no typed C interface yet */
 static inline u32 call_sub_8146738(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8146738);
+    GUEST_CALL(getByte0xA_8146738);
     return R0;
 }
 
@@ -10191,7 +10191,7 @@ Next chatbox_expandWordTable(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8049DA0 ── */
+/* ── text_convertTwoStringsToIndices_8049DA0 ── */
 u32 write_char_indices(u32 dst, u32 src, s32 count);
 
 enum {
@@ -10207,8 +10207,8 @@ static void convert_two_strings_to_indices(u32 first_indices, u32 second_indices
     write_char_indices(second_indices, A_unk_2001828, SECOND_STRING_MAX_CHARS);
 }
 
-/* sub_8049DA0(r0 = first index buffer, r1 = second index buffer); r5-r7 are preserved */
-Next sub_8049DA0(void) {
+/* text_convertTwoStringsToIndices_8049DA0(r0 = first index buffer, r1 = second index buffer); r5-r7 are preserved */
+Next text_convertTwoStringsToIndices_8049DA0(void) {
     convert_two_strings_to_indices(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -15609,7 +15609,7 @@ Next chatbox_dispatchByStateByte_804C30C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C328 ── */
+/* ── sub_804C328_clearRenderBit800SetByte8_804C328 ── */
 #define RENDER_FLAG_800 0x800u          /* bit in the render-info flags word that this routine clears */
 #define RENDER_INFO_WORD_0A 0x1F0Bu     /* value written to render-info halfword at +0x0A */
 #define TOOLKIT_STATE_VALUE 8u          /* value stored to the toolkit state byte */
@@ -15627,9 +15627,9 @@ static u32 reset_render_info_and_state(void) {
     return (uintptr_t)render_info;
 }
 
-/* sub_804C328: r0 = 8 (after the MOVS), r1 = render-info pointer, r2 = 0x800.
+/* sub_804C328_clearRenderBit800SetByte8_804C328: r0 = 8 (after the MOVS), r1 = render-info pointer, r2 = 0x800.
  * The original's MOVS leaves C and V unchanged, so only N and Z are set. */
-Next sub_804C328(void) {
+Next sub_804C328_clearRenderBit800SetByte8_804C328(void) {
     R1 = reset_render_info_and_state();
     R2 = RENDER_FLAG_800;
     R0 = TOOLKIT_STATE_VALUE;
@@ -16081,7 +16081,7 @@ Next cutscene_dispatchFullscreenBackgroundStep_804C510(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_804C52C ── */
+/* ── render_clearLcdControlBit800_804C52C ── */
 /* Clear bit 0x800 in the render info flags halfword (toolkit->RenderInfoPtr).
  * Returns the new flags value and the render info pointer, which the original leaves in r0 and r1. */
 #define RENDER_FLAG_0800 0x800
@@ -16101,7 +16101,7 @@ static RenderFlagResult clear_render_flag_0800(void) {
 
 /* Clears bit 0x800 of the render info flags. r4-r7 are restored by the original's pop,
  * so the adapter does not write them. r2 keeps the 0x800 mask loaded from the literal pool. */
-Next sub_804C52C(void) {
+Next render_clearLcdControlBit800_804C52C(void) {
     RenderFlagResult result = clear_render_flag_0800();
     R0 = result.flags;
     R1 = result.render_info;

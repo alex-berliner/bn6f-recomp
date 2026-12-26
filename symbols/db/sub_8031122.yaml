@@ -2,25 +2,23 @@ name: sub_8031122
 address: '0x08031122'
 kind: function
 status: confirmed
-summary: 'Proposed name: camera_resetFlagsAndWorldToScreen_8031122. Clears the two words at offsets 0x18
-  and 0x1C of the structure at dword_200F3E0, then runs sprite_worldToScreenPos_80310EC to work out screen
-  positions from world coordinates, handing it that structure and the caller''s r0 (in r6), and returns
-  its result.'
-interface: u32 resetStateAndStep_8031122(u32 stateObj /*r0*/, u32 arg /*r5, forwarded to callee*/); returns
-  r0 = result of sub_80310EC
-details: 'Saves the caller''s r0 (a state object pointer/handle) into r6, loads the base pointer from
-  off_80311F0 (global struct at 0x200F3E0), and stores 0 into offsets 0x18 and 0x1C of that struct (globals
-  dword_200F3F8 and dword_200F3FC). These look like counters, timers, or progress flags that must be cleared
-  before the next step of the state machine. It then calls sub_80310EC with r0 = the 0x200F3E0 struct
-  base (the original r0 is kept in r6, so sub_80310EC can also reach the caller''s object) and r5 forwarded
-  unchanged, and returns the callee''s r0 to its own caller. The whole thing reads like a "restart/advance
-  this state" entry point; the actual role of the 0x200F3E0 struct (text engine, dialog, UI, etc.) is
-  not identifiable from this fragment alone.
+summary: 'Proposed name: camera_resetFlagsAndWorldToScreen_8031122. Clears the two words at offsets 0x18 and 0x1C
+  of the structure at dword_200F3E0, then runs sprite_worldToScreenPos_80310EC to work out screen positions from
+  world coordinates, handing it that structure and the caller''s r0 (in r6), and returns its result.'
+interface: u32 resetStateAndStep_8031122(u32 stateObj /*r0*/, u32 arg /*r5, forwarded to callee*/); returns r0 =
+  result of sub_80310EC
+details: 'Saves the caller''s r0 (a state object pointer/handle) into r6, loads the base pointer from off_80311F0
+  (global struct at 0x200F3E0), and stores 0 into offsets 0x18 and 0x1C of that struct (globals dword_200F3F8 and
+  dword_200F3FC). These look like counters, timers, or progress flags that must be cleared before the next step
+  of the state machine. It then calls sub_80310EC with r0 = the 0x200F3E0 struct base (the original r0 is kept in
+  r6, so sub_80310EC can also reach the caller''s object) and r5 forwarded unchanged, and returns the callee''s
+  r0 to its own caller. The whole thing reads like a "restart/advance this state" entry point; the actual role of
+  the 0x200F3E0 struct (text engine, dialog, UI, etc.) is not identifiable from this fragment alone.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: camera_resetFlagsAndWorldToScreen_8031122.
-  Zeroes two counter/flag words of the global state struct at dword_200F3E0 and then continues processing
-  it via sub_80310EC.
+  Zeroes two counter/flag words of the global state struct at dword_200F3E0 and then continues processing it via
+  sub_80310EC.
 
   '
 evidence:
@@ -30,16 +28,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c
-    sub_8031122
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 9' --file leaves_farm_9.c sub_8031122
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8031122
 
     ./wf verify --function sub_8031122 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261009-010742-verify-7)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261009-010742-verify-7)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -60,8 +57,8 @@ evidence:
   reproduce: grep -l '^08031122 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: camera_initAndActivate_803123E calls this function while initializing a camera, which fits a
-    reset step before the camera is snapped to its center.
+  detail: camera_initAndActivate_803123E calls this function while initializing a camera, which fits a reset step
+    before the camera is snapped to its center.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031122|camera_resetFlagsAndWorldToScreen_8031122'
@@ -75,30 +72,28 @@ evidence:
   - cport/src/game/asm03_0_802F2C8.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story3 (first executed at game frame 8552; null deterministic): return:0:
-    oam@8557 x85, vram_bg@8561 x93, vram_obj@8561 x93, display_io@8554 x924, sound_io@8554 x186, screen@46
-    x58; return:1: oam@8556 x116, vram_bg@8556 x33, vram_obj@8556 x33, display_io@8555 x972, sound_io@8555
-    x168, screen@44 x59; skip: oam@8556 x116, vram_bg@8556 x33, vram_obj@8556 x33, display_io@8555 x972,
-    sound_io@8555 x168, screen@44 x59. Screenshots: Overworld room view (frames 44 to 106). Patched frames
-    for all three variants show the room shifted, with the diff red over most floor tiles and wall edges,
-    while the text box and character stay in place. Verdict probable: A camera or world-to-screen reset
-    would move the whole room view, which fits the whole-screen diff. Any scroll or redraw change would
-    look the same, so the meaning is not singled out.'
+  detail: 'interventions on story3 (first executed at game frame 8552; null deterministic): return:0: oam@8557 x85,
+    vram_bg@8561 x93, vram_obj@8561 x93, display_io@8554 x924, sound_io@8554 x186, screen@46 x58; return:1: oam@8556
+    x116, vram_bg@8556 x33, vram_obj@8556 x33, display_io@8555 x972, sound_io@8555 x168, screen@44 x59; skip: oam@8556
+    x116, vram_bg@8556 x33, vram_obj@8556 x33, display_io@8555 x972, sound_io@8555 x168, screen@44 x59. Screenshots:
+    Overworld room view (frames 44 to 106). Patched frames for all three variants show the room shifted, with the
+    diff red over most floor tiles and wall edges, while the text box and character stay in place. Verdict probable:
+    A camera or world-to-screen reset would move the whole room view, which fits the whole-screen diff. Any scroll
+    or redraw change would look the same, so the meaning is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8031122 --intervention return:0 --route story3 --frames 120
-  result: 'return:0: oam@8557 x85, vram_bg@8561 x93, vram_obj@8561 x93, display_io@8554 x924, sound_io@8554
-    x186, screen@46 x58'
+  result: 'return:0: oam@8557 x85, vram_bg@8561 x93, vram_obj@8561 x93, display_io@8554 x924, sound_io@8554 x186,
+    screen@46 x58'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8031122
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4m_bc 1; scn_w4m_mail 1; story8 1
   predictions:
   - when: '1'
@@ -130,8 +125,8 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_9.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_9.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -143,11 +138,15 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: camera_resetFlagsAndWorldToScreen_8031122. Zeroes two counter/flag words
-    of the global state struct at dword_200F3E0 and then continues processing it via sub_80310EC.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: camera_resetFlagsAndWorldToScreen_8031122. Zeroes two counter/flag words of the global state
+    struct at dword_200F3E0 and then continues processing it via sub_80310EC.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - fuzz
@@ -180,8 +179,8 @@ signature:
   - 'r0: captures: 40 calls, field eOWPlayerObject+0x1c'
   - 'r5: captures: 40 calls, ram dword_2011D10'
   - 'result: captures at exit: r0 ram dword_200F3E0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a094277fd14a5e98

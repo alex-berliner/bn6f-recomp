@@ -593,7 +593,7 @@ Next object_runStateHandler(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811CD60 ── */
+/* ── object_blinkThenSetState8_811CD60 ── */
 /* Fields of the object in r5 used by this blink-out step */
 #define BLINK_OBJ_FLAGS      0x00
 #define BLINK_OBJ_STATE      0x08
@@ -648,8 +648,8 @@ static BlinkResult update_blink_out(S2008450 *object, u32 r1, u32 r2) {
     return result;
 }
 
-/* sub_811CD60(r5 = object) -> r0, r1, r2, flags */
-Next sub_811CD60(void) {
+/* object_blinkThenSetState8_811CD60(r5 = object) -> r0, r1, r2, flags */
+Next object_blinkThenSetState8_811CD60(void) {
     BlinkResult result = update_blink_out(G(S2008450, R5), R1, R2);
     R0 = result.r0;
     R1 = result.r1;
@@ -1194,8 +1194,8 @@ Next object_behaviorDispatch(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811CFD0 ── */
-/* sub_811CFD0 (0811CFD0): one tick of the object's countdown. When the timer reaches zero it
+/* ── object_countdownThenSetState4_811CFD0 ── */
+/* object_countdownThenSetState4_811CFD0 (0811CFD0): one tick of the object's countdown. When the timer reaches zero it
  * is reloaded and the object moves on to its next action. */
 
 enum {
@@ -1213,7 +1213,7 @@ void tick_countdown_sub_811CFD0(S2008450 *obj) {
     }
 }
 
-Next sub_811CFD0(void) {
+Next object_countdownThenSetState4_811CFD0(void) {
     tick_countdown_sub_811CFD0(G(S2008450, R5));
     RETURN_TO_CALLER();
 }

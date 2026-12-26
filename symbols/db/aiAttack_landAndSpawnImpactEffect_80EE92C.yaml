@@ -2,64 +2,62 @@ name: aiAttack_landAndSpawnImpactEffect_80EE92C
 address: '0x080EE92C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_landAndSpawnImpactEffect_80EE92C. Landing step of an AI chip attack:
-  on its first run it sets animation 4, releases the old future-panel reservation, reserves the object''s
-  current panel as its future panel, clears its collision region and impact slot, and starts a 3-frame
-  timer. When the timer runs out it spawns an impact effect above the object, plays sound 0x107 and sets
-  HitElement to 4.'
+summary: 'Proposed name: aiAttack_landAndSpawnImpactEffect_80EE92C. Landing step of an AI chip attack: on its first
+  run it sets animation 4, releases the old future-panel reservation, reserves the object''s current panel as its
+  future panel, clears its collision region and impact slot, and starts a 3-frame timer. When the timer runs out
+  it spawns an impact effect above the object, plays sound 0x107 and sets HitElement to 4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_landAndSpawnImpactEffect_80EE92C.
-  Lands the chip attack on its target: on the first run it moves the object to the target panel by releasing
-  the old future-panel reservation, reserving the new panel, and clearing collision and the impact slot.
-  It then sets a 3-frame timer, and when the timer runs out it spawns an impact effect, plays sound 0x107
-  and sets HitElement to 4.
+  Lands the chip attack on its target: on the first run it moves the object to the target panel by releasing the
+  old future-panel reservation, reserving the new panel, and clearing collision and the impact slot. It then sets
+  a 3-frame timer, and when the timer runs out it spawns an impact effect, plays sound 0x107 and sets HitElement
+  to 4.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_chipAttackDispatch calls this as one of its element-specific attack steps, so it is part
-    of the chip attack sequence.
+  detail: ai_chipAttackDispatch calls this as one of its element-specific attack steps, so it is part of the chip
+    attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE92C|aiAttack_landAndSpawnImpactEffect_80EE92C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame it releases the future panel reservation, copies the current panel into the
-    future panel slot, and reserves it. It then clears the collision region and sets a 3-frame timer.
+  detail: On the first frame it releases the future panel reservation, copies the current panel into the future
+    panel slot, and reserves it. It then clears the collision region and sets a 3-frame timer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer expires it spawns a type-4 effect object, plays sound 0x108, and sets HitElement
-    to 4. This reads as the landing and impact of a movement attack.
+  detail: When the timer expires it spawns a type-4 effect object, plays sound 0x108, and sets HitElement to 4.
+    This reads as the landing and impact of a movement attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is 0, the code sets animation 4, calls object_removePanelReserve on the old
-    FuturePanel, copies PanelX and PanelY into FuturePanel, and calls object_reservePanel. This is the
-    panel reservation swap the summary describes.
+  detail: When AttackElement is 0, the code sets animation 4, calls object_removePanelReserve on the old FuturePanel,
+    copies PanelX and PanelY into FuturePanel, and calls object_reservePanel. This is the panel reservation swap
+    the summary describes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE92C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It also clears flag 0x1000, sets the CANNOT_SLIDE flag, calls object_clearCollisionRegion and
-    battle_clearImpactSlot, then sets StepTimer to 3 and AttackElement to 4.
+  detail: It also clears flag 0x1000, sets the CANNOT_SLIDE flag, calls object_clearCollisionRegion and battle_clearImpactSlot,
+    then sets StepTimer to 3 and AttackElement to 4.
 - method: caller-analysis
   date: '2026-12-15'
   detail: On later frames the timer is decremented. When it goes negative, the code calls spawn_t1_0x0_EffectObject
-    with the position taken from offset 0x34 of the object, plays sound 0x107 (8 + 0xFF), and sets HitElement
-    to 4.
+    with the position taken from offset 0x34 of the object, plays sound 0x107 (8 + 0xFF), and sets HitElement to
+    4.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_chipAttackDispatch is the only caller listed, and it is a per-frame dispatcher for the chip
-    attack, which fits a landing step.
+  detail: ai_chipAttackDispatch is the only caller listed, and it is a per-frame dispatcher for the chip attack,
+    which fits a landing step.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_landAndSpawnImpactEffect_80EE92C
-  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 4 5 8
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -88,9 +86,9 @@ evidence:
       == 0)
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 1
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == ((BattleObject(r5).ZCoord
-      + 0x100000) & 0xFFFFFFFF) and arg(spawn_t1_0x0_EffectObject, 4) == 2
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == ((BattleObject(r5).ZCoord + 0x100000) & 0xFFFFFFFF)
+      and arg(spawn_t1_0x0_EffectObject, 4) == 2
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
     then: any_arg(PlaySoundEffect, 0, 0x107) and after(AIAttackVars(r7).HitElement) == 4
@@ -98,10 +96,9 @@ evidence:
 open_questions:
 - The exact attack the chip performs (dash, jump or slide) is not visible in this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Moves
-  the object to the target panel": nothing shown changes PanelX/Y or the coordinates. It releases the
-  old FuturePanel reservation, copies the current PanelX/Y into FuturePanelX/Y and reserves that current
-  panel.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Moves the object
+  to the target panel": nothing shown changes PanelX/Y or the coordinates. It releases the old FuturePanel reservation,
+  copies the current PanelX/Y into FuturePanelX/Y and reserves that current panel.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -122,13 +119,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_landAndSpawnImpactEffect_80EE92C. Lands the chip attack on its
-    target: on the first run it moves the object to the target panel by releasing the old future-panel
-    reservation, reserving the new panel, and clearing collision and the impact slot. It then sets a 3-frame
-    timer, and when the timer runs out it spawns an impact effect, plays sound 0x107 and sets HitElement
-    to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_landAndSpawnImpactEffect_80EE92C. Lands the chip attack on its target: on the first
+    run it moves the object to the target panel by releasing the old future-panel reservation, reserving the new
+    panel, and clearing collision and the impact slot. It then sets a 3-frame timer, and when the timer runs out
+    it spawns an impact effect, plays sound 0x107 and sets HitElement to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE92C

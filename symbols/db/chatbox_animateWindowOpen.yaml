@@ -2,56 +2,54 @@ name: chatbox_animateWindowOpen
 address: '0x0809ACD0'
 kind: function
 status: confirmed
-summary: 'Per-frame opening animation of the dialog window: while the counter at r5+4 plus 0x10 is at
-  most 0x60, stores it, repositions a range of sprites and returns 1. Past that it holds the counter at
-  0x60, copies the chatbox''s TextParam1 and TextParam2 to r5+6 and r5+5 and returns 0; sprites are updated
-  in both cases.'
-interface: (r0 unused; r5 = window/dialog struct, r10+0x2c = ptr to window config) -> r0 = 1 while still
-  opening, 0 when fully open; clobbers r4-r7
-details: 'Reads the open-progress byte at [r5+4], adds 0x10, and if the result is <= 0x60 stores it back
-  and moves three sprite-table entries to x = progress-0x30 (growing from the center outward, y=0x58),
-  returning 1. When the progress would exceed 0x60 the window is fully open: it copies the final dimensions
-  from the config table ([r6+0x4c] halfword -> [r5+6], [r6+0x50] byte -> [r5+5]), clamps progress to 0x60
-  and returns 0. Afterwards it runs the full per-frame entity update pass (entity_runAllUpdateHandlers)
-  and the eStruct sprite refresh, so the window sprites redraw with the new position. Field +4 is thus
-  the window width/open amount with 0x60 as the fully-open value.
+summary: 'Per-frame opening animation of the dialog window: while the counter at r5+4 plus 0x10 is at most 0x60,
+  stores it, repositions a range of sprites and returns 1. Past that it holds the counter at 0x60, copies the chatbox''s
+  TextParam1 and TextParam2 to r5+6 and r5+5 and returns 0; sprites are updated in both cases.'
+interface: (r0 unused; r5 = window/dialog struct, r10+0x2c = ptr to window config) -> r0 = 1 while still opening,
+  0 when fully open; clobbers r4-r7
+details: 'Reads the open-progress byte at [r5+4], adds 0x10, and if the result is <= 0x60 stores it back and moves
+  three sprite-table entries to x = progress-0x30 (growing from the center outward, y=0x58), returning 1. When the
+  progress would exceed 0x60 the window is fully open: it copies the final dimensions from the config table ([r6+0x4c]
+  halfword -> [r5+6], [r6+0x50] byte -> [r5+5]), clamps progress to 0x60 and returns 0. Afterwards it runs the full
+  per-frame entity update pass (entity_runAllUpdateHandlers) and the eStruct sprite refresh, so the window sprites
+  redraw with the new position. Field +4 is thus the window width/open amount with 0x60 as the fully-open value.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame open animation for the dialog
-  text window: advances an opening counter and slides the window''s three sprites apart until fully open.
+  The summary before the check on recorded calls (2026-12-25): Per-frame open animation for the dialog text window:
+  advances an opening counter and slides the window''s three sprites apart until fully open.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the repositioned sprites
-  are the window''s sprites.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the repositioned sprites are the
+  window''s sprites.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#4]; add r0,#0x10; cmp r0,#0x60 — progress counter stepped per frame toward 0x60;
-    add r0,r0,#-0x30 (dword_809AD48=0xffffffd0) then sprite_setPositionForIdRange3 with r1=0x58,r2=0 —
-    sprites slide outward as the counter grows; fully-open branch: strh [r6,#0x4c]->[r5,#6], strb [r6,#0x50]->[r5,#5],
-    strb 0x60->[r5,#4], returns 0; calls entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8
-    every invocation, i.e. it is itself a per-frame step; return value r7=1 while animating vs 0 when
-    done fits a blocking ''wait for window open'' caller'
+  detail: 'ldrb r0,[r5,#4]; add r0,#0x10; cmp r0,#0x60 — progress counter stepped per frame toward 0x60; add r0,r0,#-0x30
+    (dword_809AD48=0xffffffd0) then sprite_setPositionForIdRange3 with r1=0x58,r2=0 — sprites slide outward as the
+    counter grows; fully-open branch: strh [r6,#0x4c]->[r5,#6], strb [r6,#0x50]->[r5,#5], strb 0x60->[r5,#4], returns
+    0; calls entity_runAllUpdateHandlers_80465BC and battle_updateEStructSprites_80465F8 every invocation, i.e.
+    it is itself a per-frame step; return value r7=1 while animating vs 0 when done fits a blocking ''wait for window
+    open'' caller'
   refs:
   - bn6f/asm/asm28_0.s:2624
   - 0x080465F8 battle_updateEStructSprites_80465F8
   - 0x080465BC entity_runAllUpdateHandlers_80465BC
   - 0x08119854 sprite_setPositionForIdRange3_8119854
   reproduce: python3 tools/asmcat.py 0x0809ACD0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_animateWindowOpen
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 7 14
   predictions:
   - when: u8(r5+4) <= 0x50
@@ -71,20 +69,18 @@ evidence:
     then: after(u8(r5+4)) == 0x60 and out(r0) == 0
     round: 3
   - when: u8(r5+4) > 0x50
-    then: after(u16(r5+6)) == (Chatbox.TextParam1 & 0xFFFF) and after(u8(r5+5)) == (Chatbox.TextParam2
-      & 0xFF)
+    then: after(u16(r5+6)) == (Chatbox.TextParam1 & 0xFFFF) and after(u8(r5+5)) == (Chatbox.TextParam2 & 0xFF)
     round: 3
   - when: '1'
-    then: calls(entity_runAllUpdateHandlers_80465BC) == 1 and calls(battle_updateEStructSprites_80465F8)
-      == 1
+    then: calls(entity_runAllUpdateHandlers_80465BC) == 1 and calls(battle_updateEStructSprites_80465F8) == 1
     round: 3
 coverage:
 - beastsp
 open_questions:
-- No caller captured, so the exact struct at r5 (chatbox vs another UI window) and what r10+0x2c indexes
-  into are unconfirmed
-- Exact argument order/semantics of sprite_setPositionForIdRange3 (x,y vs id,x,y) need the callee's body
-  to confirm the sliding-window reading
+- No caller captured, so the exact struct at r5 (chatbox vs another UI window) and what r10+0x2c indexes into are
+  unconfirmed
+- Exact argument order/semantics of sprite_setPositionForIdRange3 (x,y vs id,x,y) need the callee's body to confirm
+  the sliding-window reading
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -97,10 +93,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame open animation for the dialog text window: advances an opening counter and
-    slides the window''s three sprites apart until fully open.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame open animation for the dialog text window: advances an opening counter and slides the window''s
+    three sprites apart until fully open.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_809ACD0

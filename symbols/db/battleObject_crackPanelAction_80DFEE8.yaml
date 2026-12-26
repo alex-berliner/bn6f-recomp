@@ -4,25 +4,25 @@ kind: function
 previous_names:
 - sub_80DFEE8
 status: confirmed
-summary: 'Delayed panel-cracking step of a battle object: while its timer counts down it blinks a highlight
-  on its panel (on calls where timer bit 2 is clear). When the timer runs out it loads its sprite, turns
-  visible if the panel flags have bit 0x10, sets collision region 1, cracks its panel if Param1 is nonzero,
-  plays sound 0xB9 and goes to action 4.'
-interface: '(r5 = BattleObject*) -> r0 = Timer decremented value (live for caller per contract), flags
-  updated ; side effects: highlights panel, mutates PanelX/PanelY highlight byte, Timer, animation/sprite
-  state, collision region, plays SFX 0xB9, sets CurAction=4 and zeroes CurPhaseAndPhaseInitialized'
+summary: 'Delayed panel-cracking step of a battle object: while its timer counts down it blinks a highlight on its
+  panel (on calls where timer bit 2 is clear). When the timer runs out it loads its sprite, turns visible if the
+  panel flags have bit 0x10, sets collision region 1, cracks its panel if Param1 is nonzero, plays sound 0xB9 and
+  goes to action 4.'
+interface: '(r5 = BattleObject*) -> r0 = Timer decremented value (live for caller per contract), flags updated ;
+  side effects: highlights panel, mutates PanelX/PanelY highlight byte, Timer, animation/sprite state, collision
+  region, plays SFX 0xB9, sets CurAction=4 and zeroes CurPhaseAndPhaseInitialized'
 details: '- On entry reads `oBattleObject_Timer` (offset 0x20); if bit 0x4 is unset it calls `object_highlightPanel(PanelX,
   PanelY)` to mark the current panel as highlighted.
 
-  - Always decrements `Timer` by 1 (sub r0,#1 / strh). When the timer is still > 0 (`bgt locret_80DFF82`)
-  the function returns without further work.
+  - Always decrements `Timer` by 1 (sub r0,#1 / strh). When the timer is still > 0 (`bgt locret_80DFF82`) the function
+  returns without further work.
 
-  - When the timer reaches 0, it loads the panel parameters via `object_getPanelParameters(PanelX, PanelY)`;
-  if bit 0x10 (a panel flag) is set, it sets bit 0x1 (`OBJECT_FLAG_VISIBLE`) on the object''s `oObjectHeader_Flags`.
+  - When the timer reaches 0, it loads the panel parameters via `object_getPanelParameters(PanelX, PanelY)`; if
+  bit 0x10 (a panel flag) is set, it sets bit 0x1 (`OBJECT_FLAG_VISIBLE`) on the object''s `oObjectHeader_Flags`.
 
   - Loads sprite group 0x80 with sub-id 0x26, clears shadow (`sprite_noShadow`), zeroes `oBattleObject_CurAnim`/`CurAnimCopy`,
-  sets animation 0 (`sprite_setAnimation`), reloads animation data (`sprite_loadAnimationData`), then
-  re-applies the object''s flip via `object_getFlip`/`sprite_setFlip` and assigns collision region 1 (`object_setCollisionRegion`).
+  sets animation 0 (`sprite_setAnimation`), reloads animation data (`sprite_loadAnimationData`), then re-applies
+  the object''s flip via `object_getFlip`/`sprite_setFlip` and assigns collision region 1 (`object_setCollisionRegion`).
 
   - If the object''s `oBattleObject_Param1` is non-zero, it calls `sub_8109794(PanelX, PanelY)` (the tile-cracking
   handler), which propagates the crack into the panel.
@@ -30,35 +30,34 @@ details: '- On entry reads `oBattleObject_Timer` (offset 0x20); if bit 0x4 is un
   - Plays sound effect 0xB9 (`PlaySoundEffect`), sets `CurAction = 4` and zeroes `CurPhaseAndPhaseInitialized`,
   then returns (this transitions to a destroy/finish sub-action).
 
-  - The second basic block (loc_80DFF64) is reached only via fall-through as a continuation sub-action:
-  on first entry it sets CurPhase=1 and clears collision region; once `sprite_getFrameParameters` shows
-  bit 0x80 of the frame word set (animation finished), it overwrites `CurStateActionPhaseAndPhaseInitialized`
-  with `CUR_STATE_DESTROY` (0x8).
+  - The second basic block (loc_80DFF64) is reached only via fall-through as a continuation sub-action: on first
+  entry it sets CurPhase=1 and clears collision region; once `sprite_getFrameParameters` shows bit 0x80 of the frame
+  word set (animation finished), it overwrites `CurStateActionPhaseAndPhaseInitialized` with `CUR_STATE_DESTROY`
+  (0x8).
 
-  - The capture traces consistently return r0 in {6..9} after the timer-driven path, consistent with the
-  leftover Timer value written before the return; that is an observable artefact of the contract, not
-  a meaningful return value.
+  - The capture traces consistently return r0 in {6..9} after the timer-driven path, consistent with the leftover
+  Timer value written before the return; that is an observable artefact of the contract, not a meaningful return
+  value.
 
 
-  The summary before the check on recorded calls (2026-12-25): Cracks the panel the battle object is standing
-  on after a delay, playing a crack SFX and advancing to action 4 (with a follow-up phase that destroys
-  the object once its crack animation finishes).
+  The summary before the check on recorded calls (2026-12-25): Cracks the panel the battle object is standing on
+  after a delay, playing a crack SFX and advancing to action 4 (with a follow-up phase that destroys the object
+  once its crack animation finishes).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrh r0, [r5,#oBattleObject_Timer]` + `tst r0, #4` + `bne loc_80DFEFA` shows the per-frame
-    highlight gating. - `sub r0, #1` / `strh r0, [r5,#oBattleObject_Timer]` then `bgt locret_80DFF82`
-    is the down-counter guard. - `bl object_getPanelParameters` + `tst r0, #0x10` + `orr r0, #2` / `strb
-    ... oObjectHeader_Flags` is the visibility-bit write. - `mov r1,#0x10; mov r2,#0x26; mov r0,#0x80;
-    bl sprite_load` followed by `bl sprite_noShadow`, the two `strb r0,[r5,#CurAnim/CurAnimCopy]` and
-    `bl sprite_setAnimation`/`bl sprite_loadAnimationData` shows the sprite re-setup. - `bl object_getFlip`
-    / `bl sprite_setFlip` re-applies facing; `mov r0,#1; bl object_setCollisionRegion` sets region 1.
-    - `ldrb r0, [r5,#oBattleObject_Param1]; cmp r0,#0; beq ...; bl sub_8109794` is the optional tile-cracking
+  detail: '- `ldrh r0, [r5,#oBattleObject_Timer]` + `tst r0, #4` + `bne loc_80DFEFA` shows the per-frame highlight
+    gating. - `sub r0, #1` / `strh r0, [r5,#oBattleObject_Timer]` then `bgt locret_80DFF82` is the down-counter
+    guard. - `bl object_getPanelParameters` + `tst r0, #0x10` + `orr r0, #2` / `strb ... oObjectHeader_Flags` is
+    the visibility-bit write. - `mov r1,#0x10; mov r2,#0x26; mov r0,#0x80; bl sprite_load` followed by `bl sprite_noShadow`,
+    the two `strb r0,[r5,#CurAnim/CurAnimCopy]` and `bl sprite_setAnimation`/`bl sprite_loadAnimationData` shows
+    the sprite re-setup. - `bl object_getFlip` / `bl sprite_setFlip` re-applies facing; `mov r0,#1; bl object_setCollisionRegion`
+    sets region 1. - `ldrb r0, [r5,#oBattleObject_Param1]; cmp r0,#0; beq ...; bl sub_8109794` is the optional tile-cracking
     branch (sub_8109794 is the tile-crack object handler per callee summary). - `mov r0,#0xb9; bl PlaySoundEffect`
-    and `mov r0,#4; strb r0,[r5,#CurAction]; mov r0,#0; strh r0,[r5,#CurPhaseAndPhaseInitialized]; pop
-    {pc}` is the action transition. - Second block writes `CUR_STATE_DESTROY` (0x8) into `oBattleObject_CurStateActionPhaseAndPhaseInitialized`
+    and `mov r0,#4; strb r0,[r5,#CurAction]; mov r0,#0; strh r0,[r5,#CurPhaseAndPhaseInitialized]; pop {pc}` is
+    the action transition. - Second block writes `CUR_STATE_DESTROY` (0x8) into `oBattleObject_CurStateActionPhaseAndPhaseInitialized`
     once the crack sprite''s `sprite_getFrameParameters` returns bit 0x80 set.'
   refs:
   - bn6f/asm/asm31.s
@@ -71,14 +70,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_crackPanelAction_80DFEE8
-  result: 9 predictions held on every call that met their condition (24 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (24 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 10 30 60; beastsp_r6 1 4 10 50 192 216 426; beastsp_r9 310; scn_nv_r2_tom2 240; scn_st2_r11_gn
     10; scn_st_r11_gs 1 4 10 120; scn_vm_1 1 4 10; scn_w5b_r11_life 110; story8 1 4 10
   predictions:
@@ -104,8 +102,8 @@ evidence:
       == 0
     round: 2
   - when: BattleObject(r5).Timer <= 1
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x26
-      and after(BattleObject(r5).CurAnim) == 0
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x26 and after(BattleObject(r5).CurAnim)
+      == 0
     round: 2
   - when: BattleObject(r5).Timer <= 1 and (result(object_getPanelParameters, 0) & 0x10) != 0
     then: (after(BattleObject(r5).Flags) & 2) != 0
@@ -114,9 +112,8 @@ evidence:
     then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 1
     round: 2
 open_questions:
-- Exact game-level identity of the resulting cracked tile / element (Param1's meaning beyond "non-zero
-  ⇒ call sub_8109794"). Knowing the Param1 values used by callers would pin this to a specific tile chip/crack
-  type.
+- Exact game-level identity of the resulting cracked tile / element (Param1's meaning beyond "non-zero ⇒ call sub_8109794").
+  Knowing the Param1 values used by callers would pin this to a specific tile chip/crack type.
 sources:
 - discovery session 2026-10-14 batch 37 (outside model minimax/MiniMax-M3)
 changes:
@@ -129,9 +126,12 @@ changes:
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cracks the panel the battle object is standing on after a delay, playing a crack SFX
-    and advancing to action 4 (with a follow-up phase that destroys the object once its crack animation
-    finishes).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cracks the panel the battle object is standing on after a delay, playing a crack SFX and advancing to action
+    4 (with a follow-up phase that destroys the object once its crack animation finishes).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

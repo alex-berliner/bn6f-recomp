@@ -2,59 +2,57 @@ name: link_pushRingColumn_81443FC
 address: '0x081443FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_pushRingColumn_81443FC. Link send queue push: moves the 8 halfwords at r0
-  into the next free column of the 30-column ring at eTimerEnable200F460+0x30 (start at +0x210 plus count
-  at +0x211, modulo 30), zeroing the source. The count goes up only if the halfwords are not all zero,
-  and is copied to byte_200F440.'
-details: 'Earlier reading by a model, judged not quite right: Copies eight incoming link data halfwords
-  into per-slot buffers, marks the slots as received, and bumps a counter.
+summary: 'Proposed name: link_pushRingColumn_81443FC. Link send queue push: moves the 8 halfwords at r0 into the
+  next free column of the 30-column ring at eTimerEnable200F460+0x30 (start at +0x210 plus count at +0x211, modulo
+  30), zeroing the source. The count goes up only if the halfwords are not all zero, and is copied to byte_200F440.'
+details: 'Earlier reading by a model, judged not quite right: Copies eight incoming link data halfwords into per-slot
+  buffers, marks the slots as received, and bumps a counter.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: link_pushRingColumn_81443FC.
-  With IME off, writes the 8 halfwords at r0 into one column of the 8x30 ring table at eTimerEnable200F460+0x30
-  and zeroes the source. It counts the entry at +0x211 only if word_2006E02 (the OR of the halfwords)
-  is nonzero. If the count is already 30 or more, it leaves the source alone and sets bit 0 of +0x14.
-  It then restores IME and copies the count to byte_200F440.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: link_pushRingColumn_81443FC. With
+  IME off, writes the 8 halfwords at r0 into one column of the 8x30 ring table at eTimerEnable200F460+0x30 and zeroes
+  the source. It counts the entry at +0x211 only if word_2006E02 (the OR of the halfwords) is nonzero. If the count
+  is already 30 or more, it leaves the source alone and sets bit 0 of +0x14. It then restores IME and copies the
+  count to byte_200F440.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: with interrupts masked; the
-  push happens only when the ring has room (full-ring case).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with interrupts masked; the push happens
+  only when the ring has room (full-ring case).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: link_stateMachineRunStep_8144250 drives the link state machine and calls this function as one
-    of its per-tick actions, so it belongs to the link transfer path.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81443FC|link_copyReceivedSlotData_81443FC'
-    bn6f | grep -v '// symdb:'
+  detail: link_stateMachineRunStep_8144250 drives the link state machine and calls this function as one of its per-tick
+    actions, so it belongs to the link transfer path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81443FC|link_copyReceivedSlotData_81443FC' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop reads one halfword per iteration from the source pointer in r3, stores it at a stride-based
-    offset from eTimerEnable200F460+0x30, clears the source, and ORs the value into word_2006E02. It runs
-    eight times, then increments the byte at 0x211 when a flag is set.
+  detail: The loop reads one halfword per iteration from the source pointer in r3, stores it at a stride-based offset
+    from eTimerEnable200F460+0x30, clears the source, and ORs the value into word_2006E02. It runs eight times,
+    then increments the byte at 0x211 when a flag is set.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The column is the byte at +0x211 plus the byte at +0x210, minus 30 if above 29. The loop stores
-    each source halfword at +0x30 + row*60 + column*2, then stores 0 to the source. Each halfword is ORed
-    into word_2006E02. If that is nonzero, +0x211 is incremented and word_2006E02 is cleared. IME is saved
-    in word_2006DFC, cleared, then restored. The final +0x211 value is copied to byte_200F440. The only
-    listed caller is link_stateMachineRunStep_8144250.
+  detail: The column is the byte at +0x211 plus the byte at +0x210, minus 30 if above 29. The loop stores each source
+    halfword at +0x30 + row*60 + column*2, then stores 0 to the source. Each halfword is ORed into word_2006E02.
+    If that is nonzero, +0x211 is incremented and word_2006E02 is cleared. IME is saved in word_2006DFC, cleared,
+    then restored. The final +0x211 value is copied to byte_200F440. The only listed caller is link_stateMachineRunStep_8144250.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The column is (byte +0x211 plus byte +0x210) wrapped at 30. The loop runs 8 times and stores
-    each source halfword at +0x30 + row*60 + column*2, then stores 0 to the source.
+  detail: The column is (byte +0x211 plus byte +0x210) wrapped at 30. The loop runs 8 times and stores each source
+    halfword at +0x30 + row*60 + column*2, then stores 0 to the source.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81443FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A count above 0x1D branches to loc_814448C, which only ORs 1 into +0x14. The shared tail increments
-    +0x211 when word_2006E02 is nonzero, clears that word, restores IME and writes byte_200F440.
+  detail: A count above 0x1D branches to loc_814448C, which only ORs 1 into +0x14. The shared tail increments +0x211
+    when word_2006E02 is nonzero, clears that word, restores IME and writes byte_200F440.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
@@ -64,33 +62,30 @@ evidence:
   - cport/src/game/libs.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check link_pushRingColumn_81443FC
-  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: link_battle.a 0 1 2 3; link_battle.b 0
   predictions:
-  - when: u8(eTimerEnable200F460 + 0x211) < 30 and (u32(r0) | u32(r0 + 4) | u32(r0 + 8) | u32(r0 + 12))
-      != 0
+  - when: u8(eTimerEnable200F460 + 0x211) < 30 and (u32(r0) | u32(r0 + 4) | u32(r0 + 8) | u32(r0 + 12)) != 0
     then: after(u16(eTimerEnable200F460 + 0x30 + 2 * ((u8(eTimerEnable200F460 + 0x210) + u8(eTimerEnable200F460
       + 0x211) - 1) % 30))) == u16(r0)
     round: 2
-  - when: u8(eTimerEnable200F460 + 0x211) < 30 and (u32(r0) | u32(r0 + 4) | u32(r0 + 8) | u32(r0 + 12))
-      != 0
+  - when: u8(eTimerEnable200F460 + 0x211) < 30 and (u32(r0) | u32(r0 + 4) | u32(r0 + 8) | u32(r0 + 12)) != 0
     then: after(u16(eTimerEnable200F460 + 0x30 + 60 + 2 * ((u8(eTimerEnable200F460 + 0x210) + u8(eTimerEnable200F460
       + 0x211) - 1) % 30))) == u16(r0 + 2)
     round: 2
   - when: u8(eTimerEnable200F460 + 0x211) < 30
-    then: after(u32(r0)) == 0 and after(u32(r0 + 4)) == 0 and after(u32(r0 + 8)) == 0 and after(u32(r0
-      + 12)) == 0
+    then: after(u32(r0)) == 0 and after(u32(r0 + 4)) == 0 and after(u32(r0 + 8)) == 0 and after(u32(r0 + 12)) ==
+      0
     round: 2
   - when: u8(eTimerEnable200F460 + 0x211) < 30
-    then: after(u8(eTimerEnable200F460 + 0x211)) == u8(eTimerEnable200F460 + 0x211) + ((u32(r0) | u32(r0
-      + 4) | u32(r0 + 8) | u32(r0 + 12)) != 0)
+    then: after(u8(eTimerEnable200F460 + 0x211)) == u8(eTimerEnable200F460 + 0x211) + ((u32(r0) | u32(r0 + 4) |
+      u32(r0 + 8) | u32(r0 + 12)) != 0)
     round: 2
   - when: '1'
     then: after(u8(byte_200F440)) == after(u8(eTimerEnable200F460 + 0x211))
@@ -124,13 +119,16 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: link_pushRingColumn_81443FC. With IME off, writes the 8 halfwords at r0
-    into one column of the 8x30 ring table at eTimerEnable200F460+0x30 and zeroes the source. It counts
-    the entry at +0x211 only if word_2006E02 (the OR of the halfwords) is nonzero. If the count is already
-    30 or more, it leaves the source alone and sets bit 0 of +0x14. It then restores IME and copies the
-    count to byte_200F440.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: link_pushRingColumn_81443FC. With IME off, writes the 8 halfwords at r0 into one column
+    of the 8x30 ring table at eTimerEnable200F460+0x30 and zeroes the source. It counts the entry at +0x211 only
+    if word_2006E02 (the OR of the halfwords) is nonzero. If the count is already 30 or more, it leaves the source
+    alone and sets bit 0 of +0x14. It then restores IME and copies the count to byte_200F440.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81443FC

@@ -2,37 +2,33 @@ name: t4_0x7c_80E9120
 address: '0x080E9120'
 kind: function
 status: confirmed
-summary: 'Per-state dispatcher of a time-freeze battle object, choosing by CurState: state 0 starts the
-  time freeze and state 4 runs the object''s own step, sub_80E9140.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-state dispatcher for a time-freeze
-  battle object: starts the freeze in state 0, runs sub_80E9140 in state 1, and ends the freeze in state
-  2.
+summary: 'Per-state dispatcher of a time-freeze battle object, choosing by CurState: state 0 starts the time freeze
+  and state 4 runs the object''s own step, sub_80E9140.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-state dispatcher for a time-freeze battle
+  object: starts the freeze in state 0, runs sub_80E9140 in state 1, and ends the freeze in state 2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the byte oBattleObject_CurState from r5, indexes a three-word table at off_80E9134, and
-    calls the chosen handler. The table holds object_timefreezeBegin, sub_80E9140 and object_timefreezeEnd
-    in that order.
+  detail: Loads the byte oBattleObject_CurState from r5, indexes a three-word table at off_80E9134, and calls the
+    chosen handler. The table holds object_timefreezeBegin, sub_80E9140 and object_timefreezeEnd in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, and the sibling routines t4_0x7e_80E91E4 and t4_0x7f_80E9310
-    have the same shape, so this is one of several per-object state tables called from the same place.
+  detail: sub_80042A6 refers to this routine, and the sibling routines t4_0x7e_80E91E4 and t4_0x7f_80E9310 have
+    the same shape, so this is one of several per-object state tables called from the same place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7c_80E9120' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x7c_80E9120
-  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_4 1; scn_c11_5 2; scn_pa_r9_2 1; scn_sb_r11_1 2; scn_w4b_r9_c114 1 2; scn_w4b_r9_c122
-    1 2
+  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1; scn_c11_5 2; scn_pa_r9_2 1; scn_sb_r11_1 2; scn_w4b_r9_c114 1 2; scn_w4b_r9_c122 1 2
   predictions:
   - when: BattleObject(r5).CurState == 0
     then: calls(object_timefreezeBegin) == 1 and calls(sub_80E9140) == 0
@@ -47,8 +43,8 @@ evidence:
     then: calls(sub_80E9140) == 0
     round: 2
 open_questions:
-- What sub_80E9140 does in the middle state. The table index is a raw byte offset with no scaling, so
-  CurState probably takes the values 0, 4 and 8. This should be checked.
+- What sub_80E9140 does in the middle state. The table index is a raw byte offset with no scaling, so CurState probably
+  takes the values 0, 4 and 8. This should be checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -61,8 +57,12 @@ changes:
   where: bn6f 0332261a
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-state dispatcher for a time-freeze battle object: starts the freeze in state 0, runs
-    sub_80E9140 in state 1, and ends the freeze in state 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-state dispatcher for a time-freeze battle object: starts the freeze in state 0, runs sub_80E9140 in
+    state 1, and ends the freeze in state 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

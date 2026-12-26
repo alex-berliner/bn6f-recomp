@@ -2,41 +2,41 @@ name: object_findPlacementPanelAhead
 address: '0x080BE434'
 kind: function
 status: confirmed
-summary: Scans a battle object's row, starting at the panel in front of it and moving in its facing direction,
-  for an anchor panel, and validates the panel two columns past the anchor as a placement panel. Returns
-  the placement panel in r0,r1 (0,0 on failure) and the anchor in r2,r3.
-interface: (implicit r5 = battle object; no args) -> r0,r1 = target panel x,y; r2,r3 = matched anchor
-  panel x,y; 0,0/0,0 on total failure
-details: 'Reads oBattleObject_PanelY, oBattleObject_PanelX and oBattleObject_Alliance from the global
-  object in r5, and gets a +1/-1 step via object_getFrontDirection. It walks x by that step, calling object_getPanelParameters,
-  stopping at the first panel whose status word matches a per-alliance mask from off_80BE4C8 (0x4000000
-  for alliance 0, 0x8000000 for alliance 1), or resetting to (0,0) if it runs off the field. It then proposes
-  the panel one step past the anchor and validates it (and conceptually the anchor row) with object_checkPanelParameters
-  using r2=0x10 and mask 0xF800000 (panel status bits 19-23). If that validation fails, it retries the
-  same validation at a fixed column (6 when facing +, 1 when facing -) at the object''s original y, and
-  finally falls back to (0,0). The four return registers hand both the anchor panel and the chosen target
-  to the caller, which likely spawns/moves something there.
+summary: Scans a battle object's row, starting at the panel in front of it and moving in its facing direction, for
+  an anchor panel, and validates the panel two columns past the anchor as a placement panel. Returns the placement
+  panel in r0,r1 (0,0 on failure) and the anchor in r2,r3.
+interface: (implicit r5 = battle object; no args) -> r0,r1 = target panel x,y; r2,r3 = matched anchor panel x,y;
+  0,0/0,0 on total failure
+details: 'Reads oBattleObject_PanelY, oBattleObject_PanelX and oBattleObject_Alliance from the global object in
+  r5, and gets a +1/-1 step via object_getFrontDirection. It walks x by that step, calling object_getPanelParameters,
+  stopping at the first panel whose status word matches a per-alliance mask from off_80BE4C8 (0x4000000 for alliance
+  0, 0x8000000 for alliance 1), or resetting to (0,0) if it runs off the field. It then proposes the panel one step
+  past the anchor and validates it (and conceptually the anchor row) with object_checkPanelParameters using r2=0x10
+  and mask 0xF800000 (panel status bits 19-23). If that validation fails, it retries the same validation at a fixed
+  column (6 when facing +, 1 when facing -) at the object''s original y, and finally falls back to (0,0). The four
+  return registers hand both the anchor panel and the chosen target to the caller, which likely spawns/moves something
+  there.
 
 
-  The summary before the check on recorded calls (2026-12-25): Scans forward from a battle object''s panel
-  to find an alliance-flagged anchor panel, then validates the panel one step past it as a landing/placement
-  spot, falling back to a fixed column (6 or 1) at the object''s row.
+  The summary before the check on recorded calls (2026-12-25): Scans forward from a battle object''s panel to find
+  an alliance-flagged anchor panel, then validates the panel one step past it as a landing/placement spot, falling
+  back to a fixed column (6 or 1) at the object''s row.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: anchor panel carrying the
-  flag chosen by its alliance; falling back to the far column ahead (6 toward +X, 1 toward -X) if there
-  is no anchor or that panel fails validation; anchor returned as 0,0 if none was found.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: anchor panel carrying the flag chosen
+  by its alliance; falling back to the far column ahead (6 toward +X, 1 toward -X) if there is no anchor or that
+  panel fails validation; anchor returned as 0,0 if none was found.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'scan loop loc_80BE45C-80BE4B2 steps [sp,#4] by object_getFrontDirection result until object_getPanelParameters
-    flags & alliance mask (off_80BE4C8[Alliance]) are set; candidate = anchor + dir at loc_80BE470, validated
-    with object_checkPanelParameters(x,y,0x10,0xF800000); loc_80BE490 fallback picks column 6 for dir>=0,
-    column 1 for dir<0, re-checking with the same 0xF800000 mask; epilogue loc_80BE4BC returns two (x,y)
-    pairs: target from [sp,#0xC]/[sp,#0x10], anchor from [sp,#4]/[sp,#8]; only caller sub_80BDBC8 is itself
-    undocumented, so the gameplay feature that consumes the target panel is unconfirmed'
+    flags & alliance mask (off_80BE4C8[Alliance]) are set; candidate = anchor + dir at loc_80BE470, validated with
+    object_checkPanelParameters(x,y,0x10,0xF800000); loc_80BE490 fallback picks column 6 for dir>=0, column 1 for
+    dir<0, re-checking with the same 0xF800000 mask; epilogue loc_80BE4BC returns two (x,y) pairs: target from [sp,#0xC]/[sp,#0x10],
+    anchor from [sp,#4]/[sp,#8]; only caller sub_80BDBC8 is itself undocumented, so the gameplay feature that consumes
+    the target panel is unconfirmed'
   refs:
   - bn6f/asm/asm31.s:13513
   - 0x080BDBC8 sub_80BDBC8
@@ -44,24 +44,22 @@ evidence:
   - 0x0800E2CA object_getFrontDirection
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080BE434
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The flow matches: scans forward using object_getFrontDirection (line ~str r0,[sp]) stepping x until
-    object_getPanelParameters returns a panel whose flags AND the per-alliance mask (0x4000000/0x8000000
-    from off_80BE4C8) is nonzero, then proposes target = anchor_x + 2*step, y = anchor_y, validating with
-    checkPanelParameters(r2=0x10, mask=0xF800000). If that fails, it falls back to column 6/1 at original
-    y (mov r0,#6 / mov r0,#1), then (0,0). The proposal correctly describes this. However, naming ''battle_findLandingPanelAhead''
-    is acceptable but ''object'' prefix fits since it operates on a battle object via r5.; run wf investigate
-    investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The flow
+    matches: scans forward using object_getFrontDirection (line ~str r0,[sp]) stepping x until object_getPanelParameters
+    returns a panel whose flags AND the per-alliance mask (0x4000000/0x8000000 from off_80BE4C8) is nonzero, then
+    proposes target = anchor_x + 2*step, y = anchor_y, validating with checkPanelParameters(r2=0x10, mask=0xF800000).
+    If that fails, it falls back to column 6/1 at original y (mov r0,#6 / mov r0,#1), then (0,0). The proposal correctly
+    describes this. However, naming ''battle_findLandingPanelAhead'' is acceptable but ''object'' prefix fits since
+    it operates on a battle object via r5.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: coverage
   date: '2026-12-05'
-  detail: 'CrosOver (Program Advance 0x15D: Django, Django2, Django3; off_802CD5C[0x15] = sub_80BE3E8,
-    T1 0x21) spawns its second object (Param1 1, table off_80BDD34) only when this finds a panel: the
-    panel two beyond the first enemy in MegaMan''s row, else column 6 (1) of that row, free (flag 0x10,
-    none of 0xF800000). In the boss fights of scn_c11_1/scn_c12_1 it found none. In beastsp_r11''s own
-    random encounter (HonyBmbr, BombCorn) with a pile of the CrosOver and MstrCros ingredients (scn_co_r11_own)
-    it does: off_80BDD34 +0x0, +0x4, +0x8 run (13 target functions with battle_runBossAttackPhase, sub_80BE098,
-    object_delayedAppearPhaseStep).'
+  detail: 'CrosOver (Program Advance 0x15D: Django, Django2, Django3; off_802CD5C[0x15] = sub_80BE3E8, T1 0x21)
+    spawns its second object (Param1 1, table off_80BDD34) only when this finds a panel: the panel two beyond the
+    first enemy in MegaMan''s row, else column 6 (1) of that row, free (flag 0x10, none of 0xF800000). In the boss
+    fights of scn_c11_1/scn_c12_1 it found none. In beastsp_r11''s own random encounter (HonyBmbr, BombCorn) with
+    a pile of the CrosOver and MstrCros ingredients (scn_co_r11_own) it does: off_80BDD34 +0x0, +0x4, +0x8 run (13
+    target functions with battle_runBossAttackPhase, sub_80BE098, object_delayedAppearPhaseStep).'
   refs:
   - bn6f/asm/asm31.s:14345
   - tools/traces/scenarios/scn_co_r11_own.toml
@@ -69,19 +67,18 @@ evidence:
   result: 'CrosOver needs a virus fight with room behind an enemy in MegaMan''s row: scn_co_r11_own'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_findPlacementPanelAhead
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1
   predictions:
   - when: out(r2) != 0
-    then: arg(object_checkPanelParameters, 0) == out(r2) + 2 * signed(result(object_getFrontDirection,
-      0), 32) and arg(object_checkPanelParameters, 1) == BattleObject(r5).PanelY
+    then: arg(object_checkPanelParameters, 0) == out(r2) + 2 * signed(result(object_getFrontDirection, 0), 32) and
+      arg(object_checkPanelParameters, 1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
@@ -89,32 +86,30 @@ evidence:
     round: 2
   - when: out(r2) != 0
     then: calls(object_getPanelParameters) >= (out(r2) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
-      0), 32) and (out(r2) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection, 0), 32)
-      >= 1 and out(r3) == BattleObject(r5).PanelY
+      0), 32) and (out(r2) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection, 0), 32) >= 1 and
+      out(r3) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: arg(object_checkPanelParameters, 2) == 0x10 and arg(object_checkPanelParameters, 3) == 0xF800000
     round: 2
   - when: out(r0) != 0
-    then: out(r1) == BattleObject(r5).PanelY and (out(r0) == (6 if signed(result(object_getFrontDirection,
-      0), 32) > 0 else 1) or (out(r2) != 0 and out(r0) == out(r2) + 2 * signed(result(object_getFrontDirection,
-      0), 32)))
+    then: out(r1) == BattleObject(r5).PanelY and (out(r0) == (6 if signed(result(object_getFrontDirection, 0), 32)
+      > 0 else 1) or (out(r2) != 0 and out(r0) == out(r2) + 2 * signed(result(object_getFrontDirection, 0), 32)))
     round: 2
   - when: out(r0) == 0
     then: out(r1) == 0
     round: 2
 open_questions:
-- Exact meaning of panel flag bits 0x4000000/0x8000000 (per-side occupancy vs. terrain) and of the 0xF800000
-  / 0x10 check semantics in object_checkPanelParameters
-- Which gameplay feature calls this (via sub_80BDBC8) — e.g. a teleporting/digging object or an attack
-  that spawns behind an obstacle — needs caller-side analysis to confirm the name and the 6/1 fallback
-  column semantics
-- 'The flow matches: scans forward using object_getFrontDirection (line ~str r0,[sp]) stepping x until
-  object_getPanelParameters returns a panel whose flags AND the per-alliance mask (0x4000000/0x8000000
-  from off_80BE4C8) is nonzero, then proposes target = anchor_x + 2*step, y = anchor_y, validating with
-  checkPanelParameters(r2=0x10, mask=0xF800000). If that fails, it falls back to column 6/1 at original
-  y (mov r0,#6 / mov r0,#1), then (0,0). The proposal correctly describes this. However, naming ''battle_findLandingPanelAhead''
-  is acceptable but ''object'' prefix fits since it operates on a battle object via r5.'
+- Exact meaning of panel flag bits 0x4000000/0x8000000 (per-side occupancy vs. terrain) and of the 0xF800000 / 0x10
+  check semantics in object_checkPanelParameters
+- Which gameplay feature calls this (via sub_80BDBC8) — e.g. a teleporting/digging object or an attack that spawns
+  behind an obstacle — needs caller-side analysis to confirm the name and the 6/1 fallback column semantics
+- 'The flow matches: scans forward using object_getFrontDirection (line ~str r0,[sp]) stepping x until object_getPanelParameters
+  returns a panel whose flags AND the per-alliance mask (0x4000000/0x8000000 from off_80BE4C8) is nonzero, then
+  proposes target = anchor_x + 2*step, y = anchor_y, validating with checkPanelParameters(r2=0x10, mask=0xF800000).
+  If that fails, it falls back to column 6/1 at original y (mov r0,#6 / mov r0,#1), then (0,0). The proposal correctly
+  describes this. However, naming ''battle_findLandingPanelAhead'' is acceptable but ''object'' prefix fits since
+  it operates on a battle object via r5.'
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -127,11 +122,15 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Scans forward from a battle object''s panel to find an alliance-flagged anchor panel,
-    then validates the panel one step past it as a landing/placement spot, falling back to a fixed column
-    (6 or 1) at the object''s row.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Scans forward from a battle object''s panel to find an alliance-flagged anchor panel, then validates the
+    panel one step past it as a landing/placement spot, falling back to a fixed column (6 or 1) at the object''s
+    row.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BE434

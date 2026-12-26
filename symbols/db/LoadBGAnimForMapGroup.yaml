@@ -4,27 +4,26 @@ kind: function
 status: confirmed
 summary: 'Loads the background animation for the current map group: for internet map groups (GameState.MapGroup
   0x80 and above) it calls the loader at index MapGroup - 0x80 of InternetLoadBGAnimJumptable.'
-details: 'The summary before the check on recorded calls (2026-12-25): Loads the background animation
-  for the current map group through a jump table, but only for map groups at or above INTERNET_MAP_GROUP_START.
-  Lower map groups return without doing anything.
+details: 'The summary before the check on recorded calls (2026-12-25): Loads the background animation for the current
+  map group through a jump table, but only for map groups at or above INTERNET_MAP_GROUP_START. Lower map groups
+  return without doing anything.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Lower map groups return without
-  doing anything.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Lower map groups return without doing
+  anything.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map group from the game state and compares it with INTERNET_MAP_GROUP_START.
-    If the group is lower, it branches straight to the return. Otherwise it subtracts the start value,
-    scales the index by 4, loads a handler from InternetLoadBGAnimJumptable, and calls it. The real-world
-    branch never calls anything.
+  detail: The function reads the map group from the game state and compares it with INTERNET_MAP_GROUP_START. If
+    the group is lower, it branches straight to the return. Otherwise it subtracts the start value, scales the index
+    by 4, loads a handler from InternetLoadBGAnimJumptable, and calls it. The real-world branch never calls anything.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim, a cutscene command
-    with a name that fits loading map graphics and background animations. This supports the reading of
-    the function as a BG animation loader.
+  detail: The only listed caller is MapScriptCutsceneCmd_load_map_gfx_anims_bg_anim, a cutscene command with a name
+    that fits loading map graphics and background animations. This supports the reading of the function as a BG
+    animation loader.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'LoadBGAnimForMapGroup' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_1_0.s, bn6f/asm/map_script_cutscene.s, bn6f/include/bytecode/cutscene_script.inc,
     bn6f/include/bytecode/map_script.inc'
@@ -40,27 +39,25 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: At or above the threshold it indexes InternetLoadBGAnimJumptable by (MapGroup - INTERNET_MAP_GROUP_START)
-    * 4 and calls the loader found there. The C mirrors this exactly in load_bg_anim_for_map_group and
-    call_internet_bg_anim_loader.
+    * 4 and calls the loader found there. The C mirrors this exactly in load_bg_anim_for_map_group and call_internet_bg_anim_loader.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller is described as reloading the background animation for the map the player is on,
-    using the map group and map number from the game state. This fits the meaning. The summary's phrase
-    'real-world groups' is not shown by the context, so the wording should stay at the threshold level.
+  detail: The caller is described as reloading the background animation for the map the player is on, using the
+    map group and map number from the game state. This fits the meaning. The summary's phrase 'real-world groups'
+    is not shown by the context, so the wording should stay at the threshold level.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check LoadBGAnimForMapGroup
-  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; scn_w4m_cs_ug 1
   predictions:
   - when: calls(PavilionComp_LoadBGAnim) > 0
@@ -71,9 +68,9 @@ evidence:
     then: GameState.MapGroup >= 0x80
     round: 2
 open_questions:
-- The handlers in InternetLoadBGAnimJumptable are not in the context, so the exact animations loaded are
-  unknown. Why real-world groups get no BG animation load is also unknown. loc_80351A2 is only the internal
-  branch target of this same function, so it adds no separate evidence.
+- The handlers in InternetLoadBGAnimJumptable are not in the context, so the exact animations loaded are unknown.
+  Why real-world groups get no BG animation load is also unknown. loc_80351A2 is only the internal branch target
+  of this same function, so it adds no separate evidence.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,8 +87,12 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Loads the background animation for the current map group through a jump table, but only
-    for map groups at or above INTERNET_MAP_GROUP_START. Lower map groups return without doing anything.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Loads the background animation for the current map group through a jump table, but only for map groups
+    at or above INTERNET_MAP_GROUP_START. Lower map groups return without doing anything.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

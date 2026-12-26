@@ -4,30 +4,29 @@ kind: function
 previous_names:
 - sub_8087140
 status: confirmed
-summary: Returns in r0 the byte at offset 0x13 of the player object that the game state points to (the
-  overworld player object's StepIncrement field). It only reads memory.
+summary: Returns in r0 the byte at offset 0x13 of the player object that the game state points to (the overworld
+  player object's StepIncrement field). It only reads memory.
 interface: () -> r0 = u8 PanelY
 details: "Reads the Toolkit pointer (r10) and follows Toolkit.GameStatePtr... no, follows\n  Toolkit.BattleStatePtr\
-  \ path differently. Code does:\n    r1 = [r10 + 0x3C]            ; r10 always the Toolkit; offset 0x3C\
-  \ = GameStatePtr\n    r1 = [r1 + 0x18]             ; GameState.CurBattleDataPtr (loc=0x1c? actually\
-  \ loc=0x18? struct shows 0x1c; the 0x18 here is a per-battle sub-struct)\n    r4 = ldrb [r1 + 0x13]\
-  \        ; u8 PanelY at +0x13\n  Returns the byte in r0. The two-step indirection (Toolkit -> something\
-  \ -> AIData)\n  means the \"something\" is a BattleObject whose AIData is read at offset 0x13. Given\n\
-  \  AIData has Unk_13 at 0x13 with a u8_arr slot above it and BeastOutAPwrAtk at 0x11,\n  this is a quick\
-  \ read of the AIData byte that callers (e.g. beast-SP AI dispatcher\n  sub_8086EA8) want to consult\
-  \ as the current action panel Y.\n  No writes, only r4 is preserved around the call; pure read.\n\n\
-  The summary before the check on recorded calls (2026-12-25): Returns AIData.PanelY (offset 0x13) of\
-  \ the BattleObject pointed to by the Toolkit's current actor slot\n"
+  \ path differently. Code does:\n    r1 = [r10 + 0x3C]            ; r10 always the Toolkit; offset 0x3C = GameStatePtr\n\
+  \    r1 = [r1 + 0x18]             ; GameState.CurBattleDataPtr (loc=0x1c? actually loc=0x18? struct shows 0x1c;\
+  \ the 0x18 here is a per-battle sub-struct)\n    r4 = ldrb [r1 + 0x13]        ; u8 PanelY at +0x13\n  Returns\
+  \ the byte in r0. The two-step indirection (Toolkit -> something -> AIData)\n  means the \"something\" is a BattleObject\
+  \ whose AIData is read at offset 0x13. Given\n  AIData has Unk_13 at 0x13 with a u8_arr slot above it and BeastOutAPwrAtk\
+  \ at 0x11,\n  this is a quick read of the AIData byte that callers (e.g. beast-SP AI dispatcher\n  sub_8086EA8)\
+  \ want to consult as the current action panel Y.\n  No writes, only r4 is preserved around the call; pure read.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Returns AIData.PanelY (offset 0x13) of the BattleObject\
+  \ pointed to by the Toolkit's current actor slot\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r4,lr}` / `pop {r4,pc}` — leaf function, no stack frame beyond saved r4 - `mov r1,
-    r10` then `ldr r1, [r1,#0x3c]` — pulls a pointer out of the Toolkit at slot 0x3C (GameStatePtr) -
-    `ldr r1, [r1,#0x18]` — dereferences GameState -> CurBattleDataPtr (offset 0x1c in struct, but here
-    treated as 0x18; likely an inner per-actor struct view where the battle-actor list starts earlier)
-    - `ldrb r4, [r1,#0x13]` — reads a single byte at offset 0x13 - `mov r0, r4` — returns that byte -
-    Only caller is sub_8086EA8 (Beast/SP AI dispatch), which iterates per-actor sub-states - 40 captured
-    calls; exit r0=0 in 2 cases (r1==0 chain) and r0=2 in 38 cases, consistent with reading a panel Y'
+  detail: '- `push {r4,lr}` / `pop {r4,pc}` — leaf function, no stack frame beyond saved r4 - `mov r1, r10` then
+    `ldr r1, [r1,#0x3c]` — pulls a pointer out of the Toolkit at slot 0x3C (GameStatePtr) - `ldr r1, [r1,#0x18]`
+    — dereferences GameState -> CurBattleDataPtr (offset 0x1c in struct, but here treated as 0x18; likely an inner
+    per-actor struct view where the battle-actor list starts earlier) - `ldrb r4, [r1,#0x13]` — reads a single byte
+    at offset 0x13 - `mov r0, r4` — returns that byte - Only caller is sub_8086EA8 (Beast/SP AI dispatch), which
+    iterates per-actor sub-states - 40 captured calls; exit r0=0 in 2 cases (r1==0 chain) and r0=2 in 38 cases,
+    consistent with reading a panel Y'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08087140
@@ -43,14 +42,13 @@ evidence:
   result: beastsp, maps
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiGetCurActionPanelY_8087140
-  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -60,9 +58,9 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- Exact role of offset 0x13 inside the chained pointer isn't fully provable from this function alone;
-  could be AIData.Unk_13, AIData-related flag, or AIData+0x13 view of BattleObject. Tracking what sub_8086EA8
-  does with the returned value (compared against what panel coords?) would settle it.
+- Exact role of offset 0x13 inside the chained pointer isn't fully provable from this function alone; could be AIData.Unk_13,
+  AIData-related flag, or AIData+0x13 view of BattleObject. Tracking what sub_8086EA8 does with the returned value
+  (compared against what panel coords?) would settle it.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -75,8 +73,11 @@ changes:
   where: bn6f 48692679
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns AIData.PanelY (offset 0x13) of the BattleObject pointed to by the Toolkit''s
-    current actor slot'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns AIData.PanelY (offset 0x13) of the BattleObject pointed to by the Toolkit''s current actor slot'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

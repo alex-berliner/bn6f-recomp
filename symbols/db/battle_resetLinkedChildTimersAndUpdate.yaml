@@ -2,23 +2,22 @@ name: battle_resetLinkedChildTimersAndUpdate
 address: '0x08110518'
 kind: function
 status: confirmed
-summary: 'Per-frame update wrapper for a battle object: in phase 0 it first zeros the object''s word at
-  +0x68, sets the timers of its linked child objects (pointers at +0x6c and +0x64, when non-null) to 8
-  and clears those pointers. It then always runs battle_objectUpdateDispatchPhase.'
-interface: (r0 unused; r5 = battle object pointer) -> tail-calls battle_objectUpdateDispatchPhase; no
-  meaningful return of its own
-details: 'Reads oBattleObject_CurPhase from the object in r5; when it is 0 it stores 0 into the object''s
-  own ExtraVars+8 (its wait/counter field) and then, for each of the pointers at ExtraVars+0xc and ExtraVars+4,
-  if non-null calls battle_ResetObjectTimerTo8 on that linked object (writing 8 to its +8 timer) and nulls
-  the pointer, making the reset one-shot per stored link. It then tail-calls the standard phase dispatch
-  so the object''s current-phase handler still runs every frame. ExtraVars+4 and +0xc thus look like references
-  to companion/child battle objects (e.g. spawned parts) whose wait timers must be re-armed when this
-  object restarts its phase cycle.
+summary: 'Per-frame update wrapper for a battle object: in phase 0 it first zeros the object''s word at +0x68, sets
+  the timers of its linked child objects (pointers at +0x6c and +0x64, when non-null) to 8 and clears those pointers.
+  It then always runs battle_objectUpdateDispatchPhase.'
+interface: (r0 unused; r5 = battle object pointer) -> tail-calls battle_objectUpdateDispatchPhase; no meaningful
+  return of its own
+details: 'Reads oBattleObject_CurPhase from the object in r5; when it is 0 it stores 0 into the object''s own ExtraVars+8
+  (its wait/counter field) and then, for each of the pointers at ExtraVars+0xc and ExtraVars+4, if non-null calls
+  battle_ResetObjectTimerTo8 on that linked object (writing 8 to its +8 timer) and nulls the pointer, making the
+  reset one-shot per stored link. It then tail-calls the standard phase dispatch so the object''s current-phase
+  handler still runs every frame. ExtraVars+4 and +0xc thus look like references to companion/child battle objects
+  (e.g. spawned parts) whose wait timers must be re-armed when this object restarts its phase cycle.
 
 
-  The summary before the check on recorded calls (2026-12-25): Phase-0 reset wrapper that zeros the object''s
-  own ExtraVars+8 counter, resets the timers of up to two linked child battle objects (ExtraVars+0xc,
-  +4) to 8 and nulls those pointers, then always tail-calls battle_objectUpdateDispatchPhase.
+  The summary before the check on recorded calls (2026-12-25): Phase-0 reset wrapper that zeros the object''s own
+  ExtraVars+8 counter, resets the timers of up to two linked child battle objects (ExtraVars+0xc, +4) to 8 and nulls
+  those pointers, then always tail-calls battle_objectUpdateDispatchPhase.
 
   '
 evidence:
@@ -26,32 +25,30 @@ evidence:
   date: '2026-10-18'
   detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; cmp r0,#0; bne — reset block only on phase 0; str r0,[r5,#oBattleObject_ExtraVars+8]
     — clears own counter field; ldr r0,[r5,#oBattleObject_ExtraVars+0xc]; cmp #0; beq; bl battle_ResetObjectTimerTo8
-    — null-checked linked object whose timer is reset; same pattern for ExtraVars+4, then both pointers
-    stored back as 0 — one-shot clearing; tail bl battle_objectUpdateDispatchPhase_80165C2 — this is a
-    per-frame update handler'
+    — null-checked linked object whose timer is reset; same pattern for ExtraVars+4, then both pointers stored back
+    as 0 — one-shot clearing; tail bl battle_objectUpdateDispatchPhase_80165C2 — this is a per-frame update handler'
   refs:
   - bn6f/asm/asm32.s:5131
   - 0x080C4072 battle_ResetObjectTimerTo8_80C4072
   - 0x080165C2 battle_objectUpdateDispatchPhase_80165C2
   reproduce: python3 tools/asmcat.py 0x08110518
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: on CurPhase==0 it clears ExtraVars+8, then nulls and resets +0xc and +4 pointers
-    to 8. However, the proposed name ''battle_updateResetLinkedObjectTimers'' oversells the function —
-    it doesn''t just reset linked timers; it also zeroes its own counter and is unconditionally tail-called
-    as the object''s phase dispatcher wrapper. A name reflecting the wrapper/reset nature is more accurate.
-    The summary''s ''before running the normal phase dispatcher'' is correct since the dispatcher is always
-    called.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: on CurPhase==0 it clears ExtraVars+8, then nulls and resets +0xc and +4 pointers to 8. However, the
+    proposed name ''battle_updateResetLinkedObjectTimers'' oversells the function — it doesn''t just reset linked
+    timers; it also zeroes its own counter and is unconditionally tail-called as the object''s phase dispatcher
+    wrapper. A name reflecting the wrapper/reset nature is more accurate. The summary''s ''before running the normal
+    phase dispatcher'' is correct since the dispatcher is always called.; run wf investigate investigate-20261018-200615;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_resetLinkedChildTimersAndUpdate
-  result: 5 predictions held on every call that met their condition (13 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (13 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2 35; beastsp_r2b 1 2 3 35; beastsp_r6 1 2 3 35 69 137
   predictions:
   - when: '1'
@@ -72,14 +69,13 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- No known callers, so the identity of the linked objects stored at ExtraVars+4/+0xc (child parts? other
-  entities?) and which game object uses this handler is unknown
-- 'The code matches: on CurPhase==0 it clears ExtraVars+8, then nulls and resets +0xc and +4 pointers
-  to 8. However, the proposed name ''battle_updateResetLinkedObjectTimers'' oversells the function — it
-  doesn''t just reset linked timers; it also zeroes its own counter and is unconditionally tail-called
-  as the object''s phase dispatcher wrapper. A name reflecting the wrapper/reset nature is more accurate.
-  The summary''s ''before running the normal phase dispatcher'' is correct since the dispatcher is always
-  called.'
+- No known callers, so the identity of the linked objects stored at ExtraVars+4/+0xc (child parts? other entities?)
+  and which game object uses this handler is unknown
+- 'The code matches: on CurPhase==0 it clears ExtraVars+8, then nulls and resets +0xc and +4 pointers to 8. However,
+  the proposed name ''battle_updateResetLinkedObjectTimers'' oversells the function — it doesn''t just reset linked
+  timers; it also zeroes its own counter and is unconditionally tail-called as the object''s phase dispatcher wrapper.
+  A name reflecting the wrapper/reset nature is more accurate. The summary''s ''before running the normal phase
+  dispatcher'' is correct since the dispatcher is always called.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -92,11 +88,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Phase-0 reset wrapper that zeros the object''s own ExtraVars+8 counter, resets the timers
-    of up to two linked child battle objects (ExtraVars+0xc, +4) to 8 and nulls those pointers, then always
-    tail-calls battle_objectUpdateDispatchPhase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Phase-0 reset wrapper that zeros the object''s own ExtraVars+8 counter, resets the timers of up to two
+    linked child battle objects (ExtraVars+0xc, +4) to 8 and nulls those pointers, then always tail-calls battle_objectUpdateDispatchPhase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8110518

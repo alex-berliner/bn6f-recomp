@@ -2,70 +2,64 @@ name: object_refreshAnimStateFromFlags
 address: '0x0811891C'
 kind: function
 status: confirmed
-summary: 'Refreshes a menu-style sprite object: sets its first byte to 1 or 0x23 according to bit 0x80
-  of the flag word at 2009F38, sets the animation index at [r5+0xc] to 2 if the data record''s byte at
-  +0x10 is nonzero, otherwise to 0 or 1 after an item flag check, and eases the linked record toward its
-  slot, leaving 0 or 1 at [r6+0xd]. The sprite animation is set and loaded only when the new index differs
-  from the cached one at [r5+0xd].'
-interface: (r5 = state struct ptr, r6 = object data ptr) -> r0 = sprite_loadAnimationData result path;
-  writes state byte to [r5], new anim index to [r5+0xc], old-index flag to [r6+0xd]; no return value used
-details: 'First it tests event flag 0x80 via chatbox_mask_eFlags2009F38 and stores 1 (flag set) or 0x23
-  (flag clear) to [r5], a state byte that likely drives a later dialogue/state machine. It then computes
-  an animation selector r7: 2 if [r6+0x10] is nonzero, else 1 if battle_checkItemFlagFor_813B9B4([r6+0x28],
-  [r6+0x2c]) finds a set entry in the 0x200414c item-flag array, else 0; the result is saved to [r5+0xc].
-  It calls sub_8118AB0, normalizing its truthiness into 0/1 stored at [r6+0xd], which acts as the object''s
-  current animation index. If the freshly chosen index differs from the current one, it calls sprite_setAnimation
-  with the new index and sprite_loadAnimationData to apply the change; otherwise it returns without touching
-  the sprite. The pattern is a per-frame/tick ''refresh my sprite from world state'' routine for one interactive
-  map object.
+summary: 'Refreshes a menu-style sprite object: sets its first byte to 1 or 0x23 according to bit 0x80 of the flag
+  word at 2009F38, sets the animation index at [r5+0xc] to 2 if the data record''s byte at +0x10 is nonzero, otherwise
+  to 0 or 1 after an item flag check, and eases the linked record toward its slot, leaving 0 or 1 at [r6+0xd]. The
+  sprite animation is set and loaded only when the new index differs from the cached one at [r5+0xd].'
+interface: (r5 = state struct ptr, r6 = object data ptr) -> r0 = sprite_loadAnimationData result path; writes state
+  byte to [r5], new anim index to [r5+0xc], old-index flag to [r6+0xd]; no return value used
+details: 'First it tests event flag 0x80 via chatbox_mask_eFlags2009F38 and stores 1 (flag set) or 0x23 (flag clear)
+  to [r5], a state byte that likely drives a later dialogue/state machine. It then computes an animation selector
+  r7: 2 if [r6+0x10] is nonzero, else 1 if battle_checkItemFlagFor_813B9B4([r6+0x28], [r6+0x2c]) finds a set entry
+  in the 0x200414c item-flag array, else 0; the result is saved to [r5+0xc]. It calls sub_8118AB0, normalizing its
+  truthiness into 0/1 stored at [r6+0xd], which acts as the object''s current animation index. If the freshly chosen
+  index differs from the current one, it calls sprite_setAnimation with the new index and sprite_loadAnimationData
+  to apply the change; otherwise it returns without touching the sprite. The pattern is a per-frame/tick ''refresh
+  my sprite from world state'' routine for one interactive map object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Reads an event-flag bit, an inline data
-  flag and the item-flag table to compute a state byte and an animation index; updates the sprite only
-  when the new index differs from the cached one.
+  The summary before the check on recorded calls (2026-12-25): Reads an event-flag bit, an inline data flag and
+  the item-flag table to compute a state byte and an animation index; updates the sprite only when the new index
+  differs from the cached one.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: which of animation 0 or 1
-  is picked from the item flag result; storing that 0/1 result at [r6+0xd] (only that the byte ends as
-  0 or 1).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: which of animation 0 or 1 is picked
+  from the item flag result; storing that 0/1 result at [r6+0xd] (only that the byte ends as 0 or 1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'chatbox_mask_eFlags2009F38(0x80) selects between storing 1 and 0x23 into [r5] (loc_811892A);
-    anim selector: [r6+0x10] -> 2, else battle_checkItemFlagFor([r6+0x28],[r6+0x2c]) -> 1, else 0, stored
-    at [r5+0xc]; result of sub_8118AB0 normalized to 0/1 and written to [r6+0xd] as the current index;
-    cmp [r5+0xc], [r5+0xd]; on mismatch calls sprite_setAnimation then sprite_loadAnimationData, i.e.
-    anim change on state transition only'
+  detail: 'chatbox_mask_eFlags2009F38(0x80) selects between storing 1 and 0x23 into [r5] (loc_811892A); anim selector:
+    [r6+0x10] -> 2, else battle_checkItemFlagFor([r6+0x28],[r6+0x2c]) -> 1, else 0, stored at [r5+0xc]; result of
+    sub_8118AB0 normalized to 0/1 and written to [r6+0xd] as the current index; cmp [r5+0xc], [r5+0xd]; on mismatch
+    calls sprite_setAnimation then sprite_loadAnimationData, i.e. anim change on state transition only'
   refs:
   - bn6f/asm/asm32.s:21820
   - 0x0813B9B4 battle_checkItemFlagFor_813B9B4
   - 0x08045F3C chatbox_mask_eFlags2009F38
   - 0x080026A4 sprite_loadAnimationData
   reproduce: python3 tools/asmcat.py 0x0811891C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary direction is mostly correct, but several details are wrong. The new anim index is written
-    to [r5+0xc] (matches), but the ''old index'' is read from [r5+0xd] not [r6+0xd] — [r6+0xd] is where
-    the normalized sub_8118AB0 result is stored as the comparison value, while the code does `cmp r0,
-    r1` with r0=[r5+0xc] and r1=[r5+0xd], so the ''old index'' is at r5+0xd. Also r7 starts as 0 and is
-    set to 2 when [r6+0x10]!=0, else 1 if battle_checkItemFlagFor_813B9B4 returns nonzero — that is correct.
-    The initial event-flag block writes 1 to [r5] when bit 0x80 is set and 0x23 when clear (mov r4,#1
-    / mov r4,#0x23). State struct is r5, object ptr is r6.; run wf investigate investigate-20261018-230610;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    direction is mostly correct, but several details are wrong. The new anim index is written to [r5+0xc] (matches),
+    but the ''old index'' is read from [r5+0xd] not [r6+0xd] — [r6+0xd] is where the normalized sub_8118AB0 result
+    is stored as the comparison value, while the code does `cmp r0, r1` with r0=[r5+0xc] and r1=[r5+0xd], so the
+    ''old index'' is at r5+0xd. Also r7 starts as 0 and is set to 2 when [r6+0x10]!=0, else 1 if battle_checkItemFlagFor_813B9B4
+    returns nonzero — that is correct. The initial event-flag block writes 1 to [r5] when bit 0x80 is set and 0x23
+    when clear (mov r4,#1 / mov r4,#0x23). State struct is r5, object ptr is r6.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_refreshAnimStateFromFlags
-  result: 6 predictions held on every call that met their condition (22 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r11 119 122; beastsp_r2b 1 4 11 12 14 65 68 122; beastsp_r6 1 2 26 27 29 60 63 85; beastsp_r8
-    2 4 34 36
+  result: 6 predictions held on every call that met their condition (22 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r11 119 122; beastsp_r2b 1 4 11 12 14 65 68 122; beastsp_r6 1 2 26 27 29 60 63 85; beastsp_r8 2
+    4 34 36
   predictions:
   - when: '1'
     then: arg(chatbox_mask_eFlags2009F38,0) == 0x80 and after(u8(r5)) == (1 if result(chatbox_mask_eFlags2009F38,0)
@@ -82,8 +76,8 @@ evidence:
     then: calls(submenu_easeLinkedRecordToSlot_8118AB0) == 1 and after(u8(r6+0xd)) in [0,1]
     round: 2
   - when: '1'
-    then: calls(sprite_setAnimation) == (after(u8(r5+0xc)) != u8(r5+0xd)) and calls(sprite_loadAnimationData)
-      == calls(sprite_setAnimation)
+    then: calls(sprite_setAnimation) == (after(u8(r5+0xc)) != u8(r5+0xd)) and calls(sprite_loadAnimationData) ==
+      calls(sprite_setAnimation)
     round: 2
   - when: calls(sprite_setAnimation) == 1
     then: arg(sprite_setAnimation,0) == after(u8(r5+0xc))
@@ -92,13 +86,12 @@ open_questions:
 - No known caller, so which map object/NPC uses this and the meaning of the 0x23 state byte are unconfirmed
 - sub_8118AB0 is unknown; its return decides the base animation index and may reveal the object type
 - Whether [r5] (the 1/0x23 byte) is a dialogue-state or a separate sprite state needs caller context
-- The summary direction is mostly correct, but several details are wrong. The new anim index is written
-  to [r5+0xc] (matches), but the 'old index' is read from [r5+0xd] not [r6+0xd] — [r6+0xd] is where the
-  normalized sub_8118AB0 result is stored as the comparison value, while the code does `cmp r0, r1` with
-  r0=[r5+0xc] and r1=[r5+0xd], so the 'old index' is at r5+0xd. Also r7 starts as 0 and is set to 2 when
-  [r6+0x10]!=0, else 1 if battle_checkItemFlagFor_813B9B4 returns nonzero — that is correct. The initial
-  event-flag block writes 1 to [r5] when bit 0x80 is set and 0x23 when clear (mov r4,#1 / mov r4,#0x23).
-  State struct is r5, object ptr is r6.
+- The summary direction is mostly correct, but several details are wrong. The new anim index is written to [r5+0xc]
+  (matches), but the 'old index' is read from [r5+0xd] not [r6+0xd] — [r6+0xd] is where the normalized sub_8118AB0
+  result is stored as the comparison value, while the code does `cmp r0, r1` with r0=[r5+0xc] and r1=[r5+0xd], so
+  the 'old index' is at r5+0xd. Also r7 starts as 0 and is set to 2 when [r6+0x10]!=0, else 1 if battle_checkItemFlagFor_813B9B4
+  returns nonzero — that is correct. The initial event-flag block writes 1 to [r5] when bit 0x80 is set and 0x23
+  when clear (mov r4,#1 / mov r4,#0x23). State struct is r5, object ptr is r6.
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -111,10 +104,14 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Reads an event-flag bit, an inline data flag and the item-flag table to compute a state
-    byte and an animation index; updates the sprite only when the new index differs from the cached one.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Reads an event-flag bit, an inline data flag and the item-flag table to compute a state byte and an animation
+    index; updates the sprite only when the new index differs from the cached one.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_811891C

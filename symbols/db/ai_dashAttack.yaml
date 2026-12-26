@@ -2,65 +2,63 @@ name: ai_dashAttack
 address: '0x080F50E2'
 kind: function
 status: confirmed
-summary: 'Boss AI dash attack step: the first call sets the charge animation and a delay, and when the
-  delay runs out it launches the dash, with a dash animation and sound, attack collision data carrying
-  the attack''s damage, a counter window, and a horizontal velocity in the object''s front direction.'
+summary: 'Boss AI dash attack step: the first call sets the charge animation and a delay, and when the delay runs
+  out it launches the dash, with a dash animation and sound, attack collision data carrying the attack''s damage,
+  a counter window, and a horizontal velocity in the object''s front direction.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = 0; updates object velocity/anim/collision
-details: 'This is a two-phase state machine keyed on oAIAttackVars_AttackElement. On the first call (element
-  == 0) it stores 4 as a ''charging'' state, plays animation 0x12 (charge-up) on the object, and copies
-  oAIAttackVars_AttackBoost2 into oAIAttackVars_StepTimer as the charge delay. On subsequent calls it
-  decrements that timer; when it expires it switches to animation 0x13 (dash), plays sound 0x64, sets
-  up collision data with type args (0x53, 2, 3), writes oAIAttackVars_Damage into the collision record
-  (low half as SelfDamage, high byte into StaminaDamageCounterDisabler), sets OBJECT_FLAGS_CANNOT_SLIDE,
-  then reads the +1/-1 facing via object_getFrontDirection and multiplies it by a per-difficulty speed
-  from byte_80F5158 indexed by oAIAttackVars_AttackVariant (speeds 7/8/9/9), storing it as XVelocity with
-  YVelocity = 0. Finally it zeroes a scratch timer, requests 12 frames of counter time via object_setCounterTime,
+details: 'This is a two-phase state machine keyed on oAIAttackVars_AttackElement. On the first call (element ==
+  0) it stores 4 as a ''charging'' state, plays animation 0x12 (charge-up) on the object, and copies oAIAttackVars_AttackBoost2
+  into oAIAttackVars_StepTimer as the charge delay. On subsequent calls it decrements that timer; when it expires
+  it switches to animation 0x13 (dash), plays sound 0x64, sets up collision data with type args (0x53, 2, 3), writes
+  oAIAttackVars_Damage into the collision record (low half as SelfDamage, high byte into StaminaDamageCounterDisabler),
+  sets OBJECT_FLAGS_CANNOT_SLIDE, then reads the +1/-1 facing via object_getFrontDirection and multiplies it by
+  a per-difficulty speed from byte_80F5158 indexed by oAIAttackVars_AttackVariant (speeds 7/8/9/9), storing it as
+  XVelocity with YVelocity = 0. Finally it zeroes a scratch timer, requests 12 frames of counter time via object_setCounterTime,
   and sets oAIAttackVars_HitElement = 0xC.
 
 
-  The summary before the check on recorded calls (2026-12-25): Boss AI attack step: first call arms a
-  charged dash (charge animation + delay), and on later calls executes the dash — dash sound, attack collision
-  setup, self-damage cost, horizontal velocity toward the player scaled by AI difficulty.
+  The summary before the check on recorded calls (2026-12-25): Boss AI attack step: first call arms a charged dash
+  (charge animation + delay), and on later calls executes the dash — dash sound, attack collision setup, self-damage
+  cost, horizontal velocity toward the player scaled by AI difficulty.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: speed chosen by the attack
-  variant (only one launch call, so the different variants were not exercised); the delay counting down
-  while it has not yet run out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: speed chosen by the attack variant (only
+  one launch call, so the different variants were not exercised); the delay counting down while it has not yet run
+  out.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: Element==0 branch only stores state 4, anim 0x12 and the timer, so it is the attack's wind-up
-    phase; Timer-expiry branch plays sound 0x64 and sets anim 0x13 — the dash execution frame; object_getFrontDirection
-    result is multiplied by byte_80F5158[AiDifficultyTier] and stored to oBattleObject_XVelocity, a directional
-    dash speed; object_updateCollisionData with args (0x53,2,3) plus SelfDamage write and OBJECT_FLAGS_CANNOT_SLIDE
-    is contact-damage setup for a moving attack; Called only from the battlesweep AI route with no direct
-    callers seen, consistent with a shared boss attack handler
+  detail: Element==0 branch only stores state 4, anim 0x12 and the timer, so it is the attack's wind-up phase; Timer-expiry
+    branch plays sound 0x64 and sets anim 0x13 — the dash execution frame; object_getFrontDirection result is multiplied
+    by byte_80F5158[AiDifficultyTier] and stored to oBattleObject_XVelocity, a directional dash speed; object_updateCollisionData
+    with args (0x53,2,3) plus SelfDamage write and OBJECT_FLAGS_CANNOT_SLIDE is contact-damage setup for a moving
+    attack; Called only from the battlesweep AI route with no direct callers seen, consistent with a shared boss
+    attack handler
   refs:
   - bn6f/asm/asm31.s:130130
   - 0x080005CC PlaySoundEffect
   - 0x0800E2CA object_getFrontDirection
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080F50E2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dashAttack
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 43 44 86
   predictions:
   - when: calls(PlaySoundEffect) >= 1
-    then: after(BattleObject(r5).XVelocity) == (signed(result(object_getFrontDirection, 0), 32) * (0x70000
-      if AIAttackVars(r7).AttackVariant == 0 else 0x80000 if AIAttackVars(r7).AttackVariant == 1 else
-      0x90000)) & 0xFFFFFFFF and after(BattleObject(r5).YVelocity) == 0
+    then: after(BattleObject(r5).XVelocity) == (signed(result(object_getFrontDirection, 0), 32) * (0x70000 if AIAttackVars(r7).AttackVariant
+      == 0 else 0x80000 if AIAttackVars(r7).AttackVariant == 1 else 0x90000)) & 0xFFFFFFFF and after(BattleObject(r5).YVelocity)
+      == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x12 and after(AIAttackVars(r7).StepTimer)
@@ -75,9 +73,8 @@ evidence:
       3) == 3
     round: 2
   - when: calls(PlaySoundEffect) >= 1
-    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == AIAttackVars(r7).Damage
-      and after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler) == AIAttackVars(r7).ExtraDamage
-      & 0xFF
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == AIAttackVars(r7).Damage and after(CollisionData(BattleObject(r5).CollisionDataPtr).StaminaDamageCounterDisabler)
+      == AIAttackVars(r7).ExtraDamage & 0xFF
     round: 2
   - when: calls(PlaySoundEffect) >= 1
     then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0xC
@@ -85,8 +82,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which boss uses this routine and which element/anim 0x13 corresponds to visually — a caller mapping
-  attack IDs would confirm
+- Which boss uses this routine and which element/anim 0x13 corresponds to visually — a caller mapping attack IDs
+  would confirm
 - Exact meaning of collision type 0x53 and HitElement value 0xC
 sources:
 - wf investigate investigate-20261018-155607
@@ -100,11 +97,15 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Boss AI attack step: first call arms a charged dash (charge animation + delay), and on
-    later calls executes the dash — dash sound, attack collision setup, self-damage cost, horizontal velocity
-    toward the player scaled by AI difficulty.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Boss AI attack step: first call arms a charged dash (charge animation + delay), and on later calls executes
+    the dash — dash sound, attack collision setup, self-damage cost, horizontal velocity toward the player scaled
+    by AI difficulty.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F50E2

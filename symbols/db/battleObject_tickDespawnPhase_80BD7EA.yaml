@@ -2,55 +2,54 @@ name: battleObject_tickDespawnPhase_80BD7EA
 address: '0x080BD7EA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickDespawnPhase_80BD7EA. Final phase of a battle object: on its
-  first call it starts animation 4, passes ExtraWord68 to battle_resetObjectPhaseCounter_80B8E58 and sets
-  Timer to 4. Every call, the first included, counts Timer down, and when it drops below zero the object
-  is hidden and put into the destroy state.'
+summary: 'Proposed name: battleObject_tickDespawnPhase_80BD7EA. Final phase of a battle object: on its first call
+  it starts animation 4, passes ExtraWord68 to battle_resetObjectPhaseCounter_80B8E58 and sets Timer to 4. Every
+  call, the first included, counts Timer down, and when it drops below zero the object is hidden and put into the
+  destroy state.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickDespawnPhase_80BD7EA.
-  Final phase of a battle object: plays the despawn animation, counts a timer down, and destroys the object
-  when the timer runs out.
+  Final phase of a battle object: plays the despawn animation, counts a timer down, and destroys the object when
+  the timer runs out.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD7EA(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry the code sets CurAnim to 4 and calls battle_resetObjectPhaseCounter_80B8E58,
-    then sets a countdown timer and marks the phase initialized.
+  detail: On first entry the code sets CurAnim to 4 and calls battle_resetObjectPhaseCounter_80B8E58, then sets
+    a countdown timer and marks the phase initialized.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each later call decrements the timer, and when it goes negative the code clears flag 0x02 and
-    sets CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY.
+  detail: Each later call decrements the timer, and when it goes negative the code clears flag 0x02 and sets CurStateActionPhaseAndPhaseInitialized
+    to CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchCurPhaseByParam1 dispatches the current phase and refers to this function, which
-    fits a last phase in the phase chain.
+  detail: battle_dispatchCurPhaseByParam1 dispatches the current phase and refers to this function, which fits a
+    last phase in the phase chain.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD7EA|battleObject_tickDespawnPhase_80BD7EA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD7EA|battleObject_tickDespawnPhase_80BD7EA' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickDespawnPhase_80BD7EA
-  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 4 9 10; scn_w4b_r9_c111 1 2 3 4 9 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -76,8 +75,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The meaning of the 4 used as animation and timer value is taken from the code only, and it is not confirmed
-  which animation index 4 is.
+- The meaning of the 4 used as animation and timer value is taken from the code only, and it is not confirmed which
+  animation index 4 is.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,10 +89,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickDespawnPhase_80BD7EA. Final phase of a battle object:
-    plays the despawn animation, counts a timer down, and destroys the object when the timer runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickDespawnPhase_80BD7EA. Final phase of a battle object: plays the despawn
+    animation, counts a timer down, and destroys the object when the timer runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD7EA

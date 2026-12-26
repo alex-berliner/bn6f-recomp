@@ -2,12 +2,11 @@ name: aiCircusMan_getTierValueWithFlagBonus_80FEA08
 address: '0x080FEA08'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Computes a value for the object
-  in r5: the difficulty-tier byte from the table at 0x80FEA34 (14 in every entry), plus a term based on
-  the tier byte from the table at 0x80FEA38 (0 in every entry), plus 60 if the object flags have any bit
-  of 0xA000 set.'
-interface: 'int battle_calcObjectTimer_80FEA08(BattleObject* obj)  // in: r5=obj; out: r0=computed value;
-  clobbers r1,r2,lr,NZCV; preserves r4'
+summary: 'Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Computes a value for the object in r5: the
+  difficulty-tier byte from the table at 0x80FEA34 (14 in every entry), plus a term based on the tier byte from
+  the table at 0x80FEA38 (0 in every entry), plus 60 if the object flags have any bit of 0xA000 set.'
+interface: 'int battle_calcObjectTimer_80FEA08(BattleObject* obj)  // in: r5=obj; out: r0=computed value; clobbers
+  r1,r2,lr,NZCV; preserves r4'
 details: 'Takes a battle object pointer in r5. Looks up two entries through sub_800FE28 using
 
   indices from byte_80FEA34 (table bytes at +0 and +4 are both 0xE, so likely a
@@ -28,23 +27,22 @@ details: 'Takes a battle object pointer in r5. Looks up two entries through sub_
 
   flag word bits 0xA000.
 
-  Earlier reading by a model, judged not quite right: Computes a frame-count-like value for a battle object
-  from two lookup-table entries (the second scaled by an ExtraVars counter), plus 60 frames if certain
-  object flags are set.
+  Earlier reading by a model, judged not quite right: Computes a frame-count-like value for a battle object from
+  two lookup-table entries (the second scaled by an ExtraVars counter), plus 60 frames if certain object flags are
+  set.
 
-  Earlier reading by a model, judged not quite right: Returns in r0 a tier-table byte from byte_80FEA34
-  (the four bytes are all 14), plus a tier-table byte from byte_80FEA34+4 (all 0) times the word at r5+0x6C,
-  plus 60 if the object''s flags have any bit of 0xA000 set.
+  Earlier reading by a model, judged not quite right: Returns in r0 a tier-table byte from byte_80FEA34 (the four
+  bytes are all 14), plus a tier-table byte from byte_80FEA34+4 (all 0) times the word at r5+0x6C, plus 60 if the
+  object''s flags have any bit of 0xA000 set.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08.
-  Returns the byte of byte_80FEA34 for the difficulty tier of r5 (14 in all four entries), plus the tier
-  byte at byte_80FEA34+4 (0 in all four) times the word at r5+0x6C, plus 60 if the object flags have any
-  bit of 0xA000 set.
+  Returns the byte of byte_80FEA34 for the difficulty tier of r5 (14 in all four entries), plus the tier byte at
+  byte_80FEA34+4 (0 in all four) times the word at r5+0x6C, plus 60 if the object flags have any bit of 0xA000 set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: CircusMan AI; times the word
-  at r5+0x6C (the table byte is 0, so the term never contributes).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CircusMan AI; times the word at r5+0x6C
+  (the table byte is 0, so the term never contributes).
 
   '
 evidence:
@@ -54,16 +52,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80FEA08
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FEA08
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FEA08
 
     ./wf verify --function sub_80FEA08 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -84,40 +81,37 @@ evidence:
   reproduce: grep -l '^080fea08 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads two entries through sub_800FE28 from byte_80FEA34, multiplies the second
-    by the object's ExtraVars counter at +0xC, adds the first, and adds 0x3C when object_getFlag & 0xA000
-    is set.
+  detail: The function reads two entries through sub_800FE28 from byte_80FEA34, multiplies the second by the object's
+    ExtraVars counter at +0xC, adds the first, and adds 0x3C when object_getFlag & 0xA000 is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80FEB64 is the CircusMan AI attack initialization, which fills the attack vars
-    and enters the attack state, so the returned value is plausibly an attack duration.
+  detail: The caller sub_80FEB64 is the CircusMan AI attack initialization, which fills the attack vars and enters
+    the attack state, so the returned value is plausibly an attack duration.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA08|battle_calcObjectTimer_80FEA08'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA08|battle_calcObjectTimer_80FEA08' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: sub_800FE28 is called with byte_80FEA34 and again with byte_80FEA34+4. The data is 0E 0E 0E
-    0E 00 00 00 00. ldr r1,[r5,#ExtraVars+0xc]; mul r0,r1; add r4,r4,r0 adds the second byte times that
-    word to the first byte. object_getFlag, then tst with 0xA000 and beq skips add r4,#0x3c. So either
-    bit is enough.
+  detail: sub_800FE28 is called with byte_80FEA34 and again with byte_80FEA34+4. The data is 0E 0E 0E 0E 00 00 00
+    00. ldr r1,[r5,#ExtraVars+0xc]; mul r0,r1; add r4,r4,r0 adds the second byte times that word to the first byte.
+    object_getFlag, then tst with 0xA000 and beq skips add r4,#0x3c. So either bit is enough.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Two bl sub_800FE28 calls use byte_80FEA34 and byte_80FEA34+4. The bytes are 0E 0E 0E 0E 00
-    00 00 00. ldr r1, [r5,#oBattleObject_ExtraVars+0xc]; mul r0, r1; add r4, r4, r0. The C reads this
-    as ExtraWord6c. bl object_getFlag; tst r0, 0xA000; beq skips add r4, #0x3c. The result is returned
-    in r0. The only listed caller is aiCircusMan_setupStepAttackVars_80FEB64.'
+  detail: 'Two bl sub_800FE28 calls use byte_80FEA34 and byte_80FEA34+4. The bytes are 0E 0E 0E 0E 00 00 00 00.
+    ldr r1, [r5,#oBattleObject_ExtraVars+0xc]; mul r0, r1; add r4, r4, r0. The C reads this as ExtraWord6c. bl object_getFlag;
+    tst r0, 0xA000; beq skips add r4, #0x3c. The result is returned in r0. The only listed caller is aiCircusMan_setupStepAttackVars_80FEB64.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 is called with byte_80FEA34 and then byte_80FEA34+4. The second result is multiplied
-    by the word at r5+0x6C (ExtraVars+0xc) and added to the first.
+  detail: sub_800FE28 is called with byte_80FEA34 and then byte_80FEA34+4. The second result is multiplied by the
+    word at r5+0x6C (ExtraVars+0xc) and added to the first.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA08' bn6f | grep -v '// symdb:'
@@ -135,14 +129,13 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiCircusMan_getTierValueWithFlagBonus_80FEA08
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 2; scn_n_r11_aie 1; scn_r4_boss2 1
   predictions:
   - when: '1'
@@ -152,8 +145,8 @@ evidence:
     then: calls(sub_800FE28) == 2 and arg(sub_800FE28, 0) == 0x80FEA34 and any_arg(sub_800FE28, 0, 0x80FEA38)
     round: 2
   - when: '1'
-    then: out(r0) == result(sub_800FE28, 0) + u8(0x80FEA38) * u32(r5 + 0x6C) + (60 if result(object_getFlag,
-      0) & 0xA000 else 0)
+    then: out(r0) == result(sub_800FE28, 0) + u8(0x80FEA38) * u32(r5 + 0x6C) + (60 if result(object_getFlag, 0)
+      & 0xA000 else 0)
     round: 2
   - when: '1'
     then: calls(object_getFlag) == 1
@@ -195,19 +188,23 @@ changes:
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Returns the byte of byte_80FEA34
-    for the difficulty tier of r5 (14 in all four entries), plus the tier byte at byte_80FEA34+4 (0 in
-    all four) times the word at r5+0x6C, plus 60 if the object flags have any bit of 0xA000 set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Returns the byte of byte_80FEA34 for the
+    difficulty tier of r5 (14 in all four entries), plus the tier byte at byte_80FEA34+4 (0 in all four) times the
+    word at r5+0x6C, plus 60 if the object flags have any bit of 0xA000 set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- The context does not show what the word at r5+0x6C counts, what the 0xA000 flag bits mean, or what the
-  caller uses the result for.
+- The context does not show what the word at r5+0x6C counts, what the 0xA000 flag bits mean, or what the caller
+  uses the result for.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

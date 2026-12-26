@@ -2,70 +2,66 @@ name: battleObject_countPanelsAheadThenSetAction0C_80E64C4
 address: '0x080E64C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. Battle object action step:
-  on its first run (PhaseInitialized 0) it calls object_countValidPanelsAhead, during which a new type
-  4 object is set up, then sets Timer to 30 and PhaseInitialized to 4. On a later run with the word at
-  object+0x60 still nonzero it changes nothing.'
-details: 'Earlier reading by a model, judged not quite right: Counts the panels ahead of the object once,
-  waits about half a second, then moves the object to its next action.
+summary: 'Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. Battle object action step: on its
+  first run (PhaseInitialized 0) it calls object_countValidPanelsAhead, during which a new type 4 object is set
+  up, then sets Timer to 30 and PhaseInitialized to 4. On a later run with the word at object+0x60 still nonzero
+  it changes nothing.'
+details: 'Earlier reading by a model, judged not quite right: Counts the panels ahead of the object once, waits
+  about half a second, then moves the object to its next action.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4.
-  On first run (PhaseInitialized is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized
-  to 4. On any call where the word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and
-  PhaseInitialized.
+  On first run (PhaseInitialized is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On
+  any call where the word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: On any run where the word
-  at object+0x60 is 0 afterwards, it moves the object to action 0x0C and clears CurPhase and PhaseInitialized.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: On any run where the word at object+0x60
+  is 0 afterwards, it moves the object to action 0x0C and clears CurPhase and PhaseInitialized.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (PhaseInitialized is zero) it calls object_countValidPanelsAhead and loads a
-    timer of 0x1E (30 frames), then sets the phase to 4. Once ExtraVars is zero it sets CurAction to 0x0C
-    and clears the phase.
+  detail: On first entry (PhaseInitialized is zero) it calls object_countValidPanelsAhead and loads a timer of 0x1E
+    (30 frames), then sets the phase to 4. Once ExtraVars is zero it sets CurAction to 0x0C and clears the phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80E64A0, which has no description, so the surrounding role is
-    only partly known. The callee object_countValidPanelsAhead shows that it scans panels ahead of the
-    object.
+  detail: Its only listed caller is sub_80E64A0, which has no description, so the surrounding role is only partly
+    known. The callee object_countValidPanelsAhead shows that it scans panels ahead of the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64C4|battleObject_waitAndCountPanelsAhead_80E64C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bne loc_80E64D8 skips the call, the Timer store of 0x1E and the PhaseInitialized store of 4
-    once PhaseInitialized is nonzero. ldr ExtraVars and bne to the exit. Otherwise strb 0x0C to CurAction
-    and strh 0 to CurPhaseAndPhaseInitialized. The function never reads or decrements Timer. The callee's
-    description says it increments object+0x60 for each matching panel ahead.
+  detail: bne loc_80E64D8 skips the call, the Timer store of 0x1E and the PhaseInitialized store of 4 once PhaseInitialized
+    is nonzero. ldr ExtraVars and bne to the exit. Otherwise strb 0x0C to CurAction and strh 0 to CurPhaseAndPhaseInitialized.
+    The function never reads or decrements Timer. The callee's description says it increments object+0x60 for each
+    matching panel ahead.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly branches past the count, the Timer store and the phase store when PhaseInitialized
-    is nonzero. The Timer is only set here, not counted down or tested.
+  detail: The assembly branches past the count, the Timer store and the phase store when PhaseInitialized is nonzero.
+    The Timer is only set here, not counted down or tested.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ExtraVars (+0x60) is then loaded. Only when it is zero are CurAction and the CurPhase halfword
-    written. object_countValidPanelsAhead increments that word for each matching panel.
+  detail: ExtraVars (+0x60) is then loaded. Only when it is zero are CurAction and the CurPhase halfword written.
+    object_countValidPanelsAhead increments that word for each matching panel.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_countPanelsAheadThenSetAction0C_80E64C4
-  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 58; scn_pg_r9_1 1 59
   predictions:
   - when: '1'
@@ -109,11 +105,15 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. On first run (PhaseInitialized
-    is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On any call where the
-    word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. On first run (PhaseInitialized is
+    0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On any call where the word at object+0x60
+    is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E64C4

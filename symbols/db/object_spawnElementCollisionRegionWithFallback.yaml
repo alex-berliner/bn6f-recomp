@@ -2,77 +2,75 @@ name: object_spawnElementCollisionRegionWithFallback
 address: '0x080DCC96'
 kind: function
 status: confirmed
-summary: Spawns an attack collision region on the battle object's panel with the object's element and
-  damage, using the standard spawner when Param2 is not 1.
-interface: (r5 = battle object (not an r0-style arg)) -> r0 = spawned region object via callee, or undefined
-  on failure path; no meaningful flags to caller
-details: 'Reads the object''s PanelX, PanelY, and Element fields from its oBattleObject struct and passes
-  them, with r3=0, r4=0x0A050701, r6=its DamageAndStaminaDamageCounterDisabler field, and r7=3, to object_spawnCollisionRegion.
-  If oBattleObject_Param2 equals 1 it instead calls object_spawnDimmingCollisionRegion, the variant that
-  keeps updating during timestop. Both branches pass identical arguments; the only difference is which
-  spawner is used. The branch target after the normal spawn only jumps away when the callee returns success-equal
-  flag clear (failure), so errors are silently dropped. The caller''s r5 is an object context pointer,
-  so this is a method-like helper on a battle object.
+summary: Spawns an attack collision region on the battle object's panel with the object's element and damage, using
+  the standard spawner when Param2 is not 1.
+interface: (r5 = battle object (not an r0-style arg)) -> r0 = spawned region object via callee, or undefined on
+  failure path; no meaningful flags to caller
+details: 'Reads the object''s PanelX, PanelY, and Element fields from its oBattleObject struct and passes them,
+  with r3=0, r4=0x0A050701, r6=its DamageAndStaminaDamageCounterDisabler field, and r7=3, to object_spawnCollisionRegion.
+  If oBattleObject_Param2 equals 1 it instead calls object_spawnDimmingCollisionRegion, the variant that keeps updating
+  during timestop. Both branches pass identical arguments; the only difference is which spawner is used. The branch
+  target after the normal spawn only jumps away when the callee returns success-equal flag clear (failure), so errors
+  are silently dropped. The caller''s r5 is an object context pointer, so this is a method-like helper on a battle
+  object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a collision-region object on this
-  battle object''s panel and Element using the standard spawner; if it fails, retries via the timestop-persistent
-  (dimming) variant.
+  The summary before the check on recorded calls (2026-12-25): Spawns a collision-region object on this battle object''s
+  panel and Element using the standard spawner; if it fails, retries via the timestop-persistent (dimming) variant.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the time-stop-persistent (dimming)
-  spawner is used when Param2 is 1; The dimming spawner also runs after the standard one if that returns
-  with the Z flag clear.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the time-stop-persistent (dimming) spawner
+  is used when Param2 is 1; The dimming spawner also runs after the standard one if that returns with the Z flag
+  clear.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0/r1/r2 of oBattleObject_PanelX/PanelY/Element before both bl's shows the region is placed
-    on the object's panel with its element; cmp r0,#1 / beq selecting object_spawnDimmingCollisionRegion
-    shows Param2 picks the timestop-persistent variant; ldr r4 =0xA050701 constant reused for both calls
-    is the packed region-spawn parameter set; ldr r6 from oBattleObject_DamageAndStaminaDamageCounterDisabler
-    forwards the object's damage-counter-disable flag to the region; callee summaries of object_spawnCollisionRegion
-    / object_spawnDimmingCollisionRegion match the spawn pattern
+  detail: ldrb r0/r1/r2 of oBattleObject_PanelX/PanelY/Element before both bl's shows the region is placed on the
+    object's panel with its element; cmp r0,#1 / beq selecting object_spawnDimmingCollisionRegion shows Param2 picks
+    the timestop-persistent variant; ldr r4 =0xA050701 constant reused for both calls is the packed region-spawn
+    parameter set; ldr r6 from oBattleObject_DamageAndStaminaDamageCounterDisabler forwards the object's damage-counter-disable
+    flag to the region; callee summaries of object_spawnCollisionRegion / object_spawnDimmingCollisionRegion match
+    the spawn pattern
   refs:
   - bn6f/asm/asm31.s:79993
   - 0x080DCBCC sub_80DCBCC
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080DCC96
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The asm matches: r0=PanelX, r1=PanelY, r2=Element, r3=0, r4=0xA050701, r6=DamageAndStaminaDamageCounterDisabler,
-    r7=3, with r5 as the battle-object context. However, the beq after the normal spawn branches to locret
-    when the spawner returns success, not failure; failure falls through to the dimming variant as a retry.
-    So it is ''try normal, fall back to dimming,'' not the inverse, and the name should not be ''Element''
-    since Element is just one arg.; run wf investigate investigate-20261019-003606; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The asm
+    matches: r0=PanelX, r1=PanelY, r2=Element, r3=0, r4=0xA050701, r6=DamageAndStaminaDamageCounterDisabler, r7=3,
+    with r5 as the battle-object context. However, the beq after the normal spawn branches to locret when the spawner
+    returns success, not failure; failure falls through to the dimming variant as a retry. So it is ''try normal,
+    fall back to dimming,'' not the inverse, and the name should not be ''Element'' since Element is just one arg.;
+    run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnElementCollisionRegionWithFallback
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: BattleObject(r5).Param2 != 1
     then: calls(object_spawnCollisionRegion) == 1
     round: 3
   - when: BattleObject(r5).Param2 != 1
-    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion, 1)
+      == BattleObject(r5).PanelY
     round: 3
   - when: BattleObject(r5).Param2 != 1
     then: arg(object_spawnCollisionRegion, 2) == BattleObject(r5).Element
     round: 3
   - when: BattleObject(r5).Param2 != 1
-    then: arg(object_spawnCollisionRegion, 3) == 0 and arg(object_spawnCollisionRegion, 4) == 0x0A050701
-      and arg(object_spawnCollisionRegion, 6) == u32(r5 + 0x2c) and arg(object_spawnCollisionRegion, 7)
-      == 3
+    then: arg(object_spawnCollisionRegion, 3) == 0 and arg(object_spawnCollisionRegion, 4) == 0x0A050701 and arg(object_spawnCollisionRegion,
+      6) == u32(r5 + 0x2c) and arg(object_spawnCollisionRegion, 7) == 3
     round: 3
   - when: BattleObject(r5).Param2 != 1 and calls(object_spawnDimmingCollisionRegion) == 0
     then: out(Z) == 1
@@ -81,10 +79,10 @@ open_questions:
 - Exact meaning of the packed r4 word 0xA050701 (per-field hitbox/flags layout of the spawn spawner)
 - What kind of object's event table calls this (caller sub_80DCBCC is itself unnamed)
 - 'The asm matches: r0=PanelX, r1=PanelY, r2=Element, r3=0, r4=0xA050701, r6=DamageAndStaminaDamageCounterDisabler,
-  r7=3, with r5 as the battle-object context. However, the beq after the normal spawn branches to locret
-  when the spawner returns success, not failure; failure falls through to the dimming variant as a retry.
-  So it is ''try normal, fall back to dimming,'' not the inverse, and the name should not be ''Element''
-  since Element is just one arg.'
+  r7=3, with r5 as the battle-object context. However, the beq after the normal spawn branches to locret when the
+  spawner returns success, not failure; failure falls through to the dimming variant as a retry. So it is ''try
+  normal, fall back to dimming,'' not the inverse, and the name should not be ''Element'' since Element is just
+  one arg.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -97,10 +95,14 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a collision-region object on this battle object''s panel and Element using the
-    standard spawner; if it fails, retries via the timestop-persistent (dimming) variant.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a collision-region object on this battle object''s panel and Element using the standard spawner;
+    if it fails, retries via the timestop-persistent (dimming) variant.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCC96

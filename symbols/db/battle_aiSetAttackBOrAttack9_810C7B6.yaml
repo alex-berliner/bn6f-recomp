@@ -2,30 +2,29 @@ name: battle_aiSetAttackBOrAttack9_810C7B6
 address: '0x0810C7B6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. Picks a battle AI''s next attack: if the
-  object''s ExtraWord60 is 0 and the actor search (0x60, 0x25, 0x2A) counts none, sets Damage, sets ExtraDamage
-  to 10, starts attack 0xB and sets ExtraWord60 to 1. Otherwise it sets CurAnim to 0, sets StepTimer to
-  120 (240 if the object flags have any of 0xA000) and starts attack 9.'
+summary: 'Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. Picks a battle AI''s next attack: if the object''s
+  ExtraWord60 is 0 and the actor search (0x60, 0x25, 0x2A) counts none, sets Damage, sets ExtraDamage to 10, starts
+  attack 0xB and sets ExtraWord60 to 1. Otherwise it sets CurAnim to 0, sets StepTimer to 120 (240 if the object
+  flags have any of 0xA000) and starts attack 9.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiSetAttackBOrAttack9_810C7B6.
-  If ExtraVars is 0 and the actor search (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version
-  table, ExtraDamage to 10, attack 0xB and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120
-  (240 if object flags & 0xA000), attack 9 and AI ScriptId 4.
+  If ExtraVars is 0 and the actor search (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version table, ExtraDamage
+  to 10, attack 0xB and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120 (240 if object flags & 0xA000),
+  attack 9 and AI ScriptId 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Damage comes from a per-version
-  table; sets the AI script id to 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Damage comes from a per-version table;
+  sets the AI script id to 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C7B6 sits at 0x0810C7B6 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C7B6 sits at 0x0810C7B6 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C7B6::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C776 /  / thumb_local_start / sub_810C7B6::
-    / push {lr} / ldr r0, [r5,#oBattleObject_ExtraVars]'
+  result: 'definition and lines around it: thumb_func_end sub_810C776 /  / thumb_local_start / sub_810C7B6:: / push
+    {lr} / ldr r0, [r5,#oBattleObject_ExtraVars]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C748, byte_810C81A.
@@ -33,37 +32,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Both the ExtraVars test and the call result branch to loc_810C7E4 when nonzero. The fall-through
-    path reads byte_810C81A[Version] into Damage, stores 10 in ExtraDamage, calls object_setAttack0(0xB),
-    stores 1 in ExtraVars and returns. loc_810C7E4 turns the result of flags & 0xA000 into a shift of
-    0 or 1, applies it to byte_810C814[Version] (all 0x78), then calls object_setAttack0(9) and stores
-    4 in ScriptId.
+  detail: Both the ExtraVars test and the call result branch to loc_810C7E4 when nonzero. The fall-through path
+    reads byte_810C81A[Version] into Damage, stores 10 in ExtraDamage, calls object_setAttack0(0xB), stores 1 in
+    ExtraVars and returns. loc_810C7E4 turns the result of flags & 0xA000 into a shift of 0 or 1, applies it to
+    byte_810C814[Version] (all 0x78), then calls object_setAttack0(9) and stores 4 in ScriptId.
 - method: caller-analysis
   date: '2026-12-22'
   detail: A nonzero ExtraVars or a nonzero count both branch to loc_810C7E4. The fall-through loads byte_810C81A
-    by AI version into Damage, stores 10 in ExtraDamage, calls object_setAttack0 with 0xB and writes 1
-    to ExtraVars.
+    by AI version into Damage, stores 10 in ExtraDamage, calls object_setAttack0 with 0xB and writes 1 to ExtraVars.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C7B6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At loc_810C7E4, r2 becomes 1 if flags & 0xA000 is nonzero. StepTimer is the byte_810C814 value
-    (0x78 for all six entries) shifted left by r2, followed by attack 9 and ScriptId 4.
+  detail: At loc_810C7E4, r2 becomes 1 if flags & 0xA000 is nonzero. StepTimer is the byte_810C814 value (0x78 for
+    all six entries) shifted left by r2, followed by attack 9 and ScriptId 4.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiSetAttackBOrAttack9_810C7B6
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 3 4
   predictions:
   - when: '1'
-    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == (0xB if BattleObject(r5).ExtraWord60
-      == 0 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 0) == 0 else 9)
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == (0xB if BattleObject(r5).ExtraWord60 ==
+      0 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 0) == 0 else 9)
     round: 2
   - when: BattleObject(r5).ExtraWord60 == 0
     then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
@@ -71,8 +67,7 @@ evidence:
       2) == 0x2A
     round: 2
   - when: BattleObject(r5).ExtraWord60 != 0
-    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 0 and arg(object_setAttack0, 0)
-      == 9
+    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 0 and arg(object_setAttack0, 0) == 9
     round: 2
   - when: any_arg(object_setAttack0, 0, 0xB)
     then: after(AIAttackVars(r7).ExtraDamage) == 10 and after(BattleObject(r5).ExtraWord60) == 1
@@ -87,8 +82,7 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == (240 if result(object_getFlag, 0) & 0xA000 else 120)
     round: 2
 open_questions:
-- What attacks 0xB and 9 do, what the call's arguments select, and where ExtraVars is cleared are not
-  shown.
+- What attacks 0xB and 9 do, what the call's arguments select, and where ExtraVars is cleared are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -113,12 +107,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. If ExtraVars is 0 and the actor
-    search (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version table, ExtraDamage to 10, attack
-    0xB and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120 (240 if object flags & 0xA000),
-    attack 9 and AI ScriptId 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. If ExtraVars is 0 and the actor search (0x60, 0x25,
+    0x2A) counts none, sets Damage from a per-version table, ExtraDamage to 10, attack 0xB and ExtraVars to 1. Otherwise
+    sets CurAnim to 0, StepTimer to 120 (240 if object flags & 0xA000), attack 9 and AI ScriptId 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810C7B6

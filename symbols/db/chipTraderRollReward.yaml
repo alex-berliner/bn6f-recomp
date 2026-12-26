@@ -2,37 +2,36 @@ name: chipTraderRollReward
 address: '0x0804BD00'
 kind: function
 status: confirmed
-summary: 'Picks the chip the chip trader awards: it selects a reward list, storing two ROM pointers (the
-  list at eS200AC80+0x4c, the rarity weights at +0x50), and gathers flagged or unowned candidate chips
-  from the list into eS200AC80+0x34. It then makes a weighted random draw using the rarity weights, picks
-  a random chip entry from the candidates, and either picks its code or redraws the reward.'
-interface: () -> r0 = ? (result of last callee); writes trader state at eS200AC80 (+0x4c list ptr, +0x50
-  count, +0x34 pick state)
-details: 'Calls selectChipTraderRewardList_804BFF0 and stores the returned candidate list pointer and
-  count into the trader''s static state (eS200AC80 +0x4c/+0x50). A weighted random over table dword_804B008
-  (r1=2) branches between two candidate-selection helpers (sub_804BDB4 / sub_804BE1C), each receiving
-  the state +0x34 as an output/context pointer. A second weighted random over the 5-entry rarity table
-  off_804B018 picks a rarity tier, passed with the list to sub_804BE88 which selects a chip; getChip8021DA8
-  then fetches its ChipData rarity byte. chipTraderRedrawChance_804BEEC decides whether the roll is redrawn
-  via sub_804BF18 or finalized through chipTraderGetRewardFromRedraw_804BF94.
+summary: 'Picks the chip the chip trader awards: it selects a reward list, storing two ROM pointers (the list at
+  eS200AC80+0x4c, the rarity weights at +0x50), and gathers flagged or unowned candidate chips from the list into
+  eS200AC80+0x34. It then makes a weighted random draw using the rarity weights, picks a random chip entry from
+  the candidates, and either picks its code or redraws the reward.'
+interface: () -> r0 = ? (result of last callee); writes trader state at eS200AC80 (+0x4c list ptr, +0x50 count,
+  +0x34 pick state)
+details: 'Calls selectChipTraderRewardList_804BFF0 and stores the returned candidate list pointer and count into
+  the trader''s static state (eS200AC80 +0x4c/+0x50). A weighted random over table dword_804B008 (r1=2) branches
+  between two candidate-selection helpers (sub_804BDB4 / sub_804BE1C), each receiving the state +0x34 as an output/context
+  pointer. A second weighted random over the 5-entry rarity table off_804B018 picks a rarity tier, passed with the
+  list to sub_804BE88 which selects a chip; getChip8021DA8 then fetches its ChipData rarity byte. chipTraderRedrawChance_804BEEC
+  decides whether the roll is redrawn via sub_804BF18 or finalized through chipTraderGetRewardFromRedraw_804BF94.
 
 
-  The summary before the check on recorded calls (2026-12-25): Picks the chip the chip trader will award:
-  chooses a reward-list entry and a rarity tier, then resolves or redraws the final chip.
+  The summary before the check on recorded calls (2026-12-25): Picks the chip the chip trader will award: chooses
+  a reward-list entry and a rarity tier, then resolves or redraws the final chip.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks a chip from that group
-  (the link between the drawn tier and the pick).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks a chip from that group (the link
+  between the drawn tier and the pick).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'selectChipTraderRewardList_804BFF0 result stored to [r5,#0x4c]/[r5,#0x50] (list pointer and
-    count); two chipTraderWeightedRandomMaybe_804BD7C calls: dword_804B008 (mode) and off_804B018 (5-entry
-    rarity table); bl getChip8021DA8 + ldrb [r0,#5] reads the picked chip''s rarity byte; chipTraderRedrawChance_804BEEC
-    result branches between sub_804BF18 and chipTraderGetRewardFromRedraw_804BF94; both callers are in
-    chip-trader context per the already-renamed callee set'
+  detail: 'selectChipTraderRewardList_804BFF0 result stored to [r5,#0x4c]/[r5,#0x50] (list pointer and count); two
+    chipTraderWeightedRandomMaybe_804BD7C calls: dword_804B008 (mode) and off_804B018 (5-entry rarity table); bl
+    getChip8021DA8 + ldrb [r0,#5] reads the picked chip''s rarity byte; chipTraderRedrawChance_804BEEC result branches
+    between sub_804BF18 and chipTraderGetRewardFromRedraw_804BF94; both callers are in chip-trader context per the
+    already-renamed callee set'
   refs:
   - bn6f/asm/asm03_2.s:9401
   - 0x0804A460 sub_804A460
@@ -41,18 +40,17 @@ evidence:
   - 0x0804BD7C chipTraderWeightedRandomMaybe_804BD7C
   - 0x08021AA4 getChip8021DA8
   reproduce: python3 tools/asmcat.py 0x0804BD00
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chipTraderRollReward
-  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r8 1 2 3 4 5; beastsp_r9 1 2 5 9 35
   predictions:
   - when: '1'
@@ -89,8 +87,7 @@ evidence:
     then: any_arg(chipTraderPickCode, 2, after(u32(eS200AC80+0x4c)))
     round: 2
 open_questions:
-- exact meaning of the dword_804B008 mode table (what the two branches sub_804BDB4/sub_804BE1C differ
-  in)
+- exact meaning of the dword_804B008 mode table (what the two branches sub_804BDB4/sub_804BE1C differ in)
 - layout of the +0x34 sub-structure the selection helpers write into
 sources:
 - wf investigate investigate-20261018-223614
@@ -104,10 +101,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks the chip the chip trader will award: chooses a reward-list entry and a rarity tier,
-    then resolves or redraws the final chip.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks the chip the chip trader will award: chooses a reward-list entry and a rarity tier, then resolves
+    or redraws the final chip.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_804BD00

@@ -2,51 +2,49 @@ name: sprite_reinitObjectDefaults
 address: '0x080E3824'
 kind: function
 status: confirmed
-summary: 'Re-initializes a battle object''s sprite: places the object on its panel at height 0, loads
-  its default sprite (sprite_load with 0x80, 0x10, 0x1F) with animation 0, palette 0, no shadow and the
-  object''s flip, and makes it visible. It then puts the object in the update state (CurState 4, action
-  and phase cleared), returning 4.'
-interface: (r5 = battle object pointer, no register args) -> r0 = CUR_STATE_UPDATE constant stored to
-  object state; no return value used
-details: 'Operating on the object in r5, it recomputes pixel coordinates from panel position, zeroes the
-  Z/height halfword, loads sprite resource (0x80, 0x10, 0x1f) plus its animation data, and clears the
-  shadow flag. It then sets object flag bit 2, resets current animation (and its copy) to 0, re-applies
-  palette 0, and re-applies the object''s facing via object_getFlip/sprite_setFlip. Finally it writes
-  the CUR_STATE_UPDATE constant into oBattleObject_CurStateActionPhaseAndPhaseInitialized, handing the
-  object back to the normal per-frame update path. This reads as the ''restore default appearance/state''
+summary: 'Re-initializes a battle object''s sprite: places the object on its panel at height 0, loads its default
+  sprite (sprite_load with 0x80, 0x10, 0x1F) with animation 0, palette 0, no shadow and the object''s flip, and
+  makes it visible. It then puts the object in the update state (CurState 4, action and phase cleared), returning
+  4.'
+interface: (r5 = battle object pointer, no register args) -> r0 = CUR_STATE_UPDATE constant stored to object state;
+  no return value used
+details: 'Operating on the object in r5, it recomputes pixel coordinates from panel position, zeroes the Z/height
+  halfword, loads sprite resource (0x80, 0x10, 0x1f) plus its animation data, and clears the shadow flag. It then
+  sets object flag bit 2, resets current animation (and its copy) to 0, re-applies palette 0, and re-applies the
+  object''s facing via object_getFlip/sprite_setFlip. Finally it writes the CUR_STATE_UPDATE constant into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+  handing the object back to the normal per-frame update path. This reads as the ''restore default appearance/state''
   step, e.g. after a temporary form or transform ends.
 
 
-  The summary before the check on recorded calls (2026-12-25): Re-initializes a battle object''s sprite
-  to its default resources and returns it to normal state-update processing.
+  The summary before the check on recorded calls (2026-12-25): Re-initializes a battle object''s sprite to its default
+  resources and returns it to normal state-update processing.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: calls sprite_load(0x80,0x10,0x1f) and sprite_loadAnimationData on the r5 object, like a fresh
-    sprite setup; strh r0,#0 -> oBattleObject_Z16 and strb 0 -> CurAnim/CurAnimCopy reset animation and
-    height state; sets oObjectHeader_Flags bit 2 and calls sprite_noShadow, restoring standard visibility
-    flags; object_getFlip + sprite_setPalette(0) + sprite_setFlip re-sync rendering to the object's alliance
-    side; final store of CUR_STATE_UPDATE into the state/phase word resumes normal object updating
+  detail: calls sprite_load(0x80,0x10,0x1f) and sprite_loadAnimationData on the r5 object, like a fresh sprite setup;
+    strh r0,#0 -> oBattleObject_Z16 and strb 0 -> CurAnim/CurAnimCopy reset animation and height state; sets oObjectHeader_Flags
+    bit 2 and calls sprite_noShadow, restoring standard visibility flags; object_getFlip + sprite_setPalette(0)
+    + sprite_setFlip re-sync rendering to the object's alliance side; final store of CUR_STATE_UPDATE into the state/phase
+    word resumes normal object updating
   refs:
   - bn6f/asm/asm31.s:93253
   - 0x0800E456 object_getFlip
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x080026E4 sprite_load
   reproduce: python3 tools/asmcat.py 0x080E3824
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_reinitObjectDefaults
-  result: 10 predictions held on every call that met their condition (6 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r6 1 2; scn_c11_6 1; scn_c12_1 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -86,8 +84,8 @@ coverage:
 - beastsp
 - chips
 open_questions:
-- which callers invoke this (none captured) and whether it specifically reverts a transform/Beast-Out
-  form or is a generic sprite reset
+- which callers invoke this (none captured) and whether it specifically reverts a transform/Beast-Out form or is
+  a generic sprite reset
 - meaning of the sprite_load arguments 0x80/0x10/0x1f (resource id vs. header fields)
 sources:
 - wf investigate investigate-20261018-155607
@@ -101,10 +99,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Re-initializes a battle object''s sprite to its default resources and returns it to normal
-    state-update processing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Re-initializes a battle object''s sprite to its default resources and returns it to normal state-update
+    processing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E3824

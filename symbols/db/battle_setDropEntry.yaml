@@ -2,52 +2,50 @@ name: battle_setDropEntry
 address: '0x080E541A'
 kind: function
 status: confirmed
-summary: Puts a new drop entry (r0) into slot r1 of the battle state's drop array (words starting at offset
-  0xC0) and stores the secondary value r2 in the word 8 bytes past that slot. Returns with r0 still holding
-  the new entry.
-interface: (r0 = new entry pointer, r1 = slot index, r2 = secondary value stored at entry+8) -> r0 = 0;
-  no meaningful flags
-details: 'Computes &battleState[index*4 + oBattleState_Drop], so oBattleState_Drop is an array of entry
-  records (pointer at +0, second word at +8). If the slot holds a non-null pointer, that old entry is
-  passed to sub_80E5410, which by usage acts as a destructor/free for drop entries. It then stores r0
-  at slot+0 and r2 at slot+8, overwriting the entry wholesale. r1 is a slot index rather than a byte offset
-  (shifted left by 2).
+summary: Puts a new drop entry (r0) into slot r1 of the battle state's drop array (words starting at offset 0xC0)
+  and stores the secondary value r2 in the word 8 bytes past that slot. Returns with r0 still holding the new entry.
+interface: (r0 = new entry pointer, r1 = slot index, r2 = secondary value stored at entry+8) -> r0 = 0; no meaningful
+  flags
+details: 'Computes &battleState[index*4 + oBattleState_Drop], so oBattleState_Drop is an array of entry records
+  (pointer at +0, second word at +8). If the slot holds a non-null pointer, that old entry is passed to sub_80E5410,
+  which by usage acts as a destructor/free for drop entries. It then stores r0 at slot+0 and r2 at slot+8, overwriting
+  the entry wholesale. r1 is a slot index rather than a byte offset (shifted left by 2).
 
 
-  The summary before the check on recorded calls (2026-12-25): Replaces the drop entry in the battle state''s
-  drop array at the given slot, deleting the old entry first.
+  The summary before the check on recorded calls (2026-12-25): Replaces the drop entry in the battle state''s drop
+  array at the given slot, deleting the old entry first.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: first cleaning up any entry
-  already there.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: first cleaning up any entry already
+  there.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r4, [r10, #oToolkit_BattleStatePtr] then add r4, r1<<2 + oBattleState_Drop: indexes an
-    array in battle state; tst r3, r3 / beq / bl sub_80E5410: old non-null entry is destroyed before overwrite;
-    str r0, [r4]; str r2, [r4,#8]: writes new pointer and its companion word into the slot; Called from
-    sub_80CD114 and sub_80E532C on routes battlesweep/chips/beastsp, consistent with battle drop handling;
-    Entry layout (ptr at +0, word at +8) matches an entity-like record being swapped in a slot array'
+  detail: 'ldr r4, [r10, #oToolkit_BattleStatePtr] then add r4, r1<<2 + oBattleState_Drop: indexes an array in battle
+    state; tst r3, r3 / beq / bl sub_80E5410: old non-null entry is destroyed before overwrite; str r0, [r4]; str
+    r2, [r4,#8]: writes new pointer and its companion word into the slot; Called from sub_80CD114 and sub_80E532C
+    on routes battlesweep/chips/beastsp, consistent with battle drop handling; Entry layout (ptr at +0, word at
+    +8) matches an entity-like record being swapped in a slot array'
   refs:
   - bn6f/asm/asm31.s:98069
   - 0x080CD114 sub_80CD114
   - 0x080E532C sub_80E532C
   - 0x080E5410 sub_80E5410
   reproduce: python3 tools/asmcat.py 0x080E541A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setDropEntry
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -67,10 +65,9 @@ coverage:
 - beastsp
 - chips
 open_questions:
-- What sub_80E5410 actually does (free/destruct vs clear) and the exact meaning of the +8 word (count?
-  owner?)
-- What the Drop array entries reference at runtime (dropped chip/item entities?) — a caller context in
-  sub_80CD114 would confirm
+- What sub_80E5410 actually does (free/destruct vs clear) and the exact meaning of the +8 word (count? owner?)
+- What the Drop array entries reference at runtime (dropped chip/item entities?) — a caller context in sub_80CD114
+  would confirm
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -83,10 +80,13 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Replaces the drop entry in the battle state''s drop array at the given slot, deleting
-    the old entry first.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Replaces the drop entry in the battle state''s drop array at the given slot, deleting the old entry first.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E541A

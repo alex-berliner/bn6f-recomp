@@ -2,20 +2,20 @@ name: sub_810AB8C
 address: '0x0810AB8C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initEnemyAndApplyBarrier_810AB8C. Initializes an enemy battle object:
-  spawns a linked child object using the attack''s damage word and keeps its pointer, resets its extra
-  variables, saves its own X and Y position in them, and applies the AI version barrier. It ends with
-  the halfword at offset 0x7e set to 1.'
+summary: 'Proposed name: battleObject_initEnemyAndApplyBarrier_810AB8C. Initializes an enemy battle object: spawns
+  a linked child object using the attack''s damage word and keeps its pointer, resets its extra variables, saves
+  its own X and Y position in them, and applies the AI version barrier. It ends with the halfword at offset 0x7e
+  set to 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initEnemyAndApplyBarrier_810AB8C.
-  Initializes an enemy battle object''s extra variables, spawns a linked child object, copies its position
-  and applies the AI version barrier.
+  Initializes an enemy battle object''s extra variables, spawns a linked child object, copies its position and applies
+  the AI version barrier.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_8108F74 is a virus or enemy per-frame update that indexes the AI tables, so this setup
-    routine likely runs as part of enemy initialization from that update.
+  detail: battle_8108F74 is a virus or enemy per-frame update that indexes the AI tables, so this setup routine
+    likely runs as part of enemy initialization from that update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AB8C|battleObject_initEnemyAndApplyBarrier_810AB8C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,39 +25,36 @@ evidence:
     to spawn a linked child, and copies the Y and X position into extra slots.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_applyAIVersionBarrier, which applies a version keyed barrier on first encounter,
-    and then sets a state flag at offset 0x7e to 1.
+  detail: It calls battle_applyAIVersionBarrier, which applies a version keyed barrier on first encounter, and then
+    sets a state flag at offset 0x7e to 1.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 1668; null deterministic):
-    return:0: oam@1670 x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670 x118, display_io@1669
-    x708, sound_io@1669 x118, screen@40 x59; return:1: oam@1670 x118, palette@1671 x117, vram_bg@1670
-    x118, vram_obj@1670 x118, display_io@1669 x708, sound_io@1669 x118, screen@40 x59; skip: oam@1670
-    x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670 x118, display_io@1669 x888, sound_io@1669
-    x148, screen@40 x59. Screenshots: Baseline shows a yellow ring around the enemy object that is missing
-    or changed in the patched frames. Verdict probable: The ring is the kind of effect that applying an
-    AI version barrier would produce, but it does not single out that meaning.'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 1668; null deterministic): return:0:
+    oam@1670 x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670 x118, display_io@1669 x708, sound_io@1669
+    x118, screen@40 x59; return:1: oam@1670 x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670 x118, display_io@1669
+    x708, sound_io@1669 x118, screen@40 x59; skip: oam@1670 x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670
+    x118, display_io@1669 x888, sound_io@1669 x148, screen@40 x59. Screenshots: Baseline shows a yellow ring around
+    the enemy object that is missing or changed in the patched frames. Verdict probable: The ring is the kind of
+    effect that applying an AI version barrier would produce, but it does not single out that meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
-  reproduce: ./wf intervene --function sub_810AB8C --intervention skip --route scn_battles1_virus2 --frames
-    120
-  result: 'skip: oam@1670 x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670 x118, display_io@1669
-    x888, sound_io@1669 x148, screen@40 x59'
+  reproduce: ./wf intervene --function sub_810AB8C --intervention skip --route scn_battles1_virus2 --frames 120
+  result: 'skip: oam@1670 x118, palette@1671 x117, vram_bg@1670 x118, vram_obj@1670 x118, display_io@1669 x888,
+    sound_io@1669 x148, screen@40 x59'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810AB8C
-  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2; beastsp_r6 1; scn_battles1_virus2 1
   predictions:
   - when: '1'
-    then: calls(battleObject_spawnChildLinked_80BC38A) == 1 and arg(battleObject_spawnChildLinked_80BC38A,0)
-      == (u16(r7+8) | (u16(r7+10) << 16))
+    then: calls(battleObject_spawnChildLinked_80BC38A) == 1 and arg(battleObject_spawnChildLinked_80BC38A,0) ==
+      (u16(r7+8) | (u16(r7+10) << 16))
     round: 2
   - when: '1'
     then: after(BattleObject(r5).ExtraWord64) == result(battleObject_spawnChildLinked_80BC38A,0)
@@ -73,8 +70,8 @@ evidence:
     then: calls(battle_applyAIVersionBarrier) == 1
     round: 2
 open_questions:
-- Whether this runs only once on spawn or on every reset is not clear from the context, and the name of
-  the spawned child type is unknown.
+- Whether this runs only once on spawn or on every reset is not clear from the context, and the name of the spawned
+  child type is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -89,9 +86,12 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initEnemyAndApplyBarrier_810AB8C. Initializes an enemy battle
-    object''s extra variables, spawns a linked child object, copies its position and applies the AI version
-    barrier.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initEnemyAndApplyBarrier_810AB8C. Initializes an enemy battle object''s extra
+    variables, spawns a linked child object, copies its position and applies the AI version barrier.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

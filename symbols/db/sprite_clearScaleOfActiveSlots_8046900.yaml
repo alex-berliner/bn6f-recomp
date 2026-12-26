@@ -2,53 +2,51 @@ name: sprite_clearScaleOfActiveSlots_8046900
 address: '0x08046900'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_clearScaleOfActiveSlots_8046900. Clears the scaling of every active sprite
-  slot among the five 0x58-byte slots at byte_2011860 (a slot is active when its first byte is nonzero),
-  preserving the caller''s r5.'
+summary: 'Proposed name: sprite_clearScaleOfActiveSlots_8046900. Clears the scaling of every active sprite slot
+  among the five 0x58-byte slots at byte_2011860 (a slot is active when its first byte is nonzero), preserving the
+  caller''s r5.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: sprite_clearScaleOfActiveSlots_8046900.
-  Clears the scaling of every active sprite slot in the table at byte_2011860 and preserves the caller''s
-  r5.
+  Clears the scaling of every active sprite slot in the table at byte_2011860 and preserves the caller''s r5.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp d7d53ba2; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8046900(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop walks 5 slots of 0x58 bytes starting at byte_2011860. For each slot whose first byte
-    is non-zero, it calls sprite_clearScaleAndMakeUnscalable_80468E0 with the slot pointer in r5.
+  detail: The loop walks 5 slots of 0x58 bytes starting at byte_2011860. For each slot whose first byte is non-zero,
+    it calls sprite_clearScaleAndMakeUnscalable_80468E0 with the slot pointer in r5.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: initWorkArea5_80468BA calls this function as part of setting up work area 5, which fits a one-time
-    reset of sprite scaling for that table.
+  detail: initWorkArea5_80468BA calls this function as part of setting up work area 5, which fits a one-time reset
+    of sprite scaling for that table.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046900|sprite_clearScaleOfActiveSlots_8046900'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046900|sprite_clearScaleOfActiveSlots_8046900' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_clearScaleOfActiveSlots_8046900
-  result: 4 predictions held on every call that met their condition (11 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2 3 4; beastsp_r2a 1 2 3; beastsp_r2b 1 2 3 4
   predictions:
   - when: '1'
-    then: calls(sprite_clearScaleAndMakeUnscalable_80468E0) == (u8(0x2011860) != 0) + (u8(0x20118B8) !=
-      0) + (u8(0x2011910) != 0) + (u8(0x2011968) != 0) + (u8(0x20119C0) != 0)
+    then: calls(sprite_clearScaleAndMakeUnscalable_80468E0) == (u8(0x2011860) != 0) + (u8(0x20118B8) != 0) + (u8(0x2011910)
+      != 0) + (u8(0x2011968) != 0) + (u8(0x20119C0) != 0)
     round: 2
   - when: '1'
     then: any_arg(sprite_clearScaleAndMakeUnscalable_80468E0, 5, 0x2011860) == (u8(0x2011860) != 0)
@@ -74,10 +72,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: sprite_clearScaleOfActiveSlots_8046900. Clears the scaling of every active
-    sprite slot in the table at byte_2011860 and preserves the caller''s r5.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: sprite_clearScaleOfActiveSlots_8046900. Clears the scaling of every active sprite slot in
+    the table at byte_2011860 and preserves the caller''s r5.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8046900

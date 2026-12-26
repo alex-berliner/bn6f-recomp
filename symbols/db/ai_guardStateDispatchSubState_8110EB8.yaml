@@ -2,55 +2,54 @@ name: ai_guardStateDispatchSubState_8110EB8
 address: '0x08110EB8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. AI guard state: clears the object''s ExtraVars
-  word at offset 0x6c, sets the guard flag (object flag 0x1) on the object so that it is guarding, then
-  runs the handler ai_chooseSpecialOrAttack9.'
+summary: 'Proposed name: ai_guardStateDispatchSubState_8110EB8. AI guard state: clears the object''s ExtraVars word
+  at offset 0x6c, sets the guard flag (object flag 0x1) on the object so that it is guarding, then runs the handler
+  ai_chooseSpecialOrAttack9.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_guardStateDispatchSubState_8110EB8.
-  Enters the guard state: clears a counter in ExtraVars, sets the guard flag on the object, then calls
-  the handler selected by the AI sub-state byte.
+  Enters the guard state: clears a counter in ExtraVars, sets the guard flag on the object, then calls the handler
+  selected by the AI sub-state byte.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handler is selected by
-  the AI sub-state byte.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handler is selected by the AI sub-state
+  byte.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears ExtraVars+0xc, sets the OBJECT_FLAGS_GUARD bit through object_setFlag1, and then calls
-    a handler selected by the AI sub-state byte.
+  detail: It clears ExtraVars+0xc, sets the OBJECT_FLAGS_GUARD bit through object_setFlag1, and then calls a handler
+    selected by the AI sub-state byte.
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_scriptDispatch calls it through the script ID table, gated by flag 0xA000, so it is one script-state
     entry point.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110EB8|ai_guardStateDispatchSubState_8110EB8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110EB8|ai_guardStateDispatchSubState_8110EB8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The only handler in its table is ai_chooseSpecialOrAttack9, which runs a special action or queues
-    an attack.
+  detail: The only handler in its table is ai_chooseSpecialOrAttack9, which runs a special action or queues an attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code stores 0 at ExtraVars plus 0xc, then calls object_setFlag1 with OBJECT_FLAGS_GUARD.
-    This matches the counter reset and guard flag in the meaning.
+  detail: The code stores 0 at ExtraVars plus 0xc, then calls object_setFlag1 with OBJECT_FLAGS_GUARD. This matches
+    the counter reset and guard flag in the meaning.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8110EB8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The handler is picked with ldrb of oAIState_SubState used as an index into a pointer table,
-    then called via mov lr, pc and bx r1. Only one table entry is visible (ai_chooseSpecialOrAttack9),
-    so index 0 is the only case shown in the context.
+  detail: The handler is picked with ldrb of oAIState_SubState used as an index into a pointer table, then called
+    via mov lr, pc and bx r1. Only one table entry is visible (ai_chooseSpecialOrAttack9), so index 0 is the only
+    case shown in the context.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_guardStateDispatchSubState_8110EB8
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -88,11 +87,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state: clears
-    a counter in ExtraVars, sets the guard flag on the object, then calls the handler selected by the
-    AI sub-state byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_guardStateDispatchSubState_8110EB8. Enters the guard state: clears a counter in ExtraVars,
+    sets the guard flag on the object, then calls the handler selected by the AI sub-state byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8110EB8

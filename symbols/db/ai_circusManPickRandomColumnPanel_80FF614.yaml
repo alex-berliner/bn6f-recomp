@@ -4,10 +4,9 @@ kind: function
 previous_names:
 - sub_80FF614
 status: confirmed
-summary: 'Proposed name: ai_circusManPickRandomColumnPanel_80FF614. AI panel picker: picks at random a
-  panel passing the r2/r3 panel filters in column 1 (alliance 0) or column 6 (alliance 1), choosing among
-  rows other than the object''s own whenever one of those qualifies. Returns the panel column in r0 and
-  the row in r1.'
+summary: 'Proposed name: ai_circusManPickRandomColumnPanel_80FF614. AI panel picker: picks at random a panel passing
+  the r2/r3 panel filters in column 1 (alliance 0) or column 6 (alliance 1), choosing among rows other than the
+  object''s own whenever one of those qualifies. Returns the panel column in r0 and the row in r1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_circusManPickRandomColumnPanel_80FF614.
   CircusMan picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.
 
@@ -24,15 +23,14 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls object_getPanelsInColumnIgnoreRowFiltered and, if that finds nothing, object_getPanelsInColumnFiltered.
-    It then draws a random index with GetPositiveSignedRNG and SWI 6 modulo the count, and returns the
-    packed list byte split into low 3 bits and high nibble.
+    It then draws a random index with GetPositiveSignedRNG and SWI 6 modulo the count, and returns the packed list
+    byte split into low 3 bits and high nibble.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Three CircusMan AI routines reference it: ai_circusManAttackInit and sub_80FEB64 both set up
-    attack state, and ai_circusManLoadAttackParams stores attack data, so it is a CircusMan targeting
-    helper.'
+  detail: 'Three CircusMan AI routines reference it: ai_circusManAttackInit and sub_80FEB64 both set up attack state,
+    and ai_circusManLoadAttackParams stores attack data, so it is a CircusMan targeting helper.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF614|ai_circusManPickRandomColumnPanel_80FF614'
@@ -40,19 +38,18 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_circusManPickRandomColumnPanel_80FF614
-  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1; scn_n_r11_aie 1; scn_r4_boss2 1
   predictions:
   - when: '1'
-    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 0) == (1 if BattleObject(r5).Alliance == 0 else
-      6)
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 0) == (1 if BattleObject(r5).Alliance == 0 else 6)
     round: 3
   - when: result(object_getPanelsInColumnIgnoreRowFiltered, 0) != 0
     then: calls(GetPositiveSignedRNG) == 1 and out(r0) == (1 if BattleObject(r5).Alliance == 0 else 6)
@@ -91,11 +88,15 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_circusManPickRandomColumnPanel_80FF614. CircusMan picker (second):
-    GetPositiveSignedRNG % count (svc 6) over the candidates.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_circusManPickRandomColumnPanel_80FF614. CircusMan picker (second): GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 signature:
   c: U32Pair sub_80FF614(u8 r2, T1BattleObject *r5)
   params:
@@ -119,6 +120,6 @@ signature:
   - 'r2: captures: 4 calls, int 0x30'
   - 'r5: captures: 4 calls, struct eT1BattleObject1'
   - 'result: captures at exit: r0 int 0x6'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-15'

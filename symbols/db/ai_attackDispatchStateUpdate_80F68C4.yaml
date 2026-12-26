@@ -2,57 +2,55 @@ name: ai_attackDispatchStateUpdate_80F68C4
 address: '0x080F68C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackDispatchStateUpdate_80F68C4. Per-frame dispatcher for an AI attack:
-  the attack variables'' HitElement byte, a step of 4 per entry, picks a handler (8 land on target, 0xC
-  slide, 0x10 highlight front panels while charging, 0x14 dash, 0x1C vanish) and runs it.'
+summary: 'Proposed name: ai_attackDispatchStateUpdate_80F68C4. Per-frame dispatcher for an AI attack: the attack
+  variables'' HitElement byte, a step of 4 per entry, picks a handler (8 land on target, 0xC slide, 0x10 highlight
+  front panels while charging, 0x14 dash, 0x1C vanish) and runs it.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackDispatchStateUpdate_80F68C4.
-  Per-frame dispatcher for an AI attack. It reads the attack''s hit element byte and calls the matching
-  state handler from an 8-entry table.
+  Per-frame dispatcher for an AI attack. It reads the attack''s hit element byte and calls the matching state handler
+  from an 8-entry table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 no-op; 4 hold target; 0x18
-  windup and fire.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 no-op; 4 hold target; 0x18 windup
+  and fire.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads oAIAttackVars_HitElement, indexes an eight-entry table of Thumb function
-    pointers, and calls the chosen routine. It is a pure dispatcher with no other work.
+  detail: The function reads oAIAttackVars_HitElement, indexes an eight-entry table of Thumb function pointers,
+    and calls the chosen routine. It is a pure dispatcher with no other work.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The eight callees cover a no-op, holding a target, landing on a target, sliding, dashing, a
-    wind-up then fire, and vanishing. These are the per frame state handlers of an AI attack, so this
-    function is the state-level update that runs them. Its caller ai_attackSpawnPanelLine sets up attack
-    effects on panels.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F68C4|ai_attackDispatchStateUpdate_80F68C4'
-    bn6f | grep -v '// symdb:'
+  detail: The eight callees cover a no-op, holding a target, landing on a target, sliding, dashing, a wind-up then
+    fire, and vanishing. These are the per frame state handlers of an AI attack, so this function is the state-level
+    update that runs them. Its caller ai_attackSpawnPanelLine sets up attack effects on panels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F68C4|ai_attackDispatchStateUpdate_80F68C4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine loads oAIAttackVars_HitElement into r0, uses it to index the word table at off_80F68D8,
-    and calls the handler with mov lr, pc and bx r1. That is a table dispatch keyed on the hit element.
+  detail: The routine loads oAIAttackVars_HitElement into r0, uses it to index the word table at off_80F68D8, and
+    calls the handler with mov lr, pc and bx r1. That is a table dispatch keyed on the hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F68C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table lists eight handlers, including ai_attackNoop, ai_slideAttackUpdate, ai_dashAttackUpdate
-    and ai_attackStateVanish. These match the callee descriptions of per-frame attack steps.
+  detail: The table lists eight handlers, including ai_attackNoop, ai_slideAttackUpdate, ai_dashAttackUpdate and
+    ai_attackStateVanish. These match the callee descriptions of per-frame attack steps.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The index is used as a raw byte offset (ldr r1, [r1, r0]) and is not scaled by 4. Only element
-    values that are multiples of 4 select a valid entry. This is a detail of the table access, not a contradiction
-    of the meaning.
+  detail: The index is used as a raw byte offset (ldr r1, [r1, r0]) and is not scaled by 4. Only element values
+    that are multiples of 4 select a valid entry. This is a detail of the table access, not a contradiction of the
+    meaning.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackDispatchStateUpdate_80F68C4
-  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 4 6 7 47 48 109 110 122 123
   predictions:
   - when: AIAttackVars(r7).HitElement == 8
@@ -71,12 +69,12 @@ evidence:
     then: calls(ai_attackStateVanish) == 1
     round: 2
   - when: '1'
-    then: calls(ai_dashAttackUpdate) == (AIAttackVars(r7).HitElement == 20) and calls(ai_attackStateVanish)
-      == (AIAttackVars(r7).HitElement == 28)
+    then: calls(ai_dashAttackUpdate) == (AIAttackVars(r7).HitElement == 20) and calls(ai_attackStateVanish) == (AIAttackVars(r7).HitElement
+      == 28)
     round: 2
 open_questions:
-- The table entry at index 4 is sub_80F6A5C, which has no name yet, so its role within this state set
-  is unknown. The exact mapping of hit element values to states is not given in the context.
+- The table entry at index 4 is sub_80F6A5C, which has no name yet, so its role within this state set is unknown.
+  The exact mapping of hit element values to states is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -98,10 +96,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackDispatchStateUpdate_80F68C4. Per-frame dispatcher for an AI attack.
-    It reads the attack''s hit element byte and calls the matching state handler from an 8-entry table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackDispatchStateUpdate_80F68C4. Per-frame dispatcher for an AI attack. It reads the
+    attack''s hit element byte and calls the matching state handler from an 8-entry table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F68C4

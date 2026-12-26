@@ -8916,7 +8916,7 @@ Next battle_stateDispatchKind0ThenWaitCrossNet_8009DC8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009DEC ── */
+/* ── battle_countdown10ThenSetIndex0C_8009DEC ── */
 enum {
     TIMER_ARMED = 4,        /* SubPhaseInitFlag value once the timer is running */
     WAIT_FRAMES_sub_8009DEC = 10,
@@ -8953,8 +8953,8 @@ u32 battle_wait_then_advance(BattleState *battle_state) {
     return 0;
 }
 
-/* sub_8009DEC(r5 = battle state) -> r0, nz, c, v */
-Next sub_8009DEC(void) {
+/* battle_countdown10ThenSetIndex0C_8009DEC(r5 = battle state) -> r0, nz, c, v */
+Next battle_countdown10ThenSetIndex0C_8009DEC(void) {
     R0 = battle_wait_then_advance(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
@@ -14223,10 +14223,10 @@ static inline void call_copy_bytes(u8 *src, u8 *dest, u32 count) {
     copy_bytes_backward(src, dest, count);
 }
 
-/* register form: calls sub_80134C8 outside this file, which has no typed C interface yet */
+/* register form: calls battle_initStateBlockDefaults_80134C8 outside this file, which has no typed C interface yet */
 static void init_navi_stats_battle1(u32 navi_stats, u32 battle_buf) {
     R0 = navi_stats; R4 = battle_buf;
-    GUEST_CALL(sub_80134C8);
+    GUEST_CALL(battle_initStateBlockDefaults_80134C8);
 }
 
 void init_navi_stats(u32 stats);

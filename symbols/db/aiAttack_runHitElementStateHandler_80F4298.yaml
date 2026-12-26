@@ -2,56 +2,54 @@ name: aiAttack_runHitElementStateHandler_80F4298
 address: '0x080F4298'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runHitElementStateHandler_80F4298. Runs the current step of a multi-step
-  AI attack: the HitElement byte (in steps of 4) selects the handler, including set the hit element (0),
-  reserve an adjacent panel and start moving (4), spawn a panel marker and wait (12), spawn the attack
-  region (20), and land on the future panel and exit (24).'
+summary: 'Proposed name: aiAttack_runHitElementStateHandler_80F4298. Runs the current step of a multi-step AI attack:
+  the HitElement byte (in steps of 4) selects the handler, including set the hit element (0), reserve an adjacent
+  panel and start moving (4), spawn a panel marker and wait (12), spawn the attack region (20), and land on the
+  future panel and exit (24).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStateHandler_80F4298.
-  Runs the step handler picked by the attack''s current hit element, dispatching through a seven-entry
-  jump table indexed by the HitElement byte.
+  Runs the step handler picked by the attack''s current hit element, dispatching through a seven-entry jump table
+  indexed by the HitElement byte.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: step 8: advance the move and
-  commit the panel; step 16: sub_80F441C.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: step 8: advance the move and commit
+  the panel; step 16: sub_80F441C.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement from the AI attack vars and uses it as an index
-    into a table of seven handler pointers, then calls the selected handler with blx. It does nothing
-    else, so it is a pure state dispatcher.
+  detail: The function loads oAIAttackVars_HitElement from the AI attack vars and uses it as an index into a table
+    of seven handler pointers, then calls the selected handler with blx. It does nothing else, so it is a pure state
+    dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table entries are attack step functions such as ai_setHitElementForAttack and ai_attackSpawnRegionStep,
-    and the other entries (sub_80F42F6, sub_80F4384) are the same kind of step. This matches a per-state
-    attack dispatcher.
+    and the other entries (sub_80F42F6, sub_80F4384) are the same kind of step. This matches a per-state attack
+    dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4298|aiAttack_runHitElementStateHandler_80F4298'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the HitElement byte, uses it as the offset for ldr r1, [r1, r0] into the
-    table at off_80F42AC, then calls the loaded handler with mov lr, pc and bx r1 before returning. This
-    is a jump-table dispatch on the hit element.
+  detail: The assembly loads the HitElement byte, uses it as the offset for ldr r1, [r1, r0] into the table at off_80F42AC,
+    then calls the loaded handler with mov lr, pc and bx r1 before returning. This is a jump-table dispatch on the
+    hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4298' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds seven handler entries at a 4-byte stride. The element value 0x18 that sub_80F4256
-    writes lands on the last entry, sub_80F455C, which the neighbour description calls landing on the
-    future panel and exiting. Because the index is used as a byte offset, element values are multiples
-    of 4.
+  detail: The table holds seven handler entries at a 4-byte stride. The element value 0x18 that sub_80F4256 writes
+    lands on the last entry, sub_80F455C, which the neighbour description calls landing on the future panel and
+    exiting. Because the index is used as a byte offset, element values are multiples of 4.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStateHandler_80F4298
-  result: 5 predictions held on every call that met their condition (14 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 4 8 9 39 40 47 48 132 133 136 355
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -70,8 +68,8 @@ evidence:
     then: calls(aiAttack_landOnFuturePanelAndExit_80F455C) == 1
     round: 2
 open_questions:
-- The only caller listed is ai_highlightPanelUnderObject, which is an odd fit. The exact attack it serves
-  and the meaning of each table index are not known from this context.
+- The only caller listed is ai_highlightPanelUnderObject, which is an odd fit. The exact attack it serves and the
+  meaning of each table index are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -93,11 +91,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runHitElementStateHandler_80F4298. Runs the step handler picked
-    by the attack''s current hit element, dispatching through a seven-entry jump table indexed by the
-    HitElement byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runHitElementStateHandler_80F4298. Runs the step handler picked by the attack''s
+    current hit element, dispatching through a seven-entry jump table indexed by the HitElement byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4298

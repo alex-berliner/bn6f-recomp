@@ -2,34 +2,33 @@ name: dead_30079D4
 address: '0x030079D4'
 kind: function
 status: hypothesis
-summary: 'Unreferenced fragment: if byte +2 of the record at r0 is nonzero, stores r6 there, sets halfword
-  +0x12 to 0x708 when r6 is 9 to 12, and calls call_3007904(r4, r5); in both cases it then pops r4-r6
-  and pc.'
+summary: 'Unreferenced fragment: if byte +2 of the record at r0 is nonzero, stores r6 there, sets halfword +0x12
+  to 0x708 when r6 is 9 to 12, and calls call_3007904(r4, r5); in both cases it then pops r4-r6 and pc.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the type byte at offset 2 of r0 and returns early if it is zero. Otherwise it
-    writes the new type from r6, sets status flags at offset 0x12 to 0x708 for types 9 to 12, and then
-    calls call_3007904 with r4 and r5. This closely matches the tail of _object_setPanelType, but it skips
-    the position lookup and calls a different routine.
+  detail: The code reads the type byte at offset 2 of r0 and returns early if it is zero. Otherwise it writes the
+    new type from r6, sets status flags at offset 0x12 to 0x708 for types 9 to 12, and then calls call_3007904 with
+    r4 and r5. This closely matches the tail of _object_setPanelType, but it skips the position lookup and calls
+    a different routine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers were found, and it is marked as thumb_local, so it is probably an unused
-    leftover or an older version of the setter.
+  detail: No callers or referrers were found, and it is marked as thumb_local, so it is probably an unused leftover
+    or an older version of the setter.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_30079D4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r3, [r0,#2] with beq to the pop skips everything when the byte is zero. Otherwise strb
-    r6, [r0,#2] writes the new value. cmp r6,#9 and cmp r6,#0xc guard strh of 0x708 to [r0,#0x12]. Then
-    r0=r4 and r1=r5 are passed to call_3007904. No callers or referrers were found. It pops r4-r6 without
-    a push of its own and uses r4-r6 as inputs.
+  detail: ldrb r3, [r0,#2] with beq to the pop skips everything when the byte is zero. Otherwise strb r6, [r0,#2]
+    writes the new value. cmp r6,#9 and cmp r6,#0xc guard strh of 0x708 to [r0,#0x12]. Then r0=r4 and r1=r5 are
+    passed to call_3007904. No callers or referrers were found. It pops r4-r6 without a push of its own and uses
+    r4-r6 as inputs.
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'ldrb r3, [r0,#2]; tst r3, r3; beq loc_30079F2 skips the store and the call when the byte is
-    zero. strb r6, [r0,#2]; the signed checks cmp r6,#9 (blt) and cmp r6,#0xc (bgt) guard strh of 0x708
-    to [r0,#0x12]. All nonzero paths reach loc_30079EA: r0=r4, r1=r5, bl call_3007904. It ends with pop
-    {r4-r6, pc}. No callers or referrers were found.'
+  detail: 'ldrb r3, [r0,#2]; tst r3, r3; beq loc_30079F2 skips the store and the call when the byte is zero. strb
+    r6, [r0,#2]; the signed checks cmp r6,#9 (blt) and cmp r6,#0xc (bgt) guard strh of 0x708 to [r0,#0x12]. All
+    nonzero paths reach loc_30079EA: r0=r4, r1=r5, bl call_3007904. It ends with pop {r4-r6, pc}. No callers or
+    referrers were found.'
 open_questions:
 - The context does not show the record type, what the bytes mean, or what call_3007904 does.
 sources:
@@ -51,9 +50,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Unused copy of the panel type setter tail.
-  It works on a panel record pointer passed in directly, not on a lookup by position.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Unused copy of the panel type setter tail. It works
+  on a panel record pointer passed in directly, not on a lookup by position.
 
-  Earlier reading by a model, judged not quite right: Unreferenced code fragment: if byte +2 of the record
-  at r0 is nonzero, it replaces it with r6, sets halfword +0x12 to 0x708 when r6 is 9 to 12, and calls
-  call_3007904 with r4 and r5; it ends by popping r4-r6 and pc.'
+  Earlier reading by a model, judged not quite right: Unreferenced code fragment: if byte +2 of the record at r0
+  is nonzero, it replaces it with r6, sets halfword +0x12 to 0x708 when r6 is 9 to 12, and calls call_3007904 with
+  r4 and r5; it ends by popping r4-r6 and pc.'

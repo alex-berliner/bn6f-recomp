@@ -2,57 +2,54 @@ name: npc_lotteryTalkStep
 address: '0x0809AC88'
 kind: function
 status: confirmed
-summary: 'Talk step of an NPC: runs the script of the text archive at 0x86C67E4 whose number is the word
-  at r5+0x74, then sets the state byte (r5+8) to 0x1C for script 15 and to 0 for any other. Returns 0.'
-interface: (r0 = TextScriptArchive (TextScriptLottery86C67E4), r1 = script_idx from [r5+0x74]) -> r0 =
-  0; [r5+8] = 0 (or 0x1C if idx == 15)
-details: 'Loads the fixed lottery text archive and invokes chatbox_runScript with the script index already
-  stored at [r5+0x74], so the caller (or a prior step) picks which line of the lottery exchange is spoken.
-  Afterwards it clears the object''s byte at offset 8, except when the script index is exactly 0xF, in
-  which case it writes 0x1C (28) instead — plausibly a frame-count cooldown before the next interaction
-  or a state id. The function always returns 0 in r0. r5 is the NPC/object context whose fields 0x74 (script
-  selector) and 0x8 (post-talk counter/state) are manipulated. The special-casing of script 15 suggests
-  it is the final/different branch of the lottery dialogue that needs the 28-unit delay.
+summary: 'Talk step of an NPC: runs the script of the text archive at 0x86C67E4 whose number is the word at r5+0x74,
+  then sets the state byte (r5+8) to 0x1C for script 15 and to 0 for any other. Returns 0.'
+interface: (r0 = TextScriptArchive (TextScriptLottery86C67E4), r1 = script_idx from [r5+0x74]) -> r0 = 0; [r5+8]
+  = 0 (or 0x1C if idx == 15)
+details: 'Loads the fixed lottery text archive and invokes chatbox_runScript with the script index already stored
+  at [r5+0x74], so the caller (or a prior step) picks which line of the lottery exchange is spoken. Afterwards it
+  clears the object''s byte at offset 8, except when the script index is exactly 0xF, in which case it writes 0x1C
+  (28) instead — plausibly a frame-count cooldown before the next interaction or a state id. The function always
+  returns 0 in r0. r5 is the NPC/object context whose fields 0x74 (script selector) and 0x8 (post-talk counter/state)
+  are manipulated. The special-casing of script 15 suggests it is the final/different branch of the lottery dialogue
+  that needs the 28-unit delay.
 
 
-  The summary before the check on recorded calls (2026-12-25): Runs the lottery NPC''s current dialogue
-  script and resets (or, for script 15, sets to 28) the byte at r5+8, likely a re-talk cooldown/state
-  field.
+  The summary before the check on recorded calls (2026-12-25): Runs the lottery NPC''s current dialogue script and
+  resets (or, for script 15, sets to 28) the byte at r5+8, likely a re-talk cooldown/state field.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the NPC and text archive
-  are the lottery''s.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the NPC and text archive are the
+  lottery''s.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r0, off_809AD7C / ldr r1,[r5,#0x74] / bl chatbox_runScript: archive is fixed, index comes
-    from r5+0x74; cmp r0,#0xf / beq loc_809AC9C / mov r1,#0: script 15 skips the zeroing; strb r1,[r5,#8]:
-    result stored as a single byte in the object struct, 0 or 0x1C; archive symbol TextScriptLottery86C67E4
-    identifies the subsystem as the lottery NPC; always ''mov r0,#0'' return, consistent with an NPC step/action
-    callback'
+  detail: 'ldr r0, off_809AD7C / ldr r1,[r5,#0x74] / bl chatbox_runScript: archive is fixed, index comes from r5+0x74;
+    cmp r0,#0xf / beq loc_809AC9C / mov r1,#0: script 15 skips the zeroing; strb r1,[r5,#8]: result stored as a
+    single byte in the object struct, 0 or 0x1C; archive symbol TextScriptLottery86C67E4 identifies the subsystem
+    as the lottery NPC; always ''mov r0,#0'' return, consistent with an NPC step/action callback'
   refs:
   - bn6f/asm/asm28_0.s:2581
   - 0x08040384 chatbox_runScript
   reproduce: python3 tools/asmcat.py 0x0809AC88
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check npc_lotteryTalkStep
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 4
   predictions:
   - when: '1'
-    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 0) == 0x86C67E4 and arg(chatbox_runScript,
-      1) == u32(r5 + 0x74)
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 0) == 0x86C67E4 and arg(chatbox_runScript, 1)
+      == u32(r5 + 0x74)
     round: 2
   - when: u32(r5 + 0x74) != 15
     then: after(u8(r5 + 8)) == 0
@@ -66,12 +63,12 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- 'No callers known: unclear whether r5 is an NPC object, and what offsets 0x74 and 0x8 mean in that struct
-  (cooldown frames vs. state id)'
+- 'No callers known: unclear whether r5 is an NPC object, and what offsets 0x74 and 0x8 mean in that struct (cooldown
+  frames vs. state id)'
 - Which in-game lottery interaction routes to script index 15 and why it alone gets the 0x1C value
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The script
-  number is not a byte at r5+0x74. It is read as a 32-bit word (ldr), both for chatbox_runScript and for
-  the compare with 15.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The script number
+  is not a byte at r5+0x74. It is read as a 32-bit word (ldr), both for chatbox_runScript and for the compare with
+  15.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -84,10 +81,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs the lottery NPC''s current dialogue script and resets (or, for script 15, sets to
-    28) the byte at r5+8, likely a re-talk cooldown/state field.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs the lottery NPC''s current dialogue script and resets (or, for script 15, sets to 28) the byte at
+    r5+8, likely a re-talk cooldown/state field.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_809AC88

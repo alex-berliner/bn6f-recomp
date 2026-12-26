@@ -5,38 +5,36 @@ previous_names:
 - sub_8031852
 status: confirmed
 summary: 'Targeting helper that returns in r0 a signed one-dimensional offset to the target: it has battle_calcRelPosToTarget_803172E
-  compute the relative position in scratch memory, then returns ((a+b)*2 - (d >> s)) >> 1, where a and
-  b are the two values of table entry header 1, d is the second word of the relative-position record and
-  s is the shift left in r3. It also returns 2 >> s in r1.'
-interface: '(r0 = AIData scratch, r5 = actor BattleObject) -> r0 = panel-column distance from target ;
-  side effects: clobbers r1,r2,r3; preserves r5'
-details: "Pushes lr; calls battle_calcRelPosToTarget_803172E which writes a scratch buffer\n  (r0 = AIData\
-  \ scratch, layout shown at 0x020057d4: +0/+4 are current/next target-relative\n  X, +2/+6 are current/next\
-  \ target-relative Y, +8/+A is an axis selector / unknown counter,\n  +0xC points to the other actor\
-  \ — value 0x08057993 seen across captures). Saves r0, then\n  fetches table header (r1 = +0 signed count,\
-  \ r2 = +1, r3 = +2). Adds r0+r1, shifts left 1\n  (×2), pops scratch into r1, loads its +4 (current\
-  \ target-relative X), arithmetic-shifts\n  right by r3 (axis selector 0 or 1), subtracts the shifted\
-  \ X from (r0+r1)<<1, then\n  arithmetic-shifts the difference right by 1 and returns r0 = panel-column\
-  \ delta;\n  r1 is also produced as 0x02 >> r3 (a \"panel size\" divisor shifted by the axis selector).\n\
-  \  The captured exits (r0 = 0xffffffe0/0xffffffe3/0xffffffe4) match a signed panel delta of\n  −32/−29/−28\
-  \ columns relative to the doubled reference (two-cell columns). The function\n  returns 0/0x2 divisors\
-  \ depending on whether r3 selects X or Y; this is consistent with\n  reading current vs next X/Y at\
-  \ offset +4 of the scratch.\n\nThe summary before the check on recorded calls (2026-12-25): Computes\
-  \ a one-dimensional panel-column distance between a battle object and its target reference point (used\
-  \ by AI ranged targeting)\n"
+  compute the relative position in scratch memory, then returns ((a+b)*2 - (d >> s)) >> 1, where a and b are the
+  two values of table entry header 1, d is the second word of the relative-position record and s is the shift left
+  in r3. It also returns 2 >> s in r1.'
+interface: '(r0 = AIData scratch, r5 = actor BattleObject) -> r0 = panel-column distance from target ; side effects:
+  clobbers r1,r2,r3; preserves r5'
+details: "Pushes lr; calls battle_calcRelPosToTarget_803172E which writes a scratch buffer\n  (r0 = AIData scratch,\
+  \ layout shown at 0x020057d4: +0/+4 are current/next target-relative\n  X, +2/+6 are current/next target-relative\
+  \ Y, +8/+A is an axis selector / unknown counter,\n  +0xC points to the other actor — value 0x08057993 seen across\
+  \ captures). Saves r0, then\n  fetches table header (r1 = +0 signed count, r2 = +1, r3 = +2). Adds r0+r1, shifts\
+  \ left 1\n  (×2), pops scratch into r1, loads its +4 (current target-relative X), arithmetic-shifts\n  right by\
+  \ r3 (axis selector 0 or 1), subtracts the shifted X from (r0+r1)<<1, then\n  arithmetic-shifts the difference\
+  \ right by 1 and returns r0 = panel-column delta;\n  r1 is also produced as 0x02 >> r3 (a \"panel size\" divisor\
+  \ shifted by the axis selector).\n  The captured exits (r0 = 0xffffffe0/0xffffffe3/0xffffffe4) match a signed\
+  \ panel delta of\n  −32/−29/−28 columns relative to the doubled reference (two-cell columns). The function\n \
+  \ returns 0/0x2 divisors depending on whether r3 selects X or Y; this is consistent with\n  reading current vs\
+  \ next X/Y at offset +4 of the scratch.\n\nThe summary before the check on recorded calls (2026-12-25): Computes\
+  \ a one-dimensional panel-column distance between a battle object and its target reference point (used by AI ranged\
+  \ targeting)\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- Assembly at 0x08031852 pushes lr and tails with `pop {pc}`, so it returns to the saved lr.
-    - First bl is `battle_calcRelPosToTarget_803172E`, whose confirmed contract writes the same 0x020057d4
-    scratch layout (X/Y + current/next + actor ptr + axis count) that we then re-read at offset +4 (`ldr
-    r2, [r1,#4]`). - Second bl is `table_GetCurrentEntryHeader_8031760`; it returns r1 (signed count at
-    +0) and r3 (byte at +2). The function then does `add r0, r0, r1` and `lsl r0, r0, #1`, i.e. (count
-    + own_index) * 2 = total doubled column index. - `asr r2, r3` shifts the loaded X by r3 (0 or 1),
-    treating r3 as the X-vs-Y selector; captured scratch +4 is `00 00 2f 01` then `00 00 e0 ff` = 0x012f0000
-    / 0xffffe000, matching 16.16 fixed-point positions at 303.0 / -32.0. - `mov r1, #2` then `lsr r1,
-    r3` produces 0x02 or 0x01, the standard column/row divisor that matches the 2-cell-wide columns used
-    elsewhere in battle_*.c.'
+  detail: '- Assembly at 0x08031852 pushes lr and tails with `pop {pc}`, so it returns to the saved lr. - First
+    bl is `battle_calcRelPosToTarget_803172E`, whose confirmed contract writes the same 0x020057d4 scratch layout
+    (X/Y + current/next + actor ptr + axis count) that we then re-read at offset +4 (`ldr r2, [r1,#4]`). - Second
+    bl is `table_GetCurrentEntryHeader_8031760`; it returns r1 (signed count at +0) and r3 (byte at +2). The function
+    then does `add r0, r0, r1` and `lsl r0, r0, #1`, i.e. (count + own_index) * 2 = total doubled column index.
+    - `asr r2, r3` shifts the loaded X by r3 (0 or 1), treating r3 as the X-vs-Y selector; captured scratch +4 is
+    `00 00 2f 01` then `00 00 e0 ff` = 0x012f0000 / 0xffffe000, matching 16.16 fixed-point positions at 303.0 /
+    -32.0. - `mov r1, #2` then `lsr r1, r3` produces 0x02 or 0x01, the standard column/row divisor that matches
+    the 2-cell-wide columns used elsewhere in battle_*.c.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08031852
@@ -52,27 +50,24 @@ evidence:
   result: beastsp, maps, story3, story4, story5, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_calcDistPanelBetween_8031852
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss4 1; scn_w4b_bxa_dustf3 1; scn_w4m_bc 1; story8 1
   predictions:
   - when: '1'
     then: signed(out(r0), 32) == signed((result(table_GetCurrentEntryHeader_8031760, 0) + result(table_GetCurrentEntryHeader_8031760,
-      1)) * 2 - (signed(after(u32(result(battle_calcRelPosToTarget_803172E, 0) + 4)), 32) >> out(r3)),
-      32) >> 1
+      1)) * 2 - (signed(after(u32(result(battle_calcRelPosToTarget_803172E, 0) + 4)), 32) >> out(r3)), 32) >> 1
     round: 2
   - when: '1'
     then: calls(battle_calcRelPosToTarget_803172E) == 1
     round: 2
   - when: '1'
-    then: calls(table_GetCurrentEntryHeader_8031760) == 1 and arg(table_GetCurrentEntryHeader_8031760,
-      0) == 1
+    then: calls(table_GetCurrentEntryHeader_8031760) == 1 and arg(table_GetCurrentEntryHeader_8031760, 0) == 1
     round: 2
   - when: '1'
     then: out(r1) == 2 >> out(r3)
@@ -97,8 +92,12 @@ changes:
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes a one-dimensional panel-column distance between a battle object and its target
-    reference point (used by AI ranged targeting)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes a one-dimensional panel-column distance between a battle object and its target reference point
+    (used by AI ranged targeting)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

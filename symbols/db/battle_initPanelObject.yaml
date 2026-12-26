@@ -2,55 +2,52 @@ name: battle_initPanelObject
 address: '0x080D1A28'
 kind: function
 status: confirmed
-summary: 'Spawn initializer for a battle object on a panel: places it on its panel at height 48 and gives
-  it collision data set up from its parameters, then switches it to the update state and runs its first
-  panel hit action.'
-interface: (r5 = battle object) -> r0 = destroyed; calls object_freeMemory and returns if collision slot
-  allocation fails
-details: 'Recomputes the object''s pixel X/Y from its panel coordinates via object_setCoordinatesFromPanels,
-  sets oBattleObject_Z to 0x30, then calls object_createCollisionData; on failure (r0==0) it frees the
-  object entirely via object_freeMemory. On success it configures the collision slot with object_setupCollisionData
-  using the object''s Param2/Param3 and constant 3, stores Param4 as the hit effect (object_setCollisionHitEffect),
-  clears the collision region, refreshes the collision state for the frame (object_presentCollisionData),
-  and writes CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object''s
-  per-frame update handler (sub_80D1A64) takes over next.
+summary: 'Spawn initializer for a battle object on a panel: places it on its panel at height 48 and gives it collision
+  data set up from its parameters, then switches it to the update state and runs its first panel hit action.'
+interface: (r5 = battle object) -> r0 = destroyed; calls object_freeMemory and returns if collision slot allocation
+  fails
+details: 'Recomputes the object''s pixel X/Y from its panel coordinates via object_setCoordinatesFromPanels, sets
+  oBattleObject_Z to 0x30, then calls object_createCollisionData; on failure (r0==0) it frees the object entirely
+  via object_freeMemory. On success it configures the collision slot with object_setupCollisionData using the object''s
+  Param2/Param3 and constant 3, stores Param4 as the hit effect (object_setCollisionHitEffect), clears the collision
+  region, refreshes the collision state for the frame (object_presentCollisionData), and writes CUR_STATE_UPDATE
+  into oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object''s per-frame update handler (sub_80D1A64)
+  takes over next.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object spawn initializer: places
-  the object on its panel, allocates its collision data, and switches it into its update state.
+  The summary before the check on recorded calls (2026-12-25): Battle-object spawn initializer: places the object
+  on its panel, allocates its collision data, and switches it into its update state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If no collision data can be
-  allocated, the object is freed.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If no collision data can be allocated,
+  the object is freed.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_setCoordinatesFromPanels + str 0x30 to oBattleObject_Z positions the object on its
-    panel at fixed height; bl object_createCollisionData followed by tst/bne and bl object_freeMemory
-    on failure shows init-or-free spawn logic; ldrb Param2/Param3 with mov r3,#3 into object_setupCollisionData
-    and Param4 into object_setCollisionHitEffect configures the collider from object params; mov #CUR_STATE_UPDATE
-    into oBattleObject_CurStateActionPhaseAndPhaseInitialized plus bl sub_80D1A64 transitions to the update
-    phase'
+  detail: 'bl object_setCoordinatesFromPanels + str 0x30 to oBattleObject_Z positions the object on its panel at
+    fixed height; bl object_createCollisionData followed by tst/bne and bl object_freeMemory on failure shows init-or-free
+    spawn logic; ldrb Param2/Param3 with mov r3,#3 into object_setupCollisionData and Param4 into object_setCollisionHitEffect
+    configures the collider from object params; mov #CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+    plus bl sub_80D1A64 transitions to the update phase'
   refs:
   - bn6f/asm/asm31.s:55673
   - 0x0801A074 object_clearCollisionRegion
   - 0x08019892 object_createCollisionData
   - 0x08003458 object_freeMemory
   reproduce: python3 tools/asmcat.py 0x080D1A28
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initPanelObject
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; scn_nv_r2_tom2 1 2
   predictions:
   - when: '1'
@@ -64,8 +61,8 @@ evidence:
       0) == 0)
     round: 2
   - when: calls(object_freeMemory) == 0
-    then: arg(object_setupCollisionData, 1) == BattleObject(r5).Param2 and arg(object_setupCollisionData,
-      2) == BattleObject(r5).Param3 and arg(object_setupCollisionData, 3) == 3
+    then: arg(object_setupCollisionData, 1) == BattleObject(r5).Param2 and arg(object_setupCollisionData, 2) ==
+      BattleObject(r5).Param3 and arg(object_setupCollisionData, 3) == 3
     round: 2
   - when: calls(object_freeMemory) == 0
     then: arg(object_setCollisionHitEffect, 0) == BattleObject(r5).Param4
@@ -78,8 +75,8 @@ evidence:
     round: 2
 open_questions:
 - Exact meaning of the constant 3 passed to object_setupCollisionData (dimension/team flag?)
-- Which object type uses this initializer — no callers known, so the spawning context and what sub_80D1A64
-  does are unidentified
+- Which object type uses this initializer — no callers known, so the spawning context and what sub_80D1A64 does
+  are unidentified
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -92,10 +89,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object spawn initializer: places the object on its panel, allocates its collision
-    data, and switches it into its update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object spawn initializer: places the object on its panel, allocates its collision data, and switches
+    it into its update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D1A28

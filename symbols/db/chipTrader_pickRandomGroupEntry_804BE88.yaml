@@ -4,11 +4,10 @@ kind: function
 previous_names:
 - sub_804BE88
 status: confirmed
-summary: 'Proposed name: chipTrader_pickRandomGroupEntry_804BE88. Draws a random entry from a group: for
-  the group taken from the byte list at r0 (enabled in the table at r1), it clears the 0x1000-byte buffer
-  at 0x2034800, copies into it that group''s 4-byte candidates from 0x2035800, stores the number copied
-  at r5+0x48, and returns the halfword (r0) and third byte (r1) of the entry picked by (GetRNG & 0x3FF)
-  modulo that number.'
+summary: 'Proposed name: chipTrader_pickRandomGroupEntry_804BE88. Draws a random entry from a group: for the group
+  taken from the byte list at r0 (enabled in the table at r1), it clears the 0x1000-byte buffer at 0x2034800, copies
+  into it that group''s 4-byte candidates from 0x2035800, stores the number copied at r5+0x48, and returns the halfword
+  (r0) and third byte (r1) of the entry picked by (GetRNG & 0x3FF) modulo that number.'
 details: 'Body (asm03_2.s): bl GetRNG / svc 6 at lines 37-41.
 
 
@@ -16,8 +15,8 @@ details: 'Body (asm03_2.s): bl GetRNG / svc 6 at lines 37-41.
   Chip trader step: GetRNG % count (svc 6) over the candidate list.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: it is a chip trader step drawing
-  a prize; it takes the first group in the list whose table byte is nonzero, skipping those that are zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it is a chip trader step drawing a prize;
+  it takes the first group in the list whose table byte is nonzero, skipping those that are zero.
 
   '
 evidence:
@@ -28,8 +27,8 @@ evidence:
   result: bl GetRNG / svc 6 at body lines 37-41
 - method: caller-analysis
   date: '2026-12-15'
-  detail: chipTraderRollReward calls this function to choose the chip reward entry and rarity tier, which
-    matches the group selection done here.
+  detail: chipTraderRollReward calls this function to choose the chip reward entry and rarity tier, which matches
+    the group selection done here.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804BE88|chipTrader_pickRandomGroupEntry_804BE88'
@@ -37,25 +36,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function walks a group priority list and picks the first group whose enable byte is nonzero,
-    copies that group's entries into a buffer, then uses GetRNG modulo the match count to choose one entry.
+  detail: The function walks a group priority list and picks the first group whose enable byte is nonzero, copies
+    that group's entries into a buffer, then uses GetRNG modulo the match count to choose one entry.
   refs:
   - cport/src/game/asm03_2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chipTrader_pickRandomGroupEntry_804BE88
-  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r8 1 2 7; beastsp_r9 1 2 3 12
   predictions:
   - when: after(u32(r5 + 0x48)) > 0
-    then: out(r0) == after(u16(0x2034800 + 4 * ((result(GetRNG, 0) & 0x3FF) % after(u32(r5 + 0x48)))))
-      and out(r1) == after(u8(0x2034802 + 4 * ((result(GetRNG, 0) & 0x3FF) % after(u32(r5 + 0x48)))))
+    then: out(r0) == after(u16(0x2034800 + 4 * ((result(GetRNG, 0) & 0x3FF) % after(u32(r5 + 0x48))))) and out(r1)
+      == after(u8(0x2034802 + 4 * ((result(GetRNG, 0) & 0x3FF) % after(u32(r5 + 0x48)))))
     round: 2
   - when: '1'
     then: calls(GetRNG) == 1
@@ -67,8 +65,7 @@ evidence:
     then: after(u8(0x2034803 + 4 * ((result(GetRNG, 0) & 0x3FF) % after(u32(r5 + 0x48))))) == u8(r0)
     round: 2
   - when: after(u32(r5 + 0x48)) < 0x400
-    then: after(u32(r5 + 0x48)) <= u32(r5 + 0x48) and after(u32(0x2034800 + 4 * after(u32(r5 + 0x48))))
-      == 0
+    then: after(u32(r5 + 0x48)) <= u32(r5 + 0x48) and after(u32(0x2034800 + 4 * after(u32(r5 + 0x48)))) == 0
     round: 2
   - when: u8(r1 + u8(r0)) != 0 and u8(0x2035803) == u8(r0)
     then: after(u32(0x2034800)) == u32(0x2035800)
@@ -94,8 +91,12 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chipTrader_pickRandomGroupEntry_804BE88. Chip trader step: GetRNG % count
-    (svc 6) over the candidate list.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chipTrader_pickRandomGroupEntry_804BE88. Chip trader step: GetRNG % count (svc 6) over the
+    candidate list.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

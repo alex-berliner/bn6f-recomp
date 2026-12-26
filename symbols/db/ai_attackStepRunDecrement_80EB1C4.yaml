@@ -4,40 +4,36 @@ kind: function
 previous_names:
 - sub_80EB1C4
 status: confirmed
-summary: AI attack step that counts AIAttackVars.StepTimer down and, when it runs out, ends the attack.
-  On expiry, if AttackVariant is not 1, it queues AttackBoost2 as the attack boost when a navi stat chance
-  roll succeeds (otherwise 0), and it exits through object_exitAttackState when battle_aiAttack_checkMysteryDataUnk_80F02A2
-  returns nonzero.
-interface: (r4 = AIDataPtr, r7 = AIAttackVarsPtr) -> r0 = 0..3 (success/result); side effects updates
-  AIAttackVars.Unk_10, AIData.Unk_1a; may call object_exitAttackState.
+summary: AI attack step that counts AIAttackVars.StepTimer down and, when it runs out, ends the attack. On expiry,
+  if AttackVariant is not 1, it queues AttackBoost2 as the attack boost when a navi stat chance roll succeeds (otherwise
+  0), and it exits through object_exitAttackState when battle_aiAttack_checkMysteryDataUnk_80F02A2 returns nonzero.
+interface: (r4 = AIDataPtr, r7 = AIAttackVarsPtr) -> r0 = 0..3 (success/result); side effects updates AIAttackVars.Unk_10,
+  AIData.Unk_1a; may call object_exitAttackState.
 details: "1. push {lr} and read a halfword at [r7,#oAIAttackVars_Unk_10] (the AttackVars buffer at AIData+0xa0,\
   \ so offset 0x10 within it is the u16 at AIData+0xb0).\n  2. sub r0,#1 and strh back, then bgt locret_80EB1F6:\
-  \ while the counter is still > 0 the function returns immediately with r0=0 (per snap_story2_11.bin\
-  \ where r0 was 0 and flags -ZC-, indicating the counter hit 0 on this tick).\n  3. When the counter\
-  \ reaches 0 (or below), read [r7,#oAIAttackVars_Unk_03] (AIAttackVars.Unk_03). If it is 1, skip the\
-  \ roll and force r0=0 via the loc_80EB1E0 branch.\n  4. Otherwise call battle_RollNaviStatChance_8013FAE\
-  \ (which uses r5=AI owner and rolls a d8 against the navi's BeastOutAPwrAtk stat byte at +0x11). If\
-  \ the roll returns 0, also fall through to r0=0; if non-zero, read [r7,#oAIAttackVars_Unk_0c] (AIAttackVars.Unk_0c)\
-  \ and use that as the result.\n  5. strb r0,[r4,#oAIData_Unk_1a] (AIData.Unk_1a) storing the resolved\
-  \ value (0..3) seen in the captured exits.\n  6. bl sub_80F02A2; if it returns non-zero, bl object_exitAttackState\
-  \ to end the attack; otherwise bl sub_801171C to advance to the next sub-step.\n  7. pop {pc} returns.\
-  \ r0 carries the resolved outcome (0..3), matching all captured-call exit r0 values 0,1,2,3.\n\nThe\
-  \ summary before the check on recorded calls (2026-12-25): AI tick: decrements AIAttackVars.Unk_10 countdown;\
-  \ on expiry resolves an outcome and either exits the attack state or advances a sub-step.\n\nRead from\
-  \ the code, not shown by the recorded calls tested on 2026-12-25: queues 0 without a chance roll when\
-  \ AttackVariant is 1.\n"
+  \ while the counter is still > 0 the function returns immediately with r0=0 (per snap_story2_11.bin where r0 was\
+  \ 0 and flags -ZC-, indicating the counter hit 0 on this tick).\n  3. When the counter reaches 0 (or below), read\
+  \ [r7,#oAIAttackVars_Unk_03] (AIAttackVars.Unk_03). If it is 1, skip the roll and force r0=0 via the loc_80EB1E0\
+  \ branch.\n  4. Otherwise call battle_RollNaviStatChance_8013FAE (which uses r5=AI owner and rolls a d8 against\
+  \ the navi's BeastOutAPwrAtk stat byte at +0x11). If the roll returns 0, also fall through to r0=0; if non-zero,\
+  \ read [r7,#oAIAttackVars_Unk_0c] (AIAttackVars.Unk_0c) and use that as the result.\n  5. strb r0,[r4,#oAIData_Unk_1a]\
+  \ (AIData.Unk_1a) storing the resolved value (0..3) seen in the captured exits.\n  6. bl sub_80F02A2; if it returns\
+  \ non-zero, bl object_exitAttackState to end the attack; otherwise bl sub_801171C to advance to the next sub-step.\n\
+  \  7. pop {pc} returns. r0 carries the resolved outcome (0..3), matching all captured-call exit r0 values 0,1,2,3.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): AI tick: decrements AIAttackVars.Unk_10 countdown;\
+  \ on expiry resolves an outcome and either exits the attack state or advances a sub-step.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: queues 0 without a chance roll when AttackVariant is 1.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrh r0,[r7,#oAIAttackVars_Unk_10]` / `sub r0,#1` / `strh r0,[r7,#oAIAttackVars_Unk_10]`
-    / `bgt locret_80EB1F6`: decrement a u16 counter and bail while positive. - `ldrb r0,[r7,#oAIAttackVars_Unk_03]`
-    / `cmp r0,#1` / `beq loc_80EB1E0` and the roll/skip branches: on expiry choose between a navi-stat
-    roll result and the AIAttackVars.Unk_0c value. - `bl battle_RollNaviStatChance_8013FAE` is the confirmed
-    "roll d8 vs navi stat 0x11" helper. - `ldrb r0,[r7,#oAIAttackVars_Unk_0c]` loads the alternate outcome
-    byte; `strb r0,[r4,#oAIData_Unk_1a]` stores the chosen value into AIData. - `bl sub_80F02A2` / `tst
-    r0,r0` / `beq loc_80EB1F2` / `bl object_exitAttackState` vs `bl sub_801171C`: branches on a helper
-    return to either exit or advance. - Captured exits r0=0..3 from snap_story2_0..13 (all with entry
-    r0=0x0c, r1=0x80eb1c5+1, lr=0x80eb058) confirm the 0..3 result range written to AIData.Unk_1a.'
+  detail: '- `ldrh r0,[r7,#oAIAttackVars_Unk_10]` / `sub r0,#1` / `strh r0,[r7,#oAIAttackVars_Unk_10]` / `bgt locret_80EB1F6`:
+    decrement a u16 counter and bail while positive. - `ldrb r0,[r7,#oAIAttackVars_Unk_03]` / `cmp r0,#1` / `beq
+    loc_80EB1E0` and the roll/skip branches: on expiry choose between a navi-stat roll result and the AIAttackVars.Unk_0c
+    value. - `bl battle_RollNaviStatChance_8013FAE` is the confirmed "roll d8 vs navi stat 0x11" helper. - `ldrb
+    r0,[r7,#oAIAttackVars_Unk_0c]` loads the alternate outcome byte; `strb r0,[r4,#oAIData_Unk_1a]` stores the chosen
+    value into AIData. - `bl sub_80F02A2` / `tst r0,r0` / `beq loc_80EB1F2` / `bl object_exitAttackState` vs `bl
+    sub_801171C`: branches on a helper return to either exit or advance. - Captured exits r0=0..3 from snap_story2_0..13
+    (all with entry r0=0x0c, r1=0x80eb1c5+1, lr=0x80eb058) confirm the 0..3 result range written to AIData.Unk_1a.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080EB1C4
@@ -46,40 +42,38 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^080eb1c4 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepRunDecrement_80EB1C4
-  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1 4; scn_n_r11_ai3 4; scn_st_r11_gs 1 4; scn_w4b_bxa_dustf3 4; scn_w4b_r9_c122 1 4;
-    story8 1 4
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 4; scn_n_r11_ai3 4; scn_st_r11_gs 1 4; scn_w4b_bxa_dustf3 4; scn_w4b_r9_c122 1 4; story8 1
+    4
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
       == 0 and calls(object_exitAttackState_801171C) == 0
     round: 2
   - when: AIAttackVars(r7).StepTimer <= 1
-    then: calls(battle_aiAttack_checkMysteryDataUnk_80F02A2) == 1 and (calls(object_exitAttackState) >=
-      1 or calls(object_exitAttackState_801171C) == 1)
+    then: calls(battle_aiAttack_checkMysteryDataUnk_80F02A2) == 1 and (calls(object_exitAttackState) >= 1 or calls(object_exitAttackState_801171C)
+      == 1)
     round: 2
   - when: AIAttackVars(r7).StepTimer <= 1 and AIAttackVars(r7).AttackVariant != 1
     then: calls(battle_RollNaviStatChance_8013FAE) == 1 and after(AIData(r4).QueuedAttackBoost) == (AIAttackVars(r7).AttackBoost2
       if result(battle_RollNaviStatChance_8013FAE, 0) != 0 else 0)
     round: 2
-  - when: AIAttackVars(r7).StepTimer <= 1 and result(battle_aiAttack_checkMysteryDataUnk_80F02A2, 0) !=
-      0
+  - when: AIAttackVars(r7).StepTimer <= 1 and result(battle_aiAttack_checkMysteryDataUnk_80F02A2, 0) != 0
     then: calls(object_exitAttackState) >= 1 and calls(object_exitAttackState_801171C) == 0
     round: 2
 open_questions:
@@ -98,9 +92,13 @@ changes:
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI tick: decrements AIAttackVars.Unk_10 countdown; on expiry resolves an outcome and
-    either exits the attack state or advances a sub-step.; taken out as wrong against the assembly: exits
-    through object_exitAttackState_801171C when the mystery-data check says so'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI tick: decrements AIAttackVars.Unk_10 countdown; on expiry resolves an outcome and either exits the attack
+    state or advances a sub-step.; taken out as wrong against the assembly: exits through object_exitAttackState_801171C
+    when the mystery-data check says so'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

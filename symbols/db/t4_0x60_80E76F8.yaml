@@ -2,51 +2,46 @@ name: t4_0x60_80E76F8
 address: '0x080E76F8'
 kind: function
 status: confirmed
-summary: 'Per-frame state handler for a short-lived battle object: in state 0 it loads the object''s sprite
-  and animation and also runs the timed wait on that same frame, and in state 4 it counts down the object''s
-  timer so the object can be freed when the wait ends.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
-  object: runs the routine for its current state, then either waits out a timer and frees the object,
-  or frees it directly.
+summary: 'Per-frame state handler for a short-lived battle object: in state 0 it loads the object''s sprite and
+  animation and also runs the timed wait on that same frame, and in state 4 it counts down the object''s timer so
+  the object can be freed when the wait ends.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle object:
+  runs the routine for its current state, then either waits out a timer and frees the object, or frees it directly.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with oBattleObject_CurState and calls the selected handler.
-    The entries are sub_80E7718, object_waitTimerThenFree, and object_freeMemory.
+  detail: The routine indexes a three-entry table with oBattleObject_CurState and calls the selected handler. The
+    entries are sub_80E7718, object_waitTimerThenFree, and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_80042A6, which has no description, so the context does not show
-    when this handler runs. The callees match a lifecycle of an action, a delay, and then cleanup.
+  detail: Its only listed caller is sub_80042A6, which has no description, so the context does not show when this
+    handler runs. The callees match a lifecycle of an action, a delay, and then cleanup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x60_80E76F8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x60_80E76F8
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w5b_r11_life 1 2 3 5
   predictions:
   - when: BattleObject(r5).CurState in [0, 4]
     then: calls(battleObject_loadSpriteAndSetAnim_80E7718) == (BattleObject(r5).CurState == 0)
     round: 2
   - when: BattleObject(r5).CurState == 0
-    then: calls(battleObject_loadSpriteAndSetAnim_80E7718) == 1 and calls(object_waitTimerThenFree) ==
-      1
+    then: calls(battleObject_loadSpriteAndSetAnim_80E7718) == 1 and calls(object_waitTimerThenFree) == 1
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(object_waitTimerThenFree) == 1 and calls(battleObject_loadSpriteAndSetAnim_80E7718) ==
-      0
+    then: calls(object_waitTimerThenFree) == 1 and calls(battleObject_loadSpriteAndSetAnim_80E7718) == 0
     round: 2
   - when: BattleObject(r5).CurState == 4 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_freeMemory) ==
-      0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_freeMemory) == 0
     round: 2
 open_questions:
 - What sub_80E7718 does for state 0, and what sub_80042A6 is.
@@ -58,8 +53,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state handler for a battle object: runs the routine for its current state,
-    then either waits out a timer and frees the object, or frees it directly.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state handler for a battle object: runs the routine for its current state, then either waits
+    out a timer and frees the object, or frees it directly.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

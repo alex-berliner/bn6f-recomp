@@ -2,8 +2,8 @@ name: ai_pickRandomOffRowPanelForIndex_8111750
 address: '0x08111750'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_pickRandomOffRowPanelForIndex_8111750. Picks a random panel off the attacker''s
-  row for an AI attack, using the offset list chosen by the index in r4: it passes that entry of PanelOffsetListsPointerTable
+summary: 'Proposed name: ai_pickRandomOffRowPanelForIndex_8111750. Picks a random panel off the attacker''s row
+  for an AI attack, using the offset list chosen by the index in r4: it passes that entry of PanelOffsetListsPointerTable
   in r4, with r0-r3 unchanged, to ai_pickRandomOffRowPanelFromOffsets.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_pickRandomOffRowPanelForIndex_8111750.
   Selects an offset list by index from PanelOffsetListsPointerTable and passes it to ai_pickRandomOffRowPanelFromOffsets,
@@ -13,12 +13,12 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a pointer from PanelOffsetListsPointerTable at an index scaled by 4 and passes it to
-    ai_pickRandomOffRowPanelFromOffsets, then returns.
+  detail: It reads a pointer from PanelOffsetListsPointerTable at an index scaled by 4 and passes it to ai_pickRandomOffRowPanelFromOffsets,
+    then returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_pickMoveTargetFromClosestEnemy, an enemy movement picker, calls this function, which fits
-    a move target being chosen from an offset list.
+  detail: ai_pickMoveTargetFromClosestEnemy, an enemy movement picker, calls this function, which fits a move target
+    being chosen from an offset list.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8111750|ai_pickRandomOffRowPanelForIndex_8111750'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -32,27 +32,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C wrapper pick_off_row_panel_from_list reads the same table entry as listIndex * 4 and passes
-    r0 to r3, the list, the object in r5, and r6 through. This matches the assembly.
+  detail: The C wrapper pick_off_row_panel_from_list reads the same table entry as listIndex * 4 and passes r0 to
+    r3, the list, the object in r5, and r6 through. This matches the assembly.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee note says ai_pickRandomOffRowPanelFromOffsets walks an (x,y) offset table and tests
-    panels, which is the off-row pick the name describes. ai_pickMoveTargetFromClosestEnemy is the listed
-    caller.
+  detail: The callee note says ai_pickRandomOffRowPanelFromOffsets walks an (x,y) offset table and tests panels,
+    which is the off-row pick the name describes. ai_pickMoveTargetFromClosestEnemy is the listed caller.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickRandomOffRowPanelForIndex_8111750
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1 2
   predictions:
   - when: '1'
@@ -62,9 +60,8 @@ evidence:
     then: arg(ai_pickRandomOffRowPanelFromOffsets, 4) == u32(PanelOffsetListsPointerTable + r4 * 4)
     round: 2
   - when: '1'
-    then: arg(ai_pickRandomOffRowPanelFromOffsets, 0) == r0 and arg(ai_pickRandomOffRowPanelFromOffsets,
-      1) == r1 and arg(ai_pickRandomOffRowPanelFromOffsets, 2) == r2 and arg(ai_pickRandomOffRowPanelFromOffsets,
-      3) == r3
+    then: arg(ai_pickRandomOffRowPanelFromOffsets, 0) == r0 and arg(ai_pickRandomOffRowPanelFromOffsets, 1) == r1
+      and arg(ai_pickRandomOffRowPanelFromOffsets, 2) == r2 and arg(ai_pickRandomOffRowPanelFromOffsets, 3) == r3
     round: 2
 open_questions:
 - The meaning of the index argument in r4 is not shown in this context.
@@ -89,11 +86,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_pickRandomOffRowPanelForIndex_8111750. Selects an offset list by index
-    from PanelOffsetListsPointerTable and passes it to ai_pickRandomOffRowPanelFromOffsets, with the other
-    arguments unchanged, so it picks a random off-row panel from that list.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_pickRandomOffRowPanelForIndex_8111750. Selects an offset list by index from PanelOffsetListsPointerTable
+    and passes it to ai_pickRandomOffRowPanelFromOffsets, with the other arguments unchanged, so it picks a random
+    off-row panel from that list.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8111750

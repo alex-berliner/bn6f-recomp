@@ -2,25 +2,24 @@ name: sub_813D88C
 address: '0x0813D88C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t1_setFlag80AndLoadFields_813D88C. Sets bit 0x80 in the word at r5+0x1c, then
-  splits the word at r7+4: bits 16-17 go to the byte at r5+0x12 and the low 16 bits go to the word at
-  r5+0x18.'
+summary: 'Proposed name: t1_setFlag80AndLoadFields_813D88C. Sets bit 0x80 in the word at r5+0x1c, then splits the
+  word at r7+4: bits 16-17 go to the byte at r5+0x12 and the low 16 bits go to the word at r5+0x18.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t1StepSequence is the only listed caller. It steps a 21-state sequence and dispatches a handler
-    table, so this routine is probably one of those per-step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D88C|t1_applyStepFlagAndParams_813D88C'
-    bn6f | grep -v '// symdb:'
+  detail: t1StepSequence is the only listed caller. It steps a 21-state sequence and dispatches a handler table,
+    so this routine is probably one of those per-step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D88C|t1_applyStepFlagAndParams_813D88C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine ORs 0x80 into the word at [r5,#0x1c], then unpacks the source word at [r7,#4] into
-    a byte at [r5,#0x12] (bits 16 and 17) and a halfword at [r5,#0x18] (low 16 bits).
+  detail: The routine ORs 0x80 into the word at [r5,#0x1c], then unpacks the source word at [r7,#4] into a byte
+    at [r5,#0x12] (bits 16 and 17) and a halfword at [r5,#0x18] (low 16 bits).
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'orr with 0x80, then str r1, [r5,#0x1c]. ldr r0, [r7,#4]; lsr r1, r0, #0x10; and with 3; strb
-    r1, [r5,#0x12]. lsl r0, #0x10 then lsr r0, #0x10 zero-extends the low halfword; str r0, [r5,#0x18].'
+  detail: 'orr with 0x80, then str r1, [r5,#0x1c]. ldr r0, [r7,#4]; lsr r1, r0, #0x10; and with 3; strb r1, [r5,#0x12].
+    lsl r0, #0x10 then lsr r0, #0x10 zero-extends the low halfword; str r0, [r5,#0x18].'
 open_questions:
 - The context does not show what r7 points to, or what the flag and the two fields mean.
 sources:
@@ -34,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets flag bit 0x80 on the object, then copies
-  a 2-bit field and a 16-bit value from a data word into object fields for the current sequence step.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets flag bit 0x80 on the object, then copies a 2-bit
+  field and a 16-bit value from a data word into object fields for the current sequence step.'

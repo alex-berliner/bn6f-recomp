@@ -2,47 +2,45 @@ name: ai_attackCooldownTick
 address: '0x080F8972'
 kind: function
 status: confirmed
-summary: 'Per-frame step of an AI attack that holds a pose for the attack''s duration: on the first call
-  it marks itself started (AttackElement = 4), sets animation 7 and loads StepTimer from AttackDuration.
-  On later calls it counts StepTimer down and ends the attack when it runs out.'
-interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 clobbered; no return value, side effects
-  on struct fields
+summary: 'Per-frame step of an AI attack that holds a pose for the attack''s duration: on the first call it marks
+  itself started (AttackElement = 4), sets animation 7 and loads StepTimer from AttackDuration. On later calls it
+  counts StepTimer down and ends the attack when it runs out.'
+interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 clobbered; no return value, side effects on struct
+  fields
 details: 'On the first invocation (oAIAttackVars_AttackElement == 0) it stamps element 4 into oAIAttackVars_AttackElement,
-  sets oBattleObject_CurAnim to 7, and copies oAIAttackVars_AttackDuration into oAIAttackVars_StepTimer
-  to start the countdown. On subsequent frames it decrements StepTimer and, once it hits zero, calls object_exitAttackState
-  to leave the attack. It is a state-tick routine run every frame while the AI object is in this attack
-  state. The element value 4 is a fixed element this attack belongs to, so this is likely one attack-specific
-  handler rather than a generic one.
+  sets oBattleObject_CurAnim to 7, and copies oAIAttackVars_AttackDuration into oAIAttackVars_StepTimer to start
+  the countdown. On subsequent frames it decrements StepTimer and, once it hits zero, calls object_exitAttackState
+  to leave the attack. It is a state-tick routine run every frame while the AI object is in this attack state. The
+  element value 4 is a fixed element this attack belongs to, so this is likely one attack-specific handler rather
+  than a generic one.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack upkeep: assigns the
-  attack''s element and animation on entry, then counts down the attack timer and leaves the attack state
-  when it expires
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack upkeep: assigns the attack''s
+  element and animation on entry, then counts down the attack timer and leaves the attack state when it expires
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / tst / bne: one-shot init guarded on element being
-    unset; strb #4 -> oAIAttackVars_AttackElement and strb #7 -> oBattleObject_CurAnim: picks a fixed
-    element and animation id; ldrh AttackDuration -> strh StepTimer then sub #1 / bgt: classic per-frame
-    countdown pattern; bl object_exitAttackState when timer reaches 0: ends the attack state on completion'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / tst / bne: one-shot init guarded on element being unset;
+    strb #4 -> oAIAttackVars_AttackElement and strb #7 -> oBattleObject_CurAnim: picks a fixed element and animation
+    id; ldrh AttackDuration -> strh StepTimer then sub #1 / bgt: classic per-frame countdown pattern; bl object_exitAttackState
+    when timer reaches 0: ends the attack state on completion'
   refs:
   - bn6f/asm/asm31.s:140109
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080F8972
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackCooldownTick
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 21 22 38
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -74,10 +72,14 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame AI attack upkeep: assigns the attack''s element and animation on entry, then
-    counts down the attack timer and leaves the attack state when it expires'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame AI attack upkeep: assigns the attack''s element and animation on entry, then counts down the
+    attack timer and leaves the attack state when it expires'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F8972

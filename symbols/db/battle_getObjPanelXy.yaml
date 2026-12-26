@@ -2,43 +2,41 @@ name: battle_getObjPanelXy
 address: '0x0810EB76'
 kind: function
 status: confirmed
-summary: Gets panel coordinates for a battle object by calling battle_pickRandomPanelForObject_810EB86
-  and, when that gives a nonzero panel X, returns its X in r0 and Y in r1. The object's stored PanelX
-  and PanelY stay as they are.
+summary: Gets panel coordinates for a battle object by calling battle_pickRandomPanelForObject_810EB86 and, when
+  that gives a nonzero panel X, returns its X in r0 and Y in r1. The object's stored PanelX and PanelY stay as they
+  are.
 interface: (r5 = battle object) -> r0 = panel X, r1 = panel Y; flags from tst on callee result
-details: 'Calls sub_810EB86; if it returns nonzero, r0/r1 are taken as already set (the callee apparently
-  fills them in), otherwise the function reads oBattleObject_PanelX and oBattleObject_PanelY from the
-  object in r5 and returns those. It is a simple coordinate getter with a fallback path. The r5-only object
-  access suggests it is called with the object in a fixed register by a wrapper or convention. Nothing
-  else is touched.
+details: 'Calls sub_810EB86; if it returns nonzero, r0/r1 are taken as already set (the callee apparently fills
+  them in), otherwise the function reads oBattleObject_PanelX and oBattleObject_PanelY from the object in r5 and
+  returns those. It is a simple coordinate getter with a fallback path. The r5-only object access suggests it is
+  called with the object in a fixed register by a wrapper or convention. Nothing else is touched.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns a battle object''s panel coordinates,
-  letting the callee override them.
+  The summary before the check on recorded calls (2026-12-25): Returns a battle object''s panel coordinates, letting
+  the callee override them.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'tst r0,r0 / bne locret after bl sub_810EB86: callee success leaves r0/r1 untouched; ldrb r0,[r5,#oBattleObject_PanelX]
-    / ldrb r1,[r5,#oBattleObject_PanelY]: fallback reads panel coords; no other state modified except
-    r0/r1; pure query function shape'
+    / ldrb r1,[r5,#oBattleObject_PanelY]: fallback reads panel coords; no other state modified except r0/r1; pure
+    query function shape'
   refs:
   - bn6f/asm/asm32.s:2256
   - 0x0810EB86 sub_810EB86
   reproduce: python3 tools/asmcat.py 0x0810EB76
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getObjPanelXy
-  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus2 1
   predictions:
   - when: result(battle_pickRandomPanelForObject_810EB86, 0) != 0
@@ -57,10 +55,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- what sub_810EB86 checks or computes to decide whether its own r0/r1 are used (moved position? off-panel
-  state?)
-- no known callers, so the convention that r5 holds the object and who expects the override behavior is
-  unconfirmed
+- what sub_810EB86 checks or computes to decide whether its own r0/r1 are used (moved position? off-panel state?)
+- no known callers, so the convention that r5 holds the object and who expects the override behavior is unconfirmed
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -73,9 +69,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns a battle object''s panel coordinates, letting the callee override them.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns a battle object''s panel coordinates, letting the callee override them.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810EB76

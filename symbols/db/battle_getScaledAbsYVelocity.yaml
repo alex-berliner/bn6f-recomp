@@ -2,53 +2,50 @@ name: battle_getScaledAbsYVelocity
 address: '0x080C1538'
 kind: function
 status: confirmed
-summary: Divides the value from the ROM table at 0x080C1558, indexed by the object's byte 0x64, by the
-  object's absolute Y velocity. The quotient is returned in r0 and its low byte stored at object offset
-  0x61.
-interface: (r0 = ignored/scratch, r5 = battle object pointer via caller's r5) -> r0 = byte stored; no
-  meaningful flags
-details: 'Reads the byte at [r5+0x64] (a type/selector field on the battle object), scales it by 4, and
-  uses it to pick a word from the two-entry table at byte_80C1558 (0x00400000 for entry 0, 0x00100000
-  for entry 1). It loads [r5+oBattleObject_YVelocity], takes its absolute value (neg if negative), then
-  performs a BIOS signed division (svc 6, so the table value is the divisor and |YVelocity| the numerator).
-  The quotient''s low byte is stored back at [r5+0x61]. This looks like converting a fixed-point vertical
-  speed into a small integer (pixel step, counter, or magnitude class) whose scale depends on the object''s
-  type. The function relies on the caller''s r5 rather than its own r0, so it is an internal helper for
-  sub_80C12A6''s object loop.
+summary: Divides the value from the ROM table at 0x080C1558, indexed by the object's byte 0x64, by the object's
+  absolute Y velocity. The quotient is returned in r0 and its low byte stored at object offset 0x61.
+interface: (r0 = ignored/scratch, r5 = battle object pointer via caller's r5) -> r0 = byte stored; no meaningful
+  flags
+details: 'Reads the byte at [r5+0x64] (a type/selector field on the battle object), scales it by 4, and uses it
+  to pick a word from the two-entry table at byte_80C1558 (0x00400000 for entry 0, 0x00100000 for entry 1). It loads
+  [r5+oBattleObject_YVelocity], takes its absolute value (neg if negative), then performs a BIOS signed division
+  (svc 6, so the table value is the divisor and |YVelocity| the numerator). The quotient''s low byte is stored back
+  at [r5+0x61]. This looks like converting a fixed-point vertical speed into a small integer (pixel step, counter,
+  or magnitude class) whose scale depends on the object''s type. The function relies on the caller''s r5 rather
+  than its own r0, so it is an internal helper for sub_80C12A6''s object loop.
 
 
-  The summary before the check on recorded calls (2026-12-25): Divides the battle object''s absolute Y
-  velocity by a per-type fixed-point divisor and stores the quotient as a byte on the object.
+  The summary before the check on recorded calls (2026-12-25): Divides the battle object''s absolute Y velocity
+  by a per-type fixed-point divisor and stores the quotient as a byte on the object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: byte 0x64 selects different
-  table entries (only value 1 was seen); the table value is a fixed-point distance and the quotient is
-  the number of frames needed to cover it.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: byte 0x64 selects different table entries
+  (only value 1 was seen); the table value is a fixed-point distance and the quotient is the number of frames needed
+  to cover it.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,0x64]; lsl #2; ldr from off_80C1558 selects one of two divisors (0x400000 / 0x100000);
-    ldr r1,[r5,#oBattleObject_YVelocity] with neg-on-negative gives abs(YVelocity) as the dividend for
-    svc 6; strb r0,[r5,0x61] stores only the low byte of the quotient back onto the object; only caller
-    sub_80C12A6 and the battlesweep route tie it to battle object processing'
+  detail: 'ldrb r0,[r5,0x64]; lsl #2; ldr from off_80C1558 selects one of two divisors (0x400000 / 0x100000); ldr
+    r1,[r5,#oBattleObject_YVelocity] with neg-on-negative gives abs(YVelocity) as the dividend for svc 6; strb r0,[r5,0x61]
+    stores only the low byte of the quotient back onto the object; only caller sub_80C12A6 and the battlesweep route
+    tie it to battle object processing'
   refs:
   - bn6f/asm/asm31.s:20453
   - 0x080C12A6 sub_80C12A6
   reproduce: python3 tools/asmcat.py 0x080C1538
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getScaledAbsYVelocity
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: BattleObject(r5).YVelocity != 0
@@ -81,10 +78,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Divides the battle object''s absolute Y velocity by a per-type fixed-point divisor and
-    stores the quotient as a byte on the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Divides the battle object''s absolute Y velocity by a per-type fixed-point divisor and stores the quotient
+    as a byte on the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1538

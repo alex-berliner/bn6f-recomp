@@ -3,35 +3,34 @@ address: '0x0810E1F0'
 kind: function
 status: confirmed
 summary: 'Proposed name: aiAttack_setupAttackVarsAndTarget_810E1F0. Sets up an AI attack: loads the per-version
-  values (halfword at r5+0x7C, attack duration, damage, extra damage), targets the closest enemy, and,
-  when the object lacks the flag in dword_810E3D4, stores the enemy''s panel at r5+0x7A/0x7B and enters
-  attack state 0xA.'
+  values (halfword at r5+0x7C, attack duration, damage, extra damage), targets the closest enemy, and, when the
+  object lacks the flag in dword_810E3D4, stores the enemy''s panel at r5+0x7A/0x7B and enters attack state 0xA.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_setupAttackVarsAndTarget_810E1F0.
-  Sets the per-version attack timing and damage vars, finds the closest enemy as the target, and stores
-  panel bytes at 0x7A and 0x7B. It then enters the attack state with object_setAttack0, or clears the
-  AI script id when there is no target.
+  Sets the per-version attack timing and damage vars, finds the closest enemy as the target, and stores panel bytes
+  at 0x7A and 0x7B. It then enters the attack state with object_setAttack0, or clears the AI script id when there
+  is no target.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the per-version step
-  timer; always clears the AI script id; With no enemy the attack is not entered; when the object has
-  the flag in dword_810E3D4 the panel is a random one instead (adding 0x3C to the halfword at r5+0x7C,
-  and skipping the attack if none is found).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the per-version step timer; always
+  clears the AI script id; With no enemy the attack is not entered; when the object has the flag in dword_810E3D4
+  the panel is a random one instead (adding 0x3C to the halfword at r5+0x7C, and skipping the attack if none is
+  found).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads four values from AI data tables indexed by oAIData_Version and stores them into the AI
-    attack vars (step timer, attack duration, damage, extra damage).
+  detail: Reads four values from AI data tables indexed by oAIData_Version and stores them into the AI attack vars
+    (step timer, attack duration, damage, extra damage).
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Finds the closest enemy with battleObject_findClosestEnemyBattleObject_80103F8, stores it as
-    the target pointer, and if the target has flag 0xa000 it picks a random panel through sub_810E3A0.
-    It then calls object_setAttack0 with state 0xa and clears the AI script id.
+  detail: Finds the closest enemy with battleObject_findClosestEnemyBattleObject_80103F8, stores it as the target
+    pointer, and if the target has flag 0xa000 it picks a random panel through sub_810E3A0. It then calls object_setAttack0
+    with state 0xa and clears the AI script id.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from ai_updateBehavior, the per-frame AI dispatcher, so it runs as the setup step of
-    an attack script.
+  detail: Called from ai_updateBehavior, the per-frame AI dispatcher, so it runs as the setup step of an attack
+    script.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E1F0|aiAttack_setupAttackVarsAndTarget_810E1F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -45,21 +44,21 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: It calls battleObject_findClosestEnemyBattleObject_80103F8 with the enemy alliance (alliance
-    XOR 1) and stores the result as TargetObjectPtr.
+  detail: It calls battleObject_findClosestEnemyBattleObject_80103F8 with the enemy alliance (alliance XOR 1) and
+    stores the result as TargetObjectPtr.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
   detail: If the target is non-null and object_getFlag & 0xA000 is set, it calls aiAttack_pickRandomAlliancePanel_810E3A0,
-    stores the result at 0x7A and 0x7B, and adds 0x3C to the timer at 0x7C. Otherwise it copies the target's
-    bytes at 0x12 and 0x13 into 0x7A and 0x7B.
+    stores the result at 0x7A and 0x7B, and adds 0x3C to the timer at 0x7C. Otherwise it copies the target's bytes
+    at 0x12 and 0x13 into 0x7A and 0x7B.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Both non-null paths end at loc_810E256, which calls object_setAttack0 with state 0x0A. A null
-    target skips to loc_810E25C, which clears the AI state script id, matching the C's null-target path.
+  detail: Both non-null paths end at loc_810E256, which calls object_setAttack0 with state 0x0A. A null target skips
+    to loc_810E25C, which clears the AI state script id, matching the C's null-target path.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
@@ -69,14 +68,13 @@ evidence:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_setupAttackVarsAndTarget_810E1F0
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r7 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -95,25 +93,22 @@ evidence:
     then: calls(battleObject_findClosestEnemyBattleObject_80103F8) == 1 and arg(battleObject_findClosestEnemyBattleObject_80103F8,
       0) == BattleObject(r5).Alliance ^ 1
     round: 2
-  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and (result(object_getFlag,
-      0) & u32(dword_810E3D4)) == 0
-    then: after(u8(r5 + 0x7a)) == BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
-      0)).PanelX and after(u8(r5 + 0x7b)) == BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
-      0)).PanelY
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and (result(object_getFlag, 0) & u32(dword_810E3D4))
+      == 0
+    then: after(u8(r5 + 0x7a)) == BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8, 0)).PanelX
+      and after(u8(r5 + 0x7b)) == BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8, 0)).PanelY
     round: 2
-  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and (result(object_getFlag,
-      0) & u32(dword_810E3D4)) == 0
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and (result(object_getFlag, 0) & u32(dword_810E3D4))
+      == 0
     then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xA
     round: 2
 open_questions:
-- The exact meaning of the 0x7c, 0x7a and 0x7b fields and of the 0xa action state is not known from this
-  context.
+- The exact meaning of the 0x7c, 0x7a and 0x7b fields and of the 0xa action state is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): 0x7A/0x7B
-  do not always get the target''s panel X/Y: if object_getFlag matches the mask dword_810E3D4, they get
-  a panel from aiAttack_pickRandomAlliancePanel_810E3A0 (and the halfword at 0x7C gets +0x3C); object_setAttack0
-  is not always reached: it is skipped when there is no enemy, or when the flag is set and the random
-  panel pick returns 0'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): 0x7A/0x7B do not
+  always get the target''s panel X/Y: if object_getFlag matches the mask dword_810E3D4, they get a panel from aiAttack_pickRandomAlliancePanel_810E3A0
+  (and the halfword at 0x7C gets +0x3C); object_setAttack0 is not always reached: it is skipped when there is no
+  enemy, or when the flag is set and the random panel pick returns 0'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -134,12 +129,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_setupAttackVarsAndTarget_810E1F0. Sets the per-version attack
-    timing and damage vars, finds the closest enemy as the target, and stores panel bytes at 0x7A and
-    0x7B. It then enters the attack state with object_setAttack0, or clears the AI script id when there
-    is no target.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_setupAttackVarsAndTarget_810E1F0. Sets the per-version attack timing and damage
+    vars, finds the closest enemy as the target, and stores panel bytes at 0x7A and 0x7B. It then enters the attack
+    state with object_setAttack0, or clears the AI script id when there is no target.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E1F0

@@ -2,48 +2,45 @@ name: battle_countdownPhaseHandler
 address: '0x080D08CC'
 kind: function
 status: confirmed
-summary: 'Timed phase of a battle object''s attack: on its first tick it spawns an element panel hitbox,
-  plays sound 0xB7 and starts a 20- or 40-frame countdown chosen by Param1. It then counts the timer down
-  and spawns the hitbox a second time ten frames in.'
-interface: (r5 = battle object) -> void; sets oBattleObject_CurAction = 4 and resets phase when timer
-  expires
-details: 'On phase 0 it sets CurPhase to 4, calls sub_80D0A5C, plays sound effect 0xB7, then loads a duration
-  from byte_80D0914 indexed by oBattleObject_Param1 (0x14 or 0x28, i.e. 20 or 40 frames) into both Timer
-  and Timer2. On subsequent frames it decrements Timer; when Timer equals Timer2-10 it calls sub_80D0A5C
-  once more (a mid-countdown event, likely a visual/audio change since Timer2 itself is never modified).
-  When Timer reaches 0 it sets CurAction to 4 and zeroes CurPhaseAndPhaseInitialized, returning control
-  to the object state machine.
+summary: 'Timed phase of a battle object''s attack: on its first tick it spawns an element panel hitbox, plays sound
+  0xB7 and starts a 20- or 40-frame countdown chosen by Param1. It then counts the timer down and spawns the hitbox
+  a second time ten frames in.'
+interface: (r5 = battle object) -> void; sets oBattleObject_CurAction = 4 and resets phase when timer expires
+details: 'On phase 0 it sets CurPhase to 4, calls sub_80D0A5C, plays sound effect 0xB7, then loads a duration from
+  byte_80D0914 indexed by oBattleObject_Param1 (0x14 or 0x28, i.e. 20 or 40 frames) into both Timer and Timer2.
+  On subsequent frames it decrements Timer; when Timer equals Timer2-10 it calls sub_80D0A5C once more (a mid-countdown
+  event, likely a visual/audio change since Timer2 itself is never modified). When Timer reaches 0 it sets CurAction
+  to 4 and zeroes CurPhaseAndPhaseInitialized, returning control to the object state machine.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase state that runs a 20-
-  or 40-frame countdown with a sound cue, fires a helper 10 frames before expiry, then ends the action.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase state that runs a 20- or 40-frame
+  countdown with a sound cue, fires a helper 10 frames before expiry, then ends the action.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / strb #4 selects and sets the phase-4 branch of an object
-    state machine; ldrb r0,[r1,r0] with off_80D0910=byte_80D0914 {0x14,0x28} indexed by Param1 gives the
-    two countdown lengths; PlaySoundEffect(0xB7) at phase entry marks an audible start cue; cmp Timer,(Timer2-10)
-    then bl sub_80D0A5C fires a single event 10 frames before expiry; Timer<=0 sets CurAction=4 and clears
-    CurPhaseAndPhaseInitialized, ending the action'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / strb #4 selects and sets the phase-4 branch of an object state
+    machine; ldrb r0,[r1,r0] with off_80D0910=byte_80D0914 {0x14,0x28} indexed by Param1 gives the two countdown
+    lengths; PlaySoundEffect(0xB7) at phase entry marks an audible start cue; cmp Timer,(Timer2-10) then bl sub_80D0A5C
+    fires a single event 10 frames before expiry; Timer<=0 sets CurAction=4 and clears CurPhaseAndPhaseInitialized,
+    ending the action'
   refs:
   - bn6f/asm/asm31.s:53975
   - 0x080005CC PlaySoundEffect
   - 0x080D0A5C sub_80D0A5C
   reproduce: python3 tools/asmcat.py 0x080D08CC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_countdownPhaseHandler
-  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 4 5 31 32 121 122
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -57,8 +54,7 @@ evidence:
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(PlaySoundEffect) == 0
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
-    then: calls(object_spawnElementPanelHitbox) == (BattleObject(r5).Timer - 1 == BattleObject(r5).Timer2
-      - 10)
+    then: calls(object_spawnElementPanelHitbox) == (BattleObject(r5).Timer - 1 == BattleObject(r5).Timer2 - 10)
     round: 2
   - when: BattleObject(r5).CurPhase == 0
     then: after(BattleObject(r5).Timer) in [20, 40]
@@ -73,8 +69,8 @@ evidence:
     then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
     round: 2
 open_questions:
-- what object/action this belongs to (no callers known) — the meaning of sound 0xB7 and what sub_80D0A5C
-  toggles would identify it
+- what object/action this belongs to (no callers known) — the meaning of sound 0xB7 and what sub_80D0A5C toggles
+  would identify it
 - what Param1=0 vs 1 represents (the 20- vs 40-frame variant)
 sources:
 - wf investigate investigate-20261019-030611
@@ -88,10 +84,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase state that runs a 20- or 40-frame countdown with a sound cue, fires
-    a helper 10 frames before expiry, then ends the action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase state that runs a 20- or 40-frame countdown with a sound cue, fires a helper 10 frames
+    before expiry, then ends the action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D08CC

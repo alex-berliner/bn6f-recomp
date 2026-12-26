@@ -47,8 +47,8 @@ loc_8083CC0   # the value is inside byte_805B960+0x1c, byte_8074A84+0x4c; 12 byt
 loc_808FC06   # the value is inside musicWave_818A044+0x1b74; 8 bytes of camera_loadMapCameraPos's frame are on the stack here, so nothing outside can enter it
 locret_80C0402   # the value is inside npcscript_805F0C4+0x8; 4 bytes of battle_objectBlinkTimerTick's frame are on the stack here, so nothing outside can enter it
 locret_80C0C02   # the value is inside sprite_82B0690+0x151c, sprite_82B0690+0x1520; 4 bytes of battleObject_riseAndSpawnTrail_80C0BC2's frame are on the stack here, so nothing outside can enter it
-locret_80C10AA   # the value is inside comp_84C3F54+0x60; 4 bytes of sub_80C1094's frame are on the stack here, so nothing outside can enter it
-loc_80D0064   # the value is inside CompText87D093C+0x454; 4 bytes of sub_80D0044's frame are on the stack here, so nothing outside can enter it
+locret_80C10AA   # the value is inside comp_84C3F54+0x60; 4 bytes of battle_objectCheckRelatedDefeatThenRefresh_80C1094's frame are on the stack here, so nothing outside can enter it
+loc_80D0064   # the value is inside CompText87D093C+0x454; 4 bytes of battle_object_tickTimerToggleFlag2ThenDestroy_80D0044's frame are on the stack here, so nothing outside can enter it
 loc_80D090A   # the value is inside musicWave_817D37C+0x234; 4 bytes of battle_countdownPhaseHandler's frame are on the stack here, so nothing outside can enter it
 loc_80E111E   # the value is inside musicWave_81705C0+0x190; 4 bytes of battle_flashPaletteObjectUpdate's frame are on the stack here, so nothing outside can enter it
 loc_80F083E   # the value is inside byte_80562FD+0xf, byte_8056411+0xf, byte_805646D+0xf; 12 bytes of battle_attackAdjacentPanels's frame are on the stack here, so nothing outside can enter it

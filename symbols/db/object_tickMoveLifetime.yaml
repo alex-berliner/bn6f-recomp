@@ -2,22 +2,20 @@ name: object_tickMoveLifetime
 address: '0x080E2358'
 kind: function
 status: confirmed
-summary: 'Update for a short-lived moving battle object: each frame, when the battle is not over and time
-  is not stopped, it counts down Timer and adds XVelocity and YVelocity to its position, and it frees
-  the object when Timer runs out.'
+summary: 'Update for a short-lived moving battle object: each frame, when the battle is not over and time is not
+  stopped, it counts down Timer and adds XVelocity and YVelocity to its position, and it frees the object when Timer
+  runs out.'
 interface: (r5 = battle object pointer) -> void; frees the object slot when Timer <= 0 or battle is over
-details: 'Reads the battle object at r5. First returns without action if battle_isBattleOver says the
-  battle is ending, or if battle_isTimeStop indicates a time-stop freeze (in both of the battle-over case
-  it goes straight to freeing, since the battle-over branch falls into the free path). Otherwise decrements
-  oBattleObject_Timer; if it hits 0 or below, the object is released via object_freeMemory. While the
-  timer is still positive, adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity
-  to oBattleObject_YFraction, i.e. straight-line movement with no other behavior. Object fields used:
-  Timer, X, Y, XVelocity, YVelocity.
+details: 'Reads the battle object at r5. First returns without action if battle_isBattleOver says the battle is
+  ending, or if battle_isTimeStop indicates a time-stop freeze (in both of the battle-over case it goes straight
+  to freeing, since the battle-over branch falls into the free path). Otherwise decrements oBattleObject_Timer;
+  if it hits 0 or below, the object is released via object_freeMemory. While the timer is still positive, adds oBattleObject_XVelocity
+  to oBattleObject_X and oBattleObject_YVelocity to oBattleObject_YFraction, i.e. straight-line movement with no
+  other behavior. Object fields used: Timer, X, Y, XVelocity, YVelocity.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update: decrement lifetime
-  timer, move object by its velocity each frame, and free the object when the timer expires or the battle
-  ends.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update: decrement lifetime timer, move
+  object by its velocity each frame, and free the object when the timer expires or the battle ends.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: it frees the object when battle_isBattleOver
@@ -27,40 +25,36 @@ details: 'Reads the battle object at r5. First returns without action if battle_
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_isBattleOver + tst/bne loc_80E2382: battle-over goes directly to object_freeMemory;
-    bl battle_isTimeStop + bne locret: time-stop skips the whole update; ldrh r0,[r5,#oBattleObject_Timer];
-    sub #1; strh; ble loc_80E2382: timer expiry frees the object; ldr/str pairs on oBattleObject_XVelocity/X
-    and YVelocity/Y: per-frame velocity integration; bl object_freeMemory as the only teardown callee:
-    object slot release on expiry'
+  detail: 'bl battle_isBattleOver + tst/bne loc_80E2382: battle-over goes directly to object_freeMemory; bl battle_isTimeStop
+    + bne locret: time-stop skips the whole update; ldrh r0,[r5,#oBattleObject_Timer]; sub #1; strh; ble loc_80E2382:
+    timer expiry frees the object; ldr/str pairs on oBattleObject_XVelocity/X and YVelocity/Y: per-frame velocity
+    integration; bl object_freeMemory as the only teardown callee: object slot release on expiry'
   refs:
   - bn6f/asm/asm31.s:90774
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   - 0x08003458 object_freeMemory
   reproduce: python3 tools/asmcat.py 0x080E2358
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_tickMoveLifetime
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 259 329
   predictions:
   - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0
     then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF
     round: 2
-  - when: calls(object_freeMemory) == 0 and calls(battle_isTimeStop) == 1 and result(battle_isTimeStop,
-      0) == 0
+  - when: calls(object_freeMemory) == 0 and calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
     then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
     round: 2
-  - when: calls(object_freeMemory) == 0 and calls(battle_isTimeStop) == 1 and result(battle_isTimeStop,
-      0) == 0
+  - when: calls(object_freeMemory) == 0 and calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0
     then: after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xFFFFFFFF
     round: 2
   - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0
@@ -71,10 +65,9 @@ coverage:
 open_questions:
 - Which object type(s) use this as their update handler (projectile vs. effect) — no caller listing available
 - Whether velocity units need a shift/scale elsewhere, since this code adds them raw to X/Y
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says
-  the timer is decremented and the object moved each frame: during time stop (battle_isTimeStop nonzero)
-  it returns without decrementing, moving or expiring, unless the battle is over, in which case it frees
-  the object.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says the timer
+  is decremented and the object moved each frame: during time stop (battle_isTimeStop nonzero) it returns without
+  decrementing, moving or expiring, unless the battle is over, in which case it frees the object.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -87,10 +80,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update: decrement lifetime timer, move object by its velocity each frame,
-    and free the object when the timer expires or the battle ends.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update: decrement lifetime timer, move object by its velocity each frame, and free the object
+    when the timer expires or the battle ends.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2358

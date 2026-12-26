@@ -2,70 +2,69 @@ name: battle_spawnAttachedVolleyPhase_80D289E
 address: '0x080D289E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that repeatedly spawns
-  attached objects, one every 60 frames, on the panel in front of the attacker, counting them in Timer2.'
+summary: 'Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that repeatedly spawns attached objects,
+  one every 60 frames, on the panel in front of the attacker, counting them in Timer2.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnAttachedVolleyPhase_80D289E.
-  Attack phase that spawns three attached objects, one every 60 frames, on the panel in front of the attacker,
-  then sets Param2 as the done flag.
+  Attack phase that spawns three attached objects, one every 60 frames, on the panel in front of the attacker, then
+  sets Param2 as the done flag.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: spawns three objects (the
-  count of three); then sets Param2 to 1 as the done flag.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: spawns three objects (the count of three);
+  then sets Param2 to 1 as the done flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets anim 0x11 and clears Timer2 on first entry, then counts Timer down to 0 and resets it
-    to 60 after each spawn.
+  detail: It sets anim 0x11 and clears Timer2 on first entry, then counts Timer down to 0 and resets it to 60 after
+    each spawn.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each pass calls spawn_battleObjectAttached using the front direction from object_getFrontDirection
-    plus the panel X and Y, and increments Timer2. When Timer2 reaches 3 it sets Param2 to 1.
+  detail: Each pass calls spawn_battleObjectAttached using the front direction from object_getFrontDirection plus
+    the panel X and Y, and increments Timer2. When Timer2 reaches 3 it sets Param2 to 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D27E2 calls this through its phase table and reads Param2 afterward to move to the next
-    action, which fits a volley that ends after three shots.
+  detail: sub_80D27E2 calls this through its phase table and reads Param2 afterward to move to the next action,
+    which fits a volley that ends after three shots.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D289E|battle_spawnAttachedVolleyPhase_80D289E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the first frame (PhaseInitialized zero) the code sets PhaseInitialized to 4, sets CurAnim
-    to CUR_ANIM_STEP_BACK, and clears Timer and Timer2, matching the setup block in the assembly.
+  detail: On the first frame (PhaseInitialized zero) the code sets PhaseInitialized to 4, sets CurAnim to CUR_ANIM_STEP_BACK,
+    and clears Timer and Timer2, matching the setup block in the assembly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D289E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The target panel is computed as object_getFrontDirection result plus PanelX, combined with PanelY
-    shifted left by 4, which matches the 'panel in front of the attacker' wording.
+  detail: The target panel is computed as object_getFrontDirection result plus PanelX, combined with PanelY shifted
+    left by 4, which matches the 'panel in front of the attacker' wording.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Each spawn calls spawn_battleObjectAttached, resets Timer to BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT,
-    and increments Timer2; when the count reaches 3 it sets Param2 to 1, matching the 'three objects'
-    and 'done flag' parts of the summary.
+  detail: Each spawn calls spawn_battleObjectAttached, resets Timer to BATTLE_OBJECT_TIMER_ONE_SECOND_WAIT, and
+    increments Timer2; when the count reaches 3 it sets Param2 to 1, matching the 'three objects' and 'done flag'
+    parts of the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80D27E2 dispatches to sub_80D289E through the phase table, so it is an attack phase handler
-    as the summary says.
+  detail: sub_80D27E2 dispatches to sub_80D289E through the phase table, so it is an attack phase handler as the
+    summary says.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnAttachedVolleyPhase_80D289E
-  result: 7 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 1 2 3 118; beastsp_r4 1 2 3 58 118
   predictions:
   - when: '1'
@@ -73,8 +72,8 @@ evidence:
       <= 1 else 0)
     round: 2
   - when: calls(spawn_battleObjectAttached) == 1
-    then: arg(spawn_battleObjectAttached, 0) == (((BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFFFFFFFF) | (BattleObject(r5).PanelY << 4))
+    then: arg(spawn_battleObjectAttached, 0) == (((BattleObject(r5).PanelX + result(object_getFrontDirection, 0))
+      & 0xFFFFFFFF) | (BattleObject(r5).PanelY << 4))
     round: 2
   - when: calls(spawn_battleObjectAttached) == 1
     then: after(BattleObject(r5).Timer) == 60
@@ -115,11 +114,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that spawns three
-    attached objects, one every 60 frames, on the panel in front of the attacker, then sets Param2 as
-    the done flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that spawns three attached objects,
+    one every 60 frames, on the panel in front of the attacker, then sets Param2 as the done flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D289E

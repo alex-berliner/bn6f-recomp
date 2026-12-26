@@ -2,65 +2,61 @@ name: battle_stepObject
 address: '0x080DCB9C'
 kind: function
 status: confirmed
-summary: 'Per-frame step of a battle object: when Param2 is not 1, it marks the object for destroy if
-  the battle is over and does nothing while time is stopped. Otherwise, for CurAction 0, it runs battle_slidingAttackUpdate.'
+summary: 'Per-frame step of a battle object: when Param2 is not 1, it marks the object for destroy if the battle
+  is over and does nothing while time is stopped. Otherwise, for CurAction 0, it runs battle_slidingAttackUpdate.'
 interface: (r5 = battle object) -> r0 = handler-dependent; flags clobbered by callees
-details: 'Reads oBattleObject_Param2 from r5; if it equals 1 the battle-over/time-stop checks are bypassed
-  entirely. Otherwise battle_isBattleOver ending the battle writes CUR_STATE_DESTROY into the object''s
-  packed CurState/Action/Phase word, and battle_isTimeStop returning nonzero aborts the step for this
-  frame. In the normal case it loads a handler table pointer (off_80DCBC8), indexes it with oBattleObject_CurAction,
-  and calls the handler with lr=pc so the handler returns straight to this function''s caller. The table''s
-  first (only visible) entry is sub_80DCBCC, so the object''s action-0 handler follows immediately. The
-  r5-based object access suggests it is invoked from a generic object loop that keeps the current object
-  in r5.
+details: 'Reads oBattleObject_Param2 from r5; if it equals 1 the battle-over/time-stop checks are bypassed entirely.
+  Otherwise battle_isBattleOver ending the battle writes CUR_STATE_DESTROY into the object''s packed CurState/Action/Phase
+  word, and battle_isTimeStop returning nonzero aborts the step for this frame. In the normal case it loads a handler
+  table pointer (off_80DCBC8), indexes it with oBattleObject_CurAction, and calls the handler with lr=pc so the
+  handler returns straight to this function''s caller. The table''s first (only visible) entry is sub_80DCBCC, so
+  the object''s action-0 handler follows immediately. The r5-based object access suggests it is invoked from a generic
+  object loop that keeps the current object in r5.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame step for a battle object held
-  in r5: if Param2!=1 and the battle is over it marks the object for destroy, and if a time-stop is active
-  it skips this frame; otherwise it dispatches via the object''s CurAction handler table (off_80DCBC8).
+  The summary before the check on recorded calls (2026-12-25): Per-frame step for a battle object held in r5: if
+  Param2!=1 and the battle is over it marks the object for destroy, and if a time-stop is active it skips this frame;
+  otherwise it dispatches via the object''s CurAction handler table (off_80DCBC8).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless Param2 is 1 (behaviour
-  when Param2 is 1); runs the handler for CurAction from its table (only action 0 was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless Param2 is 1 (behaviour when Param2
+  is 1); runs the handler for CurAction from its table (only action 0 was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: cmp r0,#1 / beq bypasses both checks via oBattleObject_Param2; battle_isBattleOver nonzero ->
-    mov r0,#CUR_STATE_DESTROY; str to oBattleObject_CurStateActionPhaseAndPhaseInitialized; battle_isTimeStop
-    bne locret skips the step without destroying; ldr r1,[r1,r0] with r0=oBattleObject_CurAction then
-    bx r1 with lr=pc dispatches per-action handler; off_80DCBC8 contains only sub_80DCBCC+1, the action-0
-    handler directly following
+  detail: cmp r0,#1 / beq bypasses both checks via oBattleObject_Param2; battle_isBattleOver nonzero -> mov r0,#CUR_STATE_DESTROY;
+    str to oBattleObject_CurStateActionPhaseAndPhaseInitialized; battle_isTimeStop bne locret skips the step without
+    destroying; ldr r1,[r1,r0] with r0=oBattleObject_CurAction then bx r1 with lr=pc dispatches per-action handler;
+    off_80DCBC8 contains only sub_80DCBCC+1, the action-0 handler directly following
   refs:
   - bn6f/asm/asm31.s:79867
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   reproduce: python3 tools/asmcat.py 0x080DCB9C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary and flow match: the early branch on Param2==1 jumps directly to the handler dispatch
-    (loc_80DCBB2), battle_isBattleOver writes CUR_STATE_DESTROY into the packed state word (matching oBattleObject_CurStateActionPhaseAndPhaseInitialized),
-    and battle_isTimeStop falling through to locret_80DCBC2 aborts the step. However, the handler-table
-    claim is slightly off: off_80DCBC8 contains sub_80DCBCC+1 (Thumb bit set), which is a per-object handler
-    dispatcher at loc_80DCBCC, not a single action handler, so calling it "battle_objectStep" still fits.
-    The name is acceptable but could be tightened.; run wf investigate investigate-20261019-003606; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    and flow match: the early branch on Param2==1 jumps directly to the handler dispatch (loc_80DCBB2), battle_isBattleOver
+    writes CUR_STATE_DESTROY into the packed state word (matching oBattleObject_CurStateActionPhaseAndPhaseInitialized),
+    and battle_isTimeStop falling through to locret_80DCBC2 aborts the step. However, the handler-table claim is
+    slightly off: off_80DCBC8 contains sub_80DCBCC+1 (Thumb bit set), which is a per-object handler dispatcher at
+    loc_80DCBCC, not a single action handler, so calling it "battle_objectStep" still fits. The name is acceptable
+    but could be tightened.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stepObject
-  result: 4 predictions held on every call that met their condition (12 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; scn_c11_1 1; scn_c11_6 74; scn_c11_7 291; scn_c12_1 66; scn_c12_2 210 468; scn_nc_3
-    46; scn_nc_4 88; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  result: 4 predictions held on every call that met their condition (12 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_c11_6 74; scn_c11_7 291; scn_c12_1 66; scn_c12_2 210 468; scn_nc_3 46;
+    scn_nc_4 88; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
-  - when: BattleObject(r5).CurAction == 0 and BattleObject(r5).Param2 != 1 and result(battle_isBattleOver)
-      == 0 and result(battle_isTimeStop) == 0
+  - when: BattleObject(r5).CurAction == 0 and BattleObject(r5).Param2 != 1 and result(battle_isBattleOver) == 0
+      and result(battle_isTimeStop) == 0
     then: calls(battle_slidingAttackUpdate) == 1
     round: 2
   - when: BattleObject(r5).Param2 != 1
@@ -70,8 +66,7 @@ evidence:
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and calls(battle_slidingAttackUpdate)
       == 0
     round: 2
-  - when: BattleObject(r5).Param2 != 1 and result(battle_isBattleOver) == 0 and result(battle_isTimeStop)
-      != 0
+  - when: BattleObject(r5).Param2 != 1 and result(battle_isBattleOver) == 0 and result(battle_isTimeStop) != 0
     then: calls(battle_slidingAttackUpdate) == 0 and stores() == 0
     round: 2
 open_questions:
@@ -80,10 +75,10 @@ open_questions:
 - meaning of Param2==1 that bypasses the battle-over/time-stop gates
 - 'The summary and flow match: the early branch on Param2==1 jumps directly to the handler dispatch (loc_80DCBB2),
   battle_isBattleOver writes CUR_STATE_DESTROY into the packed state word (matching oBattleObject_CurStateActionPhaseAndPhaseInitialized),
-  and battle_isTimeStop falling through to locret_80DCBC2 aborts the step. However, the handler-table
-  claim is slightly off: off_80DCBC8 contains sub_80DCBCC+1 (Thumb bit set), which is a per-object handler
-  dispatcher at loc_80DCBCC, not a single action handler, so calling it "battle_objectStep" still fits.
-  The name is acceptable but could be tightened.'
+  and battle_isTimeStop falling through to locret_80DCBC2 aborts the step. However, the handler-table claim is slightly
+  off: off_80DCBC8 contains sub_80DCBCC+1 (Thumb bit set), which is a per-object handler dispatcher at loc_80DCBCC,
+  not a single action handler, so calling it "battle_objectStep" still fits. The name is acceptable but could be
+  tightened.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -96,11 +91,15 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame step for a battle object held in r5: if Param2!=1 and the battle is over it
-    marks the object for destroy, and if a time-stop is active it skips this frame; otherwise it dispatches
-    via the object''s CurAction handler table (off_80DCBC8).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame step for a battle object held in r5: if Param2!=1 and the battle is over it marks the object
+    for destroy, and if a time-stop is active it skips this frame; otherwise it dispatches via the object''s CurAction
+    handler table (off_80DCBC8).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCB9C

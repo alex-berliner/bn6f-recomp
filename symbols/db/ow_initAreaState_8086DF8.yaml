@@ -2,80 +2,75 @@ name: ow_initAreaState_8086DF8
 address: '0x08086DF8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_initAreaState_8086DF8. Initializes the overworld area state: zeroes the 0x94-byte
-  struct reached through areaStatePointer_8086D18, sets its bytes +3=1, +4=10 and +0xD=15, initializes
-  the player trail and spawns map objects; if flag 0x5F2 is set it also restores the saved trail, and
-  with flag 0x5E4 also set it spawns the map group''s objects and object swarm (playing sound 0x23 on
-  map group 0x81) and returns 0.'
+summary: 'Proposed name: ow_initAreaState_8086DF8. Initializes the overworld area state: zeroes the 0x94-byte struct
+  reached through areaStatePointer_8086D18, sets its bytes +3=1, +4=10 and +0xD=15, initializes the player trail
+  and spawns map objects; if flag 0x5F2 is set it also restores the saved trail, and with flag 0x5E4 also set it
+  spawns the map group''s objects and object swarm (playing sound 0x23 on map group 0x81) and returns 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_initAreaState_8086DF8.
-  Zeroes the 0x94-byte struct reached through areaStatePointer_8086D18, sets bytes +3=1, +4=10 and +0xD=15,
-  inits the player trail and spawns objects. If flag 0x5F2 is set it restores the saved trail. Then, if
-  flag 0x5E4 is set or sub_8086FA4 returns nonzero, it spawns more objects and returns 0. On the sub_8086FA4
-  path it first sets flag 0x5E5 if flag 0x5FF is set, and it plays sound 0x23 before the extra spawns
-  if byte +4 of the struct at r10+0x3C is 0x81.
+  Zeroes the 0x94-byte struct reached through areaStatePointer_8086D18, sets bytes +3=1, +4=10 and +0xD=15, inits
+  the player trail and spawns objects. If flag 0x5F2 is set it restores the saved trail. Then, if flag 0x5E4 is
+  set or sub_8086FA4 returns nonzero, it spawns more objects and returns 0. On the sub_8086FA4 path it first sets
+  flag 0x5E5 if flag 0x5FF is set, and it plays sound 0x23 before the extra spawns if byte +4 of the struct at r10+0x3C
+  is 0x81.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sound 0x23 is played first,
-  before the spawning.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sound 0x23 is played first, before the
+  spawning.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8086DF8 sits at 0x08086DF8 in bn6f/data/dat21.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8086DF8 sits at 0x08086DF8 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8086DF8::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: thumb_func_end sub_8086DE8 /  / thumb_local_start / sub_8086DF8::
-    / push {r5,lr} / ldr r0, off_8086ED4 // =areaStatePointer_8086D18'
+  result: 'definition and lines around it: thumb_func_end sub_8086DE8 /  / thumb_local_start / sub_8086DF8:: / push
+    {r5,lr} / ldr r0, off_8086ED4 // =areaStatePointer_8086D18'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 7 reference lines name it, from beastBbsCutsceneScripts_8086340, beastBbsCutsceneScript_8086460,
-    locret_8086E6A.
+  detail: 7 reference lines name it, from beastBbsCutsceneScripts_8086340, beastBbsCutsceneScript_8086460, locret_8086E6A.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086DF8' bn6f | grep -v '// symdb:'
   result: '8 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/AquariumComp/data.s, bn6f/maps/PavilionComp/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ZeroFillByWord with r1=0x94 on the loaded pointer, then strb to +4, +0xD and +3. Then it calls
-    init_playerTrailCoords, battle_spawnType6MapObject_8086ED8 and sub_8086EEC. It returns early if flag
-    0x5F2 is clear. Otherwise it calls init_copyPlayerTrailFromSave. If flag 0x5E4 is clear, it returns
-    when sub_8086FA4 gives 0, and sets flag 0x5E5 only if flag 0x5FF is also set. On the continuing path,
-    sound_queueSfxWithVolume gets r0=0x23 if byte +4 of the struct at r10+0x3C is 0x81. Then it calls
-    ow_spawnMapGroupObjects_8086F18 and spawn_spawnObjectSwarm and sets r0=0.
+  detail: ZeroFillByWord with r1=0x94 on the loaded pointer, then strb to +4, +0xD and +3. Then it calls init_playerTrailCoords,
+    battle_spawnType6MapObject_8086ED8 and sub_8086EEC. It returns early if flag 0x5F2 is clear. Otherwise it calls
+    init_copyPlayerTrailFromSave. If flag 0x5E4 is clear, it returns when sub_8086FA4 gives 0, and sets flag 0x5E5
+    only if flag 0x5FF is also set. On the continuing path, sound_queueSfxWithVolume gets r0=0x23 if byte +4 of
+    the struct at r10+0x3C is 0x81. Then it calls ow_spawnMapGroupObjects_8086F18 and spawn_spawnObjectSwarm and
+    sets r0=0.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the pointer, calls ZeroFillByWord with 0x94, stores 10, 15 and 1 at +4, +0xD
-    and +3, then calls the trail init and the two spawn routines.
+  detail: The assembly loads the pointer, calls ZeroFillByWord with 0x94, stores 10, 15 and 1 at +4, +0xD and +3,
+    then calls the trail init and the two spawn routines.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086DF8' bn6f | grep -v '// symdb:'
   result: '8 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/AquariumComp/data.s, bn6f/maps/PavilionComp/data.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A clear flag 0x5F2 exits early. Otherwise flag 0x5E4 or a nonzero sub_8086FA4 result reaches
-    loc_8086E50, which calls the two further spawn routines and sets r0 to 0.
+  detail: A clear flag 0x5F2 exits early. Otherwise flag 0x5E4 or a nonzero sub_8086FA4 result reaches loc_8086E50,
+    which calls the two further spawn routines and sets r0 to 0.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The early exits do not set r0 on purpose, so the return value of 0 only applies to the full
-    spawn path.
+  detail: The early exits do not set r0 on purpose, so the return value of 0 only applies to the full spawn path.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_initAreaState_8086DF8
-  result: 9 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 11; beastsp_r2b 1 2 3
   predictions:
   - when: '1'
-    then: calls(ZeroFillByWord) >= 1 and any_arg(ZeroFillByWord, 0, u32(areaStatePointer_8086D18)) and
-      any_arg(ZeroFillByWord, 1, 0x94)
+    then: calls(ZeroFillByWord) >= 1 and any_arg(ZeroFillByWord, 0, u32(areaStatePointer_8086D18)) and any_arg(ZeroFillByWord,
+      1, 0x94)
     round: 2
   - when: '1'
-    then: after(u8(u32(areaStatePointer_8086D18) + 3)) == 1 and after(u8(u32(areaStatePointer_8086D18)
-      + 4)) == 10
+    then: after(u8(u32(areaStatePointer_8086D18) + 3)) == 1 and after(u8(u32(areaStatePointer_8086D18) + 4)) ==
+      10
     round: 2
   - when: not event_flag(0x5F2)
     then: after(u8(u32(areaStatePointer_8086D18) + 0xD)) == 15
@@ -99,8 +94,7 @@ evidence:
     then: out(r0) == 0
     round: 2
 open_questions:
-- What the struct fields and event flags stand for is not shown. The early exits set no explicit return
-  value.
+- What the struct fields and event flags stand for is not shown. The early exits set no explicit return value.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -129,15 +123,18 @@ changes:
   where: bn6f 9ce59652
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_initAreaState_8086DF8. Zeroes the 0x94-byte struct reached through
-    areaStatePointer_8086D18, sets bytes +3=1, +4=10 and +0xD=15, inits the player trail and spawns objects.
-    If flag 0x5F2 is set it restores the saved trail. Then, if flag 0x5E4 is set or sub_8086FA4 returns
-    nonzero, it spawns more objects and returns 0. On the sub_8086FA4 path it first sets flag 0x5E5 if
-    flag 0x5FF is set, and it plays sound 0x23 before the extra spawns if byte +4 of the struct at r10+0x3C
-    is 0x81.; taken out as wrong against the assembly: the map group''s objects and swarm are spawned
-    only if flag 0x5E4 is set (no call had 0x5F2 set with 0x5E4 clear)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_initAreaState_8086DF8. Zeroes the 0x94-byte struct reached through areaStatePointer_8086D18,
+    sets bytes +3=1, +4=10 and +0xD=15, inits the player trail and spawns objects. If flag 0x5F2 is set it restores
+    the saved trail. Then, if flag 0x5E4 is set or sub_8086FA4 returns nonzero, it spawns more objects and returns
+    0. On the sub_8086FA4 path it first sets flag 0x5E5 if flag 0x5FF is set, and it plays sound 0x23 before the
+    extra spawns if byte +4 of the struct at r10+0x3C is 0x81.; taken out as wrong against the assembly: the map
+    group''s objects and swarm are spawned only if flag 0x5E4 is set (no call had 0x5F2 set with 0x5E4 clear)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8086DF8

@@ -2,52 +2,50 @@ name: object_aiAttackSequence
 address: '0x08113A76'
 kind: function
 status: confirmed
-summary: 'AI attack step: while AttackElement is 0 it counts up the object''s byte at +0x6E, and on reaching
-  3 it spawns the front-panel collision region and effect, plays sound 0xB0 and sets AttackElement to
-  1. On each call whose sprite frame parameters have bit 0x80 set it counts StepTimer down, and at zero
-  it sets HitElement to 0x20 and AttackElement to 0 to move the attack on.'
+summary: 'AI attack step: while AttackElement is 0 it counts up the object''s byte at +0x6E, and on reaching 3 it
+  spawns the front-panel collision region and effect, plays sound 0xB0 and sets AttackElement to 1. On each call
+  whose sprite frame parameters have bit 0x80 set it counts StepTimer down, and at zero it sets HitElement to 0x20
+  and AttackElement to 0 to move the attack on.'
 interface: (r5 = object struct, r7 = oAIAttackVars struct) -> r0 = clobbered; flags clobbered by bl calls
-details: 'Runs on an object with oAIAttackVars. If AttackElement is 0 (not yet attacking), it increments
-  the byte at [r5,0x6e] each call; on reaching 3 it calls sub_8113BEC and sub_8113C18 (presumably starting
-  the attack), plays sound 0xB0, and sets AttackElement=1. While attacking, it reads the current sprite
-  frame parameters via sprite_getFrameParameters; when the 0x80 attribute bit is set it decrements the
-  StepTimer halfword, and when that reaches 0 it stores 0x20 into HitElement and resets AttackElement
-  to 0, ending the attack. The 0x80 frame bit likely marks the attack/recovery animation frames during
-  which the timer runs.
+details: 'Runs on an object with oAIAttackVars. If AttackElement is 0 (not yet attacking), it increments the byte
+  at [r5,0x6e] each call; on reaching 3 it calls sub_8113BEC and sub_8113C18 (presumably starting the attack), plays
+  sound 0xB0, and sets AttackElement=1. While attacking, it reads the current sprite frame parameters via sprite_getFrameParameters;
+  when the 0x80 attribute bit is set it decrements the StepTimer halfword, and when that reaches 0 it stores 0x20
+  into HitElement and resets AttackElement to 0, ending the attack. The 0x80 frame bit likely marks the attack/recovery
+  animation frames during which the timer runs.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state machine: counts 3 idle
-  ticks, fires the attack (two subs + sound 0xB0), then waits out a step timer before clearing the attack
-  state.
+  The summary before the check on recorded calls (2026-12-25): AI attack state machine: counts 3 idle ticks, fires
+  the attack (two subs + sound 0xB0), then waits out a step timer before clearing the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'count loop: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; increment [r5,0x6e] and cmp #3
-    before firing; firing block calls sub_8113BEC, sub_8113C18, then PlaySoundEffect(0xB0) and sets AttackElement=1;
-    timer block: sprite_getFrameParameters; tst r0,#0x80 gates decrementing [r7,#oAIAttackVars_StepTimer];
-    on timer expiry: strh 0x20 into oAIAttackVars_HitElement and strb 0 into AttackElement, restarting
-    the cycle; uses only documented oAIAttackVars fields (AttackElement, StepTimer, HitElement) and sprite_getFrameParameters,
-    matching battle-object AI patterns'
+  detail: 'count loop: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; increment [r5,0x6e] and cmp #3 before firing;
+    firing block calls sub_8113BEC, sub_8113C18, then PlaySoundEffect(0xB0) and sets AttackElement=1; timer block:
+    sprite_getFrameParameters; tst r0,#0x80 gates decrementing [r7,#oAIAttackVars_StepTimer]; on timer expiry: strh
+    0x20 into oAIAttackVars_HitElement and strb 0 into AttackElement, restarting the cycle; uses only documented
+    oAIAttackVars fields (AttackElement, StepTimer, HitElement) and sprite_getFrameParameters, matching battle-object
+    AI patterns'
   refs:
   - bn6f/asm/asm32.s:11519
   - 0x080005CC PlaySoundEffect
   - 0x08002DEA sprite_getFrameParameters
   - 0x08113BEC sub_8113BEC
   reproduce: python3 tools/asmcat.py 0x08113A76
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_aiAttackSequence
-  result: 7 predictions held on every call that met their condition (15 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (15 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 12 13; beastsp_r6 1 2 3 5 12 13 71 74 142
   predictions:
   - when: '1'
@@ -55,13 +53,12 @@ evidence:
       == 0)) % 256)
     round: 3
   - when: '1'
-    then: calls(aiAttack_spawnFrontPanelCollisionRegion_8113BEC) == (AIAttackVars(r7).AttackElement ==
-      0 and u8(r5 + 0x6e) == 2) and calls(aiAttack_spawnFrontPanelEffect_8113C18) == (AIAttackVars(r7).AttackElement
-      == 0 and u8(r5 + 0x6e) == 2)
+    then: calls(aiAttack_spawnFrontPanelCollisionRegion_8113BEC) == (AIAttackVars(r7).AttackElement == 0 and u8(r5
+      + 0x6e) == 2) and calls(aiAttack_spawnFrontPanelEffect_8113C18) == (AIAttackVars(r7).AttackElement == 0 and
+      u8(r5 + 0x6e) == 2)
     round: 3
   - when: '1'
-    then: any_arg(PlaySoundEffect, 0, 0xB0) == (AIAttackVars(r7).AttackElement == 0 and u8(r5 + 0x6e)
-      == 2)
+    then: any_arg(PlaySoundEffect, 0, 0xB0) == (AIAttackVars(r7).AttackElement == 0 and u8(r5 + 0x6e) == 2)
     round: 3
   - when: AIAttackVars(r7).AttackElement == 0 and u8(r5 + 0x6e) == 2 and not ((result(sprite_getFrameParameters,
       0) & 0x80) != 0 and AIAttackVars(r7).StepTimer == 1)
@@ -94,10 +91,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state machine: counts 3 idle ticks, fires the attack (two subs + sound 0xB0),
-    then waits out a step timer before clearing the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state machine: counts 3 idle ticks, fires the attack (two subs + sound 0xB0), then waits out
+    a step timer before clearing the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113A76

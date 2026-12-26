@@ -2,71 +2,68 @@ name: ai_attackStepSpawnObject3C
 address: '0x081025DA'
 kind: function
 status: confirmed
-summary: 'AI attack step that spawns attack object 0x3C in front of the user: once under way (AttackElement
-  nonzero) each call counts StepTimer up, and at StepTimer 5 it shakes the camera and spawns the object
-  on the panel in front.'
-interface: (r0 unused on entry; r5 = battle object, r7 = AI attack vars) -> r0 = trash; updates oAIAttackVars
-  state fields and spawns an attack object
-details: 'This is a per-frame step handler for one enemy AI attack, driven by oAIAttackVars. On the first
-  call (AttackElement == 0) it enters the wind-up: sets the object''s CurAnim to 6, clears StepTimer,
-  restarts the temp attack object''s animation via battle_setObjectAnim, sets counter time 0x10, and stores
-  4 into AttackElement to mark the active phase. On later frames it increments StepTimer; when the timer
-  is exactly 5 it triggers a camera shake (magnitude 1, duration 0x14), gets the object''s facing direction,
-  and calls battle_spawnObject3COnPanel at PanelX+direction, PanelY with element/damage parameters (r4
-  = AttackBoost2, r6 = Damage, r2 = 0, r3 = 0x18<<16). When the timer reaches 0x12 it stores 8 into HitElement,
-  presumably so the shared attack code applies the hit, and the routine returns until reset.
+summary: 'AI attack step that spawns attack object 0x3C in front of the user: once under way (AttackElement nonzero)
+  each call counts StepTimer up, and at StepTimer 5 it shakes the camera and spawns the object on the panel in front.'
+interface: (r0 unused on entry; r5 = battle object, r7 = AI attack vars) -> r0 = trash; updates oAIAttackVars state
+  fields and spawns an attack object
+details: 'This is a per-frame step handler for one enemy AI attack, driven by oAIAttackVars. On the first call (AttackElement
+  == 0) it enters the wind-up: sets the object''s CurAnim to 6, clears StepTimer, restarts the temp attack object''s
+  animation via battle_setObjectAnim, sets counter time 0x10, and stores 4 into AttackElement to mark the active
+  phase. On later frames it increments StepTimer; when the timer is exactly 5 it triggers a camera shake (magnitude
+  1, duration 0x14), gets the object''s facing direction, and calls battle_spawnObject3COnPanel at PanelX+direction,
+  PanelY with element/damage parameters (r4 = AttackBoost2, r6 = Damage, r2 = 0, r3 = 0x18<<16). When the timer
+  reaches 0x12 it stores 8 into HitElement, presumably so the shared attack code applies the hit, and the routine
+  returns until reset.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack routine: winds up (anim 6), then
-  at step 5 shakes the camera and spawns attack object 0x3C on the panel in front of the user, ending
-  after 18 steps by flagging the hit.
+  The summary before the check on recorded calls (2026-12-25): AI attack routine: winds up (anim 6), then at step
+  5 shakes the camera and spawns attack object 0x3C on the panel in front of the user, ending after 18 steps by
+  flagging the hit.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Its first call sets animation
-  6; sets the temporary attack object''s animation to 1; sets counter time 0x10; on reaching 18 set HitElement
-  to 8 and clear AttackElement.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Its first call sets animation 6; sets
+  the temporary attack object''s animation to 1; sets counter time 0x10; on reaching 18 set HitElement to 8 and
+  clear AttackElement.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb [r7,#oAIAttackVars_AttackElement] / strb #4 selects init vs. active phase of the attack
-    state machine; mov r0,#6; strb [r5,#oBattleObject_CurAnim] plus battle_setObjectAnim on the AIData
-    temp attack object is a wind-up animation; camera_initShakeEffect(1,0x14) and object_getFrontDirection
-    before battle_spawnObject3COnPanel place the attack on the adjacent front panel; StepTimer counts
-    to 0x12 then writes 8 into oAIAttackVars_HitElement, the standard way these AI attack steps hand off
-    to the hit phase; callee battle_spawnObject3COnPanel is documented as spawning kind 0x3C with panel,
-    element, damage and alliance fields filled in'
+  detail: 'ldrb [r7,#oAIAttackVars_AttackElement] / strb #4 selects init vs. active phase of the attack state machine;
+    mov r0,#6; strb [r5,#oBattleObject_CurAnim] plus battle_setObjectAnim on the AIData temp attack object is a
+    wind-up animation; camera_initShakeEffect(1,0x14) and object_getFrontDirection before battle_spawnObject3COnPanel
+    place the attack on the adjacent front panel; StepTimer counts to 0x12 then writes 8 into oAIAttackVars_HitElement,
+    the standard way these AI attack steps hand off to the hit phase; callee battle_spawnObject3COnPanel is documented
+    as spawning kind 0x3C with panel, element, damage and alliance fields filled in'
   refs:
   - bn6f/asm/asm31.s:159243
   - 0x080B8E70 battle_setObjectAnim
   - 0x080CB8DE battle_spawnObject3COnPanel
   - 0x080302A8 camera_initShakeEffect_80302a8
   reproduce: python3 tools/asmcat.py 0x081025DA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepSpawnObject3C
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_l_r11_f13_2 1 2 3 7 19
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
     then: calls(battle_spawnObject3COnPanel) == (1 if AIAttackVars(r7).StepTimer == 5 else 0)
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 5
-    then: arg(battle_spawnObject3COnPanel, 0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFFFFFFFF) and arg(battle_spawnObject3COnPanel, 1) == BattleObject(r5).PanelY
+    then: arg(battle_spawnObject3COnPanel, 0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection, 0))
+      & 0xFFFFFFFF) and arg(battle_spawnObject3COnPanel, 1) == BattleObject(r5).PanelY
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 5
-    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 1 and
-      arg(camera_initShakeEffect_80302a8, 1) == 0x14
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 1 and arg(camera_initShakeEffect_80302a8,
+      1) == 0x14
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0
     then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer + 1) % 65536
@@ -75,10 +72,10 @@ evidence:
     then: unchanged(AIAttackVars(r7).HitElement)
     round: 2
 open_questions:
-- Which enemy/boss attack this is (object kind 0x3C's visual identity) is not shown in this function;
-  the caller table of AI attack handlers would identify it
-- Exact meaning of the r4/r6/r2/r3 extra parameters to battle_spawnObject3COnPanel (r4 = AttackBoost2,
-  r6 = Damage, r3 = 0x18<<16) depends on that callee's undocumented contract
+- Which enemy/boss attack this is (object kind 0x3C's visual identity) is not shown in this function; the caller
+  table of AI attack handlers would identify it
+- Exact meaning of the r4/r6/r2/r3 extra parameters to battle_spawnObject3COnPanel (r4 = AttackBoost2, r6 = Damage,
+  r3 = 0x18<<16) depends on that callee's undocumented contract
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -91,10 +88,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack routine: winds up (anim 6), then at step 5 shakes the camera and spawns attack
-    object 0x3C on the panel in front of the user, ending after 18 steps by flagging the hit.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack routine: winds up (anim 6), then at step 5 shakes the camera and spawns attack object 0x3C on
+    the panel in front of the user, ending after 18 steps by flagging the hit.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81025DA

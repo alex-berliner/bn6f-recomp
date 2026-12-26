@@ -2,32 +2,29 @@ name: object_armEffectAndSetNaviStatsByte
 address: '0x080E9714'
 kind: function
 status: confirmed
-summary: Battle-object handler that on its first call starts a 0x3C-frame Timer, spawns an effect (effect
-  word 0x5C | Param3<<16) positioned from the related object, writes Param2 into byte 5 (BPwrAtk) of its
-  side's NaviStats and calls battle_setRelatedObject1AttackPower. It then counts Timer down, and once
-  Timer runs below zero sets CurAction to 0xC and clears the phase.
-interface: (r0-r3 unused; r4 = battle object, r5 = battle object this handler runs on) -> r0 clobbered;
-  object CurTimer/CurPhase/CurAction updated
-details: 'On the first call (phase 0) it bumps CurPhase to 1, sets Timer to 0x3C, then reads three words
-  at RelatedObject1Ptr+0x34 and computes the arm/part attachment offset via getBattleArmPositionMaybe_8018810
-  (passing the related object''s NameID, this object''s Alliance and DirectionFlip). It spawns a type-4
-  effect object whose effect word is 0x5C | (Param3 << 16) at the arm offset, then writes Param2 to byte
-  5 of the NaviStats record both via SetBattleNaviStatsByte_AllianceFromBattleObject and directly via
-  GetBattleNaviStatsAddr (redundant duplicate write to the same field), and calls sub_80E97BE. While the
-  timer runs it plays sound 77 (SOUND_LOG_IN) when 0x28 frames remain, decrements Timer, and when it goes
-  negative sets CurAction to 0xC and clears CurPhase/phase-init so the object returns to idle/default
-  handling.
+summary: Battle-object handler that on its first call starts a 0x3C-frame Timer, spawns an effect (effect word 0x5C
+  | Param3<<16) positioned from the related object, writes Param2 into byte 5 (BPwrAtk) of its side's NaviStats
+  and calls battle_setRelatedObject1AttackPower. It then counts Timer down, and once Timer runs below zero sets
+  CurAction to 0xC and clears the phase.
+interface: (r0-r3 unused; r4 = battle object, r5 = battle object this handler runs on) -> r0 clobbered; object CurTimer/CurPhase/CurAction
+  updated
+details: 'On the first call (phase 0) it bumps CurPhase to 1, sets Timer to 0x3C, then reads three words at RelatedObject1Ptr+0x34
+  and computes the arm/part attachment offset via getBattleArmPositionMaybe_8018810 (passing the related object''s
+  NameID, this object''s Alliance and DirectionFlip). It spawns a type-4 effect object whose effect word is 0x5C
+  | (Param3 << 16) at the arm offset, then writes Param2 to byte 5 of the NaviStats record both via SetBattleNaviStatsByte_AllianceFromBattleObject
+  and directly via GetBattleNaviStatsAddr (redundant duplicate write to the same field), and calls sub_80E97BE.
+  While the timer runs it plays sound 77 (SOUND_LOG_IN) when 0x28 frames remain, decrements Timer, and when it goes
+  negative sets CurAction to 0xC and clears CurPhase/phase-init so the object returns to idle/default handling.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object handler that on first call
-  spawns a type-4 effect (effect word 0x5C | Param3<<16) at the related object''s arm attachment offset,
-  copies Param2 into byte 5 of that navi''s NaviStats record (twice, via the alliance wrapper and the
-  index wrapper), calls sub_80E97BE, plays sound 77 at timer 0x28, decrements Timer to 0 over 0x3C frames,
-  then sets CurAction=0xC and clears CurPhaseAndPhaseInitialized.
+  The summary before the check on recorded calls (2026-12-25): Battle-object handler that on first call spawns a
+  type-4 effect (effect word 0x5C | Param3<<16) at the related object''s arm attachment offset, copies Param2 into
+  byte 5 of that navi''s NaviStats record (twice, via the alliance wrapper and the index wrapper), calls sub_80E97BE,
+  plays sound 77 at timer 0x28, decrements Timer to 0 over 0x3C frames, then sets CurAction=0xC and clears CurPhaseAndPhaseInitialized.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: at an arm attachment offset;
-  playing sound 0x77 when Timer is 0x28.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: at an arm attachment offset; playing
+  sound 0x77 when Timer is 0x28.
 
   '
 evidence:
@@ -35,44 +32,41 @@ evidence:
   date: '2026-10-18'
   detail: 'phase-0 block spawns effect: ldmia at +0x34, getBattleArmPositionMaybe_8018810, r4=0x5C|(Param3<<16),
     bl spawn_t1_0x0_EffectObject; ldrb r1,[r5,#oBattleObject_Param2]; bl SetBattleNaviStatsByte_AllianceFromBattleObject
-    plus direct GetBattleNaviStatsAddr/strb r1,[r0,#5] both write field 5; cmp timer,0x28 followed by
-    PlaySoundEffect(SOUND_LOG_IN_77) mid-countdown; timer expiry writes CurAction=0xC and clears CurPhaseAndPhaseInitialized,
-    standard end-of-action pattern'
+    plus direct GetBattleNaviStatsAddr/strb r1,[r0,#5] both write field 5; cmp timer,0x28 followed by PlaySoundEffect(SOUND_LOG_IN_77)
+    mid-countdown; timer expiry writes CurAction=0xC and clears CurPhaseAndPhaseInitialized, standard end-of-action
+    pattern'
   refs:
   - bn6f/asm/asm31.s:107658
   - 0x08013682 GetBattleNaviStatsAddr
   - 0x080005CC PlaySoundEffect
   - 0x08013754 SetBattleNaviStatsByte_AllianceFromBattleObject
   reproduce: python3 tools/asmcat.py 0x080E9714
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposal is mostly accurate: phase 0 sets CurPhase=1, Timer=0x3C, spawns a type-4 effect with
-    effect word 0x5C|(Param3<<16), writes Param2 to NaviStats byte 5 twice, plays SOUND_LOG_IN_77 at timer
-    0x28, decrements Timer, and on underflow sets CurAction=0xC with CurPhaseAndPhaseInitialized=0. However
-    the input registers are not ''unused'': the spawn_t1_0x0_EffectObject call uses r1,r3 from the ldmia
-    of RelatedObject1Ptr+0x34 (xy position) and the computed arm offset is added into both r1 and r3.
-    Also CurPhase/phase-init at the end is stored as a halfword zero, not separately cleared. A better
-    prefix-aligned name would be ''object_armEffectAndSetNaviStatsByte''.; run wf investigate investigate-20261018-230610;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposal
+    is mostly accurate: phase 0 sets CurPhase=1, Timer=0x3C, spawns a type-4 effect with effect word 0x5C|(Param3<<16),
+    writes Param2 to NaviStats byte 5 twice, plays SOUND_LOG_IN_77 at timer 0x28, decrements Timer, and on underflow
+    sets CurAction=0xC with CurPhaseAndPhaseInitialized=0. However the input registers are not ''unused'': the spawn_t1_0x0_EffectObject
+    call uses r1,r3 from the ldmia of RelatedObject1Ptr+0x34 (xy position) and the computed arm offset is added
+    into both r1 and r3. Also CurPhase/phase-init at the end is stored as a halfword zero, not separately cleared.
+    A better prefix-aligned name would be ''object_armEffectAndSetNaviStatsByte''.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'The value it writes to NaviStats byte 5 (BPwrAtk) and the related object''s AIData BPwrAtk
-    is the object''s Param2, i.e. attack_param_2 of the chip that spawned the t4 0x84 object through off_802CCB4[0x26]
-    (sub_80E979C, r4 = the chip''s attack params): PunchArm 0x23, NeedlArm 0x24, PuzzlArm 0x25, BoomrArm
-    0x26 (Param1 2). battle_updateNaviForm (Param1 1) does the same for BugRSwrd 0x21 and BgDthThd 0x22.'
-  reproduce: 'grep -n ''attack_family: 0x15, attack_subfamily: 0x26'' -A6 bn6f/data/ChipDataArr.s | grep
-    param'
+  detail: 'The value it writes to NaviStats byte 5 (BPwrAtk) and the related object''s AIData BPwrAtk is the object''s
+    Param2, i.e. attack_param_2 of the chip that spawned the t4 0x84 object through off_802CCB4[0x26] (sub_80E979C,
+    r4 = the chip''s attack params): PunchArm 0x23, NeedlArm 0x24, PuzzlArm 0x25, BoomrArm 0x26 (Param1 2). battle_updateNaviForm
+    (Param1 1) does the same for BugRSwrd 0x21 and BgDthThd 0x22.'
+  reproduce: 'grep -n ''attack_family: 0x15, attack_subfamily: 0x26'' -A6 bn6f/data/ChipDataArr.s | grep param'
   result: 'Param1/Param2 per chip: 2/0x23..0x26 (arms), 1/0x21, 1/0x22, 0/0 (HubBatc), 3/0 (DarkInvs)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_armEffectAndSetNaviStatsByte
-  result: 8 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_7 1 2 62 82; scn_w4p_cs4 1 61; scn_w4p_cs5 1 3 62; scn_w4p_cs6 1
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -103,17 +97,15 @@ evidence:
       == 0
     round: 2
 open_questions:
-- what game event this action represents (effect id 0x5C and stats byte 5 semantics unknown; no caller
-  known)
+- what game event this action represents (effect id 0x5C and stats byte 5 semantics unknown; no caller known)
 - what sub_80E97BE does
 - what the three words at RelatedObject1Ptr+0x34 are exactly (position/offsets of the related object)
-- 'The proposal is mostly accurate: phase 0 sets CurPhase=1, Timer=0x3C, spawns a type-4 effect with effect
-  word 0x5C|(Param3<<16), writes Param2 to NaviStats byte 5 twice, plays SOUND_LOG_IN_77 at timer 0x28,
-  decrements Timer, and on underflow sets CurAction=0xC with CurPhaseAndPhaseInitialized=0. However the
-  input registers are not ''unused'': the spawn_t1_0x0_EffectObject call uses r1,r3 from the ldmia of
-  RelatedObject1Ptr+0x34 (xy position) and the computed arm offset is added into both r1 and r3. Also
-  CurPhase/phase-init at the end is stored as a halfword zero, not separately cleared. A better prefix-aligned
-  name would be ''object_armEffectAndSetNaviStatsByte''.'
+- 'The proposal is mostly accurate: phase 0 sets CurPhase=1, Timer=0x3C, spawns a type-4 effect with effect word
+  0x5C|(Param3<<16), writes Param2 to NaviStats byte 5 twice, plays SOUND_LOG_IN_77 at timer 0x28, decrements Timer,
+  and on underflow sets CurAction=0xC with CurPhaseAndPhaseInitialized=0. However the input registers are not ''unused'':
+  the spawn_t1_0x0_EffectObject call uses r1,r3 from the ldmia of RelatedObject1Ptr+0x34 (xy position) and the computed
+  arm offset is added into both r1 and r3. Also CurPhase/phase-init at the end is stored as a halfword zero, not
+  separately cleared. A better prefix-aligned name would be ''object_armEffectAndSetNaviStatsByte''.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -134,12 +126,16 @@ changes:
   where: bn6f b369aecd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object handler that on first call spawns a type-4 effect (effect word 0x5C | Param3<<16)
-    at the related object''s arm attachment offset, copies Param2 into byte 5 of that navi''s NaviStats
-    record (twice, via the alliance wrapper and the index wrapper), calls sub_80E97BE, plays sound 77
-    at timer 0x28, decrements Timer to 0 over 0x3C frames, then sets CurAction=0xC and clears CurPhaseAndPhaseInitialized.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object handler that on first call spawns a type-4 effect (effect word 0x5C | Param3<<16) at the
+    related object''s arm attachment offset, copies Param2 into byte 5 of that navi''s NaviStats record (twice,
+    via the alliance wrapper and the index wrapper), calls sub_80E97BE, plays sound 77 at timer 0x28, decrements
+    Timer to 0 over 0x3C frames, then sets CurAction=0xC and clears CurPhaseAndPhaseInitialized.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E9714

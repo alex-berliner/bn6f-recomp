@@ -2,44 +2,42 @@ name: battleObject_queueOamFrameAndAdvanceAnim
 address: '0x0812D600'
 kind: function
 status: confirmed
-summary: Queues one frame of an OAM animation for the object at r5, at x = r0 and y = r1 plus 16 times
-  the halfword at [r5+r2], using the row in the low nibble of the state byte at [r5+r3]. The high nibble
-  of that byte is a frame countdown, lowered by one each call.
-interface: (r0 = base ptr (low half replaced by offset), r1 = frame/OAM table base, r2 = state-byte offset
-  into object struct r5, r3 = index-byte selector (0 => frame index 0, else halfword [r5,r3]), r4/r6 =
-  extra args passed through) -> void; updates byte [r5+r2] = (nextRow<<4)|(old&0xF)
-details: 'The function combines a pointer from r0/r1 with a frame offset: it reads a halfword at [r5,r3]
-  (or 0 when r3==0), multiplies by 0x10 (16 halfwords per frame row), adds it to r1 and ORs it into r0''s
-  low half, producing the frame-data address passed to battleObject_queueOamFromTableRow_811FAF4. The
-  row index for that call is the low nibble of the state byte at [r5+r2]; r4 and r6 (saved from the incoming
-  r4/r6) are forwarded as further arguments. After queueing, it inspects the saved byte''s high nibble:
-  when it equals 1, it calls battleObject_advanceAnimTableBy0xFF_8120CC8 with the table pointer loaded
-  from dword_8129180 and stores the returned table byte back into [r5+r2]. Finally it recombines the byte
-  as (returned next-row index << 4) | (previous low nibble), so the high nibble tracks the animation/OAM
-  row and the low nibble (likely flip/palette bits) is preserved. byte_8129178 in the literal pool suggests
-  adjacent state tables for sibling callers.
+summary: Queues one frame of an OAM animation for the object at r5, at x = r0 and y = r1 plus 16 times the halfword
+  at [r5+r2], using the row in the low nibble of the state byte at [r5+r3]. The high nibble of that byte is a frame
+  countdown, lowered by one each call.
+interface: (r0 = base ptr (low half replaced by offset), r1 = frame/OAM table base, r2 = state-byte offset into
+  object struct r5, r3 = index-byte selector (0 => frame index 0, else halfword [r5,r3]), r4/r6 = extra args passed
+  through) -> void; updates byte [r5+r2] = (nextRow<<4)|(old&0xF)
+details: 'The function combines a pointer from r0/r1 with a frame offset: it reads a halfword at [r5,r3] (or 0 when
+  r3==0), multiplies by 0x10 (16 halfwords per frame row), adds it to r1 and ORs it into r0''s low half, producing
+  the frame-data address passed to battleObject_queueOamFromTableRow_811FAF4. The row index for that call is the
+  low nibble of the state byte at [r5+r2]; r4 and r6 (saved from the incoming r4/r6) are forwarded as further arguments.
+  After queueing, it inspects the saved byte''s high nibble: when it equals 1, it calls battleObject_advanceAnimTableBy0xFF_8120CC8
+  with the table pointer loaded from dword_8129180 and stores the returned table byte back into [r5+r2]. Finally
+  it recombines the byte as (returned next-row index << 4) | (previous low nibble), so the high nibble tracks the
+  animation/OAM row and the low nibble (likely flip/palette bits) is preserved. byte_8129178 in the literal pool
+  suggests adjacent state tables for sibling callers.
 
 
-  The summary before the check on recorded calls (2026-12-25): Queues one OAM entry from a frame''s OAM
-  row table for a battle object using the state byte''s low nibble as the row index; when the state byte''s
-  high nibble is 1, advances the per-object animation table pointer via battleObject_advanceAnimTableBy0xFF_8120CC8
-  and stores the new table byte into the state byte.
+  The summary before the check on recorded calls (2026-12-25): Queues one OAM entry from a frame''s OAM row table
+  for a battle object using the state byte''s low nibble as the row index; when the state byte''s high nibble is
+  1, advances the per-object animation table pointer via battleObject_advanceAnimTableBy0xFF_8120CC8 and stores
+  the new table byte into the state byte.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the countdown is 1 the
-  animation is advanced with battleObject_advanceAnimTableBy0xFF_8120CC8; no added offset if r2 is 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the countdown is 1 the animation
+  is advanced with battleObject_advanceAnimTableBy0xFF_8120CC8; no added offset if r2 is 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrh r2,[r5,r3]; mov r3,#0x10; mul r2,r3; add r1,r1,r2; orr r0,r1 builds the frame-row address
-    (0x10 halfwords per row); and r2,#0xf before bl battleObject_queueOamFromTableRow_811FAF4 passes the
-    state byte's low nibble as OAM table row; lsr r1,#4; sub r1,#1; bne skips the advance only when the
-    high nibble is 1, then battleObject_advanceAnimTableBy0xFF_8120CC8 with off_812D664 (dword_8129180)
-    rewrites [r5,r2]; final lsl r1,#4; orr r0,r1; strb recombines next-row index (high nibble) with preserved
-    low nibble into the object's state byte; both callees' known summaries (OAM queuing from table row;
-    0xFF animation-table lookup) match this read
+  detail: ldrh r2,[r5,r3]; mov r3,#0x10; mul r2,r3; add r1,r1,r2; orr r0,r1 builds the frame-row address (0x10 halfwords
+    per row); and r2,#0xf before bl battleObject_queueOamFromTableRow_811FAF4 passes the state byte's low nibble
+    as OAM table row; lsr r1,#4; sub r1,#1; bne skips the advance only when the high nibble is 1, then battleObject_advanceAnimTableBy0xFF_8120CC8
+    with off_812D664 (dword_8129180) rewrites [r5,r2]; final lsl r1,#4; orr r0,r1; strb recombines next-row index
+    (high nibble) with preserved low nibble into the object's state byte; both callees' known summaries (OAM queuing
+    from table row; 0xFF animation-table lookup) match this read
   refs:
   - bn6f/asm/asm34.s:356
   - 0x0812D4FC sub_812D4FC
@@ -47,50 +45,48 @@ evidence:
   - 0x08120CC8 battleObject_advanceAnimTableBy0xFF_8120CC8
   - 0x0811FAF4 battleObject_queueOamFromTableRow_811FAF4
   reproduce: python3 tools/asmcat.py 0x0812D600
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The row index passed to battleObject_queueOamFromTableRow is the low nibble of the state byte (lines
-    ''and r2, r3'' then passed via [sp,#0xc]), not the high nibble as the summary implies. The advance-trigger
-    check is on the *high* nibble (lsr r1,#4 / sub r1,#1 / bne), which is correct in the details. However,
-    the final recombination uses the original high nibble still in r1 (loaded from sp+0x14 before the
-    call), not the value returned by battleObject_advanceAnimTableBy0xFF_8120CC8 — so r1<<4 in ''orr r0,
-    r1'' just rewrites the high nibble to itself; the returned byte is stored to [r5+r2] but then overwritten.
-    The summary''s claim that ''nextRow<<4'' is stored is wrong. The byte_8129178 literal is not actually
-    referenced by the code (only dword_8129180 is loaded via off_812D664).; run wf investigate investigate-20261019-010606;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The row
+    index passed to battleObject_queueOamFromTableRow is the low nibble of the state byte (lines ''and r2, r3''
+    then passed via [sp,#0xc]), not the high nibble as the summary implies. The advance-trigger check is on the
+    *high* nibble (lsr r1,#4 / sub r1,#1 / bne), which is correct in the details. However, the final recombination
+    uses the original high nibble still in r1 (loaded from sp+0x14 before the call), not the value returned by battleObject_advanceAnimTableBy0xFF_8120CC8
+    — so r1<<4 in ''orr r0, r1'' just rewrites the high nibble to itself; the returned byte is stored to [r5+r2]
+    but then overwritten. The summary''s claim that ''nextRow<<4'' is stored is wrong. The byte_8129178 literal
+    is not actually referenced by the code (only dword_8129180 is loaded via off_812D664).; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection:
-    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why battleObject_queueOamFrameAndAdvanceAnim). A single player of the Falzar version cannot run
-    it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection: the run code writes the
+    state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s),
+    0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why battleObject_queueOamFrameAndAdvanceAnim). A single
+    player of the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why battleObject_queueOamFrameAndAdvanceAnim
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_queueOamFrameAndAdvanceAnim
-  result: 5 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: link_trade.a 0 1 2 3 4; link_trade.b 4 5 6 7
   predictions:
   - when: '1'
     then: calls(battleObject_queueOamFromTableRow_811FAF4) == 1
     round: 3
   - when: r2 != 0
-    then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == ((((r0 << 16) & 0xFFFFFFFF) | ((r1 + u16(r5
-      + r2) * 16) & 0xFFFFFFFF)))
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == ((((r0 << 16) & 0xFFFFFFFF) | ((r1 + u16(r5 + r2)
+      * 16) & 0xFFFFFFFF)))
     round: 3
   - when: '1'
     then: arg(battleObject_queueOamFromTableRow_811FAF4, 2) == (u8(r5 + r3) & 0xF)
@@ -105,14 +101,13 @@ open_questions:
 - exact meaning of the low nibble preserved in the state byte (flip flags vs palette vs duration)
 - what dword_8129180 and byte_8129178 tables contain (animation sequence vs frame-duration table)
 - what the callers sub_812D4FC/sub_812D668 pass in r4/r6 and how the r0/r1 pointer pair is formed
-- The row index passed to battleObject_queueOamFromTableRow is the low nibble of the state byte (lines
-  'and r2, r3' then passed via [sp,#0xc]), not the high nibble as the summary implies. The advance-trigger
-  check is on the *high* nibble (lsr r1,#4 / sub r1,#1 / bne), which is correct in the details. However,
-  the final recombination uses the original high nibble still in r1 (loaded from sp+0x14 before the call),
-  not the value returned by battleObject_advanceAnimTableBy0xFF_8120CC8 — so r1<<4 in 'orr r0, r1' just
-  rewrites the high nibble to itself; the returned byte is stored to [r5+r2] but then overwritten. The
-  summary's claim that 'nextRow<<4' is stored is wrong. The byte_8129178 literal is not actually referenced
-  by the code (only dword_8129180 is loaded via off_812D664).
+- The row index passed to battleObject_queueOamFromTableRow is the low nibble of the state byte (lines 'and r2,
+  r3' then passed via [sp,#0xc]), not the high nibble as the summary implies. The advance-trigger check is on the
+  *high* nibble (lsr r1,#4 / sub r1,#1 / bne), which is correct in the details. However, the final recombination
+  uses the original high nibble still in r1 (loaded from sp+0x14 before the call), not the value returned by battleObject_advanceAnimTableBy0xFF_8120CC8
+  — so r1<<4 in 'orr r0, r1' just rewrites the high nibble to itself; the returned byte is stored to [r5+r2] but
+  then overwritten. The summary's claim that 'nextRow<<4' is stored is wrong. The byte_8129178 literal is not actually
+  referenced by the code (only dword_8129180 is loaded via off_812D664).
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -125,12 +120,15 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Queues one OAM entry from a frame''s OAM row table for a battle object using the state
-    byte''s low nibble as the row index; when the state byte''s high nibble is 1, advances the per-object
-    animation table pointer via battleObject_advanceAnimTableBy0xFF_8120CC8 and stores the new table byte
-    into the state byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Queues one OAM entry from a frame''s OAM row table for a battle object using the state byte''s low nibble
+    as the row index; when the state byte''s high nibble is 1, advances the per-object animation table pointer via
+    battleObject_advanceAnimTableBy0xFF_8120CC8 and stores the new table byte into the state byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812D600

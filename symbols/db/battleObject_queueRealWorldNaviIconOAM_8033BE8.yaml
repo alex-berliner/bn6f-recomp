@@ -4,47 +4,44 @@ kind: function
 previous_names:
 - sub_8033BE8
 status: confirmed
-summary: 'Draws the real-world navi icon: it picks the icon tiles for the current PET navi from a table,
-  queues their 0x80-byte transfer to VRAM at 0x06017380 and queues the sprite that shows them.'
-interface: '(r10 = toolkit) -> r0 = 0xff ; side effects: QueueWordAlignedGFXTransfer (0x80-byte src ->
-  0x06017380), sprite_queueOamEntryThunk(0x40120006, 0xC79C, 1)'
-details: "Walked-through callsite (snap_story2_*.bin) shows r0=0, r1=0200ad04, r2=1, r3=0 and an exit\
-  \ with r0=0xff, so r0 is purely scratch and r0=0xff on exit is incidental (it is the value left in r0\
-  \ by the OAM thunk). The \"[r1 @0200ad04]\" capture shows the game-state-shaped scratch buffer (fields\
-  \ b4 00, 0c 00 01 00, 3b 04 08 10 match GameState/related).\n\n  1. Calls GetCurPETNavi -> r4 = CurPETNavi\
-  \ (PET_NAVI_* enum 0..6).\n  2. movflag EVENT_163 / TestEventFlagFromImmediate: tests the story/flag\
-  \ event-bit pattern, and notZero_eByte200AD04 also tests another \"is-active\" byte. If EVENT_163 is\
-  \ unset AND byte_200AD04 is 0 (beq path), execution falls through with r4 = CurPETNavi. Otherwise (the\
-  \ common path taken in the snaps, which exit with r0=0xff meaning an OAM was queued) r4 is forced to\
-  \ 0xC (an extra slot in the icon table). Note 0xC is also a valid table index (the table has 13 entries\
-  \ off_8033C24[0..0xC]).\n  3. `lsl r4, r4, #2` -> index into table off_8033C24, which is a static 13-entry\
-  \ pointer table of 0x80-sized tile blobs in IWRAM/ROM (byte_86C1B20, byte_86C1BA0, byte_86C1C20, byte_86C1CA0,\
-  \ byte_86C1D20, byte_86C1DA0 repeated/extended). One entry per PET navi (megaman..falzar/beast variants).\n\
-  \  4. QueueWordAlignedGFXTransfer(src=table[r4], dst=0x06017380 (VRAM), size=0x80) -> uploads the 4bpp\
-  \ tile (32 tiles, 16x16 navi icon frame) for the chosen navi.\n  5. sprite_queueOamEntryThunk(0x40120006,\
-  \ 0xC79C, 1, 0) -> queues an OAM entry (attr0=0x4000 (disabled/hidden) | 0x1000 | 0x2000? actually 0x4000+0x1000+0x0006\
-  \ = Y-coord affine-disable word; combined with 0xC79C for attr1/2) into the OAM ring for the \"real-world\
-  \ navi\" icon slot in VRAM at the tile base just written.\n  6. pop {pc}: leaf tail via push {lr}/pop\
-  \ {pc}; preserves no callee-saved registers per contract.\n\n  Callers: battle_resetState_8033AC4 (re-initializes\
-  \ the four per-frame battle draw helpers), onUpdateInRealWorld_8033AF0's caller onUpdateInRealWorld_8033A96\
-  \ (per-frame: queueRealWorld draw call), sub_8033AF0 (intermediate). These are the standard \"draw the\
-  \ real-world navi standing in the field\" helpers in battle mode.\n\nThe summary before the check on\
-  \ recorded calls (2026-12-25): Battle-context helper that swaps in the correct \"real-world navi\" OAM\
-  \ tile/palette for the current PET navi and queues one GFX sprite transfer.\n\nRead from the code, not\
-  \ shown by the recorded calls tested on 2026-12-25: or a special set, under event flag 0x163 and a further\
-  \ check.\n"
+summary: 'Draws the real-world navi icon: it picks the icon tiles for the current PET navi from a table, queues
+  their 0x80-byte transfer to VRAM at 0x06017380 and queues the sprite that shows them.'
+interface: '(r10 = toolkit) -> r0 = 0xff ; side effects: QueueWordAlignedGFXTransfer (0x80-byte src -> 0x06017380),
+  sprite_queueOamEntryThunk(0x40120006, 0xC79C, 1)'
+details: "Walked-through callsite (snap_story2_*.bin) shows r0=0, r1=0200ad04, r2=1, r3=0 and an exit with r0=0xff,\
+  \ so r0 is purely scratch and r0=0xff on exit is incidental (it is the value left in r0 by the OAM thunk). The\
+  \ \"[r1 @0200ad04]\" capture shows the game-state-shaped scratch buffer (fields b4 00, 0c 00 01 00, 3b 04 08 10\
+  \ match GameState/related).\n\n  1. Calls GetCurPETNavi -> r4 = CurPETNavi (PET_NAVI_* enum 0..6).\n  2. movflag\
+  \ EVENT_163 / TestEventFlagFromImmediate: tests the story/flag event-bit pattern, and notZero_eByte200AD04 also\
+  \ tests another \"is-active\" byte. If EVENT_163 is unset AND byte_200AD04 is 0 (beq path), execution falls through\
+  \ with r4 = CurPETNavi. Otherwise (the common path taken in the snaps, which exit with r0=0xff meaning an OAM\
+  \ was queued) r4 is forced to 0xC (an extra slot in the icon table). Note 0xC is also a valid table index (the\
+  \ table has 13 entries off_8033C24[0..0xC]).\n  3. `lsl r4, r4, #2` -> index into table off_8033C24, which is\
+  \ a static 13-entry pointer table of 0x80-sized tile blobs in IWRAM/ROM (byte_86C1B20, byte_86C1BA0, byte_86C1C20,\
+  \ byte_86C1CA0, byte_86C1D20, byte_86C1DA0 repeated/extended). One entry per PET navi (megaman..falzar/beast variants).\n\
+  \  4. QueueWordAlignedGFXTransfer(src=table[r4], dst=0x06017380 (VRAM), size=0x80) -> uploads the 4bpp tile (32\
+  \ tiles, 16x16 navi icon frame) for the chosen navi.\n  5. sprite_queueOamEntryThunk(0x40120006, 0xC79C, 1, 0)\
+  \ -> queues an OAM entry (attr0=0x4000 (disabled/hidden) | 0x1000 | 0x2000? actually 0x4000+0x1000+0x0006 = Y-coord\
+  \ affine-disable word; combined with 0xC79C for attr1/2) into the OAM ring for the \"real-world navi\" icon slot\
+  \ in VRAM at the tile base just written.\n  6. pop {pc}: leaf tail via push {lr}/pop {pc}; preserves no callee-saved\
+  \ registers per contract.\n\n  Callers: battle_resetState_8033AC4 (re-initializes the four per-frame battle draw\
+  \ helpers), onUpdateInRealWorld_8033AF0's caller onUpdateInRealWorld_8033A96 (per-frame: queueRealWorld draw call),\
+  \ sub_8033AF0 (intermediate). These are the standard \"draw the real-world navi standing in the field\" helpers\
+  \ in battle mode.\n\nThe summary before the check on recorded calls (2026-12-25): Battle-context helper that swaps\
+  \ in the correct \"real-world navi\" OAM tile/palette for the current PET navi and queues one GFX sprite transfer.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: or a special set, under event flag\
+  \ 0x163 and a further check.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl GetCurPETNavi` at 0x8033BEE returns PET_NAVI into r4, naming this a PET-navi-driven draw.
-    - 13-entry table off_8033C24 with 0x80-byte pointers (one per navi index 0..0xC) used as the source
-    of `QueueWordAlignedGFXTransfer` with size 0x80. - VRAM dest 0x06017380 is in the high OAM tile region;
-    size 0x80 = 32 tiles, fits a 4bpp 16x16 OAM frame. - `EVENT_163`-style conditional AND `notZero_eByte200AD04`
-    force r4=0xC, mapping the "no story flag set yet" state to a default navi icon. - OAM thunk args 0x40120006
-    (attr0/1 lower half) and 0xC79C (attr1/2 higher half = tile-id/shape) match MMBN-style OAM attribute
-    packing for a 32x32 or 16x32 sprite. - Caller onUpdateInRealWorld_8033A96 explicitly described as
-    "real-world update logic + queues a graphics transfer"; this routine is one such transfer. - Exit
-    r0=0xff in all snaps comes from the OAM thunk writing 0xff to r0 (the documented return from sprite_queueOamEntry
+  detail: '- `bl GetCurPETNavi` at 0x8033BEE returns PET_NAVI into r4, naming this a PET-navi-driven draw. - 13-entry
+    table off_8033C24 with 0x80-byte pointers (one per navi index 0..0xC) used as the source of `QueueWordAlignedGFXTransfer`
+    with size 0x80. - VRAM dest 0x06017380 is in the high OAM tile region; size 0x80 = 32 tiles, fits a 4bpp 16x16
+    OAM frame. - `EVENT_163`-style conditional AND `notZero_eByte200AD04` force r4=0xC, mapping the "no story flag
+    set yet" state to a default navi icon. - OAM thunk args 0x40120006 (attr0/1 lower half) and 0xC79C (attr1/2
+    higher half = tile-id/shape) match MMBN-style OAM attribute packing for a 32x32 or 16x32 sprite. - Caller onUpdateInRealWorld_8033A96
+    explicitly described as "real-world update logic + queues a graphics transfer"; this routine is one such transfer.
+    - Exit r0=0xff in all snaps comes from the OAM thunk writing 0xff to r0 (the documented return from sprite_queueOamEntry
     routines), confirming this is the matched observed exit behavior.'
   refs:
   - bn6f/asm/asm03_1_0.s
@@ -57,34 +54,32 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_queueRealWorldNaviIconOAM_8033BE8
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; story8 1
   predictions:
   - when: not event_flag(0x163)
     then: arg(QueueWordAlignedGFXTransfer, 0) == u32(0x8033C24 + 4 * result(GetCurPETNavi, 0))
     round: 2
   - when: '1'
-    then: calls(QueueWordAlignedGFXTransfer) == 1 and arg(QueueWordAlignedGFXTransfer, 1) == 0x06017380
-      and arg(QueueWordAlignedGFXTransfer, 2) == 0x80
+    then: calls(QueueWordAlignedGFXTransfer) == 1 and arg(QueueWordAlignedGFXTransfer, 1) == 0x06017380 and arg(QueueWordAlignedGFXTransfer,
+      2) == 0x80
     round: 2
   - when: '1'
-    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0)
-      == 0x40120006 and arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xC79C and arg(sprite_queueOamEntryThunk_802FE28,
-      2) == 1
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0) == 0x40120006
+      and arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xC79C and arg(sprite_queueOamEntryThunk_802FE28, 2) == 1
     round: 2
 open_questions:
 - Exact OAM slot (tile-id 0xC79C -> needs the local OAM layout table).
-- Whether EVENT_163 corresponds to "intro/dream-cutscene story flag" and what semantics flipping it has
-  — only confirmed by name pattern, not by a flag-id list.
-- Whether the icon shown is for the player's navi vs. the opponent — table repetition suggests partner/falcon
-  variants but cross-naming would need a flag list.
+- Whether EVENT_163 corresponds to "intro/dream-cutscene story flag" and what semantics flipping it has — only confirmed
+  by name pattern, not by a flag-id list.
+- Whether the icon shown is for the player's navi vs. the opponent — table repetition suggests partner/falcon variants
+  but cross-naming would need a flag list.
 sources:
 - discovery session 2026-10-14 batch 39 (outside model minimax/MiniMax-M3)
 changes:
@@ -97,11 +92,15 @@ changes:
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-context helper that swaps in the correct "real-world navi" OAM tile/palette for
-    the current PET navi and queues one GFX sprite transfer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-context helper that swaps in the correct "real-world navi" OAM tile/palette for the current PET
+    navi and queues one GFX sprite transfer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:368d2446b641b846
   range: 0x08033BE8-0x08033C68

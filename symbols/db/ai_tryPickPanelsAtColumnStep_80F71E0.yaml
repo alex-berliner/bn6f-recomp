@@ -2,73 +2,70 @@ name: ai_tryPickPanelsAtColumnStep_80F71E0
 address: '0x080F71E0'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. AI attack step that strikes when the object
-  reaches a set column for the current step (TimerOrCycles; e.g. column 4 at step 0 for alliance 1): it
-  calls ai_pickRandomMatchingPanels, which sets up a new type 3 battle object, with the value from a table
-  indexed by attack variant and step, adds 1 to the counter and returns 1. Otherwise it returns 0.'
-details: 'Earlier reading by a model, judged not quite right: When the object stands in its attack column,
-  picks random target panels from a difficulty table and advances the attack cycle counter.
+summary: 'Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. AI attack step that strikes when the object reaches
+  a set column for the current step (TimerOrCycles; e.g. column 4 at step 0 for alliance 1): it calls ai_pickRandomMatchingPanels,
+  which sets up a new type 3 battle object, with the value from a table indexed by attack variant and step, adds
+  1 to the counter and returns 1. Otherwise it returns 0.'
+details: 'Earlier reading by a model, judged not quite right: When the object stands in its attack column, picks
+  random target panels from a difficulty table and advances the attack cycle counter.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0.
-  If the AI step counter (TimerOrCycles) is below 3 and PanelX equals the column listed for the object''s
-  alliance and step, calls ai_pickRandomMatchingPanels with a value chosen by difficulty tier and step,
-  adds 1 to the counter and returns 1. Otherwise returns 0.
+  If the AI step counter (TimerOrCycles) is below 3 and PanelX equals the column listed for the object''s alliance
+  and step, calls ai_pickRandomMatchingPanels with a value chosen by difficulty tier and step, adds 1 to the counter
+  and returns 1. Otherwise returns 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: columns 3, 4, 5 for alliance
-  0; columns 3 and 2 for steps 1 and 2 of alliance 1; the limit of the step counter being below 3.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: columns 3, 4, 5 for alliance 0; columns
+  3 and 2 for steps 1 and 2 of alliance 1; the limit of the step counter being below 3.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function compares the object's PanelX with a table indexed by alliance times 3 plus the
-    cycle counter. On a match it calls ai_pickRandomMatchingPanels with a value from a second table indexed
-    by difficulty tier and cycle.
+  detail: The function compares the object's PanelX with a table indexed by alliance times 3 plus the cycle counter.
+    On a match it calls ai_pickRandomMatchingPanels with a value from a second table indexed by difficulty tier
+    and cycle.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the pick, it increments oAIAttackVars_TimerOrCycles and returns 1. It returns 0 when the
-    cycle count is 3 or more or the column does not match.
+  detail: After the pick, it increments oAIAttackVars_TimerOrCycles and returns 1. It returns 0 when the cycle count
+    is 3 or more or the column does not match.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The only caller, sub_80F6C96, is unnamed, so the surrounding attack flow is not known.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71E0|ai_advanceCycleAndPickPanels_80F71E0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71E0|ai_advanceCycleAndPickPanels_80F71E0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: TimerOrCycles >= 3 exits with 0. byte_80F7220[Alliance*3 + step] is compared with PanelX. The
-    columns are 3,4,5 for alliance 0 and 4,3,2 for alliance 1. r0 = byte_80F722C[AiDifficultyTier*3 +
-    step] goes into ai_pickRandomMatchingPanels. TimerOrCycles is then incremented and r4 = 1 is returned
-    in r0.
+  detail: TimerOrCycles >= 3 exits with 0. byte_80F7220[Alliance*3 + step] is compared with PanelX. The columns
+    are 3,4,5 for alliance 0 and 4,3,2 for alliance 1. r0 = byte_80F722C[AiDifficultyTier*3 + step] goes into ai_pickRandomMatchingPanels.
+    TimerOrCycles is then incremented and r4 = 1 is returned in r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It compares byte_80F7220[alliance*3 + step] with PanelX, giving columns 3, 4, 5 for alliance
-    0 and 4, 3, 2 for alliance 1.
+  detail: It compares byte_80F7220[alliance*3 + step] with PanelX, giving columns 3, 4, 5 for alliance 0 and 4,
+    3, 2 for alliance 1.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F71E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On a match it passes byte_80F722C[tier*3 + step] to ai_pickRandomMatchingPanels, increments
-    TimerOrCycles and returns 1. The caller slides an attack object across panels, which fits a check
-    made at set columns.
+  detail: On a match it passes byte_80F722C[tier*3 + step] to ai_pickRandomMatchingPanels, increments TimerOrCycles
+    and returns 1. The caller slides an attack object across panels, which fits a check made at set columns.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tryPickPanelsAtColumnStep_80F71E0
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 6 9 10
   predictions:
   - when: '1'
@@ -76,8 +73,7 @@ evidence:
       == ((3 + AIAttackVars(r7).TimerOrCycles) if BattleObject(r5).Alliance == 0 else (4 - AIAttackVars(r7).TimerOrCycles)))
     round: 2
   - when: calls(ai_pickRandomMatchingPanels) > 0
-    then: arg(ai_pickRandomMatchingPanels,0) == u8(byte_80F722C + AIAttackVars(r7).AttackVariant * 3 +
-      AIAttackVars(r7).TimerOrCycles)
+    then: arg(ai_pickRandomMatchingPanels,0) == u8(byte_80F722C + AIAttackVars(r7).AttackVariant * 3 + AIAttackVars(r7).TimerOrCycles)
     round: 2
   - when: calls(ai_pickRandomMatchingPanels) > 0
     then: changed(u32(eActiveT3BattleObjectsBitfield))
@@ -121,12 +117,15 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. If the AI step counter (TimerOrCycles)
-    is below 3 and PanelX equals the column listed for the object''s alliance and step, calls ai_pickRandomMatchingPanels
-    with a value chosen by difficulty tier and step, adds 1 to the counter and returns 1. Otherwise returns
-    0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. If the AI step counter (TimerOrCycles) is below 3
+    and PanelX equals the column listed for the object''s alliance and step, calls ai_pickRandomMatchingPanels with
+    a value chosen by difficulty tier and step, adds 1 to the counter and returns 1. Otherwise returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F71E0

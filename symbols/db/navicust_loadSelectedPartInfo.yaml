@@ -2,43 +2,40 @@ name: navicust_loadSelectedPartInfo
 address: '0x0813658C'
 kind: function
 status: confirmed
-summary: 'In the Navi Customizer, picks up the placed part under the cursor (cell at +0x28/+0x2c): moves
-  the cursor to the part''s stored position (also saved at +0x3c/+0x3e), copies its entry bytes 6 and
-  5 to +0x14 and +0xe, removes it from the grid and the part list, and redraws the board and lists. It
-  then sets +0x38 = 0, the next state byte +2 = 0x20 and byte +0x10 = 1.'
-interface: (r0 = unused on entry; r5 = NaviCust screen-state struct with cursor coords at +0x28/+0x2c)
-  -> r0 = clobbered; updates struct fields +0xe, +0x10, +0x14, +0x28, +0x2c, +0x38, +0x3a, +0x3c, +0x3e
-  and byte +2
-details: 'Takes the halfwords at struct+0x28 and +0x2c (board cell x/y or cell index fields) and calls
-  battle_checkItemFlagFor_813B9B4 to look up the part placed there in the toolkit array at 0x200414c;
-  result-1 indexes the 8-byte part-entry array behind toolkit_getUnk2004190EntryPtr_813B9FC. From that
-  entry it copies field+3 into +0x28/+0x3c, field+4 into +0x2c/+0x3e (likely part width/height), field+6
-  into +0x14 and field+5 into +0xe (likely colors), keeping the original cell value in r6. It then calls
-  sub_813B9C4/sub_813BA48 with the part index, forces a board redraw via navicust_drawBoardTilemap, rebuilds
-  the parts list with submenu_rebuildKeyItemList, and stores sub_8135DF8(partId) into +0x3a (likely a
-  text/name id), clearing +0x38 to 0. Finally it writes 0x20 to byte +2 and 1 to byte +0x10, which look
-  like a ''next screen state'' and a ''redraw/transition'' flag.
+summary: 'In the Navi Customizer, picks up the placed part under the cursor (cell at +0x28/+0x2c): moves the cursor
+  to the part''s stored position (also saved at +0x3c/+0x3e), copies its entry bytes 6 and 5 to +0x14 and +0xe,
+  removes it from the grid and the part list, and redraws the board and lists. It then sets +0x38 = 0, the next
+  state byte +2 = 0x20 and byte +0x10 = 1.'
+interface: (r0 = unused on entry; r5 = NaviCust screen-state struct with cursor coords at +0x28/+0x2c) -> r0 = clobbered;
+  updates struct fields +0xe, +0x10, +0x14, +0x28, +0x2c, +0x38, +0x3a, +0x3c, +0x3e and byte +2
+details: 'Takes the halfwords at struct+0x28 and +0x2c (board cell x/y or cell index fields) and calls battle_checkItemFlagFor_813B9B4
+  to look up the part placed there in the toolkit array at 0x200414c; result-1 indexes the 8-byte part-entry array
+  behind toolkit_getUnk2004190EntryPtr_813B9FC. From that entry it copies field+3 into +0x28/+0x3c, field+4 into
+  +0x2c/+0x3e (likely part width/height), field+6 into +0x14 and field+5 into +0xe (likely colors), keeping the
+  original cell value in r6. It then calls sub_813B9C4/sub_813BA48 with the part index, forces a board redraw via
+  navicust_drawBoardTilemap, rebuilds the parts list with submenu_rebuildKeyItemList, and stores sub_8135DF8(partId)
+  into +0x3a (likely a text/name id), clearing +0x38 to 0. Finally it writes 0x20 to byte +2 and 1 to byte +0x10,
+  which look like a ''next screen state'' and a ''redraw/transition'' flag.
 
 
-  The summary before the check on recorded calls (2026-12-25): In the Navi Customizer, looks up the part
-  occupying the cell at struct+0x28/+0x2c, copies its width/height and palette bytes into the screen state,
-  rebuilds the parts list, redraws the board, and sets byte +2=0x20 (next state) and byte +0x10=1.
+  The summary before the check on recorded calls (2026-12-25): In the Navi Customizer, looks up the part occupying
+  the cell at struct+0x28/+0x2c, copies its width/height and palette bytes into the screen state, rebuilds the parts
+  list, redraws the board, and sets byte +2=0x20 (next state) and byte +0x10=1.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets +0x3a to the list slot
-  for the part''s key.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets +0x3a to the list slot for the
+  part''s key.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh r0,[r5,#0x28]/ldrh r1,[r5,#0x2c] then bl battle_checkItemFlagFor_813B9B4: looks up what
-    occupies the cell at the struct''s cursor coords; sub r0,#1 then bl toolkit_getUnk2004190EntryPtr_813B9FC:
-    the cell''s part id minus 1 indexes the part-data entry array; ldrb r0,[r7,#3]/[r7,#4] stored to +0x28/+0x3c
-    and +0x2c/+0x3e: part dimensions copied into the screen struct; bl navicust_drawBoardTilemap and bl
-    submenu_rebuildKeyItemList: the board and parts list are refreshed after the selection changes; mov
-    r0,#0x20; strb r0,[r5,#2] and mov r0,#1; strb r0,[r5,#0x10]: sets a next-state code and a redraw/transition
-    flag, typical of a menu-state handler'
+  detail: 'ldrh r0,[r5,#0x28]/ldrh r1,[r5,#0x2c] then bl battle_checkItemFlagFor_813B9B4: looks up what occupies
+    the cell at the struct''s cursor coords; sub r0,#1 then bl toolkit_getUnk2004190EntryPtr_813B9FC: the cell''s
+    part id minus 1 indexes the part-data entry array; ldrb r0,[r7,#3]/[r7,#4] stored to +0x28/+0x3c and +0x2c/+0x3e:
+    part dimensions copied into the screen struct; bl navicust_drawBoardTilemap and bl submenu_rebuildKeyItemList:
+    the board and parts list are refreshed after the selection changes; mov r0,#0x20; strb r0,[r5,#2] and mov r0,#1;
+    strb r0,[r5,#0x10]: sets a next-state code and a redraw/transition flag, typical of a menu-state handler'
   refs:
   - bn6f/asm/asm36.s:13263
   - 0x081359A0 sub_81359A0
@@ -46,46 +43,45 @@ evidence:
   - 0x0813C1C0 navicust_drawBoardTilemap
   - 0x08135D9C submenu_rebuildKeyItemList
   reproduce: python3 tools/asmcat.py 0x0813658C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The callees sub_813BA64 and sub_813B920 are called once each before any struct writes, and the loads
-    use [r7,#3]/[r7,#4] only for +0x28/+0x2c (part dims), while [r7,#5] goes to +0xe (palette) and [r7,#6]
-    goes to +0x14. The summary''s claim that +0x28/+0x3c carry field+3 from the entry and that submenu_rebuildKeyItemList
-    is called alone fits, but the name `loadSelectedPartInfo` overstates it: it doesn''t just load info,
-    it also redraws and finalizes a selection state (writes 0x20 to +2 and 1 to +0x10). A name like `navicust_confirmSelectedPart`
-    better reflects the transition-flag behavior, but `navicust_loadSelectedPartInfo` is still acceptable.;
-    run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The callees
+    sub_813BA64 and sub_813B920 are called once each before any struct writes, and the loads use [r7,#3]/[r7,#4]
+    only for +0x28/+0x2c (part dims), while [r7,#5] goes to +0xe (palette) and [r7,#6] goes to +0x14. The summary''s
+    claim that +0x28/+0x3c carry field+3 from the entry and that submenu_rebuildKeyItemList is called alone fits,
+    but the name `loadSelectedPartInfo` overstates it: it doesn''t just load info, it also redraws and finalizes
+    a selection state (writes 0x20 to +2 and 1 to +0x10). A name like `navicust_confirmSelectedPart` better reflects
+    the transition-flag behavior, but `navicust_loadSelectedPartInfo` is still acceptable.; run wf investigate investigate-20261018-230610;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_loadSelectedPartInfo
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1; beastsp_r9 1
   predictions:
   - when: '1'
-    then: arg(battle_checkItemFlagFor_813B9B4, 0) == u16(r5 + 0x28) and arg(battle_checkItemFlagFor_813B9B4,
-      1) == u16(r5 + 0x2c)
+    then: arg(battle_checkItemFlagFor_813B9B4, 0) == u16(r5 + 0x28) and arg(battle_checkItemFlagFor_813B9B4, 1)
+      == u16(r5 + 0x2c)
     round: 2
   - when: '1'
-    then: after(u16(r5 + 0x28)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 3) and after(u16(r5
-      + 0x3c)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 3)
+    then: after(u16(r5 + 0x28)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 3) and after(u16(r5 + 0x3c))
+      == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 3)
     round: 2
   - when: '1'
-    then: after(u16(r5 + 0x2c)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 4) and after(u16(r5
-      + 0x3e)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 4)
+    then: after(u16(r5 + 0x2c)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 4) and after(u16(r5 + 0x3e))
+      == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 4)
     round: 2
   - when: '1'
-    then: after(u8(r5 + 0x14)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 6) and after(u8(r5
-      + 0xe)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 5)
+    then: after(u8(r5 + 0x14)) == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 6) and after(u8(r5 + 0xe))
+      == u8(result(toolkit_getUnk2004190EntryPtr_813B9FC) + 5)
     round: 2
   - when: '1'
-    then: arg(navicust_clearPartIdFromGrid_813B9C4, 0) == result(battle_checkItemFlagFor_813B9B4) - 1
-      and arg(navicust_clearPartListEntry_813BA48, 0) == result(battle_checkItemFlagFor_813B9B4) - 1
+    then: arg(navicust_clearPartIdFromGrid_813B9C4, 0) == result(battle_checkItemFlagFor_813B9B4) - 1 and arg(navicust_clearPartListEntry_813BA48,
+      0) == result(battle_checkItemFlagFor_813B9B4) - 1
     round: 2
   - when: '1'
     then: calls(navicust_drawBoardTilemap) >= 1 and arg(navicust_drawBoardTilemap, 0) == 1 and calls(submenu_rebuildKeyItemList)
@@ -95,16 +91,16 @@ evidence:
     then: after(u16(r5 + 0x38)) == 0 and after(u8(r5 + 2)) == 0x20 and after(u8(r5 + 0x10)) == 1
     round: 2
 open_questions:
-- Exact meaning of struct r5 fields (+0x28/+0x2c whether x/y cursor or a single cell index, +0x3a text
-  id, byte +2 state code)
+- Exact meaning of struct r5 fields (+0x28/+0x2c whether x/y cursor or a single cell index, +0x3a text id, byte
+  +2 state code)
 - What sub_813B9C4, sub_813BA48 and sub_8135DF8 do (r4 = part index-1, r6 = original cell value)
 - Whether this runs on part selection, part placement, or entering the NaviCust screen
-- 'The callees sub_813BA64 and sub_813B920 are called once each before any struct writes, and the loads
-  use [r7,#3]/[r7,#4] only for +0x28/+0x2c (part dims), while [r7,#5] goes to +0xe (palette) and [r7,#6]
-  goes to +0x14. The summary''s claim that +0x28/+0x3c carry field+3 from the entry and that submenu_rebuildKeyItemList
-  is called alone fits, but the name `loadSelectedPartInfo` overstates it: it doesn''t just load info,
-  it also redraws and finalizes a selection state (writes 0x20 to +2 and 1 to +0x10). A name like `navicust_confirmSelectedPart`
-  better reflects the transition-flag behavior, but `navicust_loadSelectedPartInfo` is still acceptable.'
+- 'The callees sub_813BA64 and sub_813B920 are called once each before any struct writes, and the loads use [r7,#3]/[r7,#4]
+  only for +0x28/+0x2c (part dims), while [r7,#5] goes to +0xe (palette) and [r7,#6] goes to +0x14. The summary''s
+  claim that +0x28/+0x3c carry field+3 from the entry and that submenu_rebuildKeyItemList is called alone fits,
+  but the name `loadSelectedPartInfo` overstates it: it doesn''t just load info, it also redraws and finalizes a
+  selection state (writes 0x20 to +2 and 1 to +0x10). A name like `navicust_confirmSelectedPart` better reflects
+  the transition-flag behavior, but `navicust_loadSelectedPartInfo` is still acceptable.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -117,11 +113,15 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: In the Navi Customizer, looks up the part occupying the cell at struct+0x28/+0x2c, copies
-    its width/height and palette bytes into the screen state, rebuilds the parts list, redraws the board,
-    and sets byte +2=0x20 (next state) and byte +0x10=1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: In the Navi Customizer, looks up the part occupying the cell at struct+0x28/+0x2c, copies its width/height
+    and palette bytes into the screen state, rebuilds the parts list, redraws the board, and sets byte +2=0x20 (next
+    state) and byte +0x10=1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_813658C

@@ -2,56 +2,53 @@ name: ow_getCursorMapTileIndex
 address: '0x08142816'
 kind: function
 status: confirmed
-summary: 'Finds the map tile under the cursor: it adds the integer parts of the caller''s 16.16 offsets
-  r0 and r1 to the position from GetSoulWeaponCursorCameraOffsetForMap. It returns x + y*256, an index
-  into a 256x256 grid of 32-pixel tiles centred at (128, 128).'
-interface: (r0 = 16.16 x-offset added to camera cursor x, r1 = 16.16 y-offset) -> r0 = tile index (x +
-  y*256) into byte_2006670; flags clobbered
-details: 'Calls GetSoulWeaponCursorCameraOffsetForMap to get the cursor''s camera position in 16.16 fixed
-  point, adds the caller''s pushed r0/r1 offsets (also 16.16), then converts to tile units with two ASR
-  #5 (32px tiles). Adds 0x80 to each tile coordinate so the grid is centered/unsigned (256x256 tiles),
-  multiplies y by 0x100 and adds x to form a linear index. The load of byte_2006670 into r5 is a dead
-  remnant: r5 is overwritten before use, so the function only returns the index; callers apply it to byte_2006670
-  themselves.
+summary: 'Finds the map tile under the cursor: it adds the integer parts of the caller''s 16.16 offsets r0 and r1
+  to the position from GetSoulWeaponCursorCameraOffsetForMap. It returns x + y*256, an index into a 256x256 grid
+  of 32-pixel tiles centred at (128, 128).'
+interface: (r0 = 16.16 x-offset added to camera cursor x, r1 = 16.16 y-offset) -> r0 = tile index (x + y*256) into
+  byte_2006670; flags clobbered
+details: 'Calls GetSoulWeaponCursorCameraOffsetForMap to get the cursor''s camera position in 16.16 fixed point,
+  adds the caller''s pushed r0/r1 offsets (also 16.16), then converts to tile units with two ASR #5 (32px tiles).
+  Adds 0x80 to each tile coordinate so the grid is centered/unsigned (256x256 tiles), multiplies y by 0x100 and
+  adds x to form a linear index. The load of byte_2006670 into r5 is a dead remnant: r5 is overwritten before use,
+  so the function only returns the index; callers apply it to byte_2006670 themselves.
 
 
-  The summary before the check on recorded calls (2026-12-25): Computes an index into the 256x256 map
-  tile array (byte_2006670) for the tile under the cursor (camera position plus a caller-supplied 16.16
-  offset).
+  The summary before the check on recorded calls (2026-12-25): Computes an index into the 256x256 map tile array
+  (byte_2006670) for the tile under the cursor (camera position plus a caller-supplied 16.16 offset).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl GetSoulWeaponCursorCameraOffsetForMap supplies the base camera/cursor position (asm line
-    4); push {r0,r1}/pop {r3,r4} + asr #16 shows caller args are 16.16 offsets merged into the camera
-    coords; asr #5 twice = divide by 32, the standard tile pixel size; add #0x80 / mov r5,#0x80 lsl #2
-    ... mul r1,r5 builds index x + y*256 over a 256-wide grid; ldr r5,=byte_2006670 is dead code (r5 immediately
-    reassigned), identifying the target array'
+  detail: 'bl GetSoulWeaponCursorCameraOffsetForMap supplies the base camera/cursor position (asm line 4); push
+    {r0,r1}/pop {r3,r4} + asr #16 shows caller args are 16.16 offsets merged into the camera coords; asr #5 twice
+    = divide by 32, the standard tile pixel size; add #0x80 / mov r5,#0x80 lsl #2 ... mul r1,r5 builds index x +
+    y*256 over a 256-wide grid; ldr r5,=byte_2006670 is dead code (r5 immediately reassigned), identifying the target
+    array'
   refs:
   - bn6f/asm/asm37_1.s:1558
   - 0x080A7F78 sub_80A7F78
   - 0x08142990 sub_8142990
   - 0x0814283C GetSoulWeaponCursorCameraOffsetForMap
   reproduce: python3 tools/asmcat.py 0x08142816
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_getCursorMapTileIndex
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: out(r0) == (((signed((result(GetSoulWeaponCursorCameraOffsetForMap, 0) + (signed(r0, 32) >>
-      16)) & 0xFFFFFFFF, 32) >> 5) + 128 + 256 * ((signed((result(GetSoulWeaponCursorCameraOffsetForMap,
-      1) + (signed(r1, 32) >> 16)) & 0xFFFFFFFF, 32) >> 5) + 128)) & 0xFFFFFFFF)
+    then: out(r0) == (((signed((result(GetSoulWeaponCursorCameraOffsetForMap, 0) + (signed(r0, 32) >> 16)) & 0xFFFFFFFF,
+      32) >> 5) + 128 + 256 * ((signed((result(GetSoulWeaponCursorCameraOffsetForMap, 1) + (signed(r1, 32) >> 16))
+      & 0xFFFFFFFF, 32) >> 5) + 128)) & 0xFFFFFFFF)
     round: 2
   - when: '1'
     then: calls(GetSoulWeaponCursorCameraOffsetForMap) == 1
@@ -77,10 +74,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes an index into the 256x256 map tile array (byte_2006670) for the tile under the
-    cursor (camera position plus a caller-supplied 16.16 offset).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes an index into the 256x256 map tile array (byte_2006670) for the tile under the cursor (camera
+    position plus a caller-supplied 16.16 offset).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8142816

@@ -2,79 +2,75 @@ name: battle_panelMarkerEffect
 address: '0x080E60EC'
 kind: function
 status: confirmed
-summary: 'Battle-object effect that marks grid panels: once initialized, each frame draws a marker on
-  each of the Param3 panels listed from object offset 0x60 (column in the low 3 bits, row in the high
-  nibble) and counts the timer down, setting CurPhase to 4 and PhaseInitialized to 0 when it runs out.'
-interface: (r0..r3 = args, r5 = battle object) -> void; sets object fields, returns 0-flagged phase when
-  no markers
+summary: 'Battle-object effect that marks grid panels: once initialized, each frame draws a marker on each of the
+  Param3 panels listed from object offset 0x60 (column in the low 3 bits, row in the high nibble) and counts the
+  timer down, setting CurPhase to 4 and PhaseInitialized to 0 when it runs out.'
+interface: (r0..r3 = args, r5 = battle object) -> void; sets object fields, returns 0-flagged phase when no markers
 details: 'On first entry (PhaseInitialized==0) it calls sub_80E61F4, which returns a count stored in oBattleObject_Param3;
-  a zero count aborts by setting CurAction=0xC and clearing the phase halfword. Otherwise it queues two
-  GFX blocks — 0x100 bytes to OBJ VRAM 0x6017940 and 0x20 bytes to IWRAM 0x30016F0 (a 16-color palette
-  slot) — sets the timer to 0x3C (60 frames) and marks the phase initialized. Each subsequent frame it
-  loops Param3 times over bytes at r5+0x60, decoding each byte as panel column (high nibble) and row (low
-  3 bits), converts that to fixed-point coordinates via object_getCoordinatesForPanels, projects it to
-  screen space with projectObjectToScreen_800362C, and calls sub_800AE90 to draw/queue the marker OAM.
-  When the 60-frame timer expires it stores 4 into the CurPhaseAndPhaseInitialized halfword, ending the
-  phase with PhaseInitialized cleared for the next phase.
+  a zero count aborts by setting CurAction=0xC and clearing the phase halfword. Otherwise it queues two GFX blocks
+  — 0x100 bytes to OBJ VRAM 0x6017940 and 0x20 bytes to IWRAM 0x30016F0 (a 16-color palette slot) — sets the timer
+  to 0x3C (60 frames) and marks the phase initialized. Each subsequent frame it loops Param3 times over bytes at
+  r5+0x60, decoding each byte as panel column (high nibble) and row (low 3 bits), converts that to fixed-point coordinates
+  via object_getCoordinatesForPanels, projects it to screen space with projectObjectToScreen_800362C, and calls
+  sub_800AE90 to draw/queue the marker OAM. When the 60-frame timer expires it stores 4 into the CurPhaseAndPhaseInitialized
+  halfword, ending the phase with PhaseInitialized cleared for the next phase.
 
 
   The summary before the check on recorded calls (2026-12-25): Battle-object effect that queues its tile/palette
   GFX once, then for 60 frames draws a marker on each of a list of grid panels before ending its phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: first frame gets the panel
-  count from sub_80E61F4 into Param3; if nonzero, queues its tile and palette graphics and sets a 60-frame
-  timer; if zero, it sets CurAction to 0xC instead.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: first frame gets the panel count from
+  sub_80E61F4 into Param3; if nonzero, queues its tile and palette graphics and sets a 60-frame timer; if zero,
+  it sets CurAction to 0xC instead.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bl sub_80E61F4 / strb r0,[r5,#oBattleObject_Param3]:
-    one-time init returns the marker count; two QueueEightWordAlignedGFXTransfer calls with (dword_86E55FC,0x6017940,0x100)
-    and (byte_86E56FC,0x30016F0,0x20): character GFX + palette upload; loop body lsr r1,r0,#4 / lsl r0,#0x1d
-    then bl object_getCoordinatesForPanels: byte at r5+0x60 is panel col/row pair, one marker per byte;
-    bl projectObjectToScreen_800362C then bl sub_800AE90 each iteration: draws each marker at its projected
-    screen position; mov r0,#0x3c; strh -> oBattleObject_Timer, decrement per frame, then strh #4 -> CurPhaseAndPhaseInitialized:
-    fixed 60-frame lifetime ending the phase'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bl sub_80E61F4 / strb r0,[r5,#oBattleObject_Param3]: one-time
+    init returns the marker count; two QueueEightWordAlignedGFXTransfer calls with (dword_86E55FC,0x6017940,0x100)
+    and (byte_86E56FC,0x30016F0,0x20): character GFX + palette upload; loop body lsr r1,r0,#4 / lsl r0,#0x1d then
+    bl object_getCoordinatesForPanels: byte at r5+0x60 is panel col/row pair, one marker per byte; bl projectObjectToScreen_800362C
+    then bl sub_800AE90 each iteration: draws each marker at its projected screen position; mov r0,#0x3c; strh ->
+    oBattleObject_Timer, decrement per frame, then strh #4 -> CurPhaseAndPhaseInitialized: fixed 60-frame lifetime
+    ending the phase'
   refs:
   - bn6f/asm/asm31.s:100303
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x0800362C projectObjectToScreen_800362C
   - 0x08000AC8 QueueEightWordAlignedGFXTransfer
   reproduce: python3 tools/asmcat.py 0x080E60EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_panelMarkerEffect
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r9_tier 1 2 3 61
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
-    then: calls(object_getCoordinatesForPanels) == BattleObject(r5).Param3 and calls(sprite_queueHpGaugeEntry)
-      == BattleObject(r5).Param3
+    then: calls(object_getCoordinatesForPanels) == BattleObject(r5).Param3 and calls(sprite_queueHpGaugeEntry) ==
+      BattleObject(r5).Param3
     round: 3
   - when: BattleObject(r5).PhaseInitialized != 0
     then: arg(object_getCoordinatesForPanels, 0) == (u8(r5 + 0x60) & 7) and arg(object_getCoordinatesForPanels,
       1) == (u8(r5 + 0x60) >> 4)
     round: 3
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase,
-      BattleObject(r5).PhaseInitialized)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase, BattleObject(r5).PhaseInitialized)
     round: 3
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 3
 open_questions:
-- What sub_80E61F4 does (fills the panel-coordinate list at r5+0x60?) and which in-game event spawns this
-  object
+- What sub_80E61F4 does (fills the panel-coordinate list at r5+0x60?) and which in-game event spawns this object
 - What sub_800AE90 draws (likely OAM queuing) and what the 0x100-byte GFX at dword_86E55FC depicts
 sources:
 - wf investigate investigate-20261018-235109
@@ -88,10 +84,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object effect that queues its tile/palette GFX once, then for 60 frames draws
-    a marker on each of a list of grid panels before ending its phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object effect that queues its tile/palette GFX once, then for 60 frames draws a marker on each of
+    a list of grid panels before ending its phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E60EC

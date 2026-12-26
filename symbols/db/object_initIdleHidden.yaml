@@ -2,32 +2,31 @@ name: object_initIdleHidden
 address: '0x080D5C6C'
 kind: function
 status: confirmed
-summary: 'Initializes a battle object: loads its sprite (arguments 0x80, 0x10, 0x3C) and animation data,
-  disables its shadow, resets its animation to 0, applies its effective facing flip, makes it visible
-  (flag 0x2) and sets its state to update (4).'
-interface: (r5 = battle object, set by caller; sprite index 0x80, args 0x10/0x3c to sprite_load) -> r0
-  = state value stored; no return value used
-details: 'Treats r5 as a battle object: loads sprite index 0x80 with sprite_load(0x80, 0x10, 0x3c) and
-  then its animation data, marks it shadowless, and resets its animation counter (oBattleObject_CurAnimAndCurAnimCopy)
-  to 0. It applies the object''s effective facing via object_getFlip/sprite_setFlip, then sets flag bit
-  0x2 in oObjectHeader_Flags, which in the battle engine hides the sprite. Finally it stores CUR_STATE_UPDATE
-  into oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object idles in the update state. The
-  pattern (load sprite, hide it, enter a no-op state) is the standard ''become invisible/inactive'' setup
-  used by battle objects.
+summary: 'Initializes a battle object: loads its sprite (arguments 0x80, 0x10, 0x3C) and animation data, disables
+  its shadow, resets its animation to 0, applies its effective facing flip, makes it visible (flag 0x2) and sets
+  its state to update (4).'
+interface: (r5 = battle object, set by caller; sprite index 0x80, args 0x10/0x3c to sprite_load) -> r0 = state value
+  stored; no return value used
+details: 'Treats r5 as a battle object: loads sprite index 0x80 with sprite_load(0x80, 0x10, 0x3c) and then its
+  animation data, marks it shadowless, and resets its animation counter (oBattleObject_CurAnimAndCurAnimCopy) to
+  0. It applies the object''s effective facing via object_getFlip/sprite_setFlip, then sets flag bit 0x2 in oObjectHeader_Flags,
+  which in the battle engine hides the sprite. Finally it stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  so the object idles in the update state. The pattern (load sprite, hide it, enter a no-op state) is the standard
+  ''become invisible/inactive'' setup used by battle objects.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a battle object: loads sprite
-  0x80 (args 0x10/0x3c) with animation data, disables its shadow, applies its effective facing flip, sets
-  the hide flag (bit 0x2), resets the animation counter, and sets CUR_STATE_UPDATE so it idles while hidden.
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object: loads sprite 0x80 (args
+  0x10/0x3c) with animation data, disables its shadow, applies its effective facing flip, sets the hide flag (bit
+  0x2), resets the animation counter, and sets CUR_STATE_UPDATE so it idles while hidden.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sprite_load(0x80, 0x10, 0x3c) + sprite_loadAnimationData: a fixed sprite/animation is installed
-    on the object in r5; orr r0, r1 / strb to oObjectHeader_Flags with bit 2: sets the sprite-hidden flag;
-    strh r0=0 to oBattleObject_CurAnimAndCurAnimCopy: animation counter reset; object_getFlip then sprite_setFlip:
-    syncs sprite flip to the object''s facing; str CUR_STATE_UPDATE to oBattleObject_CurStateActionPhaseAndPhaseInitialized:
+  detail: 'sprite_load(0x80, 0x10, 0x3c) + sprite_loadAnimationData: a fixed sprite/animation is installed on the
+    object in r5; orr r0, r1 / strb to oObjectHeader_Flags with bit 2: sets the sprite-hidden flag; strh r0=0 to
+    oBattleObject_CurAnimAndCurAnimCopy: animation counter reset; object_getFlip then sprite_setFlip: syncs sprite
+    flip to the object''s facing; str CUR_STATE_UPDATE to oBattleObject_CurStateActionPhaseAndPhaseInitialized:
     transitions to the idle/update state'
   refs:
   - bn6f/asm/asm31.s:64592
@@ -35,28 +34,27 @@ evidence:
   - 0x080026E4 sprite_load
   - 0x080026A4 sprite_loadAnimationData
   reproduce: python3 tools/asmcat.py 0x080D5C6C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is mostly accurate, but the name `object_initHiddenState` is misleading—there''s no
-    dedicated "hidden state," it just sets CUR_STATE_UPDATE (the standard update idle state) while hiding
-    the sprite. Also, callers list is empty (''none known''), so the intended use is unverified. A more
-    accurate name reflects that this initializes a battle object into the idle update state while hiding
-    it.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is mostly accurate, but the name `object_initHiddenState` is misleading—there''s no dedicated "hidden state,"
+    it just sets CUR_STATE_UPDATE (the standard update idle state) while hiding the sprite. Also, callers list is
+    empty (''none known''), so the intended use is unverified. A more accurate name reflects that this initializes
+    a battle object into the idle update state while hiding it.; run wf investigate investigate-20261018-223614;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_initIdleHidden
-  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1 2; scn_bo_r9_1 1; scn_c11_3 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
-    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and
-      arg(sprite_load, 2) == 0x3C
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load,
+      2) == 0x3C
     round: 2
   - when: '1'
     then: calls(sprite_loadAnimationData) == 1
@@ -78,18 +76,17 @@ evidence:
       == 0 and out(r0) == 4
     round: 2
 open_questions:
-- No known caller, so what object/state uses this (r5 producer and sprite_load's exact 0x10/0x3c argument
-  meaning) is unconfirmed
+- No known caller, so what object/state uses this (r5 producer and sprite_load's exact 0x10/0x3c argument meaning)
+  is unconfirmed
 - Whether flag bit 0x2 is exactly 'sprite hidden' could be confirmed from the sprite render routine
-- The summary is mostly accurate, but the name `object_initHiddenState` is misleading—there's no dedicated
-  "hidden state," it just sets CUR_STATE_UPDATE (the standard update idle state) while hiding the sprite.
-  Also, callers list is empty ('none known'), so the intended use is unverified. A more accurate name
-  reflects that this initializes a battle object into the idle update state while hiding it.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sets
-  the hide flag (bit 0x2)'' and ''idles while hidden'': the code ORs 0x2 into oObjectHeader_Flags, which
-  in this disassembly''s convention is the visible flag (OBJECT_FLAG_VISIBLE), so the object is shown,
-  not hidden; ''resets the animation counter'': the strh zeroes CurAnim and CurAnimCopy (animation index
-  and its copy), not a counter'
+- The summary is mostly accurate, but the name `object_initHiddenState` is misleading—there's no dedicated "hidden
+  state," it just sets CUR_STATE_UPDATE (the standard update idle state) while hiding the sprite. Also, callers
+  list is empty ('none known'), so the intended use is unverified. A more accurate name reflects that this initializes
+  a battle object into the idle update state while hiding it.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sets the hide
+  flag (bit 0x2)'' and ''idles while hidden'': the code ORs 0x2 into oObjectHeader_Flags, which in this disassembly''s
+  convention is the visible flag (OBJECT_FLAG_VISIBLE), so the object is shown, not hidden; ''resets the animation
+  counter'': the strh zeroes CurAnim and CurAnimCopy (animation index and its copy), not a counter'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -102,11 +99,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object: loads sprite 0x80 (args 0x10/0x3c) with animation data,
-    disables its shadow, applies its effective facing flip, sets the hide flag (bit 0x2), resets the animation
-    counter, and sets CUR_STATE_UPDATE so it idles while hidden.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object: loads sprite 0x80 (args 0x10/0x3c) with animation data, disables its shadow,
+    applies its effective facing flip, sets the hide flag (bit 0x2), resets the animation counter, and sets CUR_STATE_UPDATE
+    so it idles while hidden.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5C6C

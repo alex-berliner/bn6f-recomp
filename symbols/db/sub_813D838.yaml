@@ -6,19 +6,19 @@ summary: 'Proposed name: t1SetFlag2_813D838. Sets bit 0x2 in the word at r5+0x1c
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from t1StepSequence, which steps a 21-state sequence and dispatches a handler table per
-    state. This function is one of several flag setters that the sequence can trigger.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D838|t1_setStatusFlag0x2_813D838' bn6f
-    | grep -v '// symdb:'
+  detail: Called from t1StepSequence, which steps a 21-state sequence and dispatches a handler table per state.
+    This function is one of several flag setters that the sequence can trigger.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D838|t1_setStatusFlag0x2_813D838' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the constant 0x2, ORs it into the word at [r5,#0x1c], and stores it back. It does nothing
-    else, so the only effect is setting one status bit.
+  detail: Loads the constant 0x2, ORs it into the word at [r5,#0x1c], and stores it back. It does nothing else,
+    so the only effect is setting one status bit.
 - method: assembly-reading
   date: '2026-12-25'
-  detail: '`ldr r1, [r5,#0x1c]`, `orr r1, r0` with r0 = 0x2, then `str r1, [r5,#0x1c]`. t1StepSequence
-    refers to it. The context describes that function as calling handlers from a table.'
+  detail: '`ldr r1, [r5,#0x1c]`, `orr r1, r0` with r0 = 0x2, then `str r1, [r5,#0x1c]`. t1StepSequence refers to
+    it. The context describes that function as calling handlers from a table.'
 open_questions:
 - What bit 0x2 of the word at +0x1c means is not shown.
 sources:
@@ -32,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets bit 0x2 in the status word at offset
-  0x1c of the object in r5, one step of the t1 sequence.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets bit 0x2 in the status word at offset 0x1c of
+  the object in r5, one step of the t1 sequence.'

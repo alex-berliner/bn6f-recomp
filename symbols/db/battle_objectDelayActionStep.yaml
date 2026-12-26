@@ -2,21 +2,20 @@ name: battle_objectDelayActionStep
 address: '0x080BA0D8'
 kind: function
 status: confirmed
-summary: 'Per-frame state step that delays a battle object before action 0x14: the first visit loads a
-  60-frame timer, clears Timer2 and advances the phase; a later visit with the timer at 1 switches to
-  action 0x14 and resets the phase.'
+summary: 'Per-frame state step that delays a battle object before action 0x14: the first visit loads a 60-frame
+  timer, clears Timer2 and advances the phase; a later visit with the timer at 1 switches to action 0x14 and resets
+  the phase.'
 interface: (r5 = battle object) -> void; no return value
-details: 'Runs as part of a battle object''s per-frame state machine (r5 holds the object). On entry with
-  CurPhase == 0 it initializes the wait: sets CurPhase to 4 and the object timer to 60 (0x3C). On subsequent
-  calls (CurPhase != 0) it decrements oBattleObject_Timer; when it reaches zero it writes CurAction =
-  0x14 (20) and clears CurPhaseAndPhaseInitialized to 0, kicking off the next action. Note it writes the
-  halfword CurPhaseAndPhaseInitialized (clearing both phase and initialized flag) but writes only the
-  byte CurPhase when setting phase 4. The 60-frame delay followed by a fixed action suggests a scripted
-  pause before an enemy/object behavior.
+details: 'Runs as part of a battle object''s per-frame state machine (r5 holds the object). On entry with CurPhase
+  == 0 it initializes the wait: sets CurPhase to 4 and the object timer to 60 (0x3C). On subsequent calls (CurPhase
+  != 0) it decrements oBattleObject_Timer; when it reaches zero it writes CurAction = 0x14 (20) and clears CurPhaseAndPhaseInitialized
+  to 0, kicking off the next action. Note it writes the halfword CurPhaseAndPhaseInitialized (clearing both phase
+  and initialized flag) but writes only the byte CurPhase when setting phase 4. The 60-frame delay followed by a
+  fixed action suggests a scripted pause before an enemy/object behavior.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame state step that makes a battle
-  object wait 60 frames before starting action 0x14.
+  The summary before the check on recorded calls (2026-12-25): Per-frame state step that makes a battle object wait
+  60 frames before starting action 0x14.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: later visits count it down.
@@ -25,25 +24,24 @@ details: 'Runs as part of a battle object''s per-frame state machine (r5 holds t
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst; phase 0 path stores phase=4 and timer=0x3C (60 frames);
-    decrement path: ldrh/sub/strh on oBattleObject_Timer with bgt exit — a frame countdown; on timer expiry:
-    mov r0,#0x14; strb to oBattleObject_CurAction and clears CurPhaseAndPhaseInitialized; push/pop {pc}
-    with no r0 return value — pure state-mutation step on the r5 object'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst; phase 0 path stores phase=4 and timer=0x3C (60 frames); decrement
+    path: ldrh/sub/strh on oBattleObject_Timer with bgt exit — a frame countdown; on timer expiry: mov r0,#0x14;
+    strb to oBattleObject_CurAction and clears CurPhaseAndPhaseInitialized; push/pop {pc} with no r0 return value
+    — pure state-mutation step on the r5 object'
   refs:
   - bn6f/asm/asm31.s:4285
   reproduce: python3 tools/asmcat.py 0x080BA0D8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectDelayActionStep
-  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_6 1 2 3 61
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -69,10 +67,13 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state step that makes a battle object wait 60 frames before starting action
-    0x14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state step that makes a battle object wait 60 frames before starting action 0x14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BA0D8

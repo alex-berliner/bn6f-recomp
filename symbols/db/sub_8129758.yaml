@@ -2,8 +2,8 @@ name: sub_8129758
 address: '0x08129758'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickChipAnimStep_8129758. Per-frame chip animation step for an entity:
-  it advances the chip animation selected by the entity''s byte 0x1D through battleObject_advanceChipAnimFrames_812B318.
+summary: 'Proposed name: battleObject_tickChipAnimStep_8129758. Per-frame chip animation step for an entity: it
+  advances the chip animation selected by the entity''s byte 0x1D through battleObject_advanceChipAnimFrames_812B318.
   When that returns action 3, it sets the entity''s state byte +3 to 0x14 and calls sprite_setEntityAnimation(0,
   0).'
 interface: void sub_8129758(void *entity /* r5 */);
@@ -26,13 +26,12 @@ details: 'Reads a byte at entity+0x1D and passes it to sub_812B318. sub_812B318 
   actor into a "done/despawn" or scripted-event phase, but the exact role is not confirmed.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickChipAnimStep_8129758.
-  Dispatches on an entity''s 0x1D byte: consults sub_812B318 for an action and an optional follow-up,
-  and on action 3 transitions the entity into state 0x14 then triggers sub_811A610(0, 0).
+  Dispatches on an entity''s 0x1D byte: consults sub_812B318 for an action and an optional follow-up, and on action
+  3 transitions the entity into state 0x14 then triggers sub_811A610(0, 0).
 
   '
 evidence:
@@ -42,16 +41,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
-    inbox_farm_old_5.c sub_8129758
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
+    sub_8129758
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8129758
 
     ./wf verify --function sub_8129758 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    296 out of domain (verify run convert-20261011-053938-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 296 out
+    of domain (verify run convert-20261011-053938-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -72,51 +71,49 @@ evidence:
   reproduce: grep -l '^08129758 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the animation argument at entity+0x1D and calls battleObject_advanceChipAnimFrames_812B318,
-    keeping the returned step in r4.
+  detail: Reads the animation argument at entity+0x1D and calls battleObject_advanceChipAnimFrames_812B318, keeping
+    the returned step in r4.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the step equals 3, it writes state 0x14 to entity+3 and calls sprite_setEntityAnimation
-    with animation 0.
+  detail: When the step equals 3, it writes state 0x14 to entity+3 and calls sprite_setEntityAnimation with animation
+    0.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from sub_8129658, the battle AI sub-state dispatcher, and its callee is named for advancing
-    chip animation frames.
+  detail: Called from sub_8129658, the battle AI sub-state dispatcher, and its callee is named for advancing chip
+    animation frames.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129758|battleObject_tickChipAnimStep_8129758'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129758|battleObject_tickChipAnimStep_8129758' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9744; null deterministic): return:0:
-    oam@9746 x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9745 x864, sound_io@9745 x202, screen@18
-    x60; return:1: oam@9746 x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9745 x864, sound_io@9745
-    x202, screen@18 x60; skip: oam@9746 x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9746 x732,
-    sound_io@9746 x180, screen@18 x60. Screenshots: Baseline shows the NET BATTLE sub-menu with the RandBatt
-    item in place; in the patched runs the RandBatt item is displaced or garbled and the menu state differs
-    (navigator text differs in some frames). Verdict probable: An item-animation step that is skipped
-    would leave the RandBatt item out of place, which is consistent with a chip-animation tick, but other
-    menu code could cause the same change.'
+  detail: 'interventions on menus3 (first executed at game frame 9744; null deterministic): return:0: oam@9746 x118,
+    vram_bg@9746 x118, vram_obj@9746 x118, display_io@9745 x864, sound_io@9745 x202, screen@18 x60; return:1: oam@9746
+    x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9745 x864, sound_io@9745 x202, screen@18 x60; skip:
+    oam@9746 x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9746 x732, sound_io@9746 x180, screen@18 x60.
+    Screenshots: Baseline shows the NET BATTLE sub-menu with the RandBatt item in place; in the patched runs the
+    RandBatt item is displaced or garbled and the menu state differs (navigator text differs in some frames). Verdict
+    probable: An item-animation step that is skipped would leave the RandBatt item out of place, which is consistent
+    with a chip-animation tick, but other menu code could cause the same change.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8129758 --intervention return:0 --route menus3 --frames 120
-  result: 'return:0: oam@9746 x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9745 x864, sound_io@9745
-    x202, screen@18 x60'
+  result: 'return:0: oam@9746 x118, vram_bg@9746 x118, vram_obj@9746 x118, display_io@9745 x864, sound_io@9745 x202,
+    screen@18 x60'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8129758
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2 3 4 8 13
   predictions:
   - when: '1'
@@ -159,12 +156,16 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickChipAnimStep_8129758. Dispatches on an entity''s 0x1D
-    byte: consults sub_812B318 for an action and an optional follow-up, and on action 3 transitions the
-    entity into state 0x14 then triggers sub_811A610(0, 0).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickChipAnimStep_8129758. Dispatches on an entity''s 0x1D byte: consults sub_812B318
+    for an action and an optional follow-up, and on action 3 transitions the entity into state 0x14 then triggers
+    sub_811A610(0, 0).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -172,10 +173,10 @@ open_questions:
 - What does sub_812B318 interpret entity[0x1D] as (counter, type tag, animation id)?
 - What do the non-3 action values (r4 from sub_812B318) mean, and why are they ignored here?
 - What is the meaning of entity state 0x14, and what does sub_811A610(0, 0) do?
-- Is this entity the player navi, an enemy, an overworld NPC, or a battle object? The 0x1D byte and the
-  "0:0" parameter pair hint at a battle/UI context but are unconfirmed.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Is this entity the player navi, an enemy, an overworld NPC, or a battle object? The 0x1D byte and the "0:0" parameter
+  pair hint at a battle/UI context but are unconfirmed.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
@@ -197,8 +198,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:81614d932e556e6c

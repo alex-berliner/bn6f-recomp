@@ -4,38 +4,37 @@ kind: function
 previous_names:
 - sub_808F810
 status: confirmed
-summary: 'Mr. Weather comp reset cutscene step (step byte at eWeatherCompState+2) that walks MegaMan back
-  over several calls: when the first walk arrives it places him at eWeatherCompState+0x12/+0x14 (Z 0x40)
-  with the animation from +0xF and facing from +0x10, respawns him after the reset and sets flag 0xBE4.
-  It then walks him once more, returning 1 while busy.'
+summary: 'Mr. Weather comp reset cutscene step (step byte at eWeatherCompState+2) that walks MegaMan back over several
+  calls: when the first walk arrives it places him at eWeatherCompState+0x12/+0x14 (Z 0x40) with the animation from
+  +0xF and facing from +0x10, respawns him after the reset and sets flag 0xBE4. It then walks him once more, returning
+  1 while busy.'
 interface: cutscene native; r5 = eWeatherCompState -> r0 = 1 busy, 0 done
-details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp reset (cutscene
-  native, steps at eWeatherCompState+2): puts MegaMan back at +0x12/+0x14 (Z 0x40) with animation +0xF
-  and facing +0x10, sets flag 0xBE4; returns 1 while busy, 0 when done.
+details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp reset (cutscene native,
+  steps at eWeatherCompState+2): puts MegaMan back at +0x12/+0x14 (Z 0x40) with animation +0xF and facing +0x10,
+  sets flag 0xBE4; returns 1 while busy, 0 when done.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: 'Step 0: +0x11 = 0xFF, sub_808FA7C, wall collision off. Step 1 (after sub_808F9C4): collision
-    on, move MegaMan, animation, facing, sub_808F8AC, set 0xBE4. Step 2: sub_808FA8C. Step 3 (after sub_808F9C4):
-    step 0, move MegaMan again, sub_808FD64, return 0.'
+  detail: 'Step 0: +0x11 = 0xFF, sub_808FA7C, wall collision off. Step 1 (after sub_808F9C4): collision on, move
+    MegaMan, animation, facing, sub_808F8AC, set 0xBE4. Step 2: sub_808FA8C. Step 3 (after sub_808F9C4): step 0,
+    move MegaMan again, sub_808FD64, return 0.'
   reproduce: grep -n -A75 '^weatherComp_putPlayerBack_808F810:' bn6f/asm/asm25.s
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check weatherComp_putPlayerBack_808F810
-  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 25 26 27 28 50 51 79 80 100; beastsp_r2b 1 2 3 26 27 28 29 47 48 74 75 95
   predictions:
   - when: u8(eWeatherCompState + 2) <= 1 and calls(weatherComp_spawnPlayerAfterReset_808F8AC) == 0
-    then: out(r0) == 1 and after(u8(eWeatherCompState + 2)) == 1 and calls(owPlayer_stepTowardTarget)
-      == 1
+    then: out(r0) == 1 and after(u8(eWeatherCompState + 2)) == 1 and calls(owPlayer_stepTowardTarget) == 1
     round: 3
   - when: u8(eWeatherCompState + 2) == 0
     then: calls(owPlayer_disableWallCollision_809e254) == 1
@@ -47,8 +46,8 @@ evidence:
       2, 0x400000)
     round: 3
   - when: u8(eWeatherCompState + 2) <= 1 and calls(weatherComp_spawnPlayerAfterReset_808F8AC) > 0
-    then: any_arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c, 0, u8(eWeatherCompState + 0xf)) and
-      any_arg(SetOWPlayerFacingDirection, 0, u8(eWeatherCompState + 0x10))
+    then: any_arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c, 0, u8(eWeatherCompState + 0xf)) and any_arg(SetOWPlayerFacingDirection,
+      0, u8(eWeatherCompState + 0x10))
     round: 3
   - when: u8(eWeatherCompState + 2) <= 1 and calls(owPlayer_enableWallCollision_809e248) > 0
     then: calls(weatherComp_spawnPlayerAfterReset_808F8AC) == 1
@@ -76,9 +75,12 @@ changes:
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Mr. Weather comp reset (cutscene native, steps at eWeatherCompState+2): puts MegaMan
-    back at +0x12/+0x14 (Z 0x40) with animation +0xF and facing +0x10, sets flag 0xBE4; returns 1 while
-    busy, 0 when done.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Mr. Weather comp reset (cutscene native, steps at eWeatherCompState+2): puts MegaMan back at +0x12/+0x14
+    (Z 0x40) with animation +0xF and facing +0x10, sets flag 0xBE4; returns 1 while busy, 0 when done.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

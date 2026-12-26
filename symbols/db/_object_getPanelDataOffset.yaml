@@ -2,35 +2,33 @@ name: _object_getPanelDataOffset
 address: '0x03007958'
 kind: function
 status: confirmed
-summary: Returns the address of the panel data entry for the battle panel at column r0 (1 to 6) and row
-  r1 (1 to 3), which is ePanelData + (row * 8 + column) * 0x20, or 0 if the position is off the grid.
-  It only computes the address.
-details: 'The summary before the check on recorded calls (2026-12-25): Returns the address of the panel
-  data entry for a battle panel at a given column and row, or 0 if the position is off the grid.
+summary: Returns the address of the panel data entry for the battle panel at column r0 (1 to 6) and row r1 (1 to
+  3), which is ePanelData + (row * 8 + column) * 0x20, or 0 if the position is off the grid. It only computes the
+  address.
+details: 'The summary before the check on recorded calls (2026-12-25): Returns the address of the panel data entry
+  for a battle panel at a given column and row, or 0 if the position is off the grid.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code accepts x in 1 to 6 and y in 1 to 3, and returns 0 for anything else. For valid input
-    it computes (y*8 + x) * 32 and adds the base address ePanelData, so each panel gets a 32-byte record.
+  detail: The code accepts x in 1 to 6 and y in 1 to 3, and returns 0 for anything else. For valid input it computes
+    (y*8 + x) * 32 and adds the base address ePanelData, so each panel gets a 32-byte record.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Six functions call it, including _object_setPanelType, _object_updatePanelParameters, and object_applyElementPanelRules_3007708.
     These all handle panel state, which fits a helper that looks up a panel record by grid position.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_getPanelDataOffset' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_getPanelDataOffset' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check _object_getPanelDataOffset
-  result: 3 predictions held on every call that met their condition (9 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (9 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai3 2 9; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1 2 9; scn_w4m_cs_ug 1 8362 8363
   predictions:
   - when: r0 in [1,2,3,4,5,6] and r1 in [1,2,3]
@@ -43,8 +41,8 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- The base table ePanelData is not documented here, and the exact meaning of the 1-based coordinates is
-  inferred from the range checks.
+- The base table ePanelData is not documented here, and the exact meaning of the 1-based coordinates is inferred
+  from the range checks.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -53,8 +51,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the address of the panel data entry for a battle panel at a given column and
-    row, or 0 if the position is off the grid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the address of the panel data entry for a battle panel at a given column and row, or 0 if the position
+    is off the grid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

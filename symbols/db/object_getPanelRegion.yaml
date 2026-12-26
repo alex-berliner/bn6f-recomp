@@ -2,75 +2,71 @@ name: object_getPanelRegion
 address: '0x0800D3FE'
 kind: function
 status: confirmed
-summary: Takes panel offsets from the list selected by r4 around the point (r0, r1), mirroring the X offset
-  by the facing direction of alliance r6, and checks each panel with flags r2 and r3. A panel that passes
-  is written to the list at r7 as a byte (x | y << 4).
-details: 'The summary before the check on recorded calls (2026-12-25): Collects the panels of a shape
-  around a point that pass a flag check, mirrored for the alliance''s facing, and writes them as packed
-  bytes to an output list. It returns how many were written.
+summary: Takes panel offsets from the list selected by r4 around the point (r0, r1), mirroring the X offset by the
+  facing direction of alliance r6, and checks each panel with flags r2 and r3. A panel that passes is written to
+  the list at r7 as a byte (x | y << 4).
+details: 'The summary before the check on recorded calls (2026-12-25): Collects the panels of a shape around a point
+  that pass a flag check, mirrored for the alliance''s facing, and writes them as packed bytes to an output list.
+  It returns how many were written.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the number written is returned
-  (only bounded by the number of checks); walks the whole offset list beyond its first entry.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the number written is returned (only
+  bounded by the number of checks); walks the whole offset list beyond its first entry.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads a shape from PanelOffsetListsPointerTable, indexed by r4. It gets a facing
-    multiplier from object_getAllianceDirection and walks (dx, dy) byte pairs until the 0x7F end marker.
-    Each panel is (x + dx * direction, y + dy).
+  detail: The routine loads a shape from PanelOffsetListsPointerTable, indexed by r4. It gets a facing multiplier
+    from object_getAllianceDirection and walks (dx, dy) byte pairs until the 0x7F end marker. Each panel is (x +
+    dx * direction, y + dy).
   refs:
   - cport/src/game/object.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each candidate panel goes through object_checkPanelParameters with the required and forbidden
-    flag masks. Accepted panels are stored as one byte each, x | (y << 4), at out list + count, and the
-    count is returned in r0.
+  detail: Each candidate panel goes through object_checkPanelParameters with the required and forbidden flag masks.
+    Accepted panels are stored as one byte each, x | (y << 4), at out list + count, and the count is returned in
+    r0.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_applyElementToPanelRegion is listed as fetching the panels of a region and applying a
-    per-panel effect. That fits this routine supplying the panel list. Several other callers are also
-    listed without descriptions.
+  detail: battle_applyElementToPanelRegion is listed as fetching the panels of a region and applying a per-panel
+    effect. That fits this routine supplying the panel list. Several other callers are also listed without descriptions.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelRegion' bn6f | grep -v '// symdb:'
   result: '16 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_getPanelRegion
-  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 3; beastsp_r6 1 5; scn_pa_r9_2 2; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 2; scn_w4b_r9_c122
     1 2
   predictions:
   - when: s8(u32(PanelOffsetListsPointerTable + 4*r4)) != 0x7f
-    then: arg(object_checkPanelParameters,1) == (r1 + s8(u32(PanelOffsetListsPointerTable + 4*r4) + 1))
-      & 0xFFFFFFFF and arg(object_checkPanelParameters,2) == r2 and arg(object_checkPanelParameters,3)
-      == r3
+    then: arg(object_checkPanelParameters,1) == (r1 + s8(u32(PanelOffsetListsPointerTable + 4*r4) + 1)) & 0xFFFFFFFF
+      and arg(object_checkPanelParameters,2) == r2 and arg(object_checkPanelParameters,3) == r3
     round: 2
   - when: s8(u32(PanelOffsetListsPointerTable + 4*r4)) != 0x7f
     then: arg(object_getAllianceDirection,0) == r6 and arg(object_checkPanelParameters,0) == (r0 + s8(u32(PanelOffsetListsPointerTable
       + 4*r4)) * signed(result(object_getAllianceDirection,0),32)) & 0xFFFFFFFF
     round: 2
   - when: calls(object_checkPanelParameters) >= 1 and result(object_checkPanelParameters,0) != 0
-    then: after(u8(r7)) == (arg(object_checkPanelParameters,0) | (arg(object_checkPanelParameters,1) <<
-      4)) & 0xFF
+    then: after(u8(r7)) == (arg(object_checkPanelParameters,0) | (arg(object_checkPanelParameters,1) << 4)) & 0xFF
     round: 2
   - when: '1'
     then: out(r0) <= calls(object_checkPanelParameters) and stores() <= out(r0)
     round: 2
 readable_c: cport/src/game/object.c
 open_questions:
-- Which shape indices exist, what the required and forbidden flags mean in game terms, and how the packed
-  output list is consumed by each caller.
+- Which shape indices exist, what the required and forbidden flags mean in game terms, and how the packed output
+  list is consumed by each caller.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -79,8 +75,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Collects the panels of a shape around a point that pass a flag check, mirrored for the
-    alliance''s facing, and writes them as packed bytes to an output list. It returns how many were written.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Collects the panels of a shape around a point that pass a flag check, mirrored for the alliance''s facing,
+    and writes them as packed bytes to an output list. It returns how many were written.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

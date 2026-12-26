@@ -2,19 +2,19 @@ name: t4_0x40_80E50C4
 address: '0x080E50C4'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a scripted-effect battle object: state 0 sets up its extra variables, enters
-  the update state (4) and already runs a first tick of the effect script, state 4 ticks the script, and
-  state 8 frees the object.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a scripted
-  effect battle object. State 0 sets up its extra variables and enters the update state, state 1 ticks
-  its effect script, and state 2 frees the object.
+summary: 'State dispatcher for a scripted-effect battle object: state 0 sets up its extra variables, enters the
+  update state (4) and already runs a first tick of the effect script, state 4 ticks the script, and state 8 frees
+  the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a scripted effect battle
+  object. State 0 sets up its extra variables and enters the update state, state 1 ticks its effect script, and
+  state 2 frees the object.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 is the only listed caller and refers to this function. The dispatch pattern matches
-    the other per-type handlers in the same group.
+  detail: sub_80042A6 is the only listed caller and refers to this function. The dispatch pattern matches the other
+    per-type handlers in the same group.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x40_80E50C4' bn6f | grep -v '// symdb:'
@@ -28,23 +28,22 @@ evidence:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_scriptedEffectTick is described as a per-frame tick that spawns sub-effects from a script
-    and destroys the object when the repetitions run out. This fits state 1 as the running phase. object_initExtraVarsAndEnterUpdate
+  detail: object_scriptedEffectTick is described as a per-frame tick that spawns sub-effects from a script and destroys
+    the object when the repetitions run out. This fits state 1 as the running phase. object_initExtraVarsAndEnterUpdate
     fits state 0 as the setup phase, and object_freeMemory fits state 2 as the exit.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x40_80E50C4
-  result: 5 predictions held on every call that met their condition (18 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 25; scn_st_r11_ed 1 2 25; scn_st_r11_gs 1 2 3 25 26 50; scn_st_r11_ke 1 2 25;
-    scn_w4p_cs5 1 2 25
+  result: 5 predictions held on every call that met their condition (18 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 25; scn_st_r11_ed 1 2 25; scn_st_r11_gs 1 2 3 25 26 50; scn_st_r11_ke 1 2 25; scn_w4p_cs5
+    1 2 25
   predictions:
   - when: '1'
     then: calls(object_scriptedEffectTick) == (BattleObject(r5).CurState in [0, 4])
@@ -63,8 +62,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- The assembly has no bounds check on CurState, so the behaviour for states 3 and above is unknown. It
-  is also not shown which state values the caller sets for this object type.
+- The assembly has no bounds check on CurState, so the behaviour for states 3 and above is unknown. It is also not
+  shown which state values the caller sets for this object type.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -73,8 +72,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a scripted effect battle object. State 0 sets up its extra variables
-    and enters the update state, state 1 ticks its effect script, and state 2 frees the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a scripted effect battle object. State 0 sets up its extra variables and enters the
+    update state, state 1 ticks its effect script, and state 2 frees the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

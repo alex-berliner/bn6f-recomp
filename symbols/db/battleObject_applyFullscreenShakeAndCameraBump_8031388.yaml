@@ -5,39 +5,35 @@ previous_names:
 - sub_8031388
 status: confirmed
 summary: Applies the current screen-shake offset to the position through battleObject_applyShakeOffsetAndProject_8031136,
-  then runs a segment hit test with fixed arguments and passes its result to camera_moveByDelta_80310B0
-  to move the camera. It preserves r0-r2 and sets bit 0 of r12.
-interface: '(r0 = battle object ptr, r12 = some bitfield ptr) -> r0 = battle object ptr ; side effects:
-  camera position shifted by tiny fixed delta via camera_moveByDelta, sub_8030E14 (hit test) called, r12
-  ORed with 1'
-details: "1. Pushes {r0-r2,r5,lr} so r0/r1/r2 are saved across the calls and reloaded into r0 on exit\
-  \ (the `pop {r0-r2,r5,pc}`).\n  2. Calls battleObject_applyShakeOffsetAndProject_8031136 with the saved\
-  \ battle object / scratch args; this is the actual per-object shake-project step (the captured calls\
-  \ all come from a story2 scripted section that pre-stages shake parameters at the scratch buffer pointed\
-  \ to by r0 = 0x02009f5c).\n  3. Sets up r2 = -1, r4 = 0x20, r3 = -1, r5 = 0, r6 = 1 and calls sub_8030E14\
-  \ (line-vs-point hit test). The -1 / 0x20 / -1 setup means the test always misses (r2 = r3 = -1, delta\
-  \ 0), and r0 is returned unchanged. This looks like a deterministic no-op hit test whose side effect\
-  \ is just to clear or stage something for the camera.\n  4. Calls camera_moveByDelta_80310B0 with r0\
-  \ from the hit-test return and r1 = 0, i.e. applies a zero-delta move (the function summary says it\
-  \ skips the update when the delta is zero, so this is again effectively a no-op in the camera position).\n\
-  \  5. Finally does `r0 = r12 | 1; r12 = r0`, i.e. sets bit 0 of the caller's r12 (some \"shake/frame\
-  \ happened\" flag) so the caller can poll it.\n  6. r0/r1/r2 are restored from the stack on return,\
-  \ so the function is effectively void for callers; the only observable side effect is bit 0 of r12 being\
-  \ set.\n\nThe summary before the check on recorded calls (2026-12-25): applies a one-frame fullscreen\
-  \ camera shake and a zero-magnitude line-vs-point test, then marks the camera shake as updated\n\nRead\
-  \ from the code, not shown by the recorded calls tested on 2026-12-25: (moving the overworld player\
-  \ object).\n"
+  then runs a segment hit test with fixed arguments and passes its result to camera_moveByDelta_80310B0 to move
+  the camera. It preserves r0-r2 and sets bit 0 of r12.
+interface: '(r0 = battle object ptr, r12 = some bitfield ptr) -> r0 = battle object ptr ; side effects: camera position
+  shifted by tiny fixed delta via camera_moveByDelta, sub_8030E14 (hit test) called, r12 ORed with 1'
+details: "1. Pushes {r0-r2,r5,lr} so r0/r1/r2 are saved across the calls and reloaded into r0 on exit (the `pop\
+  \ {r0-r2,r5,pc}`).\n  2. Calls battleObject_applyShakeOffsetAndProject_8031136 with the saved battle object /\
+  \ scratch args; this is the actual per-object shake-project step (the captured calls all come from a story2 scripted\
+  \ section that pre-stages shake parameters at the scratch buffer pointed to by r0 = 0x02009f5c).\n  3. Sets up\
+  \ r2 = -1, r4 = 0x20, r3 = -1, r5 = 0, r6 = 1 and calls sub_8030E14 (line-vs-point hit test). The -1 / 0x20 /\
+  \ -1 setup means the test always misses (r2 = r3 = -1, delta 0), and r0 is returned unchanged. This looks like\
+  \ a deterministic no-op hit test whose side effect is just to clear or stage something for the camera.\n  4. Calls\
+  \ camera_moveByDelta_80310B0 with r0 from the hit-test return and r1 = 0, i.e. applies a zero-delta move (the\
+  \ function summary says it skips the update when the delta is zero, so this is again effectively a no-op in the\
+  \ camera position).\n  5. Finally does `r0 = r12 | 1; r12 = r0`, i.e. sets bit 0 of the caller's r12 (some \"\
+  shake/frame happened\" flag) so the caller can poll it.\n  6. r0/r1/r2 are restored from the stack on return,\
+  \ so the function is effectively void for callers; the only observable side effect is bit 0 of r12 being set.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): applies a one-frame fullscreen camera shake and\
+  \ a zero-magnitude line-vs-point test, then marks the camera shake as updated\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: (moving the overworld player object).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r0-r2,r5,lr}` and matching `pop {r0-r2,r5,pc}` show r0/r1/r2 are clobbered-saved and
-    returned untouched, so the function is void from the caller''s view. - `mov r2,#0; sub r2,#1` then
-    later `mov r3,#0; sub r3,#1` and `mov r4,#0x20` are the exact arguments sub_8030E14 expects (confirmed
-    by its in-contract: r0/r2/r3/r4/r5/r6) and force a miss. - `mov r1,#0` before `bl camera_moveByDelta_80310B0`
-    matches the "skips the update when delta is zero" branch in that callee, so the camera position is
-    not actually moved. - `mov r0,r12; mov r1,#1; orr r0,r1; mov r12,r0` is a direct OR-with-1 of the
-    caller''s r12, the only externally visible write. - Caller lr is 0x08030bfc in all 6 captured entries,
-    indicating a single fixed call site in story2 scripting.'
+  detail: '- `push {r0-r2,r5,lr}` and matching `pop {r0-r2,r5,pc}` show r0/r1/r2 are clobbered-saved and returned
+    untouched, so the function is void from the caller''s view. - `mov r2,#0; sub r2,#1` then later `mov r3,#0;
+    sub r3,#1` and `mov r4,#0x20` are the exact arguments sub_8030E14 expects (confirmed by its in-contract: r0/r2/r3/r4/r5/r6)
+    and force a miss. - `mov r1,#0` before `bl camera_moveByDelta_80310B0` matches the "skips the update when delta
+    is zero" branch in that callee, so the camera position is not actually moved. - `mov r0,r12; mov r1,#1; orr
+    r0,r1; mov r12,r0` is a direct OR-with-1 of the caller''s r12, the only externally visible write. - Caller lr
+    is 0x08030bfc in all 6 captured entries, indicating a single fixed call site in story2 scripting.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08031388
@@ -46,23 +42,22 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, beastsp, fuzz, maps, story1, story2, story3, story4, story5,
-    story6, story8, story9, wander'
+  detail: 'Executed by: battles1, battles2, beastsp, fuzz, maps, story1, story2, story3, story4, story5, story6,
+    story8, story9, wander'
   reproduce: 'grep -l ''^08031388 '' tools/traces/coverage/*.prof
 
     '
-  result: battles1, battles2, beastsp, fuzz, maps, story1, story2, story3, story4, story5, story6, story8,
-    story9, wander
+  result: battles1, battles2, beastsp, fuzz, maps, story1, story2, story3, story4, story5, story6, story8, story9,
+    wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_applyFullscreenShakeAndCameraBump_8031388
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_bxa_dustf3 1; scn_w4m_unl 1; story8 1
   predictions:
   - when: '1'
@@ -89,10 +84,10 @@ evidence:
     then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2
     round: 2
 open_questions:
-- What r12 points to / means (likely a per-frame shake dirty flag in the cutscene camera or shake state
-  struct, but the exact field is not visible from this function alone). Why sub_8030E14 is called with
-  a guaranteed miss is also unclear; it may be required to satisfy side effects of that callee (e.g. a
-  counter increment) rather than for its return value.
+- What r12 points to / means (likely a per-frame shake dirty flag in the cutscene camera or shake state struct,
+  but the exact field is not visible from this function alone). Why sub_8030E14 is called with a guaranteed miss
+  is also unclear; it may be required to satisfy side effects of that callee (e.g. a counter increment) rather than
+  for its return value.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -109,11 +104,15 @@ changes:
   where: bn6f bfc4d430
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: applies a one-frame fullscreen camera shake and a zero-magnitude line-vs-point test,
-    then marks the camera shake as updated'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: applies a one-frame fullscreen camera shake and a zero-magnitude line-vs-point test, then marks the camera
+    shake as updated'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:4a137aff9af92b79
   range: 0x08031388-0x080313B0

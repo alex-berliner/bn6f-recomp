@@ -2,12 +2,12 @@ name: sub_801E4B0
 address: '0x0801E4B0'
 kind: function
 status: confirmed
-summary: 'Proposed name: chip_runCustomSlotTable_801E4B0. Erases the right-aligned on-screen labels listed
-  as halfwords at r5+0x28 (up to four, ended by 0xFF): each one''s rectangle, min(value,8)+1 tiles wide
-  and 2 high ending at column 0x1D, is blanked through call_sub_3005EBA with mode 0 and then mode 3. It
-  then clears bit 0x2000 of the flag word at 0x20352C4.'
-interface: 'void sub_801E4B0(void);  /* in: r5 = owner struct, r10 and lr pass through; clobbers r0-r3,
-  r4-r7, NZCV */'
+summary: 'Proposed name: chip_runCustomSlotTable_801E4B0. Erases the right-aligned on-screen labels listed as halfwords
+  at r5+0x28 (up to four, ended by 0xFF): each one''s rectangle, min(value,8)+1 tiles wide and 2 high ending at
+  column 0x1D, is blanked through call_sub_3005EBA with mode 0 and then mode 3. It then clears bit 0x2000 of the
+  flag word at 0x20352C4.'
+interface: 'void sub_801E4B0(void);  /* in: r5 = owner struct, r10 and lr pass through; clobbers r0-r3, r4-r7, NZCV
+  */'
 details: 'Walks four u16 slots at +0x28 of the struct whose address is in r5. A slot
 
   value of 0xFF marks the first unused slot and ends the scan; any value >=9
@@ -41,28 +41,27 @@ details: 'Walks four u16 slots at +0x28 of the struct whose address is in r5. A 
   a battle turn.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: chip_runCustomSlotTable_801E4B0.
-  Walks the custom-chip slot table on a struct and dispatches each filled slot to the IWRAM chip handler
-  twice (modes 0 and 3), then clears the "0x2000" bit of the global state flag word.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: chip_runCustomSlotTable_801E4B0. Walks
+  the custom-chip slot table on a struct and dispatches each filled slot to the IWRAM chip handler twice (modes
+  0 and 3), then clears the "0x2000" bit of the global state flag word.
 
   '
 evidence:
 - method: readable-c
   date: '2026-10-11'
-  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351);
-    reviewed by Claude before the commit.
+  detail: Written by zai/glm-5.3 through the convert workflow (3 attempt(s), run convert-20261011-225351); reviewed
+    by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c
-    sub_801E4B0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 85' --file inbox_farm_85.c sub_801E4B0
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801E4B0
 
     ./wf verify --function sub_801E4B0 --snapshots build-snapshots'
-  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-225351-verify-3)'
+  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-225351-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -79,57 +78,54 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-225351-verify-3)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9.'
   reproduce: grep -l '^0801e4b0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads four u16 slots at offset 0x28 of the struct in r5, stops at 0xFF, clamps
-    values to 8, and calls call_sub_3005EBA twice per slot with modes 0 and 3. It ends by calling flags_clearBits_20352C4_801BEC2
+  detail: The function reads four u16 slots at offset 0x28 of the struct in r5, stops at 0xFF, clamps values to
+    8, and calls call_sub_3005EBA twice per slot with modes 0 and 3. It ends by calling flags_clearBits_20352C4_801BEC2
     with bit 13.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is dispatch_801DACC, which passes flags and also calls the neighbouring
-    bit-14 thunks, so it sits in a small flag-driven dispatch group.
+  detail: Its only listed caller is dispatch_801DACC, which passes flags and also calls the neighbouring bit-14
+    thunks, so it sits in a small flag-driven dispatch group.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E4B0|chip_runCustomSlotTable_801E4B0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E4B0|chip_runCustomSlotTable_801E4B0' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11280; null deterministic):
-    return:0: vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18
-    x60; return:1: vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152,
-    screen@18 x60; skip: vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x876, sound_io@11281
-    x146, screen@18 x60. Screenshots: At frames 28 and 78 the baseline shows Megaman with spark or attack
-    graphics while the patched run shows a white cone-shaped chip graphic and a different Megaman pose,
-    with the diff panel marking the chip area. Return:0 and return:1 look the same. Verdict probable:
-    The changed sprites are chip-attack graphics, consistent with dispatching custom chip slots to chip
-    handlers, but nothing singles out that dispatch over other chip-drawing code.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11280; null deterministic): return:0:
+    vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18 x60; return:1:
+    vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18 x60; skip: vram_bg@11282
+    x118, vram_obj@11282 x118, display_io@11281 x876, sound_io@11281 x146, screen@18 x60. Screenshots: At frames
+    28 and 78 the baseline shows Megaman with spark or attack graphics while the patched run shows a white cone-shaped
+    chip graphic and a different Megaman pose, with the diff panel marking the chip area. Return:0 and return:1
+    look the same. Verdict probable: The changed sprites are chip-attack graphics, consistent with dispatching custom
+    chip slots to chip handlers, but nothing singles out that dispatch over other chip-drawing code.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_801E4B0 --intervention return:0 --route scn_battles1_virus
-    --frames 120
-  result: 'return:0: vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152,
-    screen@18 x60'
+  reproduce: ./wf intervene --function sub_801E4B0 --intervention return:0 --route scn_battles1_virus --frames 120
+  result: 'return:0: vram_bg@11282 x118, vram_obj@11282 x118, display_io@11281 x912, sound_io@11281 x152, screen@18
+    x60'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_801E4B0
-  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
-    then: calls(call_sub_3005EBA) == (0 if u16(r5+0x28) == 255 else 2 if u16(r5+0x2a) == 255 else 4 if
-      u16(r5+0x2c) == 255 else 6 if u16(r5+0x2e) == 255 else 8)
+    then: calls(call_sub_3005EBA) == (0 if u16(r5+0x28) == 255 else 2 if u16(r5+0x2a) == 255 else 4 if u16(r5+0x2c)
+      == 255 else 6 if u16(r5+0x2e) == 255 else 8)
     round: 2
   - when: u16(r5+0x28) != 255
     then: arg(call_sub_3005EBA,0) == 0x1d - min(u16(r5+0x28),8) and arg(call_sub_3005EBA,1) == 0
@@ -168,12 +164,16 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chip_runCustomSlotTable_801E4B0. Walks the custom-chip slot table on a
-    struct and dispatches each filled slot to the IWRAM chip handler twice (modes 0 and 3), then clears
-    the "0x2000" bit of the global state flag word.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chip_runCustomSlotTable_801E4B0. Walks the custom-chip slot table on a struct and dispatches
+    each filled slot to the IWRAM chip handler twice (modes 0 and 3), then clears the "0x2000" bit of the global
+    state flag word.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle
@@ -192,13 +192,13 @@ coverage:
 - story8
 - story9
 open_questions:
-- Is the owner struct in r5 a battle entity (e.g. the player's battle state) or a generic chip-battle
-  subsystem object? The +0x28 slot table and the 0xFF sentinel strongly suggest a custom-chip slot array,
-  but no struct definition has been matched yet.
-- What does call_sub_3005EBA actually do, and why is each slot invoked twice (modes 0 then 3)? Mode 0
-  may be "spawn/select" and mode 3 may be "run/resolve", but the meaning of modes is unknown.
-- What does the flag bit at "0x2000" in 0x20352C4 gate? Clearing it here suggests it was set when the
-  chip queue was built and is cleared once the queue has been drained.
+- Is the owner struct in r5 a battle entity (e.g. the player's battle state) or a generic chip-battle subsystem
+  object? The +0x28 slot table and the 0xFF sentinel strongly suggest a custom-chip slot array, but no struct definition
+  has been matched yet.
+- What does call_sub_3005EBA actually do, and why is each slot invoked twice (modes 0 then 3)? Mode 0 may be "spawn/select"
+  and mode 3 may be "run/resolve", but the meaning of modes is unknown.
+- What does the flag bit at "0x2000" in 0x20352C4 gate? Clearing it here suggests it was set when the chip queue
+  was built and is cleared once the queue has been drained.
 - r10 is preserved across the call but the function neither reads nor writes it; it is likely just a callee-preserved
   scratch the caller happens to keep live.
 sources:
@@ -227,8 +227,8 @@ signature:
   - 'r5: captures: 8 calls, struct eStruct2035280'
   - 'r5: readable: run_slot_table(u32 owner) in cport/src/game/asm00_2_801B9E6.c'
   - 'result: captures at exit: r0 int 0x2000'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:624015cf2a431fe2

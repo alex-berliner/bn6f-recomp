@@ -4,59 +4,57 @@ kind: function
 previous_names:
 - sub_80D8464
 status: confirmed
-summary: 'Initializes a 1-HP battle object on its panel: loads its sprite with animation 3, sets its Z16
-  to -1, gives it collision data (types 0xe and 0xf, third argument 3) and enters CUR_STATE_UPDATE.'
-interface: (r5 = oBattleObjectPtr) -> void ; on creation failure the slot is freed and the function returns
-  without further setup
-details: '- `object_setCoordinatesFromPanels` (`bl 0800e29c`) is called first to convert PanelXY/FuturePanelXY
-  into the pixel X/Y16 fields.
+summary: 'Initializes a 1-HP battle object on its panel: loads its sprite with animation 3, sets its Z16 to -1,
+  gives it collision data (types 0xe and 0xf, third argument 3) and enters CUR_STATE_UPDATE.'
+interface: (r5 = oBattleObjectPtr) -> void ; on creation failure the slot is freed and the function returns without
+  further setup
+details: '- `object_setCoordinatesFromPanels` (`bl 0800e29c`) is called first to convert PanelXY/FuturePanelXY into
+  the pixel X/Y16 fields.
 
-  - Z16 is zeroed (`strh r0,[r5,#oBattleObject_Z16]`), Z and Y16 are then decremented by 1 each (offsets
-  0x3c/0x3a), so the final placement is one panel below the object''s panel position.
+  - Z16 is zeroed (`strh r0,[r5,#oBattleObject_Z16]`), Z and Y16 are then decremented by 1 each (offsets 0x3c/0x3a),
+  so the final placement is one panel below the object''s panel position.
 
-  - `sprite_load(0x80,0x10,0)` runs the standard sprite loader. `sprite_noShadow` clears shadow flags,
-  and `oObjectHeader_Flags |= 2` is forced (`OBJECT_FLAG_VISIBLE`).
+  - `sprite_load(0x80,0x10,0)` runs the standard sprite loader. `sprite_noShadow` clears shadow flags, and `oObjectHeader_Flags
+  |= 2` is forced (`OBJECT_FLAG_VISIBLE`).
 
-  - CurAnim and CurAnimCopy are set to 3 and propagated via `sprite_setAnimation`. `sprite_loadAnimationData`
-  + `sprite_update` push the first frame; `sprite_setPalette(0)` assigns palette 0.
+  - CurAnim and CurAnimCopy are set to 3 and propagated via `sprite_setAnimation`. `sprite_loadAnimationData` +
+  `sprite_update` push the first frame; `sprite_setPalette(0)` assigns palette 0.
 
   - NameID is fixed at 0xd2 (a string-table index), HP and MaxHP are both set to 1, giving a 1-HP target.
 
-  - `object_createCollisionData` allocates the collision block; on failure the object is destroyed via
-  `object_freeMemory` and the function returns early to `locret_80D84DC`.
+  - `object_createCollisionData` allocates the collision block; on failure the object is destroyed via `object_freeMemory`
+  and the function returns early to `locret_80D84DC`.
 
-  - On success `object_setupCollisionData(0xe, 0xf, 3)` configures self/target collision-type tables with
-  these constants, `object_presentCollisionData` processes its first collision tick, and `object_setFlag1(OBJECT_FLAGS_INVULNERABLE)`
+  - On success `object_setupCollisionData(0xe, 0xf, 3)` configures self/target collision-type tables with these
+  constants, `object_presentCollisionData` processes its first collision tick, and `object_setFlag1(OBJECT_FLAGS_INVULNERABLE)`
   (bit 0x8) is OR''d into ObjectFlags1.
 
   - The function ends by writing `CUR_STATE_UPDATE` (0x04) into `oBattleObject_CurStateActionPhaseAndPhaseInitialized`,
   allowing the per-frame handler to run next frame.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a battle object sprite, sets
-  a 1-HP invulnerable target placed one panel below its panel coords (Z-1, Y-1) with collision types 0/0xe/0xf
-  and immediately enters CUR_STATE_UPDATE.
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object sprite, sets a 1-HP invulnerable
+  target placed one panel below its panel coords (Z-1, Y-1) with collision types 0/0xe/0xf and immediately enters
+  CUR_STATE_UPDATE.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: invulnerable; nudges its Y16
-  down by 1; If no collision data can be created, the object is freed instead.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: invulnerable; nudges its Y16 down by
+  1; If no collision data can be created, the object is freed instead.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl object_setCoordinatesFromPanels` immediately at entry maps panel coords into X/Y. - `strh
-    r0,[r5,#oBattleObject_Z16]` then `sub r0,#1` + `strh r0,[r5,#oBattleObject_Z16]`/`#oBattleObject_Y16`
-    show Z16 and Y16 being shifted down by one panel (lower-right placement). - `mov r0,#0x80; mov r1,#0x10;
-    mov r2,#0; bl sprite_load` is the canonical sprite load invocation. - `orr r0,r1; strb r0,[r5,#oObjectHeader_Flags]`
-    with `r1=#2` sets OBJECT_FLAG_VISIBLE. - `mov r0,#3` written into both CurAnim (0x10) and CurAnimCopy
-    (0x11) and propagated via `sprite_setAnimation`/`sprite_loadAnimationData`/`sprite_update`. - `mov
-    r0,#0xd2; strh r0,[r5,#oBattleObject_NameID]` and `mov r0,#1; strh r0,[r5,#oBattleObject_HP]` + `oBattleObject_MaxHP`
+  detail: '- `bl object_setCoordinatesFromPanels` immediately at entry maps panel coords into X/Y. - `strh r0,[r5,#oBattleObject_Z16]`
+    then `sub r0,#1` + `strh r0,[r5,#oBattleObject_Z16]`/`#oBattleObject_Y16` show Z16 and Y16 being shifted down
+    by one panel (lower-right placement). - `mov r0,#0x80; mov r1,#0x10; mov r2,#0; bl sprite_load` is the canonical
+    sprite load invocation. - `orr r0,r1; strb r0,[r5,#oObjectHeader_Flags]` with `r1=#2` sets OBJECT_FLAG_VISIBLE.
+    - `mov r0,#3` written into both CurAnim (0x10) and CurAnimCopy (0x11) and propagated via `sprite_setAnimation`/`sprite_loadAnimationData`/`sprite_update`.
+    - `mov r0,#0xd2; strh r0,[r5,#oBattleObject_NameID]` and `mov r0,#1; strh r0,[r5,#oBattleObject_HP]` + `oBattleObject_MaxHP`
     lock the NameID and 1 HP. - `bl object_createCollisionData; tst r0,r0; bne loc_80D84C4; bl object_freeMemory;
-    b locret_80D84DC` is a failed-allocation cleanup path. - `mov r1,#0xe; mov r2,#0xf; mov r3,#3; bl
-    object_setupCollisionData` then `bl object_presentCollisionData` are the standard collision init +
-    first-tick pattern. - `mov r0,#OBJECT_FLAGS_INVULNERABLE; bl object_setFlag1` ORs bit 0x8 into the
-    CollisionData ObjectFlags1 word. - `mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`
+    b locret_80D84DC` is a failed-allocation cleanup path. - `mov r1,#0xe; mov r2,#0xf; mov r3,#3; bl object_setupCollisionData`
+    then `bl object_presentCollisionData` are the standard collision init + first-tick pattern. - `mov r0,#OBJECT_FLAGS_INVULNERABLE;
+    bl object_setFlag1` ORs bit 0x8 into the CollisionData ObjectFlags1 word. - `mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`
     advances the state machine to its update phase.'
   refs:
   - bn6f/asm/asm31.s
@@ -69,14 +67,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initializeInvulnerable_80D8464
-  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; scn_r4_boss3 1; story5 1; story7 1
   predictions:
   - when: calls(object_freeMemory) == 0
@@ -88,8 +85,8 @@ evidence:
     then: calls(object_setCoordinatesFromPanels) == 1 and after(BattleObject(r5).FuturePanelXY) == BattleObject(r5).PanelXY
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0 and
-      arg(sprite_setAnimation, 0) == 3 and arg(sprite_setPalette, 0) == 0
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0 and arg(sprite_setAnimation,
+      0) == 3 and arg(sprite_setPalette, 0) == 0
     round: 2
   - when: calls(object_freeMemory) == 0
     then: after(BattleObject(r5).CurAnim) == 3 and after(BattleObject(r5).CurAnimCopy) == 3 and (after(BattleObject(r5).Flags)
@@ -106,8 +103,8 @@ evidence:
     then: after(BattleObject(r5).NameID) == 0xd2
     round: 2
 open_questions:
-- Whether NameID 0xd2 corresponds to "Entry Plug"/a specific scripted barrier is not derivable from assembly
-  alone; mapping the name table would settle the exact battle-object role this routine serves.
+- Whether NameID 0xd2 corresponds to "Entry Plug"/a specific scripted barrier is not derivable from assembly alone;
+  mapping the name table would settle the exact battle-object role this routine serves.
 sources:
 - discovery session 2026-10-14 batch 38 (outside model minimax/MiniMax-M3)
 changes:
@@ -120,11 +117,15 @@ changes:
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object sprite, sets a 1-HP invulnerable target placed one panel
-    below its panel coords (Z-1, Y-1) with collision types 0/0xe/0xf and immediately enters CUR_STATE_UPDATE.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object sprite, sets a 1-HP invulnerable target placed one panel below its panel coords
+    (Z-1, Y-1) with collision types 0/0xe/0xf and immediately enters CUR_STATE_UPDATE.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:cca553ea60319766
   range: 0x080D8464-0x080D84DE

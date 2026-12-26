@@ -2,31 +2,31 @@ name: battleObject_dispatchCurPhaseFrame_80BF800
 address: '0x080BF800'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchCurPhaseFrame_80BF800. Runs one frame of the battle object''s
-  current phase, chosen by CurPhase, calling exactly one of the alpha fade handler (battleObject_runAlphaFadePhase_80BF81C)
+summary: 'Proposed name: battleObject_dispatchCurPhaseFrame_80BF800. Runs one frame of the battle object''s current
+  phase, chosen by CurPhase, calling exactly one of the alpha fade handler (battleObject_runAlphaFadePhase_80BF81C)
   or the wait-thirty-frames handler; phase 4 runs battleObject_waitThirtyFramesThenAdvance_80BF866.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchCurPhaseFrame_80BF800.
-  Runs the phase handler for the battle object''s current phase. It picks the handler from a two-entry
-  jump table by the CurPhase byte, then calls it through a Thumb long call.
+  Runs the phase handler for the battle object''s current phase. It picks the handler from a two-entry jump table
+  by the CurPhase byte, then calls it through a Thumb long call.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: phase 0 runs the alpha fade
-  handler; two-entry jump table.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: phase 0 runs the alpha fade handler;
+  two-entry jump table.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF800(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectDispatchAction calls this function and selects the per-action handler by a table
-    index, which matches a phase dispatch step.
+  detail: battle_objectDispatchAction calls this function and selects the per-action handler by a table index, which
+    matches a phase dispatch step.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF800|battleObject_dispatchCurPhaseFrame_80BF800'
@@ -34,20 +34,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The code is the same pattern as sub_80BF56A: it reads oBattleObject_CurPhase, indexes a table
-    at off_80BF814 and calls the handler through a Thumb long call.'
+  detail: 'The code is the same pattern as sub_80BF56A: it reads oBattleObject_CurPhase, indexes a table at off_80BF814
+    and calls the handler through a Thumb long call.'
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first table entry is sub_80BF81C, which is an alpha fade phase that plays a sound, sets
-    a palette and steps the sprite alpha.
+  detail: The first table entry is sub_80BF81C, which is an alpha fade phase that plays a sound, sets a palette
+    and steps the sprite alpha.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the CurPhase byte and uses it as an offset into the table at off_80BF814,
-    which is read with ldr r1, [r1, r0]. This selects the handler for the current phase.
+  detail: The assembly loads the CurPhase byte and uses it as an offset into the table at off_80BF814, which is
+    read with ldr r1, [r1, r0]. This selects the handler for the current phase.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF800' bn6f | grep -v '// symdb:'
@@ -60,8 +60,8 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The call uses mov lr, pc followed by bx r1, and the function then returns. The handler's result
-    is passed back unchanged, as the C comment says.
+  detail: The call uses mov lr, pc followed by bx r1, and the function then returns. The handler's result is passed
+    back unchanged, as the C comment says.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -72,14 +72,13 @@ evidence:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchCurPhaseFrame_80BF800
-  result: 2 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 34 35; scn_w4b_r9_c111 1 2 34 35
   predictions:
   - when: BattleObject(r5).CurPhase == 4
@@ -92,8 +91,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The second handler sub_80BF866 is not described in the context, so the phase purpose is only known for
-  the first entry.
+- The second handler sub_80BF866 is not described in the context, so the phase purpose is only known for the first
+  entry.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -114,11 +113,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchCurPhaseFrame_80BF800. Runs the phase handler for
-    the battle object''s current phase. It picks the handler from a two-entry jump table by the CurPhase
-    byte, then calls it through a Thumb long call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchCurPhaseFrame_80BF800. Runs the phase handler for the battle object''s
+    current phase. It picks the handler from a two-entry jump table by the CurPhase byte, then calls it through
+    a Thumb long call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF800

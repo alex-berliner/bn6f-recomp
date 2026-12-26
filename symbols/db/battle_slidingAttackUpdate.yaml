@@ -2,83 +2,80 @@ name: battle_slidingAttackUpdate
 address: '0x080DCBCC'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a sliding battle attack object: on phase 0 it plays sound 0xC4 and sets
-  a forward and downward speed of 0xC0000 and a 16-frame timer; afterwards it moves the object by adding
-  XVelocity to X and subtracting ZVelocity from Z, highlighting its panel in alternating 4-frame stretches.
-  When the timer expires it spawns its collision region and an effect at its position, shakes the camera
-  (magnitude 2, duration 0xF) and sets the object to the destroy state.'
-interface: (r5 = battle object pointer, called as a phase/state handler; r0 unused on entry) -> mutates
-  object fields; sets CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY when finished; flags
-  set by timer countdown
-details: 'On phase 0 it sets CurPhase = 4, plays sound effect 0xC4, reads Param1 as an index into two
-  4-entry tables (byte_80DCC4C gives velocity 0 or 0xC, byte_80DCC60 gives a timer of 0x10 frames), multiplies
-  the X velocity by object_getFrontDirection() and stores both velocities. Each later frame it adds XVelocity
-  to X, subtracts ZVelocity from Z, decrements Timer, and every 8th Timer2 tick calls object_highlightPanel
-  on the object''s panel. When the timer hits zero it calls sub_80DCC96, spawns a type-0 effect copying
-  3 words from offset 0x34 of the object (likely sprite/animation data for the impact), triggers a camera
-  shake (magnitude 2, duration 0xF) and destroys itself via CUR_STATE_DESTROY.
+summary: 'Per-frame update of a sliding battle attack object: on phase 0 it plays sound 0xC4 and sets a forward
+  and downward speed of 0xC0000 and a 16-frame timer; afterwards it moves the object by adding XVelocity to X and
+  subtracting ZVelocity from Z, highlighting its panel in alternating 4-frame stretches. When the timer expires
+  it spawns its collision region and an effect at its position, shakes the camera (magnitude 2, duration 0xF) and
+  sets the object to the destroy state.'
+interface: (r5 = battle object pointer, called as a phase/state handler; r0 unused on entry) -> mutates object fields;
+  sets CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY when finished; flags set by timer countdown
+details: 'On phase 0 it sets CurPhase = 4, plays sound effect 0xC4, reads Param1 as an index into two 4-entry tables
+  (byte_80DCC4C gives velocity 0 or 0xC, byte_80DCC60 gives a timer of 0x10 frames), multiplies the X velocity by
+  object_getFrontDirection() and stores both velocities. Each later frame it adds XVelocity to X, subtracts ZVelocity
+  from Z, decrements Timer, and every 8th Timer2 tick calls object_highlightPanel on the object''s panel. When the
+  timer hits zero it calls sub_80DCC96, spawns a type-0 effect copying 3 words from offset 0x34 of the object (likely
+  sprite/animation data for the impact), triggers a camera shake (magnitude 2, duration 0xF) and destroys itself
+  via CUR_STATE_DESTROY.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle attack object:
-  on phase 0 plays sound 0xC4, looks up a per-Param1 word velocity and 16-frame duration from two tables,
-  applies signed X velocity and Z velocity each frame, decrements a timer, and periodically highlights
-  the panel row; when the timer expires, calls sub_80DCC96, spawns a type-4/0 effect copying 3 words at
-  object+0x34, shakes the camera (mag 2, dur 0xF), and self-destructs.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle attack object: on phase
+  0 plays sound 0xC4, looks up a per-Param1 word velocity and 16-frame duration from two tables, applies signed
+  X velocity and Z velocity each frame, decrements a timer, and periodically highlights the panel row; when the
+  timer expires, calls sub_80DCC96, spawns a type-4/0 effect copying 3 words at object+0x34, shakes the camera (mag
+  2, dur 0xF), and self-destructs.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / strb r1 (4) sets up the move phase and plays sound 0xC4
-    once; mul r0,r4 with object_getFrontDirection result then stored to oBattleObject_XVelocity/ZVelocity
-    shows directional sliding motion; X += XVelocity, Z -= ZVelocity, Timer countdown ending at zero gates
-    the burst sequence; on expiry: spawn_t1_0x0_EffectObject with ldmia from r5+0x34, camera_initShakeEffect(2,0xF),
-    then CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY; Timer2 lsr #3 with bcs drives object_highlightPanel
-    every 8 frames along the path'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / strb r1 (4) sets up the move phase and plays sound 0xC4 once;
+    mul r0,r4 with object_getFrontDirection result then stored to oBattleObject_XVelocity/ZVelocity shows directional
+    sliding motion; X += XVelocity, Z -= ZVelocity, Timer countdown ending at zero gates the burst sequence; on
+    expiry: spawn_t1_0x0_EffectObject with ldmia from r5+0x34, camera_initShakeEffect(2,0xF), then CurStateActionPhaseAndPhaseInitialized
+    = CUR_STATE_DESTROY; Timer2 lsr #3 with bcs drives object_highlightPanel every 8 frames along the path'
   refs:
   - bn6f/asm/asm31.s:79584
   - 0x080005CC PlaySoundEffect
   - 0x080302A8 camera_initShakeEffect_80302a8
   - 0x0800E2CA object_getFrontDirection
   reproduce: python3 tools/asmcat.py 0x080DCBCC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The core behavior (slide along a row, highlight panels, time-out effect+shake+destroy) is correct,
-    but Timer2 tick check is `lsr r0, #3; bcs` meaning highlight fires every 8th tick after Timer2 wraps
-    past 0 — not exactly ''every 8th tick''. Also byte_80DCC4C stores words (4-byte entries 0/0xC) loaded
-    with `ldr r4,[r1,r0]`, so they are velocity words not bytes. The name and prefix are fine but summary
-    is slightly off on these details.; run wf investigate investigate-20261018-230610; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The core
+    behavior (slide along a row, highlight panels, time-out effect+shake+destroy) is correct, but Timer2 tick check
+    is `lsr r0, #3; bcs` meaning highlight fires every 8th tick after Timer2 wraps past 0 — not exactly ''every
+    8th tick''. Also byte_80DCC4C stores words (4-byte entries 0/0xC) loaded with `ldr r4,[r1,r0]`, so they are
+    velocity words not bytes. The name and prefix are fine but summary is slightly off on these details.; run wf
+    investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by
+    glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_slidingAttackUpdate
-  result: 7 predictions held on every call that met their condition (19 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 4 17; scn_bx_dust 4; scn_c11_1 1 2 4 17; scn_w4b_bxa_dustf3 1 2 17; scn_w4p_cs2
-    1 2 4 17; scn_w4p_cs5 1 2 17
+  result: 7 predictions held on every call that met their condition (19 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 4 17; scn_bx_dust 4; scn_c11_1 1 2 4 17; scn_w4b_bxa_dustf3 1 2 17; scn_w4p_cs2 1 2 4 17;
+    scn_w4p_cs5 1 2 17
   predictions:
   - when: BattleObject(r5).CurPhase != 0
-    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
-      0xffffffff) and after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity)
-      & 0xffffffff) and after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xffff)
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff)
+      and after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) & 0xffffffff)
+      and after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xffff)
     round: 2
   - when: '1'
     then: any_arg(PlaySoundEffect, 0, 0xC4) == (BattleObject(r5).CurPhase == 0)
     round: 2
   - when: BattleObject(r5).CurPhase == 0 and BattleObject(r5).Param1 < 4
-    then: after(BattleObject(r5).XVelocity) == ((result(object_getFrontDirection, 0) * 0xC0000) & 0xffffffff)
-      and after(BattleObject(r5).ZVelocity) == 0xC0000 and after(BattleObject(r5).Timer) == 16
+    then: after(BattleObject(r5).XVelocity) == ((result(object_getFrontDirection, 0) * 0xC0000) & 0xffffffff) and
+      after(BattleObject(r5).ZVelocity) == 0xC0000 and after(BattleObject(r5).Timer) == 16
     round: 2
   - when: BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer > 1
     then: calls(object_highlightPanel) == (((BattleObject(r5).Timer2 + 1) & 4) == 0)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
-    then: calls(object_spawnElementCollisionRegionWithFallback) == 1 and any_arg(spawn_t1_0x0_EffectObject,
-      4, 7) and any_arg(spawn_t1_0x0_EffectObject, 1, after(BattleObject(r5).XCoord)) and any_arg(spawn_t1_0x0_EffectObject,
+    then: calls(object_spawnElementCollisionRegionWithFallback) == 1 and any_arg(spawn_t1_0x0_EffectObject, 4, 7)
+      and any_arg(spawn_t1_0x0_EffectObject, 1, after(BattleObject(r5).XCoord)) and any_arg(spawn_t1_0x0_EffectObject,
       3, after(BattleObject(r5).ZCoord))
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
@@ -88,14 +85,13 @@ evidence:
     then: (after(BattleObject(r5).CurState) == 8) == (BattleObject(r5).Timer <= 1)
     round: 2
 open_questions:
-- No callers known, so which attack/weapon spawns this object and what Param1 selects (speed variant 0
-  vs 0xC) is unconfirmed
+- No callers known, so which attack/weapon spawns this object and what Param1 selects (speed variant 0 vs 0xC) is
+  unconfirmed
 - sub_80DCC96's behavior and the meaning of the copied offset-0x34 words are unknown
-- 'The core behavior (slide along a row, highlight panels, time-out effect+shake+destroy) is correct,
-  but Timer2 tick check is `lsr r0, #3; bcs` meaning highlight fires every 8th tick after Timer2 wraps
-  past 0 — not exactly ''every 8th tick''. Also byte_80DCC4C stores words (4-byte entries 0/0xC) loaded
-  with `ldr r4,[r1,r0]`, so they are velocity words not bytes. The name and prefix are fine but summary
-  is slightly off on these details.'
+- 'The core behavior (slide along a row, highlight panels, time-out effect+shake+destroy) is correct, but Timer2
+  tick check is `lsr r0, #3; bcs` meaning highlight fires every 8th tick after Timer2 wraps past 0 — not exactly
+  ''every 8th tick''. Also byte_80DCC4C stores words (4-byte entries 0/0xC) loaded with `ldr r4,[r1,r0]`, so they
+  are velocity words not bytes. The name and prefix are fine but summary is slightly off on these details.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -112,13 +108,16 @@ changes:
   where: bn6f dbbeeae4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle attack object: on phase 0 plays sound 0xC4, looks up a
-    per-Param1 word velocity and 16-frame duration from two tables, applies signed X velocity and Z velocity
-    each frame, decrements a timer, and periodically highlights the panel row; when the timer expires,
-    calls sub_80DCC96, spawns a type-4/0 effect copying 3 words at object+0x34, shakes the camera (mag
-    2, dur 0xF), and self-destructs.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle attack object: on phase 0 plays sound 0xC4, looks up a per-Param1 word velocity
+    and 16-frame duration from two tables, applies signed X velocity and Z velocity each frame, decrements a timer,
+    and periodically highlights the panel row; when the timer expires, calls sub_80DCC96, spawns a type-4/0 effect
+    copying 3 words at object+0x34, shakes the camera (mag 2, dur 0xF), and self-destructs.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCBCC

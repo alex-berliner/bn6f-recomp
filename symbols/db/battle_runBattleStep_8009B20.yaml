@@ -4,46 +4,43 @@ kind: function
 previous_names:
 - sub_8009B20
 status: confirmed
-summary: 'Per-frame battle main loop step on the BattleState in r5: it clears a work area on first entry
-  (SubPhaseInitFlag becomes 4), runs the post-move substate dispatcher and the battle outcome check, and
-  returns 0. On outcome 1 it passes the outcome to setTwoStructs_800A840, records the busting level and
-  moves the battle to PhaseIndex 0x14 with StatePhase and SubPhaseInitFlag reset.'
-interface: '(r5 = &eBattleState, r10 = &eToolkit) -> r0 = 0 ; side effects: mutates oBattleState_Unk_03,
-  oBattleState_PhaseIndex, oBattleState_Unk_1e, oBattleState_Unk_02_03; calls sub_800B6F2 to fire pending
-  event flags'
-details: "On entry r5 is &eBattleState and r10 is &eToolkit. If the post-move flag oBattleState_Unk_03\
-  \ is zero,\n  the function primes it by calling sub_8008D40 and writing 4 back into it (`strb r0, [r5,#oBattleState_Unk_03]`).\n\
+summary: 'Per-frame battle main loop step on the BattleState in r5: it clears a work area on first entry (SubPhaseInitFlag
+  becomes 4), runs the post-move substate dispatcher and the battle outcome check, and returns 0. On outcome 1 it
+  passes the outcome to setTwoStructs_800A840, records the busting level and moves the battle to PhaseIndex 0x14
+  with StatePhase and SubPhaseInitFlag reset.'
+interface: '(r5 = &eBattleState, r10 = &eToolkit) -> r0 = 0 ; side effects: mutates oBattleState_Unk_03, oBattleState_PhaseIndex,
+  oBattleState_Unk_1e, oBattleState_Unk_02_03; calls sub_800B6F2 to fire pending event flags'
+details: "On entry r5 is &eBattleState and r10 is &eToolkit. If the post-move flag oBattleState_Unk_03 is zero,\n\
+  \  the function primes it by calling sub_8008D40 and writing 4 back into it (`strb r0, [r5,#oBattleState_Unk_03]`).\n\
   \  It then runs battle_dispatchPostMoveSubstate_8008950 and the chip-hand validator\n  someChipHandValidationHappensHere_800B090.\
   \ The validator's return (r0) selects an outcome:\n    - r0==1: store battle-result 1 via setTwoStructs_800A840,\
-  \ recompute the player's animation pick\n      via sub_800AF84 (saving it to oBattleState_Unk_1e), write\
-  \ the matching sprite-data byte via\n      eStruct200A008_setUnk00, and call sub_800B6F2 to drain pending\
-  \ event flags. Note that\n      Unk_07 from eStruct200A008 is propagated into the OWPlayer trailing\
-  \ struct's +3 byte via\n      eStruct200A008_setUnk03 before the drain.\n    - r0==2: same as above\
-  \ but with battle-result 2; afterwards GetBattleEffects is checked and,\n      unless bits 0x8, 0x2\
-  \ and 0x400 are all clear, sub_800AF50 may rewrite r2 to override the\n      default value 0x14 written\
-  \ to oBattleState_PhaseIndex.\n    - r0==7: just store battle-result 7.\n  In every case the function\
-  \ finally writes r2 (default 0x14, see `mov r2, #0x14`) into\n  oBattleState_PhaseIndex and clears oBattleState_Unk_02_03\
-  \ (16-bit) to 0, then returns 0 to the caller.\n  The contract's `out` register list is everything because\
-  \ all caller-saved registers are reused by\n  the callees; the only meaningful value written back is\
-  \ r0=0 (`mov r0, #0`).\n\nThe summary before the check on recorded calls (2026-12-25): Per-frame battle\
-  \ main loop step: dispatches sub-move handling, validates the chip hand, and resolves battle-result/turn-completion\
+  \ recompute the player's animation pick\n      via sub_800AF84 (saving it to oBattleState_Unk_1e), write the matching\
+  \ sprite-data byte via\n      eStruct200A008_setUnk00, and call sub_800B6F2 to drain pending event flags. Note\
+  \ that\n      Unk_07 from eStruct200A008 is propagated into the OWPlayer trailing struct's +3 byte via\n     \
+  \ eStruct200A008_setUnk03 before the drain.\n    - r0==2: same as above but with battle-result 2; afterwards GetBattleEffects\
+  \ is checked and,\n      unless bits 0x8, 0x2 and 0x400 are all clear, sub_800AF50 may rewrite r2 to override\
+  \ the\n      default value 0x14 written to oBattleState_PhaseIndex.\n    - r0==7: just store battle-result 7.\n\
+  \  In every case the function finally writes r2 (default 0x14, see `mov r2, #0x14`) into\n  oBattleState_PhaseIndex\
+  \ and clears oBattleState_Unk_02_03 (16-bit) to 0, then returns 0 to the caller.\n  The contract's `out` register\
+  \ list is everything because all caller-saved registers are reused by\n  the callees; the only meaningful value\
+  \ written back is r0=0 (`mov r0, #0`).\n\nThe summary before the check on recorded calls (2026-12-25): Per-frame\
+  \ battle main loop step: dispatches sub-move handling, validates the chip hand, and resolves battle-result/turn-completion\
   \ based on the player's outcome.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
   \ the handling of outcome 2 (only outcome 1 was exercised by the held predictions).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldrb r0, [r5,#oBattleState_Unk_03]` + `tst r0, r0` + `bl sub_8008D40` + `strb r0, [r5,#oBattleState_Unk_03]`
-    (with r0=4): primes the post-move flag once per battle step - `bl battle_dispatchPostMoveSubstate_8008950`
-    followed by `bl someChipHandValidationHappensHere_800B090` and the r0 comparison tree: the chip-hand
-    validator''s return value picks the action branch - Three `mov r0, #<1|2|7>` + `bl setTwoStructs_800A840`
-    sequences confirm r0==1/2/7 each push a different battle-result byte into the shared routine - `bl
-    sub_800AF84` / `strb r0, [r5,#oBattleState_Unk_1e]` / `bl eStruct200A008_setUnk00`: hand off the recomputed
-    animation pick to both the battle state and the OW player sprite-data struct - `bl sub_800B6F2` only
-    in the r0==1 branch: only that branch runs pending-event flag firing - `mov r2, #0x14` at loc_8009BA2
-    then `strb r2, [r5,#oBattleState_PhaseIndex]` and `strh r0, [r5,#oBattleState_Unk_02_03]` with r0=0:
-    default substate selector 0x14 and clear of Unk_02_03 at end-of-step - `bl GetBattleEffects` + `tst
-    r0, #8 / #2 / #0x400` and `bl sub_800AF50`: the r0==2 branch overrides r2 only when no special battle
-    effects are active'
+    (with r0=4): primes the post-move flag once per battle step - `bl battle_dispatchPostMoveSubstate_8008950` followed
+    by `bl someChipHandValidationHappensHere_800B090` and the r0 comparison tree: the chip-hand validator''s return
+    value picks the action branch - Three `mov r0, #<1|2|7>` + `bl setTwoStructs_800A840` sequences confirm r0==1/2/7
+    each push a different battle-result byte into the shared routine - `bl sub_800AF84` / `strb r0, [r5,#oBattleState_Unk_1e]`
+    / `bl eStruct200A008_setUnk00`: hand off the recomputed animation pick to both the battle state and the OW player
+    sprite-data struct - `bl sub_800B6F2` only in the r0==1 branch: only that branch runs pending-event flag firing
+    - `mov r2, #0x14` at loc_8009BA2 then `strb r2, [r5,#oBattleState_PhaseIndex]` and `strh r0, [r5,#oBattleState_Unk_02_03]`
+    with r0=0: default substate selector 0x14 and clear of Unk_02_03 at end-of-step - `bl GetBattleEffects` + `tst
+    r0, #8 / #2 / #0x400` and `bl sub_800AF50`: the r0==2 branch overrides r2 only when no special battle effects
+    are active'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08009B20
@@ -59,14 +56,14 @@ evidence:
   result: battlesweep, beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runBattleStep_8009B20
-  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 1146 1147 2895; scn_w4b_r2_m7_idle 1 2 3 3285
   predictions:
   - when: '1'
@@ -76,8 +73,7 @@ evidence:
   - when: '1'
     then: calls(clearWorkArea_8008D40) == (BattleState(r5).SubPhaseInitFlag == 0)
     round: 3
-  - when: BattleState(r5).SubPhaseInitFlag == 0 and result(someChipHandValidationHappensHere_800B090,
-      0) == 0
+  - when: BattleState(r5).SubPhaseInitFlag == 0 and result(someChipHandValidationHappensHere_800B090, 0) == 0
     then: after(BattleState(r5).SubPhaseInitFlag) == 4
     round: 3
   - when: result(someChipHandValidationHappensHere_800B090, 0) == 0
@@ -88,8 +84,8 @@ evidence:
       0)
     round: 3
   - when: result(someChipHandValidationHappensHere_800B090, 0) in [1, 2]
-    then: after(BattleState(r5).BustingLevelCategory) == (result(battle_bustingLevelCategoryForEffect_800AF84,
-      0) & 0xFF)
+    then: after(BattleState(r5).BustingLevelCategory) == (result(battle_bustingLevelCategoryForEffect_800AF84, 0)
+      & 0xFF)
     round: 3
   - when: result(someChipHandValidationHappensHere_800B090, 0) == 1
     then: after(BattleState(r5).PhaseIndex) == 0x14
@@ -101,13 +97,13 @@ evidence:
     then: out(r0) == 0
     round: 3
 open_questions:
-- The "player outcome" values 1/2/7 returned by `someChipHandValidationHappensHere_800B090` likely encode
-  "win/lose/draw" but the project doesn't yet have names for them; identifying what each value means in
-  game terms would require the validator's code.
+- The "player outcome" values 1/2/7 returned by `someChipHandValidationHappensHere_800B090` likely encode "win/lose/draw"
+  but the project doesn't yet have names for them; identifying what each value means in game terms would require
+  the validator's code.
 - What the substate selector 0x14 (and the r2 overrides from sub_800AF50) actually means in `oBattleState_PhaseIndex`
   is unknown - it could be "battle ended, go to result", "play result animation", etc.
-- The exact game-term for "battle step" vs "battle tick" vs "battle frame" is debatable; this is the routine
-  called once per battle tick to advance post-action logic.
+- The exact game-term for "battle step" vs "battle tick" vs "battle frame" is debatable; this is the routine called
+  once per battle tick to advance post-action logic.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -124,8 +120,12 @@ changes:
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame battle main loop step: dispatches sub-move handling, validates the chip hand,
-    and resolves battle-result/turn-completion based on the player''s outcome.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame battle main loop step: dispatches sub-move handling, validates the chip hand, and resolves battle-result/turn-completion
+    based on the player''s outcome.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

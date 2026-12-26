@@ -2,79 +2,77 @@ name: battlePanelObject_updateXMove_80CF8B0
 address: '0x080CF8B0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battlePanelObject_updateXMove_80CF8B0. Per-frame update of a moving battle panel
-  object: it removes its collision data, clears its collision region if hit (collision flags 0x3F800000),
-  steps along X, sets collision region 4 if it reached a new panel, and presents its collision data.'
-details: 'Earlier reading by a model, judged not quite right: Runs one per-frame step for a battle panel
-  object: drops its collision data, moves it by its X velocity, refreshes its panel, and destroys it if
-  the panel is invalid or the battle has ended.
+summary: 'Proposed name: battlePanelObject_updateXMove_80CF8B0. Per-frame update of a moving battle panel object:
+  it removes its collision data, clears its collision region if hit (collision flags 0x3F800000), steps along X,
+  sets collision region 4 if it reached a new panel, and presents its collision data.'
+details: 'Earlier reading by a model, judged not quite right: Runs one per-frame step for a battle panel object:
+  drops its collision data, moves it by its X velocity, refreshes its panel, and destroys it if the panel is invalid
+  or the battle has ended.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battlePanelObject_updateXMove_80CF8B0.
-  Per-frame update of the battle panel object in r5: removes its collision data, then sets it to the destroy
-  state if battle_isBattleOver returns nonzero, or if it was hit (flags & 0x3F800000) and Param2 is 0.
-  Otherwise it clears the collision region on a hit, steps along X, sets collision region 4 if PanelXY
-  changed, and presents its collision data.
+  Per-frame update of the battle panel object in r5: removes its collision data, then sets it to the destroy state
+  if battle_isBattleOver returns nonzero, or if it was hit (flags & 0x3F800000) and Param2 is 0. Otherwise it clears
+  the collision region on a hit, steps along X, sets collision region 4 if PanelXY changed, and presents its collision
+  data.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over or it
-  was hit (collision flags 0x3F800000) while Param2 is 0, ... goes to the destroy state (no tested call
-  reached the destroy state).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over or it was hit
+  (collision flags 0x3F800000) while Param2 is 0, ... goes to the destroy state (no tested call reached the destroy
+  state).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x58_80CF7F0 is the per-frame state dispatcher for a battle panel object and calls this function
-    for its update state, so it is the per-frame step of that object.
+  detail: t3_0x58_80CF7F0 is the per-frame state dispatcher for a battle panel object and calls this function for
+    its update state, so it is the per-frame step of that object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF8B0|battlePanelObject_moveOneStepOrDestroy_80CF8B0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function removes collision data, checks battle_isBattleOver, calls sub_80CF8F8 to move and
-    recompute the panel, re-registers the collision region if the panel changed, and otherwise sets CurState
-    to DESTROY when the battle is over or the flags fail.
+  detail: The function removes collision data, checks battle_isBattleOver, calls sub_80CF8F8 to move and recompute
+    the panel, re-registers the collision region if the panel changed, and otherwise sets CurState to DESTROY when
+    the battle is over or the flags fail.
 - method: assembly-reading
   date: '2026-12-22'
   detail: '`bl battle_isBattleOver; tst r0, r0; bne loc_80CF8EA`, and loc_80CF8EA calls object_clearCollisionRegion
-    and stores CUR_STATE_DESTROY in CurState. FlagsFromCollision is tested with 0x3F800000. If any bit
-    is set, Param2 == 0 goes to destroy, else object_clearCollisionRegion runs and the update continues.
-    PanelXY is saved in r4, battlePanelObject_stepXAndRecomputePanel_80CF8F8 runs, and object_setCollisionRegion
-    is called with r0=4 only if PanelXY differs. object_presentCollisionData follows.'
+    and stores CUR_STATE_DESTROY in CurState. FlagsFromCollision is tested with 0x3F800000. If any bit is set, Param2
+    == 0 goes to destroy, else object_clearCollisionRegion runs and the update continues. PanelXY is saved in r4,
+    battlePanelObject_stepXAndRecomputePanel_80CF8F8 runs, and object_setCollisionRegion is called with r0=4 only
+    if PanelXY differs. object_presentCollisionData follows.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero result from battle_isBattleOver branches to loc_80CF8EA, which clears the collision
-    region and stores CUR_STATE_DESTROY in CurState. A hit with Param2 equal to 0 takes the same path.
+  detail: A nonzero result from battle_isBattleOver branches to loc_80CF8EA, which clears the collision region and
+    stores CUR_STATE_DESTROY in CurState. A hit with Param2 equal to 0 takes the same path.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF8B0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A hit with Param2 nonzero clears the region and falls through to loc_80CF8D2. That code saves
-    PanelXY, calls the X step, sets region 4 only if PanelXY changed, and then presents the collision
-    data.
+  detail: A hit with Param2 nonzero clears the region and falls through to loc_80CF8D2. That code saves PanelXY,
+    calls the X step, sets region 4 only if PanelXY changed, and then presents the collision data.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The listed meaning of battle_isBattleOver says 0 means the battle should end. That conflicts
-    with its name and with this branch, so that neighbour entry should be rechecked.
+  detail: The listed meaning of battle_isBattleOver says 0 means the battle should end. That conflicts with its
+    name and with this branch, so that neighbour entry should be rechecked.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battlePanelObject_updateXMove_80CF8B0
-  result: 6 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 8 28; scn_c11_7 1 2 3 8 37 59
   predictions:
   - when: '1'
@@ -89,8 +87,8 @@ evidence:
       & 0x3F800000 != 0)
     round: 2
   - when: after(BattleObject(r5).CurState) != 8
-    then: calls(battlePanelObject_stepXAndRecomputePanel_80CF8F8) == 1 and after(BattleObject(r5).XCoord)
-      == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+    then: calls(battlePanelObject_stepXAndRecomputePanel_80CF8F8) == 1 and after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord
+      + BattleObject(r5).XVelocity) & 0xFFFFFFFF
     round: 2
   - when: after(BattleObject(r5).CurState) != 8
     then: any_arg(object_setCollisionRegion, 0, 4) == (after(BattleObject(r5).PanelXY) != BattleObject(r5).PanelXY)
@@ -99,8 +97,8 @@ evidence:
     then: calls(object_presentCollisionData) == (after(BattleObject(r5).CurState) != 8)
     round: 2
 open_questions:
-- The context does not show what game object this is, what the 0x3F800000 flags stand for, or what region
-  value 4 means.
+- The context does not show what game object this is, what the 0x3F800000 flags stand for, or what region value
+  4 means.
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The ''Otherwise''
   path (step X, present collision) is not taken whenever there is no hit or Param2 is nonzero: if battle_isBattleOver
   returns nonzero, it clears the collision region and sets the destroy state instead'
@@ -128,13 +126,16 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battlePanelObject_updateXMove_80CF8B0. Per-frame update of the battle
-    panel object in r5: removes its collision data, then sets it to the destroy state if battle_isBattleOver
-    returns nonzero, or if it was hit (flags & 0x3F800000) and Param2 is 0. Otherwise it clears the collision
-    region on a hit, steps along X, sets collision region 4 if PanelXY changed, and presents its collision
-    data.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battlePanelObject_updateXMove_80CF8B0. Per-frame update of the battle panel object in r5:
+    removes its collision data, then sets it to the destroy state if battle_isBattleOver returns nonzero, or if
+    it was hit (flags & 0x3F800000) and Param2 is 0. Otherwise it clears the collision region on a hit, steps along
+    X, sets collision region 4 if PanelXY changed, and presents its collision data.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CF8B0

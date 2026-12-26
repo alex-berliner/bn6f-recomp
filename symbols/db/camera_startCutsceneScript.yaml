@@ -2,32 +2,32 @@ name: camera_startCutsceneScript
 address: '0x08089CDC'
 kind: function
 status: confirmed
-summary: Cutscene step that starts the fixed camera script byte_808948A, storing its pointer at r5+0x3C
-  and marking the camera script active (byte r5+0x13 = 1). It then frees the map object trio and initializes
-  AI chip queue slot 3.
-interface: (r5 = cutscene/state object, r0 = ignored on entry) -> r0 = 0 from callees; stores camera script
-  pointer at [r5+0x3C], sets byte [r5+0x13] = 1
-details: 'Loads the hardcoded pointer at off_8089CF4 (= byte_808948A, a camera script data blob), stores
-  it into the object''s field at +0x3C, and passes it to SetCutsceneCameraScript, which repoints the cutscene
-  camera engine and resets its command timer. It then writes 1 to byte [r5+0x13], evidently marking this
-  phase of the cutscene as started/active, and calls two nearby helpers (sub_8089D0E, sub_8089D44) to
-  finish the state transition. The script pointer is baked in, so this is one specific step of a scripted
-  event, dispatched by the neighboring sub_80896xx/99xx state handlers rather than a generic service.
+summary: Cutscene step that starts the fixed camera script byte_808948A, storing its pointer at r5+0x3C and marking
+  the camera script active (byte r5+0x13 = 1). It then frees the map object trio and initializes AI chip queue slot
+  3.
+interface: (r5 = cutscene/state object, r0 = ignored on entry) -> r0 = 0 from callees; stores camera script pointer
+  at [r5+0x3C], sets byte [r5+0x13] = 1
+details: 'Loads the hardcoded pointer at off_8089CF4 (= byte_808948A, a camera script data blob), stores it into
+  the object''s field at +0x3C, and passes it to SetCutsceneCameraScript, which repoints the cutscene camera engine
+  and resets its command timer. It then writes 1 to byte [r5+0x13], evidently marking this phase of the cutscene
+  as started/active, and calls two nearby helpers (sub_8089D0E, sub_8089D44) to finish the state transition. The
+  script pointer is baked in, so this is one specific step of a scripted event, dispatched by the neighboring sub_80896xx/99xx
+  state handlers rather than a generic service.
 
 
-  The summary before the check on recorded calls (2026-12-25): Cutscene-object step that launches a fixed
-  camera script and flags the object as camera-active.
+  The summary before the check on recorded calls (2026-12-25): Cutscene-object step that launches a fixed camera
+  script and flags the object as camera-active.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr r0, off_8089CF4 / str r0,[r5,#0x3c] then bl SetCutsceneCameraScript — same pointer is both
-    saved in the object and handed to the camera engine; mov r0,#1 / strb r0,[r5,#0x13] — sets an active/started
-    flag on the object; callees sub_8089D0E/sub_8089D44 are adjacent local helpers, consistent with a
-    state-handler finishing its setup; all three recorded callers (sub_80896D4, sub_808991C, sub_80899F2)
-    are nearby functions, suggesting one cutscene's state machine; the route hit is 'beastsp', a scripted
-    beast-out sequence, matching cutscene camera use
+  detail: ldr r0, off_8089CF4 / str r0,[r5,#0x3c] then bl SetCutsceneCameraScript — same pointer is both saved in
+    the object and handed to the camera engine; mov r0,#1 / strb r0,[r5,#0x13] — sets an active/started flag on
+    the object; callees sub_8089D0E/sub_8089D44 are adjacent local helpers, consistent with a state-handler finishing
+    its setup; all three recorded callers (sub_80896D4, sub_808991C, sub_80899F2) are nearby functions, suggesting
+    one cutscene's state machine; the route hit is 'beastsp', a scripted beast-out sequence, matching cutscene camera
+    use
   refs:
   - bn6f/asm/asm23.s:1807
   - 0x080896D4 sub_80896D4
@@ -37,18 +37,17 @@ evidence:
   - 0x08089D0E sub_8089D0E
   - 0x08089D44 sub_8089D44
   reproduce: python3 tools/asmcat.py 0x08089CDC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_startCutsceneScript
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -84,9 +83,13 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cutscene-object step that launches a fixed camera script and flags the object as camera-active.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cutscene-object step that launches a fixed camera script and flags the object as camera-active.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8089CDC

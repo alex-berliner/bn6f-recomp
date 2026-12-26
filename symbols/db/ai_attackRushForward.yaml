@@ -2,45 +2,41 @@ name: ai_attackRushForward
 address: '0x08015766'
 kind: function
 status: confirmed
-summary: 'Per-frame step of a navi losing its transformation, with a forced white palette: on the first
-  frame it plays sound 0x8E, spawns an effect, moves the object to its future panel and reverts the NaviStats
-  transformation value (byte 0x2C) to 0, 11 or 12, then runs a 30-frame timer. Returns 1 while running
-  and 0 when the timer ends and collision is restored.'
-interface: (r5 = battle object ptr) -> r0 = 1 while attack state active, 0 when finished; uses AIData+0xA0
-  vars
-details: 'On entry it reads the AI attack struct (AIData+0xA0): if AttackElement is nonzero the attack
-  is already running, so it just decrements StepTimer and returns 1 until it hits 0. When AttackElement==0
-  it starts the attack: sets battle flag 4, plays SFX 0x8E, copies FuturePanelX/Y into PanelX/Y, frees
-  the reserved panel, recomputes coordinates/collision panels, sets CurAnim=2 (attack anim, CurAnimCopy=0xFF),
-  checks emerge flip, and spawns an effect object at object x+0x14 (an impact/flash in front), flagging
-  it via oObjectHeader_Flags|=4. It clears AIType, flags the related object (Param3=1, flags|=0x14), reads
-  the navi-stats byte 0x2C to pick a chip class (0 if <=0x0A, 0xB if <=0x11, else 0xC), loads that sprite
-  with a white-palette flash, rewrites the stats byte, sets a battle text id from the same value, sets
-  player navi-stats field 0x0E, and runs turn-open processing. It then clears invulnerability and collision
-  region, sets StepTimer=30 (0x1E) and AttackElement=4; on expiry it clears battle flag 4, restores collision
-  region 1, zeroes HitElement and the related object''s Param3, and returns 0.
+summary: 'Per-frame step of a navi losing its transformation, with a forced white palette: on the first frame it
+  plays sound 0x8E, spawns an effect, moves the object to its future panel and reverts the NaviStats transformation
+  value (byte 0x2C) to 0, 11 or 12, then runs a 30-frame timer. Returns 1 while running and 0 when the timer ends
+  and collision is restored.'
+interface: (r5 = battle object ptr) -> r0 = 1 while attack state active, 0 when finished; uses AIData+0xA0 vars
+details: 'On entry it reads the AI attack struct (AIData+0xA0): if AttackElement is nonzero the attack is already
+  running, so it just decrements StepTimer and returns 1 until it hits 0. When AttackElement==0 it starts the attack:
+  sets battle flag 4, plays SFX 0x8E, copies FuturePanelX/Y into PanelX/Y, frees the reserved panel, recomputes
+  coordinates/collision panels, sets CurAnim=2 (attack anim, CurAnimCopy=0xFF), checks emerge flip, and spawns an
+  effect object at object x+0x14 (an impact/flash in front), flagging it via oObjectHeader_Flags|=4. It clears AIType,
+  flags the related object (Param3=1, flags|=0x14), reads the navi-stats byte 0x2C to pick a chip class (0 if <=0x0A,
+  0xB if <=0x11, else 0xC), loads that sprite with a white-palette flash, rewrites the stats byte, sets a battle
+  text id from the same value, sets player navi-stats field 0x0E, and runs turn-open processing. It then clears
+  invulnerability and collision region, sets StepTimer=30 (0x1E) and AttackElement=4; on expiry it clears battle
+  flag 4, restores collision region 1, zeroes HitElement and the related object''s Param3, and returns 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Enemy-AI navi melee/step-forward attack
-  routine: initiates the attack (move to front panel, spawn effect, sound, chip-class setup), then busy-waits
-  ~30 frames before returning done.
+  The summary before the check on recorded calls (2026-12-25): Enemy-AI navi melee/step-forward attack routine:
+  initiates the attack (move to front panel, spawn effect, sound, chip-class setup), then busy-waits ~30 frames
+  before returning done.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the transformation being a
-  Cross; up to 10 becomes 0, 11-17 becomes 11, higher becomes 12 (only that the value is one of 0, 11
-  or 12 was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the transformation being a Cross; up
+  to 10 becomes 0, 11-17 becomes 11, higher becomes 12 (only that the value is one of 0, 11 or 12 was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; beq start-path — re-entry blocked while value 4 is
-    stored at end; ldrb FuturePanelX/Y -> strb PanelX/Y + object_removePanelReserve + object_setCoordinatesFromPanels
-    — object hops to the panel in front; bl PlaySoundEffect with r0=0x8e and spawn_t1_0x0_EffectObject
-    at x+0x14 with flags|=4 — attack start feedback/effect; GetBattleNaviStatsByte 0x2C thresholds 0x0A/0x11
-    pick chip_class_lookup 0/0xB/0xC — attack power variant chosen from navi stats; StepTimer=0x1E counted
-    down, then battle_clearFlags(4), object_setCollisionRegion(1), HitElement=0, return r6=0; sole caller
-    ai_eventuallyRunsAIAttack_801AF44 and callees battleObject_computeAIStepForwardDeltaX/SetBattleNaviStatsByte
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; beq start-path — re-entry blocked while value 4 is stored at
+    end; ldrb FuturePanelX/Y -> strb PanelX/Y + object_removePanelReserve + object_setCoordinatesFromPanels — object
+    hops to the panel in front; bl PlaySoundEffect with r0=0x8e and spawn_t1_0x0_EffectObject at x+0x14 with flags|=4
+    — attack start feedback/effect; GetBattleNaviStatsByte 0x2C thresholds 0x0A/0x11 pick chip_class_lookup 0/0xB/0xC
+    — attack power variant chosen from navi stats; StepTimer=0x1E counted down, then battle_clearFlags(4), object_setCollisionRegion(1),
+    HitElement=0, return r6=0; sole caller ai_eventuallyRunsAIAttack_801AF44 and callees battleObject_computeAIStepForwardDeltaX/SetBattleNaviStatsByte
     fit an enemy step-forward attack
   refs:
   - bn6f/asm/asm00_2.s:15310
@@ -49,18 +45,17 @@ evidence:
   - 0x080005CC PlaySoundEffect
   - 0x08013754 SetBattleNaviStatsByte_AllianceFromBattleObject
   reproduce: python3 tools/asmcat.py 0x08015766
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackRushForward
-  result: 8 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 1 2 3 30; scn_bx_tom 1 3 30; scn_dc_5 1 2 30
   predictions:
   - when: '1'
@@ -73,8 +68,8 @@ evidence:
     then: any_arg(PlaySoundEffect, 0, 0x8E) and calls(spawn_t1_0x0_EffectObject) >= 1
     round: 2
   - when: AIAttackVars(BattleObject(r5).AIDataPtr + 0xA0).AttackElement == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: AIAttackVars(BattleObject(r5).AIDataPtr + 0xA0).AttackElement == 0
     then: arg(battle_setObjectTextId_8015B22, 0) in [0, 11, 12] and any_arg(SetBattleNaviStatsByte_AllianceFromBattleObject,
@@ -91,8 +86,8 @@ evidence:
     round: 2
   - when: AIAttackVars(BattleObject(r5).AIDataPtr + 0xA0).AttackElement != 0 and AIAttackVars(BattleObject(r5).AIDataPtr
       + 0xA0).StepTimer == 1
-    then: out(r0) == 0 and after(AIAttackVars(BattleObject(r5).AIDataPtr + 0xA0).AttackElement) == 0 and
-      any_arg(object_setCollisionRegion, 0, 1)
+    then: out(r0) == 0 and after(AIAttackVars(BattleObject(r5).AIDataPtr + 0xA0).AttackElement) == 0 and any_arg(object_setCollisionRegion,
+      0, 1)
     round: 2
 open_questions:
 - exact meaning of navi-stats byte 0x2C and the chip classes 0/0xB/0xC chosen from it
@@ -110,10 +105,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Enemy-AI navi melee/step-forward attack routine: initiates the attack (move to front
-    panel, spawn effect, sound, chip-class setup), then busy-waits ~30 frames before returning done.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Enemy-AI navi melee/step-forward attack routine: initiates the attack (move to front panel, spawn effect,
+    sound, chip-class setup), then busy-waits ~30 frames before returning done.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8015766

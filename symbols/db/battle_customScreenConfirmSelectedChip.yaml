@@ -2,57 +2,51 @@ name: battle_customScreenConfirmSelectedChip
 address: '0x08027AAE'
 kind: function
 status: confirmed
-summary: 'Custom-screen handler: once no screen fade is running, it starts a screen fade (0, speed 0x20),
-  reloads the player''s emotion status graphics and the background tilemap, clears the chip selection,
-  runs the chip picker effect, plays sound 0x92 and writes the halfword 0xC to [r5+2]. While a fade is
-  still running it waits.'
+summary: 'Custom-screen handler: once no screen fade is running, it starts a screen fade (0, speed 0x20), reloads
+  the player''s emotion status graphics and the background tilemap, clears the chip selection, runs the chip picker
+  effect, plays sound 0x92 and writes the halfword 0xC to [r5+2]. While a fade is still running it waits.'
 interface: (r5 = custom-screen/battle state struct, read-only) -> void; writes state 0xC to [r5+2]
-details: 'Runs only when no screen fade is active (IsScreenFadeActive check, early return otherwise),
-  then requests a fade via SetScreenFade(0, 0x20). It passes the byte at [r5+0x1a] (likely the selected
-  chip/slot index) to sub_802A088, runs sub_80279FC, clears the chip-selection UI (battle_customScreen_clearSelection_80279C8),
-  and triggers the per-chip GFX effect via battleObject_runCustomScreenChipPickerEffect_8028476. It plays
-  sound effect 0x92 and finally stores 0xC into the state field at [r5+2], moving the custom screen to
-  its next phase.
+details: 'Runs only when no screen fade is active (IsScreenFadeActive check, early return otherwise), then requests
+  a fade via SetScreenFade(0, 0x20). It passes the byte at [r5+0x1a] (likely the selected chip/slot index) to sub_802A088,
+  runs sub_80279FC, clears the chip-selection UI (battle_customScreen_clearSelection_80279C8), and triggers the
+  per-chip GFX effect via battleObject_runCustomScreenChipPickerEffect_8028476. It plays sound effect 0x92 and finally
+  stores 0xC into the state field at [r5+2], moving the custom screen to its next phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): Custom-screen handler for confirming the
-  highlighted chip: starts a screen fade, fires the chip''s picker effect and sound, then advances the
-  custom-screen state machine.
+  The summary before the check on recorded calls (2026-12-25): Custom-screen handler for confirming the highlighted
+  chip: starts a screen fade, fires the chip''s picker effect and sound, then advances the custom-screen state machine.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: confirming the highlighted
-  chip.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: confirming the highlighted chip.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'IsScreenFadeActive guard + SetScreenFade(0,0x20) shows it initiates/coordinates a screen transition;
-    call to battleObject_runCustomScreenChipPickerEffect_8028476 ties it to acting on the selected chip;
-    call to battle_customScreen_clearSelection_80279C8 confirms it happens after chip selection concludes;
-    PlaySoundEffect(0x92) is a user-action confirmation blip; strh #0xC, [r5,#2] is a state-machine advance
-    in the custom-screen struct'
+    call to battleObject_runCustomScreenChipPickerEffect_8028476 ties it to acting on the selected chip; call to
+    battle_customScreen_clearSelection_80279C8 confirms it happens after chip selection concludes; PlaySoundEffect(0x92)
+    is a user-action confirmation blip; strh #0xC, [r5,#2] is a state-machine advance in the custom-screen struct'
   refs:
   - bn6f/asm/asm03_0.s:3159
   - 0x080005CC PlaySoundEffect
   - 0x08028476 battleObject_runCustomScreenChipPickerEffect_8028476
   - 0x080279C8 battle_customScreen_clearSelection_80279C8
   reproduce: python3 tools/asmcat.py 0x08027AAE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_customScreenConfirmSelectedChip
-  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 8; beastsp_r5 1 8; beastsp_r6 8; scn_r4_boss1 1 8; scn_r4_boss4 1 8; scn_w4b_bxa_dustf3
-    1 8
+  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 8; beastsp_r5 1 8; beastsp_r6 8; scn_r4_boss1 1 8; scn_r4_boss4 1 8; scn_w4b_bxa_dustf3 1
+    8
   predictions:
   - when: result(IsScreenFadeActive, 0) == 0
     then: after(u16(r5 + 2)) == 0xC
@@ -83,8 +77,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- Purpose of sub_802A088 and sub_80279FC unknown; the byte at [r5+0x1a] needs confirmation as the selected
-  chip index
+- Purpose of sub_802A088 and sub_80279FC unknown; the byte at [r5+0x1a] needs confirmation as the selected chip
+  index
 - Whether sound 0x92 is the chip-confirm sound and what state 0xC represents in the custom-screen FSM
 sources:
 - wf investigate investigate-20261018-155607
@@ -98,10 +92,14 @@ changes:
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Custom-screen handler for confirming the highlighted chip: starts a screen fade, fires
-    the chip''s picker effect and sound, then advances the custom-screen state machine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Custom-screen handler for confirming the highlighted chip: starts a screen fade, fires the chip''s picker
+    effect and sound, then advances the custom-screen state machine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8027AAE

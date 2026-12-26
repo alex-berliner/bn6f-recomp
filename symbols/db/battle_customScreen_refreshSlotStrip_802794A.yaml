@@ -2,29 +2,29 @@ name: battle_customScreen_refreshSlotStrip_802794A
 address: '0x0802794A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_customScreen_refreshSlotStrip_802794A. Per-frame step of the custom screen''s
-  cross choice strip: the first frame (StateHandled 0) zeroes StepTimer and StepTimer2 and sets StateHandled,
-  and later frames run the chip select input tick. Every frame it clears the selection, queues the selected
-  choice''s tile graphics (id +5 if that column is flagged), uploads a beast image for each of the CrossChoiceCount
-  choices with the selected one marked, pushes the sprite strip and advances StepTimer.'
+summary: 'Proposed name: battle_customScreen_refreshSlotStrip_802794A. Per-frame step of the custom screen''s cross
+  choice strip: the first frame (StateHandled 0) zeroes StepTimer and StepTimer2 and sets StateHandled, and later
+  frames run the chip select input tick. Every frame it clears the selection, queues the selected choice''s tile
+  graphics (id +5 if that column is flagged), uploads a beast image for each of the CrossChoiceCount choices with
+  the selected one marked, pushes the sprite strip and advances StepTimer.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_customScreen_refreshSlotStrip_802794A.
-  Refreshes the custom screen chip slot sprites each frame: polls the joypad after the first frame, redraws
-  the cursor-selected slot graphics, uploads beast images, and pushes the sprite strip.
+  Refreshes the custom screen chip slot sprites each frame: polls the joypad after the first frame, redraws the
+  cursor-selected slot graphics, uploads beast images, and pushes the sprite strip.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_802794A(' -- cport/src/game
   result: 8c9631ed
 - method: caller-analysis
   date: '2026-12-09'
-  detail: custMenuMainMaybe_8026A88 calls it as a per-frame step of the custom-menu state machine, and
-    the existing description calls it a battle custom screen sprite strip update.
+  detail: custMenuMainMaybe_8026A88 calls it as a per-frame step of the custom-menu state machine, and the existing
+    description calls it a battle custom screen sprite strip update.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802794A|battle_customScreen_refreshSlotStrip_802794A'
@@ -32,23 +32,22 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls battle_customScreen_clearSelection_80279C8, loops over the slots queuing tile GFX with
-    sprite_queueTileGfx (highlighting the selected index), loops again calling beastsp_uploadBeastImageAndTiles,
-    and ends with sprite_pushStrip_80289E4 while incrementing the frame counter at +0x40.
+  detail: It calls battle_customScreen_clearSelection_80279C8, loops over the slots queuing tile GFX with sprite_queueTileGfx
+    (highlighting the selected index), loops again calling beastsp_uploadBeastImageAndTiles, and ends with sprite_pushStrip_80289E4
+    while incrementing the frame counter at +0x40.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_customScreen_refreshSlotStrip_802794A
-  result: 8 predictions held on every call that met their condition (24 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 5 6; beastsp_r2b 1 2 4; beastsp_r6 1 2 75; scn_dc_5 201 202 238; scn_r4_boss2
-    89; scn_r4_boss3 46; scn_r4_boss4 1 70 530; scn_w4b_bxa_dustf3 1 2 86; scn_x_r11_2 249 250 310
+  result: 8 predictions held on every call that met their condition (24 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 5 6; beastsp_r2b 1 2 4; beastsp_r6 1 2 75; scn_dc_5 201 202 238; scn_r4_boss2 89; scn_r4_boss3
+    46; scn_r4_boss4 1 70 530; scn_w4b_bxa_dustf3 1 2 86; scn_x_r11_2 249 250 310
   predictions:
   - when: after(u8(r5 + 0x18)) >= 1
     then: calls(beastsp_uploadBeastImageAndTiles) == after(u8(r5 + 0x18))
@@ -63,13 +62,12 @@ evidence:
     then: calls(battle_customScreen_clearSelection_80279C8) == 1
     round: 2
   - when: after(u8(r5 + 0x1b)) < after(u8(r5 + 0x18))
-    then: any_arg(sprite_queueTileGfx, 0, after(u8(r5 + 0x50 + u8(r5 + 0x1b)) + (5 if u8(r5 + 0x55 + u8(r5
-      + 0x1b)) != 0 else 0)))
+    then: any_arg(sprite_queueTileGfx, 0, after(u8(r5 + 0x50 + u8(r5 + 0x1b)) + (5 if u8(r5 + 0x55 + u8(r5 + 0x1b))
+      != 0 else 0)))
     round: 2
   - when: '1'
-    then: arg(beastsp_uploadBeastImageAndTiles, 0) == 0 and arg(beastsp_uploadBeastImageAndTiles, 1) ==
-      after(u8(r5 + 0x50)) and arg(beastsp_uploadBeastImageAndTiles, 2) == (0 if after(u8(r5 + 0x1b))
-      == 0 else 2)
+    then: arg(beastsp_uploadBeastImageAndTiles, 0) == 0 and arg(beastsp_uploadBeastImageAndTiles, 1) == after(u8(r5
+      + 0x50)) and arg(beastsp_uploadBeastImageAndTiles, 2) == (0 if after(u8(r5 + 0x1b)) == 0 else 2)
     round: 2
   - when: '1'
     then: calls(sprite_pushStrip_80289E4) == 1
@@ -92,11 +90,15 @@ changes:
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_customScreen_refreshSlotStrip_802794A. Refreshes the custom screen
-    chip slot sprites each frame: polls the joypad after the first frame, redraws the cursor-selected
-    slot graphics, uploads beast images, and pushes the sprite strip.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_customScreen_refreshSlotStrip_802794A. Refreshes the custom screen chip slot sprites
+    each frame: polls the joypad after the first frame, redraws the cursor-selected slot graphics, uploads beast
+    images, and pushes the sprite strip.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_802794A

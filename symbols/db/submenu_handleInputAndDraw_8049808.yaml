@@ -2,30 +2,28 @@ name: submenu_handleInputAndDraw_8049808
 address: '0x08049808'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_handleInputAndDraw_8049808. Submenu per-frame step: checks cursor movement
-  and buttons with submenu_chipSelectCursorMove (argument 0), runs no handler when the result is 0 and
-  battleObj_dispatchSubstate_803AA40 when it is 2, then calls sub_803A7B8 and draws the overlay frame
-  tiles with argument 0.'
+summary: 'Proposed name: submenu_handleInputAndDraw_8049808. Submenu per-frame step: checks cursor movement and
+  buttons with submenu_chipSelectCursorMove (argument 0), runs no handler when the result is 0 and battleObj_dispatchSubstate_803AA40
+  when it is 2, then calls sub_803A7B8 and draws the overlay frame tiles with argument 0.'
 interface: void sub_8049808(void); // r2/r4/r5/r10/lr caller-saved; r4-r7 preserved; c/v out, n/z clobbered
-details: 'r0 is forced to 0 before calling sub_803AFC2 (a guest-side query). On a nonzero index it is
-  used as a 1..5 dispatch into dword_804982C, whose entries are Thumb-function addresses stored as +1
-  (so `bx r0` correctly switches to Thumb). The `lsl r0, r0, #2` only exists to set flags for the switch;
-  the table is actually loaded with `ldr r0, [r1, r0]` (note the missing shift). Before the bx, LR is
-  set to 0x0804981C so the chosen handler returns via the cleanup tail (sub_803A7B8 + sub_803BC7C(0)).
-  On a zero result, the cleanup is run directly. Entry 0 of dword_804982C is NULL (no case 0). Callers
-  must preserve r4-r7; the dispatcher clobbers r0-r3, r8-r12, lr and the c/v flags.
+details: 'r0 is forced to 0 before calling sub_803AFC2 (a guest-side query). On a nonzero index it is used as a
+  1..5 dispatch into dword_804982C, whose entries are Thumb-function addresses stored as +1 (so `bx r0` correctly
+  switches to Thumb). The `lsl r0, r0, #2` only exists to set flags for the switch; the table is actually loaded
+  with `ldr r0, [r1, r0]` (note the missing shift). Before the bx, LR is set to 0x0804981C so the chosen handler
+  returns via the cleanup tail (sub_803A7B8 + sub_803BC7C(0)). On a zero result, the cleanup is run directly. Entry
+  0 of dword_804982C is NULL (no case 0). Callers must preserve r4-r7; the dispatcher clobbers r0-r3, r8-r12, lr
+  and the c/v flags.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Thumb-side jump-table dispatcher that calls sub_803AFC2(0),
-  tail-dispatches on its nonzero return through a 5-entry Thumb function table, and otherwise falls through
-  to sub_803A7B8 + sub_803BC7C(0).
+  tail-dispatches on its nonzero return through a 5-entry Thumb function table, and otherwise falls through to sub_803A7B8
+  + sub_803BC7C(0).
 
-  Earlier reading by a model, judged not quite right: Calls submenu_chipSelectCursorMove with r0 = 0.
-  If that returns with Z clear, it calls the handler at dword_804982C[r0] (entries 1 to 5). On both paths
-  it then calls sub_803A7B8 and submenu_drawOverlayFrameTiles_803BC7C with r0 = 0.
+  Earlier reading by a model, judged not quite right: Calls submenu_chipSelectCursorMove with r0 = 0. If that returns
+  with Z clear, it calls the handler at dword_804982C[r0] (entries 1 to 5). On both paths it then calls sub_803A7B8
+  and submenu_drawOverlayFrameTiles_803BC7C with r0 = 0.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: submenu_handleInputAndDraw_8049808.
@@ -33,8 +31,8 @@ details: 'r0 is forced to 0 before calling sub_803AFC2 (a guest-side query). On 
   if Z is clear, then always calls sub_803A7B8 and draws the overlay frame tiles with argument 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler for results
-  1, 3, 4 and 5.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler for results 1, 3, 4
+  and 5.
 
   '
 evidence:
@@ -44,16 +42,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file
-    inbox_farm_old_4.c sub_8049808
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 4' --file inbox_farm_old_4.c
+    sub_8049808
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8049808
 
     ./wf verify --function sub_8049808 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-053933-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-053933-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -74,8 +72,8 @@ evidence:
   reproduce: grep -l '^08049808 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls submenu_chipSelectCursorMove, indexes the dword table at dword_804982C by the returned
-    button value, and calls that handler only when the Z flag is clear, then calls sub_803A7B8 and sub_803BC7C(0).
+  detail: It calls submenu_chipSelectCursorMove, indexes the dword table at dword_804982C by the returned button
+    value, and calls that handler only when the Z flag is clear, then calls sub_803A7B8 and sub_803BC7C(0).
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
@@ -89,63 +87,60 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0:
-    oam@10595 x116, palette@10703 x9, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10595 x840,
-    sound_io@10595 x274, screen@36 x59; return:1: oam@10595 x116, palette@10703 x9, vram_bg@10595 x118,
-    vram_obj@10595 x118, display_io@10595 x840, sound_io@10595 x274, screen@36 x59; skip: oam@10595 x116,
-    palette@10703 x9, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x948, sound_io@10594 x292,
-    screen@36 x59. Screenshots: The patched frames (36, 46, 66, 96) show the NAME EDIT screen with the
-    name field blanked and letter highlights changed, while the baseline shows the name ABC; return:0,
-    return:1 and skip are the same. Verdict hypothesis: The change is on the name-entry screen, which
-    has no chip select on it, so it does not match a chip-select dispatcher; the identical output for
-    every return value adds nothing to the meaning.'
+  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: oam@10595
+    x116, palette@10703 x9, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10595 x840, sound_io@10595 x274,
+    screen@36 x59; return:1: oam@10595 x116, palette@10703 x9, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10595
+    x840, sound_io@10595 x274, screen@36 x59; skip: oam@10595 x116, palette@10703 x9, vram_bg@10595 x118, vram_obj@10595
+    x118, display_io@10594 x948, sound_io@10594 x292, screen@36 x59. Screenshots: The patched frames (36, 46, 66,
+    96) show the NAME EDIT screen with the name field blanked and letter highlights changed, while the baseline
+    shows the name ABC; return:0, return:1 and skip are the same. Verdict hypothesis: The change is on the name-entry
+    screen, which has no chip select on it, so it does not match a chip-select dispatcher; the identical output
+    for every return value adds nothing to the meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8049808 --intervention skip --route menus3 --frames 120
-  result: 'skip: oam@10595 x116, palette@10703 x9, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594
-    x948, sound_io@10594 x292, screen@36 x59'
+  result: 'skip: oam@10595 x116, palette@10703 x9, vram_bg@10595 x118, vram_obj@10595 x118, display_io@10594 x948,
+    sound_io@10594 x292, screen@36 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0; bl submenu_chipSelectCursorMove; beq loc_804981C` skips the table call when Z
-    is set. `lsl r0, r0, #2; ldr r0, [r1,r0]; mov lr, pc; bx r0` calls the word-indexed entry of dword_804982C.
-    Entry 0 is zero and entries 1 to 5 are Thumb function pointers, starting with handleExitSubmenu_803AA24.
-    loc_804981C runs `bl sub_803A7B8`, then `mov r0, #0; bl submenu_drawOverlayFrameTiles_803BC7C`, then
-    returns.'
+  detail: '`mov r0, #0; bl submenu_chipSelectCursorMove; beq loc_804981C` skips the table call when Z is set. `lsl
+    r0, r0, #2; ldr r0, [r1,r0]; mov lr, pc; bx r0` calls the word-indexed entry of dword_804982C. Entry 0 is zero
+    and entries 1 to 5 are Thumb function pointers, starting with handleExitSubmenu_803AA24. loc_804981C runs `bl
+    sub_803A7B8`, then `mov r0, #0; bl submenu_drawOverlayFrameTiles_803BC7C`, then returns.'
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0; bl submenu_chipSelectCursorMove; beq loc_804981C skips the table call. Otherwise
-    r0 is shifted left by 2, loaded from dword_804982C and called with mov lr, pc; bx r0. The table holds
-    0, then handleExitSubmenu_803AA24, battleObj_dispatchSubstate_803AA40, battle_playCursorMoveSfxAndMarkSlot_803ABF4,
-    battle_advanceMoveStep and sub_803AB94. loc_804981C calls sub_803A7B8, then submenu_drawOverlayFrameTiles_803BC7C
-    with r0 = 0. chatbox_dispatchStateHandler_804971C refers to this function.'
+  detail: 'mov r0, #0; bl submenu_chipSelectCursorMove; beq loc_804981C skips the table call. Otherwise r0 is shifted
+    left by 2, loaded from dword_804982C and called with mov lr, pc; bx r0. The table holds 0, then handleExitSubmenu_803AA24,
+    battleObj_dispatchSubstate_803AA40, battle_playCursorMoveSfxAndMarkSlot_803ABF4, battle_advanceMoveStep and
+    sub_803AB94. loc_804981C calls sub_803A7B8, then submenu_drawOverlayFrameTiles_803BC7C with r0 = 0. chatbox_dispatchStateHandler_804971C
+    refers to this function.'
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly sets r0 to 0, calls submenu_chipSelectCursorMove, and on a nonzero result (beq
-    not taken) loads dword_804982C[r0 * 4] and calls it with mov lr, pc and bx r0.
+  detail: The assembly sets r0 to 0, calls submenu_chipSelectCursorMove, and on a nonzero result (beq not taken)
+    loads dword_804982C[r0 * 4] and calls it with mov lr, pc and bx r0.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049808' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both paths reach loc_804981C, which calls sub_803A7B8 and then submenu_drawOverlayFrameTiles_803BC7C
-    with r0 = 0. The table has a zero entry 0 and five handlers.
+  detail: Both paths reach loc_804981C, which calls sub_803A7B8 and then submenu_drawOverlayFrameTiles_803BC7C with
+    r0 = 0. The table has a zero entry 0 and five handlers.
   refs:
   - cport/src/game/asm03_2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_handleInputAndDraw_8049808
-  result: 5 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2 3 17 86; scn_w4m_comm 1 2 38 98
   predictions:
   - when: '1'
@@ -162,8 +157,8 @@ evidence:
     then: calls(sub_803A7B8) >= 1
     round: 2
   - when: '1'
-    then: calls(submenu_drawOverlayFrameTiles_803BC7C) >= 1 and any_arg(submenu_drawOverlayFrameTiles_803BC7C,
-      0, 0)
+    then: calls(submenu_drawOverlayFrameTiles_803BC7C) >= 1 and any_arg(submenu_drawOverlayFrameTiles_803BC7C, 0,
+      0)
     round: 2
 changes:
 - date: '2026-10-11'
@@ -211,12 +206,16 @@ changes:
   where: bn6f 9ce59652
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: submenu_handleInputAndDraw_8049808. Submenu step: runs the cursor move
-    and button check, calls the matching handler (entries 1 to 5 of dword_804982C) if Z is clear, then
-    always calls sub_803A7B8 and draws the overlay frame tiles with argument 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: submenu_handleInputAndDraw_8049808. Submenu step: runs the cursor move and button check,
+    calls the matching handler (entries 1 to 5 of dword_804982C) if Z is clear, then always calls sub_803A7B8 and
+    draws the overlay frame tiles with argument 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3
@@ -257,11 +256,11 @@ signature:
   - 'r2: captures: 40 calls, int 0x0'
   - 'r4: captures: 40 calls, int 0xffff0000, 0xffff0001, 0xffff0010'
   - 'r5: captures: 40 calls, ram eS200A290'
-  - 'model minimax/MiniMax-M3: Captured calls always pass r2/r4/r5; sub_803AFC2 and sub_803BC7C read r2
-    and r5 as arguments.'
+  - 'model minimax/MiniMax-M3: Captured calls always pass r2/r4/r5; sub_803AFC2 and sub_803BC7C read r2 and r5 as
+    arguments.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:0c02eeec2077014b

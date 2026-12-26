@@ -2,26 +2,24 @@ name: commMenu_runStateHandlerAndDraw_812ADFC
 address: '0x0812ADFC'
 kind: function
 status: confirmed
-summary: 'Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Comm-menu frame step: runs the state
-  handler chosen by the byte at r5+2 (link comm step for 0, chatbox event dispatch for 4), then battle_stepWaitForStateRunUpdate,
-  and draws the menu sprite with sprite_drawIfFlagSet_812B504 when eStruct200BC30_getJumpOffset00 returns
-  0.'
+summary: 'Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Comm-menu frame step: runs the state handler chosen
+  by the byte at r5+2 (link comm step for 0, chatbox event dispatch for 4), then battle_stepWaitForStateRunUpdate,
+  and draws the menu sprite with sprite_drawIfFlagSet_812B504 when eStruct200BC30_getJumpOffset00 returns 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: commMenu_runStateHandlerAndDraw_812ADFC.
-  Comm-menu frame step. If the value from eStruct200BC30_getJumpOffset00 is 8 and [r5+2] is nonzero, it
-  advances the link battle frame. It then calls the handler in a table at off_812AE30, indexed by the
-  byte at [r5+2], runs battle_stepWaitForStateRunUpdate, and draws the sprite via sprite_drawIfFlagSet_812B504
-  only when getJumpOffset00 returns 0.
+  Comm-menu frame step. If the value from eStruct200BC30_getJumpOffset00 is 8 and [r5+2] is nonzero, it advances
+  the link battle frame. It then calls the handler in a table at off_812AE30, indexed by the byte at [r5+2], runs
+  battle_stepWaitForStateRunUpdate, and draws the sprite via sprite_drawIfFlagSet_812B504 only when getJumpOffset00
+  returns 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: scene init from fade (state
-  byte 8).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: scene init from fade (state byte 8).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: HandleCommMenu81291E8 is a comm-menu state dispatcher that tail-calls handlers from a jump table,
-    and this function is one of those handlers, so it belongs to the comm menu.
+  detail: HandleCommMenu81291E8 is a comm-menu state dispatcher that tail-calls handlers from a jump table, and
+    this function is one of those handlers, so it belongs to the comm menu.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ADFC|commMenu_runStateHandlerAndDraw_812ADFC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
@@ -33,37 +31,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: The table at off_812AE30 holds link_stepCommState, chatbox_dispatchEventByOffset and battle_initSceneFromFade.
-    The handler is picked by the byte at [r5+2] and called with mov lr, pc and bx r0. These are comm-related
-    handlers, which fits the summary.
+    The handler is picked by the byte at [r5+2] and called with mov lr, pc and bx r0. These are comm-related handlers,
+    which fits the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812ADFC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The byte at [r5+2] is used directly as the offset (ldr r0, [r0, r1]), not scaled by 4. Valid
-    states are therefore byte values 0, 4 and 8, which matches the 4-byte table entries.
+  detail: The byte at [r5+2] is used directly as the offset (ldr r0, [r0, r1]), not scaled by 4. Valid states are
+    therefore byte values 0, 4 and 8, which matches the 4-byte table entries.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The draw call runs only when eStruct200BC30_getJumpOffset00 returns 0, and sprite_drawIfFlagSet_812B504
     draws only when bit 4 of [r5+0x1B] is set. The 'draws when comm mode allows' part is accurate.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The summary omits the conditional sub_803C612 call. It runs only when the jump offset is 8 and
-    [r5+2] is nonzero. Adding it makes the summary complete.
+  detail: The summary omits the conditional sub_803C612 call. It runs only when the jump offset is 8 and [r5+2]
+    is nonzero. Adding it makes the summary complete.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: HandleCommMenu81291E8 is the caller. It is described as tail-calling a handler, but this function
-    calls its handler with a normal call sequence and then keeps running, so the two are not the same
-    pattern.
+  detail: HandleCommMenu81291E8 is the caller. It is described as tail-calling a handler, but this function calls
+    its handler with a normal call sequence and then keeps running, so the two are not the same pattern.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check commMenu_runStateHandlerAndDraw_812ADFC
-  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0; link_battle.b 0 1 2 3 4 5
   predictions:
   - when: u8(r5 + 2) == 4
@@ -80,8 +76,8 @@ evidence:
     then: calls(sprite_drawIfFlagSet_812B504) == 1
     round: 2
 open_questions:
-- The exact meaning of each state in the jump table and the role of the sub_803C612 call are not fully
-  clear from this context.
+- The exact meaning of each state in the jump table and the role of the sub_803C612 call are not fully clear from
+  this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,12 +99,16 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Comm-menu frame step. If the
-    value from eStruct200BC30_getJumpOffset00 is 8 and [r5+2] is nonzero, it advances the link battle
-    frame. It then calls the handler in a table at off_812AE30, indexed by the byte at [r5+2], runs battle_stepWaitForStateRunUpdate,
-    and draws the sprite via sprite_drawIfFlagSet_812B504 only when getJumpOffset00 returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: commMenu_runStateHandlerAndDraw_812ADFC. Comm-menu frame step. If the value from eStruct200BC30_getJumpOffset00
+    is 8 and [r5+2] is nonzero, it advances the link battle frame. It then calls the handler in a table at off_812AE30,
+    indexed by the byte at [r5+2], runs battle_stepWaitForStateRunUpdate, and draws the sprite via sprite_drawIfFlagSet_812B504
+    only when getJumpOffset00 returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812ADFC

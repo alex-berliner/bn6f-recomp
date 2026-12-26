@@ -2,60 +2,58 @@ name: ow_cybercrowOrbitAndHoverStep_80A8C08
 address: '0x080A8C08'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Per-frame update of an overworld Cybercrow:
-  it moves the crow one step along the angle from the player to the crow and holds it 0x140000 (20 pixels)
-  above the player''s height. It can free the map object, and it always updates the sprite.'
+summary: 'Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Per-frame update of an overworld Cybercrow: it moves
+  the crow one step along the angle from the player to the crow and holds it 0x140000 (20 pixels) above the player''s
+  height. It can free the map object, and it always updates the sprite.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08.
-  Moves the Cybercrow one step around the overworld player using the angle from the player to the crow,
-  sets its height to a fixed hover value, and updates its sprite.
+  Moves the Cybercrow one step around the overworld player using the angle from the player to the crow, sets its
+  height to a fixed hover value, and updates its sprite.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless updates are blocked;
-  when its sprite flag check comes up clear; refreshes its sprite priority.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless updates are blocked; when its
+  sprite flag check comes up clear; refreshes its sprite priority.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8C08(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ow_cybercrowDispatchBehavior_80A8B2C selects this handler as one of its per-state behaviours.
-    The callee object_cybercrowOrbitUpdate in the dispatcher list suggests this is the orbit family of
-    behaviour.
+  detail: ow_cybercrowDispatchBehavior_80A8B2C selects this handler as one of its per-state behaviours. The callee
+    object_cybercrowOrbitUpdate in the dispatcher list suggests this is the orbit family of behaviour.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8C08|ow_cybercrowOrbitAndHoverStep_80A8C08'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8C08|ow_cybercrowOrbitAndHoverStep_80A8C08' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: It reads the player object position, computes the angle from the player to the crow with calcAngle_800117C,
-    and adds a cos and sin step scaled by 0x80 to the crow X and Y. It then sets the crow Z to a hover
-    height constant of 0x140000 and calls sprite_update. If the object is hidden it frees it with FreeOverworldMapObject.
+    and adds a cos and sin step scaled by 0x80 to the crow X and Y. It then sets the crow Z to a hover height constant
+    of 0x140000 and calls sprite_update. If the object is hidden it frees it with FreeOverworldMapObject.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function exits early through ow_cybercrowIsUpdateBlocked_80A8DF0 when the object must not
-    update this frame, and it refreshes sprite priority from the z value before sprite_update.
+  detail: The function exits early through ow_cybercrowIsUpdateBlocked_80A8DF0 when the object must not update this
+    frame, and it refreshes sprite priority from the z value before sprite_update.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_cybercrowOrbitAndHoverStep_80A8C08
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 32 34
   predictions:
   - when: calls(calcAngle_800117C) == 1
@@ -67,8 +65,8 @@ evidence:
       0) & 0xff)) * 0x1000) & 0xffffffff)
     round: 2
   - when: calls(calcAngle_800117C) == 1
-    then: arg(calcAngle_800117C, 0) == ((OverworldMapObject(r5).Y - OWPlayerObject.Y) & 0xffffffff) and
-      arg(calcAngle_800117C, 1) == ((OverworldMapObject(r5).X - OWPlayerObject.X) & 0xffffffff)
+    then: arg(calcAngle_800117C, 0) == ((OverworldMapObject(r5).Y - OWPlayerObject.Y) & 0xffffffff) and arg(calcAngle_800117C,
+      1) == ((OverworldMapObject(r5).X - OWPlayerObject.X) & 0xffffffff)
     round: 2
   - when: calls(calcAngle_800117C) == 1
     then: after(OverworldMapObject(r5).Z) == ((OWPlayerObject.Z + 0x140000) & 0xffffffff)
@@ -81,9 +79,9 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm29.c
 open_questions:
-- The sign of the step means the crow may move away from the player rather than around it, so the exact
-  motion pattern is uncertain. The callee checkSubEntryHiddenFlag_8002E04 is only described as a hidden
-  or disabled test, so the free path is not fully clear.
+- The sign of the step means the crow may move away from the player rather than around it, so the exact motion pattern
+  is uncertain. The callee checkSubEntryHiddenFlag_8002E04 is only described as a hidden or disabled test, so the
+  free path is not fully clear.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -96,11 +94,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Moves the Cybercrow one step around
-    the overworld player using the angle from the player to the crow, sets its height to a fixed hover
-    value, and updates its sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Moves the Cybercrow one step around the overworld
+    player using the angle from the player to the crow, sets its height to a fixed hover value, and updates its
+    sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A8C08

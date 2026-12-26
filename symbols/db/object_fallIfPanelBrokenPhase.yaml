@@ -2,59 +2,57 @@ name: object_fallIfPanelBrokenPhase
 address: '0x080B910C'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler for dropping onto a panel: it first sets animation 3, plays sound
-  0x94, sets header flag 0x02 and starts a 5-frame wait. When the wait ends it checks the flags of its
-  panel, sets CurAction according to them and clears the phase.'
-interface: (r5 = battle object header, no args) -> sets CurAction + phase; no return value; flags from
-  PlaySoundEffect/object_getPanelParameters clobbered
-details: 'On phase 0 (phase handler first entry, r5 = battle object) it sets CurPhase=4, CurAnim=3, plays
-  sound effect 0x94, sets oObjectHeader_Flags bit 1, and loads Timer with 5. On later phase ticks it decrements
-  Timer; when it expires it reads the object''s PanelX/PanelY and calls object_getPanelParameters, masking
-  the status word with 0x10010 (panel-broken bit 0x10 plus 0x10000, likely the hole bit). If the masked
-  result equals 0x10010 the object''s CurAction is set to 4 (presumably a falling/disappearing action),
-  otherwise to 0x10, and CurPhase is reset to 0 either way (CurPhaseAndPhaseInitialized zeroed as a halfword,
-  clearing the phase-init flag).
+summary: 'Battle-object phase handler for dropping onto a panel: it first sets animation 3, plays sound 0x94, sets
+  header flag 0x02 and starts a 5-frame wait. When the wait ends it checks the flags of its panel, sets CurAction
+  according to them and clears the phase.'
+interface: (r5 = battle object header, no args) -> sets CurAction + phase; no return value; flags from PlaySoundEffect/object_getPanelParameters
+  clobbered
+details: 'On phase 0 (phase handler first entry, r5 = battle object) it sets CurPhase=4, CurAnim=3, plays sound
+  effect 0x94, sets oObjectHeader_Flags bit 1, and loads Timer with 5. On later phase ticks it decrements Timer;
+  when it expires it reads the object''s PanelX/PanelY and calls object_getPanelParameters, masking the status word
+  with 0x10010 (panel-broken bit 0x10 plus 0x10000, likely the hole bit). If the masked result equals 0x10010 the
+  object''s CurAction is set to 4 (presumably a falling/disappearing action), otherwise to 0x10, and CurPhase is
+  reset to 0 either way (CurPhaseAndPhaseInitialized zeroed as a halfword, clearing the phase-init flag).
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler: plays a sound,
-  waits 5 frames, then branches the object''s action depending on whether its panel is broken or a hole.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler: plays a sound, waits
+  5 frames, then branches the object''s action depending on whether its panel is broken or a hole.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: setting CurAction to 4 if
-  both bits of 0x10010 are set and to 0x10 otherwise (only one call, so only one of the two outcomes);
-  the reading of those flags as intact or broken/a hole.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: setting CurAction to 4 if both bits
+  of 0x10010 are set and to 0x10 otherwise (only one call, so only one of the two outcomes); the reading of those
+  flags as intact or broken/a hole.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: first-entry branch sets CurPhase=4, CurAnim=3 and PlaySoundEffect(0x94), typical of a one-shot
-    phase startup; timer loop 'ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bgt' gates the check for
-    5 frames; object_getPanelParameters result AND 0x10010 compared to 0x10010 selects CurAction=4 vs
-    CurAction=0x10; callees are only PlaySoundEffect and object_getPanelParameters, matching an object
-    idle/fall decision step
+  detail: first-entry branch sets CurPhase=4, CurAnim=3 and PlaySoundEffect(0x94), typical of a one-shot phase startup;
+    timer loop 'ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bgt' gates the check for 5 frames; object_getPanelParameters
+    result AND 0x10010 compared to 0x10010 selects CurAction=4 vs CurAction=0x10; callees are only PlaySoundEffect
+    and object_getPanelParameters, matching an object idle/fall decision step
   refs:
   - bn6f/asm/asm31.s:2014
   - 0x080005CC PlaySoundEffect
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080B910C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_fallIfPanelBrokenPhase
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2 3 6; scn_w4b_r9_c121 1 2 3 6
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
-    then: after(BattleObject(r5).CurAction) == (4 if (result(object_getPanelParameters, 0) & 0x10010)
-      == 0x10010 else 0x10)
+    then: after(BattleObject(r5).CurAction) == (4 if (result(object_getPanelParameters, 0) & 0x10010) == 0x10010
+      else 0x10)
     round: 3
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
     then: calls(object_getPanelParameters) == 1 and arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX
@@ -75,8 +73,8 @@ evidence:
       BattleObject(r5).CurPhase) and calls(object_getPanelParameters) == 0
     round: 3
 open_questions:
-- which object/entity uses this handler (no caller known), so the meaning of actions 4 and 0x10 and of
-  status bit 0x10000 is inferred
+- which object/entity uses this handler (no caller known), so the meaning of actions 4 and 0x10 and of status bit
+  0x10000 is inferred
 - exact meaning of sound 0x94
 sources:
 - wf investigate investigate-20261019-010606
@@ -90,10 +88,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase handler: plays a sound, waits 5 frames, then branches the object''s
-    action depending on whether its panel is broken or a hole.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase handler: plays a sound, waits 5 frames, then branches the object''s action depending
+    on whether its panel is broken or a hole.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B910C

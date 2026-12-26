@@ -2,53 +2,48 @@ name: getChipID_802A54E
 address: '0x0802A54E'
 kind: function
 status: confirmed
-summary: Passes a chip ID through an anti-cheat check (tooManyGigasMegasAntiCheatHappensHere_800B022)
-  and returns either the given ID or the fallback chip ID 0x3785, the fallback coming with a nonzero (Z
-  clear) result.
-details: 'The summary before the check on recorded calls (2026-12-25): Returns the chip ID it was given,
-  unless an anti-cheat check fails. In that case it returns the fallback chip ID 0x3785.
+summary: Passes a chip ID through an anti-cheat check (tooManyGigasMegasAntiCheatHappensHere_800B022) and returns
+  either the given ID or the fallback chip ID 0x3785, the fallback coming with a nonzero (Z clear) result.
+details: 'The summary before the check on recorded calls (2026-12-25): Returns the chip ID it was given, unless
+  an anti-cheat check fails. In that case it returns the fallback chip ID 0x3785.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: every failure reported by
-  the check (Z clear) yields the fallback (only the converse, that a substituted ID comes with Z clear,
-  was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: every failure reported by the check
+  (Z clear) yields the fallback (only the converse, that a substituted ID comes with Z clear, was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine saves r0, calls tooManyGigasMegasAntiCheatHappensHere_800B022 with it, and returns
-    r0 unchanged when the call's result is zero. Otherwise it returns 0x3785.
+  detail: The routine saves r0, calls tooManyGigasMegasAntiCheatHappensHere_800B022 with it, and returns r0 unchanged
+    when the call's result is zero. Otherwise it returns 0x3785.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Nine chip-related callers, including custMenuSomeHandler_8028B74, customScreen_confirmPlaceChip
-    and classifyActiveChipElements_8028E4C, use this routine to get a chip ID. Several of them work with
-    the chip select screen and the battle chip icons.
+  detail: Nine chip-related callers, including custMenuSomeHandler_8028B74, customScreen_confirmPlaceChip and classifyActiveChipElements_8028E4C,
+    use this routine to get a chip ID. Several of them work with the chip select screen and the battle chip icons.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getChipID_802A54E' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: custMenuSomeHandler_8028B74 calls it right before it fetches the chip script, so the ID it returns
-    is the one used for the chip text display.
+  detail: custMenuSomeHandler_8028B74 calls it right before it fetches the chip script, so the ID it returns is
+    the one used for the chip text display.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getChipID_802A54E
-  result: 4 predictions held on every call that met their condition (12 different calls from 12 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c12_1 399; scn_n_r11_ai3 1; scn_r3_boss1 1; scn_r4_boss1 3; scn_r4_boss3 1; scn_r4_boss4
-    1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 399; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1;
-    story8 1
+  result: 4 predictions held on every call that met their condition (12 different calls from 12 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c12_1 399; scn_n_r11_ai3 1; scn_r3_boss1 1; scn_r4_boss1 3; scn_r4_boss3 1; scn_r4_boss4 1; scn_st_r11_gs
+    1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 399; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
     then: out(r0) == r0 or out(r0) == 0x3785
@@ -64,8 +59,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What tooManyGigasMegasAntiCheatHappensHere_800B022 actually checks is not in the context. Only its Z
-  flag result is known. Also unknown is why 0x3785 is the fallback value.
+- What tooManyGigasMegasAntiCheatHappensHere_800B022 actually checks is not in the context. Only its Z flag result
+  is known. Also unknown is why 0x3785 is the fallback value.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -74,8 +69,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the chip ID it was given, unless an anti-cheat check fails. In that case it returns
-    the fallback chip ID 0x3785.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the chip ID it was given, unless an anti-cheat check fails. In that case it returns the fallback
+    chip ID 0x3785.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

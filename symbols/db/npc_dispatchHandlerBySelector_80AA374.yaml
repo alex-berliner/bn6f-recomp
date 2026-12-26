@@ -2,79 +2,75 @@ name: npc_dispatchHandlerBySelector_80AA374
 address: '0x080AA374'
 kind: function
 status: confirmed
-summary: 'Proposed name: npc_dispatchHandlerBySelector_80AA374. Per-frame state dispatcher for an overworld
-  object, selected by CurState (offset 8 of the object in r5): state 0 sets up the Copy Bot work area,
-  moves to state 4 and also runs the timed-sequence tick on that same frame; state 4 runs the tick alone.'
+summary: 'Proposed name: npc_dispatchHandlerBySelector_80AA374. Per-frame state dispatcher for an overworld object,
+  selected by CurState (offset 8 of the object in r5): state 0 sets up the Copy Bot work area, moves to state 4
+  and also runs the timed-sequence tick on that same frame; state 4 runs the tick alone.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: npc_dispatchHandlerBySelector_80AA374.
-  Reads the selector byte at offset 8 of a record in r5, uses it as a byte offset into a table of handler
-  addresses, and calls that handler, restoring the saved registers afterwards.
+  Reads the selector byte at offset 8 of a record in r5, uses it as a byte offset into a table of handler addresses,
+  and calls that handler, restoring the saved registers afterwards.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 8 releases the overworld
-  object.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 8 releases the overworld object.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80AA374(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the byte at record+8, uses it as an offset into the table at off_80AA388, and calls
-    the handler found there, restoring r4 to r7 and lr afterwards.
+  detail: It loads the byte at record+8, uses it as an offset into the table at off_80AA388, and calls the handler
+    found there, restoring r4 to r7 and lr afterwards.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its listed caller is npc_clearOverworldNpcStateWord_8004702, an overworld NPC routine, which
-    suggests the table belongs to NPC state handling.
+  detail: Its listed caller is npc_clearOverworldNpcStateWord_8004702, an overworld NPC routine, which suggests
+    the table belongs to NPC state handling.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA374|npc_dispatchHandlerBySelector_80AA374'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA374|npc_dispatchHandlerBySelector_80AA374' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: One of its three handlers, sub_80AA394, is described as initialising a CopyBot work area, so
-    the table may serve CopyBot-related objects rather than plain NPCs.
+  detail: One of its three handlers, sub_80AA394, is described as initialising a CopyBot work area, so the table
+    may serve CopyBot-related objects rather than plain NPCs.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the table base from off_80AA384, reads the selector with ldrb r1,[r5,#8],
-    loads the handler with ldr r0,[r0,r1], and calls it with mov lr,pc and bx r0. The pop then restores
-    r4-r7 and returns.
+  detail: The assembly loads the table base from off_80AA384, reads the selector with ldrb r1,[r5,#8], loads the
+    handler with ldr r0,[r0,r1], and calls it with mov lr,pc and bx r0. The pop then restores r4-r7 and returns.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80AA374' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The jump table holds three handler addresses. Two of them, copyBot_initWorkArea_80AA394 and
-    overworldObject_tickTimedSequence_80AA402, are named callees, so the dispatch targets are already
-    identified. The caller npc_clearOverworldNpcStateWord_8004702 supports the npc prefix.
+  detail: The jump table holds three handler addresses. Two of them, copyBot_initWorkArea_80AA394 and overworldObject_tickTimedSequence_80AA402,
+    are named callees, so the dispatch targets are already identified. The caller npc_clearOverworldNpcStateWord_8004702
+    supports the npc prefix.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check npc_dispatchHandlerBySelector_80AA374
-  result: 4 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 413; beastsp_r2a 1 2 3; story5 1 2 3
   predictions:
   - when: u8(r5 + 8) == 0
-    then: calls(copyBot_initWorkArea_80AA394) == 1 and calls(overworldObject_tickTimedSequence_80AA402)
-      == 1
+    then: calls(copyBot_initWorkArea_80AA394) == 1 and calls(overworldObject_tickTimedSequence_80AA402) == 1
     round: 2
   - when: u8(r5 + 8) == 0
     then: arg(copyBot_initWorkArea_80AA394, 5) == r5
@@ -83,13 +79,13 @@ evidence:
     then: after(u8(r5 + 8)) == 4
     round: 2
   - when: u8(r5 + 8) == 4
-    then: calls(overworldObject_tickTimedSequence_80AA402) == 1 and calls(copyBot_initWorkArea_80AA394)
-      == 0 and calls(npc_releaseOverworldObject_80AA4B8) == 0
+    then: calls(overworldObject_tickTimedSequence_80AA402) == 1 and calls(copyBot_initWorkArea_80AA394) == 0 and
+      calls(npc_releaseOverworldObject_80AA4B8) == 0
     round: 2
 readable_c: cport/src/game/asm29.c
 open_questions:
-- 'The owning subsystem is unclear: the caller points to overworld NPCs and one handler points to CopyBot.
-  The handler table''s role is not confirmed.'
+- 'The owning subsystem is unclear: the caller points to overworld NPCs and one handler points to CopyBot. The handler
+  table''s role is not confirmed.'
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -110,11 +106,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: npc_dispatchHandlerBySelector_80AA374. Reads the selector byte at offset
-    8 of a record in r5, uses it as a byte offset into a table of handler addresses, and calls that handler,
-    restoring the saved registers afterwards.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: npc_dispatchHandlerBySelector_80AA374. Reads the selector byte at offset 8 of a record in
+    r5, uses it as a byte offset into a table of handler addresses, and calls that handler, restoring the saved
+    registers afterwards.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80AA374

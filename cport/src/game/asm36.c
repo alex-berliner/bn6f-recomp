@@ -4256,7 +4256,7 @@ Next camera_checkLinkEndSync(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8131150 ── */
+/* ── link_tickModeResultAndDelay_8131150 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4; Rec_update_link_event_object_obj *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_8131150;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4395,8 +4395,8 @@ static void update_link_event_object(u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32
     }
 }
 
-/* sub_8131150(r3, r4, r6, r8, r9, r11, r12); r4-r7 are preserved */
-Next sub_8131150(void) {
+/* link_tickModeResultAndDelay_8131150(r3, r4, r6, r8, r9, r11, r12); r4-r7 are preserved */
+Next link_tickModeResultAndDelay_8131150(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     update_link_event_object(R3, R4, R6, R8, R9, R11, R12);
     R4 = savedR4;
@@ -8354,11 +8354,11 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0_initAreaScen
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sub_811AE7C_result_initAreaScene;
-/* register form: generated wrapper: sub_811AE7C has no typed C interface yet */
+/* register form: generated wrapper: gfx_queueSlotIconsAndSetEntryByte_811AE7C has no typed C interface yet */
 static inline call_sub_811AE7C_result_initAreaScene call_sub_811AE7C_initAreaScene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_811AE7C);
+    GUEST_CALL(gfx_queueSlotIconsAndSetEntryByte_811AE7C);
     return (call_sub_811AE7C_result_initAreaScene){ R4, R5, R6, R7 };
 }
 
@@ -8413,7 +8413,7 @@ Next initAreaScene(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8132764 ── */
+/* ── object_dispatchByStateByte48_8132764 ── */
 /* Byte offset into the handler jump table, stored in the object at +0x48.
  * The table entries are 4-byte Thumb code addresses (with the +1 bit set). */
 #define OBJECT_HANDLER_SLOT 0x48
@@ -8432,8 +8432,8 @@ static void dispatch_object_handler(Rec_dispatch_object_handler_object_2 *object
     call_handler_address(handler, slot_offset);
 }
 
-/* sub_8132764(r5 = object) -> handler's results; flags come from the handler. */
-Next sub_8132764(void) {
+/* object_dispatchByStateByte48_8132764(r5 = object) -> handler's results; flags come from the handler. */
+Next object_dispatchByStateByte48_8132764(void) {
     dispatch_object_handler(G(Rec_dispatch_object_handler_object_2, R5));
     RETURN_TO_CALLER();
 }
@@ -8441,15 +8441,15 @@ Next sub_8132764(void) {
 /* ── menu_queueSlotIconThenSetState4_813278C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_811AE7C_result;
-/* register form: generated wrapper: sub_811AE7C has no typed C interface yet */
+/* register form: generated wrapper: gfx_queueSlotIconsAndSetEntryByte_811AE7C has no typed C interface yet */
 static inline call_sub_811AE7C_result call_sub_811AE7C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_811AE7C);
+    GUEST_CALL(gfx_queueSlotIconsAndSetEntryByte_811AE7C);
     return (call_sub_811AE7C_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Call sub_811AE7C(0, 1), then set the byte at base + 0x48 to 4.
+/* Call gfx_queueSlotIconsAndSetEntryByte_811AE7C(0, 1), then set the byte at base + 0x48 to 4.
  * Returns 0x48, the offset the original leaves in r0. */
 u32 set_state_byte_after_call(SubMenu *base) {
     call_sub_811AE7C(0, 1);
@@ -8458,7 +8458,7 @@ u32 set_state_byte_after_call(SubMenu *base) {
 }
 
 /* menu_queueSlotIconThenSetState4_813278C(r5 = base) -> r0 = 0x48, r1 = 4; flags as set by the final MOVS r0, #0x48.
- * C and V are left by sub_811AE7C, since MOVS (immediate) doesn't change them. */
+ * C and V are left by gfx_queueSlotIconsAndSetEntryByte_811AE7C, since MOVS (immediate) doesn't change them. */
 Next menu_queueSlotIconThenSetState4_813278C(void) {
     R0 = set_state_byte_after_call(G(SubMenu, R5));
     R1 = 4;
@@ -8527,11 +8527,11 @@ static inline call_sub_81328D0_result call_sub_81328D0(void) {
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_sub_811AE7C_result_sub_81327B0;
-/* register form: generated wrapper: sub_811AE7C has no typed C interface yet */
+/* register form: generated wrapper: gfx_queueSlotIconsAndSetEntryByte_811AE7C has no typed C interface yet */
 static inline call_sub_811AE7C_result_sub_81327B0 call_sub_811AE7C_sub_81327B0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_811AE7C);
+    GUEST_CALL(gfx_queueSlotIconsAndSetEntryByte_811AE7C);
     return (call_sub_811AE7C_result_sub_81327B0){ R3, R4, R5, R6, R7 };
 }
 

@@ -2,25 +2,25 @@ name: aiAttack_elementStepWaitForFrame_80F2290
 address: '0x080F2290'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_elementStepWaitForFrame_80F2290. Runs one two-part step of an element
-  attack. On the first pass (attack element byte 0) it sets that byte to 4, sets animation 0x20 and switches
-  a linked object to action 4; on later passes it updates a second linked object and reads the current
-  animation frame''s flags, leaving the element bytes and animation unchanged while flag 0x80 is not set.'
+summary: 'Proposed name: aiAttack_elementStepWaitForFrame_80F2290. Runs one two-part step of an element attack.
+  On the first pass (attack element byte 0) it sets that byte to 4, sets animation 0x20 and switches a linked object
+  to action 4; on later passes it updates a second linked object and reads the current animation frame''s flags,
+  leaving the element bytes and animation unchanged while flag 0x80 is not set.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_elementStepWaitForFrame_80F2290.
-  Runs one step of an element attack: on the first pass it sets the attack element to 4, sets the animation
-  to 0x20 and switches the sub-object to action 4; on later passes it waits until the current frame has
-  flag 0x80, then clears the animation and sets the hit element to 4.
+  Runs one step of an element attack: on the first pass it sets the attack element to 4, sets the animation to 0x20
+  and switches the sub-object to action 4; on later passes it waits until the current frame has flag 0x80, then
+  clears the animation and sets the hit element to 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: then clears the animation;
-  writes the halfword 4 over the element bytes (hit element 4, attack element 0).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: then clears the animation; writes the
+  halfword 4 over the element bytes (hit element 4, attack element 0).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_callHitElementHandler dispatches to one of two element-specific handlers based on the
-    AI attack hit element byte, and this function is one of those handlers.
+  detail: battle_callHitElementHandler dispatches to one of two element-specific handlers based on the AI attack
+    hit element byte, and this function is one of those handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2290|aiAttack_elementStepWaitForFrame_80F2290'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -31,29 +31,28 @@ evidence:
     for the 0x80 flag before clearing the animation and setting the hit element to 4.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is 0, the code stores 4 into it, writes 0x20 to CurAnim and calls sub_80C02CA
-    on ExtraVars+0x18. That matches a first-pass switch to action 4.
+  detail: When AttackElement is 0, the code stores 4 into it, writes 0x20 to CurAnim and calls sub_80C02CA on ExtraVars+0x18.
+    That matches a first-pass switch to action 4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2290' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On later passes it calls sprite_getFrameParameters and tests bit 0x80. It returns early if the
-    bit is clear, so it waits for a frame flag. When the bit is set it clears CurAnim and stores 4 into
-    HitElement, which is the move-on step.
+  detail: On later passes it calls sprite_getFrameParameters and tests bit 0x80. It returns early if the bit is
+    clear, so it waits for a frame flag. When the bit is set it clears CurAnim and stores 4 into HitElement, which
+    is the move-on step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_callHitElementHandler dispatches to this handler by the hit element byte, which fits
-    the element-attack reading. sub_80DFE28 has no entry, so the frame-related call it makes is not verified.
+  detail: battle_callHitElementHandler dispatches to this handler by the hit element byte, which fits the element-attack
+    reading. sub_80DFE28 has no entry, so the frame-related call it makes is not verified.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_elementStepWaitForFrame_80F2290
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 16 30
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -66,8 +65,8 @@ evidence:
     then: after(BattleObject(arg(sub_80C02CA,0)).CurAction) == 4
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0
-    then: calls(battleObject_setOwnerFieldTwoIfPresent_80DFE28) == 1 and calls(sprite_getFrameParameters)
-      == 1 and calls(sub_80C02CA) == 0
+    then: calls(battleObject_setOwnerFieldTwoIfPresent_80DFE28) == 1 and calls(sprite_getFrameParameters) == 1 and
+      calls(sub_80C02CA) == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and (result(sprite_getFrameParameters,0) & 0x80) == 0
     then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement, BattleObject(r5).CurAnim)
@@ -95,12 +94,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_elementStepWaitForFrame_80F2290. Runs one step of an element
-    attack: on the first pass it sets the attack element to 4, sets the animation to 0x20 and switches
-    the sub-object to action 4; on later passes it waits until the current frame has flag 0x80, then clears
-    the animation and sets the hit element to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_elementStepWaitForFrame_80F2290. Runs one step of an element attack: on the first
+    pass it sets the attack element to 4, sets the animation to 0x20 and switches the sub-object to action 4; on
+    later passes it waits until the current frame has flag 0x80, then clears the animation and sets the hit element
+    to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F2290

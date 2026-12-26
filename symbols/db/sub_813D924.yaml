@@ -2,25 +2,23 @@ name: sub_813D924
 address: '0x0813D924'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_get214Or2BByS200BC50Byte7_813D924. Returns 0x214 if the byte at eS200BC50+7
-  (0x200BC57) is nonzero, and 0x2B if it is zero.'
+summary: 'Proposed name: link_get214Or2BByS200BC50Byte7_813D924. Returns 0x214 if the byte at eS200BC50+7 (0x200BC57)
+  is nonzero, and 0x2B if it is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the byte at offset 7 of eS200BC50. If it is nonzero it returns 0x214, otherwise
-    it returns 0x2b. It has no side effects.
+  detail: The function reads the byte at offset 7 of eS200BC50. If it is nonzero it returns 0x214, otherwise it
+    returns 0x2b. It has no side effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_81465FC, is listed with no description, so the use of the returned id is
-    not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D924|e_pickIdByStateFlag7_813D924' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller, sub_81465FC, is listed with no description, so the use of the returned id is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D924|e_pickIdByStateFlag7_813D924' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'r0 is loaded with 0x214, then ldrb r1, [eS200BC50,#0x7]; tst r1, r1; bne returns, otherwise
-    mov r0, #0x2b. The only listed caller, rfu_initRecord81465FC, stores a result at halfword +6 of its
-    record.'
+  detail: 'r0 is loaded with 0x214, then ldrb r1, [eS200BC50,#0x7]; tst r1, r1; bne returns, otherwise mov r0, #0x2b.
+    The only listed caller, rfu_initRecord81465FC, stores a result at halfword +6 of its record.'
 open_questions:
 - The context does not show what the values 0x214 and 0x2B identify or what the byte at +7 means.
 sources:
@@ -34,5 +32,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns one of two fixed ids, 0x214 or 0x2b,
-  chosen by whether the state byte at offset 7 is set.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one of two fixed ids, 0x214 or 0x2b, chosen
+  by whether the state byte at offset 7 is set.'

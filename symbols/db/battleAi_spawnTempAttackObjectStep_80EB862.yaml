@@ -4,34 +4,33 @@ kind: function
 previous_names:
 - sub_80EB862
 status: confirmed
-summary: 'AI attack step (state 2 of off_80EB788): on its first frame (AttackElement 0) it spawns the
-  temp attack object. It then counts StepTimer down each frame, spawning the attack''s collision region
-  (two for variant 10) and an effect object when the timer is 12.'
+summary: 'AI attack step (state 2 of off_80EB788): on its first frame (AttackElement 0) it spawns the temp attack
+  object. It then counts StepTimer down each frame, spawning the attack''s collision region (two for variant 10)
+  and an effect object when the timer is 12.'
 details: 'Keyed on oAIAttackVars_Unk_01 (r7+1). Unk_01 == 0 (attack start): object_setAnimation(5), sub_8011450,
-  object_setDefaultCounterTime, PlaySoundEffect(0xB0; 0xCE when Unk_03 is 5, 0xB or 6); composes r4 =
-  battle_getSpecialActorSlotIfAiMatches_80EBB78 + sub_80EBAE8 + sub_80EBB34 (shifted fields) and spawn_t1_0x5_tempAttackObject_80B8E30
-  creates the linked attack object at r5+0x4C; object_setFlag1(bit 22), oAIAttackVars_Unk_10 = 0x15 (21-frame
-  fuse), target panel from object_getFrontDirection + PanelX/PanelY, byte_80EBA18 indexed by Unk_03*4,
-  Unk_01 = 4. While the fuse runs: at Unk_10 == 0x10 and Unk_0c != 0 spawns two illusion visual objects
-  via spawnIllusionObject_80E33FA (params 0xFFE0/0x101001E and 0xFFE0/0x1E); the countdown ends the step
-  (Unk_01 = next state).
+  object_setDefaultCounterTime, PlaySoundEffect(0xB0; 0xCE when Unk_03 is 5, 0xB or 6); composes r4 = battle_getSpecialActorSlotIfAiMatches_80EBB78
+  + sub_80EBAE8 + sub_80EBB34 (shifted fields) and spawn_t1_0x5_tempAttackObject_80B8E30 creates the linked attack
+  object at r5+0x4C; object_setFlag1(bit 22), oAIAttackVars_Unk_10 = 0x15 (21-frame fuse), target panel from object_getFrontDirection
+  + PanelX/PanelY, byte_80EBA18 indexed by Unk_03*4, Unk_01 = 4. While the fuse runs: at Unk_10 == 0x10 and Unk_0c
+  != 0 spawns two illusion visual objects via spawnIllusionObject_80E33FA (params 0xFFE0/0x101001E and 0xFFE0/0x1E);
+  the countdown ends the step (Unk_01 = next state).
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-sequence step (state 2 of the
-  AIAttackVars table off_80EB788): plays the attack animation and a variant SFX, composes the spawn parameter
-  and creates the linked temp attack object, then runs the fuse/illusion countdown before ending the step.
+  The summary before the check on recorded calls (2026-12-25): AI attack-sequence step (state 2 of the AIAttackVars
+  table off_80EB788): plays the attack animation and a variant SFX, composes the spawn parameter and creates the
+  linked temp attack object, then runs the fuse/illusion countdown before ending the step.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets animation 5; plays sound
-  0xB0 (0xCE for variants 5, 6 and 11); sets StepTimer to 21; sets AttackElement to 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets animation 5; plays sound 0xB0 (0xCE
+  for variants 5, 6 and 11); sets StepTimer to 21; sets AttackElement to 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the Unk_01 phase split, animation 5 + the 0xB0/0xCE SFX choice, the
-    composed-parameter spawn_t1_0x5_tempAttackObject_80B8E30 call (r4 built from three helpers, lsl 0x10/0x8
-    shifts), the 0x15 fuse, and the 0x10-tick illusion spawns.'
+  detail: 'Body read line by line: the Unk_01 phase split, animation 5 + the 0xB0/0xCE SFX choice, the composed-parameter
+    spawn_t1_0x5_tempAttackObject_80B8E30 call (r4 built from three helpers, lsl 0x10/0x8 shifts), the 0x15 fuse,
+    and the 0x10-tick illusion spawns.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080EB862
@@ -40,23 +39,21 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5, story6,
-    story7, story8, story9'
+  detail: 'Executed by: battles1, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5, story6, story7,
+    story8, story9'
   reproduce: 'grep -l ''^080eb862 '' tools/traces/coverage/*.prof
 
     '
-  result: battles1, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5, story6, story7, story8,
-    story9
+  result: battles1, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleAi_spawnTempAttackObjectStep_80EB862
-  result: 4 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 6 10 22 45; scn_bl_tom 10 50 66; scn_bo_r9_1 10 28 44; scn_st_r11_ed 10; scn_st_r11_gs
     1 2 6 10 22; scn_st_r11_ke 10; story8 1 2 6 10 22
   predictions:
@@ -69,8 +66,8 @@ evidence:
       == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 12
-    then: calls(object_spawnCollisionRegion) == (2 if AIAttackVars(r7).AttackVariant == 10 else 1) and
-      calls(spawn_t1_0x0_EffectObject) == 1
+    then: calls(object_spawnCollisionRegion) == (2 if AIAttackVars(r7).AttackVariant == 10 else 1) and calls(spawn_t1_0x0_EffectObject)
+      == 1
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer != 12
     then: calls(object_spawnCollisionRegion) == 0
@@ -92,9 +89,13 @@ changes:
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-sequence step (state 2 of the AIAttackVars table off_80EB788): plays the attack
-    animation and a variant SFX, composes the spawn parameter and creates the linked temp attack object,
-    then runs the fuse/illusion countdown before ending the step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-sequence step (state 2 of the AIAttackVars table off_80EB788): plays the attack animation and
+    a variant SFX, composes the spawn parameter and creates the linked temp attack object, then runs the fuse/illusion
+    countdown before ending the step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

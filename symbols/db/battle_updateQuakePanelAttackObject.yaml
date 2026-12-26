@@ -2,54 +2,51 @@ name: battle_updateQuakePanelAttackObject
 address: '0x080BF07A'
 kind: function
 status: confirmed
-summary: 'Update handler for a quake-style battle attack object: it starts animation 0xC and a frame timer,
-  and when the timer is 4 (if Param4 is 0) it spawns a dimming collision region with its element on its
-  panel, shakes the camera, spawns an extra effect object and plays SFX 0xC3. Once the timer passes 60
-  it moves to phase 8.'
+summary: 'Update handler for a quake-style battle attack object: it starts animation 0xC and a frame timer, and
+  when the timer is 4 (if Param4 is 0) it spawns a dimming collision region with its element on its panel, shakes
+  the camera, spawns an extra effect object and plays SFX 0xC3. Once the timer passes 60 it moves to phase 8.'
 interface: (r5 = battle object) -> updates oBattleObject_CurAnim/Timer/PhaseInitialized; sets CurPhaseAndPhaseInitialized
   = 8 when done
 details: 'On first invocation it sets the object''s anim to 0xC, clears the timer, and flags itself initialized.
-  Four frames later, if oBattleObject_Param4 is 0, it loads a per-alliance pointer from the two-entry
-  table at byte_80BF0F0 (values 0x0405FF82 / 0x0405FF81) and passes it with r1=2, r3=0, r4=1 to sub_80E2FE8,
-  whose returned byte it ORs with 0x10 (a dimming/darken flag). It then spawns a dimming collision region
-  at the object''s PanelX/PanelY carrying the object''s Element and DamageAndStaminaDamageCounterDisabler
-  fields, triggers a camera shake of magnitude 3 for 30 frames, spawns a kind-0xA ExtraVars object with
-  ExtraVars=3 and constant 0x12300, and plays sound 0xC3. Afterwards it only increments oBattleObject_Timer
-  and, once it exceeds 0x3C, sets the phase to 8 to terminate the object.
+  Four frames later, if oBattleObject_Param4 is 0, it loads a per-alliance pointer from the two-entry table at byte_80BF0F0
+  (values 0x0405FF82 / 0x0405FF81) and passes it with r1=2, r3=0, r4=1 to sub_80E2FE8, whose returned byte it ORs
+  with 0x10 (a dimming/darken flag). It then spawns a dimming collision region at the object''s PanelX/PanelY carrying
+  the object''s Element and DamageAndStaminaDamageCounterDisabler fields, triggers a camera shake of magnitude 3
+  for 30 frames, spawns a kind-0xA ExtraVars object with ExtraVars=3 and constant 0x12300, and plays sound 0xC3.
+  Afterwards it only increments oBattleObject_Timer and, once it exceeds 0x3C, sets the phase to 8 to terminate
+  the object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Update handler for a battle attack object
-  that, 4 frames in, spawns an element-marked dimming collision region on its panel, shakes the camera,
-  spawns an extra effect object, plays SFX 0xC3, and ends after 60 frames.
+  The summary before the check on recorded calls (2026-12-25): Update handler for a battle attack object that, 4
+  frames in, spawns an element-marked dimming collision region on its panel, shakes the camera, spawns an extra
+  effect object, plays SFX 0xC3, and ends after 60 frames.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc init block: mov r0,#0xc; strb r0,[r5,#oBattleObject_CurAnim]; sets PhaseInitialized=4 on
-    first run; bl object_spawnDimmingCollisionRegion receives PanelX, PanelY, Element, Z, DamageAndStaminaDamageCounterDisabler
-    from r5; post-call: ldrb r1,[r0]; mov r2,#0x10; orr r1,r2; strb r1,[r0] sets a dim/darken flag; bl
-    camera_initShakeEffect_80302a8 with r0=3, r1=0x1e (magnitude 3, 30 frames) and PlaySoundEffect(0xC3);
-    timer loop: strh after add r0,#1; cmp r0,#0x3c ble -> strh r0=8 into CurPhaseAndPhaseInitialized to
-    end'
+  detail: 'loc init block: mov r0,#0xc; strb r0,[r5,#oBattleObject_CurAnim]; sets PhaseInitialized=4 on first run;
+    bl object_spawnDimmingCollisionRegion receives PanelX, PanelY, Element, Z, DamageAndStaminaDamageCounterDisabler
+    from r5; post-call: ldrb r1,[r0]; mov r2,#0x10; orr r1,r2; strb r1,[r0] sets a dim/darken flag; bl camera_initShakeEffect_80302a8
+    with r0=3, r1=0x1e (magnitude 3, 30 frames) and PlaySoundEffect(0xC3); timer loop: strh after add r0,#1; cmp
+    r0,#0x3c ble -> strh r0=8 into CurPhaseAndPhaseInitialized to end'
   refs:
   - bn6f/asm/asm31.s:15118
   - 0x080005CC PlaySoundEffect
   - 0x080E11E0 battle_spawnExtraVarsObject
   - 0x080302A8 camera_initShakeEffect_80302a8
   reproduce: python3 tools/asmcat.py 0x080BF07A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateQuakePanelAttackObject
-  result: 9 predictions held on every call that met their condition (19 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (19 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 5 14 15 181; scn_c12_1 4 13 15 182; scn_w4b_r9_c121 1 2 4 5 13 14 15 181 182
   predictions:
   - when: '1'
@@ -68,8 +65,8 @@ evidence:
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer + 1
     round: 2
   - when: calls(object_spawnDimmingCollisionRegion) == 1
-    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 3 and
-      arg(camera_initShakeEffect_80302a8, 1) == 30
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 3 and arg(camera_initShakeEffect_80302a8,
+      1) == 30
     round: 2
   - when: '1'
     then: calls(battle_spawnExtraVarsObject) == calls(object_spawnDimmingCollisionRegion)
@@ -86,8 +83,7 @@ evidence:
 open_questions:
 - Which specific in-game attack this belongs to (sound 0xC3 and constant 0x12300 are not identified)
 - What sub_80E2FE8 does with the table pointers 0x0405FF82/0x0405FF81 and which byte's bit 0x10 it sets
-- The meaning of oBattleObject_Param4=0 as a precondition and of the ExtraVars value 3 for the kind-0xA
-  object
+- The meaning of oBattleObject_Param4=0 as a precondition and of the ExtraVars value 3 for the kind-0xA object
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -100,11 +96,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Update handler for a battle attack object that, 4 frames in, spawns an element-marked
-    dimming collision region on its panel, shakes the camera, spawns an extra effect object, plays SFX
-    0xC3, and ends after 60 frames.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Update handler for a battle attack object that, 4 frames in, spawns an element-marked dimming collision
+    region on its panel, shakes the camera, spawns an extra effect object, plays SFX 0xC3, and ends after 60 frames.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF07A

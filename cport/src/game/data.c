@@ -120,7 +120,7 @@ Next npc_stepCutsceneMotionFloorZero_8061422(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8061B6C ── */
+/* ── npc_initCutsceneStepAndDecay_8061B6C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8061B6C;
 /* register form: generated wrapper: sub_809F904 has no typed C interface yet */
@@ -142,8 +142,8 @@ static void set_cutscene_params_and_update(u32 r5) {
     call_sub_809F904_sub_8061B6C(r5);
 }
 
-/* sub_8061B6C(r5) -> r0, nz, c (all as left by sub_809F904) */
-Next sub_8061B6C(void) {
+/* npc_initCutsceneStepAndDecay_8061B6C(r5) -> r0, nz, c (all as left by sub_809F904) */
+Next npc_initCutsceneStepAndDecay_8061B6C(void) {
     /* the original's shift that builds 0x8000 clears C before the call */
     cpu.c = 0;
     set_cutscene_params_and_update(R5);

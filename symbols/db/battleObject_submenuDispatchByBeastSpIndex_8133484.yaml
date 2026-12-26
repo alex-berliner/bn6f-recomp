@@ -4,45 +4,43 @@ kind: function
 previous_names:
 - sub_8133484
 status: confirmed
-summary: 'Per-frame handler of the Beast-SP submenu: byte 3 of the submenu state at r5 chooses a step
-  handler (0: input and scripts, 4: mode handler, 8: state dispatch). It then redraws the folder and chips,
-  calls the helper that clears the background if the menu is closed, and runs the helper at 81353F0 twice,
-  with (5, 0) and with first argument 6.'
-interface: '(r0 = BattleObject self ptr, r1 = AIData ptr, r2 = index/state word, r5 = Toolkit ptr (r10
-  convention), lr = return) -> r0 = Beast-SP index (0x40) ; side effects: calls submenu/folder render,
-  calls sub_81353F0 twice with handler indices 5 and 6'
-details: "- Tail of caller (lr=0x081333ac) suggests this is called from the per-frame BattleObject main\
-  \ loop (sub_81333AC region). Entry r0/r1 match the Beast-SP \"beastsp_*\" snapshots (entry AIData pointer\
-  \ 0x02001c04, r0==&code+1 = 0x08133485 i.e. Thumb address of the function).\n  - First dispatch: reads\
-  \ r5+0x03 (the Beast-SP index inside the AIData struct) via `ldrb r1, [r5,#3]`, then loads a 4-entry\
-  \ Thumb function pointer table at off_81334B8 (`sub_81334C8+1`, `sub_8133540+1`, `sub_81335EC+1`, `sub_8133770+1`)\
-  \ and `bx`'s into the selected handler. r0 and r5 are live across the bx. This is the classic GBA \"\
-  switch on AIData.Unk_03\" dispatcher pattern.\n  - After the dispatched handler returns, sequentially:\n\
-  \      * bl battleObject_submenuRenderFolderAndChips_81341A0 (with r5/r10 still loaded)\n      * bl\
-  \ submenu_clearBgIfClosed_8134594\n      * bl object_resolveTableEntryByIndex_8134538\n      * bl sub_81353DC\
-  \ (the fixed-arg wrapper for sub_81348DC)\n      * bl sub_81353F0 with r0=5,r1=0 (likely sub_81348DC's\
-  \ \"draw/init\" entry)\n      * bl sub_81353F0 with r0=6,r1=1 (likely the per-turn update entry)\n \
-  \ - The exit r0==0x40 (= Beast-SP \"beast out\" code) is the canonical return value when a Beast-SP\
-  \ card is held; the callers test for it. So this function returns whether the Beast-SP is currently\
-  \ active.\n  - epilogue uses `pop {pc}` (not lr), so this is a `void`/caller-restore function from the\
-  \ toolchain's POV: it really returns via POP, not a `bx lr`.\n\nThe summary before the check on recorded\
-  \ calls (2026-12-25): Beast-SP submenu jump table dispatcher: picks one of four sub-handlers from the\
-  \ AIData's Beast-SP index, then chains submenu/folder/AI init and runs the turn handler.\n\nRead from\
-  \ the code, not shown by the recorded calls tested on 2026-12-25: the fourth step handler (Beast-SP\
-  \ text, byte value 12); the second argument 1 in the (6, 1) call of the helper at 81353F0.\n"
+summary: 'Per-frame handler of the Beast-SP submenu: byte 3 of the submenu state at r5 chooses a step handler (0:
+  input and scripts, 4: mode handler, 8: state dispatch). It then redraws the folder and chips, calls the helper
+  that clears the background if the menu is closed, and runs the helper at 81353F0 twice, with (5, 0) and with first
+  argument 6.'
+interface: '(r0 = BattleObject self ptr, r1 = AIData ptr, r2 = index/state word, r5 = Toolkit ptr (r10 convention),
+  lr = return) -> r0 = Beast-SP index (0x40) ; side effects: calls submenu/folder render, calls sub_81353F0 twice
+  with handler indices 5 and 6'
+details: "- Tail of caller (lr=0x081333ac) suggests this is called from the per-frame BattleObject main loop (sub_81333AC\
+  \ region). Entry r0/r1 match the Beast-SP \"beastsp_*\" snapshots (entry AIData pointer 0x02001c04, r0==&code+1\
+  \ = 0x08133485 i.e. Thumb address of the function).\n  - First dispatch: reads r5+0x03 (the Beast-SP index inside\
+  \ the AIData struct) via `ldrb r1, [r5,#3]`, then loads a 4-entry Thumb function pointer table at off_81334B8\
+  \ (`sub_81334C8+1`, `sub_8133540+1`, `sub_81335EC+1`, `sub_8133770+1`) and `bx`'s into the selected handler. r0\
+  \ and r5 are live across the bx. This is the classic GBA \"switch on AIData.Unk_03\" dispatcher pattern.\n  -\
+  \ After the dispatched handler returns, sequentially:\n      * bl battleObject_submenuRenderFolderAndChips_81341A0\
+  \ (with r5/r10 still loaded)\n      * bl submenu_clearBgIfClosed_8134594\n      * bl object_resolveTableEntryByIndex_8134538\n\
+  \      * bl sub_81353DC (the fixed-arg wrapper for sub_81348DC)\n      * bl sub_81353F0 with r0=5,r1=0 (likely\
+  \ sub_81348DC's \"draw/init\" entry)\n      * bl sub_81353F0 with r0=6,r1=1 (likely the per-turn update entry)\n\
+  \  - The exit r0==0x40 (= Beast-SP \"beast out\" code) is the canonical return value when a Beast-SP card is held;\
+  \ the callers test for it. So this function returns whether the Beast-SP is currently active.\n  - epilogue uses\
+  \ `pop {pc}` (not lr), so this is a `void`/caller-restore function from the toolchain's POV: it really returns\
+  \ via POP, not a `bx lr`.\n\nThe summary before the check on recorded calls (2026-12-25): Beast-SP submenu jump\
+  \ table dispatcher: picks one of four sub-handlers from the AIData's Beast-SP index, then chains submenu/folder/AI\
+  \ init and runs the turn handler.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the fourth step handler (Beast-SP text, byte value 12); the second argument 1 in the (6, 1) call of the helper\
+  \ at 81353F0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r1, [r5,#3]` reads the 4th byte of an AIData-like record (offset 0x03 == `Unk_03`,
-    the Beast-SP index, since `r5` here is the AIData pointer that came in as r1=0x02001c04 in the snapshots
-    and is moved to r5 by the caller). - 4-entry jump table off_81334B8 mapped from indices 0..3; standard
-    GBA Thumb `ldr r0,[r0,r1]; bx r0` pattern. - Captured calls all show identical entry (r0=func+1, r1=0x0c=AIData,
-    r2=0, r3=0x02001c04) and identical exit r0=0x40, indicating the dispatcher is re-entered every frame
-    during Beast-SP and the Beast-SP flag is propagated out. - sub_81353F0 is called twice with consecutive
-    handler indices 5/6, matching the "init" + "per-turn" AI/handler pair used elsewhere in the Beast-SP
-    code (sub_81348DC is the worker). - `pop {pc}` shows the function was actually entered via a tail-call
-    (lr saved to stack then popped) — so the real entry is one instruction earlier in sub_81333AC; this
-    is the body of a per-Beast-SP update frame.'
+  detail: '- `ldrb r1, [r5,#3]` reads the 4th byte of an AIData-like record (offset 0x03 == `Unk_03`, the Beast-SP
+    index, since `r5` here is the AIData pointer that came in as r1=0x02001c04 in the snapshots and is moved to
+    r5 by the caller). - 4-entry jump table off_81334B8 mapped from indices 0..3; standard GBA Thumb `ldr r0,[r0,r1];
+    bx r0` pattern. - Captured calls all show identical entry (r0=func+1, r1=0x0c=AIData, r2=0, r3=0x02001c04) and
+    identical exit r0=0x40, indicating the dispatcher is re-entered every frame during Beast-SP and the Beast-SP
+    flag is propagated out. - sub_81353F0 is called twice with consecutive handler indices 5/6, matching the "init"
+    + "per-turn" AI/handler pair used elsewhere in the Beast-SP code (sub_81348DC is the worker). - `pop {pc}` shows
+    the function was actually entered via a tail-call (lr saved to stack then popped) — so the real entry is one
+    instruction earlier in sub_81333AC; this is the body of a per-Beast-SP update frame.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08133484
@@ -58,14 +56,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_submenuDispatchByBeastSpIndex_8133484
-  result: 6 predictions held on every call that met their condition (14 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (14 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 20 21; beastsp_r2b 1 2 21 22; beastsp_r6 1 2 37 38 165 166
   predictions:
   - when: u8(r5 + 3) == 0
@@ -84,15 +81,13 @@ evidence:
     then: calls(submenu_clearBgIfClosed_8134594) == 1
     round: 2
   - when: '1'
-    then: calls(battle_aiRunTurnHandler_81353F0) == 2 and arg(battle_aiRunTurnHandler_81353F0, 0) == 5
-      and arg(battle_aiRunTurnHandler_81353F0, 1) == 0 and any_arg(battle_aiRunTurnHandler_81353F0, 0,
-      6)
+    then: calls(battle_aiRunTurnHandler_81353F0) == 2 and arg(battle_aiRunTurnHandler_81353F0, 0) == 5 and arg(battle_aiRunTurnHandler_81353F0,
+      1) == 0 and any_arg(battle_aiRunTurnHandler_81353F0, 0, 6)
     round: 2
 open_questions:
-- The exact role of each of the four dispatched handlers (sub_81334C8 / 8133540 / 81335EC / 8133770) —
-  they probably correspond to Mega/Heat/Aqua/Elec/Beast-SP cards, but we only have 4 slots and Beast-SP
-  spans multiple elements. Reading r5+0x03 in more call sites and cross-referencing the AIData.Unk_03
-  enum would settle it.
+- The exact role of each of the four dispatched handlers (sub_81334C8 / 8133540 / 81335EC / 8133770) — they probably
+  correspond to Mega/Heat/Aqua/Elec/Beast-SP cards, but we only have 4 slots and Beast-SP spans multiple elements.
+  Reading r5+0x03 in more call sites and cross-referencing the AIData.Unk_03 enum would settle it.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -105,8 +100,12 @@ changes:
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Beast-SP submenu jump table dispatcher: picks one of four sub-handlers from the AIData''s
-    Beast-SP index, then chains submenu/folder/AI init and runs the turn handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Beast-SP submenu jump table dispatcher: picks one of four sub-handlers from the AIData''s Beast-SP index,
+    then chains submenu/folder/AI init and runs the turn handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

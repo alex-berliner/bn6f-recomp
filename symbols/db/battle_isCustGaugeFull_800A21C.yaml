@@ -5,32 +5,30 @@ previous_names:
 - sub_800A21C
 - battle_shouldPlayDeathAnim_800A21C
 status: confirmed
-summary: Returns 1 when the custom gauge is at its 0x4000 maximum and the battle is not over, otherwise
-  0; the gauge is read when neither the time-stop nor the battle-over check reports true.
+summary: Returns 1 when the custom gauge is at its 0x4000 maximum and the battle is not over, otherwise 0; the gauge
+  is read when neither the time-stop nor the battle-over check reports true.
 interface: () -> r0 = 1 if the custom gauge is full, else 0
-details: 'Calls battle_isTimeStop and battle_isBattleOver, then compares GetCustGauge with 0x4000, the
-  maximum SetCustGauge / AddCustGauge clamp to. The 0x4000 it compares against is the gauge value, not
-  an animation state. Callers (battle_dispatchNextPhase and two similar flow steps) pause the battle and
-  switch the flow state to 0x14 when it returns 1.
+details: 'Calls battle_isTimeStop and battle_isBattleOver, then compares GetCustGauge with 0x4000, the maximum SetCustGauge
+  / AddCustGauge clamp to. The 0x4000 it compares against is the gauge value, not an animation state. Callers (battle_dispatchNextPhase
+  and two similar flow steps) pause the battle and switch the flow state to 0x14 when it returns 1.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns 1 when the custom gauge is at its
-  0x4000 maximum and the battle is running (not time-stopped, not over); otherwise 0.
+  The summary before the check on recorded calls (2026-12-25): Returns 1 when the custom gauge is at its 0x4000
+  maximum and the battle is running (not time-stopped, not over); otherwise 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 when the battle
-  is time-stopped.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 when the battle is time-stopped.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl battle_isTimeStop` then `bne loc_800A23A` → on time-stop, r0 = 0 is returned (time-stop
-    case at 0x800A23A loads r0 with 0). - `bl battle_isBattleOver` then `tst r0, r0` + `bne loc_800A23A`
-    → on non-zero r0 (battle over), returns 0. - `bl sub_801DFE4` then `ldr r1, dword_800A240 // =0x4000`
-    and `cmp r0, r1` `bne loc_800A23A` → equality with 0x4000 is required. - Success path: `mov r0, #1`
-    then `pop {pc}` returns 1; fall-through failure path at loc_800A23A `mov r0, #0` `pop {pc}` returns
-    0. - dword_800A240 lives right after the function (`.word 0x4000`), used only by this cmp.'
+  detail: '- `bl battle_isTimeStop` then `bne loc_800A23A` → on time-stop, r0 = 0 is returned (time-stop case at
+    0x800A23A loads r0 with 0). - `bl battle_isBattleOver` then `tst r0, r0` + `bne loc_800A23A` → on non-zero r0
+    (battle over), returns 0. - `bl sub_801DFE4` then `ldr r1, dword_800A240 // =0x4000` and `cmp r0, r1` `bne loc_800A23A`
+    → equality with 0x4000 is required. - Success path: `mov r0, #1` then `pop {pc}` returns 1; fall-through failure
+    path at loc_800A23A `mov r0, #0` `pop {pc}` returns 0. - dword_800A240 lives right after the function (`.word
+    0x4000`), used only by this cmp.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0800A21C
@@ -46,10 +44,10 @@ evidence:
   result: battlesweep, beastsp
 - method: assembly-reading
   date: '2026-10-20'
-  detail: 'eStruct2035280+0x20 is the custom gauge: ClearCustGauge (confirmed) zeroes it, SetCustGauge
-    clamps what it stores there to 0x4000, battle_fillCustGauge fills it with SetCustGauge(0x4000), and
-    battle_dispatchNextPhase adds 13 to it each frame the battle is not time-stopped. The function reads
-    that field through GetCustGauge and tests == 0x4000.'
+  detail: 'eStruct2035280+0x20 is the custom gauge: ClearCustGauge (confirmed) zeroes it, SetCustGauge clamps what
+    it stores there to 0x4000, battle_fillCustGauge fills it with SetCustGauge(0x4000), and battle_dispatchNextPhase
+    adds 13 to it each frame the battle is not time-stopped. The function reads that field through GetCustGauge
+    and tests == 0x4000.'
   refs:
   - bn6f/asm/asm00_1.s:16265
   - bn6f/asm/asm00_1.s:11915
@@ -59,14 +57,13 @@ evidence:
   result: cmp r0, 0x4000 on the custom gauge; callers PauseBattle and set state 0x14
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_isCustGaugeFull_800A21C
-  result: 5 predictions held on every call that met their condition (9 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 953; beastsp_r2b 1 3274 6495; scn_vm_1 1 2 600 601; scn_w4b_r2_m7_idle 1
   predictions:
   - when: calls(GetCustGauge) > 0
@@ -106,11 +103,15 @@ changes:
   where: bn6f abfc4a89
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 when the custom gauge is at its 0x4000 maximum and the battle is running (not
-    time-stopped, not over); otherwise 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 when the custom gauge is at its 0x4000 maximum and the battle is running (not time-stopped, not
+    over); otherwise 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 related:
 - ClearCustGauge
 - SetCustGauge

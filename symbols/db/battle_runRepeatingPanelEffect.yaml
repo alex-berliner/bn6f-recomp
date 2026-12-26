@@ -2,40 +2,38 @@ name: battle_runRepeatingPanelEffect
 address: '0x080E2F8C'
 kind: function
 status: confirmed
-summary: 'Battle-object update that repeats a visual effect over a list of panels: each time Timer runs
-  out it reloads Timer from Timer2, counts Param2 down, and spawns the effect picked by Param1 on the
-  panel packed in the byte at object offset 0x60+Param2 (low 3 bits column, high nibble row), at the object''s
-  Z, playing a sound if the effect''s table entry has one. When Timer runs out with Param2 already 0,
-  the object goes to the destroy state.'
-interface: (r0 = object base pointer r5, battle object) -> r0 = destroyed/unchanged; sets object state
-  to CUR_STATE_DESTROY when repeats exhausted
-details: 'Counts down oBattleObject_Timer; on reaching zero it reloads the period from oBattleObject_Timer2
-  and decrements oBattleObject_Param2, the repeat counter. Each tick it reads a byte from table byte_80E2F48
-  at offset Param1*2: the high nibble is the panel column and the low 3 bits the row, which it converts
-  via object_getCoordinatesForPanels and passes to spawn_t1_0x0_EffectObject together with the Z height
-  from oBattleObject_Z. The second byte of the table entry (at [r7,#1]) is a sound-effect ID played if
-  nonzero. When Param2 underflows (bmi), the object''s CurState is set to CUR_STATE_DESTROY, ending the
-  effect.
+summary: 'Battle-object update that repeats a visual effect over a list of panels: each time Timer runs out it reloads
+  Timer from Timer2, counts Param2 down, and spawns the effect picked by Param1 on the panel packed in the byte
+  at object offset 0x60+Param2 (low 3 bits column, high nibble row), at the object''s Z, playing a sound if the
+  effect''s table entry has one. When Timer runs out with Param2 already 0, the object goes to the destroy state.'
+interface: (r0 = object base pointer r5, battle object) -> r0 = destroyed/unchanged; sets object state to CUR_STATE_DESTROY
+  when repeats exhausted
+details: 'Counts down oBattleObject_Timer; on reaching zero it reloads the period from oBattleObject_Timer2 and
+  decrements oBattleObject_Param2, the repeat counter. Each tick it reads a byte from table byte_80E2F48 at offset
+  Param1*2: the high nibble is the panel column and the low 3 bits the row, which it converts via object_getCoordinatesForPanels
+  and passes to spawn_t1_0x0_EffectObject together with the Z height from oBattleObject_Z. The second byte of the
+  table entry (at [r7,#1]) is a sound-effect ID played if nonzero. When Param2 underflows (bmi), the object''s CurState
+  is set to CUR_STATE_DESTROY, ending the effect.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update that periodically
-  spawns a t1 effect on a panel (stored in the object at offset 0xC0) with a fixed Z height, optionally
-  playing a sound from a Param1-indexed table, repeating Param2 times before destroying the object.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update that periodically spawns a t1
+  effect on a panel (stored in the object at offset 0xC0) with a fixed Z height, optionally playing a sound from
+  a Param1-indexed table, repeating Param2 times before destroying the object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: which sound is played is that
-  effect''s sound (only whether a sound is played was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: which sound is played is that effect''s
+  sound (only whether a sound is played was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'Timer/Timer2 reload pattern plus ''sub r0,#1; bmi'' on Param2 shows a timed loop with Param2
-    as repeat count and destroy on exhaustion (asm 2-12, 35-37); lsr #4 / lsl 0x1d+lsr 0x1d splits a packed
-    byte into column/row nibbles fed to object_getCoordinatesForPanels; spawn_t1_0x0_EffectObject is called
-    with the converted coordinates, Z, and table-selected value, matching a panel effect spawn; The [r7,#1]
-    byte gates a PlaySoundEffect call, so each table entry is {packed panel byte, sound id}, hence Param1*2
-    indexing; Route context ''battlesweep'' and effect-type-0 spawn fit an on-panel visual effect generator'
+  detail: 'Timer/Timer2 reload pattern plus ''sub r0,#1; bmi'' on Param2 shows a timed loop with Param2 as repeat
+    count and destroy on exhaustion (asm 2-12, 35-37); lsr #4 / lsl 0x1d+lsr 0x1d splits a packed byte into column/row
+    nibbles fed to object_getCoordinatesForPanels; spawn_t1_0x0_EffectObject is called with the converted coordinates,
+    Z, and table-selected value, matching a panel effect spawn; The [r7,#1] byte gates a PlaySoundEffect call, so
+    each table entry is {packed panel byte, sound id}, hence Param1*2 indexing; Route context ''battlesweep'' and
+    effect-type-0 spawn fit an on-panel visual effect generator'
   refs:
   - bn6f/asm/asm31.s:92310
   - 0x080E2F74 sub_80E2F74
@@ -43,24 +41,23 @@ evidence:
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080E2F8C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The summary''s ''type-0 effect on a fixed field panel'' and ''repeats'' framing, plus the table
-    description, agree with the code (Param2 decrement/bmi, Timer reload, CUR_STATE_DESTROY at loc_80E2FD6).
-    However, the byte loaded via `mov r7, #0x60; add r7, r7, r5` is from the object itself at offset 0xC0,
-    not from byte_80E2F48; byte_80E2F48 is only used for the sound-effect byte at `ldrb r4, [r7]`, indexed
-    by Param1*2. Also `spawn_t1_0x0_EffectObject` takes panel x,y,not type-0, and the Param1-indexed table
-    doesn''t drive the panel.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The summary''s
+    ''type-0 effect on a fixed field panel'' and ''repeats'' framing, plus the table description, agree with the
+    code (Param2 decrement/bmi, Timer reload, CUR_STATE_DESTROY at loc_80E2FD6). However, the byte loaded via `mov
+    r7, #0x60; add r7, r7, r5` is from the object itself at offset 0xC0, not from byte_80E2F48; byte_80E2F48 is
+    only used for the sound-effect byte at `ldrb r4, [r7]`, indexed by Param1*2. Also `spawn_t1_0x0_EffectObject`
+    takes panel x,y,not type-0, and the Param1-indexed table doesn''t drive the panel.; run wf investigate investigate-20261018-182231;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runRepeatingPanelEffect
-  result: 7 predictions held on every call that met their condition (16 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (16 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 19; scn_c11_1 1; scn_c12_1 1 2 28; scn_n_r4_ai18 1 2 55; scn_pa_r9_2 1 2 28; scn_w4b_r9_c121
     1 2 3 28
   predictions:
@@ -68,16 +65,16 @@ evidence:
     then: calls(spawn_t1_0x0_EffectObject) == 1
     round: 2
   - when: BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(spawn_t1_0x0_EffectObject)
-      == 0 and unchanged(BattleObject(r5).Param2, BattleObject(r5).CurState)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(spawn_t1_0x0_EffectObject) == 0
+      and unchanged(BattleObject(r5).Param2, BattleObject(r5).CurState)
     round: 2
   - when: BattleObject(r5).Timer == 0 and BattleObject(r5).Param2 > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer2 and after(BattleObject(r5).Param2)
-      == BattleObject(r5).Param2 - 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer2 and after(BattleObject(r5).Param2) == BattleObject(r5).Param2
+      - 1
     round: 2
   - when: BattleObject(r5).Timer == 0 and BattleObject(r5).Param2 > 0
-    then: arg(object_getCoordinatesForPanels, 0) == (u8(r5 + 0x60 + BattleObject(r5).Param2 - 1) & 7)
-      and arg(object_getCoordinatesForPanels, 1) == (u8(r5 + 0x60 + BattleObject(r5).Param2 - 1) >> 4)
+    then: arg(object_getCoordinatesForPanels, 0) == (u8(r5 + 0x60 + BattleObject(r5).Param2 - 1) & 7) and arg(object_getCoordinatesForPanels,
+      1) == (u8(r5 + 0x60 + BattleObject(r5).Param2 - 1) >> 4)
     round: 2
   - when: BattleObject(r5).Timer == 0 and BattleObject(r5).Param2 > 0
     then: arg(spawn_t1_0x0_EffectObject, 4) == u8(0x80E2F48 + 2 * BattleObject(r5).Param1) and arg(spawn_t1_0x0_EffectObject,
@@ -93,15 +90,14 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Exact meaning of each byte_80E2F48 entry (which Param1 values are used by which attacks) and what effect
-  type 0 renders
+- Exact meaning of each byte_80E2F48 entry (which Param1 values are used by which attacks) and what effect type
+  0 renders
 - Whether the sound byte's full 8 bits are the ID or it is packed too
 - 'The summary''s ''type-0 effect on a fixed field panel'' and ''repeats'' framing, plus the table description,
-  agree with the code (Param2 decrement/bmi, Timer reload, CUR_STATE_DESTROY at loc_80E2FD6). However,
-  the byte loaded via `mov r7, #0x60; add r7, r7, r5` is from the object itself at offset 0xC0, not from
-  byte_80E2F48; byte_80E2F48 is only used for the sound-effect byte at `ldrb r4, [r7]`, indexed by Param1*2.
-  Also `spawn_t1_0x0_EffectObject` takes panel x,y,not type-0, and the Param1-indexed table doesn''t drive
-  the panel.'
+  agree with the code (Param2 decrement/bmi, Timer reload, CUR_STATE_DESTROY at loc_80E2FD6). However, the byte
+  loaded via `mov r7, #0x60; add r7, r7, r5` is from the object itself at offset 0xC0, not from byte_80E2F48; byte_80E2F48
+  is only used for the sound-effect byte at `ldrb r4, [r7]`, indexed by Param1*2. Also `spawn_t1_0x0_EffectObject`
+  takes panel x,y,not type-0, and the Param1-indexed table doesn''t drive the panel.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -114,11 +110,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update that periodically spawns a t1 effect on a panel (stored in the object
-    at offset 0xC0) with a fixed Z height, optionally playing a sound from a Param1-indexed table, repeating
-    Param2 times before destroying the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update that periodically spawns a t1 effect on a panel (stored in the object at offset 0xC0)
+    with a fixed Z height, optionally playing a sound from a Param1-indexed table, repeating Param2 times before
+    destroying the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2F8C

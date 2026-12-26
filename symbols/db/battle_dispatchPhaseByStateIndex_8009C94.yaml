@@ -3,21 +3,20 @@ address: '0x08009C94'
 kind: function
 status: confirmed
 summary: 'Battle state handler that runs the current battle phase: it calls the routine selected by BattleState
-  PhaseIndex, a byte offset into a 10-entry table (including 0 init, 8 phase dispatch, 12 outcome resolution,
-  20 fade out).'
+  PhaseIndex, a byte offset into a 10-entry table (including 0 init, 8 phase dispatch, 12 outcome resolution, 20
+  fade out).'
 interface: (r5 = battle state struct) -> void; the handler is called through mov lr,pc; bx
 details: 'Indexes off_8009CA8 with oBattleState_PhaseIndex: battle_initBattlePhase, sub_8009D78, battle_dispatchPhaseHandler,
-  battle_resolveBattleOutcome, battle_dispatchStatePhase, battle_fadeOutPhase, three NULL entries and
-  sub_8009F8A. It is the 10th entry of the table off_8007B50, whose other entries mostly point to battle_runBattlePhase_8009158.
+  battle_resolveBattleOutcome, battle_dispatchStatePhase, battle_fadeOutPhase, three NULL entries and sub_8009F8A.
+  It is the 10th entry of the table off_8007B50, whose other entries mostly point to battle_runBattlePhase_8009158.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle state handler that calls the phase
-  routine selected by the byte oBattleState_PhaseIndex of the battle state (10-entry table, empty slots
-  NULL).
+  The summary before the check on recorded calls (2026-12-25): Battle state handler that calls the phase routine
+  selected by the byte oBattleState_PhaseIndex of the battle state (10-entry table, empty slots NULL).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 state phase handler; 16
-  state phase dispatch; 36 navi text script.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 state phase handler; 16 state phase
+  dispatch; 36 navi text script.
 
   '
 evidence:
@@ -25,8 +24,7 @@ evidence:
   date: '2026-12-04'
   detail: 'push {lr}; ldr r1,off_8009CA4 (=off_8009CA8); ldrb r0,[r5,#oBattleState_PhaseIndex]; ldr r1,[r1,r0];
     mov lr,pc; bx r1; pop {pc}. off_8009CA8: battle_initBattlePhase+1, sub_8009D78+1, battle_dispatchPhaseHandler+1,
-    battle_resolveBattleOutcome+1, battle_dispatchStatePhase+1, battle_fadeOutPhase+1, NULL, NULL, NULL,
-    sub_8009F8A+1.'
+    battle_resolveBattleOutcome+1, battle_dispatchStatePhase+1, battle_fadeOutPhase+1, NULL, NULL, NULL, sub_8009F8A+1.'
   refs:
   - bn6f/asm/asm00_1.s:15346
   - bn6f/asm/asm00_1.s:10498 off_8007B50 table entry
@@ -39,27 +37,25 @@ evidence:
   result: 08009c94 24256
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    473865 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). The selected phase routine does RAM-only work (or the table slot is empty)
-    at this frame, so no anchor changes in 120 frames. The entry stays probable. Screenshots were not
-    available in the run directory; the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame 473865 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). The selected
+    phase routine does RAM-only work (or the table slot is empty) at this frame, so no anchor changes in 120 frames.
+    The entry stays probable. Screenshots were not available in the run directory; the verdict rests on the anchor
+    diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function battle_dispatchPhaseByStateIndex_8009C94 --intervention skip --route
-    beastsp_r2
+  reproduce: ./wf intervene --function battle_dispatchPhaseByStateIndex_8009C94 --intervention skip --route beastsp_r2
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_dispatchPhaseByStateIndex_8009C94
-  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 21 22 23 167 168 3634 3635 3671
   predictions:
   - when: BattleState(r5).PhaseIndex == 0
@@ -87,10 +83,14 @@ changes:
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle state handler that calls the phase routine selected by the byte oBattleState_PhaseIndex
-    of the battle state (10-entry table, empty slots NULL).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle state handler that calls the phase routine selected by the byte oBattleState_PhaseIndex of the battle
+    state (10-entry table, empty slots NULL).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8009C94

@@ -2,25 +2,24 @@ name: battle_allocActorAndStartAffine_8026A50
 address: '0x08026A50'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_allocActorAndStartAffine_8026A50. Allocates an actor slot index, stores
-  it in the byte at r5+0xE, sets up an affine transform for that index with X and Y scale 0x40, sets the
-  state word at r5+0 to 4, and returns 0.'
+summary: 'Proposed name: battle_allocActorAndStartAffine_8026A50. Allocates an actor slot index, stores it in the
+  byte at r5+0xE, sets up an affine transform for that index with X and Y scale 0x40, sets the state word at r5+0
+  to 4, and returns 0.'
 interface: u8 sub_8026A50(S20364C0* self /* r5 */); /* returns 0 in r0, sets Z=1 N=0, clobbers r1-r3 */
-details: 'Small state-machine step for an object whose struct pointer arrives in r5 (type S20364C0). It
-  calls sub_802FE48 with no visible arguments, saves the returned byte at self+0x0E (oS20364C0_Unk_0e),
-  then calls sub_802FE7A with r0=0, r1=0x40, r2=0x40 and r3=that same value — the 0x40/0x40 pair looks
-  like size or screen coordinates, and the value in r3 an id/parameter for whatever sub_802FE7A starts.
-  Finally it writes the object''s state word at self+0x00 to 4, so the object''s handler will take the
-  "state 4" branch next tick, and returns 0 (the caller contract shows callers read back r0 and NZCV,
-  all from the trailing "mov r0,#0"). r4-r7 and lr are declared inputs but the body only reads r5; r4-r7
-  are preserved, r0-r3 and the flags are clobbered. The exact game meaning depends on what S20364C0 and
-  the two callees are; the pattern (query value -> remember on object -> kick off helper -> advance state)
-  reads like an NPC/event object preparing an animation, effect or dialogue step.
+details: 'Small state-machine step for an object whose struct pointer arrives in r5 (type S20364C0). It calls sub_802FE48
+  with no visible arguments, saves the returned byte at self+0x0E (oS20364C0_Unk_0e), then calls sub_802FE7A with
+  r0=0, r1=0x40, r2=0x40 and r3=that same value — the 0x40/0x40 pair looks like size or screen coordinates, and
+  the value in r3 an id/parameter for whatever sub_802FE7A starts. Finally it writes the object''s state word at
+  self+0x00 to 4, so the object''s handler will take the "state 4" branch next tick, and returns 0 (the caller contract
+  shows callers read back r0 and NZCV, all from the trailing "mov r0,#0"). r4-r7 and lr are declared inputs but
+  the body only reads r5; r4-r7 are preserved, r0-r3 and the flags are clobbered. The exact game meaning depends
+  on what S20364C0 and the two callees are; the pattern (query value -> remember on object -> kick off helper ->
+  advance state) reads like an NPC/event object preparing an animation, effect or dialogue step.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_allocActorAndStartAffine_8026A50.
-  Allocates an actor slot index, stores it on the object at offset 0x0E, starts an affine transform for
-  that index with size 0x40 by 0x40, sets the object state to 4, and returns 0.
+  Allocates an actor slot index, stores it on the object at offset 0x0E, starts an affine transform for that index
+  with size 0x40 by 0x40, sets the object state to 4, and returns 0.
 
   '
 evidence:
@@ -30,16 +29,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
-    sub_8026A50
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_8026A50
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8026A50
 
     ./wf verify --function sub_8026A50 --snapshots build-snapshots'
-  result: 'captured calls: 13 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    167 out of domain (verify run convert-20261009-003052-verify-2)'
+  result: 'captured calls: 13 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 167 out
+    of domain (verify run convert-20261009-003052-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -60,16 +58,15 @@ evidence:
   reproduce: grep -l '^08026a50 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_allocateActorIndex_802FE48, stores the returned slot index at the
-    object's byte offset 0x0E, then calls sprite_setAffineTransform_802FE7A with that index as its last
-    argument. It ends by writing 4 to the object's state word.
+  detail: The function calls battle_allocateActorIndex_802FE48, stores the returned slot index at the object's byte
+    offset 0x0E, then calls sprite_setAffineTransform_802FE7A with that index as its last argument. It ends by writing
+    4 to the object's state word.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8026A28 dispatches one tick of the same S20364C0 state machine through a jump table, so
-    this function is one state handler in that machine. Its callees name the allocation and affine sprite
-    steps.
+  detail: sub_8026A28 dispatches one tick of the same S20364C0 state machine through a jump table, so this function
+    is one state handler in that machine. Its callees name the allocation and affine sprite steps.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50|battle_allocActorAndStartAffine_8026A50'
@@ -77,8 +74,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C calls battle_allocateActorIndex_802FE48 and stores its returned byte at self plus 0x0E.
-    The callee is described as allocating a free slot index from a bitmap, which matches.
+  detail: The C calls battle_allocateActorIndex_802FE48 and stores its returned byte at self plus 0x0E. The callee
+    is described as allocating a free slot index from a bitmap, which matches.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026A50' bn6f | grep -v '// symdb:'
@@ -97,20 +94,19 @@ evidence:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The meaning of the 0x40 arguments as size is still a guess, since the C does not say what they
-    are. The core behaviour is supported by the code.
+  detail: The meaning of the 0x40 arguments as size is still a guess, since the C does not say what they are. The
+    core behaviour is supported by the code.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_allocActorAndStartAffine_8026A50
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
@@ -118,12 +114,12 @@ evidence:
       0) & 0xFF
     round: 2
   - when: '1'
-    then: calls(sprite_setAffineTransform_802FE7A) == 1 and arg(sprite_setAffineTransform_802FE7A, 3)
-      == result(battle_allocateActorIndex_802FE48, 0)
+    then: calls(sprite_setAffineTransform_802FE7A) == 1 and arg(sprite_setAffineTransform_802FE7A, 3) == result(battle_allocateActorIndex_802FE48,
+      0)
     round: 2
   - when: '1'
-    then: arg(sprite_setAffineTransform_802FE7A, 0) == 0 and arg(sprite_setAffineTransform_802FE7A, 1)
-      == 0x40 and arg(sprite_setAffineTransform_802FE7A, 2) == 0x40
+    then: arg(sprite_setAffineTransform_802FE7A, 0) == 0 and arg(sprite_setAffineTransform_802FE7A, 1) == 0x40 and
+      arg(sprite_setAffineTransform_802FE7A, 2) == 0x40
     round: 2
   - when: '1'
     then: after(u32(r5)) == 4
@@ -141,8 +137,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm03_0.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm03_0.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-14'
@@ -174,12 +170,16 @@ changes:
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_allocActorAndStartAffine_8026A50. Allocates an actor slot index,
-    stores it on the object at offset 0x0E, starts an affine transform for that index with size 0x40 by
-    0x40, sets the object state to 4, and returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_allocActorAndStartAffine_8026A50. Allocates an actor slot index, stores it on the
+    object at offset 0x0E, starts an affine transform for that index with size 0x40 by 0x40, sets the object state
+    to 4, and returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battle
@@ -216,8 +216,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 13 calls, struct eS20364C0'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5d36554bd20f5b29

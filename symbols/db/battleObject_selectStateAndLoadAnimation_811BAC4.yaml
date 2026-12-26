@@ -2,57 +2,54 @@ name: battleObject_selectStateAndLoadAnimation_811BAC4
 address: '0x0811BAC4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_selectStateAndLoadAnimation_811BAC4. Sets up the sprite record in
-  r5: writes 1 to its first byte if its halfword at offset 0xE is 0x90, reloads its palette, sets the
-  animation given by battle_getAdjustedCountFromObject and loads the animation data.'
+summary: 'Proposed name: battleObject_selectStateAndLoadAnimation_811BAC4. Sets up the sprite record in r5: writes
+  1 to its first byte if its halfword at offset 0xE is 0x90, reloads its palette, sets the animation given by battle_getAdjustedCountFromObject
+  and loads the animation data.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_selectStateAndLoadAnimation_811BAC4.
-  Sets the object''s state from its battle-object index (1 if the index equals 0x90, otherwise 0x23),
-  then reloads its palette, animation count and animation data.
+  Sets the object''s state from its battle-object index (1 if the index equals 0x90, otherwise 0x23), then reloads
+  its palette, animation count and animation data.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise writes 0x23 to the
-  first byte.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise writes 0x23 to the first byte.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateStateAndSprite calls it in the per-frame object update, so it refreshes the object's
-    visual state each frame.
+  detail: object_updateStateAndSprite calls it in the per-frame object update, so it refreshes the object's visual
+    state each frame.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BAC4|battleObject_selectStateAndLoadAnimation_811BAC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It subtracts 0x90 from the object index at offset 0xe and stores 1 or 0x23 as the state byte.
-    It then calls sprite_setPaletteFromBattleObject, battle_getAdjustedCountFromObject, sprite_setAnimation
-    and sprite_loadAnimationData, which together set the palette, the animation index and the animation
-    data.
+  detail: It subtracts 0x90 from the object index at offset 0xe and stores 1 or 0x23 as the state byte. It then
+    calls sprite_setPaletteFromBattleObject, battle_getAdjustedCountFromObject, sprite_setAnimation and sprite_loadAnimationData,
+    which together set the palette, the animation index and the animation data.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The index at r5+0xe is reduced by 0x90 and compared to zero. The result picks state 1 or 0x23,
-    which is then stored at the state byte [r5].
+  detail: The index at r5+0xe is reduced by 0x90 and compared to zero. The result picks state 1 or 0x23, which is
+    then stored at the state byte [r5].
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BAC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: After the state is set, the code calls sprite_setPaletteFromBattleObject, then battle_getAdjustedCountFromObject,
-    then sprite_setAnimation, then sprite_loadAnimationData. This is the palette, animation and sprite
-    data reload the summary describes.
+    then sprite_setAnimation, then sprite_loadAnimationData. This is the palette, animation and sprite data reload
+    the summary describes.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sprite_setAnimation and sprite_loadAnimationData are confirmed callees, so the animation reload
-    is well supported. The step sub_811BBB8 is only a hypothesis.
+  detail: sprite_setAnimation and sprite_loadAnimationData are confirmed callees, so the animation reload is well
+    supported. The step sub_811BBB8 is only a hypothesis.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_selectStateAndLoadAnimation_811BAC4
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_program.a 0 1 2; link_program.b 0
   predictions:
   - when: u16(r5 + 0xe) == 0x90
@@ -69,8 +66,8 @@ evidence:
     then: calls(sprite_loadAnimationData) >= 1
     round: 2
 open_questions:
-- The meaning of the 0x90 index bias and of the 1 and 0x23 state values, and what sub_811BBB8 does, are
-  not known from this context.
+- The meaning of the 0x90 index bias and of the 1 and 0x23 state values, and what sub_811BBB8 does, are not known
+  from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -92,11 +89,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_selectStateAndLoadAnimation_811BAC4. Sets the object''s state
-    from its battle-object index (1 if the index equals 0x90, otherwise 0x23), then reloads its palette,
-    animation count and animation data.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_selectStateAndLoadAnimation_811BAC4. Sets the object''s state from its battle-object
+    index (1 if the index equals 0x90, otherwise 0x23), then reloads its palette, animation count and animation
+    data.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_811BAC4

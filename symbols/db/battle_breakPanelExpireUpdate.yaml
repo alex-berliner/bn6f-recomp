@@ -2,56 +2,55 @@ name: battle_breakPanelExpireUpdate
 address: '0x080DC484'
 kind: function
 status: confirmed
-summary: Battle-object handler that on its first frame spawns a break-panel region, breaks the panel at
-  the object's tile, plays sound 0x12E and sets a 16-frame timer; on a later frame with the timer at 1
-  it sets the object to the destroy state.
+summary: Battle-object handler that on its first frame spawns a break-panel region, breaks the panel at the object's
+  tile, plays sound 0x12E and sets a 16-frame timer; on a later frame with the timer at 1 it sets the object to
+  the destroy state.
 interface: (r5 = battle object) -> updates object phase/timer/state; r0 clobbered
 details: 'Uses the standard battle-object layout (oBattleObject_CurPhase, _PanelX, _PanelY, _Timer, _CurStateActionPhaseAndPhaseInitialized).
-  On CurPhase==0 it stores phase 4, calls sub_80DC4DE once, then calls object_breakPanel_dup2 with the
-  object''s panel X/Y to spawn the break-panel animation there, plays sound effect 0x2F+0xFF = 0x12E via
-  PlaySoundEffect, and sets Timer=0x10. On later calls it decrements Timer each frame; when it hits zero
-  it writes CUR_STATE_DESTROY into the combined state/phase field so the engine destroys the object. Effectively
-  a one-shot timed effect tied to a panel break.
+  On CurPhase==0 it stores phase 4, calls sub_80DC4DE once, then calls object_breakPanel_dup2 with the object''s
+  panel X/Y to spawn the break-panel animation there, plays sound effect 0x2F+0xFF = 0x12E via PlaySoundEffect,
+  and sets Timer=0x10. On later calls it decrements Timer each frame; when it hits zero it writes CUR_STATE_DESTROY
+  into the combined state/phase field so the engine destroys the object. Effectively a one-shot timed effect tied
+  to a panel break.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object handler that spawns a break-panel
-  effect on the object''s tile, plays sound 0x12E, waits 16 frames, then destroys the object.
+  The summary before the check on recorded calls (2026-12-25): Battle-object handler that spawns a break-panel effect
+  on the object''s tile, plays sound 0x12E, waits 16 frames, then destroys the object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts a 16-frame timer down
-  (the per-frame decrement; only the start value 16 and the destroy at Timer 1 were tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts a 16-frame timer down (the per-frame
+  decrement; only the start value 16 and the destroy at Timer 1 were tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'strb #4,[r5,#oBattleObject_CurPhase] then bl sub_80DC4DE runs only when CurPhase==0; ldrb PanelX/PanelY
-    + bl object_breakPanel_dup2 spawns the break-panel effect at the object''s tile; mov r0,#0x2f; add
-    r0,#0xff; bl PlaySoundEffect plays SFX 0x12E once at startup; Timer set to 0x10 then decremented with
-    sub r0,#1; bgt, otherwise CUR_STATE_DESTROY is stored'
+    + bl object_breakPanel_dup2 spawns the break-panel effect at the object''s tile; mov r0,#0x2f; add r0,#0xff;
+    bl PlaySoundEffect plays SFX 0x12E once at startup; Timer set to 0x10 then decremented with sub r0,#1; bgt,
+    otherwise CUR_STATE_DESTROY is stored'
   refs:
   - bn6f/asm/asm31.s:78892
   - 0x080005CC PlaySoundEffect
   - 0x0800CA8C object_breakPanel_dup2
   - 0x080DC4DE sub_80DC4DE
   reproduce: python3 tools/asmcat.py 0x080DC484
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_breakPanelExpireUpdate
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_dc_5 1 2 17; scn_w4b_r9_c121 1 3 17 18 35
   predictions:
   - when: BattleObject(r5).CurPhase == 0
-    then: calls(object_breakPanel_dup2) == 1 and arg(object_breakPanel_dup2, 0) == BattleObject(r5).PanelX
-      and arg(object_breakPanel_dup2, 1) == BattleObject(r5).PanelY
+    then: calls(object_breakPanel_dup2) == 1 and arg(object_breakPanel_dup2, 0) == BattleObject(r5).PanelX and arg(object_breakPanel_dup2,
+      1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: calls(battle_breakPanelSpawnRegion) == (BattleObject(r5).CurPhase == 0)
@@ -68,8 +67,8 @@ evidence:
     round: 2
 open_questions:
 - sub_80DC4DE's purpose (object-specific init?) is unknown
-- no known callers, so which battle object/entity uses this handler (e.g. which attack or obstacle spawns
-  it) is unidentified
+- no known callers, so which battle object/entity uses this handler (e.g. which attack or obstacle spawns it) is
+  unidentified
 - exact meaning of phase value 4 in this object's phase table is unconfirmed
 sources:
 - wf investigate investigate-20261019-003606
@@ -83,10 +82,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object handler that spawns a break-panel effect on the object''s tile, plays sound
-    0x12E, waits 16 frames, then destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object handler that spawns a break-panel effect on the object''s tile, plays sound 0x12E, waits
+    16 frames, then destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DC484

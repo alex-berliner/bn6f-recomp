@@ -2,36 +2,33 @@ name: ai_spawnAttackHitboxAtPanel
 address: '0x080ECF00'
 kind: function
 status: confirmed
-summary: 'Spawns an AI attack''s damage hitbox at the target panel (r0 column, r1 row): it takes the panel''s
-  coordinates with Y lowered by 1.0, takes the height from the attacker''s arm attachment point 0x17,
-  and calls object_spawnLinkedType3 with the attack''s damage word and the parameter (r2<<8)|2. The panel
-  column and row registers are preserved.'
-interface: (r0 = panel column, r1 = panel row, r2 = packed arg (r4 = (r2<<8)|2), r5 = attacker battle
-  object, r7 = AI attack vars) -> r0 = result of sub_80C6248 (spawned entity?); no flag use seen
+summary: 'Spawns an AI attack''s damage hitbox at the target panel (r0 column, r1 row): it takes the panel''s coordinates
+  with Y lowered by 1.0, takes the height from the attacker''s arm attachment point 0x17, and calls object_spawnLinkedType3
+  with the attack''s damage word and the parameter (r2<<8)|2. The panel column and row registers are preserved.'
+interface: (r0 = panel column, r1 = panel row, r2 = packed arg (r4 = (r2<<8)|2), r5 = attacker battle object, r7
+  = AI attack vars) -> r0 = result of sub_80C6248 (spawned entity?); no flag use seen
 details: 'Takes a panel column/row pair and converts it to 16.16 screen pixel coordinates via object_getCoordinatesForPanels,
-  then subtracts 1 pixel (0x10000) from y. It reads the attacker battle object (r5) NameID, Alliance and
-  DirectionFlip and calls getBattleArmPositionMaybe with slot 0x17 to get the mirrored (x,y) arm attachment
-  offset; the y offset is shifted into 16.16 (lsl r3,#16). Finally it loads oAIAttackVars_Damage from
-  the attack state at r7 and calls sub_80C6248 with r0 = arm x-offset, r1/r2 = panel screen x/y, r3 =
-  arm y-offset<<16, r6 = damage — almost certainly a hitbox/damage-entity spawner. r5 and r7 are nonstandard
-  (callee-saved) register arguments carried in from the caller; the caller-supplied r2 is packed as (r2<<8)+2
-  into r4, whose role at sub_80C6248 is unclear.
+  then subtracts 1 pixel (0x10000) from y. It reads the attacker battle object (r5) NameID, Alliance and DirectionFlip
+  and calls getBattleArmPositionMaybe with slot 0x17 to get the mirrored (x,y) arm attachment offset; the y offset
+  is shifted into 16.16 (lsl r3,#16). Finally it loads oAIAttackVars_Damage from the attack state at r7 and calls
+  sub_80C6248 with r0 = arm x-offset, r1/r2 = panel screen x/y, r3 = arm y-offset<<16, r6 = damage — almost certainly
+  a hitbox/damage-entity spawner. r5 and r7 are nonstandard (callee-saved) register arguments carried in from the
+  caller; the caller-supplied r2 is packed as (r2<<8)+2 into r4, whose role at sub_80C6248 is unclear.
 
 
-  The summary before the check on recorded calls (2026-12-25): Computes a target panel''s screen position,
-  offsets it by the attacker''s arm attachment (slot 0x17), and spawns the AI attack''s damage entity/hitbox
-  with the attack''s damage value.
+  The summary before the check on recorded calls (2026-12-25): Computes a target panel''s screen position, offsets
+  it by the attacker''s arm attachment (slot 0x17), and spawns the AI attack''s damage entity/hitbox with the attack''s
+  damage value.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_getCoordinatesForPanels directly on entry converts the (r0,r1) panel pair to screen
-    pixels; sub r2,r2,r0 with r0=0x10000 nudges the converted y up by one pixel; getBattleArmPositionMaybe
-    is called with r1=#0x17 and r5 fields NameID/Alliance/DirectionFlip, giving the arm attachment offset;
-    ldr r6,[r7,#oAIAttackVars_Damage] right before bl sub_80C6248 passes the attack's damage to the spawn
-    call; sole caller ai_walkSlashAttackStep is described as dashing to a panel and spawning a hitbox
-    with slash SFX
+  detail: bl object_getCoordinatesForPanels directly on entry converts the (r0,r1) panel pair to screen pixels;
+    sub r2,r2,r0 with r0=0x10000 nudges the converted y up by one pixel; getBattleArmPositionMaybe is called with
+    r1=#0x17 and r5 fields NameID/Alliance/DirectionFlip, giving the arm attachment offset; ldr r6,[r7,#oAIAttackVars_Damage]
+    right before bl sub_80C6248 passes the attack's damage to the spawn call; sole caller ai_walkSlashAttackStep
+    is described as dashing to a panel and spawning a hitbox with slash SFX
   refs:
   - bn6f/asm/asm31.s:113720
   - 0x080ECE18 ai_walkSlashAttackStep
@@ -39,27 +36,26 @@ evidence:
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080C6248 sub_80C6248
   reproduce: python3 tools/asmcat.py 0x080ECF00
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnAttackHitboxAtPanel
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; scn_bl_tom 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnLinkedType3) == 1
     round: 2
   - when: '1'
-    then: arg(object_getCoordinatesForPanels, 0) == r0 and arg(object_getCoordinatesForPanels, 1) == r1
-      and arg(object_spawnLinkedType3, 1) == result(object_getCoordinatesForPanels, 0) and arg(object_spawnLinkedType3,
-      2) == (result(object_getCoordinatesForPanels, 1) - 0x10000) & 0xFFFFFFFF
+    then: arg(object_getCoordinatesForPanels, 0) == r0 and arg(object_getCoordinatesForPanels, 1) == r1 and arg(object_spawnLinkedType3,
+      1) == result(object_getCoordinatesForPanels, 0) and arg(object_spawnLinkedType3, 2) == (result(object_getCoordinatesForPanels,
+      1) - 0x10000) & 0xFFFFFFFF
     round: 2
   - when: '1'
     then: arg(getBattleArmPositionMaybe_8018810, 0) == BattleObject(r5).NameID and arg(getBattleArmPositionMaybe_8018810,
@@ -100,10 +96,14 @@ changes:
   where: bn6f d20a8fa3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes a target panel''s screen position, offsets it by the attacker''s arm attachment
-    (slot 0x17), and spawns the AI attack''s damage entity/hitbox with the attack''s damage value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes a target panel''s screen position, offsets it by the attacker''s arm attachment (slot 0x17), and
+    spawns the AI attack''s damage entity/hitbox with the attack''s damage value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ECF00

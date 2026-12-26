@@ -2,35 +2,33 @@ name: ai_getGridMargins
 address: '0x0813B84C'
 kind: function
 status: confirmed
-summary: 'Gets a 7x7 byte grid from ai_dispatchFromGlobalByte and returns the widths of its empty (all-zero)
-  margins: left, right, top and bottom in r0-r3. It only reads the grid.'
+summary: 'Gets a 7x7 byte grid from ai_dispatchFromGlobalByte and returns the widths of its empty (all-zero) margins:
+  left, right, top and bottom in r0-r3. It only reads the grid.'
 interface: () -> r0 = left margin, r1 = right margin, r2 = top margin, r3 = bottom margin; flags clobbered
-details: 'Calls ai_dispatchFromGlobalByte (dispatching on the global byte at 0x20096D8) and treats r0
-  as a pointer to a 7x7 grid of bytes (49 bytes, one byte per cell). For each of the 7 rows it scans left-to-right
-  counting leading zero cells until the first nonzero byte and keeps the row minimum, giving the left
-  inset; a mirrored right-to-left scan gives the right inset. Two column scans (stride +7 from offset
-  0, and stride -7 from offset 0x2A=42) give the top and bottom insets the same way. Results are stashed
-  in [sp,0x4..0x10] and loaded into r0-r3 at return. Zero bytes are ''empty''; any nonzero byte stops
-  the per-line count, so margins measure how far the shape is inset from each grid edge.
+details: 'Calls ai_dispatchFromGlobalByte (dispatching on the global byte at 0x20096D8) and treats r0 as a pointer
+  to a 7x7 grid of bytes (49 bytes, one byte per cell). For each of the 7 rows it scans left-to-right counting leading
+  zero cells until the first nonzero byte and keeps the row minimum, giving the left inset; a mirrored right-to-left
+  scan gives the right inset. Two column scans (stride +7 from offset 0, and stride -7 from offset 0x2A=42) give
+  the top and bottom insets the same way. Results are stashed in [sp,0x4..0x10] and loaded into r0-r3 at return.
+  Zero bytes are ''empty''; any nonzero byte stops the per-line count, so margins measure how far the shape is inset
+  from each grid edge.
 
 
   The summary before the check on recorded calls (2026-12-25): Measures the empty margins (left/right/top/bottom)
   of the current AI entity''s 7x7 byte grid mask and returns them as four values.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: each 7 if the grid is entirely
-  empty.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each 7 if the grid is entirely empty.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: '813B84C: bl ai_dispatchFromGlobalByte then mov r7,r0 / str r7,[sp] — grid pointer comes from
-    the AI dispatcher; 813B862-813B870: inner loop ldrb r3,[r7,r0], count r2++ until nonzero byte, over
-    7 entries — leading-empty-cell count per line; 813B87C add r7,#7 and 813B8AA add r7,#1: row-major
-    grid, stride 7 — confirms 7x7 byte layout; 813B8C0 add r0,#7 cmp r0,#0x31 and 813B8F0 starting at
-    0x2a: column scans with stride 7 from both ends; 813B908: ldr r0..r3 from [sp,4/8/c/10] then pop —
-    returns the four computed margins in r0-r3'
+  detail: '813B84C: bl ai_dispatchFromGlobalByte then mov r7,r0 / str r7,[sp] — grid pointer comes from the AI dispatcher;
+    813B862-813B870: inner loop ldrb r3,[r7,r0], count r2++ until nonzero byte, over 7 entries — leading-empty-cell
+    count per line; 813B87C add r7,#7 and 813B8AA add r7,#1: row-major grid, stride 7 — confirms 7x7 byte layout;
+    813B8C0 add r0,#7 cmp r0,#0x31 and 813B8F0 starting at 0x2a: column scans with stride 7 from both ends; 813B908:
+    ldr r0..r3 from [sp,4/8/c/10] then pop — returns the four computed margins in r0-r3'
   refs:
   - bn6f/asm/asm37_0.s:168
   - 0x08136318 sub_8136318
@@ -38,35 +36,33 @@ evidence:
   - 0x08136384 sub_8136384
   - 0x0813B790 ai_dispatchFromGlobalByte
   reproduce: python3 tools/asmcat.py 0x0813B84C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_getGridMargins
-  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: out(r0) < 7
-    then: (u8(result(ai_dispatchFromGlobalByte, 0) + out(r0)) | u8(result(ai_dispatchFromGlobalByte, 0)
-      + out(r0) + 7) | u8(result(ai_dispatchFromGlobalByte, 0) + out(r0) + 14) | u8(result(ai_dispatchFromGlobalByte,
-      0) + out(r0) + 21) | u8(result(ai_dispatchFromGlobalByte, 0) + out(r0) + 28) | u8(result(ai_dispatchFromGlobalByte,
+    then: (u8(result(ai_dispatchFromGlobalByte, 0) + out(r0)) | u8(result(ai_dispatchFromGlobalByte, 0) + out(r0)
+      + 7) | u8(result(ai_dispatchFromGlobalByte, 0) + out(r0) + 14) | u8(result(ai_dispatchFromGlobalByte, 0) +
+      out(r0) + 21) | u8(result(ai_dispatchFromGlobalByte, 0) + out(r0) + 28) | u8(result(ai_dispatchFromGlobalByte,
       0) + out(r0) + 35) | u8(result(ai_dispatchFromGlobalByte, 0) + out(r0) + 42)) != 0
     round: 2
   - when: out(r0) > 0
     then: (u8(result(ai_dispatchFromGlobalByte, 0)) | u8(result(ai_dispatchFromGlobalByte, 0) + 7) | u8(result(ai_dispatchFromGlobalByte,
-      0) + 14) | u8(result(ai_dispatchFromGlobalByte, 0) + 21) | u8(result(ai_dispatchFromGlobalByte,
-      0) + 28) | u8(result(ai_dispatchFromGlobalByte, 0) + 35) | u8(result(ai_dispatchFromGlobalByte,
-      0) + 42)) == 0
+      0) + 14) | u8(result(ai_dispatchFromGlobalByte, 0) + 21) | u8(result(ai_dispatchFromGlobalByte, 0) + 28) |
+      u8(result(ai_dispatchFromGlobalByte, 0) + 35) | u8(result(ai_dispatchFromGlobalByte, 0) + 42)) == 0
     round: 2
   - when: out(r1) < 7
-    then: (u8(result(ai_dispatchFromGlobalByte, 0) + 6 - out(r1)) | u8(result(ai_dispatchFromGlobalByte,
-      0) + 13 - out(r1)) | u8(result(ai_dispatchFromGlobalByte, 0) + 20 - out(r1)) | u8(result(ai_dispatchFromGlobalByte,
+    then: (u8(result(ai_dispatchFromGlobalByte, 0) + 6 - out(r1)) | u8(result(ai_dispatchFromGlobalByte, 0) + 13
+      - out(r1)) | u8(result(ai_dispatchFromGlobalByte, 0) + 20 - out(r1)) | u8(result(ai_dispatchFromGlobalByte,
       0) + 27 - out(r1)) | u8(result(ai_dispatchFromGlobalByte, 0) + 34 - out(r1)) | u8(result(ai_dispatchFromGlobalByte,
       0) + 41 - out(r1)) | u8(result(ai_dispatchFromGlobalByte, 0) + 48 - out(r1))) != 0
     round: 2
@@ -75,16 +71,15 @@ evidence:
       0) + 7 * out(r2) + 3) != 0)
     round: 2
   - when: out(r2) > 0
-    then: u32(result(ai_dispatchFromGlobalByte, 0)) == 0 and u32(result(ai_dispatchFromGlobalByte, 0)
-      + 3) == 0
+    then: u32(result(ai_dispatchFromGlobalByte, 0)) == 0 and u32(result(ai_dispatchFromGlobalByte, 0) + 3) == 0
     round: 2
   - when: out(r3) < 7
     then: (u32(result(ai_dispatchFromGlobalByte, 0) + 42 - 7 * out(r3)) != 0) or (u32(result(ai_dispatchFromGlobalByte,
       0) + 45 - 7 * out(r3)) != 0)
     round: 2
   - when: out(r3) > 0
-    then: u32(result(ai_dispatchFromGlobalByte, 0) + 42) == 0 and u32(result(ai_dispatchFromGlobalByte,
-      0) + 45) == 0
+    then: u32(result(ai_dispatchFromGlobalByte, 0) + 42) == 0 and u32(result(ai_dispatchFromGlobalByte, 0) + 45)
+      == 0
     round: 2
   - when: '1'
     then: calls(ai_dispatchFromGlobalByte) == 1
@@ -95,10 +90,10 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- What the 7x7 grid semantically is (attack/collision mask vs. sprite tiles) — would need the ai dispatcher's
-  callee table or the structure at 0x20096D8's target
-- How callers at 0x8136318/0x813633C/0x8136384 consume the four margins (e.g. to offset a hitbox or position
-  a beast-over effect)
+- What the 7x7 grid semantically is (attack/collision mask vs. sprite tiles) — would need the ai dispatcher's callee
+  table or the structure at 0x20096D8's target
+- How callers at 0x8136318/0x813633C/0x8136384 consume the four margins (e.g. to offset a hitbox or position a beast-over
+  effect)
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -111,10 +106,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Measures the empty margins (left/right/top/bottom) of the current AI entity''s 7x7 byte
-    grid mask and returns them as four values.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Measures the empty margins (left/right/top/bottom) of the current AI entity''s 7x7 byte grid mask and returns
+    them as four values.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_813B84C

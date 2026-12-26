@@ -2,23 +2,21 @@ name: chip_renderEntryAndDecrementCounter_801E8CC
 address: '0x0801E8CC'
 kind: function
 status: confirmed
-summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Draws one entry of a chip list:
-  it calls chip_renderListEntry once, passing on the caller''s entry code in r0 and setting r4 to 0.'
-interface: 'void condDecrementByte2By10h(u32 value /*r0*/, State* state /*r5*/); value must already be
-  in r0 and the struct pointer in r5 by the caller (Thumb ABI: r5 is callee-saved, so this is an internal
-  helper relying on r5 being live). Returns r0 and flags encoding which branch was taken.'
-details: "Saves the caller's r0, sets r4 = 0, and calls sub_801E95C (whose result in r0 is\ndiscarded;\
-  \ r0 is restored from the saved copy afterwards). Then:\n- if the caller's r0 was not 0x50, nothing\
-  \ else happens;\n- if it was 0x50 and the byte at state+0xC is non-zero, the byte at state+2 is\n  decremented\
-  \ by 0x10 (wrapping as a u8) and stored back.\nThe function communicates its outcome through both r0\
-  \ and the NZCV flags, which is\nunusual: the caller apparently branches on the flags/r0 left by the\
-  \ final CMP/SUBS.\nFields touched: state+0x2 (u8 counter, decremented by 0x10) and state+0xC (u8 flag\
-  \ /\nenable). 0x50 could be a button mask (e.g. Up|Right in the BN input bit layout) or a\ncomparison\
-  \ constant supplied by the caller; sub_801E95C with r4 = 0 may be an input\nor state-polling helper,\
-  \ but that is unverified.\n\nThe summary before the check on recorded calls (2026-12-25): Proposed name:\
-  \ chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry with r4 set to 0, then if\
-  \ the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts 0x10 from the byte\
-  \ at +2.\n"
+summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Draws one entry of a chip list: it calls chip_renderListEntry
+  once, passing on the caller''s entry code in r0 and setting r4 to 0.'
+interface: 'void condDecrementByte2By10h(u32 value /*r0*/, State* state /*r5*/); value must already be in r0 and
+  the struct pointer in r5 by the caller (Thumb ABI: r5 is callee-saved, so this is an internal helper relying on
+  r5 being live). Returns r0 and flags encoding which branch was taken.'
+details: "Saves the caller's r0, sets r4 = 0, and calls sub_801E95C (whose result in r0 is\ndiscarded; r0 is restored\
+  \ from the saved copy afterwards). Then:\n- if the caller's r0 was not 0x50, nothing else happens;\n- if it was\
+  \ 0x50 and the byte at state+0xC is non-zero, the byte at state+2 is\n  decremented by 0x10 (wrapping as a u8)\
+  \ and stored back.\nThe function communicates its outcome through both r0 and the NZCV flags, which is\nunusual:\
+  \ the caller apparently branches on the flags/r0 left by the final CMP/SUBS.\nFields touched: state+0x2 (u8 counter,\
+  \ decremented by 0x10) and state+0xC (u8 flag /\nenable). 0x50 could be a button mask (e.g. Up|Right in the BN\
+  \ input bit layout) or a\ncomparison constant supplied by the caller; sub_801E95C with r4 = 0 may be an input\n\
+  or state-polling helper, but that is unverified.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry with r4 set to 0, then\
+  \ if the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts 0x10 from the byte at +2.\n"
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -26,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c
-    sub_801E8CC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 5' --file leaves_farm_5.c sub_801E8CC
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_801E8CC
 
     ./wf verify --function sub_801E8CC --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261009-003052-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261009-003052-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,15 +53,14 @@ evidence:
   reproduce: grep -l '^0801e8cc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls chip_renderListEntry with r4 set to 0, then checks whether the entry code
-    passed in r0 equals 0x50. If so and the byte at +0xC is nonzero, it subtracts 0x10 from the byte at
-    +2.
+  detail: The function calls chip_renderListEntry with r4 set to 0, then checks whether the entry code passed in
+    r0 equals 0x50. If so and the byte at +0xC is nonzero, it subtracts 0x10 from the byte at +2.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_801E914, and its only listed callee is chip_renderListEntry, which
-    builds the display line for one chip entry. The chip_ prefix follows from that callee.
+  detail: Its only listed caller is sub_801E914, and its only listed callee is chip_renderListEntry, which builds
+    the display line for one chip entry. The chip_ prefix follows from that callee.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801E8CC|chip_renderEntryAndDecrementCounter_801E8CC'
@@ -72,13 +68,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 5861; null deterministic): return:0:
-    display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG; return:1: display_io@5862 x12, sound_io@5862
-    x2, screen@40 x59 HUNG; skip: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG. Screenshots:
-    Baseline shows the battle screen with the custom gauge in all four shown frames (40, 50, 70, 100).
-    Patched frames show the same screen with a strong red whole-screen colour shift, and the game hangs.
-    Verdict hypothesis: The only visible effect is a whole-screen colour change plus a freeze, which says
-    nothing about decrementing a counter for chip rendering.'
+  detail: 'interventions on menus3 (first executed at game frame 5861; null deterministic): return:0: display_io@5862
+    x12, sound_io@5862 x2, screen@40 x59 HUNG; return:1: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG;
+    skip: display_io@5862 x12, sound_io@5862 x2, screen@40 x59 HUNG. Screenshots: Baseline shows the battle screen
+    with the custom gauge in all four shown frames (40, 50, 70, 100). Patched frames show the same screen with a
+    strong red whole-screen colour shift, and the game hangs. Verdict hypothesis: The only visible effect is a whole-screen
+    colour change plus a freeze, which says nothing about decrementing a counter for chip rendering.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_801E8CC --intervention return:0 --route menus3 --frames 120
@@ -93,29 +88,28 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: After the call, the assembly compares r0 with 0x50 and returns if it differs. It then loads
-    the byte at r5+0xC, returns if zero, and otherwise does ldrb and strb on r5+2 with a subtraction of
-    0x10. The C does the same with LD8, ST8 and the 0x10 subtraction.
+  detail: After the call, the assembly compares r0 with 0x50 and returns if it differs. It then loads the byte at
+    r5+0xC, returns if zero, and otherwise does ldrb and strb on r5+2 with a subtraction of 0x10. The C does the
+    same with LD8, ST8 and the 0x10 subtraction.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The callee is chip_renderListEntry, which builds the display line for one chip entry, so the
-    render-then-conditional-decrement shape fits the name.
+  detail: The callee is chip_renderListEntry, which builds the display line for one chip entry, so the render-then-conditional-decrement
+    shape fits the name.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chip_renderEntryAndDecrementCounter_801E8CC
-  result: 3 predictions held on every call that met their condition (8 different calls from 7 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_pa_r9_3 2 5; scn_w4b_r9_c111 1; scn_w4b_r9_c121
-    1; scn_w4b_r9_c122 1
+  result: 3 predictions held on every call that met their condition (8 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_pa_r9_3 2 5; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122
+    1
   predictions:
   - when: '1'
     then: calls(chip_renderListEntry) == 1
@@ -136,8 +130,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_5.c to cport/src/game/asm00_2_801B9E6.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -157,12 +151,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry
-    with r4 set to 0, then if the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts
-    0x10 from the byte at +2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry with r4 set to
+    0, then if the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts 0x10 from the byte
+    at +2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - chips
@@ -172,8 +170,8 @@ open_questions:
 - What sub_801E95C does with r4 = 0 and why its r0 result is discarded.
 - Whether 0x50 is a key/button mask, a state code, or some other constant.
 - Which subsystem's struct r5 points to (fields +0x2 and +0xC are unknown offsets).
-- Why the function returns its outcome via flags/r0 rather than a plain value; how the actual callers
-  branch on it.
+- Why the function returns its outcome via flags/r0 rather than a plain value; how the actual callers branch on
+  it.
 sources:
 - tools/wf run convert-20261009-003052
 - tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
@@ -208,11 +206,11 @@ signature:
   - 'r2: captures: 1 calls, int 0x0'
   - 'r3: captures: 1 calls, int 0xa3'
   - 'r5: captures: 1 calls, ram byte_2036841'
-  - 'model minimax/MiniMax-M3: r1 r2 r3 in upper but only passed through to callee sub_801E95C which reads
-    them; captured calls confirm all 5 are used'
+  - 'model minimax/MiniMax-M3: r1 r2 r3 in upper but only passed through to callee sub_801E95C which reads them;
+    captured calls confirm all 5 are used'
   - the model kept r1; liveness shows nothing reads them
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:9583da233a9f8c41

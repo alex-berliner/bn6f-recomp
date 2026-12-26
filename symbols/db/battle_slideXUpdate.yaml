@@ -2,74 +2,71 @@ name: battle_slideXUpdate
 address: '0x080D6364'
 kind: function
 status: confirmed
-summary: 'Battle-object update for a horizontally sliding attack: on its first frame (CurPhase 0) it gets
-  XVelocity and Timer from a speed table indexed by Param1, then each frame adds XVelocity to X, follows
-  the panel it is on (setting collision region 1 on entering a new valid panel) and counts Timer down.
-  It enters the destroy state when Timer runs below zero.'
-interface: (r5 = battle object) -> void; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to
-  CUR_STATE_DESTROY on expiry or invalid panel
-details: 'On phase 0 it sets phase 4, looks up a byte via oBattleObject_Alliance from dword_80D63F8 (value
-  7) and indexes byte_80D63E4 by oBattleObject_Param1<<2; the 32-bit entries (0x30000, 0x38000, 0x40000,
-  0x48000, i.e. 3.0–4.5 in 16.16 fixed point) are fed to sub_80D6424 which returns an XVelocity and a
-  frame Timer. Each frame it adds XVelocity to X, and via sub_80D650C detects a panel crossing: it clears
-  the collision region, recomputes PanelX/PanelY from world coords (object_setPanelsFromCoordinates/object_updateCollisionPanels),
-  and either re-registers in region 1 when the panel is valid and PanelX changed, or stays cleared when
-  off-field/invalid. The Timer counts down each frame; when it expires (or sub_80D6544 signals stop),
-  it clears its collision region and switches to CUR_STATE_DESTROY. This matches a short-lived horizontal
-  projectile/hazard that damages via its collision region while crossing panels.
+summary: 'Battle-object update for a horizontally sliding attack: on its first frame (CurPhase 0) it gets XVelocity
+  and Timer from a speed table indexed by Param1, then each frame adds XVelocity to X, follows the panel it is on
+  (setting collision region 1 on entering a new valid panel) and counts Timer down. It enters the destroy state
+  when Timer runs below zero.'
+interface: (r5 = battle object) -> void; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY
+  on expiry or invalid panel
+details: 'On phase 0 it sets phase 4, looks up a byte via oBattleObject_Alliance from dword_80D63F8 (value 7) and
+  indexes byte_80D63E4 by oBattleObject_Param1<<2; the 32-bit entries (0x30000, 0x38000, 0x40000, 0x48000, i.e.
+  3.0–4.5 in 16.16 fixed point) are fed to sub_80D6424 which returns an XVelocity and a frame Timer. Each frame
+  it adds XVelocity to X, and via sub_80D650C detects a panel crossing: it clears the collision region, recomputes
+  PanelX/PanelY from world coords (object_setPanelsFromCoordinates/object_updateCollisionPanels), and either re-registers
+  in region 1 when the panel is valid and PanelX changed, or stays cleared when off-field/invalid. The Timer counts
+  down each frame; when it expires (or sub_80D6544 signals stop), it clears its collision region and switches to
+  CUR_STATE_DESTROY. This matches a short-lived horizontal projectile/hazard that damages via its collision region
+  while crossing panels.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update that slides the object
-  horizontally each frame at a table-driven XVelocity for a fixed Timer, re-registering its collision
-  region (1) on panel crossings and destroying it on expiry or invalid/off-field panel.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update that slides the object horizontally
+  each frame at a table-driven XVelocity for a fixed Timer, re-registering its collision region (1) on panel crossings
+  and destroying it on expiry or invalid/off-field panel.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: enters the destroy state when
-  object_isPanelFlaggedOrOffGrid returns 0; spawns an effect in that case.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: enters the destroy state when object_isPanelFlaggedOrOffGrid
+  returns 0; spawns an effect in that case.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_80D6364: phase-0 block stores Param1-table word into sub_80D6424, whose r0/r1 results are
-    stored to oBattleObject_XVelocity and oBattleObject_Timer; loc_80D6386: X += XVelocity each frame,
-    then panel-crossing branch clears region, calls object_setPanelsFromCoordinates/object_updateCollisionPanels/object_isCurrentPanelValid;
-    loc_80D63BA: object_setCollisionRegion(1) only when PanelX changed and panel valid — collision active
-    only on newly entered panels; loc_80D63D4: on timer expiry/stop, object_clearCollisionRegion then
-    CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY; byte_80D63E4 entries 0x30000..0x48000
-    are 16.16 fixed-point magnitudes, fitting a velocity/distance table selected by Param1'
+  detail: 'sub_80D6364: phase-0 block stores Param1-table word into sub_80D6424, whose r0/r1 results are stored
+    to oBattleObject_XVelocity and oBattleObject_Timer; loc_80D6386: X += XVelocity each frame, then panel-crossing
+    branch clears region, calls object_setPanelsFromCoordinates/object_updateCollisionPanels/object_isCurrentPanelValid;
+    loc_80D63BA: object_setCollisionRegion(1) only when PanelX changed and panel valid — collision active only on
+    newly entered panels; loc_80D63D4: on timer expiry/stop, object_clearCollisionRegion then CurStateActionPhaseAndPhaseInitialized
+    = CUR_STATE_DESTROY; byte_80D63E4 entries 0x30000..0x48000 are 16.16 fixed-point magnitudes, fitting a velocity/distance
+    table selected by Param1'
   refs:
   - bn6f/asm/asm31.s:65595
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800CC66 object_isCurrentPanelValid
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D6364
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — Behavior matches: X-velocity from fixed-point table indexed by Param1, per-frame X increment, panel-crossing
-    re-register in region 1 (loc_80D63C0), invalid-panel skip (loc_80D63AE), Timer countdown (loc_80D63C6),
-    and CUR_STATE_DESTROY on expiry or sub_80D650C==0 branch (loc_80D63D4). The name is awkward; ''battle_slideXUpdate''
-    fits the lowercase camel prefix convention better.; run wf investigate investigate-20261018-230610;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — Behavior
+    matches: X-velocity from fixed-point table indexed by Param1, per-frame X increment, panel-crossing re-register
+    in region 1 (loc_80D63C0), invalid-panel skip (loc_80D63AE), Timer countdown (loc_80D63C6), and CUR_STATE_DESTROY
+    on expiry or sub_80D650C==0 branch (loc_80D63D4). The name is awkward; ''battle_slideXUpdate'' fits the lowercase
+    camel prefix convention better.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_slideXUpdate
-  result: 8 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 4 67 68 69 70 176 241 242 446
   predictions:
   - when: '1'
-    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
-      & 0xffffffff
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity)) & 0xffffffff
     round: 2
   - when: BattleObject(r5).CurPhase == 0
-    then: arg(battle_slideXComputeVelocity_80D6424, 1) == u32(0x080D63E4 + 4 * BattleObject(r5).Param1)
-      and after(BattleObject(r5).XVelocity) == result(battle_slideXComputeVelocity_80D6424, 0)
+    then: arg(battle_slideXComputeVelocity_80D6424, 1) == u32(0x080D63E4 + 4 * BattleObject(r5).Param1) and after(BattleObject(r5).XVelocity)
+      == result(battle_slideXComputeVelocity_80D6424, 0)
     round: 2
   - when: BattleObject(r5).CurPhase == 0 and result(object_isPanelFlaggedOrOffGrid, 0) != 0
     then: after(BattleObject(r5).Timer) == (result(battle_slideXComputeVelocity_80D6424, 1) - 1) & 0xffff
@@ -77,8 +74,8 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and result(object_isPanelFlaggedOrOffGrid, 0) != 0
     then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xffff
     round: 2
-  - when: result(object_isPanelFlaggedOrOffGrid, 0) != 0 and result(object_isCurrentPanelValid, 0) !=
-      0 and after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX
+  - when: result(object_isPanelFlaggedOrOffGrid, 0) != 0 and result(object_isCurrentPanelValid, 0) != 0 and after(BattleObject(r5).PanelX)
+      != BattleObject(r5).PanelX
     then: any_arg(object_setCollisionRegion, 0, 1)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
@@ -88,19 +85,18 @@ evidence:
       0) != 0
     then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
     round: 2
-  - when: result(object_isPanelFlaggedOrOffGrid, 0) != 0 and result(object_isCurrentPanelValid, 0) ==
-      0
+  - when: result(object_isPanelFlaggedOrOffGrid, 0) != 0 and result(object_isCurrentPanelValid, 0) == 0
     then: calls(object_clearCollisionRegion) >= 1 and calls(object_setCollisionRegion) == 0
     round: 2
 open_questions:
-- sub_80D6424, sub_80D650C and sub_80D6544 are unknown — they would confirm how velocity/timer derive
-  from the table word and what the early-stop condition is
-- No callers known, so which attack/object instantiates this handler (and what Param1 values 0-3 correspond
-  to) is unidentified
+- sub_80D6424, sub_80D650C and sub_80D6544 are unknown — they would confirm how velocity/timer derive from the table
+  word and what the early-stop condition is
+- No callers known, so which attack/object instantiates this handler (and what Param1 values 0-3 correspond to)
+  is unidentified
 - 'Behavior matches: X-velocity from fixed-point table indexed by Param1, per-frame X increment, panel-crossing
-  re-register in region 1 (loc_80D63C0), invalid-panel skip (loc_80D63AE), Timer countdown (loc_80D63C6),
-  and CUR_STATE_DESTROY on expiry or sub_80D650C==0 branch (loc_80D63D4). The name is awkward; ''battle_slideXUpdate''
-  fits the lowercase camel prefix convention better.'
+  re-register in region 1 (loc_80D63C0), invalid-panel skip (loc_80D63AE), Timer countdown (loc_80D63C6), and CUR_STATE_DESTROY
+  on expiry or sub_80D650C==0 branch (loc_80D63D4). The name is awkward; ''battle_slideXUpdate'' fits the lowercase
+  camel prefix convention better.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -113,11 +109,15 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update that slides the object horizontally each frame at a table-driven
-    XVelocity for a fixed Timer, re-registering its collision region (1) on panel crossings and destroying
-    it on expiry or invalid/off-field panel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update that slides the object horizontally each frame at a table-driven XVelocity for a fixed
+    Timer, re-registering its collision region (1) on panel crossings and destroying it on expiry or invalid/off-field
+    panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6364

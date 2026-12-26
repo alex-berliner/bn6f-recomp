@@ -2,66 +2,63 @@ name: battle_objEmitParticles
 address: '0x080D5634'
 kind: function
 status: confirmed
-summary: 'Battle object AI step that releases bursts of three front-panel collision regions, built from
-  three consecutive 8-byte descriptors: when Param1 is zero it does so at Timer 0x2D, 0x1E and 0x0F, each
-  with its own descriptor set, and otherwise when Timer equals Param3, using the first set.'
-interface: (r5 = battle object) -> spawns via sub_80D5684 from table off_80D56C4; r0 = descriptor pointer
-  per call
-details: 'Runs on a battle object (oBattleObject_ fields). If CurAction is 0 (idle) and the linked object''s
-  (RelatedObject1Ptr) CurAction differs from Param2, it switches to action 4 and sets Timer=4, i.e. it
-  tracks a parent state. Otherwise it counts Timer and, when Param1==0, fires at Timer==0xF, 0x1E and
-  0x2D (every 15 frames); when Param1!=0 it fires once when Timer equals Param3. Each firing loads a pointer
-  from a table at off_80D56C4 indexed by r1 (0,4,8,12) and calls sub_80D5684 three times, advancing r0
-  by 8 each time — so the table holds descriptors (likely object templates) that each spawn one effect,
-  giving a triple emission like puffs/sparks around the object.
+summary: 'Battle object AI step that releases bursts of three front-panel collision regions, built from three consecutive
+  8-byte descriptors: when Param1 is zero it does so at Timer 0x2D, 0x1E and 0x0F, each with its own descriptor
+  set, and otherwise when Timer equals Param3, using the first set.'
+interface: (r5 = battle object) -> spawns via sub_80D5684 from table off_80D56C4; r0 = descriptor pointer per call
+details: 'Runs on a battle object (oBattleObject_ fields). If CurAction is 0 (idle) and the linked object''s (RelatedObject1Ptr)
+  CurAction differs from Param2, it switches to action 4 and sets Timer=4, i.e. it tracks a parent state. Otherwise
+  it counts Timer and, when Param1==0, fires at Timer==0xF, 0x1E and 0x2D (every 15 frames); when Param1!=0 it fires
+  once when Timer equals Param3. Each firing loads a pointer from a table at off_80D56C4 indexed by r1 (0,4,8,12)
+  and calls sub_80D5684 three times, advancing r0 by 8 each time — so the table holds descriptors (likely object
+  templates) that each spawn one effect, giving a triple emission like puffs/sparks around the object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object AI that periodically spawns
-  three particle/effects objects at fixed timer intervals, or when its linked object''s state matches.
+  The summary before the check on recorded calls (2026-12-25): Battle object AI that periodically spawns three particle/effects
+  objects at fixed timer intervals, or when its linked object''s state matches.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if CurAction is 0 and the
-  linked object''s CurAction differs from Param2, it sets Timer and CurAction to 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if CurAction is 0 and the linked object''s
+  CurAction differs from Param2, it sets Timer and CurAction to 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'cmp with 0xF/0x1E/0x2D on oBattleObject_Timer: fires at regular 15-frame intervals; ldr r0,[r0,r1]
-    from off_80D56C4 with r1 in {0,4,8,12}: table of spawn descriptors selected by trigger case; loop
-    at loc_80D5678 calls sub_80D5684 three times with r0 += 8: three spawns per firing; RelatedObject1Ptr
-    CurAction vs Param2 check sets CurAction=4, Timer=4: links behavior to a parent object''s state; only
-    caller sub_80D55F8 is the object''s AI/state dispatcher (executed in battlesweep routes)'
+  detail: 'cmp with 0xF/0x1E/0x2D on oBattleObject_Timer: fires at regular 15-frame intervals; ldr r0,[r0,r1] from
+    off_80D56C4 with r1 in {0,4,8,12}: table of spawn descriptors selected by trigger case; loop at loc_80D5678
+    calls sub_80D5684 three times with r0 += 8: three spawns per firing; RelatedObject1Ptr CurAction vs Param2 check
+    sets CurAction=4, Timer=4: links behavior to a parent object''s state; only caller sub_80D55F8 is the object''s
+    AI/state dispatcher (executed in battlesweep routes)'
   refs:
   - bn6f/asm/asm31.s:63744
   - 0x080D55F8 sub_80D55F8
   - 0x080D5684 sub_80D5684
   reproduce: python3 tools/asmcat.py 0x080D5634
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objEmitParticles
-  result: 6 predictions held on every call that met their condition (21 different calls from 7 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (21 different calls from 7 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; scn_c11_1 1 2; scn_c12_1 43 44; scn_nc_3 192; scn_w4b_bxa_dustf3 1 2; scn_w4b_bxa_tengu
     401 402 403 416 431 526 541 556 655 656 657; scn_w4p_cs2 219
   predictions:
   - when: BattleObject(r5).Param1 == 0
-    then: calls(battle_spawnFrontPanelCollisionRegion) == (3 if after(BattleObject(r5).Timer) in [45,
-      30, 15] else 0)
+    then: calls(battle_spawnFrontPanelCollisionRegion) == (3 if after(BattleObject(r5).Timer) in [45, 30, 15] else
+      0)
     round: 3
   - when: BattleObject(r5).Param1 != 0
     then: calls(battle_spawnFrontPanelCollisionRegion) == (3 if after(BattleObject(r5).Timer) == BattleObject(r5).Param3
       else 0)
     round: 3
-  - when: BattleObject(r5).CurAction != 0 or BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
-      == BattleObject(r5).Param2
+  - when: BattleObject(r5).CurAction != 0 or BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction == BattleObject(r5).Param2
     then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).Timer)
     round: 3
   - when: calls(battle_spawnFrontPanelCollisionRegion) > 0 and BattleObject(r5).Param1 == 0
@@ -69,9 +66,8 @@ evidence:
       == 45 else (4 if after(BattleObject(r5).Timer) == 30 else 8)))
     round: 3
   - when: calls(battle_spawnFrontPanelCollisionRegion) > 0
-    then: any_arg(battle_spawnFrontPanelCollisionRegion, 0, arg(battle_spawnFrontPanelCollisionRegion,
-      0) + 8) and any_arg(battle_spawnFrontPanelCollisionRegion, 0, arg(battle_spawnFrontPanelCollisionRegion,
-      0) + 16)
+    then: any_arg(battle_spawnFrontPanelCollisionRegion, 0, arg(battle_spawnFrontPanelCollisionRegion, 0) + 8) and
+      any_arg(battle_spawnFrontPanelCollisionRegion, 0, arg(battle_spawnFrontPanelCollisionRegion, 0) + 16)
     round: 3
   - when: calls(battle_spawnFrontPanelCollisionRegion) > 0 and BattleObject(r5).Param1 != 0
     then: arg(battle_spawnFrontPanelCollisionRegion, 0) == u32(u32(0x80D56C0))
@@ -97,10 +93,14 @@ changes:
   where: bn6f 9c652f19
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object AI that periodically spawns three particle/effects objects at fixed timer
-    intervals, or when its linked object''s state matches.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object AI that periodically spawns three particle/effects objects at fixed timer intervals, or when
+    its linked object''s state matches.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5634

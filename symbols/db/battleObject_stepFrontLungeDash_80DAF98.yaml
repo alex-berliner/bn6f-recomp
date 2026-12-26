@@ -2,84 +2,80 @@ name: battleObject_stepFrontLungeDash_80DAF98
 address: '0x080DAF98'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one
-  frame along its row: the first frame (CurPhase 0) starts the front lunge; later frames add XVelocity
-  to X, spawn a collision region when the panel column changes, and count Timer down, setting the destroy
-  state (8) when it runs out. If the panel it has reached fails the panel check, it spawns an effect there
-  and goes to the destroy state at once.'
+summary: 'Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one frame along
+  its row: the first frame (CurPhase 0) starts the front lunge; later frames add XVelocity to X, spawn a collision
+  region when the panel column changes, and count Timer down, setting the destroy state (8) when it runs out. If
+  the panel it has reached fails the panel check, it spawns an effect there and goes to the destroy state at once.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_stepFrontLungeDash_80DAF98.
-  Advances a lunging battle object one frame along its row. On the first frame it starts the front lunge.
-  Later frames move it by its X velocity, spawn a collision region when its panel column changes, and
-  destroy it when the timer runs out or the next panel blocks it (with an effect spawned at the blocked
-  point).
+  Advances a lunging battle object one frame along its row. On the first frame it starts the front lunge. Later
+  frames move it by its X velocity, spawn a collision region when its panel column changes, and destroy it when
+  the timer runs out or the next panel blocks it (with an effect spawned at the blocked point).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the panel check applies
-  only to a valid panel.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the panel check applies only to
+  a valid panel.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When CurPhase is 0 it sets the phase to 4 and calls object_startFrontLunge, which sets the X
-    velocity and a dash timer. Otherwise it adds the X velocity to X each frame, which is a per-frame
-    movement step.
+  detail: When CurPhase is 0 it sets the phase to 4 and calls object_startFrontLunge, which sets the X velocity
+    and a dash timer. Otherwise it adds the X velocity to X each frame, which is a per-frame movement step.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It converts the new position to panel coordinates, checks the panel is valid and free of blocking
-    parameters, and spawns a collision region when PanelX changes. If the check fails it spawns effect
-    0 and sets the state to DESTROY. Its timer counts down and then ends the state.
+  detail: It converts the new position to panel coordinates, checks the panel is valid and free of blocking parameters,
+    and spawns a collision region when PanelX changes. If the check fails it spawns effect 0 and sets the state
+    to DESTROY. Its timer counts down and then ends the state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objStepWaitForRelatedAction is the per-frame step that calls this lunge-related routine
-    and sets CurState to DESTROY, so this function is the active phase of a dash-style action.
+  detail: battle_objStepWaitForRelatedAction is the per-frame step that calls this lunge-related routine and sets
+    CurState to DESTROY, so this function is the active phase of a dash-style action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAF98|battleObject_stepFrontLungeDash_80DAF98'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When CurPhase is 0, the code sets CurPhase to 4 and calls object_startFrontLunge, then returns.
-    This is the first-frame start of the dash.
+  detail: When CurPhase is 0, the code sets CurPhase to 4 and calls object_startFrontLunge, then returns. This is
+    the first-frame start of the dash.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAF98' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later frames add XVelocity to X, convert the position to panel coordinates, and check the target
-    panel with object_isValidPanel and object_checkPanelParameters. A failed check branches to battle_spawnEffect0AtSelf
+  detail: Later frames add XVelocity to X, convert the position to panel coordinates, and check the target panel
+    with object_isValidPanel and object_checkPanelParameters. A failed check branches to battle_spawnEffect0AtSelf
     and then sets CurState to DESTROY, which is the blocked case.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After object_setPanelsFromCoordinates, the code compares the new PanelX with the saved old value
-    and calls object_spawnCollisionRegionAtBattleObject only when it changed. So collision is spawned
-    on entering a new column, which is the 'each new panel' behaviour along the row.
+  detail: After object_setPanelsFromCoordinates, the code compares the new PanelX with the saved old value and calls
+    object_spawnCollisionRegionAtBattleObject only when it changed. So collision is spawned on entering a new column,
+    which is the 'each new panel' behaviour along the row.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Timer is decremented each frame. When it is not greater than zero, the code falls through to
-    set CurState to DESTROY, which is the timeout case.
+  detail: Timer is decremented each frame. When it is not greater than zero, the code falls through to set CurState
+    to DESTROY, which is the timeout case.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_objStepWaitForRelatedAction is a per-frame step for a related battle object,
-    consistent with this being a per-frame lunge step.
+  detail: The caller battle_objStepWaitForRelatedAction is a per-frame step for a related battle object, consistent
+    with this being a per-frame lunge step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_stepFrontLungeDash_80DAF98
-  result: 7 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 2 3 4 11 12 32 42; scn_w4b_r9_c121 1 3 4 11 12 32 42
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -131,12 +127,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object
-    one frame along its row. On the first frame it starts the front lunge. Later frames move it by its
-    X velocity, spawn a collision region when its panel column changes, and destroy it when the timer
-    runs out or the next panel blocks it (with an effect spawned at the blocked point).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one frame along
+    its row. On the first frame it starts the front lunge. Later frames move it by its X velocity, spawn a collision
+    region when its panel column changes, and destroy it when the timer runs out or the next panel blocks it (with
+    an effect spawned at the blocked point).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DAF98

@@ -2,31 +2,31 @@ name: sub_80E2C70
 address: '0x080E2C70'
 kind: function
 status: hypothesis
-summary: If the word at ExtraVars+8 of the battle object in r5 is zero, sets CurAction to 0x0C and zeroes
-  the CurPhaseAndPhaseInitialized halfword; otherwise writes nothing to the object.
+summary: If the word at ExtraVars+8 of the battle object in r5 is zero, sets CurAction to 0x0C and zeroes the CurPhaseAndPhaseInitialized
+  halfword; otherwise writes nothing to the object.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Tests ExtraVars at offset 8. If it is nonzero the function returns unchanged. If it is zero,
-    it writes 0x0C to CurAction and clears CurPhaseAndPhaseInitialized.
+  detail: Tests ExtraVars at offset 8. If it is nonzero the function returns unchanged. If it is zero, it writes
+    0x0C to CurAction and clears CurPhaseAndPhaseInitialized.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the third entry in the phase table of sub_80E2BC0, so it is the phase that runs after
-    the timed step finishes.
+  detail: It is the third entry in the phase table of sub_80E2BC0, so it is the phase that runs after the timed
+    step finishes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2C70|battleObject_resetActionWhenIdle_80E2C70'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, [r5,#oBattleObject_ExtraVars+8]; tst r0, r0; bne locret_80E2C7E skips both stores when
-    the word is nonzero. strb 0x0C to CurAction, then strh 0 to CurPhaseAndPhaseInitialized.
+  detail: ldr r0, [r5,#oBattleObject_ExtraVars+8]; tst r0, r0; bne locret_80E2C7E skips both stores when the word
+    is nonzero. strb 0x0C to CurAction, then strh 0 to CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'ldr r0, [r5,#oBattleObject_ExtraVars+8], then tst r0, r0 and bne to the return. On zero: strb
-    0x0C to CurAction and strh 0 to CurPhaseAndPhaseInitialized. battleObject_dispatchShuffleAttackPhase_80E2BC0
-    refers to this function.'
+  detail: 'ldr r0, [r5,#oBattleObject_ExtraVars+8], then tst r0, r0 and bne to the return. On zero: strb 0x0C to
+    CurAction and strh 0 to CurPhaseAndPhaseInitialized. battleObject_dispatchShuffleAttackPhase_80E2BC0 refers
+    to this function.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
@@ -50,9 +50,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: When a counter in the object''s extra vars
-  reaches zero, switches the object to action 0x0C and resets its phase to the start.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: When a counter in the object''s extra vars reaches
+  zero, switches the object to action 0x0C and resets its phase to the start.
 
-  Earlier reading by a model, judged not quite right: If the word at ExtraVars+8 of the battle object
-  in r5 is zero, sets CurAction to 0x0C and clears the CurPhaseAndPhaseInitialized halfword; otherwise
-  changes nothing.'
+  Earlier reading by a model, judged not quite right: If the word at ExtraVars+8 of the battle object in r5 is zero,
+  sets CurAction to 0x0C and clears the CurPhaseAndPhaseInitialized halfword; otherwise changes nothing.'

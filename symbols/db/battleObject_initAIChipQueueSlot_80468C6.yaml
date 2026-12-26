@@ -4,11 +4,11 @@ kind: function
 previous_names:
 - sub_80468C6
 status: confirmed
-summary: 'Sets up the AI chip-queue record of actor slot r1, the 0x58-byte entry at 0x02011860 + r1 *
-  0x58: writes 9 to byte 0, the actor type r0 to byte 1, the BattleObject pointer r2 to word 4 and zero
-  to word 8. Returns the record''s address.'
-interface: (r0 = ActorType (1=virus, 2=player), r1 = slot index, r2 = BattleObject ptr) -> r0 = pointer
-  to initialized 0x58-byte slot
+summary: 'Sets up the AI chip-queue record of actor slot r1, the 0x58-byte entry at 0x02011860 + r1 * 0x58: writes
+  9 to byte 0, the actor type r0 to byte 1, the BattleObject pointer r2 to word 4 and zero to word 8. Returns the
+  record''s address.'
+interface: (r0 = ActorType (1=virus, 2=player), r1 = slot index, r2 = BattleObject ptr) -> r0 = pointer to initialized
+  0x58-byte slot
 details: 'Loads the base pointer 0x02011860 (battle AI queue area) into r5, scales slot index by 0x58
 
   (mul r1, r4 with r4=0x58) to pick the per-actor slot. Stores ActorType at +1, writes the
@@ -26,19 +26,19 @@ details: 'Loads the base pointer 0x02011860 (battle AI queue area) into r5, scal
   downstream AI opcode handlers index by slot.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a 0x58-byte AI chip-queue slot
-  in EWRAM at 0x02011860 for a given actor slot index
+  The summary before the check on recorded calls (2026-12-25): Initializes a 0x58-byte AI chip-queue slot in EWRAM
+  at 0x02011860 for a given actor slot index
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- ldr r5, off_8046928 // byte_2011860 -> base of EWRAM table at 0x02011860 - mov r4, #0x58;
-    mul r1, r4 -> slot stride 0x58, indexed by r1 - strb r0, [r5,#1] -> stores ActorType (1 or 2 in captured
-    calls) at +1 - mov r0, #9; strb r0, [r5] -> sentinel/state byte 0x09 at +0 - str r2, [r5,#4] -> saves
-    BattleObject* r2 at +4 - mov r0, #0; str r0, [r5,#8] -> clears counter at +8 - Return r0 = r5 = the
-    computed slot pointer; matches exit r0 = 0x02011860 / 0x020118b8 in captures - Caller sub_80467FC
-    pattern (pre-init hook) and sub_81419A0 (battle step) match AI setup timing'
+  detail: '- ldr r5, off_8046928 // byte_2011860 -> base of EWRAM table at 0x02011860 - mov r4, #0x58; mul r1, r4
+    -> slot stride 0x58, indexed by r1 - strb r0, [r5,#1] -> stores ActorType (1 or 2 in captured calls) at +1 -
+    mov r0, #9; strb r0, [r5] -> sentinel/state byte 0x09 at +0 - str r2, [r5,#4] -> saves BattleObject* r2 at +4
+    - mov r0, #0; str r0, [r5,#8] -> clears counter at +8 - Return r0 = r5 = the computed slot pointer; matches
+    exit r0 = 0x02011860 / 0x020118b8 in captures - Caller sub_80467FC pattern (pre-init hook) and sub_81419A0 (battle
+    step) match AI setup timing'
   refs:
   - bn6f/asm/asm03_2.s
   reproduce: 'python3 tools/asmcat.py 0x080468C6
@@ -47,14 +47,13 @@ evidence:
   result: the body read as described above
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initAIChipQueueSlot_80468C6
-  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -79,9 +78,8 @@ evidence:
     then: stores() <= 10
     round: 2
 open_questions:
-- Exact meaning of the 0x09 byte at +0 and the counter at +8; no struct definition matches a 0x58-byte
-  AI chip record directly in the provided headers. Confirming the struct semantics would settle the verb
-  in the name.
+- Exact meaning of the 0x09 byte at +0 and the counter at +8; no struct definition matches a 0x58-byte AI chip record
+  directly in the provided headers. Confirming the struct semantics would settle the verb in the name.
 sources:
 - discovery session 2026-10-14 batch 36 (outside model minimax/MiniMax-M3)
 changes:
@@ -94,8 +92,11 @@ changes:
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a 0x58-byte AI chip-queue slot in EWRAM at 0x02011860 for a given actor slot
-    index'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a 0x58-byte AI chip-queue slot in EWRAM at 0x02011860 for a given actor slot index'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

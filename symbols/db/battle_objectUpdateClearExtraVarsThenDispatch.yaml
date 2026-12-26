@@ -2,45 +2,44 @@ name: battle_objectUpdateClearExtraVarsThenDispatch
 address: '0x0810A5C2'
 kind: function
 status: confirmed
-summary: 'Battle object update wrapper: when the object''s CurPhase is 0 it first zeroes the first two
-  words of its extra variables (ExtraWord60 and ExtraWord64), then on every call runs the normal per-frame
-  phase dispatcher and returns its result.'
-interface: (r0 = battle object (also r5 = same object) ) -> r0 = whatever battle_objectUpdateDispatchPhase
-  returns; flags clobbered by callee
-details: 'Reads oBattleObject_CurPhase; if it is 0 (i.e. the object is on its first phase/first tick),
-  it stores 0 into both oBattleObject_ExtraVars and oBattleObject_ExtraVars+4, clearing an 8-byte scratch/state
-  area. It then tail-calls battle_objectUpdateDispatchPhase_80165C2, which runs the object''s current-phase
-  handler from its 2-entry table (or skips while paused). So this is a variant update handler for an object
-  type whose per-phase state must start clean each time phase 0 begins. No other fields are touched.
+summary: 'Battle object update wrapper: when the object''s CurPhase is 0 it first zeroes the first two words of
+  its extra variables (ExtraWord60 and ExtraWord64), then on every call runs the normal per-frame phase dispatcher
+  and returns its result.'
+interface: (r0 = battle object (also r5 = same object) ) -> r0 = whatever battle_objectUpdateDispatchPhase returns;
+  flags clobbered by callee
+details: 'Reads oBattleObject_CurPhase; if it is 0 (i.e. the object is on its first phase/first tick), it stores
+  0 into both oBattleObject_ExtraVars and oBattleObject_ExtraVars+4, clearing an 8-byte scratch/state area. It then
+  tail-calls battle_objectUpdateDispatchPhase_80165C2, which runs the object''s current-phase handler from its 2-entry
+  table (or skips while paused). So this is a variant update handler for an object type whose per-phase state must
+  start clean each time phase 0 begins. No other fields are touched.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object update wrapper that zeroes
-  the object''s 8-byte extra-vars block on phase 0, then runs the normal per-frame phase dispatcher.
+  The summary before the check on recorded calls (2026-12-25): Battle object update wrapper that zeroes the object''s
+  8-byte extra-vars block on phase 0, then runs the normal per-frame phase dispatcher.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; cmp r0,#0; bne loc_810A5D0 — clear only on phase 0; str
-    r0 (=0) into oBattleObject_ExtraVars and +4 — zeroes 8 bytes of per-object state; bl battle_objectUpdateDispatchPhase_80165C2
-    then pop {pc} — plain tail dispatch to the phase handler; Same object pointer pattern (r5 = object
-    struct) as the dispatcher's documented per-frame update role
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; cmp r0,#0; bne loc_810A5D0 — clear only on phase 0; str r0 (=0)
+    into oBattleObject_ExtraVars and +4 — zeroes 8 bytes of per-object state; bl battle_objectUpdateDispatchPhase_80165C2
+    then pop {pc} — plain tail dispatch to the phase handler; Same object pointer pattern (r5 = object struct) as
+    the dispatcher's documented per-frame update role
   refs:
   - bn6f/asm/asm31.s:174699
   - 0x080165C2 battle_objectUpdateDispatchPhase_80165C2
   reproduce: python3 tools/asmcat.py 0x0810A5C2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectUpdateClearExtraVarsThenDispatch
-  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2 3 4; beastsp_r6 1 2 3 35
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -55,12 +54,12 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- Which object type(s) use this update handler (no callers recorded), so whether 'extra vars' are AI/attack
-  scratch state or something more specific
+- Which object type(s) use this update handler (no callers recorded), so whether 'extra vars' are AI/attack scratch
+  state or something more specific
 - Whether phase 0 is a one-shot init phase or recurs each cycle
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''8-byte
-  extra-vars block'': only the first 8 bytes of ExtraVars (+0 and +4) are zeroed. The block is larger,
-  since aiAttack_spawnFrontHitOnFrame_810A4D0 writes oBattleObject_ExtraVars+8.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''8-byte extra-vars
+  block'': only the first 8 bytes of ExtraVars (+0 and +4) are zeroed. The block is larger, since aiAttack_spawnFrontHitOnFrame_810A4D0
+  writes oBattleObject_ExtraVars+8.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -73,10 +72,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object update wrapper that zeroes the object''s 8-byte extra-vars block on phase
-    0, then runs the normal per-frame phase dispatcher.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object update wrapper that zeroes the object''s 8-byte extra-vars block on phase 0, then runs the
+    normal per-frame phase dispatcher.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810A5C2

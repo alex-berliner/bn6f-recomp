@@ -2,52 +2,50 @@ name: battle_armAttachmentSpawnFlankEffects
 address: '0x080D7E98'
 kind: function
 status: confirmed
-summary: 'Per-frame step of a timed battle object''s flank attack cycle: when CurPhase is 0 it starts
-  the cycle (CurPhase 1, Timer2 15), then counts Timer2 down. On the frame where Timer2 is 11 it spawns
-  collision regions from the panels directly above and below its own panel.'
+summary: 'Per-frame step of a timed battle object''s flank attack cycle: when CurPhase is 0 it starts the cycle
+  (CurPhase 1, Timer2 15), then counts Timer2 down. On the frame where Timer2 is 11 it spawns collision regions
+  from the panels directly above and below its own panel.'
 interface: (r5 = battle object) -> void; destroys nothing, sets oBattleObject_CurPhase and oBattleObject_Timer2
-details: 'Runs as a per-frame object update. On phase 0 it initializes: sets CurPhase=1 and Timer2=0xF.
-  While Timer2 counts down, at the tick where it equals 0xB it calls sub_80D7EF6 twice with the object''s
-  own PanelX and PanelY-1 with r2=0xE1, and PanelX/PanelY+1 with r2=0xD1 — i.e. it plants something on
-  the two vertically adjacent panels, with the two r2 values likely distinguishing object/effect kinds
-  for the two sides. When Timer2 reaches 0 it clears CurPhase back to 0, so the next frame re-initializes
-  and the spawn cycle repeats every 15 frames. The function never destroys the object; its lifetime is
-  handled by the caller''s own timer logic.
+details: 'Runs as a per-frame object update. On phase 0 it initializes: sets CurPhase=1 and Timer2=0xF. While Timer2
+  counts down, at the tick where it equals 0xB it calls sub_80D7EF6 twice with the object''s own PanelX and PanelY-1
+  with r2=0xE1, and PanelX/PanelY+1 with r2=0xD1 — i.e. it plants something on the two vertically adjacent panels,
+  with the two r2 values likely distinguishing object/effect kinds for the two sides. When Timer2 reaches 0 it clears
+  CurPhase back to 0, so the next frame re-initializes and the spawn cycle repeats every 15 frames. The function
+  never destroys the object; its lifetime is handled by the caller''s own timer logic.
 
 
-  The summary before the check on recorded calls (2026-12-25): Periodic update for a timed battle object
-  that spawns two effects on the panels directly above and below its own panel, then restarts its cycle.
+  The summary before the check on recorded calls (2026-12-25): Periodic update for a timed battle object that spawns
+  two effects on the panels directly above and below its own panel, then restarts its cycle.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets CurPhase back to 0 when
-  Timer2 runs out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets CurPhase back to 0 when Timer2
+  runs out.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'caller 0x080D7E7A battle_updateArmAttachmentObject ''Per-frame update for a timed battle object:
-    counts its Timer down'' matches this being an object update handler; push/ldrb [r5,#oBattleObject_CurPhase]/cmp
-    0: phase-0 branch sets CurPhase=1 and Timer2=0xF (init); cmp r0,#0xB branch calls sub_80D7EF6 twice
-    with PanelY-1/r2=0xE1 and PanelY+1/r2=0xD1; Timer2 decrement with bgt, then ''strb 0,[r5,#oBattleObject_CurPhase]''
-    at 0, making the cycle loop'
+  detail: 'caller 0x080D7E7A battle_updateArmAttachmentObject ''Per-frame update for a timed battle object: counts
+    its Timer down'' matches this being an object update handler; push/ldrb [r5,#oBattleObject_CurPhase]/cmp 0:
+    phase-0 branch sets CurPhase=1 and Timer2=0xF (init); cmp r0,#0xB branch calls sub_80D7EF6 twice with PanelY-1/r2=0xE1
+    and PanelY+1/r2=0xD1; Timer2 decrement with bgt, then ''strb 0,[r5,#oBattleObject_CurPhase]'' at 0, making the
+    cycle loop'
   refs:
   - bn6f/asm/asm31.s:70040
   - 0x080D7E7A battle_updateArmAttachmentObject
   - 0x080D7EF6 sub_80D7EF6
   reproduce: python3 tools/asmcat.py 0x080D7E98
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_armAttachmentSpawnFlankEffects
-  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 5 15 16 20 30
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer2 > 0
@@ -61,15 +59,15 @@ evidence:
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer2 == 11
     then: calls(battleObject_spawnCollisionRegionsAhead_80D7EF6) == 2 and arg(battleObject_spawnCollisionRegionsAhead_80D7EF6,
-      1) == BattleObject(r5).PanelY - 1 and any_arg(battleObject_spawnCollisionRegionsAhead_80D7EF6, 1,
-      BattleObject(r5).PanelY + 1)
+      1) == BattleObject(r5).PanelY - 1 and any_arg(battleObject_spawnCollisionRegionsAhead_80D7EF6, 1, BattleObject(r5).PanelY
+      + 1)
     round: 2
   - when: BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer2 != 11
     then: calls(battleObject_spawnCollisionRegionsAhead_80D7EF6) == 0
     round: 2
 open_questions:
-- 'sub_80D7EF6 is unknown: whether it spawns an attack hitbox, a visual effect, or a tile-state change
-  on the target panel is not shown'
+- 'sub_80D7EF6 is unknown: whether it spawns an attack hitbox, a visual effect, or a tile-state change on the target
+  panel is not shown'
 - what r2=0xE1 vs 0xD1 select in sub_80D7EF6 (kind/behavior ID vs palette/param)
 - which in-game object uses this handler and why only the two vertical neighbor panels are affected
 sources:
@@ -84,10 +82,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Periodic update for a timed battle object that spawns two effects on the panels directly
-    above and below its own panel, then restarts its cycle.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Periodic update for a timed battle object that spawns two effects on the panels directly above and below
+    its own panel, then restarts its cycle.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7E98

@@ -3,40 +3,39 @@ address: '0x080C20B4'
 kind: function
 status: confirmed
 summary: Looks along the object's row, one panel at a time in the direction it faces, passing over a non-matching
-  panel in search of one whose flags match its alliance's mask (0x05800000 for alliance 0, 0x0A800000
-  for alliance 1). At the panel where the search ends it spawns a dimming collision region with the object's
-  element and returns the result.
-interface: (r0 = battle object in r5 (Alliance/PanelX/PanelY/Element/ExtraVars read)) -> r0 = result of
-  object_spawnDimmingCollisionRegion; destroys r4-r7, flags clobbered by calls
+  panel in search of one whose flags match its alliance's mask (0x05800000 for alliance 0, 0x0A800000 for alliance
+  1). At the panel where the search ends it spawns a dimming collision region with the object's element and returns
+  the result.
+interface: (r0 = battle object in r5 (Alliance/PanelX/PanelY/Element/ExtraVars read)) -> r0 = result of object_spawnDimmingCollisionRegion;
+  destroys r4-r7, flags clobbered by calls
 details: 'Reads the object''s Alliance to index byte_80C2108 (player mask 0x05080000, enemy mask 0x0A08000A-style
-  panel-status bitmask), then loops with r4=1,2,3... computing target x = object_getFrontDirection()*r4
-  + PanelX; exits early if x leaves 1..6. Each step calls object_getPanelParameters(x,y) and tst-tests
-  the status word against the alliance mask; on a match (or after running off the field, where nothing
-  is spawned) it falls through. On a match it calls object_spawnDimmingCollisionRegion with r0/r2 = the
-  object''s Element, r1 = PanelY, r3 = 0x00100000, a 0x4050501 parameter word, size/count 5 + ExtraVars,
-  and the constant 3, i.e. the region is placed at the last valid panel before the blocked one. Note r4
-  (the reached distance) is overwritten by 0x4050501 before the call, so the distance is not directly
-  forwarded.
+  panel-status bitmask), then loops with r4=1,2,3... computing target x = object_getFrontDirection()*r4 + PanelX;
+  exits early if x leaves 1..6. Each step calls object_getPanelParameters(x,y) and tst-tests the status word against
+  the alliance mask; on a match (or after running off the field, where nothing is spawned) it falls through. On
+  a match it calls object_spawnDimmingCollisionRegion with r0/r2 = the object''s Element, r1 = PanelY, r3 = 0x00100000,
+  a 0x4050501 parameter word, size/count 5 + ExtraVars, and the constant 3, i.e. the region is placed at the last
+  valid panel before the blocked one. Note r4 (the reached distance) is overwritten by 0x4050501 before the call,
+  so the distance is not directly forwarded.
 
 
-  The summary before the check on recorded calls (2026-12-25): Scans the battle-object''s panels forward
-  one tile at a time until a panel flagged for the object''s alliance (e.g. hole/broken/enemy-side) is
-  found, then spawns a dimming collision-region object there.
+  The summary before the check on recorded calls (2026-12-25): Scans the battle-object''s panels forward one tile
+  at a time until a panel flagged for the object''s alliance (e.g. hole/broken/enemy-side) is found, then spawns
+  a dimming collision-region object there.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if it reaches the field edge
-  first, it spawns nothing; that a match on the very first panel ahead stops the search there.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if it reaches the field edge first,
+  it spawns nothing; that a match on the very first panel ahead stops the search there.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_80C20C0 loop: bl object_getFrontDirection; mul r0,r4; add r0,PanelX with bounds cmp #1/#6
-    — forward panel scan per iteration r4; byte_80C2108 indexed by Alliance<<2 gives two different tst
-    masks (0x05080000 vs 0x0A080000) for player/enemy sides; bl object_getPanelParameters; tst r6,r0;
-    bne loc_80C20E4 — loop ends when panel status flags intersect the mask; loc_80C20E4 loads Element
-    and calls object_spawnDimmingCollisionRegion with r6=5+ExtraVars, r7=3, r3=0x100000; only caller sub_80C1CC4
-    is itself undocumented, so purpose must come from this body alone'
+  detail: 'loc_80C20C0 loop: bl object_getFrontDirection; mul r0,r4; add r0,PanelX with bounds cmp #1/#6 — forward
+    panel scan per iteration r4; byte_80C2108 indexed by Alliance<<2 gives two different tst masks (0x05080000 vs
+    0x0A080000) for player/enemy sides; bl object_getPanelParameters; tst r6,r0; bne loc_80C20E4 — loop ends when
+    panel status flags intersect the mask; loc_80C20E4 loads Element and calls object_spawnDimmingCollisionRegion
+    with r6=5+ExtraVars, r7=3, r3=0x100000; only caller sub_80C1CC4 is itself undocumented, so purpose must come
+    from this body alone'
   refs:
   - bn6f/asm/asm31.s:22034
   - 0x080C1CC4 sub_80C1CC4
@@ -44,18 +43,18 @@ evidence:
   - 0x0800C8F8 object_getPanelParameters
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080C20B4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnDimmingRegionUpToBlockedPanel
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: calls(object_getPanelParameters) >= 1
@@ -96,11 +95,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Scans the battle-object''s panels forward one tile at a time until a panel flagged for
-    the object''s alliance (e.g. hole/broken/enemy-side) is found, then spawns a dimming collision-region
-    object there.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Scans the battle-object''s panels forward one tile at a time until a panel flagged for the object''s alliance
+    (e.g. hole/broken/enemy-side) is found, then spawns a dimming collision-region object there.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C20B4

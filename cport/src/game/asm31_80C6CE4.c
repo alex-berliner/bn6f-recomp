@@ -3115,7 +3115,7 @@ static void call_state_handler_t3_0x1b_80C793C(u32 stateOffset, u32 handler) { /
 
 /* Per-frame update of battle object type 3, index 0x1B: run the handler for the
  * object's current state (CurState is a byte offset into the table of
- * sub_80C795C, battleObject_tickAttachedToParent_80C7980 and battle_destroyUnlinkRelated2).
+ * battleObject_initType3Id1bTimer_80C795C, battleObject_tickAttachedToParent_80C7980 and battle_destroyUnlinkRelated2).
  * Registers and flags are left as the handler leaves them. */
 static void update_object_state(BattleObject *object) {
     u32 stateOffset = object->CurState;
@@ -3130,7 +3130,7 @@ Next t3_0x1b_80C793C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C795C ── */
+/* ── battleObject_initType3Id1bTimer_80C795C ── */
 
 /* Battle object init: clear Param3 and the byte after it, pick Timer2 from the duration table
  * by Param1, and switch the object to its update state (action and phase reset). */
@@ -3144,7 +3144,7 @@ static void init_object_timer(BattleObject *object) {
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 }
 
-Next sub_80C795C(void) {
+Next battleObject_initType3Id1bTimer_80C795C(void) {
     init_object_timer(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -40967,7 +40967,7 @@ Next battle_objectInitSpawnState(void) {
 
 /* ── battle_objectTimedDestroyHandler ── */
 /*
- * battle_objectTimedDestroyHandler: Per-frame handler that removes an object's collision data, runs sub_80CFCA8
+ * battle_objectTimedDestroyHandler: Per-frame handler that removes an object's collision data, runs battle_spawnObj3AAtRandomSidePoint_80CFCA8
  * every 8 frames via oBattleObject_Timer2, and when oBattleObject_Timer expires sets collision region 0x80,
  * clears ExtraVars[0] if present, transitions to CUR_STATE_DESTROY, then refreshes present-frame collision
  * state.
@@ -40998,8 +40998,8 @@ L_080CFC5E:;
     ST16(r5 + oBattleObject_Timer2, r0);
     /* 080CFC6A: bne loc_80CFC74 */
     if (COND_NE) goto L_080CFC74;
-    /* 080CFC6C: bl sub_80CFCA8 */
-    {  SYNC_SNAP(R5) LR = (u32)0x80CFC70 | 1u; CALL_LEAF(sub_80CFCA8, 0x80CFC70); SYNC_CHECK(0x80CFC70, R5); r1 = R1; lr = LR; RET_ASSERT(0x80CFC70); }
+    /* 080CFC6C: bl battle_spawnObj3AAtRandomSidePoint_80CFCA8 */
+    {  SYNC_SNAP(R5) LR = (u32)0x80CFC70 | 1u; CALL_LEAF(battle_spawnObj3AAtRandomSidePoint_80CFCA8, 0x80CFC70); SYNC_CHECK(0x80CFC70, R5); r1 = R1; lr = LR; RET_ASSERT(0x80CFC70); }
     /* 080CFC70: mov r0, #8 */
     r0 = 8;
     /* 080CFC72: strh r0, [r5,#oBattleObject_Timer2] */
@@ -41133,9 +41133,9 @@ Next object_release(void) {
     return DONE;
 }
 
-/* ── sub_80CFCA8 ── */
+/* ── battle_spawnObj3AAtRandomSidePoint_80CFCA8 ── */
 /*
- * sub_80CFCA8: Proposed name: battleObject_spawnRandomOffsetEffect_80CFCA8. Picks a random horizontal offset
+ * battle_spawnObj3AAtRandomSidePoint_80CFCA8: Proposed name: battleObject_spawnRandomOffsetEffect_80CFCA8. Picks a random horizontal offset
  * from the RNG, mirrors it by facing, and spawns an effect at that point near the object
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -41143,7 +41143,7 @@ Next object_release(void) {
  * (080CFCA8-080CFCD6 THUMB, bn6f asm31.s:55862). Contract: inputs r5 lr; outputs r1 r4 r5 r6 r7.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80CFCA8_typed) */
-static Next L_sub_80CFCA8(void) {
+static Next L_battle_spawnObj3AAtRandomSidePoint_80CFCA8(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, lr = LR;
@@ -41206,15 +41206,15 @@ L_080CFCC2:;
 static void sub_80CFCA8_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80CFCA8);
+    run(L_battle_spawnObj3AAtRandomSidePoint_80CFCA8);
     LR = return_address;
 }
 
 /*
- * sub_80CFCA8(r5 = a5) -> nothing. The other results its contract lists (r1 r4 r5 r6 r7) stay in the guest
+ * battle_spawnObj3AAtRandomSidePoint_80CFCA8(r5 = a5) -> nothing. The other results its contract lists (r1 r4 r5 r6 r7) stay in the guest
  * registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80CFCA8(void) {
+Next battle_spawnObj3AAtRandomSidePoint_80CFCA8(void) {
     sub_80CFCA8_typed(R5);
     return DONE;
 }
@@ -42117,7 +42117,7 @@ Next object_advanceActionTimer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D0044 ── */
+/* ── battle_object_tickTimerToggleFlag2ThenDestroy_80D0044 ── */
 /* Bit 1 of an object's header flags, which mirrors bit 1 of the countdown timer. */
 #define OBJECT_FLAG_TIMER_BIT (1u << 1)
 /* Bit 1 of the timer, tested after each decrement. */
@@ -42160,8 +42160,8 @@ TimerTickResult_sub_80D0044 tick_object_timer(Rec_tick_object_timer_object *obje
     return out;
 }
 
-/* sub_80D0044(r5 = object) -> r0, r1, flags */
-Next sub_80D0044(void) {
+/* battle_object_tickTimerToggleFlag2ThenDestroy_80D0044(r5 = object) -> r0, r1, flags */
+Next battle_object_tickTimerToggleFlag2ThenDestroy_80D0044(void) {
     TimerTickResult_sub_80D0044 t = tick_object_timer(G(Rec_tick_object_timer_object, R5), R1);
     R0 = t.result;
     R1 = t.aux;
@@ -46834,10 +46834,10 @@ static inline call_object_crackPanel_result_sub_80D0E9E call_object_crackPanel_s
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sub_80D0F32_result;
-/* register form: generated wrapper: sub_80D0F32 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32 has no typed C interface yet */
 static inline call_sub_80D0F32_result call_sub_80D0F32(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_80D0F32);
+    GUEST_CALL(battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32);
     return (call_sub_80D0F32_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -46995,7 +46995,7 @@ Next battleObject_spawnPanelHitChild_80D0F0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80D0F32 ── */
+/* ── battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32 ── */
 DimmingRegionResult spawn_dimming_region(u32 spawn_arg0, u32 spawn_arg1, u32 spawn_arg2, u32 spawn_arg3, u32 spawn_arg4, u32 spawn_arg5, u32 spawn_arg6, u32 spawn_arg7);
 
 /* Extra fixed arguments the original passes to the dimming-region spawn. */
@@ -47028,9 +47028,9 @@ u32 spawn_dimming_regions_around(BattleObject *object) {
     return lastSpawnAux;
 }
 
-/* sub_80D0F32(r5 = object) -> r1 from the last spawn; r4, r6, r7 restored to
+/* battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32(r5 = object) -> r1 from the last spawn; r4, r6, r7 restored to
  * their entry values as the original's pop does. */
-Next sub_80D0F32(void) {
+Next battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32(void) {
     u32 entryR4 = R4, entryR6 = R6, entryR7 = R7;
     R1 = spawn_dimming_regions_around(G(BattleObject, R5));
     R4 = entryR4;
@@ -59687,8 +59687,8 @@ L_080D3CE0:;
     r1 = 4;
     /* 080D3CEA: strb r1, [r5,#oBattleObject_PhaseInitialized] */
     ST8(r5 + oBattleObject_PhaseInitialized, r1);
-    /* 080D3CEC: bl sub_80D3F42 */
-    {  SYNC_SNAP(R5) LR = (u32)0x80D3CF0 | 1u; CALL_LEAF(sub_80D3F42, 0x80D3CF0); SYNC_CHECK(0x80D3CF0, R5); r0 = R0; r1 = R1; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x80D3CF0); }
+    /* 080D3CEC: bl object_pickRandomPanelAroundStoredPoint_80D3F42 */
+    {  SYNC_SNAP(R5) LR = (u32)0x80D3CF0 | 1u; CALL_LEAF(object_pickRandomPanelAroundStoredPoint_80D3F42, 0x80D3CF0); SYNC_CHECK(0x80D3CF0, R5); r0 = R0; r1 = R1; lr = LR; c = cpu.c; v = cpu.v; RET_ASSERT(0x80D3CF0); }
     /* 080D3CF0: tst r0, r0 */
     if ((r0 & r0) == 0) goto L_080D3D14;
     /* 080D3CF2: beq loc_80D3D14 */
@@ -60635,9 +60635,9 @@ Next battle_clearSelfRefPointer(void) {
     return DONE;
 }
 
-/* ── sub_80D3F42 ── */
+/* ── object_pickRandomPanelAroundStoredPoint_80D3F42 ── */
 /*
- * sub_80D3F42: Proposed name: battleObject_pickRandomTeleportPanel_80D3F42. Collects the candidate panels
+ * object_pickRandomPanelAroundStoredPoint_80D3F42: Proposed name: battleObject_pickRandomTeleportPanel_80D3F42. Collects the candidate panels
  * around the object, picks one at random with the game RNG, and returns its packed panel value, or zero when no
  * panel is available.
  *
@@ -60647,7 +60647,7 @@ Next battle_clearSelfRefPointer(void) {
  * lr.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80D3F42_typed) */
-static Next L_sub_80D3F42(void) {
+static Next L_object_pickRandomPanelAroundStoredPoint_80D3F42(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR, c = cpu.c, v = cpu.v;
@@ -60729,16 +60729,16 @@ L_080D3F78:;
 static u32 sub_80D3F42_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80D3F42);
+    run(L_object_pickRandomPanelAroundStoredPoint_80D3F42);
     LR = return_address;
     return R0;
 }
 
 /*
- * sub_80D3F42(r5 = a5) -> r0. The other results its contract lists (c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the
+ * object_pickRandomPanelAroundStoredPoint_80D3F42(r5 = a5) -> r0. The other results its contract lists (c v r1 r2 r3 r4 r5 r6 r7 lr) stay in the
  * guest registers as the lifted body leaves them. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80D3F42(void) {
+Next object_pickRandomPanelAroundStoredPoint_80D3F42(void) {
     R0 = sub_80D3F42_typed(R5);
     return DONE;
 }

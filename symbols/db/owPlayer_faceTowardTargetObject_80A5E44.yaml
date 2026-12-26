@@ -2,52 +2,51 @@ name: owPlayer_faceTowardTargetObject_80A5E44
 address: '0x080A5E44'
 kind: function
 status: confirmed
-summary: 'Proposed name: owPlayer_faceTowardTargetObject_80A5E44. Turns the overworld player to face the
-  object in r5: it takes the angle octant from the player''s position to the object''s X/Y (at +0xC and
-  +0x10) and sets the player''s fixed animation and facing direction to the values that the tables at
-  0x80A5E7C and 0x80A5E84 give for that octant.'
-interface: (r5 = target object with X at +0xC and Y at +0x10) -> r0 = undefined; r4 clobbered; sets player
-  animation via eStruct200ace0 and player facing direction
-details: 'Loads the player''s overworld X/Y via ReadOWPlayerObjectCoords, subtracts them from the r5 object''s
-  X (+0xC) and Y (+0x10), and reduces the resulting vector to an octant 1..4 via battle_calcAngleOctant_800118A
-  (octant 0, i.e. same position, aborts). The octant indexes byte_80A5E7C to pick an animation id for
-  owPlayer_setS200ace0_fixedAnimationSelect_809e13c and byte_80A5E84 to pick a facing direction for SetOWPlayerFacingDirection.
-  Both tables are identical (3,3,1,7,5,0,0,0), so octants 6-7 yield 0, which likely leaves facing untouched
-  or is handled as a no-op by the setter. The function relies on the caller having placed the target object
-  pointer in r5, so it is effectively a r5-based helper rather than a normal r0-argument routine.
+summary: 'Proposed name: owPlayer_faceTowardTargetObject_80A5E44. Turns the overworld player to face the object
+  in r5: it takes the angle octant from the player''s position to the object''s X/Y (at +0xC and +0x10) and sets
+  the player''s fixed animation and facing direction to the values that the tables at 0x80A5E7C and 0x80A5E84 give
+  for that octant.'
+interface: (r5 = target object with X at +0xC and Y at +0x10) -> r0 = undefined; r4 clobbered; sets player animation
+  via eStruct200ace0 and player facing direction
+details: 'Loads the player''s overworld X/Y via ReadOWPlayerObjectCoords, subtracts them from the r5 object''s X
+  (+0xC) and Y (+0x10), and reduces the resulting vector to an octant 1..4 via battle_calcAngleOctant_800118A (octant
+  0, i.e. same position, aborts). The octant indexes byte_80A5E7C to pick an animation id for owPlayer_setS200ace0_fixedAnimationSelect_809e13c
+  and byte_80A5E84 to pick a facing direction for SetOWPlayerFacingDirection. Both tables are identical (3,3,1,7,5,0,0,0),
+  so octants 6-7 yield 0, which likely leaves facing untouched or is handled as a no-op by the setter. The function
+  relies on the caller having placed the target object pointer in r5, so it is effectively a r5-based helper rather
+  than a normal r0-argument routine.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: owPlayer_faceTowardTargetObject_80A5E44.
-  Turns the overworld player''s facing direction and animation toward the position of the object passed
-  in r5.
+  Turns the overworld player''s facing direction and animation toward the position of the object passed in r5.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the octant is nonzero (the
-  zero-octant case never occurred).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the octant is nonzero (the zero-octant
+  case never occurred).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: sub r0,r0,r2 / sub r1,r1,r3 after ReadOWPlayerObjectCoords computes target-minus-player delta
-    from r5+0xC/+0x10; bl battle_calcAngleOctant_800118A and 'cmp r0,#0 / beq locret' skips work when
-    the vector is zero; ldrb r0,[r0,r4] on byte_80A5E7C then call to owPlayer_setS200ace0_fixedAnimationSelect_809e13c
-    sets an animation from the octant; ldrb r0,[r0,r4] on byte_80A5E84 then call to SetOWPlayerFacingDirection
-    sets facing from the same octant; both lookup tables byte_80A5E7C/byte_80A5E84 hold identical bytes
-    3,3,1,7,5,0,0,0 mapping octants to facing/animation ids
+  detail: sub r0,r0,r2 / sub r1,r1,r3 after ReadOWPlayerObjectCoords computes target-minus-player delta from r5+0xC/+0x10;
+    bl battle_calcAngleOctant_800118A and 'cmp r0,#0 / beq locret' skips work when the vector is zero; ldrb r0,[r0,r4]
+    on byte_80A5E7C then call to owPlayer_setS200ace0_fixedAnimationSelect_809e13c sets an animation from the octant;
+    ldrb r0,[r0,r4] on byte_80A5E84 then call to SetOWPlayerFacingDirection sets facing from the same octant; both
+    lookup tables byte_80A5E7C/byte_80A5E84 hold identical bytes 3,3,1,7,5,0,0,0 mapping octants to facing/animation
+    ids
   refs:
   - bn6f/asm/asm29.s:2209
   - 0x0809E1AE ReadOWPlayerObjectCoords
   - 0x0809E2AE SetOWPlayerFacingDirection
   - 0x0800118A battle_calcAngleOctant_800118A
   reproduce: python3 tools/asmcat.py 0x080A5E44
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller battle_aiBeastSPageStep_80A5C9C is a Beast SP text-page step, which fits the player
-    turning toward an object during a scripted page.
+  detail: Its caller battle_aiBeastSPageStep_80A5C9C is a Beast SP text-page step, which fits the player turning
+    toward an object during a scripted page.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A5E44|owPlayer_faceTowardTargetObject_80A5E44'
@@ -55,30 +54,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It gets the player position with ReadOWPlayerObjectCoords, subtracts it from the target X and
-    Y at +0xC and +0x10, and reduces the vector to an octant. It returns early on octant 0. Otherwise
-    it sets the animation and calls SetOWPlayerFacingDirection through the octant-indexed tables.
+  detail: It gets the player position with ReadOWPlayerObjectCoords, subtracts it from the target X and Y at +0xC
+    and +0x10, and reduces the vector to an octant. It returns early on octant 0. Otherwise it sets the animation
+    and calls SetOWPlayerFacingDirection through the octant-indexed tables.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_faceTowardTargetObject_80A5E44
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: result(battle_calcAngleOctant_800118A, 0) != 0
-    then: after(OWPlayerObject.FacingDirection) == u8(0x80A5E84 + result(battle_calcAngleOctant_800118A,
-      0))
+    then: after(OWPlayerObject.FacingDirection) == u8(0x80A5E84 + result(battle_calcAngleOctant_800118A, 0))
     round: 3
   - when: '1'
-    then: arg(battle_calcAngleOctant_800118A, 0) == ((u32(r5 + 12) - OWPlayerObject.X) & 0xFFFFFFFF) and
-      arg(battle_calcAngleOctant_800118A, 1) == ((u32(r5 + 16) - OWPlayerObject.Y) & 0xFFFFFFFF)
+    then: arg(battle_calcAngleOctant_800118A, 0) == ((u32(r5 + 12) - OWPlayerObject.X) & 0xFFFFFFFF) and arg(battle_calcAngleOctant_800118A,
+      1) == ((u32(r5 + 16) - OWPlayerObject.Y) & 0xFFFFFFFF)
     round: 3
   - when: result(battle_calcAngleOctant_800118A, 0) != 0
     then: arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c, 0) == u8(0x80A5E7C + result(battle_calcAngleOctant_800118A,
@@ -92,8 +90,7 @@ coverage:
 - beastsp
 open_questions:
 - No known caller, so the exact meaning of the r5 object (NPC? event entity?) and when this runs are unconfirmed
-- Whether facing value 0 (octants 6-7) is a no-op or a real facing change in SetOWPlayerFacingDirection
-  is unknown
+- Whether facing value 0 (octants 6-7) is a no-op or a real facing change in SetOWPlayerFacingDirection is unknown
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -110,10 +107,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: owPlayer_faceTowardTargetObject_80A5E44. Turns the overworld player''s
-    facing direction and animation toward the position of the object passed in r5.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: owPlayer_faceTowardTargetObject_80A5E44. Turns the overworld player''s facing direction
+    and animation toward the position of the object passed in r5.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A5E44

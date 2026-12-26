@@ -2,53 +2,51 @@ name: battle_aiTurnHandler
 address: '0x080F64B0'
 kind: function
 status: confirmed
-summary: Per-turn enemy AI handler. While the turn counter is below 5 it increments it and toggles the
-  attack counter, calling battle_initAiAttackVars if that counter was 0; at 5 or more it resets the turn
-  counter to 0 and calls aiAttack_initTurnVarsAndTarget_80F65EE. It finishes by setting the AI script
-  step to 4.
+summary: Per-turn enemy AI handler. While the turn counter is below 5 it increments it and toggles the attack counter,
+  calling battle_initAiAttackVars if that counter was 0; at 5 or more it resets the turn counter to 0 and calls
+  aiAttack_initTurnVarsAndTarget_80F65EE. It finishes by setting the AI script step to 4.
 interface: (r6 = enemy object with oAIState_* fields) -> sets oAIState_ScriptId = 4; no r0 return used
 details: 'Reads oAIState_TurnCounter: while below 5 it increments the counter and toggles oAIState_AttackCounter
-  between 0/1 via EOR with 1. On the even path (attackCounter was 0) it calls battle_initAiAttackVars,
-  which stores the difficulty tier, sets the panel-choose callback and starts attack0 id 0xB; on the odd
-  path it calls sub_80F661E (second attack pattern). Once the turn counter reaches 5 it is reset to 0
-  and sub_80F65EE runs (a different long-term phase). All branches end by writing ScriptId = 4, so this
-  is one state in the object''s AI script dispatch, reached during battles (battlesweep routes).
+  between 0/1 via EOR with 1. On the even path (attackCounter was 0) it calls battle_initAiAttackVars, which stores
+  the difficulty tier, sets the panel-choose callback and starts attack0 id 0xB; on the odd path it calls sub_80F661E
+  (second attack pattern). Once the turn counter reaches 5 it is reset to 0 and sub_80F65EE runs (a different long-term
+  phase). All branches end by writing ScriptId = 4, so this is one state in the object''s AI script dispatch, reached
+  during battles (battlesweep routes).
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-turn enemy AI handler: advances the
-  turn/attack counters, picks an attack-init or pattern branch, then queues the next AI script step (4).
+  The summary before the check on recorded calls (2026-12-25): Per-turn enemy AI handler: advances the turn/attack
+  counters, picks an attack-init or pattern branch, then queues the next AI script step (4).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise battle_aiAttack2Init
-  (when the attack counter is not 0).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise battle_aiAttack2Init (when
+  the attack counter is not 0).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'uses oAIState_TurnCounter/oAIState_AttackCounter/oAIState_ScriptId fields of the battle object
-    AI state; eor r1, r0 with r1=1 alternates attackCounter, selecting between two branches at loc_80F64D0;
-    callee battle_initAiAttackVars is the known ''init AI attack state'' routine, confirming the attack-init
-    role; turn counter compared to #5 and reset to 0 implies a 6-turn cycle before sub_80F65EE branch;
-    final strb r0(=4),[r6,#oAIState_ScriptId] chains to the next AI script step'
+  detail: 'uses oAIState_TurnCounter/oAIState_AttackCounter/oAIState_ScriptId fields of the battle object AI state;
+    eor r1, r0 with r1=1 alternates attackCounter, selecting between two branches at loc_80F64D0; callee battle_initAiAttackVars
+    is the known ''init AI attack state'' routine, confirming the attack-init role; turn counter compared to #5
+    and reset to 0 implies a 6-turn cycle before sub_80F65EE branch; final strb r0(=4),[r6,#oAIState_ScriptId] chains
+    to the next AI script step'
   refs:
   - bn6f/asm/asm31.s:133143
   - 0x080F65C4 battle_initAiAttackVars
   - 0x080F65EE sub_80F65EE
   - 0x080F661E sub_80F661E
   reproduce: python3 tools/asmcat.py 0x080F64B0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiTurnHandler
-  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 4 6
   predictions:
   - when: '1'
@@ -73,8 +71,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- what sub_80F65EE and sub_80F661E do (the other AI phases/patterns), and which enemy object(s) use this
-  handler
+- what sub_80F65EE and sub_80F661E do (the other AI phases/patterns), and which enemy object(s) use this handler
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -87,10 +84,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-turn enemy AI handler: advances the turn/attack counters, picks an attack-init or
-    pattern branch, then queues the next AI script step (4).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-turn enemy AI handler: advances the turn/attack counters, picks an attack-init or pattern branch, then
+    queues the next AI script step (4).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F64B0

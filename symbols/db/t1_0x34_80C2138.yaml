@@ -3,11 +3,11 @@ address: '0x080C2138'
 kind: function
 status: confirmed
 summary: 'Per-frame state router for a battle object: by CurState it runs the init routine (0), the current-action
-  handler (4) or frees the object (8). It then updates the object''s sprite through the time-stop-aware
-  updater, object_updateSpriteTimestop.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state router for a battle
-  object: runs its init, middle, or free routine based on its current state, then advances its sprite
-  unless a time stop freezes it.
+  handler (4) or frees the object (8). It then updates the object''s sprite through the time-stop-aware updater,
+  object_updateSpriteTimestop.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state router for a battle object:
+  runs its init, middle, or free routine based on its current state, then advances its sprite unless a time stop
+  freezes it.
 
   '
 evidence:
@@ -17,9 +17,8 @@ evidence:
     and state 2 goes to object_freeMemory, and both callees match their descriptions as init and teardown.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler returns, it always calls object_updateSpriteTimestop, which skips work
-    when the battle is paused or a time stop is active. This makes the sprite advance a common step for
-    every state.
+  detail: After the state handler returns, it always calls object_updateSpriteTimestop, which skips work when the
+    battle is paused or a time stop is active. This makes the sprite advance a common step for every state.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8003C7A refers to this function, which fits a per-object update hook that runs every frame.
@@ -27,22 +26,20 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x34_80C2138
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2 3 226; scn_w4b_r9_c121 1 2 3 226
   predictions:
   - when: '1'
     then: calls(battle_initR5ObjectSpriteAndState) == (1 if BattleObject(r5).CurState == 0 else 0)
     round: 2
   - when: '1'
-    then: calls(battleObject_runCurActionHandler_80C21AC) == (1 if BattleObject(r5).CurState == 4 else
-      0)
+    then: calls(battleObject_runCurActionHandler_80C21AC) == (1 if BattleObject(r5).CurState == 4 else 0)
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_freeMemory) == 1
@@ -63,8 +60,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state router for a battle object: runs its init, middle, or free routine based
-    on its current state, then advances its sprite unless a time stop freezes it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state router for a battle object: runs its init, middle, or free routine based on its current
+    state, then advances its sprite unless a time stop freezes it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

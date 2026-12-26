@@ -4,44 +4,42 @@ kind: function
 previous_names:
 - sub_814F3A4
 status: confirmed
-summary: Sound engine helper that turns a MIDI key (r1) and fine pitch (r2) into the frequency value for
-  a GBA CGB sound channel (r0 = channel number), reading memory only. Channel 4 (noise) returns the noise
-  table byte at key-21 limited to 0..59; other channels interpolate by r2/256 between the table pitches
-  at indices key-36 and key-35 and add 0x800, with keys below 36 giving the lowest pitch.
-interface: (r0 = row type 0..6, r1 = chip index, r2 = slot/level index 0..3) -> r0 = final damage (raw
-  value + 0x800) ; no side effects
-details: "- Trims r0 to 8 bits, r1 to 8 bits (kept in r5), r2 to 8 bits (kept in r12).\n  - When r0 ==\
-  \ 4 (Mega row), the function takes a separate branch: r1 is clamped to [0, 0x14] (lower half) or shifted\
-  \ into [0, 0x3B] (upper half, with a 0x3B cap), then a single byte is read from byte_81C0640 + r5 and\
-  \ returned directly through the final 0x800 add-back.\n  - For all other row types, r1 is mapped into\
-  \ [0, 0x23] -> 0 (with row-level multiplier r12 cleared) or shifted into [0, 0x82] (capped), and a second\
-  \ cap path sets r12 = 0xFF (the row-level multiplier saturates to maximum).\n  - The two relevant bytes\
-  \ from byte_81C05A4[r5] and byte_81C05A4[r5+1] are each split into a low nibble (paired through byte_81C0628\
-  \ as s16) and a high nibble (used as a signed shift). The function returns the difference (low_of(r5+1)\
-  \ shifted by high_of(r5+1)) - (low_of(r5) shifted by high_of(r5)) — i.e. the \"delta\" of a damage curve\
-  \ sampled at consecutive indices, then multiplied by the row-level multiplier r12 (8.8 fixed-point via\
-  \ `mul r7,r0` then `asr r0,r0,#8`), plus a base offset, plus 0x800.\n  - The final `add r0, #0x800`\
-  \ (`lsl r1,r1,#4` then add) appears to be a damage-unit round-and-offset constant; returned values from\
-  \ the captures (~0x483..0x758) match the in-game damage magnitudes seen in the row 1/2/3 chip curves.\n\
-  \  - Caller chain `lr=0814e725` from snap_story2* indicates the damage calculation sits inside the battle\
-  \ damage handler called when a BattleChip is being resolved for the story2 battle setup.\n\nThe summary\
-  \ before the check on recorded calls (2026-12-25): Computes a BattleChip damage value by looking up\
-  \ the chip's row in a damage table and scaling by a row-level multiplier.\n\nRead from the code, not\
-  \ shown by the recorded calls tested on 2026-12-25: keys above 166 using index 130 with fine pitch 255.\n"
+summary: Sound engine helper that turns a MIDI key (r1) and fine pitch (r2) into the frequency value for a GBA CGB
+  sound channel (r0 = channel number), reading memory only. Channel 4 (noise) returns the noise table byte at key-21
+  limited to 0..59; other channels interpolate by r2/256 between the table pitches at indices key-36 and key-35
+  and add 0x800, with keys below 36 giving the lowest pitch.
+interface: (r0 = row type 0..6, r1 = chip index, r2 = slot/level index 0..3) -> r0 = final damage (raw value + 0x800)
+  ; no side effects
+details: "- Trims r0 to 8 bits, r1 to 8 bits (kept in r5), r2 to 8 bits (kept in r12).\n  - When r0 == 4 (Mega row),\
+  \ the function takes a separate branch: r1 is clamped to [0, 0x14] (lower half) or shifted into [0, 0x3B] (upper\
+  \ half, with a 0x3B cap), then a single byte is read from byte_81C0640 + r5 and returned directly through the\
+  \ final 0x800 add-back.\n  - For all other row types, r1 is mapped into [0, 0x23] -> 0 (with row-level multiplier\
+  \ r12 cleared) or shifted into [0, 0x82] (capped), and a second cap path sets r12 = 0xFF (the row-level multiplier\
+  \ saturates to maximum).\n  - The two relevant bytes from byte_81C05A4[r5] and byte_81C05A4[r5+1] are each split\
+  \ into a low nibble (paired through byte_81C0628 as s16) and a high nibble (used as a signed shift). The function\
+  \ returns the difference (low_of(r5+1) shifted by high_of(r5+1)) - (low_of(r5) shifted by high_of(r5)) — i.e.\
+  \ the \"delta\" of a damage curve sampled at consecutive indices, then multiplied by the row-level multiplier\
+  \ r12 (8.8 fixed-point via `mul r7,r0` then `asr r0,r0,#8`), plus a base offset, plus 0x800.\n  - The final `add\
+  \ r0, #0x800` (`lsl r1,r1,#4` then add) appears to be a damage-unit round-and-offset constant; returned values\
+  \ from the captures (~0x483..0x758) match the in-game damage magnitudes seen in the row 1/2/3 chip curves.\n \
+  \ - Caller chain `lr=0814e725` from snap_story2* indicates the damage calculation sits inside the battle damage\
+  \ handler called when a BattleChip is being resolved for the story2 battle setup.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Computes a BattleChip damage value by looking up the chip's row in a damage\
+  \ table and scaling by a row-level multiplier.\n\nRead from the code, not shown by the recorded calls tested on\
+  \ 2026-12-25: keys above 166 using index 130 with fine pitch 255.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `cmp r0,#4` at 0x0814f3b8 selects the Mega row shortcut; the alternate path uses different
-    clamp constants and reads a different table at byte_81C0640. - `ldr r0,off_814F3D8 ; =byte_81C0640`
-    (Mega row) and `ldr r3,off_814F444 ; =byte_81C05A4` (standard rows) reference ROM data tables; the
-    corresponding s16 lookup table is `byte_81C0628` via `ldrsh r1,[r0,r7]` at 0x0814f414. - Byte splitting
-    (`and r0,r2 ; lsl r0,r0,#1`) and arithmetic shift (`asr r0,r6`) of the upper nibble implement the
-    standard "nibble-lookup damage curve" pattern. - `mul r7,r0` then `asr r0,r0,#8` (0x0814f430) is a
-    8.8 fixed-point multiply with the row multiplier (r12/r7 used as multiplier). - Captured entry values:
-    r0 ∈ {1, 2}, r1 from 0x32..0x4f (chip ID in the standard row), r2 = 0 (slot) — all consistent with
-    a chip-damage calculation per row/slot. - Returned r0 values 0x0483, 0x0641, 0x0720, 0x0758 are 11-bit-ish
-    values typical of in-game damage fields (note `DAMAGE_NOTHING = 0x800` is the same 0x800 offset added
-    at the end).'
+  detail: '- `cmp r0,#4` at 0x0814f3b8 selects the Mega row shortcut; the alternate path uses different clamp constants
+    and reads a different table at byte_81C0640. - `ldr r0,off_814F3D8 ; =byte_81C0640` (Mega row) and `ldr r3,off_814F444
+    ; =byte_81C05A4` (standard rows) reference ROM data tables; the corresponding s16 lookup table is `byte_81C0628`
+    via `ldrsh r1,[r0,r7]` at 0x0814f414. - Byte splitting (`and r0,r2 ; lsl r0,r0,#1`) and arithmetic shift (`asr
+    r0,r6`) of the upper nibble implement the standard "nibble-lookup damage curve" pattern. - `mul r7,r0` then
+    `asr r0,r0,#8` (0x0814f430) is a 8.8 fixed-point multiply with the row multiplier (r12/r7 used as multiplier).
+    - Captured entry values: r0 ∈ {1, 2}, r1 from 0x32..0x4f (chip ID in the standard row), r2 = 0 (slot) — all
+    consistent with a chip-damage calculation per row/slot. - Returned r0 values 0x0483, 0x0641, 0x0720, 0x0758
+    are 11-bit-ish values typical of in-game damage fields (note `DAMAGE_NOTHING = 0x800` is the same 0x800 offset
+    added at the end).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0814F3A4
@@ -50,32 +48,31 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^0814f3a4 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_calcPanelScreenCoord_814F3A4
-  result: 4 predictions held on every call that met their condition (18 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (18 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 28521; scn_n_r11_ai3 1 13 303; scn_st_r11_gs 303 2871; scn_w4b_bxa_dustf3 1 337; scn_w4b_r9_c122
     1 5 1758; scn_w4m_cs_ug 1 6 11; scn_w4m_unl 1 3 336; story8 123
   predictions:
   - when: (r0 & 255) != 4 and (r1 & 255) >= 36 and (r1 & 255) <= 166
-    then: out(r0) == 0x800 + (s16(mplayNotePitchBendPool_81C0628 + 2 * (u8(byte_81C05A4 + (r1 & 255) -
-      36) & 15)) >> (u8(byte_81C05A4 + (r1 & 255) - 36) >> 4)) + (((r2 & 255) * ((s16(mplayNotePitchBendPool_81C0628
-      + 2 * (u8(byte_81C05A4 + (r1 & 255) - 35) & 15)) >> (u8(byte_81C05A4 + (r1 & 255) - 35) >> 4)) -
-      (s16(mplayNotePitchBendPool_81C0628 + 2 * (u8(byte_81C05A4 + (r1 & 255) - 36) & 15)) >> (u8(byte_81C05A4
-      + (r1 & 255) - 36) >> 4)))) >> 8)
+    then: out(r0) == 0x800 + (s16(mplayNotePitchBendPool_81C0628 + 2 * (u8(byte_81C05A4 + (r1 & 255) - 36) & 15))
+      >> (u8(byte_81C05A4 + (r1 & 255) - 36) >> 4)) + (((r2 & 255) * ((s16(mplayNotePitchBendPool_81C0628 + 2 *
+      (u8(byte_81C05A4 + (r1 & 255) - 35) & 15)) >> (u8(byte_81C05A4 + (r1 & 255) - 35) >> 4)) - (s16(mplayNotePitchBendPool_81C0628
+      + 2 * (u8(byte_81C05A4 + (r1 & 255) - 36) & 15)) >> (u8(byte_81C05A4 + (r1 & 255) - 36) >> 4)))) >> 8)
     round: 3
   - when: (r0 & 255) == 4
     then: out(r0) == u8(mplayNoteSimpleVolumeTable_81C0640 + min(max((r1 & 255) - 21, 0), 59))
@@ -88,12 +85,12 @@ evidence:
     then: stores() == 0
     round: 3
 open_questions:
-- The exact row mapping (r0 = 1 -> ?, r0 = 2 -> ?). The captures show row=1 used in 0x32..0x4c range and
-  row=2 only at 0x4f; without more callers I can't pin which game rows those correspond to.
-- 'The semantic of the second cap branch (the one that sets r12=0xFF): is it an "overflow/max" indicator,
-  or a level boost? Inspecting the damage table byte_81C05A4 contents and the row 0/5/6 calls would confirm.'
-- Why the function tail pops only r4-r7 and uses `pop {r1}; bx r1` to return — it's a Thumb tail-call
-  idiom; the calling convention shown in the contract matches standard callee-saved r4/r5/r7/r12.
+- The exact row mapping (r0 = 1 -> ?, r0 = 2 -> ?). The captures show row=1 used in 0x32..0x4c range and row=2 only
+  at 0x4f; without more callers I can't pin which game rows those correspond to.
+- 'The semantic of the second cap branch (the one that sets r12=0xFF): is it an "overflow/max" indicator, or a level
+  boost? Inspecting the damage table byte_81C05A4 contents and the row 0/5/6 calls would confirm.'
+- Why the function tail pops only r4-r7 and uses `pop {r1}; bx r1` to return — it's a Thumb tail-call idiom; the
+  calling convention shown in the contract matches standard callee-saved r4/r5/r7/r12.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -106,11 +103,15 @@ changes:
   where: bn6f d0265620
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes a BattleChip damage value by looking up the chip''s row in a damage table and
-    scaling by a row-level multiplier.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes a BattleChip damage value by looking up the chip''s row in a damage table and scaling by a row-level
+    multiplier.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:1936ca610a67462f
   range: 0x0814F3A4-0x0814F44C

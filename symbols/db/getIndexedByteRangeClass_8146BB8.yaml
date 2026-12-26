@@ -1,0 +1,96 @@
+name: getIndexedByteRangeClass_8146BB8
+address: '0x08146BB8'
+kind: function
+status: probable
+summary: 'Proposed name: getIndexedByteRangeClass_8146BB8. Reads the byte at *dword_2010CC0 + 0xA + byte_200AF80[4]
+  and returns its range class: 1 for 0x00-0x19, 2 for 0x1A-0x7F, 3 for 0x80-0xE5, 4 for 0xE6-0xFF.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The function loads a byte from byte_200AF80 plus an offset and maps it to 0 through 4: values
+    above 0xE5 give 4, negative values (bit 7 set) give 3, values up to 0x19 give 1, and the rest give
+    2. This is a classifier with no side effects.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is battleObject_setupCustomChipCursorState_803C59C, which gates chip-cursor
+    drawing. That caller does not match the RFU naming, so the RFU prefix is taken from the shared work
+    area at 0x200AF80 (the same block that rfu_endLinkConnection resets), not from the caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146BB8|rfu_getConnectionStateCategory_8146BB8'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 is the word at dword_2010CC0 plus 0xA plus the byte at byte_200AF80+4, and ldrb loads one
+    byte from that address. A value above 0xE5 returns 4. Otherwise a value with bit 7 set (negative after
+    lsl #0x18) returns 3. Otherwise a value above 0x19 returns 2, else 1. The only listed caller is battleObject_setupCustomChipCursorState_803C59C.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'The address is built from `ldr r0, [dword_2010CC0]`, `add r0, #0xa` and the index byte `ldrb
+    r1, [byte_200AF80,#4]`. A value above 0xE5 returns 4. Otherwise bit 7 set (`lsl #0x18`, negative)
+    returns 3. Otherwise a value above 0x19 returns 2, else 1. The only listed caller is battleObject_setupCustomChipCursorState_803C59C.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly loads the pointer in dword_2010CC0, adds 0xA and the byte at byte_200AF80+4, and
+    reads one byte there.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146BB8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It returns 4 above 0xE5, then 3 if bit 7 is set, then 1 if the byte is at most 0x19, else 2.
+    The readable C does the same.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The one listed caller is the chip cursor setup function. The context does not show what the
+    four classes stand for.
+  refs:
+  - cport/src/game/libs.c
+open_questions:
+- The context does not show what the table bytes or the four classes stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_8146BB8 -> getIndexedByteRangeClass_8146BB8
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads a status byte from the link work area
+  and returns a small category code from 0 to 4 based on its value.
+
+  Earlier reading by a model, judged not quite right: Reads the byte at (*dword_2010CC0 + 0xA + byte_200AF80[4])
+  and returns its range class: 1 for 0x00-0x19, 2 for 0x1A-0x7F, 3 for 0x80-0xE5, 4 for 0xE6-0xFF.'
+previous_names:
+- sub_8146BB8

@@ -2,48 +2,46 @@ name: sub_813061C
 address: '0x0813061C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: fillHalfwordRows_813061C. Fills the 0x78 bytes at unk_2025A70 with the halfwords
-  0x21C0 to 0x21FB, laid out as three blocks of two 10-halfword rows, numbered first row then second row,
-  column by column.'
+summary: 'Proposed name: fillHalfwordRows_813061C. Fills the 0x78 bytes at unk_2025A70 with the halfwords 0x21C0
+  to 0x21FB, laid out as three blocks of two 10-halfword rows, numbered first row then second row, column by column.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Starts with tile ID 0x21C0 and stores two halfwords per step into the buffer at unk_2025A70,
-    one at offset r4 and one at r4+0x14, incrementing the ID each time. The loop runs until the offset
-    reaches 0x78.
+  detail: Starts with tile ID 0x21C0 and stores two halfwords per step into the buffer at unk_2025A70, one at offset
+    r4 and one at r4+0x14, incrementing the ID each time. The loop runs until the offset reaches 0x78.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The fixed 0x21C0 start and the 0x14-stride layout look like a background tile map being prepared
-    for the same screen.
+  detail: The fixed 0x21C0 start and the 0x14-stride layout look like a background tile map being prepared for the
+    same screen.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_813061C and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813061C|t4_initSequentialTileMapBuffer_813061C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813061C|t4_initSequentialTileMapBuffer_813061C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'strh r7 at [r6,r4] and then at [r6,r4+0x14], with add r7, #1 after each store. The inner loop
-    runs 10 times (r1 from 0 in steps of 2 while below 0x14). Then add r4, #0x14 skips the second row,
-    and the outer loop repeats while r4 < 0x78, so three times. r7 starts at 0x21C0 and 60 halfwords are
-    stored, so the last value is 0x21FB.'
+  detail: 'strh r7 at [r6,r4] and then at [r6,r4+0x14], with add r7, #1 after each store. The inner loop runs 10
+    times (r1 from 0 in steps of 2 while below 0x14). Then add r4, #0x14 skips the second row, and the outer loop
+    repeats while r4 < 0x78, so three times. r7 starts at 0x21C0 and 60 halfwords are stored, so the last value
+    is 0x21FB.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 starts at 0x21C0 and is incremented after each of two strh per step, one at r6+r4 and one
-    at r6+r4+0x14. The inner loop runs 10 steps (r1 from 0 to 0x14 by 2). Then r4 gets 0x14 more and the
-    loop repeats while r4 < 0x78, which gives three passes.
+  detail: r7 starts at 0x21C0 and is incremented after each of two strh per step, one at r6+r4 and one at r6+r4+0x14.
+    The inner loop runs 10 steps (r1 from 0 to 0x14 by 2). Then r4 gets 0x14 more and the loop repeats while r4
+    < 0x78, which gives three passes.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r7 starts at 0x21C0. Each pass stores r7 at r6+r4 and r7+1 at r6+r4+0x14, then adds 2 to r4.
-    r1 gives 10 passes per block. Then r4 gets another 0x14, so blocks start at 0, 0x28 and 0x50, and
-    the loop ends when r4 reaches 0x78.
+  detail: r7 starts at 0x21C0. Each pass stores r7 at r6+r4 and r7+1 at r6+r4+0x14, then adds 2 to r4. r1 gives
+    10 passes per block. Then r4 gets another 0x14, so blocks start at 0, 0x28 and 0x50, and the loop ends when
+    r4 reaches 0x78.
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: r7 starts at 0x21C0. Each inner pass stores r7 at offset r4 and r7+1 at r4+0x14, then advances
-    r4 by 2. The inner loop runs 10 times (r1 steps by 2 up to 0x14). Then r4 skips 0x14, and the outer
-    loop stops when r4 reaches 0x78.
+  detail: r7 starts at 0x21C0. Each inner pass stores r7 at offset r4 and r7+1 at r4+0x14, then advances r4 by 2.
+    The inner loop runs 10 times (r1 steps by 2 up to 0x14). Then r4 skips 0x14, and the outer loop stops when r4
+    reaches 0x78.
   refs:
   - cport/src/game/asm36.c
 open_questions:
@@ -79,17 +77,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Fills a 2-column block of a tile map buffer
-  in RAM with sequential tile IDs starting at 0x21C0.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Fills a 2-column block of a tile map buffer in RAM
+  with sequential tile IDs starting at 0x21C0.
 
-  Earlier reading by a model, judged not quite right: Fills 0x78 bytes at unk_2025A70 with the halfwords
-  0x21C0 to 0x21FB, as three pairs of 10-entry rows numbered down each column (top, bottom, then next
-  column).
+  Earlier reading by a model, judged not quite right: Fills 0x78 bytes at unk_2025A70 with the halfwords 0x21C0
+  to 0x21FB, as three pairs of 10-entry rows numbered down each column (top, bottom, then next column).
 
-  Earlier reading by a model, judged not quite right: Writes the 60 consecutive halfwords 0x21C0 to 0x21FB
-  into the 0x78 bytes at unk_2025A70, as three blocks of two 10-entry rows, numbered top then bottom,
-  column by column.
+  Earlier reading by a model, judged not quite right: Writes the 60 consecutive halfwords 0x21C0 to 0x21FB into
+  the 0x78 bytes at unk_2025A70, as three blocks of two 10-entry rows, numbered top then bottom, column by column.
 
-  Earlier reading by a model, judged not quite right: Fills the 0x78 bytes at unk_2025A70 with the halfwords
-  0x21C0 to 0x21FB, as three blocks of two 10-halfword rows. Within a block the values run first row then
-  second row, column by column.'
+  Earlier reading by a model, judged not quite right: Fills the 0x78 bytes at unk_2025A70 with the halfwords 0x21C0
+  to 0x21FB, as three blocks of two 10-halfword rows. Within a block the values run first row then second row, column
+  by column.'

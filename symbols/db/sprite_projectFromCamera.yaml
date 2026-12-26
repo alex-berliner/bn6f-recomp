@@ -2,74 +2,73 @@ name: sprite_projectFromCamera
 address: '0x0300638C'
 kind: function
 status: confirmed
-summary: 'Projects a world position (X, Y, Z halfwords at r0+2, +6, +10) to screen coordinates of the
-  sprite entry at r5 using the camera''s next position plus X shake: with r4 zero, X+0x78 goes to r5+0xC;
-  ground Y+0x50 goes to r5+0xA; ground Y minus camera-relative Z goes to byte r5+0xE; byte r5+0xF gets
-  the ground Y when bit 0x20 of r5+3 is clear. Flip bits 0x30 of r5+0x16 are copied into r5+0x13.'
-interface: '(r0 = entity position struct: x halfword @+2, y @+6, z @+0xA; r5 = sprite/render entry; r4
-  = flag (invert X when nonzero); r10 = toolkit for camera ptr) -> writes screen X to r5+0xC, screen Y
-  to r5+0xA, depth to r5+0xE/0xF; updates flip bits 0x30 at r5+0x13'
-details: 'Reads camera nextX/nextY/nextZ (>>16) plus ShakeOffsetX from the toolkit''s camera and subtracts
-  them from the entity''s world coords, centering with +0x78 (120, half of 240) for X and +0x50 (80, half
-  of 160) for Y — classic screen-space projection. When r4 (passed in r6) is nonzero and bit 0x2 of r5+0x16
-  is clear, the X offset is negated and the hflip/vflip bits (0x10/0x20 of r5+0x16, XORed with 0x10, masked
-  0x30) are rewritten into r5+0x13 (which also holds bits 0x30 there), i.e. mirroring flips the sprite.
-  Z difference is stored as sorting depth at r5+0xE and also r5+0xF; if bit 0x20 of r5+0x3 is set, r5+0xF
-  gets the X-derived depth instead, and bit 0x4 leaves the value in r7.
+summary: 'Projects a world position (X, Y, Z halfwords at r0+2, +6, +10) to screen coordinates of the sprite entry
+  at r5 using the camera''s next position plus X shake: with r4 zero, X+0x78 goes to r5+0xC; ground Y+0x50 goes
+  to r5+0xA; ground Y minus camera-relative Z goes to byte r5+0xE; byte r5+0xF gets the ground Y when bit 0x20 of
+  r5+3 is clear. Flip bits 0x30 of r5+0x16 are copied into r5+0x13.'
+interface: '(r0 = entity position struct: x halfword @+2, y @+6, z @+0xA; r5 = sprite/render entry; r4 = flag (invert
+  X when nonzero); r10 = toolkit for camera ptr) -> writes screen X to r5+0xC, screen Y to r5+0xA, depth to r5+0xE/0xF;
+  updates flip bits 0x30 at r5+0x13'
+details: 'Reads camera nextX/nextY/nextZ (>>16) plus ShakeOffsetX from the toolkit''s camera and subtracts them
+  from the entity''s world coords, centering with +0x78 (120, half of 240) for X and +0x50 (80, half of 160) for
+  Y — classic screen-space projection. When r4 (passed in r6) is nonzero and bit 0x2 of r5+0x16 is clear, the X
+  offset is negated and the hflip/vflip bits (0x10/0x20 of r5+0x16, XORed with 0x10, masked 0x30) are rewritten
+  into r5+0x13 (which also holds bits 0x30 there), i.e. mirroring flips the sprite. Z difference is stored as sorting
+  depth at r5+0xE and also r5+0xF; if bit 0x20 of r5+0x3 is set, r5+0xF gets the X-derived depth instead, and bit
+  0x4 leaves the value in r7.
 
 
-  The summary before the check on recorded calls (2026-12-25): Projects an entity''s world X/Y/Z position
-  to a sprite entry''s screen X/Y and depth using the camera''s next position plus X shake, inverting
-  X and toggling hflip/vflip bits when the invert flag is set.
+  The summary before the check on recorded calls (2026-12-25): Projects an entity''s world X/Y/Z position to a sprite
+  entry''s screen X/Y and depth using the camera''s next position plus X shake, inverting X and toggling hflip/vflip
+  bits when the invert flag is set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the X offset is mirrored when
-  r4 is nonzero; r5+0xF gets the height-adjusted Y when bit 0x20 of r5+3 is set; flip bit 0x10 is toggled
-  when mirrored; the toggle is suppressed by bit 2 of r5+0x16.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the X offset is mirrored when r4 is
+  nonzero; r5+0xF gets the height-adjusted Y when bit 0x20 of r5+3 is set; flip bit 0x10 is toggled when mirrored;
+  the toggle is suppressed by bit 2 of r5+0x16.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r3,[r3,#oToolkit_CameraPtr] then oCamera_nextX_3c/oCamera_MirrorShakeCorrectionX etc.:
-    camera-based transform; add r1,#0x78 / add r6,#0x50: 240x160 screen centering of camera-relative coords;
-    eor r2,#0x10 / and r2,#0x30 then bic/orr into [r5+0x13]: hflip flag fixup when mirrored; strb r6,[r5,#0xe]/strb
-    r7,[r5,#0xf]: Z (or X) stored as per-sprite depth/sort value; neg r1,r1 under tst r6: X sign inversion
-    for mirrored rendering requested via r4 flag'
+  detail: 'ldr r3,[r3,#oToolkit_CameraPtr] then oCamera_nextX_3c/oCamera_MirrorShakeCorrectionX etc.: camera-based
+    transform; add r1,#0x78 / add r6,#0x50: 240x160 screen centering of camera-relative coords; eor r2,#0x10 / and
+    r2,#0x30 then bic/orr into [r5+0x13]: hflip flag fixup when mirrored; strb r6,[r5,#0xe]/strb r7,[r5,#0xf]: Z
+    (or X) stored as per-sprite depth/sort value; neg r1,r1 under tst r6: X sign inversion for mirrored rendering
+    requested via r4 flag'
   refs:
   - bn6f/asm/asm38.s:1205
   reproduce: python3 tools/asmcat.py 0x0300638C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code does world->screen projection with camera subtraction, shake offset, centering (+0x78 X,
-    +0x50 Y), conditional X negation + flip-bit mirroring, Z difference as depth. However the proposal''s
-    interface is wrong: r4 holds the invert flag (proposal says r6), and r6 is repurposed for the Y value
-    mid-function. r5+0x13/0x16 flip handling and r5+0xE/0xF depth outputs match. Camera projection + sprite
-    flip is the core job, so ''sprite_applyCameraTransform'' is reasonable but the name should reflect
-    it operates on a sprite entry.; run wf investigate investigate-20261018-222121; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    does world->screen projection with camera subtraction, shake offset, centering (+0x78 X, +0x50 Y), conditional
+    X negation + flip-bit mirroring, Z difference as depth. However the proposal''s interface is wrong: r4 holds
+    the invert flag (proposal says r6), and r6 is repurposed for the Y value mid-function. r5+0x13/0x16 flip handling
+    and r5+0xE/0xF depth outputs match. Camera projection + sprite flip is the core job, so ''sprite_applyCameraTransform''
+    is reasonable but the name should reflect it operates on a sprite entry.; run wf investigate investigate-20261018-222121;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_projectFromCamera
-  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1043; scn_st_r11_gs 5; scn_vm_1 1 2628; scn_w4b_bxa_dustf3 2; scn_w4b_r9_c122 1
-    5; scn_w4m_cs_ug 1 2
+  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1043; scn_st_r11_gs 5; scn_vm_1 1 2628; scn_w4b_bxa_dustf3 2; scn_w4b_r9_c122 1 5; scn_w4m_cs_ug
+    1 2
   predictions:
   - when: r4 == 0
-    then: after(u16(r5 + 0xC)) == (s16(r0 + 2) - (signed((Camera.nextX_3c + Camera.MirrorShakeCorrectionX)
-      & 0xFFFFFFFF, 32) >> 16) + 0x78) & 0xFFFF
+    then: after(u16(r5 + 0xC)) == (s16(r0 + 2) - (signed((Camera.nextX_3c + Camera.MirrorShakeCorrectionX) & 0xFFFFFFFF,
+      32) >> 16) + 0x78) & 0xFFFF
     round: 2
   - when: '1'
     then: after(u16(r5 + 0xA)) == (s16(r0 + 6) - (signed(Camera.nextY_40, 32) >> 16) + 0x50) & 0xFFFF
     round: 2
   - when: '1'
-    then: after(u8(r5 + 0xE)) == (s16(r0 + 6) - (signed(Camera.nextY_40, 32) >> 16) + 0x50 - (s16(r0 +
-      10) - (signed(Camera.nextZ_44, 32) >> 16))) & 0xFF
+    then: after(u8(r5 + 0xE)) == (s16(r0 + 6) - (signed(Camera.nextY_40, 32) >> 16) + 0x50 - (s16(r0 + 10) - (signed(Camera.nextZ_44,
+      32) >> 16))) & 0xFF
     round: 2
   - when: u8(r5 + 3) & 0x20 == 0
     then: after(u8(r5 + 0xF)) == after(u16(r5 + 0xA)) & 0xFF
@@ -96,15 +95,13 @@ coverage:
 - story8
 - story9
 open_questions:
-- Exact identity of the r5 struct (sprite render entry vs OAM builder record) and meaning of its fields
-  0x13/0x16/0x3
+- Exact identity of the r5 struct (sprite render entry vs OAM builder record) and meaning of its fields 0x13/0x16/0x3
 - Which caller passes r4/r10 and when the mirror flag is set
-- 'The code does world->screen projection with camera subtraction, shake offset, centering (+0x78 X, +0x50
-  Y), conditional X negation + flip-bit mirroring, Z difference as depth. However the proposal''s interface
-  is wrong: r4 holds the invert flag (proposal says r6), and r6 is repurposed for the Y value mid-function.
-  r5+0x13/0x16 flip handling and r5+0xE/0xF depth outputs match. Camera projection + sprite flip is the
-  core job, so ''sprite_applyCameraTransform'' is reasonable but the name should reflect it operates on
-  a sprite entry.'
+- 'The code does world->screen projection with camera subtraction, shake offset, centering (+0x78 X, +0x50 Y), conditional
+  X negation + flip-bit mirroring, Z difference as depth. However the proposal''s interface is wrong: r4 holds the
+  invert flag (proposal says r6), and r6 is repurposed for the Y value mid-function. r5+0x13/0x16 flip handling
+  and r5+0xE/0xF depth outputs match. Camera projection + sprite flip is the core job, so ''sprite_applyCameraTransform''
+  is reasonable but the name should reflect it operates on a sprite entry.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -117,11 +114,14 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Projects an entity''s world X/Y/Z position to a sprite entry''s screen X/Y and depth
-    using the camera''s next position plus X shake, inverting X and toggling hflip/vflip bits when the
-    invert flag is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Projects an entity''s world X/Y/Z position to a sprite entry''s screen X/Y and depth using the camera''s
+    next position plus X shake, inverting X and toggling hflip/vflip bits when the invert flag is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_300638C

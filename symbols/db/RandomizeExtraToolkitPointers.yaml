@@ -2,38 +2,35 @@ name: RandomizeExtraToolkitPointers
 address: '0x08006C22'
 kind: function
 status: hypothesis
-summary: Calls GetRNG but forces the offset to 0 and stores it, copies 0x35BC bytes of eToolkitExtraPtrsMemory
-  onto itself, then writes 22 pointers (that base plus each word read from ToolkitExtraPtrsOffsets) from
-  r10+0x3C.
-interface: 'void RandomizeExtraToolkitPointers(void); /* in: r10 = &eGameState.ToolkitPointers, lr = return
-  address; out: r0 = lr, r1 = final loop counter (0x58), r2 = eGameState + stored offset, r3 = &ToolkitExtraPtrsOffsets,
+summary: Calls GetRNG but forces the offset to 0 and stores it, copies 0x35BC bytes of eToolkitExtraPtrsMemory onto
+  itself, then writes 22 pointers (that base plus each word read from ToolkitExtraPtrsOffsets) from r10+0x3C.
+interface: 'void RandomizeExtraToolkitPointers(void); /* in: r10 = &eGameState.ToolkitPointers, lr = return address;
+  out: r0 = lr, r1 = final loop counter (0x58), r2 = eGameState + stored offset, r3 = &ToolkitExtraPtrsOffsets,
   plus flags from the final cmp r1,0x58 */'
-details: 'Calls GetRNG and stores the result as the "new" eUnusedExtraToolkitPtrsOffset, but two `mov
-  r1, #0 / and r0, r1` and `mov r0, #0 / and r3, r0` pairs mask both the new RNG-derived offset and the
-  previously-stored offset to zero, so this is effectively a no-op "randomization" (likely an anti-cheat
-  artifact or a stub left in the Falzar build). GetRNG is still invoked, so the RNG index advances as
-  in the original. The body then calls copyWords_80014EC to copy 0x35BC bytes from eGameState+old_offset
-  to eGameState+new_offset - with both offsets zero this is a self-copy of eGameState. After the copy,
-  r10 (start of ToolkitPointers) is advanced by 0x3C to point at the extra-pointer slots; the loop walks
-  ToolkitExtraPtrsOffsets (88 bytes, loop bound 0x58 by the original cmp/branch form) and, for each entry,
-  writes `(eGameState + new_offset) + offset` into the corresponding slot of ToolkitPointers so the toolkit
-  pointers resolve to the relocated toolkit block. Leaves r0 = saved lr (because of the `pop {r0}; bx
-  r0` epilogue), r1 = loop counter at 0x58, r2 = eGameState + stored offset, r3 = &ToolkitExtraPtrsOffsets,
-  and is called in a context where the caller is expected to read those r1-r3 outputs (the call site immediately
-  reuses the new pointer table).
+details: 'Calls GetRNG and stores the result as the "new" eUnusedExtraToolkitPtrsOffset, but two `mov r1, #0 / and
+  r0, r1` and `mov r0, #0 / and r3, r0` pairs mask both the new RNG-derived offset and the previously-stored offset
+  to zero, so this is effectively a no-op "randomization" (likely an anti-cheat artifact or a stub left in the Falzar
+  build). GetRNG is still invoked, so the RNG index advances as in the original. The body then calls copyWords_80014EC
+  to copy 0x35BC bytes from eGameState+old_offset to eGameState+new_offset - with both offsets zero this is a self-copy
+  of eGameState. After the copy, r10 (start of ToolkitPointers) is advanced by 0x3C to point at the extra-pointer
+  slots; the loop walks ToolkitExtraPtrsOffsets (88 bytes, loop bound 0x58 by the original cmp/branch form) and,
+  for each entry, writes `(eGameState + new_offset) + offset` into the corresponding slot of ToolkitPointers so
+  the toolkit pointers resolve to the relocated toolkit block. Leaves r0 = saved lr (because of the `pop {r0}; bx
+  r0` epilogue), r1 = loop counter at 0x58, r2 = eGameState + stored offset, r3 = &ToolkitExtraPtrsOffsets, and
+  is called in a context where the caller is expected to read those r1-r3 outputs (the call site immediately reuses
+  the new pointer table).
 
-  Earlier reading by a model, judged not quite right: After a game-state reload, rebuilds the trailing
-  extra-toolkit pointer slots inside the ToolkitPointers block of eGameState from a base pointer stored
-  at eUnusedExtraToolkitPtrsOffset, leaving the counters and table pointers in r1-r3 for the caller.
+  Earlier reading by a model, judged not quite right: After a game-state reload, rebuilds the trailing extra-toolkit
+  pointer slots inside the ToolkitPointers block of eGameState from a base pointer stored at eUnusedExtraToolkitPtrsOffset,
+  leaving the counters and table pointers in r1-r3 for the caller.
 
-  Earlier reading by a model, judged not quite right: Calls GetRNG but masks the result to 0, stores 0
-  in eUnusedExtraToolkitPtrsOffset, copies 0x35BC bytes of eToolkitExtraPtrsMemory onto itself, then writes
-  22 pointers (that base plus each value read from ToolkitExtraPtrsOffsets) into the words starting 0x3C
-  past r10.
+  Earlier reading by a model, judged not quite right: Calls GetRNG but masks the result to 0, stores 0 in eUnusedExtraToolkitPtrsOffset,
+  copies 0x35BC bytes of eToolkitExtraPtrsMemory onto itself, then writes 22 pointers (that base plus each value
+  read from ToolkitExtraPtrsOffsets) into the words starting 0x3C past r10.
 
-  Earlier reading by a model, judged not quite right: Calls GetRNG but zeroes the offset, stores 0 in
-  eUnusedExtraToolkitPtrsOffset, copies 0x35BC bytes of eToolkitExtraPtrsMemory onto itself, then writes
-  22 pointers (that base plus each word read from ToolkitExtraPtrsOffsets) starting at r10+0x3C.'
+  Earlier reading by a model, judged not quite right: Calls GetRNG but zeroes the offset, stores 0 in eUnusedExtraToolkitPtrsOffset,
+  copies 0x35BC bytes of eToolkitExtraPtrsMemory onto itself, then writes 22 pointers (that base plus each word
+  read from ToolkitExtraPtrsOffsets) starting at r10+0x3C.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -41,16 +38,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c
-    RandomizeExtraToolkitPointers
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 70' --file inbox_farm_70.c RandomizeExtraToolkitPointers
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function RandomizeExtraToolkitPointers
 
     ./wf verify --function RandomizeExtraToolkitPointers --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261011-013438-verify-4)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
+    of domain (verify run convert-20261011-013438-verify-4)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -67,17 +63,17 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-013438-verify-4)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story1, story2,
+    story3, story4, story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08006c22 ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11021; null deterministic):
-    return:0: vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022 x408, sound_io@11022 x68; return:1:
-    vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022 x408, sound_io@11022 x68; skip: vram_bg@11022
-    x1, vram_obj@11022 x1, display_io@11022 x564, sound_io@11022 x94. Screenshots: no screenshots Verdict
-    hypothesis: Only register anchors differ (display_io, sound_io, plus a single vram_bg and vram_obj
-    frame) and no screen is listed, so the packet says nothing about the toolkit-pointer meaning.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11021; null deterministic): return:0:
+    vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022 x408, sound_io@11022 x68; return:1: vram_bg@11022 x1,
+    vram_obj@11022 x1, display_io@11022 x408, sound_io@11022 x68; skip: vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022
+    x564, sound_io@11022 x94. Screenshots: no screenshots Verdict hypothesis: Only register anchors differ (display_io,
+    sound_io, plus a single vram_bg and vram_obj frame) and no screen is listed, so the packet says nothing about
+    the toolkit-pointer meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
   reproduce: ./wf intervene --function RandomizeExtraToolkitPointers --intervention skip --route scn_battles1_virus
@@ -85,27 +81,27 @@ evidence:
   result: 'skip: vram_bg@11022 x1, vram_obj@11022 x1, display_io@11022 x564, sound_io@11022 x94'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '''mov r1, #0; and r0, r1'' zeroes the RNG result and ''mov r0, #0; and r3, r0'' zeroes the
-    old offset. copyWords_80014EC therefore gets the same source and destination, with size 0x35BC. The
-    loop stores [r3,r1] + r2 to [r10+0x3C+r1] for r1 = 0 to 0x54 in steps of 4. The bound is the table
-    length plus 4, so the last pass reads one word past ToolkitExtraPtrsOffsetsEnd. GetRNG advances the
-    global RNG seed even though its value is discarded.'
+  detail: '''mov r1, #0; and r0, r1'' zeroes the RNG result and ''mov r0, #0; and r3, r0'' zeroes the old offset.
+    copyWords_80014EC therefore gets the same source and destination, with size 0x35BC. The loop stores [r3,r1]
+    + r2 to [r10+0x3C+r1] for r1 = 0 to 0x54 in steps of 4. The bound is the table length plus 4, so the last pass
+    reads one word past ToolkitExtraPtrsOffsetsEnd. GetRNG advances the global RNG seed even though its value is
+    discarded.'
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r1, #0; and r0, r1 zeroes the RNG result before str r4, [r5]. mov r0, #0; and r3, r0 zeroes
-    the old offset. copyWords_80014EC is called with source and destination both eToolkitExtraPtrsMemory
-    + 0 and size 0x35BC. The loop runs r1 from 0 to 0x54 in steps of 4 and stores ToolkitExtraPtrsOffsets[r1]
-    + base at r10 + 0x3C + r1.'
+  detail: 'mov r1, #0; and r0, r1 zeroes the RNG result before str r4, [r5]. mov r0, #0; and r3, r0 zeroes the old
+    offset. copyWords_80014EC is called with source and destination both eToolkitExtraPtrsMemory + 0 and size 0x35BC.
+    The loop runs r1 from 0 to 0x54 in steps of 4 and stores ToolkitExtraPtrsOffsets[r1] + base at r10 + 0x3C +
+    r1.'
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: '`mov r1, #0; and r0, r1` zeroes the GetRNG result, which is then stored to eUnusedExtraToolkitPtrsOffset.
-    The old offset is also ANDed with 0. copyWords_80014EC gets eToolkitExtraPtrsMemory plus 0 as both
-    source and destination, with size 0x35BC. The loop steps r1 by 4 while r1 < 0x58, giving 22 stores
-    at r10+0x3C+r1, each equal to the base plus the word at ToolkitExtraPtrsOffsets+r1.'
+    The old offset is also ANDed with 0. copyWords_80014EC gets eToolkitExtraPtrsMemory plus 0 as both source and
+    destination, with size 0x35BC. The loop steps r1 by 4 while r1 < 0x58, giving 22 stores at r10+0x3C+r1, each
+    equal to the base plus the word at ToolkitExtraPtrsOffsets+r1.'
   refs:
   - cport/src/game/asm00_1_8005C04.c
 changes:
@@ -137,6 +133,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle
@@ -159,8 +159,8 @@ coverage:
 - story9
 - wander
 open_questions:
-- The loop bound is the table size plus 4, so the 22nd read appears to be one word past the table's end
-  label. The context does not show what that word is, or why the offset is forced to zero.
+- The loop bound is the table size plus 4, so the 22nd read appears to be one word past the table's end label. The
+  context does not show what that word is, or why the offset is forced to zero.
 sources:
 - tools/wf run convert-20261011-013438
 - recomp d8c9349
@@ -183,8 +183,8 @@ signature:
   - 'liveness: not run (a computed jump or a call through an unseen pointer)'
   - 'result: captures at exit: r0 rom _GameEntryPoint+0xa0, loc_80004AA+0xd, EnterMap.endif1+0x4b, endBattleAndEnterMap_800531C+0x21'
   - 'model minimax/MiniMax-M3: Upper bound empty; r10 is the global Toolkit and not a parameter.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ad64fcf62f8b10f1

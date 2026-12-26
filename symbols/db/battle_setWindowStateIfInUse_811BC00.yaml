@@ -2,53 +2,52 @@ name: battle_setWindowStateIfInUse_811BC00
 address: '0x0811BC00'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_setWindowStateIfInUse_811BC00. Looks up the record for the index given
-  in r2 and stores r0 in its halfword at +0xE, r3 in its halfword at +0x18 and r1 in its byte at +9.'
+summary: 'Proposed name: battle_setWindowStateIfInUse_811BC00. Looks up the record for the index given in r2 and
+  stores r0 in its halfword at +0xE, r3 in its halfword at +0x18 and r1 in its byte at +9.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_setWindowStateIfInUse_811BC00.
-  Writes three window fields (a halfword at +0xE, a halfword at +0x18 and a byte at +9) only when the
-  record selected by the index is in use.
+  Writes three window fields (a halfword at +0xE, a halfword at +0x18 and a byte at +9) only when the record selected
+  by the index is in use.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that record is in
-  use; that the fields are a window state.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that record is in use; that
+  the fields are a window state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls getStructFrom2008450 with r2 as the index and returns early when the in-use
-    byte is zero. Otherwise it stores r0 at +0x0E, r3 at +0x18 and r1 at +0x09 of the returned record.
+  detail: The function calls getStructFrom2008450 with r2 as the index and returns early when the in-use byte is
+    zero. Otherwise it stores r0 at +0x0E, r3 at +0x18 and r1 at +0x09 of the returned record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_loadSelectedEntry uses it to load a halfword into slot 9, and battleSetSelectedWindow
-    uses it to set or clear a window state by window ID, so it updates per-window state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC00|battle_setWindowStateIfInUse_811BC00'
-    bn6f | grep -v '// symdb:'
+  detail: submenu_loadSelectedEntry uses it to load a halfword into slot 9, and battleSetSelectedWindow uses it
+    to set or clear a window state by window ID, so it updates per-window state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC00|battle_setWindowStateIfInUse_811BC00' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm35.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The call to getStructFrom2008450 is followed by beq loc_811BC20, so all three stores are skipped
-    when the in-use flag byte is zero.
+  detail: The call to getStructFrom2008450 is followed by beq loc_811BC20, so all three stores are skipped when
+    the in-use flag byte is zero.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC00' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm35.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the flag is set, the code stores the first argument as a halfword at +0xE, the fourth argument
-    as a halfword at +0x18 and the second argument as a byte at +9 of the record in r1.
+  detail: When the flag is set, the code stores the first argument as a halfword at +0xE, the fourth argument as
+    a halfword at +0x18 and the second argument as a byte at +9 of the record in r1.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the call the code uses r1 as the record base pointer, so getStructFrom2008450 must also
-    return the pointer in r1. Its description mentions only the flag byte, which is incomplete.
+  detail: After the call the code uses r1 as the record base pointer, so getStructFrom2008450 must also return the
+    pointer in r1. Its description mentions only the flag byte, which is incomplete.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setWindowStateIfInUse_811BC00
-  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_program.a 0 1 2 3 4 5 6 7
   predictions:
   - when: out(Z) == 0
@@ -89,10 +88,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_setWindowStateIfInUse_811BC00. Writes three window fields (a halfword
-    at +0xE, a halfword at +0x18 and a byte at +9) only when the record selected by the index is in use.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_setWindowStateIfInUse_811BC00. Writes three window fields (a halfword at +0xE, a
+    halfword at +0x18 and a byte at +9) only when the record selected by the index is in use.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_811BC00

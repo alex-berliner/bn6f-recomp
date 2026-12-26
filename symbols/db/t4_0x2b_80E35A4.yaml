@@ -2,11 +2,11 @@ name: t4_0x2b_80E35A4
 address: '0x080E35A4'
 kind: function
 status: confirmed
-summary: 'State dispatcher for type 4 battle object 0x2B, which handles the time freeze of a dimming chip:
-  state 4 runs the dimming chip-name sequence and state 8 ends the time freeze.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a type 4 battle
-  object with id 0x2B. It starts a time freeze, runs an unknown middle routine, or ends the time freeze
-  depending on its current state.
+summary: 'State dispatcher for type 4 battle object 0x2B, which handles the time freeze of a dimming chip: state
+  4 runs the dimming chip-name sequence and state 8 ends the time freeze.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a type 4 battle object
+  with id 0x2B. It starts a time freeze, runs an unknown middle routine, or ends the time freeze depending on its
+  current state.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: state 0 begins the time freeze.
@@ -20,33 +20,30 @@ evidence:
     with a different middle routine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from sub_80042A6, the same caller as battleTrapObjectMaybe_80E34C0. That suggests
-    both are state handlers for related time-freeze style objects.
+  detail: It is called from sub_80042A6, the same caller as battleTrapObjectMaybe_80E34C0. That suggests both are
+    state handlers for related time-freeze style objects.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x2b_80E35A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x2b_80E35A4
-  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r4_ai18 1 2 3 158
   predictions:
   - when: BattleObject(r5).CurState == 4
-    then: calls(battleObject_runDimChipNameSequence_80E35C4) == 1 and calls(object_timefreezeBegin) ==
-      0
+    then: calls(battleObject_runDimChipNameSequence_80E35C4) == 1 and calls(object_timefreezeBegin) == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_timefreezeEnd) == 1 and calls(battleObject_runDimChipNameSequence_80E35C4) == 0
     round: 2
 open_questions:
-- sub_80E35C4 has no description, so the middle phase is unknown. The name t4_0x2b uses subtype 0x2B,
-  but spawnBattleTrapMaybe_80E353E spawns type 4 with 0x2A. It is unclear whether these refer to the same
-  object.
+- sub_80E35C4 has no description, so the middle phase is unknown. The name t4_0x2b uses subtype 0x2B, but spawnBattleTrapMaybe_80E353E
+  spawns type 4 with 0x2A. It is unclear whether these refer to the same object.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,8 +52,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a type 4 battle object with id 0x2B. It starts a time freeze, runs
-    an unknown middle routine, or ends the time freeze depending on its current state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a type 4 battle object with id 0x2B. It starts a time freeze, runs an unknown middle
+    routine, or ends the time freeze depending on its current state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

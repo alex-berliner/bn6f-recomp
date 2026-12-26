@@ -2,89 +2,84 @@ name: battle_aiAttackDashForwardStep_80FA81E
 address: '0x080FA81E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash. The
-  first tick plays sound 0x1C1, updates the collision data and its self damage from the attack''s damage,
-  sets a forward X velocity, spawns two linked objects and sets the run timer (for Alliance 1, from the
-  columns left). Later ticks move the object, update its panels, re-arm its collision region on each new
-  panel and count the timer down.'
-details: 'Earlier reading by a model, judged not quite right: Launches the object forward in its facing
-  direction with a set velocity, then keeps moving it and updating its panel position until a timer runs
-  out.
+summary: 'Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash. The first tick
+  plays sound 0x1C1, updates the collision data and its self damage from the attack''s damage, sets a forward X
+  velocity, spawns two linked objects and sets the run timer (for Alliance 1, from the columns left). Later ticks
+  move the object, update its panels, re-arm its collision region on each new panel and count the timer down.'
+details: 'Earlier reading by a model, judged not quite right: Launches the object forward in its facing direction
+  with a set velocity, then keeps moving it and updating its panel position until a timer runs out.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiAttackDashForwardStep_80FA81E.
-  AI attack step for a forward dash: the first tick sets up collision, damage, X velocity and two spawned
-  objects, and times the run by the columns left. Later ticks move the object and update its panels until
-  the timer ends, then write 0x14 to the step halfword of the attack vars.
+  AI attack step for a forward dash: the first tick sets up collision, damage, X velocity and two spawned objects,
+  and times the run by the columns left. Later ticks move the object and update its panels until the timer ends,
+  then write 0x14 to the step halfword of the attack vars.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: writes 0x14 to the step halfword
-  of the attack vars when the timer ends; run time by columns left for Alliance 0 (only Alliance 1 was
-  tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: writes 0x14 to the step halfword of
+  the attack vars when the timer ends; run time by columns left for Alliance 0 (only Alliance 1 was tested).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackCallElementHandler calls this as a per-element attack handler, so it is a movement
-    phase of an attack.
+  detail: ai_attackCallElementHandler calls this as a per-element attack handler, so it is a movement phase of an
+    attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA81E|aiAttack_slideForwardAcrossPanels_80FA81E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first pass sets XVelocity to a constant times object_getFrontDirection and sets the cannot-slide
-    flag. The timer is set from a distance computed from PanelX and the alliance side. Later passes add
-    XVelocity to X, refresh the panels and collision region, and on timeout play a sound and set HitElement
-    to 0x14.
+  detail: The first pass sets XVelocity to a constant times object_getFrontDirection and sets the cannot-slide flag.
+    The timer is set from a distance computed from PanelX and the alliance side. Later passes add XVelocity to X,
+    refresh the panels and collision region, and on timeout play a sound and set HitElement to 0x14.
 - method: assembly-reading
   date: '2026-12-22'
   detail: The first tick (AttackElement byte is 0) stores 4 in that byte, plays sound 0x1C1, calls object_updateCollisionData
-    with 0x35, 2, 3, splits the Damage word into SelfDamage and the stamina-disabler byte, and sets XVelocity
-    to front direction times 0x120000. It also sets two ObjectFlags1 bits (CANNOT_SLIDE and bit 22), calls
-    aiAttack_spawnLinkedHitObject_80D4C0A and battleObject_spawnLinkedChildObject_80E7896, and stores
-    the latter's result in AiAttackParam. StepTimer is 0x280000 times (PanelX-1 if Alliance is nonzero,
-    else 6-PanelX), divided by 0x120000 with svc 6. Later ticks add XVelocity to X, call object_clearCollisionRegion
-    if the collision flags match an alliance-indexed mask, call object_setCollisionRegion(1) when PanelX
-    changes, and at timer end play sound 0xE5 and write 0x14.
+    with 0x35, 2, 3, splits the Damage word into SelfDamage and the stamina-disabler byte, and sets XVelocity to
+    front direction times 0x120000. It also sets two ObjectFlags1 bits (CANNOT_SLIDE and bit 22), calls aiAttack_spawnLinkedHitObject_80D4C0A
+    and battleObject_spawnLinkedChildObject_80E7896, and stores the latter's result in AiAttackParam. StepTimer
+    is 0x280000 times (PanelX-1 if Alliance is nonzero, else 6-PanelX), divided by 0x120000 with svc 6. Later ticks
+    add XVelocity to X, call object_clearCollisionRegion if the collision flags match an alliance-indexed mask,
+    call object_setCollisionRegion(1) when PanelX changes, and at timer end play sound 0xE5 and write 0x14.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first tick sets XVelocity to the front direction times 0x120000. StepTimer is 0x280000 times
-    the columns ahead (6 - PanelX, or PanelX - 1 for the other alliance), divided by 0x120000.
+  detail: The first tick sets XVelocity to the front direction times 0x120000. StepTimer is 0x280000 times the columns
+    ahead (6 - PanelX, or PanelX - 1 for the other alliance), divided by 0x120000.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA81E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Later ticks add XVelocity to X and recompute panels and collision panels. They clear the collision
-    region on certain collision flags and set it to 1 again when PanelX changes.
+  detail: Later ticks add XVelocity to X and recompute panels and collision panels. They clear the collision region
+    on certain collision flags and set it to 1 again when PanelX changes.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When StepTimer runs out it plays sound 0xE5 and stores 0x14 with strh at oAIAttackVars_HitElement.
-    The write of 0x18 after the branch is never reached.
+  detail: When StepTimer runs out it plays sound 0xE5 and stores 0x14 with strh at oAIAttackVars_HitElement. The
+    write of 0x18 after the branch is never reached.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiAttackDashForwardStep_80FA81E
-  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 5 12 13 24
   predictions:
   - when: u8(r7 + 1) == 0
     then: any_arg(PlaySoundEffect, 0, 0x1C1) and calls(object_updateCollisionData) == 1 and arg(object_updateCollisionData,
-      1) == 0x35 and arg(object_updateCollisionData, 2) == 2 and arg(object_updateCollisionData, 3) ==
-      3 and after(u8(r7 + 1)) == 4
+      1) == 0x35 and arg(object_updateCollisionData, 2) == 2 and arg(object_updateCollisionData, 3) == 3 and after(u8(r7
+      + 1)) == 4
     round: 3
   - when: u8(r7 + 1) == 0
     then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == AIAttackVars(r7).Damage
@@ -100,9 +95,8 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == (BattleObject(r5).PanelX - 1) * 0x280000 // 0x120000
     round: 3
   - when: u8(r7 + 1) != 0
-    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
-      0xffffffff) and calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels)
-      == 1
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff)
+      and calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
     round: 3
   - when: u8(r7 + 1) != 0
     then: calls(object_setCollisionRegion) == (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX)
@@ -136,12 +130,16 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash:
-    the first tick sets up collision, damage, X velocity and two spawned objects, and times the run by
-    the columns left. Later ticks move the object and update its panels until the timer ends, then write
-    0x14 to the step halfword of the attack vars.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_aiAttackDashForwardStep_80FA81E. AI attack step for a forward dash: the first tick
+    sets up collision, damage, X velocity and two spawned objects, and times the run by the columns left. Later
+    ticks move the object and update its panels until the timer ends, then write 0x14 to the step halfword of the
+    attack vars.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA81E

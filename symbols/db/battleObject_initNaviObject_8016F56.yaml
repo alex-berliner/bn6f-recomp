@@ -4,45 +4,43 @@ kind: function
 previous_names:
 - sub_8016F56
 status: confirmed
-summary: 'Init-state handler of an enemy navi battle object: loads its sprite, animation 0, palette and
-  flip, builds its collision data with element weakness, and shows its name popup. It sets the AI difficulty
-  tier (kept within 1 to 10) using a navi max base HP stat and advances the object to the update state.'
-interface: 'void battleObject_initNaviObject(u32 r5 /* battle object */) : r5 -> [r4 r5 r6 r7 r10] (r0
-  = CUR_STATE_UPDATE on the captured exits)'
-details: 'State-0 (init) handler of sub_80F2330''s jumptable, the per-state dispatch of the navi battle-object
-  type. First dispatches the actor-type handler (battle_dispatchActorHandlerByType_800F35C), then resolves
-  enemy data struct 1 via enemy_getStruct1 from oBattleObject_NameID: sprite_load(0x80, spriteIndex0,
-  spriteIndex1), shadow per the record''s HasShadow, CurAnim=0 / CurAnimCopy=0xFF, animation, palette
-  (getBattleObjectPalette_800F334) and flip (object_getFlip/sprite_setFlip). ORs the record''s Element
-  into oBattleObject_Element. When GetBattleMode()==6 and byte_80170A4[record Unk_04]==0, zeroes oBattleObject
-  offset 0x2c (damage/stamina counter disabler). Allocates collision data (object_createCollisionData;
-  frees the object on failure), configures it from enemy_getStruct2''s UnkFlags_03 (object_setupCollisionData,
-  default r1/r2/r3 = 1,2,2; flag 0x04 -> r1=0x10), sets the secondary element weakness (battleObject_SetSecondaryElementWeakness_8019F9E)
-  and maps UnkFlags_03 bits to ObjectFlags1 bits via object_setFlag1 (0x10->0x08000000, 0x08->0x02000000,
-  0x04/0x02/0x01 -> FLOATSHOE/AIRSHOE/SUPERARMOR-class bits). Calls sub_801DB84, stores battle_findPlayer(alliance^1)
-  into AIData field 0x78 (battle_SetObjectAIDataField78_800F318), applies panel-layout adjustments per
-  GetBattlePanelColumnPattern (0x38/0x30/0x3c -> DirectionFlip=0 + sub_800F2C6, else sub_800F2F0), queues
-  the enemy name popup (battle_objectNameIdToPopupHandler_8010DD0), computes player NaviStats MaxHP halfword
-  0x3e / 100 (svc 6 division) clamped to 1..10 into oAIData_Unk_0c, dispatches the actor''s AI (battle_dispatchActorByTypeAndAIIdx_800F378)
+summary: 'Init-state handler of an enemy navi battle object: loads its sprite, animation 0, palette and flip, builds
+  its collision data with element weakness, and shows its name popup. It sets the AI difficulty tier (kept within
+  1 to 10) using a navi max base HP stat and advances the object to the update state.'
+interface: 'void battleObject_initNaviObject(u32 r5 /* battle object */) : r5 -> [r4 r5 r6 r7 r10] (r0 = CUR_STATE_UPDATE
+  on the captured exits)'
+details: 'State-0 (init) handler of sub_80F2330''s jumptable, the per-state dispatch of the navi battle-object type.
+  First dispatches the actor-type handler (battle_dispatchActorHandlerByType_800F35C), then resolves enemy data
+  struct 1 via enemy_getStruct1 from oBattleObject_NameID: sprite_load(0x80, spriteIndex0, spriteIndex1), shadow
+  per the record''s HasShadow, CurAnim=0 / CurAnimCopy=0xFF, animation, palette (getBattleObjectPalette_800F334)
+  and flip (object_getFlip/sprite_setFlip). ORs the record''s Element into oBattleObject_Element. When GetBattleMode()==6
+  and byte_80170A4[record Unk_04]==0, zeroes oBattleObject offset 0x2c (damage/stamina counter disabler). Allocates
+  collision data (object_createCollisionData; frees the object on failure), configures it from enemy_getStruct2''s
+  UnkFlags_03 (object_setupCollisionData, default r1/r2/r3 = 1,2,2; flag 0x04 -> r1=0x10), sets the secondary element
+  weakness (battleObject_SetSecondaryElementWeakness_8019F9E) and maps UnkFlags_03 bits to ObjectFlags1 bits via
+  object_setFlag1 (0x10->0x08000000, 0x08->0x02000000, 0x04/0x02/0x01 -> FLOATSHOE/AIRSHOE/SUPERARMOR-class bits).
+  Calls sub_801DB84, stores battle_findPlayer(alliance^1) into AIData field 0x78 (battle_SetObjectAIDataField78_800F318),
+  applies panel-layout adjustments per GetBattlePanelColumnPattern (0x38/0x30/0x3c -> DirectionFlip=0 + sub_800F2C6,
+  else sub_800F2F0), queues the enemy name popup (battle_objectNameIdToPopupHandler_8010DD0), computes player NaviStats
+  MaxHP halfword 0x3e / 100 (svc 6 division) clamped to 1..10 into oAIData_Unk_0c, dispatches the actor''s AI (battle_dispatchActorByTypeAndAIIdx_800F378)
   and writes CUR_STATE_UPDATE (4) into oBattleObject_CurStateActionPhaseAndPhaseInitialized.
 
 
-  The summary before the check on recorded calls (2026-12-25): Init-state handler of an enemy-navi battle
-  object: loads its sprite/animation/palette/flip from the enemy data record, sets element and secondary
-  weakness, builds collision data with ability flags, queues the name popup and advances to the update
-  state.
+  The summary before the check on recorded calls (2026-12-25): Init-state handler of an enemy-navi battle object:
+  loads its sprite/animation/palette/flip from the enemy data record, sets element and secondary weakness, builds
+  collision data with ability flags, queues the name popup and advances to the update state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: from the enemy data; ability
-  flags in the collision data; the opposing side''s max base HP divided by 100.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: from the enemy data; ability flags in
+  the collision data; the opposing side''s max base HP divided by 100.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the enemy-data sprite/palette/flip setup, the GetBattleMode==6 gate,
-    collision setup with the UnkFlags_03 bit mapping, the svc 6 division by 0x64 clamped to 0xa/1, and
-    the CUR_STATE_UPDATE store.'
+  detail: 'Body read line by line: the enemy-data sprite/palette/flip setup, the GetBattleMode==6 gate, collision
+    setup with the UnkFlags_03 bit mapping, the svc 6 division by 0x64 clamped to 0xa/1, and the CUR_STATE_UPDATE
+    store.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'awk ''/battleObject_initNaviObject_8016F56:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm00_2.s
@@ -51,34 +49,32 @@ evidence:
   result: the body read as described above
 - method: caller-analysis
   date: '2026-10-14'
-  detail: State-0 entry of sub_80F2330's CurState jumptable (off_80F2348), and a second .word reference
-    at bn6f/asm/asm31.s:170559.
+  detail: State-0 entry of sub_80F2330's CurState jumptable (off_80F2348), and a second .word reference at bn6f/asm/asm31.s:170559.
   reproduce: 'grep -n ''battleObject_initNaviObject_8016F56+1'' bn6f/asm/asm31.s
 
     '
   result: bn6f/asm/asm31.s:124249 (off_80F2348) and 170559; captured exits all r0=4 (CUR_STATE_UPDATE)
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^08016f56 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initNaviObject_8016F56
-  result: 7 predictions held on every call that met their condition (21 different calls from 13 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 103; beastsp_r2b 32 42 58 67; beastsp_r6 1 8 15 29 162; beastsp_r8 20; scn_c11_1
-    1; scn_n_r11_ai3 1; scn_st_r11_ed 1; scn_st_r11_gs 1 3; scn_vm_1 1; scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122
-    1; scn_w4m_cs_ug 1; story8 1
+  result: 7 predictions held on every call that met their condition (21 different calls from 13 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 103; beastsp_r2b 32 42 58 67; beastsp_r6 1 8 15 29 162; beastsp_r8 20; scn_c11_1 1; scn_n_r11_ai3
+    1; scn_st_r11_ed 1; scn_st_r11_gs 1 3; scn_vm_1 1; scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1;
+    story8 1
   predictions:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
@@ -89,8 +85,8 @@ evidence:
       >= 1
     round: 2
   - when: '1'
-    then: any_arg(sprite_setPalette, 0, result(getBattleObjectPalette_800F334, 0)) and calls(sprite_setFlip)
-      >= 1 and calls(object_getFlip) >= 1
+    then: any_arg(sprite_setPalette, 0, result(getBattleObjectPalette_800F334, 0)) and calls(sprite_setFlip) >=
+      1 and calls(object_getFlip) >= 1
     round: 2
   - when: '1'
     then: calls(object_setupCollisionData) >= 1 and after(CollisionData(after(BattleObject(r5).CollisionDataPtr)).ParentObjectPtr)
@@ -111,8 +107,8 @@ related:
 - battleObject_processCollisionResults_801A9B8
 - enemy_getStruct1
 open_questions:
-- The gameplay meaning of oAIData_Unk_0c (player MaxHP/100 clamped 1..10) and of the GetBattleMode==6
-  + byte_80170A4 gate.
+- The gameplay meaning of oAIData_Unk_0c (player MaxHP/100 clamped 1..10) and of the GetBattleMode==6 + byte_80170A4
+  gate.
 sources:
 - discovery session 2026-10-14 (outside model hyper/glm-5.3-flash, build/repro/discover)
 changes:
@@ -125,9 +121,13 @@ changes:
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Init-state handler of an enemy-navi battle object: loads its sprite/animation/palette/flip
-    from the enemy data record, sets element and secondary weakness, builds collision data with ability
-    flags, queues the name popup and advances to the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Init-state handler of an enemy-navi battle object: loads its sprite/animation/palette/flip from the enemy
+    data record, sets element and secondary weakness, builds collision data with ability flags, queues the name
+    popup and advances to the update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

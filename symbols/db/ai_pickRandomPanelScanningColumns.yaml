@@ -2,58 +2,56 @@ name: ai_pickRandomPanelScanningColumns
 address: '0x081038A4'
 kind: function
 status: confirmed
-summary: AI target picker that scans battle columns one at a time, starting at column 1 for an acting
-  object (r5) of alliance 1 and stepping against the facing direction, using the caller's panel filters
-  and the row of the object in r0. It stops at a column with matching panels, draws a random number, and
-  returns that column in r0 and a row in r1.
-interface: (r0 = battle object, r2/r3 = filter args passed through, r5 = same/related object, hidden)
-  -> r0 = row (low 3 bits of panel byte), r1 = high nibble of that byte; returns 0 if no column has panels
-details: 'The function negates object_getFrontDirection to get a scan step, then walks columns starting
-  at 6 (or 1 if the byte at [r5+0x16] is nonzero), staying within 1..6. For each column it calls object_getPanelsInColumnIgnoreRowFiltered
-  with r1 = [r0+0x13] plus the passthrough r2/r3, which fills a buffer at sp+0x10 and returns the match
-  count. If a column is non-empty, it calls GetPositiveSignedRNG and svc 6 (modulo) to pick a random buffer
-  entry, returning the entry''s low 3 bits (the row within the column) with the high nibble in r1. If
-  every column is exhausted without a match, it returns 0. This is characteristic of an AI attack/target-selection
-  routine that finds a random panel in the nearest occupied column starting from the enemy''s back edge.
+summary: AI target picker that scans battle columns one at a time, starting at column 1 for an acting object (r5)
+  of alliance 1 and stepping against the facing direction, using the caller's panel filters and the row of the object
+  in r0. It stops at a column with matching panels, draws a random number, and returns that column in r0 and a row
+  in r1.
+interface: (r0 = battle object, r2/r3 = filter args passed through, r5 = same/related object, hidden) -> r0 = row
+  (low 3 bits of panel byte), r1 = high nibble of that byte; returns 0 if no column has panels
+details: 'The function negates object_getFrontDirection to get a scan step, then walks columns starting at 6 (or
+  1 if the byte at [r5+0x16] is nonzero), staying within 1..6. For each column it calls object_getPanelsInColumnIgnoreRowFiltered
+  with r1 = [r0+0x13] plus the passthrough r2/r3, which fills a buffer at sp+0x10 and returns the match count. If
+  a column is non-empty, it calls GetPositiveSignedRNG and svc 6 (modulo) to pick a random buffer entry, returning
+  the entry''s low 3 bits (the row within the column) with the high nibble in r1. If every column is exhausted without
+  a match, it returns 0. This is characteristic of an AI attack/target-selection routine that finds a random panel
+  in the nearest occupied column starting from the enemy''s back edge.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI helper that scans battle columns from
-  the far side inward, and once a column contains matching panels, picks one at random and returns its
-  row (plus a nibble field in r1).
+  The summary before the check on recorded calls (2026-12-25): AI helper that scans battle columns from the far
+  side inward, and once a column contains matching panels, picks one at random and returns its row (plus a nibble
+  field in r1).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: starting at column 6 if the
-  acting object is alliance 0; picks one of the matching panels at random (only that the RNG is called
-  once); the row returned in r1 is that of the picked panel (only its range 1 to 3).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: starting at column 6 if the acting object
+  is alliance 0; picks one of the matching panels at random (only that the RNG is called once); the row returned
+  in r1 is that of the picked panel (only its range 1 to 3).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'neg r0 after object_getFrontDirection gives the column scan step; loop bounds cmp r4,#1 / cmp
-    r4,#6 keep it on the 6-column field; [r5+0x16] toggles the starting column between 6 and 1 (loc_81038C2:
-    mov r4,#1 vs mov r4,#6); object_getPanelsInColumnIgnoreRowFiltered fills sp+0x10 and its count r6
-    gates the loop exit; GetPositiveSignedRNG + svc 6 (r0 % r6) indexes the buffer at sp+0x10 to pick
-    a random panel byte; return value: lsr r1,#4 / lsl+lsr by 0x1d splits the byte into a high nibble
-    (r1) and 3-bit row (r0); 0 when no match (loc_81038F8)'
+  detail: 'neg r0 after object_getFrontDirection gives the column scan step; loop bounds cmp r4,#1 / cmp r4,#6 keep
+    it on the 6-column field; [r5+0x16] toggles the starting column between 6 and 1 (loc_81038C2: mov r4,#1 vs mov
+    r4,#6); object_getPanelsInColumnIgnoreRowFiltered fills sp+0x10 and its count r6 gates the loop exit; GetPositiveSignedRNG
+    + svc 6 (r0 % r6) indexes the buffer at sp+0x10 to pick a random panel byte; return value: lsr r1,#4 / lsl+lsr
+    by 0x1d splits the byte into a high nibble (r1) and 3-bit row (r0); 0 when no match (loc_81038F8)'
   refs:
   - bn6f/asm/asm31.s:160338
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CF14 object_getPanelsInColumnIgnoreRowFiltered
   reproduce: python3 tools/asmcat.py 0x081038A4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickRandomPanelScanningColumns
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: out(r0) != 0
@@ -64,11 +62,10 @@ evidence:
     then: out(r1) >= 1 and out(r1) <= 3
     round: 2
   - when: '1'
-    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 0) == (6 if BattleObject(r5).Alliance == 0 else
-      1)
+    then: arg(object_getPanelsInColumnIgnoreRowFiltered, 0) == (6 if BattleObject(r5).Alliance == 0 else 1)
     round: 2
-  - when: out(r0) != 0 and BattleObject(r5).Alliance == 1 and signed(result(object_getFrontDirection,
-      0), 32) == -1
+  - when: out(r0) != 0 and BattleObject(r5).Alliance == 1 and signed(result(object_getFrontDirection, 0), 32) ==
+      -1
     then: calls(object_getPanelsInColumnIgnoreRowFiltered) == out(r0)
     round: 2
   - when: '1'
@@ -93,10 +90,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI helper that scans battle columns from the far side inward, and once a column contains
-    matching panels, picks one at random and returns its row (plus a nibble field in r1).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI helper that scans battle columns from the far side inward, and once a column contains matching panels,
+    picks one at random and returns its row (plus a nibble field in r1).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81038A4

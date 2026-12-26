@@ -2,11 +2,11 @@ name: t1_0x17_80BBB98
 address: '0x080BBB98'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a type 1 battle object: by CurState it runs the action dispatcher (4) or
-  object_freeMemory to remove the object (8), and updates the sprite with the time-stop-aware sprite update.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object: it runs sub_80BBBBC on state 0, sub_80BBC04 on state 1, frees the object slot on state
-  2, then advances the sprite animation.
+summary: 'Per-frame update of a type 1 battle object: by CurState it runs the action dispatcher (4) or object_freeMemory
+  to remove the object (8), and updates the sprite with the time-stop-aware sprite update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object:
+  it runs sub_80BBBBC on state 0, sub_80BBC04 on state 1, frees the object slot on state 2, then advances the sprite
+  animation.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the init handler (0).
@@ -15,24 +15,23 @@ details: 'The summary before the check on recorded calls (2026-12-25): Per-frame
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine uses the same CurState-indexed table pattern as the other two dispatchers, with
-    the table entries sub_80BBBBC, sub_80BBC04 and object_freeMemory. It always ends with object_updateSpriteTimestop.
+  detail: The routine uses the same CurState-indexed table pattern as the other two dispatchers, with the table
+    entries sub_80BBBBC, sub_80BBC04 and object_freeMemory. It always ends with object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8003C7A, which refers to it. The free routine in slot 2 matches
-    the life cycle end used by the other dispatchers.
+  detail: Its only listed caller is sub_8003C7A, which refers to it. The free routine in slot 2 matches the life
+    cycle end used by the other dispatchers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x17_80BBB98' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x17_80BBB98
-  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1 2 3 64
   predictions:
   - when: BattleObject(r5).CurState == 4
@@ -46,11 +45,11 @@ evidence:
     then: calls(object_updateSpriteTimestop) >= 1
     round: 2
 open_questions:
-- Both state handlers, sub_80BBBBC and sub_80BBC04, are unnamed, so the exact behaviour of states 0 and
-  1 is unknown. The 0x17 part of the name is also not explained by the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States
-  are not 0, 1, 2: CurState is used directly as a byte offset into the word table, so the init handler
-  runs on state 0, the action dispatcher on state 4 and object_freeMemory on state 8.'
+- Both state handlers, sub_80BBBBC and sub_80BBC04, are unnamed, so the exact behaviour of states 0 and 1 is unknown.
+  The 0x17 part of the name is also not explained by the context.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States are not
+  0, 1, 2: CurState is used directly as a byte offset into the word table, so the init handler runs on state 0,
+  the action dispatcher on state 4 and object_freeMemory on state 8.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,8 +66,12 @@ changes:
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object: it runs sub_80BBBBC on state 0, sub_80BBC04
-    on state 1, frees the object slot on state 2, then advances the sprite animation.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object: it runs sub_80BBBBC on state 0, sub_80BBC04 on state 1,
+    frees the object slot on state 2, then advances the sprite animation.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

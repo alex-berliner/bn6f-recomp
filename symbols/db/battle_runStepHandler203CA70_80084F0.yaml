@@ -3,48 +3,47 @@ address: '0x080084F0'
 kind: function
 status: confirmed
 summary: 'Proposed name: battle_runStepHandler203CA70_80084F0. Runs one step of the state block at dword_203CA70:
-  its first byte selects a handler (offsets 0, 4, 12 and 24 among them), with r5 pointing at the block
-  for the handlers of offsets 0 and 4. Returns the block''s byte at +4 as it is after the handler.'
-details: 'Earlier reading by a model, judged not quite right: Runs the handler for the current battle
-  result or end-of-battle sub-phase from a jump table, then returns the next sub-phase byte
+  its first byte selects a handler (offsets 0, 4, 12 and 24 among them), with r5 pointing at the block for the handlers
+  of offsets 0 and 4. Returns the block''s byte at +4 as it is after the handler.'
+details: 'Earlier reading by a model, judged not quite right: Runs the handler for the current battle result or
+  end-of-battle sub-phase from a jump table, then returns the next sub-phase byte
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_runStepHandler203CA70_80084F0.
-  Calls one of seven handlers, picked by the byte at dword_203CA70 used as a table offset, with r5 pointing
-  at that block, then returns the byte at block +4 as read after the handler.
+  Calls one of seven handlers, picked by the byte at dword_203CA70 used as a table offset, with r5 pointing at that
+  block, then returns the byte at block +4 as read after the handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: one of seven handlers: those
-  for offsets 8, 16 and 20 were never exercised.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: one of seven handlers: those for offsets
+  8, 16 and 20 were never exercised.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_processBattleResultPhase calls it as its per-frame sub-phase step, and it runs the battle-end
-    sub-phase after its once-only init and before the end-of-battle check.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80084F0|battle_dispatchResultSubPhase_80084F0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_processBattleResultPhase calls it as its per-frame sub-phase step, and it runs the battle-end sub-phase
+    after its once-only init and before the end-of-battle check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80084F0|battle_dispatchResultSubPhase_80084F0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads a sub-phase index byte from dword_203CA70, uses it to index an 8-entry handler table,
-    and calls that handler. It then returns the byte at offset 4 from the same state block.
+  detail: It reads a sub-phase index byte from dword_203CA70, uses it to index an 8-entry handler table, and calls
+    that handler. It then returns the byte at offset 4 from the same state block.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The handler table holds the end-sequence loser step, the effect wait dispatch, the intro step
-    dispatch and the record flag finish step. These are all result and end-of-battle routines, which matches
-    the caller.
+  detail: The handler table holds the end-sequence loser step, the effect wait dispatch, the intro step dispatch
+    and the record flag finish step. These are all result and end-of-battle routines, which matches the caller.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5 = dword_203CA70; ldrb r0,[r5]; ldr r1,[r1,r0]; bx r1 dispatches through the seven entries
-    of off_8008508. ldrb r0,[r5,#0x4] after the call is the return value. The only listed caller is battle_processBattleResultPhase.
+  detail: r5 = dword_203CA70; ldrb r0,[r5]; ldr r1,[r1,r0]; bx r1 dispatches through the seven entries of off_8008508.
+    ldrb r0,[r5,#0x4] after the call is the return value. The only listed caller is battle_processBattleResultPhase.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C and the assembly load r5 with dword_203CA70, read its first byte, fetch the handler from
-    off_8008508 and call it. The table has seven entries.
+  detail: The C and the assembly load r5 with dword_203CA70, read its first byte, fetch the handler from off_8008508
+    and call it. The table has seven entries.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80084F0' bn6f | grep -v '// symdb:'
@@ -56,14 +55,13 @@ evidence:
   - cport/src/game/asm00_1_800801C.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runStepHandler203CA70_80084F0
-  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_vm_1 1 2 61 62 695 696; scn_vm_pc 61 62 540 541
   predictions:
   - when: u8(dword_203CA70) == 0
@@ -113,11 +111,15 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_runStepHandler203CA70_80084F0. Calls one of seven handlers, picked
-    by the byte at dword_203CA70 used as a table offset, with r5 pointing at that block, then returns
-    the byte at block +4 as read after the handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_runStepHandler203CA70_80084F0. Calls one of seven handlers, picked by the byte at
+    dword_203CA70 used as a table offset, with r5 pointing at that block, then returns the byte at block +4 as read
+    after the handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80084F0

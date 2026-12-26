@@ -2,13 +2,12 @@ name: aiAttack_runHitElementStepHandler_80F4C24
 address: '0x080F4C24'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runHitElementStepHandler_80F4C24. Runs the current step of an AI attack:
-  the HitElement byte of the attack vars (r7) selects the handler, including ai_attackChoosePanelStep
-  (0) and ai_attackWaitDurationThenExitStep_80F4CFA (8), which is called with the attack vars still in
-  r7.'
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_80F4C24. Runs the current step of an AI attack: the HitElement
+  byte of the attack vars (r7) selects the handler, including ai_attackChoosePanelStep (0) and ai_attackWaitDurationThenExitStep_80F4CFA
+  (8), which is called with the attack vars still in r7.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStepHandler_80F4C24.
-  Reads the HitElement byte from the attack vars, uses it as a byte offset into a three-entry handler
-  table, and calls the chosen step handler with the attack vars in r7.
+  Reads the HitElement byte from the attack vars, uses it as a byte offset into a three-entry handler table, and
+  calls the chosen step handler with the attack vars in r7.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: HitElement 4 selects aiAttack_moveToFuturePanelThenArmHit_80F4CB4.
@@ -17,54 +16,51 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a three-entry table of
-    Thumb function pointers, and calls the selected entry through blx-style indirect jump. This is a standard
-    dispatch on a state or element value.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a three-entry table of Thumb function
+    pointers, and calls the selected entry through blx-style indirect jump. This is a standard dispatch on a state
+    or element value.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The first table entry is ai_attackChoosePanelStep, which picks a target panel and counts down
-    before signaling the hit element. This ties the dispatch to the enemy attack step sequence. sub_80F4778
-    refers to this function.
+  detail: The first table entry is ai_attackChoosePanelStep, which picks a target panel and counts down before signaling
+    the hit element. This ties the dispatch to the enemy attack step sequence. sub_80F4778 refers to this function.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4C24|aiAttack_runHitElementStepHandler_80F4C24'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly loads the HitElement byte from [r7, #oAIAttackVars_HitElement], uses it to index
-    the word table at off_80F4C38, and calls the result with mov lr, pc and bx r1.'
+  detail: 'The assembly loads the HitElement byte from [r7, #oAIAttackVars_HitElement], uses it to index the word
+    table at off_80F4C38, and calls the result with mov lr, pc and bx r1.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4C24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The readable C does the same thing: it reads attackVars->HitElement, looks up the handler at
-    A_off_80F4C38 plus that offset, and calls it through call_attack_step_sub_80F4C24.'
+  detail: 'The readable C does the same thing: it reads attackVars->HitElement, looks up the handler at A_off_80F4C38
+    plus that offset, and calls it through call_attack_step_sub_80F4C24.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds ai_attackChoosePanelStep, sub_80F4CB4 and sub_80F4CFA. The first and third callees
-    are described as a panel-choosing step and a wait-then-exit step, which fits being selectable steps
-    of one attack.
+  detail: The table holds ai_attackChoosePanelStep, sub_80F4CB4 and sub_80F4CFA. The first and third callees are
+    described as a panel-choosing step and a wait-then-exit step, which fits being selectable steps of one attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table is indexed by the raw byte, and entries are 4 bytes apart, so valid HitElement values
-    must be 0, 4 or 8. The meaning does not depend on this, but it is a detail to keep in mind.
+  detail: The table is indexed by the raw byte, and entries are 4 bytes apart, so valid HitElement values must be
+    0, 4 or 8. The meaning does not depend on this, but it is a detail to keep in mind.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStepHandler_80F4C24
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 5 6 9 10
   predictions:
   - when: '1'
@@ -83,8 +79,8 @@ evidence:
     then: arg(ai_attackWaitDurationThenExitStep_80F4CFA, 0) == 8 and u32(0x80F4C38 + 8) == 0x80F4CFB
     round: 2
 open_questions:
-- The purposes of the other two handlers, sub_80F4CB4 and sub_80F4CFA, are not known from the context,
-  so the exact meaning of each element index is unclear.
+- The purposes of the other two handlers, sub_80F4CB4 and sub_80F4CFA, are not known from the context, so the exact
+  meaning of each element index is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -106,11 +102,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runHitElementStepHandler_80F4C24. Reads the HitElement byte from
-    the attack vars, uses it as a byte offset into a three-entry handler table, and calls the chosen step
-    handler with the attack vars in r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runHitElementStepHandler_80F4C24. Reads the HitElement byte from the attack vars,
+    uses it as a byte offset into a three-entry handler table, and calls the chosen step handler with the attack
+    vars in r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4C24

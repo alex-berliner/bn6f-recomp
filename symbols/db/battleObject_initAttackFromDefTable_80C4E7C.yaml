@@ -4,30 +4,29 @@ kind: function
 previous_names:
 - sub_80C4E7C
 status: confirmed
-summary: 'Init handler of a table-driven attack object: Param1 selects a 12-byte definition in the table
-  at 0x80C4C78 (kept in RelatedObject1Ptr) that supplies its element, collision setup and hit effect.
-  It places the object from its panel, creates and sets up its collision data, sets CurState to 4 and
-  runs the first collision phase (battle_object_collisionPhase_80C4F02) at once.'
-details: 'r7 = off_80C4C78 + Param1*0xC (12-byte definition), stored into oBattleObject_RelatedObject1Ptr.
-  When entry+5 != 0xFF: sprite_load(0x80, entry+6, ...) + sprite_loadAnimationData + sprite_noShadow,
-  visible flag, CurAnim = entry+7 / CurAnimCopy = 0xFF. Always: Element = entry+3, object_setCoordinatesFromPanels,
-  battle_objectStepUpOntoElevatedPanel_80C5090, Timer2 = 1, allocate collision data (free the object on
-  failure), object_setupCollisionData(entry+0, entry+1, entry+2), hit effect entry+4, status effect entry+9
-  when nonzero, sub_801A4D0(entry+0xA, entry+0xB) when entry+0xA nonzero, object_presentCollisionData,
-  CurState = CUR_STATE_UPDATE, tail-call battle_object_collisionPhase_80C4F02.
+summary: 'Init handler of a table-driven attack object: Param1 selects a 12-byte definition in the table at 0x80C4C78
+  (kept in RelatedObject1Ptr) that supplies its element, collision setup and hit effect. It places the object from
+  its panel, creates and sets up its collision data, sets CurState to 4 and runs the first collision phase (battle_object_collisionPhase_80C4F02)
+  at once.'
+details: 'r7 = off_80C4C78 + Param1*0xC (12-byte definition), stored into oBattleObject_RelatedObject1Ptr. When
+  entry+5 != 0xFF: sprite_load(0x80, entry+6, ...) + sprite_loadAnimationData + sprite_noShadow, visible flag, CurAnim
+  = entry+7 / CurAnimCopy = 0xFF. Always: Element = entry+3, object_setCoordinatesFromPanels, battle_objectStepUpOntoElevatedPanel_80C5090,
+  Timer2 = 1, allocate collision data (free the object on failure), object_setupCollisionData(entry+0, entry+1,
+  entry+2), hit effect entry+4, status effect entry+9 when nonzero, sub_801A4D0(entry+0xA, entry+0xB) when entry+0xA
+  nonzero, object_presentCollisionData, CurState = CUR_STATE_UPDATE, tail-call battle_object_collisionPhase_80C4F02.
 
 
-  The summary before the check on recorded calls (2026-12-25): Init handler of a table-driven attack object:
-  Param1 selects a 12-byte definition (off_80C4C78) supplying collision shape, element, sprite, hit/status
-  effects, then hands off to battle_object_collisionPhase_80C4F02.
+  The summary before the check on recorded calls (2026-12-25): Init handler of a table-driven attack object: Param1
+  selects a 12-byte definition (off_80C4C78) supplying collision shape, element, sprite, hit/status effects, then
+  hands off to battle_object_collisionPhase_80C4F02.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the Param1*0xC table indexing into off_80C4C78, the entry+5 0xFF sprite
-    gate, entry+3 into Element, the collision/status-effect fields, and the battle_object_collisionPhase_80C4F02
-    tail call.'
+  detail: 'Body read line by line: the Param1*0xC table indexing into off_80C4C78, the entry+5 0xFF sprite gate,
+    entry+3 into Element, the collision/status-effect fields, and the battle_object_collisionPhase_80C4F02 tail
+    call.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080C4E7C
@@ -36,25 +35,23 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^080c4e7c '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initAttackFromDefTable_80C4E7C
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; story8
-    1
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
     then: after(BattleObject(r5).RelatedObject1Ptr) == 0x80C4C78 + 12 * BattleObject(r5).Param1
@@ -66,13 +63,13 @@ evidence:
     then: calls(object_setCoordinatesFromPanels) == 1
     round: 2
   - when: result(object_createCollisionData, 0) != 0
-    then: calls(object_setupCollisionData) == 1 and arg(object_setupCollisionData, 1) == u8(0x80C4C78
-      + 12 * BattleObject(r5).Param1) and arg(object_setupCollisionData, 2) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1
-      + 1) and arg(object_setupCollisionData, 3) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1 + 2)
+    then: calls(object_setupCollisionData) == 1 and arg(object_setupCollisionData, 1) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1)
+      and arg(object_setupCollisionData, 2) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1 + 1) and arg(object_setupCollisionData,
+      3) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1 + 2)
     round: 2
   - when: result(object_createCollisionData, 0) != 0
-    then: arg(object_setCollisionHitEffect, 0) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1 + 4) and
-      calls(object_presentCollisionData) >= 1
+    then: arg(object_setCollisionHitEffect, 0) == u8(0x80C4C78 + 12 * BattleObject(r5).Param1 + 4) and calls(object_presentCollisionData)
+      >= 1
     round: 2
   - when: result(object_createCollisionData, 0) != 0
     then: after(BattleObject(r5).CurState) == 4
@@ -97,8 +94,12 @@ changes:
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Init handler of a table-driven attack object: Param1 selects a 12-byte definition (off_80C4C78)
-    supplying collision shape, element, sprite, hit/status effects, then hands off to battle_object_collisionPhase_80C4F02.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Init handler of a table-driven attack object: Param1 selects a 12-byte definition (off_80C4C78) supplying
+    collision shape, element, sprite, hit/status effects, then hands off to battle_object_collisionPhase_80C4F02.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

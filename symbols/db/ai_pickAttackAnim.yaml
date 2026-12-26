@@ -2,67 +2,62 @@ name: ai_pickAttackAnim
 address: '0x0810B9EC'
 kind: function
 status: confirmed
-summary: Picks the enemy's animation for a change of attack level, from the previous level in object byte
-  0x63 to the current AttackBoost2, using a table (1 to 0 gives 1, 1 to 2 gives 4, 2 to 1 gives 6), then
-  stores AttackBoost2 in byte 0x63 for the next call.
-interface: (r5 = battle object, r7 = AI attack vars) -> sets oBattleObject_CurAnim and byte 0x63 of r5;
-  no return value
-details: 'Reads a slot index from [r5+0x63], scales it by 4, and indexes the pointer table at off_810BA10
-  to get one of three byte tables (0x810BA1C/20/24, each 4 bytes). It then reads a byte from the selected
-  table using oAIAttackVars_AttackBoost2 (likely a version/form byte) as offset; if the value is 0xFF
-  the animation is left unchanged, otherwise the value is written to oBattleObject_CurAnim. Finally the
-  AttackBoost2 byte is saved back to [r5+0x63], so the next call reads a different row of the table —
-  cycling through up to 3 animation variants. The 0xFF padding bytes show each table row holds at most
-  two usable anim ids (e.g. row 0 gives 0x03 for one version and none/skip for the other). It is a helper
-  of ai_startAttack, which sets up version-dependent enemy attacks.
+summary: Picks the enemy's animation for a change of attack level, from the previous level in object byte 0x63 to
+  the current AttackBoost2, using a table (1 to 0 gives 1, 1 to 2 gives 4, 2 to 1 gives 6), then stores AttackBoost2
+  in byte 0x63 for the next call.
+interface: (r5 = battle object, r7 = AI attack vars) -> sets oBattleObject_CurAnim and byte 0x63 of r5; no return
+  value
+details: 'Reads a slot index from [r5+0x63], scales it by 4, and indexes the pointer table at off_810BA10 to get
+  one of three byte tables (0x810BA1C/20/24, each 4 bytes). It then reads a byte from the selected table using oAIAttackVars_AttackBoost2
+  (likely a version/form byte) as offset; if the value is 0xFF the animation is left unchanged, otherwise the value
+  is written to oBattleObject_CurAnim. Finally the AttackBoost2 byte is saved back to [r5+0x63], so the next call
+  reads a different row of the table — cycling through up to 3 animation variants. The 0xFF padding bytes show each
+  table row holds at most two usable anim ids (e.g. row 0 gives 0x03 for one version and none/skip for the other).
+  It is a helper of ai_startAttack, which sets up version-dependent enemy attacks.
 
 
-  The summary before the check on recorded calls (2026-12-25): Looks up a per-version animation id for
-  the enemy''s attack by indexing one of three small tables selected via a state byte at oBattleObject+0x63,
-  using oAIAttackVars_AttackBoost2 as the version offset, writing the result to oBattleObject_CurAnim
-  and stashing the version byte at +0x63.
+  The summary before the check on recorded calls (2026-12-25): Looks up a per-version animation id for the enemy''s
+  attack by indexing one of three small tables selected via a state byte at oBattleObject+0x63, using oAIAttackVars_AttackBoost2
+  as the version offset, writing the result to oBattleObject_CurAnim and stashing the version byte at +0x63.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 to 1 gives 3; other pairs
-  of levels 0-2 keep CurAnim.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 to 1 gives 3; other pairs of levels
+  0-2 keep CurAnim.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#0x63]; lsl r0,r0,#2; ldr r0,[r2,r0]: [r5+0x63] is an index into pointer table
-    off_810BA10; cmp r0,#0xff; beq ...: 0xFF in the table means ''keep current animation'', other values
-    stored to oBattleObject_CurAnim; strb r0,[r5,#0x63] at end stores AttackBoost2 back, making byte 0x63
-    the persistent table-slot selector; dword_810BA1C/20/24 data (0xFFFF03FF, 0xFF04FF01, 0xFFFF06FF)
-    are rows of anim ids with 0xFF gaps; caller ai_startAttack ''begins a version-dependent enemy attack
-    ... selects attack 10'', matching a per-version animation pick'
+  detail: 'ldrb r0,[r5,#0x63]; lsl r0,r0,#2; ldr r0,[r2,r0]: [r5+0x63] is an index into pointer table off_810BA10;
+    cmp r0,#0xff; beq ...: 0xFF in the table means ''keep current animation'', other values stored to oBattleObject_CurAnim;
+    strb r0,[r5,#0x63] at end stores AttackBoost2 back, making byte 0x63 the persistent table-slot selector; dword_810BA1C/20/24
+    data (0xFFFF03FF, 0xFF04FF01, 0xFFFF06FF) are rows of anim ids with 0xFF gaps; caller ai_startAttack ''begins
+    a version-dependent enemy attack ... selects attack 10'', matching a per-version animation pick'
   refs:
   - bn6f/asm/asm31.s:177161
   - 0x0810BCBC ai_startAttack
   reproduce: python3 tools/asmcat.py 0x0810B9EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The mechanism matches (load table via [r5+0x63]*4, index by AttackBoost2, skip on 0xFF, write CurAnim).
-    But the data at 0x810BA1C is 0xFFFF03FF, meaning row 0 gives anim 0x03 only at offset 1 (version byte
-    1), not the claimed ''0x03 for one version, none for the other''. Also, the byte saved to [r5+0x63]
-    is AttackBoost2 (the version byte), not a slot index, so the proposal''s ''cycling through up to 3
-    animation variants'' framing is incorrect.; run wf investigate investigate-20261018-203615; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The mechanism
+    matches (load table via [r5+0x63]*4, index by AttackBoost2, skip on 0xFF, write CurAnim). But the data at 0x810BA1C
+    is 0xFFFF03FF, meaning row 0 gives anim 0x03 only at offset 1 (version byte 1), not the claimed ''0x03 for one
+    version, none for the other''. Also, the byte saved to [r5+0x63] is AttackBoost2 (the version byte), not a slot
+    index, so the proposal''s ''cycling through up to 3 animation variants'' framing is incorrect.; run wf investigate
+    investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickAttackAnim
-  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 4 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 4 of 24 other functions
   calls: beastsp_r6 1 2; beastsp_r9 1; scn_battles1_virus2 1; scn_st_r11_ke 1 2
   predictions:
   - when: u8(r5 + 0x63) < 3 and AIAttackVars(r7).AttackBoost2 < 4
-    then: after(BattleObject(r5).CurAnim) == (BattleObject(r5).CurAnim if u8(0x810BA1C + 4 * u8(r5 + 0x63)
-      + AIAttackVars(r7).AttackBoost2) == 0xFF else u8(0x810BA1C + 4 * u8(r5 + 0x63) + AIAttackVars(r7).AttackBoost2))
+    then: after(BattleObject(r5).CurAnim) == (BattleObject(r5).CurAnim if u8(0x810BA1C + 4 * u8(r5 + 0x63) + AIAttackVars(r7).AttackBoost2)
+      == 0xFF else u8(0x810BA1C + 4 * u8(r5 + 0x63) + AIAttackVars(r7).AttackBoost2))
     round: 2
   - when: u8(r5 + 0x63) == 1 and AIAttackVars(r7).AttackBoost2 in [0, 2]
     then: after(BattleObject(r5).CurAnim) == (1 if AIAttackVars(r7).AttackBoost2 == 0 else 4)
@@ -79,11 +74,10 @@ open_questions:
 - exact meaning of the oAIAttackVars_AttackBoost2 field (version vs. form/boost index)
 - which enemy/attack 10 these three animation ids belong to
 - whether [r5+0x63] has a known name elsewhere in the battle object struct
-- The mechanism matches (load table via [r5+0x63]*4, index by AttackBoost2, skip on 0xFF, write CurAnim).
-  But the data at 0x810BA1C is 0xFFFF03FF, meaning row 0 gives anim 0x03 only at offset 1 (version byte
-  1), not the claimed '0x03 for one version, none for the other'. Also, the byte saved to [r5+0x63] is
-  AttackBoost2 (the version byte), not a slot index, so the proposal's 'cycling through up to 3 animation
-  variants' framing is incorrect.
+- The mechanism matches (load table via [r5+0x63]*4, index by AttackBoost2, skip on 0xFF, write CurAnim). But the
+  data at 0x810BA1C is 0xFFFF03FF, meaning row 0 gives anim 0x03 only at offset 1 (version byte 1), not the claimed
+  '0x03 for one version, none for the other'. Also, the byte saved to [r5+0x63] is AttackBoost2 (the version byte),
+  not a slot index, so the proposal's 'cycling through up to 3 animation variants' framing is incorrect.
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -96,11 +90,15 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Looks up a per-version animation id for the enemy''s attack by indexing one of three
-    small tables selected via a state byte at oBattleObject+0x63, using oAIAttackVars_AttackBoost2 as
-    the version offset, writing the result to oBattleObject_CurAnim and stashing the version byte at +0x63.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Looks up a per-version animation id for the enemy''s attack by indexing one of three small tables selected
+    via a state byte at oBattleObject+0x63, using oAIAttackVars_AttackBoost2 as the version offset, writing the
+    result to oBattleObject_CurAnim and stashing the version byte at +0x63.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810B9EC

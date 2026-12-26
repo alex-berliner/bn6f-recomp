@@ -2,53 +2,51 @@ name: battle_objectWaitTimerStep
 address: '0x080BEE80'
 kind: function
 status: confirmed
-summary: Battle-object phase step that waits on Timer, counting it down each frame. When the timer runs
-  out it advances to phase 4 and immediately runs battleObject_beginAttackPhaseAndWait_80BEEA2, which
-  begins the attack phase.
+summary: Battle-object phase step that waits on Timer, counting it down each frame. When the timer runs out it advances
+  to phase 4 and immediately runs battleObject_beginAttackPhaseAndWait_80BEEA2, which begins the attack phase.
 interface: (r5 = battle object, no args) -> r0 = return of phase-4 handler; clobbers r0, flags
 details: 'On first invocation for the current phase (PhaseInitialized == 0) it stores 10 into oBattleObject_Timer
-  and sets PhaseInitialized = 4. Every frame it decrements oBattleObject_Timer; while it is still >0 it
-  returns. When the timer expires it writes 4 into oBattleObject_CurPhaseAndPhaseInitialized (phase 4
-  with the initialized bit cleared) and tail-calls sub_80BEEA2, presumably the phase-4 handler. It is
-  a generic ''delay then change phase'' state step shared by battle object scripts.
+  and sets PhaseInitialized = 4. Every frame it decrements oBattleObject_Timer; while it is still >0 it returns.
+  When the timer expires it writes 4 into oBattleObject_CurPhaseAndPhaseInitialized (phase 4 with the initialized
+  bit cleared) and tail-calls sub_80BEEA2, presumably the phase-4 handler. It is a generic ''delay then change phase''
+  state step shared by battle object scripts.
 
 
-  The summary before the check on recorded calls (2026-12-25): battle-object phase step that waits 10
-  frames then advances the object to phase 4
+  The summary before the check on recorded calls (2026-12-25): battle-object phase step that waits 10 frames then
+  advances the object to phase 4
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: wait 10 frames; starts Timer
-  at 10 on its first visit.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: wait 10 frames; starts Timer at 10 on
+  its first visit.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb [r5,#oBattleObject_PhaseInitialized] / strh #0xa to Timer: first-run initialization of
-    a 10-frame delay; ldrh Timer; sub #1; bgt: per-frame countdown gate; strh #4 to oBattleObject_CurPhaseAndPhaseInitialized
-    then bl sub_80BEEA2: advance to phase 4 and run its handler; uses r5 object-pointer convention with
-    oBattleObject_ fields, matching battle object step handlers'
+  detail: 'ldrb [r5,#oBattleObject_PhaseInitialized] / strh #0xa to Timer: first-run initialization of a 10-frame
+    delay; ldrh Timer; sub #1; bgt: per-frame countdown gate; strh #4 to oBattleObject_CurPhaseAndPhaseInitialized
+    then bl sub_80BEEA2: advance to phase 4 and run its handler; uses r5 object-pointer convention with oBattleObject_
+    fields, matching battle object step handlers'
   refs:
   - bn6f/asm/asm31.s:15169
   - 0x080BEEA2 sub_80BEEA2
   reproduce: python3 tools/asmcat.py 0x080BEE80
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectWaitTimerStep
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_c11_1 1 2 3 10; scn_w4b_r9_c121 1 2 3 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase)
-      and calls(battleObject_beginAttackPhaseAndWait_80BEEA2) == 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase) and
+      calls(battleObject_beginAttackPhaseAndWait_80BEEA2) == 0
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 4
@@ -72,9 +70,13 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: battle-object phase step that waits 10 frames then advances the object to phase 4'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: battle-object phase step that waits 10 frames then advances the object to phase 4'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BEE80

@@ -13569,7 +13569,7 @@ Next battleObject_followRelatedThenDestroy_80E3E38(void) {
     return DONE;
 }
 
-/* ── sub_80E3EB4 ── */
+/* ── battleObject_countdownSwitchAnimThenDestroy_80E3EB4 ── */
 /* Countdown for a battle object's end-of-action phase. */
 
 enum {
@@ -13601,7 +13601,7 @@ u32 countdown_object(BattleObject *obj) {
     return timerBefore;
 }
 
-Next sub_80E3EB4(void) {
+Next battleObject_countdownSwitchAnimThenDestroy_80E3EB4(void) {
     u32 timerBefore = countdown_object(G(BattleObject, R5));
     SET_FLAGS_CMP(timerBefore, 1);
     RETURN_TO_CALLER();
@@ -23429,9 +23429,9 @@ Next battle_findRecordWordIndex(void) {
     return DONE;
 }
 
-/* ── sub_80E5BF6 ── */
+/* ── battle_storeNibblePairByParam2_80E5BF6 ── */
 /*
- * sub_80E5BF6: Proposed name: battle_writeParam2RecordByte_80E5BF6. Writes a packed byte into a per-object
+ * battle_storeNibblePairByParam2_80E5BF6: Proposed name: battle_writeParam2RecordByte_80E5BF6. Writes a packed byte into a per-object
  * table entry, using the record found for the current object's Param2.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -23439,7 +23439,7 @@ Next battle_findRecordWordIndex(void) {
  * THUMB, bn6f asm31.s:107661). Contract: inputs r0 r1 r2 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E5BF6_typed) */
-static Next L_sub_80E5BF6(void) {
+static Next L_battle_storeNibblePairByParam2_80E5BF6(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; r6 = R6; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, r6 = R6, lr = LR;
@@ -23492,22 +23492,22 @@ static void sub_80E5BF6_typed(u32 a0, u32 a1, u32 a2, u32 a5) {
     R2 = a2;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80E5BF6);
+    run(L_battle_storeNibblePairByParam2_80E5BF6);
     LR = return_address;
 }
 
 /*
- * sub_80E5BF6(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
+ * battle_storeNibblePairByParam2_80E5BF6(r0 = a0, r1 = a1, r2 = a2, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter
  * returns DONE.
  */
-Next sub_80E5BF6(void) {
+Next battle_storeNibblePairByParam2_80E5BF6(void) {
     sub_80E5BF6_typed(R0, R1, R2, R5);
     return DONE;
 }
 
-/* ── sub_80E5C0C ── */
+/* ── battle_loadNibblePairByParam2_80E5C0C ── */
 /*
- * sub_80E5C0C: Proposed name: battle_unpackParam2RecordNibbles_80E5C0C. Looks up the current object's Param2
+ * battle_loadNibblePairByParam2_80E5C0C: Proposed name: battle_unpackParam2RecordNibbles_80E5C0C. Looks up the current object's Param2
  * record and splits one of its packed bytes into a signed high nibble and an unsigned low nibble.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -23515,7 +23515,7 @@ Next sub_80E5BF6(void) {
  * (080E5C0C-080E5C2C THUMB, bn6f asm31.s:107677). Contract: inputs r0 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_80E5C0C_typed) */
-static Next L_sub_80E5C0C(void) {
+static Next L_battle_loadNibblePairByParam2_80E5C0C(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; R6 = r6; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; r6 = R6; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, r6 = R6, lr = LR;
@@ -23565,14 +23565,14 @@ static void sub_80E5C0C_typed(u32 a0, u32 a5) {
     R0 = a0;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_80E5C0C);
+    run(L_battle_loadNibblePairByParam2_80E5C0C);
     LR = return_address;
 }
 
 /*
- * sub_80E5C0C(r0 = a0, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_loadNibblePairByParam2_80E5C0C(r0 = a0, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_80E5C0C(void) {
+Next battle_loadNibblePairByParam2_80E5C0C(void) {
     sub_80E5C0C_typed(R0, R5);
     return DONE;
 }
@@ -41461,7 +41461,7 @@ Next object_phaseWaitRelatedThenAdvance(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80E9074 ── */
+/* ── battleObject_spawnByParam1AndWaitParam2_80E9074 ── */
 SpawnLinkedResult_sub_80C34B8 spawn_linked_object_sub_80C34B8(u32 x, u32 y, u32 z, u32 params, Rec_spawn_linked_object_parent *parent);
 LinkedSpawnResult_battle_spawnLinkedObject4C spawn_linked_object_4c(Rec_spawn_linked_object_4c_source_obj *source_obj, u32 x, u32 y, u32 z, u32 params);
 Spawn80C3946Result spawn_linked_object_4d(u32 x, u32 y, u32 z, u32 params, BattleObject *parent, u32 link);
@@ -41506,7 +41506,7 @@ void update_spawner_object(Rec_update_spawner_object_obj *obj, u32 y, u32 z) {
     }
 }
 
-Next sub_80E9074(void) {
+Next battleObject_spawnByParam1AndWaitParam2_80E9074(void) {
     u32 object = R5, saved_r4 = R4, saved_r7 = R7;
     R7 = object + oBattleObject_Param2;   /* link byte, picked up by the spawners from r7 */
     update_spawner_object(G(Rec_update_spawner_object_obj, object), R2, R3);

@@ -1,0 +1,101 @@
+name: object_pickRandomPanelAroundStoredPoint_80D3F42
+address: '0x080D3F42'
+kind: function
+status: probable
+summary: 'Proposed name: object_pickRandomPanelAroundStoredPoint_80D3F42. Lists panels with object_getPanelRegion
+  (offset list 0xA around the point at bytes +0x12/+0x13 of the struct ExtraVars points to, object''s
+  alliance, r2=0x10000, r3=0x0F880080), picks one with the primary RNG and returns X in r0 and Y in r1,
+  or r0=0 if the list is empty.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls object_getPanelRegion to fill a stack list of panels and returns zero if the count
+    is zero. Otherwise it calls GetPositiveSignedRNG, takes the result modulo the count, and reads one
+    packed byte from the list, returning its low 3 bits and high nibble.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is object_phaseTeleportToPanel, which warps the object to a panel chosen
+    by a helper and aborts when no panel is found. That matches the zero return on an empty region.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F42|battleObject_pickRandomTeleportPanel_80D3F42'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'It loads r1 from ExtraVars, then takes r0 and r1 from [r1,#0x12] and [r1,#0x13]. These are
+    passed as the centre to object_getPanelRegion with r4 = 0xA, r6 = Alliance, r2 = 0x10000, r3 = 0x0F880080
+    and a stack buffer. GetPositiveSignedRNG followed by `svc 6` with r1 = count leaves the random index,
+    the remainder, in r1. The chosen byte is split into r1 = byte >> 4 and r0 = byte & 7. A zero count
+    goes to `mov r0, #0`.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: r1 is loaded from ExtraVars, then r0 and r1 are loaded from [r1,#0x12] and [r1,#0x13]. r4 =
+    0xA, r6 = Alliance, r7 = a stack buffer, and r2 and r3 come from dword_80D3F80 and dword_80D3F84.
+    The count returned in r0 is tested. If nonzero, GetPositiveSignedRNG is taken modulo the count (svc
+    6) to index the buffer. The byte gives r1 = byte >> 4 and r0 = byte & 7.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: r1 is loaded from ExtraVars, then bytes 0x12 and 0x13 become the point. r4=0xA, r6=Alliance
+    and r7 is a stack buffer for the list.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3F42' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: A nonzero count divides the RNG value (svc 6) and uses the remainder as the index. The chosen
+    byte gives Y from its high nibble and X from its low 3 bits. A zero count returns r0=0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The C comment says this function is marked unreachable (dead code), so the reading rests on
+    the code, not on play.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what the point at +0x12/+0x13 represents or which panels offset list 0xA covers.
+  The C file marks this function as unreachable, although object_phaseTeleportToPanel is listed as a caller.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_80D3F42 -> object_pickRandomPanelAroundStoredPoint_80D3F42
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Collects the candidate panels around the
+  object, picks one at random with the game RNG, and returns its packed panel value, or zero when no panel
+  is available.
+
+  Earlier reading by a model, judged not quite right: Lists panels with object_getPanelRegion (shape 0xA,
+  flag-filtered, centred on bytes +0x12/+0x13 of the struct that ExtraVars points to), picks one at random
+  and returns its X in r0 and Y in r1, or r0 = 0 if the list is empty.'
+previous_names:
+- sub_80D3F42

@@ -2,51 +2,49 @@ name: object_timerDialogueUpdate
 address: '0x0812A028'
 kind: function
 status: confirmed
-summary: Per-frame update that draws the object's sprite if flagged and counts down the halfword timer
-  at r5+0x28; when it reaches zero it sets r5+1 = 0x44, r5+2 = 0 and r5+0x10 = 5 and runs text script
-  0x5E. Every frame it also calls rfu_checkIdMatch, the wireless link ID check.
-interface: (r5 = object state struct) -> void; sets [r5+1]/[r5+2] state bytes and [r5+0x10] substate when
-  timer expires, r0 clobbered
-details: 'This is a state-machine tick for an entity whose context pointer is in r5. Each frame it calls
-  sprite_drawIfFlagSet_812B504 (renders via sub_811FAF4 only when bit 4 of [r5+0x1B] is set), then decrements
-  the 16-bit timer at [r5+0x28]. When the timer reaches zero it writes 0x44 to [r5+1], 0 to [r5+2], and
-  5 to [r5+0x10] (state/substate fields), then calls chatbox_runScript_803FD9C_on_eTextScript201BA20 with
-  script index 0x5E to pop up dialogue. Every frame it also calls sub_813D648 and, when that returns zero,
-  takes a different transition, writing 0xC to [r5+1] and 8 to [r5+2]. The [r5+1]/[r5+2] pair looks like
-  a two-byte state/phase selector consumed by a dispatcher elsewhere.
+summary: Per-frame update that draws the object's sprite if flagged and counts down the halfword timer at r5+0x28;
+  when it reaches zero it sets r5+1 = 0x44, r5+2 = 0 and r5+0x10 = 5 and runs text script 0x5E. Every frame it also
+  calls rfu_checkIdMatch, the wireless link ID check.
+interface: (r5 = object state struct) -> void; sets [r5+1]/[r5+2] state bytes and [r5+0x10] substate when timer
+  expires, r0 clobbered
+details: 'This is a state-machine tick for an entity whose context pointer is in r5. Each frame it calls sprite_drawIfFlagSet_812B504
+  (renders via sub_811FAF4 only when bit 4 of [r5+0x1B] is set), then decrements the 16-bit timer at [r5+0x28].
+  When the timer reaches zero it writes 0x44 to [r5+1], 0 to [r5+2], and 5 to [r5+0x10] (state/substate fields),
+  then calls chatbox_runScript_803FD9C_on_eTextScript201BA20 with script index 0x5E to pop up dialogue. Every frame
+  it also calls sub_813D648 and, when that returns zero, takes a different transition, writing 0xC to [r5+1] and
+  8 to [r5+2]. The [r5+1]/[r5+2] pair looks like a two-byte state/phase selector consumed by a dispatcher elsewhere.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame object update: draws the object''s
-  sprite if flagged, counts down a timer, and on expiry switches state and runs text script 0x5E; also
-  checks sub_813D648 each frame to branch into an alternate state.
+  The summary before the check on recorded calls (2026-12-25): Per-frame object update: draws the object''s sprite
+  if flagged, counts down a timer, and on expiry switches state and runs text script 0x5E; also checks sub_813D648
+  each frame to branch into an alternate state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl sprite_drawIfFlagSet_812B504 first: renders this entity''s sprite only if its flag bit 0x10
-    at [r5+0x1B] is set; ldrh/strh on [r5,#0x28] with sub #1 and bne: classic per-frame countdown timer
-    gate; on expiry writes state 0x44/0 and substate 5 then bl chatbox_runScript... with r0=0x5e: triggers
-    text script 0x5E; bl sub_813D648 followed by bne over the [r5+1]=0xC, [r5+2]=8 writes: a per-frame
-    condition selecting an alternate state transition'
+  detail: 'bl sprite_drawIfFlagSet_812B504 first: renders this entity''s sprite only if its flag bit 0x10 at [r5+0x1B]
+    is set; ldrh/strh on [r5,#0x28] with sub #1 and bne: classic per-frame countdown timer gate; on expiry writes
+    state 0x44/0 and substate 5 then bl chatbox_runScript... with r0=0x5e: triggers text script 0x5E; bl sub_813D648
+    followed by bne over the [r5+1]=0xC, [r5+2]=8 writes: a per-frame condition selecting an alternate state transition'
   refs:
   - bn6f/asm/asm33.s:14345
   - 0x08132280 chatbox_runScript_803FD9C_on_eTextScript201BA20
   - 0x0812B504 sprite_drawIfFlagSet_812B504
   - 0x0813D648 sub_813D648
   reproduce: python3 tools/asmcat.py 0x0812A028
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_timerDialogueUpdate
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2 3 6; scn_w4m_comm 1 2 3 6
   predictions:
   - when: '1'
@@ -92,11 +90,14 @@ changes:
   where: bn6f a625223e
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame object update: draws the object''s sprite if flagged, counts down a timer,
-    and on expiry switches state and runs text script 0x5E; also checks sub_813D648 each frame to branch
-    into an alternate state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame object update: draws the object''s sprite if flagged, counts down a timer, and on expiry switches
+    state and runs text script 0x5E; also checks sub_813D648 each frame to branch into an alternate state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812A028

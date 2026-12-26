@@ -1040,7 +1040,7 @@ Next groundmanMinigame_finishAfterMove_809316C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809319C ── */
+/* ── minigame_groundmanStartMotionToPlayerCell_809319C ── */
 CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 MapCoords convert_groundman_grid_to_map(u32 packed_cell);
 u32 groundman_player_grid_index(void);
@@ -1086,9 +1086,9 @@ static GroundmanCountdownResult groundman_countdown_step(Rec_handle_confirm_canc
     return (GroundmanCountdownResult){ 1, false, false };
 }
 
-/* sub_809319C: countdown check for the groundman minigame. Returns r0 = 1.
+/* minigame_groundmanStartMotionToPlayerCell_809319C: countdown check for the groundman minigame. Returns r0 = 1.
  * The original restores r4-r7 from its stack on return, so they are restored here. */
-Next sub_809319C(void) {
+Next minigame_groundmanStartMotionToPlayerCell_809319C(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
     GroundmanCountdownResult result = groundman_countdown_step(
         G(Rec_handle_confirm_cancel_input_state, entry_r5), entry_r5,

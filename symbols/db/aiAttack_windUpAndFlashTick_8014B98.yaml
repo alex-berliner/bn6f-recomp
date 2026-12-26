@@ -2,20 +2,20 @@ name: aiAttack_windUpAndFlashTick_8014B98
 address: '0x08014B98'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windUpAndFlashTick_8014B98. Runs one frame of the start-up of an AI
-  attack: it counts down a delay, then spawns a linked object on the actor''s panel and starts a 0x30-frame
-  countdown, flashing the actor white for the first 6 frames. When that countdown runs out, it moves the
-  attack on by writing 8 to the step halfword and sets StepTimer to 6.'
+summary: 'Proposed name: aiAttack_windUpAndFlashTick_8014B98. Runs one frame of the start-up of an AI attack: it
+  counts down a delay, then spawns a linked object on the actor''s panel and starts a 0x30-frame countdown, flashing
+  the actor white for the first 6 frames. When that countdown runs out, it moves the attack on by writing 8 to the
+  step halfword and sets StepTimer to 6.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_windUpAndFlashTick_8014B98.
-  Runs one frame of a beast transformation attack: it counts down the wind-up, spawns the linked attack
-  object on the actor''s panel, flashes the actor white for a few frames, and then sets up the hit phase.
+  Runs one frame of a beast transformation attack: it counts down the wind-up, spawns the linked attack object on
+  the actor''s panel, flashes the actor white for a few frames, and then sets up the hit phase.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: git log -1 --format=%h -S'Next sub_8014B98(' -- cport/src/game
@@ -26,38 +26,35 @@ evidence:
     attack, which matches this function being one phase of that attack.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014B98|aiAttack_windUpAndFlashTick_8014B98'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014B98|aiAttack_windUpAndFlashTick_8014B98' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the AttackElement byte is 0 it counts StepTimer down, then calls battle_ai_getActorInfo_801595E
-    and battle_spawnLinkedType1b on the actor's panel with object type 0x14. It then sets AttackElement
-    to 4. The later branch calls sprite_forceWhitePalette for the first six steps and sets HitElement
-    to 8 when the timer runs out.
+  detail: When the AttackElement byte is 0 it counts StepTimer down, then calls battle_ai_getActorInfo_801595E and
+    battle_spawnLinkedType1b on the actor's panel with object type 0x14. It then sets AttackElement to 4. The later
+    branch calls sprite_forceWhitePalette for the first six steps and sets HitElement to 8 when the timer runs out.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windUpAndFlashTick_8014B98
-  result: 7 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 7 8; beastsp_r5 13; beastsp_r6 7 55; scn_r4_boss1 1; scn_w4b_bxa_dustf3 1 7 8 13
-    55
+  result: 7 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 7 8; beastsp_r5 13; beastsp_r6 7 55; scn_r4_boss1 1; scn_w4b_bxa_dustf3 1 7 8 13 55
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer > 0
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).AttackElement)
       == 0 and calls(battle_spawnLinkedType1b) == 0 and calls(sprite_forceWhitePalette) == 0
     round: 3
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 0
-    then: calls(battle_spawnLinkedType1b) == 1 and arg(battle_spawnLinkedType1b, 0) == BattleObject(r5).PanelX
-      and arg(battle_spawnLinkedType1b, 1) == BattleObject(r5).PanelY and arg(battle_spawnLinkedType1b,
-      3) == 0x14
+    then: calls(battle_spawnLinkedType1b) == 1 and arg(battle_spawnLinkedType1b, 0) == BattleObject(r5).PanelX and
+      arg(battle_spawnLinkedType1b, 1) == BattleObject(r5).PanelY and arg(battle_spawnLinkedType1b, 3) == 0x14
     round: 3
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 0x2F
@@ -77,8 +74,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The meaning of the attack element values 0 and 4 and the hit element value 8 is not fully known from
-  this context, and the object type 0x14 is not named.
+- The meaning of the attack element values 0 and 4 and the hit element value 8 is not fully known from this context,
+  and the object type 0x14 is not named.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -91,11 +88,15 @@ changes:
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windUpAndFlashTick_8014B98. Runs one frame of a beast transformation
-    attack: it counts down the wind-up, spawns the linked attack object on the actor''s panel, flashes
-    the actor white for a few frames, and then sets up the hit phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windUpAndFlashTick_8014B98. Runs one frame of a beast transformation attack: it
+    counts down the wind-up, spawns the linked attack object on the actor''s panel, flashes the actor white for
+    a few frames, and then sets up the hit phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8014B98

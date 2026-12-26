@@ -2,22 +2,20 @@ name: sub_810C604
 address: '0x0810C604'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_slideToFuturePanelStep_810C604. Per-call movement step: on collision flags
-  0x0C000000 saves PanelXY and clears the collision region, sets region 1 if PanelXY differs from the
-  saved value, adds XVelocity to X, resyncs panels when StepTimer equals ChargeCycles, and counts StepTimer
-  down; once it goes below 0, puts the object on its future panel, releases that reservation, clears flag
-  0x40, sets the CURRENTLY_MOVING_1 flag, sets region 1, AttackSucceeded=1 and CurAnim=0, refreshes collision
-  data with (1,2,3) and exits the attack state.'
+summary: 'Proposed name: battle_slideToFuturePanelStep_810C604. Per-call movement step: on collision flags 0x0C000000
+  saves PanelXY and clears the collision region, sets region 1 if PanelXY differs from the saved value, adds XVelocity
+  to X, resyncs panels when StepTimer equals ChargeCycles, and counts StepTimer down; once it goes below 0, puts
+  the object on its future panel, releases that reservation, clears flag 0x40, sets the CURRENTLY_MOVING_1 flag,
+  sets region 1, AttackSucceeded=1 and CurAnim=0, refreshes collision data with (1,2,3) and exits the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C604 sits at 0x0810C604 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C604 sits at 0x0810C604 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C604::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C544 /  / thumb_local_start / sub_810C604::
-    / push {lr} / ldr r3, [r5,#oBattleObject_CollisionDataPtr]'
+  result: 'definition and lines around it: thumb_func_end sub_810C544 /  / thumb_local_start / sub_810C604:: / push
+    {lr} / ldr r3, [r5,#oBattleObject_CollisionDataPtr]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C538, locret_810C684.
@@ -26,36 +24,33 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'If FlagsFromCollision & 0xC000000, stores PanelXY in ScratchPointerOrPanel and calls object_clearCollisionRegion.
-    When PanelXY differs from that stored value, calls object_setCollisionRegion(1). When StepTimer equals
-    ChargeCycles, calls object_setPanelsFromCoordinates and object_updateCollisionPanels. When the decrement
-    goes below 0: PanelX/Y = FuturePanelX/Y, object_removePanelReserve, object_setCoordinatesFromPanels,
-    clears flag 0x40, sets the CURRENTLY_MOVING_1 flag, CurAnim = 0, object_updateCollisionData(r1=1,
-    r2=2, r3=3), object_exitAttackState.'
+    When PanelXY differs from that stored value, calls object_setCollisionRegion(1). When StepTimer equals ChargeCycles,
+    calls object_setPanelsFromCoordinates and object_updateCollisionPanels. When the decrement goes below 0: PanelX/Y
+    = FuturePanelX/Y, object_removePanelReserve, object_setCoordinatesFromPanels, clears flag 0x40, sets the CURRENTLY_MOVING_1
+    flag, CurAnim = 0, object_updateCollisionData(r1=1, r2=2, r3=3), object_exitAttackState.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: If FlagsFromCollision has any bit of 0x0C000000, PanelXY is saved in ScratchPointerOrPanel and
-    object_clearCollisionRegion is called. When PanelXY differs from the saved value, object_setCollisionRegion(1)
-    is called. X += XVelocity on each call. When StepTimer equals ChargeCycles, it calls object_setPanelsFromCoordinates
-    and object_updateCollisionPanels. StepTimer is then decremented and bge returns while it is not negative.
-    At the end it copies FuturePanelX and Y to PanelX and Y, calls object_removePanelReserve and object_setCoordinatesFromPanels,
-    clears flag 0x40, calls object_setFlag1 with the CURRENTLY_MOVING_1 bit, stores HasMoved = 1 and CurAnim
-    = 0, and calls object_exitAttackState.
+  detail: If FlagsFromCollision has any bit of 0x0C000000, PanelXY is saved in ScratchPointerOrPanel and object_clearCollisionRegion
+    is called. When PanelXY differs from the saved value, object_setCollisionRegion(1) is called. X += XVelocity
+    on each call. When StepTimer equals ChargeCycles, it calls object_setPanelsFromCoordinates and object_updateCollisionPanels.
+    StepTimer is then decremented and bge returns while it is not negative. At the end it copies FuturePanelX and
+    Y to PanelX and Y, calls object_removePanelReserve and object_setCoordinatesFromPanels, clears flag 0x40, calls
+    object_setFlag1 with the CURRENTLY_MOVING_1 bit, stores HasMoved = 1 and CurAnim = 0, and calls object_exitAttackState.
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-25'
   detail: tst with 0xC000000 guards the store of PanelXY to ScratchPointerOrPanel and object_clearCollisionRegion.
     A later cmp of PanelXY with that word guards object_setCollisionRegion(1). X += XVelocity. object_setPanelsFromCoordinates
-    and object_updateCollisionPanels run only if StepTimer == ChargeCycles. StepTimer is then decremented
-    and bge returns while the result is not negative. The end path copies FuturePanelX/Y to PanelX/Y and
-    calls object_removePanelReserve, object_setCoordinatesFromPanels, object_updateCollisionPanels, object_clearFlag(0x40),
-    object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT), object_setCollisionRegion(1), object_updateCollisionData
-    and object_exitAttackState.
+    and object_updateCollisionPanels run only if StepTimer == ChargeCycles. StepTimer is then decremented and bge
+    returns while the result is not negative. The end path copies FuturePanelX/Y to PanelX/Y and calls object_removePanelReserve,
+    object_setCoordinatesFromPanels, object_updateCollisionPanels, object_clearFlag(0x40), object_setFlag1(1 <<
+    OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT), object_setCollisionRegion(1), object_updateCollisionData and object_exitAttackState.
   refs:
   - cport/src/game/dat31.c
 open_questions:
-- The context does not show which attack uses this step, or what collision flags 0x0C000000 and object
-  flag 0x40 mean.
+- The context does not show which attack uses this step, or what collision flags 0x0C000000 and object flag 0x40
+  mean.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -83,11 +78,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Second attack step: adds XVelocity to X
-  while StepTimer counts down, updates panels at the halfway count, then places the object on the future
-  panel, releases the reservation, sets HasMoved to 1 and exits the attack.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Second attack step: adds XVelocity to X while StepTimer
+  counts down, updates panels at the halfway count, then places the object on the future panel, releases the reservation,
+  sets HasMoved to 1 and exits the attack.
 
-  Earlier reading by a model, judged not quite right: Attack step that adds XVelocity to X while StepTimer
-  counts down, clearing the collision region on collision flags 0x0C000000 and setting it to 1 once off
-  the saved panel; when the timer goes below 0, moves the object to its future panel, removes the reservation,
-  sets HasMoved and CurAnim 0, and exits the attack state.'
+  Earlier reading by a model, judged not quite right: Attack step that adds XVelocity to X while StepTimer counts
+  down, clearing the collision region on collision flags 0x0C000000 and setting it to 1 once off the saved panel;
+  when the timer goes below 0, moves the object to its future panel, removes the reservation, sets HasMoved and
+  CurAnim 0, and exits the attack state.'

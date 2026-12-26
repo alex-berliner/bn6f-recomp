@@ -2,19 +2,18 @@ name: sub_81231A4
 address: '0x081231A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addToHalfword200DCF2_81231A4. Adds r0 to the halfword at word_200DCF0+2 and stores
-  the low 16 bits of the sum back. On return r1 holds the untruncated sum and r2 holds the address of
-  word_200DCF0.'
+summary: 'Proposed name: addToHalfword200DCF2_81231A4. Adds r0 to the halfword at word_200DCF0+2 and stores the
+  low 16 bits of the sum back. On return r1 holds the untruncated sum and r2 holds the address of word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It is the same routine as sub_8123198 but reads and writes the halfword at offset 2 of word_200DCF0,
-    adding the argument in r0.
+  detail: It is the same routine as sub_8123198 but reads and writes the halfword at offset 2 of word_200DCF0, adding
+    the argument in r0.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_8121198, which pairs it with sub_8123198 on the same counter block.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231A4|battle_addAccumulatorSlot1_81231A4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231A4|battle_addAccumulatorSlot1_81231A4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -24,8 +23,8 @@ evidence:
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#2]; add r1, r1, r0; strh r1, [r2,#2]; then return.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldr r2,=word_200DCF0, then ldrh r1,[r2,#2], add r1,r1,r0 and strh r1,[r2,#2]. It returns with
-    mov pc, lr. battle_getCurNaviStatDelta_8121198 is listed as referring to it, not as calling it.
+  detail: ldr r2,=word_200DCF0, then ldrh r1,[r2,#2], add r1,r1,r0 and strh r1,[r2,#2]. It returns with mov pc,
+    lr. battle_getCurNaviStatDelta_8121198 is listed as referring to it, not as calling it.
   refs:
   - cport/src/game/asm33.c
 - method: assembly-reading
@@ -34,8 +33,8 @@ evidence:
   refs:
   - cport/src/game/asm33.c
 open_questions:
-- What the halfword at word_200DCF0+2 counts is not shown. It is also not shown whether any caller uses
-  r1 or r2 after the return.
+- What the halfword at word_200DCF0+2 counts is not shown. It is also not shown whether any caller uses r1 or r2
+  after the return.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -67,14 +66,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Adds a value to the second 16-bit counter
-  in the shared state block at word_200DCF0 plus 2
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Adds a value to the second 16-bit counter in the shared
+  state block at word_200DCF0 plus 2
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+2 and
-  stores the low 16 bits of the sum back.
+  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+2 and stores the
+  low 16 bits of the sum back.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+2 and stores
-  the low 16 bits of the sum back there.
+  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+2 and stores the low
+  16 bits of the sum back there.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+2 and stores
-  the low 16 bits back, leaving the untruncated sum in r1 and the address of word_200DCF0 in r2.'
+  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+2 and stores the low
+  16 bits back, leaving the untruncated sum in r1 and the address of word_200DCF0 in r2.'

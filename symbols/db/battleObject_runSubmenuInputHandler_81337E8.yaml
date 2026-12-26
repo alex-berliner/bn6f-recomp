@@ -4,53 +4,51 @@ kind: function
 previous_names:
 - sub_81337E8
 status: confirmed
-summary: 'Per-frame input dispatcher of the in-battle custom-screen submenu: offers the input to a chain
-  of handlers (B, exit by Start/B, folder-edit A confirm, Select, cursor movement, left/right and finally
-  leaving folder edit). It then redraws folder and chips, clears the submenu background if closed, aligns
-  the rows and runs turn-handler steps 5 and 6.'
-interface: '(r5 = sSubmenu/this battle object, r10 = Toolkit, r2 = ?, r4 / lr saved) -> r0 = 0x40 ; side
-  effects: writes sSubmenu.unk_02/unk_1B/obj+1/obj+2, runs script 0x17, plays SFX, dispatches into chatbox_*/folder-edit/object_saveState/BG/AI
+summary: 'Per-frame input dispatcher of the in-battle custom-screen submenu: offers the input to a chain of handlers
+  (B, exit by Start/B, folder-edit A confirm, Select, cursor movement, left/right and finally leaving folder edit).
+  It then redraws folder and chips, clears the submenu background if closed, aligns the rows and runs turn-handler
+  steps 5 and 6.'
+interface: '(r5 = sSubmenu/this battle object, r10 = Toolkit, r2 = ?, r4 / lr saved) -> r0 = 0x40 ; side effects:
+  writes sSubmenu.unk_02/unk_1B/obj+1/obj+2, runs script 0x17, plays SFX, dispatches into chatbox_*/folder-edit/object_saveState/BG/AI
   helpers.'
-details: '1. Calls submenu_isOpen_81355D8; if no submenu is open, branches to loc_813381E to try B-cancel
-  (sub_8133BB4), START/B-cancel (sub_8133C0C), and A-confirm in folder edit (folderEdit_AConfirmPress_8134A3C).
+details: '1. Calls submenu_isOpen_81355D8; if no submenu is open, branches to loc_813381E to try B-cancel (sub_8133BB4),
+  START/B-cancel (sub_8133C0C), and A-confirm in folder edit (folderEdit_AConfirmPress_8134A3C).
 
-  2. If a submenu is open, loads sSubmenu pointer from off_8133888, checks sSubmenu+0x2 == 0x24 (custom-screen
-  mode) or bit 0x40 of sSubmenu+0x1B; both jump to the rendering/AI tail (loc_8133864). Otherwise tests
-  IsButtonPressed(START|B|A).
+  2. If a submenu is open, loads sSubmenu pointer from off_8133888, checks sSubmenu+0x2 == 0x24 (custom-screen mode)
+  or bit 0x40 of sSubmenu+0x1B; both jump to the rendering/AI tail (loc_8133864). Otherwise tests IsButtonPressed(START|B|A).
 
   3. On START/B/A press, stores 0x10 at obj+1 and 0 at obj+2, runs chatbox script 0x17, plays SOUND_UNSELECT_7B,
   and falls through to the tail.
 
-  4. Falls back through chatbox_selectPress_8133C58, then reads LowSensitivityHeld from the Toolkit JoypadPtr
-  and calls menu_adjustCursorOrValue_811F7F8 (mask 7, min 0, max 0).
+  4. Falls back through chatbox_selectPress_8133C58, then reads LowSensitivityHeld from the Toolkit JoypadPtr and
+  calls menu_adjustCursorOrValue_811F7F8 (mask 7, min 0, max 0).
 
   5. Tail (loc_8133864) always runs: battleObject_submenuRenderFolderAndChips_81341A0, submenu_clearBgIfClosed_8134594,
   object_resolveTableEntryByIndex_8134538, battleObject_alignRowOffsetCheckSN3_81353DC, then battle_aiRunTurnHandler_81353F0(5,0)
   and (6,1).
 
-  6. Captured calls show consistent r0=0x40 on exit (the function is `void`-like to callers, no useful
-  r0 returned; r0=0x40 here appears to be a passthrough from the last BL into r0).
+  6. Captured calls show consistent r0=0x40 on exit (the function is `void`-like to callers, no useful r0 returned;
+  r0=0x40 here appears to be a passthrough from the last BL into r0).
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame input/state dispatcher for the
-  in-battle custom-screen submenu (handles B/START/A/SELECT/LR/dpad, folder-edit quit, submenu BG clear,
-  and runs the two row-align/tile-upload helpers plus AI turn-handler steps 5/6).
+  The summary before the check on recorded calls (2026-12-25): Per-frame input/state dispatcher for the in-battle
+  custom-screen submenu (handles B/START/A/SELECT/LR/dpad, folder-edit quit, submenu BG clear, and runs the two
+  row-align/tile-upload helpers plus AI turn-handler steps 5/6).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `bl submenu_isOpen_81355D8 ; beq loc_813381E` at the top branches on submenu-open state (confirmed
-    callee summary). - `ldr r0, off_8133888 ; ldrb r1, [r0,#0x2] ; cmp r1, #0x24` shows two early-exit
-    guards using sSubmenu fields. - `mov r0, #JOYPAD_START | JOYPAD_B | JOYPAD_A ; bl IsButtonPressed`
-    gives the hard-input triple-handler branch with chatbox script 0x17 + SOUND_UNSELECT_7B. - loc_8133830
-    dispatch chain runs chatbox_selectPress_8133C58, then the Joypad LowSensitivityHeld (offset 0x4) ->
-    menu_adjustCursorOrValue_811F7F8 (confirmed menu helper). - loc_813381E dispatch chain runs sub_8133BB4
-    (B press), sub_8133C0C (START/B cancel), folderEdit_AConfirmPress_8134A3C (A confirm) when the submenu
-    is closed. - Tail unconditionally runs the three submenu/object-helper BLs and ends with two battle_aiRunTurnHandler_81353F0
-    calls with rows 5 then 6. - Captured r0 exit 0x40 across all 40 snap frames indicates the call is
-    primarily side-effecting; r5/r8/r9/r10/r12 are flagged out (callee-saved) which matches the lack of
-    meaningful return value.'
+    callee summary). - `ldr r0, off_8133888 ; ldrb r1, [r0,#0x2] ; cmp r1, #0x24` shows two early-exit guards using
+    sSubmenu fields. - `mov r0, #JOYPAD_START | JOYPAD_B | JOYPAD_A ; bl IsButtonPressed` gives the hard-input triple-handler
+    branch with chatbox script 0x17 + SOUND_UNSELECT_7B. - loc_8133830 dispatch chain runs chatbox_selectPress_8133C58,
+    then the Joypad LowSensitivityHeld (offset 0x4) -> menu_adjustCursorOrValue_811F7F8 (confirmed menu helper).
+    - loc_813381E dispatch chain runs sub_8133BB4 (B press), sub_8133C0C (START/B cancel), folderEdit_AConfirmPress_8134A3C
+    (A confirm) when the submenu is closed. - Tail unconditionally runs the three submenu/object-helper BLs and
+    ends with two battle_aiRunTurnHandler_81353F0 calls with rows 5 then 6. - Captured r0 exit 0x40 across all 40
+    snap frames indicates the call is primarily side-effecting; r5/r8/r9/r10/r12 are flagged out (callee-saved)
+    which matches the lack of meaningful return value.'
   refs:
   - bn6f/asm/asm36.s
   reproduce: 'python3 tools/asmcat.py 0x081337E8
@@ -62,11 +60,11 @@ evidence:
     '
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
-    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
-    caller, though no readable code read them: call_sub_81353F0 (battle_aiRunTurnHandler_81353F0: r3).
-    The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
-    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
+    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
+    readable code read them: call_sub_81353F0 (battle_aiRunTurnHandler_81353F0: r3). The fields are dropped from
+    the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the difftest''s
+    flags) is identical before and after.'
   refs:
   - cport/src/game/asm36.c
   reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm36.c
@@ -74,38 +72,36 @@ evidence:
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
   reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
-    -n 2000 battleObject_runSubmenuInputHandler_81337E8 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
-    -S ../build-snapshots/battleObject_runSubmenuInputHandler_81337E8 battleObject_runSubmenuInputHandler_81337E8
-  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0
-    failures, 0 out-of-domain)'
+    -n 2000 battleObject_runSubmenuInputHandler_81337E8 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/battleObject_runSubmenuInputHandler_81337E8
+    battleObject_runSubmenuInputHandler_81337E8
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
+    0 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
-    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runSubmenuInputHandler_81337E8
-  result: 7 predictions held on every call that met their condition (20 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: battles2 187; beastsp_r1 67 665; beastsp_r2b 155 470; beastsp_r6 1 5 299 2365 2728; scn_n_r11_ai3
-    1 50 63; scn_st_r11_gs 21; story8 1 12 16 56 511 723
+  result: 7 predictions held on every call that met their condition (20 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: battles2 187; beastsp_r1 67 665; beastsp_r2b 155 470; beastsp_r6 1 5 299 2365 2728; scn_n_r11_ai3 1 50
+    63; scn_st_r11_gs 21; story8 1 12 16 56 511 723
   predictions:
   - when: '1'
     then: calls(battleObject_submenuRenderFolderAndChips_81341A0) == 1 and calls(submenu_clearBgIfClosed_8134594)
       == 1 and calls(battleObject_alignRowOffsetCheckSN3_81353DC) == 1
     round: 2
   - when: '1'
-    then: calls(battle_aiRunTurnHandler_81353F0) == 2 and arg(battle_aiRunTurnHandler_81353F0, 0) == 5
-      and arg(battle_aiRunTurnHandler_81353F0, 1) == 0 and any_arg(battle_aiRunTurnHandler_81353F0, 0,
-      6)
+    then: calls(battle_aiRunTurnHandler_81353F0) == 2 and arg(battle_aiRunTurnHandler_81353F0, 0) == 5 and arg(battle_aiRunTurnHandler_81353F0,
+      1) == 0 and any_arg(battle_aiRunTurnHandler_81353F0, 0, 6)
     round: 2
   - when: calls(folderEdit_AConfirmPress_8134A3C) > 0
     then: calls(battleObject_submenuHandleBPress_8133BB4) == 1 and calls(battleObject_submenuHandleExitStartOrB_8133C0C)
@@ -113,29 +109,28 @@ evidence:
     round: 2
   - when: calls(battleObject_submenuHandleBPress_8133BB4) == 1 and calls(battleObject_submenuHandleExitStartOrB_8133C0C)
       == 0
-    then: calls(folderEdit_AConfirmPress_8134A3C) == 0 and calls(chatbox_selectPress_8133C58) == 0 and
-      calls(menu_adjustCursorOrValue_811F7F8) == 0
+    then: calls(folderEdit_AConfirmPress_8134A3C) == 0 and calls(chatbox_selectPress_8133C58) == 0 and calls(menu_adjustCursorOrValue_811F7F8)
+      == 0
     round: 2
   - when: calls(menu_adjustCursorOrValue_811F7F8) > 0
     then: arg(menu_adjustCursorOrValue_811F7F8, 0) == Joypad.LowSensitivityHeld and arg(menu_adjustCursorOrValue_811F7F8,
       1) == 7
     round: 2
   - when: calls(checkLeftRightInputForFolderEdit_8133E3C) > 0
-    then: calls(menu_adjustCursorOrValue_811F7F8) == 1 and arg(checkLeftRightInputForFolderEdit_8133E3C,
-      0) == 3
+    then: calls(menu_adjustCursorOrValue_811F7F8) == 1 and arg(checkLeftRightInputForFolderEdit_8133E3C, 0) == 3
     round: 2
   - when: calls(object_saveStateAndSetState8_8133E7C) > 0
     then: calls(checkLeftRightInputForFolderEdit_8133E3C) == 1 and arg(entity_setLookupEntryStateFromFlag_8117D10,
       0) == 1 and arg(entity_setLookupEntryStateFromFlag_8117D10, 1) == 3
     round: 2
 open_questions:
-- Exact identity of the BattleObject whose +1/+2 are clobbered on the START/B/A branch (r5 likely holds
-  it via the routine's BattleState convention, but it isn't explicitly loaded in this slice).
-- What sSubmenu.unk_02==0x24 vs sSubmenu.unk_1B bit 0x40 represent (custom-screen submode vs an "in a
-  chip-select busy" flag) -- would settle by scanning what writes those offsets.
+- Exact identity of the BattleObject whose +1/+2 are clobbered on the START/B/A branch (r5 likely holds it via the
+  routine's BattleState convention, but it isn't explicitly loaded in this slice).
+- What sSubmenu.unk_02==0x24 vs sSubmenu.unk_1B bit 0x40 represent (custom-screen submode vs an "in a chip-select
+  busy" flag) -- would settle by scanning what writes those offsets.
 - 'Why r0 finishes at 0x40 in every captured call: last leaf before `pop {pc}` is `battle_aiRunTurnHandler_81353F0`,
-  which returns r0=0x40 in this call pattern -- looks like leftover, not a deliberate return value (contract
-  marks it void-like).'
+  which returns r0=0x40 in this call pattern -- looks like leftover, not a deliberate return value (contract marks
+  it void-like).'
 sources:
 - discovery session 2026-10-14 batch 37 (outside model minimax/MiniMax-M3)
 changes:
@@ -148,13 +143,17 @@ changes:
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame input/state dispatcher for the in-battle custom-screen submenu (handles B/START/A/SELECT/LR/dpad,
-    folder-edit quit, submenu BG clear, and runs the two row-align/tile-upload helpers plus AI turn-handler
-    steps 5/6).; taken out as wrong against the assembly: while submenu_isOpen reports open, only watches
-    Start/B/A to show script 0x17 with a sound'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame input/state dispatcher for the in-battle custom-screen submenu (handles B/START/A/SELECT/LR/dpad,
+    folder-edit quit, submenu BG clear, and runs the two row-align/tile-upload helpers plus AI turn-handler steps
+    5/6).; taken out as wrong against the assembly: while submenu_isOpen reports open, only watches Start/B/A to
+    show script 0x17 with a sound'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:4e92c69ec346b66d
   range: 0x081337E8-0x0813388C

@@ -2,77 +2,74 @@ name: object_startFlinchState
 address: '0x08111846'
 kind: function
 status: confirmed
-summary: Starts the hit flinch reaction of the battle object in r5 when it has HP left and its collision
-  flags include a bit of 0xA00, removing its panel reservation and setting byte r5+0x69 to 1. With no
-  HP or neither flag bit, it changes nothing.
+summary: Starts the hit flinch reaction of the battle object in r5 when it has HP left and its collision flags include
+  a bit of 0xA00, removing its panel reservation and setting byte r5+0x69 to 1. With no HP or neither flag bit,
+  it changes nothing.
 interface: (r5 = battle object pointer, r0/r1/r2 unused on entry) -> void; sets byte[0x69]=1 while flinching
-details: 'Runs only if the object is alive (HP != 0), lacks ObjectFlags1 bit 0x80000000, and its collision
-  data reports incoming collision flags with bits 0xA00 set, gated by byte[0x69] which acts as a re-entry
-  guard. It reads HitModifierFinal & 0x14 to pick r1=0/1 and calls sub_80BCB12 (likely hit-flash or reaction
-  setup), then wipes ExtraVars, clears ObjectFlags2 bit 0xC, zeroes AIType, and copies FuturePanelX/Y
-  into PanelX/Y so a queued step is completed, releasing the reserved panel and recomputing pixel coords
-  and collision panels. It clears ObjectFlags1 bits 0x501040 (invulnerability/invisibility-type flags),
-  tears down the current AI attack via object_exitAttackState, and cancels any PendingStateAction by replacing
-  it with the current state/phase word. Finally it sets CurAnim = 3 (the flinch/hurt animation) and sets
-  the byte[0x69] flag so the state isn''t re-entered.
+details: 'Runs only if the object is alive (HP != 0), lacks ObjectFlags1 bit 0x80000000, and its collision data
+  reports incoming collision flags with bits 0xA00 set, gated by byte[0x69] which acts as a re-entry guard. It reads
+  HitModifierFinal & 0x14 to pick r1=0/1 and calls sub_80BCB12 (likely hit-flash or reaction setup), then wipes
+  ExtraVars, clears ObjectFlags2 bit 0xC, zeroes AIType, and copies FuturePanelX/Y into PanelX/Y so a queued step
+  is completed, releasing the reserved panel and recomputing pixel coords and collision panels. It clears ObjectFlags1
+  bits 0x501040 (invulnerability/invisibility-type flags), tears down the current AI attack via object_exitAttackState,
+  and cancels any PendingStateAction by replacing it with the current state/phase word. Finally it sets CurAnim
+  = 3 (the flinch/hurt animation) and sets the byte[0x69] flag so the state isn''t re-entered.
 
 
-  The summary before the check on recorded calls (2026-12-25): Puts a battle object into its hit/flinch
-  reaction: cancels its current action, commits its planned panel move, and switches to the flinch animation.
+  The summary before the check on recorded calls (2026-12-25): Puts a battle object into its hit/flinch reaction:
+  cancels its current action, commits its planned panel move, and switches to the flinch animation.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: ObjectFlags1 bit 31 is clear;
-  it is not already flinching (byte r5+0x69).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: ObjectFlags1 bit 31 is clear; it is
+  not already flinching (byte r5+0x69).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'tst r1, dword_81118D0(0xA00) on oCollisionData_FlagsFromCollision gates entry: reacts only
-    to hit-type collision flags; byte[0x69] checked at top and set to 1 at end — re-entry guard for a
-    transient hit state; FuturePanelX/Y copied to PanelX/Y plus removePanelReserve/setCoordinatesFromPanels:
-    commits a queued move made during the hit; clearFlag 0x501040 and object_exitAttackState_801171C:
-    strips protection flags and cancels the in-progress attack/action; CurAnim = 3 set last — selecting
-    the hurt/flinch animation id'
+  detail: 'tst r1, dword_81118D0(0xA00) on oCollisionData_FlagsFromCollision gates entry: reacts only to hit-type
+    collision flags; byte[0x69] checked at top and set to 1 at end — re-entry guard for a transient hit state; FuturePanelX/Y
+    copied to PanelX/Y plus removePanelReserve/setCoordinatesFromPanels: commits a queued move made during the hit;
+    clearFlag 0x501040 and object_exitAttackState_801171C: strips protection flags and cancels the in-progress attack/action;
+    CurAnim = 3 set last — selecting the hurt/flinch animation id'
   refs:
   - bn6f/asm/asm32.s:7381
   - 0x0801A15C object_clearFlag
   - 0x0801A176 object_clearFlag2
   - 0x0801171C object_exitAttackState_801171C
   reproduce: python3 tools/asmcat.py 0x08111846
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_startFlinchState
-  result: 3 predictions held on every call that met their condition (14 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 361 390; beastsp_r2b 403 404 2801 3485 5842 5852 6296; beastsp_r4 1 538 603; beastsp_r6
-    1; scn_battles2_virus1 1
+  result: 3 predictions held on every call that met their condition (14 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 361 390; beastsp_r2b 403 404 2801 3485 5842 5852 6296; beastsp_r4 1 538 603; beastsp_r6 1;
+    scn_battles2_virus1 1
   predictions:
   - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0xA00 == 0
-    then: stores() == 0 and calls(object_removePanelReserve) == 0 and calls(object_setCoordinatesFromPanels)
-      == 0 and calls(object_clearFlag) == 0
+    then: stores() == 0 and calls(object_removePanelReserve) == 0 and calls(object_setCoordinatesFromPanels) ==
+      0 and calls(object_clearFlag) == 0
     round: 2
   - when: BattleObject(r5).HP == 0
     then: stores() == 0
     round: 2
-  - when: BattleObject(r5).HP != 0 and CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 &
-      0x80000000 == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0xA00
-      != 0 and u8(r5 + 0x69) == 0
+  - when: BattleObject(r5).HP != 0 and CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x80000000
+      == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0xA00 != 0 and u8(r5 + 0x69)
+      == 0
     then: after(u8(r5 + 0x69)) == 1 and calls(object_removePanelReserve) >= 1
     round: 2
 coverage:
 - battlesweep
 - maps
 open_questions:
-- Purpose and effect of sub_80BCB12 (called with collision-data pointer, 0/1 from HitModifierFinal&0x14,
-  and 0) is unknown
+- Purpose and effect of sub_80BCB12 (called with collision-data pointer, 0/1 from HitModifierFinal&0x14, and 0)
+  is unknown
 - Exact meaning of collision flag bits 0x200/0x800 and ObjectFlags1 bits 0x501040/0x80000000 unconfirmed
 - Whether byte[0x69] is cleared elsewhere on flinch-end not shown
 sources:
@@ -87,10 +84,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Puts a battle object into its hit/flinch reaction: cancels its current action, commits
-    its planned panel move, and switches to the flinch animation.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Puts a battle object into its hit/flinch reaction: cancels its current action, commits its planned panel
+    move, and switches to the flinch animation.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8111846

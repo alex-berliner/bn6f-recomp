@@ -2,62 +2,59 @@ name: battle_slideToPanelAction
 address: '0x080C2324'
 kind: function
 status: confirmed
-summary: 'Battle-object action that moves the object to an attack panel and attacks from there: on its
-  first frame it starts a 30-frame timer, releases its old reservation, moves to and reserves a panel
-  with sound 0xB0 and animation 5, and spawns a temporary attack object. It then counts the timer down,
-  spawning an effect (0x17) and a front dim region when 18 frames remain, and at zero goes to action 0x14,
-  resetting the animation to 0.'
-interface: (r0 = unused/pass-through, r5 = battle object) -> r0 = trash; updates object panel fields,
-  timer, CurAnim, CurAction/Phase, reserves panels, plays SFX 0xB0, spawns temp attack object
-details: 'On first entry (PhaseInitialized==0) it sets PhaseInitialized=4 and Timer=0x1E (30 frames),
-  releases the panel reserved at FuturePanelX/Y, then calls sub_80C2518(1) to validate/resolve the move;
-  on success it copies the returned target into PanelX/PanelY and DirectionFlip, recomputes pixel coordinates
-  and sprite flip, copies the panel back into FuturePanelX/Y, reserves the new panel via object_reservePanel,
-  plays SFX 0xB0, sets CurAnim=5, and spawns a type-1 subtype-5 temp attack object (header 0x10D03) linked
-  at object+0x64. If the move is rejected it sets Param3=1 and calls sub_80C2678 instead. During the timed
-  phase it decrements Timer: with Param3==0 it at Timer==0x12 calls sub_80C26A0(0x17) and sub_80C2600(1),
-  and at 0 resets CurAnim and calls sub_80B8E58(ExtraVars+4); with Param3!=0 it just counts down. On expiry
-  (or failure path end) it clears Param3, sets CurAction=0x14 and CurPhase=0, returning the object to
-  its idle action.
+summary: 'Battle-object action that moves the object to an attack panel and attacks from there: on its first frame
+  it starts a 30-frame timer, releases its old reservation, moves to and reserves a panel with sound 0xB0 and animation
+  5, and spawns a temporary attack object. It then counts the timer down, spawning an effect (0x17) and a front
+  dim region when 18 frames remain, and at zero goes to action 0x14, resetting the animation to 0.'
+interface: (r0 = unused/pass-through, r5 = battle object) -> r0 = trash; updates object panel fields, timer, CurAnim,
+  CurAction/Phase, reserves panels, plays SFX 0xB0, spawns temp attack object
+details: 'On first entry (PhaseInitialized==0) it sets PhaseInitialized=4 and Timer=0x1E (30 frames), releases the
+  panel reserved at FuturePanelX/Y, then calls sub_80C2518(1) to validate/resolve the move; on success it copies
+  the returned target into PanelX/PanelY and DirectionFlip, recomputes pixel coordinates and sprite flip, copies
+  the panel back into FuturePanelX/Y, reserves the new panel via object_reservePanel, plays SFX 0xB0, sets CurAnim=5,
+  and spawns a type-1 subtype-5 temp attack object (header 0x10D03) linked at object+0x64. If the move is rejected
+  it sets Param3=1 and calls sub_80C2678 instead. During the timed phase it decrements Timer: with Param3==0 it
+  at Timer==0x12 calls sub_80C26A0(0x17) and sub_80C2600(1), and at 0 resets CurAnim and calls sub_80B8E58(ExtraVars+4);
+  with Param3!=0 it just counts down. On expiry (or failure path end) it clears Param3, sets CurAction=0x14 and
+  CurPhase=0, returning the object to its idle action.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object action handler that slides
-  the object to a target panel: reserves the destination, moves it there with sound/anim, spawns an effect
-  object, and times the move out back to idle.
+  The summary before the check on recorded calls (2026-12-25): Battle-object action handler that slides the object
+  to a target panel: reserves the destination, moves it there with sound/anim, spawns an effect object, and times
+  the move out back to idle.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if no panel is found it sets
-  Param3 and snaps to its related object''s panel; the animation is reset to 0 only if a panel was found
-  (the not-found case).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if no panel is found it sets Param3
+  and snaps to its related object''s panel; the animation is reset to 0 only if a panel was found (the not-found
+  case).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: init branch reads FuturePanelX/Y, calls object_removePanelReserve then later object_reservePanel
-    after copying new PanelX/Y (loc_80C2324..80C2378); object_setCoordinatesFromPanels and object_getFlip/sprite_setFlip
-    are called right after writing PanelX/PanelY/DirectionFlip; PlaySoundEffect(0xB0), CurAnim=5, and
-    spawn_t1_0x5_tempAttackObject with dword 0x10D03 fired once during move setup; Timer counts down from
-    0x1E with mid-move hook at 0x12 and cleanup (sub_80B8E58 on ExtraVars+4) at 0; exit path sets CurAction=0x14
-    and CurPhaseAndPhaseInitialized=0, the standard return-to-idle pattern
+  detail: init branch reads FuturePanelX/Y, calls object_removePanelReserve then later object_reservePanel after
+    copying new PanelX/Y (loc_80C2324..80C2378); object_setCoordinatesFromPanels and object_getFlip/sprite_setFlip
+    are called right after writing PanelX/PanelY/DirectionFlip; PlaySoundEffect(0xB0), CurAnim=5, and spawn_t1_0x5_tempAttackObject
+    with dword 0x10D03 fired once during move setup; Timer counts down from 0x1E with mid-move hook at 0x12 and
+    cleanup (sub_80B8E58 on ExtraVars+4) at 0; exit path sets CurAction=0x14 and CurPhaseAndPhaseInitialized=0,
+    the standard return-to-idle pattern
   refs:
   - bn6f/asm/asm31.s:22296
   - 0x080005CC PlaySoundEffect
   - 0x0800E456 object_getFlip
   - 0x0801BB46 object_removePanelReserve
   reproduce: python3 tools/asmcat.py 0x080C2324
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_slideToPanelAction
-  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2 3 13 31; scn_w4b_r9_c121 1 2 3 13 31
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
@@ -68,15 +65,14 @@ evidence:
       == 0x13) and calls(battle_spawnFrontDimRegion) == calls(battleObject_spawnEffectInFront_80C26A0)
     round: 2
   - when: calls(battleObject_spawnEffectInFront_80C26A0) > 0
-    then: arg(battleObject_spawnEffectInFront_80C26A0, 0) == 0x17 and arg(battle_spawnFrontDimRegion,
-      0) == 1
+    then: arg(battleObject_spawnEffectInFront_80C26A0, 0) == 0x17 and arg(battle_spawnFrontDimRegion, 0) == 1
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurAction) == 0x14 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
       == 0 and after(BattleObject(r5).Param3) == 0
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param3
-      == 0
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Param3 ==
+      0
     then: after(BattleObject(r5).CurAnim) == 0
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -89,19 +85,19 @@ evidence:
       == 1
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0 and calls(PlaySoundEffect) > 0
-    then: after(BattleObject(r5).PanelX) in [1, 2, 3, 4, 5, 6] and after(BattleObject(r5).PanelY) in [1,
-      2, 3] and after(BattleObject(r5).Param3) == 0
+    then: after(BattleObject(r5).PanelX) in [1, 2, 3, 4, 5, 6] and after(BattleObject(r5).PanelY) in [1, 2, 3] and
+      after(BattleObject(r5).Param3) == 0
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0 and calls(PlaySoundEffect) > 0
     then: calls(object_setCoordinatesFromPanels) >= 1
     round: 2
 open_questions:
-- What sub_80C2518(1) validates or computes (panel coordinates in r0/r1 and flip in r2?) - its body would
-  confirm the move-target semantics
+- What sub_80C2518(1) validates or computes (panel coordinates in r0/r1 and flip in r2?) - its body would confirm
+  the move-target semantics
 - Whether the spawned 0x10D03 object is an attack, dust, or other effect, and what sub_80C26A0(0x17)/sub_80C2600(1)
   do mid-slide
-- Which AI/phase sets FuturePanelX/Y and enters this action, to confirm whether it is an enemy slide/step
-  or a knockback-style forced move
+- Which AI/phase sets FuturePanelX/Y and enters this action, to confirm whether it is an enemy slide/step or a knockback-style
+  forced move
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -114,10 +110,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object action handler that slides the object to a target panel: reserves the destination,
-    moves it there with sound/anim, spawns an effect object, and times the move out back to idle.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object action handler that slides the object to a target panel: reserves the destination, moves
+    it there with sound/anim, spawns an effect object, and times the move out back to idle.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2324

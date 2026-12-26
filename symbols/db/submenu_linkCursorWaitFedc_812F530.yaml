@@ -1,0 +1,102 @@
+name: submenu_linkCursorWaitFedc_812F530
+address: '0x0812F530'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_linkCursorWaitFedc_812F530. Link submenu step with an up/down cursor
+  at r5+0x14: waits on two matching link records, calls camera_beginLinkPan if e_compareLinkStates returns
+  4, else on 0xFEDC fades out and then draws the folder screen and sets r5+2=4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812F530 sits at 0x0812F530 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812F530::?' bn6f/data/dat35.s
+  result: 'definition and lines around it: thumb_func_end sub_812F494 /  / thumb_local_start / sub_812F530::
+    / push {r4-r7,lr} / mov r0, #0x13'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812F0C0, locret_812F624.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F530' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb 0x13 to [r5,#0x10]. menu_moveCursorUpDown_811FA22 gets the pressed keys, r1=7, r2=1 and
+    r3=[r5,#0x14], and a changed result is stored back. link_dispatchModeHandler_803EAE4: result 4 branches
+    to loc_812F61E and result 1 returns. With bit 0x10 clear, r5+0x26 and r5+0x2A are stored to +8 and
+    +0xA of the camera_copyLinkStateToEnd result. With bit 8 set it returns. The loop checks two records
+    for +4 == [r6,#0x1C] and +2 == [r6,#0xA]. e_compareLinkStates returning 4 calls camera_beginLinkPan
+    instead. Otherwise sub_803DD60 picks the record whose +0xA is compared with 0xFEDC. With [r5,#3]==0
+    it plays SOUND_EXIT_SUBMENU, calls SetScreenFade(0xC,0x10) and sets [r5,#3]=1. Later, after IsScreenFadeActive
+    passes, it calls SetScreenFade(8,0x10) and the reset and draw routines, including battle_drawFolderScreen,
+    then sets [r5,#2]=4.'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: menu_moveCursorUpDown_811FA22 gets the pressed keys, r1=7, r2=1 and r3=r5+0x14, and the result
+    is stored back if it changed. Unless result bit 0x10 is set, r5+0x26 and r5+0x2A go to +8 and +0xA
+    of the camera_copyLinkStateToEnd pointer. Bit 8 returns early. With r5+3 equal to 0 it plays SOUND_EXIT_SUBMENU,
+    calls SetScreenFade(0xc, 0x10) and stores 1. Otherwise it passes the fade check, calls battle_drawFolderScreen
+    and the other redraw routines and stores 4 to r5+2.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It writes 0x13 to r5+0x10, passes the pressed keys, 7, 1 and the cursor to menu_moveCursorUpDown_811FA22,
+    and stores a changed cursor. Link result 4 calls npc_startDialogScript and result 1 returns.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F530' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: After the bit 0x10 and bit 8 gates, both records must match the link state at +4 and +2. A compare
+    result of 4 calls camera_beginLinkPan.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Otherwise the selected record must hold 0xFEDC at +0xA. With r5+3 equal to 0 it plays the exit
+    sound, starts a fade and sets r5+3=1. Later, when the fade check passes, it loads and draws the folder
+    screen and sets r5+2=4.
+  refs:
+  - cport/src/game/dat35.c
+open_questions:
+- What the record value 0xFEDC and the result bits 8 and 0x10 mean.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_812F530 -> submenu_linkCursorWaitFedc_812F530
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Writes 0x13 to r5+0x10, moves the cursor
+  at r5+0x14 with up/down (limit argument 7), then runs the link handler; when both 16-byte link records
+  match this side and the entry''s +0xA is 0xFEDC, it plays the submenu exit sound, fades the screen,
+  and on a later pass redraws the folder screen and sets r5+2 to 4.'
+previous_names:
+- sub_812F530

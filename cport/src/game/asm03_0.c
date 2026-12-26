@@ -11500,7 +11500,7 @@ Next battle_refillFolderFromDiscardPile(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029514 ── */
+/* ── battle_enterLoc802952AWithFlag1_8029514 ── */
 /* register form: this is one entry into a larger routine. It builds that routine's
  * stack frame (saved r4-r7/lr plus 0x20 bytes of locals, addressed through r7) and
  * continues at loc_802952A, which releases the frame. A C local cannot stand in for it.
@@ -11531,8 +11531,8 @@ void enter_shared_body_with_flag_set(u32 r0, u32 r1, u32 r4, u32 r5,
     GUEST_CALL(loc_802952A);
 }
 
-/* sub_8029514(r0, r1): run the shared routine with its local flag set to 1 */
-Next sub_8029514(void) {
+/* battle_enterLoc802952AWithFlag1_8029514(r0, r1): run the shared routine with its local flag set to 1 */
+Next battle_enterLoc802952AWithFlag1_8029514(void) {
     enter_shared_body_with_flag_set(R0, R1, R4, R5, R6, R7, LR);
     RETURN_TO_CALLER();
 }

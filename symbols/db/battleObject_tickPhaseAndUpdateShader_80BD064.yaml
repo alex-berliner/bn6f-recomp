@@ -2,33 +2,33 @@ name: battleObject_tickPhaseAndUpdateShader_80BD064
 address: '0x080BD064'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current phase
-  handler (phase 0: blink out; phase 4: wait, then check that the panel is solid), then updates the sprite''s
-  color shader from the object''s direction angle.'
+summary: 'Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current phase handler
+  (phase 0: blink out; phase 4: wait, then check that the panel is solid), then updates the sprite''s color shader
+  from the object''s direction angle.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064.
-  Runs the object''s current phase handler, such as the blink out or the panel solid check, then updates
-  the sprite color shader from its facing direction.
+  Runs the object''s current phase handler, such as the blink out or the panel solid check, then updates the sprite
+  color shader from its facing direction.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD064(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads CurPhase, looks up the handler in the table at off_80BD07C, calls it, and then calls
-    sprite_setShaderFromDirectionAngle on the same object.
+  detail: It loads CurPhase, looks up the handler in the table at off_80BD07C, calls it, and then calls sprite_setShaderFromDirectionAngle
+    on the same object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The handler table holds battle_phaseBlinkOut and object_wait30ThenCheckPanelSolid, and the shader
-    callee sets a palette rotation from the facing angle. Its caller sub_80BCE4C is the action dispatcher.
+  detail: The handler table holds battle_phaseBlinkOut and object_wait30ThenCheckPanelSolid, and the shader callee
+    sets a palette rotation from the facing angle. Its caller sub_80BCE4C is the action dispatcher.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD064|battleObject_tickPhaseAndUpdateShader_80BD064'
@@ -36,14 +36,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickPhaseAndUpdateShader_80BD064
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 18 19; scn_w4b_r9_c111 1 2 18 19
   predictions:
   - when: '1'
@@ -73,11 +72,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current
-    phase handler, such as the blink out or the panel solid check, then updates the sprite color shader
-    from its facing direction.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current phase handler,
+    such as the blink out or the panel solid check, then updates the sprite color shader from its facing direction.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD064

@@ -2,28 +2,27 @@ name: sub_812A0CC
 address: '0x0812A0CC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_dispatchByHalfword24_812A0CC. Calls one of two handlers chosen by the halfword
-  at [r5+0x24], used as a byte offset: 0 calls sub_812A0E8 (fade wait and setup), 4 calls sub_812A134.'
+summary: 'Proposed name: link_dispatchByHalfword24_812A0CC. Calls one of two handlers chosen by the halfword at
+  [r5+0x24], used as a byte offset: 0 calls sub_812A0E8 (fade wait and setup), 4 calls sub_812A134.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8129FE0 dispatches to one of several mode handlers for an object whose state
-    lives at [r5+2], which suggests this is the same mode dispatch.
+  detail: Its caller sub_8129FE0 dispatches to one of several mode handlers for an object whose state lives at [r5+2],
+    which suggests this is the same mode dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A0CC|battleObject_dispatchModeHandler_812A0CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a pointer from a table using the halfword at [r5+0x24] as the index, then calls the
-    handler through blx-style lr setup; the table lists two entries here.
+  detail: It loads a pointer from a table using the halfword at [r5+0x24] as the index, then calls the handler through
+    blx-style lr setup; the table lists two entries here.
 - method: assembly-reading
   date: '2026-12-25'
-  detail: ldrh r1,[r5,#0x24] then ldr r0,[r0,r1] reads from off_812A0E0, and the result is called with
-    mov lr,pc and bx r0. off_812A0E0 has two entries, sub_812A0E8+1 and sub_812A134+1. sub_812A0E8 stores
-    4 to [r5+0x24] when it finishes.
+  detail: ldrh r1,[r5,#0x24] then ldr r0,[r0,r1] reads from off_812A0E0, and the result is called with mov lr,pc
+    and bx r0. off_812A0E0 has two entries, sub_812A0E8+1 and sub_812A134+1. sub_812A0E8 stores 4 to [r5+0x24] when
+    it finishes.
 open_questions:
-- The context does not show what object r5 points to. The link_ prefix rests only on the calls made by
-  the two handlers.
+- The context does not show what object r5 points to. The link_ prefix rests only on the calls made by the two handlers.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +34,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Calls the mode handler for the object''s
-  current mode, looked up in a small jump table by the halfword at [r5+0x24].'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls the mode handler for the object''s current mode,
+  looked up in a small jump table by the halfword at [r5+0x24].'

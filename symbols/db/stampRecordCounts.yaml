@@ -2,73 +2,68 @@ name: stampRecordCounts
 address: '0x0804ACC8'
 kind: function
 status: confirmed
-summary: Tallies the nonzero halfword IDs at offset 0 of the 0x20-byte records at word_202A020 into an
-  {id,count} table at unk_20343E0, then writes into each record's halfword at +0x16 the tallied count
-  for the ID held at its +0x14. Returns the number of records with a nonzero ID at offset 0.
+summary: Tallies the nonzero halfword IDs at offset 0 of the 0x20-byte records at word_202A020 into an {id,count}
+  table at unk_20343E0, then writes into each record's halfword at +0x16 the tallied count for the ID held at its
+  +0x14. Returns the number of records with a nonzero ID at offset 0.
 interface: (r0 = record count) -> r0 = number of records with a nonzero ID field; no flags defined
 details: 'Clears a 0x78-byte scratch table at unk_20343E0 (30 slots of {u16 id, u16 count}) with ZeroFillByEightWords.
-  First pass walks r0 records of stride 0x20 at word_202A020; for each record whose halfword at +0 is
-  nonzero, it either finds the id in the tally table and increments its count, or appends a new {id, 1}
-  entry. Second pass revisits every record, takes the halfword at +0x14 as a key, looks it up in the tally,
-  and stores back to the word at +0x14 as (count << 16) | original_value — so the duplicate count lands
-  in the upper halfword at +0x16. Returns the number of records that had a nonzero id at +0. This is the
-  classic pattern for counting duplicate chip copies (e.g. folder/pack stacking), but neither array is
-  identified in the project yet.
+  First pass walks r0 records of stride 0x20 at word_202A020; for each record whose halfword at +0 is nonzero, it
+  either finds the id in the tally table and increments its count, or appends a new {id, 1} entry. Second pass revisits
+  every record, takes the halfword at +0x14 as a key, looks it up in the tally, and stores back to the word at +0x14
+  as (count << 16) | original_value — so the duplicate count lands in the upper halfword at +0x16. Returns the number
+  of records that had a nonzero id at +0. This is the classic pattern for counting duplicate chip copies (e.g. folder/pack
+  stacking), but neither array is identified in the project yet.
 
 
   The summary before the check on recorded calls (2026-12-25): Tallies how many 0x20-byte records at word_202A020
-  share each halfword ID into a 30-slot {id,count} table, then writes the duplicate count into each record''s
-  upper halfword at +0x16, keyed by the halfword already present at +0x14.
+  share each halfword ID into a 30-slot {id,count} table, then writes the duplicate count into each record''s upper
+  halfword at +0x16, keyed by the halfword already present at +0x14.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the table has 30 slots; records
-  with 0 at +0x14 are left alone.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the table has 30 slots; records with
+  0 at +0x14 are left alone.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'bl ZeroFillByEightWords with (unk_20343E0, 0x78) zeroes a 30-entry {id,count} tally each call;
-    loc_804ACF2: scans tally for ldrh [r7] (record id), strh count+1 on match, strh id/strb 1 on miss;
-    loc_804AD36: ldrh [r7,#0x14] used as tally key, then str (count<<16 | value) back to [r7,#0x14]; Both
-    loops step r7 by 0x20 up to base + r0*0x20, so r0 is the record count; [sp] increments once per nonzero-id
-    record and is the return value'
+  detail: 'bl ZeroFillByEightWords with (unk_20343E0, 0x78) zeroes a 30-entry {id,count} tally each call; loc_804ACF2:
+    scans tally for ldrh [r7] (record id), strh count+1 on match, strh id/strb 1 on miss; loc_804AD36: ldrh [r7,#0x14]
+    used as tally key, then str (count<<16 | value) back to [r7,#0x14]; Both loops step r7 by 0x20 up to base +
+    r0*0x20, so r0 is the record count; [sp] increments once per nonzero-id record and is the return value'
   refs:
   - bn6f/asm/asm03_2.s:8656
   - 0x0804AB6C sub_804AB6C
   - 0x08000900 ZeroFillByEightWords
   reproduce: python3 tools/asmcat.py 0x0804ACC8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary accurately matches the two-pass logic: first pass tallies halfword IDs at offset +0
-    of each 0x20-byte record into a 0x78-byte (30-slot) scratch table, second pass reads the count from
-    offset +0x14 and writes (count<<16)|original_value back. Caller sub_804AB6C and callee ZeroFillByEightWords
-    match. However, ''countDuplicateIds'' is misleading: pass 1 counts records per ID, but the value written
-    at +0x14 is keyed on the +0x14 field, not the +0 field — so a single tally can be read by many records.
-    A name like ''tallyAndStampCounts'' or ''stampRecordCounts'' is more accurate.; run wf investigate
-    investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    accurately matches the two-pass logic: first pass tallies halfword IDs at offset +0 of each 0x20-byte record
+    into a 0x78-byte (30-slot) scratch table, second pass reads the count from offset +0x14 and writes (count<<16)|original_value
+    back. Caller sub_804AB6C and callee ZeroFillByEightWords match. However, ''countDuplicateIds'' is misleading:
+    pass 1 counts records per ID, but the value written at +0x14 is keyed on the +0x14 field, not the +0 field —
+    so a single tally can be read by many records. A name like ''tallyAndStampCounts'' or ''stampRecordCounts''
+    is more accurate.; run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check stampRecordCounts
-  result: 8 predictions held on every call that met their condition (9 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (9 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2 3 4 65 194 195 387 388
   predictions:
   - when: r0 == 1 and u16(word_202A020 + 0x14) != 0
-    then: after(u16(word_202A020 + 0x16)) == (1 if u16(word_202A020) == u16(word_202A020 + 0x14) else
-      0)
+    then: after(u16(word_202A020 + 0x16)) == (1 if u16(word_202A020) == u16(word_202A020 + 0x14) else 0)
     round: 2
   - when: r0 == 2 and u16(word_202A020 + 0x14) != 0
     then: after(u16(word_202A020 + 0x16)) == (u16(word_202A020) == u16(word_202A020 + 0x14)) + (u16(word_202A020
       + 0x20) == u16(word_202A020 + 0x14))
     round: 2
-  - when: r0 >= 2 and u16(word_202A020 + 0x14) != 0 and u16(word_202A020) == u16(word_202A020 + 0x14)
-      and u16(word_202A020 + 0x20) == u16(word_202A020 + 0x14)
+  - when: r0 >= 2 and u16(word_202A020 + 0x14) != 0 and u16(word_202A020) == u16(word_202A020 + 0x14) and u16(word_202A020
+      + 0x20) == u16(word_202A020 + 0x14)
     then: after(u16(word_202A020 + 0x16)) >= 2 and after(u16(word_202A020 + 0x16)) <= r0
     round: 2
   - when: r0 >= 1 and u16(word_202A020) != 0
@@ -88,20 +83,19 @@ evidence:
     then: after(u16(word_202A020 + 0x14)) == u16(word_202A020 + 0x14)
     round: 2
 open_questions:
-- What structure word_202A020 holds (folder, chip pack, or other 0x20-byte records) — the caller sub_804AB6C
-  is unnamed
-- Which code later reads the duplicate count in the upper halfword at +0x14 and what it does with it (e.g.
-  folder editor stack display)
-- 'The summary accurately matches the two-pass logic: first pass tallies halfword IDs at offset +0 of
-  each 0x20-byte record into a 0x78-byte (30-slot) scratch table, second pass reads the count from offset
-  +0x14 and writes (count<<16)|original_value back. Caller sub_804AB6C and callee ZeroFillByEightWords
-  match. However, ''countDuplicateIds'' is misleading: pass 1 counts records per ID, but the value written
-  at +0x14 is keyed on the +0x14 field, not the +0 field — so a single tally can be read by many records.
-  A name like ''tallyAndStampCounts'' or ''stampRecordCounts'' is more accurate.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The tally
-  is not over the halfword at +0x14: the counting loop reads the halfword at record offset 0 (ldrh r0,[r7]).
-  Only the later stamping loop looks up the +0x14 halfword in that table and writes the matching count
-  to +0x16.'
+- What structure word_202A020 holds (folder, chip pack, or other 0x20-byte records) — the caller sub_804AB6C is
+  unnamed
+- Which code later reads the duplicate count in the upper halfword at +0x14 and what it does with it (e.g. folder
+  editor stack display)
+- 'The summary accurately matches the two-pass logic: first pass tallies halfword IDs at offset +0 of each 0x20-byte
+  record into a 0x78-byte (30-slot) scratch table, second pass reads the count from offset +0x14 and writes (count<<16)|original_value
+  back. Caller sub_804AB6C and callee ZeroFillByEightWords match. However, ''countDuplicateIds'' is misleading:
+  pass 1 counts records per ID, but the value written at +0x14 is keyed on the +0x14 field, not the +0 field — so
+  a single tally can be read by many records. A name like ''tallyAndStampCounts'' or ''stampRecordCounts'' is more
+  accurate.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The tally is not
+  over the halfword at +0x14: the counting loop reads the halfword at record offset 0 (ldrh r0,[r7]). Only the later
+  stamping loop looks up the +0x14 halfword in that table and writes the matching count to +0x16.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -114,11 +108,15 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tallies how many 0x20-byte records at word_202A020 share each halfword ID into a 30-slot
-    {id,count} table, then writes the duplicate count into each record''s upper halfword at +0x16, keyed
-    by the halfword already present at +0x14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tallies how many 0x20-byte records at word_202A020 share each halfword ID into a 30-slot {id,count} table,
+    then writes the duplicate count into each record''s upper halfword at +0x16, keyed by the halfword already present
+    at +0x14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_804ACC8

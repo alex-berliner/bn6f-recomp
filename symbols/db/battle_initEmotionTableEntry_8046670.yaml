@@ -4,11 +4,11 @@ kind: function
 previous_names:
 - sub_8046670
 status: confirmed
-summary: 'Initialises slot r1 of the array of 0x58-byte records at 0x02008450 as a new record: byte 0
-  (flags) = 9, byte 1 (index) = r0, the word at offset 4 (parameters) = r2 and the word at offset 8 (state)
-  = 0. It returns a pointer to the slot.'
-interface: '(r0 = actorType/AIIndex?, r1 = slotIndex, r2 = flags) -> r0 = pointer to the 0x58-byte slot
-  at 0x02008450 + slotIndex*0x58 ; side effects: writes slot bytes [0]=9, [1]=r0, [4]=r2, [8]=0'
+summary: 'Initialises slot r1 of the array of 0x58-byte records at 0x02008450 as a new record: byte 0 (flags) =
+  9, byte 1 (index) = r0, the word at offset 4 (parameters) = r2 and the word at offset 8 (state) = 0. It returns
+  a pointer to the slot.'
+interface: '(r0 = actorType/AIIndex?, r1 = slotIndex, r2 = flags) -> r0 = pointer to the 0x58-byte slot at 0x02008450
+  + slotIndex*0x58 ; side effects: writes slot bytes [0]=9, [1]=r0, [4]=r2, [8]=0'
 details: 'ldr r5, off_80466D4 pulls the base of an EWRAM table at 0x02008450 (eStructArr2008450).
 
   r4=0x58 is the per-slot stride, so r5 = 0x02008450 + r1*0x58 indexes the chosen entry.
@@ -28,21 +28,20 @@ details: 'ldr r5, off_80466D4 pulls the base of an EWRAM table at 0x02008450 (eS
   and friends), where every pair of (type, flags) input is one slot.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initialises one EmotionData slot in the
-  0x58-byte EWRAM array at 0x02008450 with a type byte, a fixed 0x09 tag, and a flags value.
+  The summary before the check on recorded calls (2026-12-25): Initialises one EmotionData slot in the 0x58-byte
+  EWRAM array at 0x02008450 with a type byte, a fixed 0x09 tag, and a flags value.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r5, off_80466D4 // =eStructArr2008450` at the function head shows the EWRAM base is
-    0x02008450. - `mov r4, #0x58 ; mul r1, r4 ; add r5, r5, r1` gives r5 = 0x02008450 + r1*0x58, i.e.
-    a 0x58-byte per-slot stride. - Captured exit r0 values 0x02008450 / 0x020084a8 / 0x02008500 / 0x02008558
-    match exactly 0x02008450 + slot*0x58, confirming both the base and the stride. - `strb r0, [r5,#1]`
-    then `mov r0,#9 ; strb r0, [r5]` shows the caller''s r0 is written at offset 1 and a constant 9 is
-    forced at offset 0. - `str r2, [r5,#4]` shows r2 is stored verbatim at offset 4 of the slot. - `str
-    r0, [r5,#8]` (with r0=0) zeroes offset 8 of the slot. - The caller `loadEntryPairTable_812B1DC` calls
-    it while decoding a "4-byte-per-entry table", matching the (type,flag) packing into offsets 0/1/4.'
+  detail: '- `ldr r5, off_80466D4 // =eStructArr2008450` at the function head shows the EWRAM base is 0x02008450.
+    - `mov r4, #0x58 ; mul r1, r4 ; add r5, r5, r1` gives r5 = 0x02008450 + r1*0x58, i.e. a 0x58-byte per-slot stride.
+    - Captured exit r0 values 0x02008450 / 0x020084a8 / 0x02008500 / 0x02008558 match exactly 0x02008450 + slot*0x58,
+    confirming both the base and the stride. - `strb r0, [r5,#1]` then `mov r0,#9 ; strb r0, [r5]` shows the caller''s
+    r0 is written at offset 1 and a constant 9 is forced at offset 0. - `str r2, [r5,#4]` shows r2 is stored verbatim
+    at offset 4 of the slot. - `str r0, [r5,#8]` (with r0=0) zeroes offset 8 of the slot. - The caller `loadEntryPairTable_812B1DC`
+    calls it while decoding a "4-byte-per-entry table", matching the (type,flag) packing into offsets 0/1/4.'
   refs:
   - bn6f/asm/asm03_2.s
   reproduce: 'python3 tools/asmcat.py 0x08046670
@@ -51,19 +50,18 @@ evidence:
   result: the body read as described above
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initEmotionTableEntry_8046670
-  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
   predictions:
   - when: '1'
-    then: after(u8(0x2008450 + r1 * 0x58)) == 9 and after(u8(0x2008450 + r1 * 0x58 + 1)) == (r0 & 0xFF)
-      and after(u32(0x2008450 + r1 * 0x58 + 4)) == r2 and after(u32(0x2008450 + r1 * 0x58 + 8)) == 0
+    then: after(u8(0x2008450 + r1 * 0x58)) == 9 and after(u8(0x2008450 + r1 * 0x58 + 1)) == (r0 & 0xFF) and after(u32(0x2008450
+      + r1 * 0x58 + 4)) == r2 and after(u32(0x2008450 + r1 * 0x58 + 8)) == 0
     round: 2
   - when: '1'
     then: after(u8(0x2008450 + r1 * 0x58)) == 9
@@ -84,12 +82,11 @@ evidence:
     then: stores() <= 10
     round: 2
 open_questions:
-- 'What the 0x09 tag and the cleared word at +8 represent in higher-level game terms (likely an emotion
-  state machine: kind, sub-state, flags, counter); the exact meaning of the byte stored at +1 (AIIndex-style
-  vs actor type) would settle whether this is a true emotion table or a more general 0x58-byte per-actor
-  setup record.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): r2 is
-  stored as a 32-bit word at offset 4 (str), not as a byte'
+- 'What the 0x09 tag and the cleared word at +8 represent in higher-level game terms (likely an emotion state machine:
+  kind, sub-state, flags, counter); the exact meaning of the byte stored at +1 (AIIndex-style vs actor type) would
+  settle whether this is a true emotion table or a more general 0x58-byte per-actor setup record.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): r2 is stored as
+  a 32-bit word at offset 4 (str), not as a byte'
 sources:
 - discovery session 2026-10-14 batch 36 (outside model minimax/MiniMax-M3)
 changes:
@@ -102,11 +99,15 @@ changes:
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initialises one EmotionData slot in the 0x58-byte EWRAM array at 0x02008450 with a type
-    byte, a fixed 0x09 tag, and a flags value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initialises one EmotionData slot in the 0x58-byte EWRAM array at 0x02008450 with a type byte, a fixed 0x09
+    tag, and a flags value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:35d620984280c665
   range: 0x08046670-0x0804668A

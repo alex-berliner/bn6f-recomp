@@ -2,45 +2,42 @@ name: ai_attackWaitSetHitElement
 address: '0x080FC6AC'
 kind: function
 status: confirmed
-summary: 'Waiting step of an AI attack: counts the attack''s StepTimer down by one, and when it reaches
-  zero moves the attack to step 0xC by writing the halfword 0x000C at the start of the attack vars (HitElement
-  = 0xC, AttackElement = 0), leaving 0xC in r0.'
-interface: (r7 = AI attack vars struct) -> r0 = new HitElement (0xC) on expiry; sets flags via SUB/CMP
-  on decrement
-details: 'Reads the halfword at oAIAttackVars_StepTimer in the struct pointed to by r7, decrements it,
-  and stores it back; the bgt keeps the routine a no-op while the timer is still positive. Once the timer
-  hits zero (or below), it stores 0xC into oAIAttackVars_HitElement, presumably tagging the attack''s
-  damage with element 12 at the moment it takes effect. The struct uses the oAIAttackVars layout (StepTimer,
-  HitElement fields already known to the project). With no known callers or callees, the exact attack
-  this belongs to and the meaning of element 0xC are inferred from field names only.
+summary: 'Waiting step of an AI attack: counts the attack''s StepTimer down by one, and when it reaches zero moves
+  the attack to step 0xC by writing the halfword 0x000C at the start of the attack vars (HitElement = 0xC, AttackElement
+  = 0), leaving 0xC in r0.'
+interface: (r7 = AI attack vars struct) -> r0 = new HitElement (0xC) on expiry; sets flags via SUB/CMP on decrement
+details: 'Reads the halfword at oAIAttackVars_StepTimer in the struct pointed to by r7, decrements it, and stores
+  it back; the bgt keeps the routine a no-op while the timer is still positive. Once the timer hits zero (or below),
+  it stores 0xC into oAIAttackVars_HitElement, presumably tagging the attack''s damage with element 12 at the moment
+  it takes effect. The struct uses the oAIAttackVars layout (StepTimer, HitElement fields already known to the project).
+  With no known callers or callees, the exact attack this belongs to and the meaning of element 0xC are inferred
+  from field names only.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack handler step: counts down the
-  attack''s step timer and, when it expires, writes hit element 0xC into the attack vars
+  The summary before the check on recorded calls (2026-12-25): AI attack handler step: counts down the attack''s
+  step timer and, when it expires, writes hit element 0xC into the attack vars
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh/strh r0, [r7,#oAIAttackVars_StepTimer] with sub #1: classic per-frame countdown of a struct
-    timer; bgt locret: does nothing until the timer reaches 0; mov r0,#0xc; strh [r7,#oAIAttackVars_HitElement]:
-    on expiry writes element id 12 into the attack vars; recorded route ''battlesweep'' ties it to AI-controlled
-    battle behavior'
+  detail: 'ldrh/strh r0, [r7,#oAIAttackVars_StepTimer] with sub #1: classic per-frame countdown of a struct timer;
+    bgt locret: does nothing until the timer reaches 0; mov r0,#0xc; strh [r7,#oAIAttackVars_HitElement]: on expiry
+    writes element id 12 into the attack vars; recorded route ''battlesweep'' ties it to AI-controlled battle behavior'
   refs:
   - bn6f/asm/asm31.s:145850
   reproduce: python3 tools/asmcat.py 0x080FC6AC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWaitSetHitElement
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_pa_r9_2 1; scn_w4b_r9_c121 3; scn_w4b_r9_c122 1 3; scn_w4b_r9_tier 1 3
   predictions:
   - when: AIAttackVars(r7).StepTimer > 0
@@ -76,10 +73,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack handler step: counts down the attack''s step timer and, when it expires, writes
-    hit element 0xC into the attack vars'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack handler step: counts down the attack''s step timer and, when it expires, writes hit element 0xC
+    into the attack vars'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC6AC

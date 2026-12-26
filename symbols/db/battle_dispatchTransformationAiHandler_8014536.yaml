@@ -3,11 +3,11 @@ address: '0x08014536'
 kind: function
 status: confirmed
 summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat 0x2C (the transformation)
-  for the battle object''s side and calls that transformation''s handler, which applies its object flags
-  and collision setup (0-6 and 10 do nothing).'
+  for the battle object''s side and calls that transformation''s handler, which applies its object flags and collision
+  setup (0-6 and 10 do nothing).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_dispatchTransformationAiHandler_8014536.
-  Reads navi stat byte 0x2C (the transformation stat) for the battle object''s side, then jumps to the
-  matching AI handler from a 25-entry jump table.
+  Reads navi stat byte 0x2C (the transformation stat) for the battle object''s side, then jumps to the matching
+  AI handler from a 25-entry jump table.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 25-entry table.
@@ -16,17 +16,16 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2_8012BA2.c, installed by recomp 07c94114; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: git log -1 --format=%h -S'Next sub_8014536(' -- cport/src/game
   result: 07c94114
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller, battle_beginTurnOpenSetup, is turn start setup code. The handlers in the table
-    include status and flag setters such as battle_clearObjectStatusUnlessPhase1, SetObjectAirshoeFlag
-    and SetObjectSuperArmorFlag.
+  detail: The only caller, battle_beginTurnOpenSetup, is turn start setup code. The handlers in the table include
+    status and flag setters such as battle_clearObjectStatusUnlessPhase1, SetObjectAirshoeFlag and SetObjectSuperArmorFlag.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536|battle_dispatchTransformationAiHandler_8014536'
@@ -34,48 +33,44 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads stat byte 0x2C, shifts it by 2, and calls the handler stored at JumpTable8014550
-    through a register call. The jump table note says it is indexed by the NaviStats Transformation value.
+  detail: The function reads stat byte 0x2C, shifts it by 2, and calls the handler stored at JumpTable8014550 through
+    a register call. The jump table note says it is indexed by the NaviStats Transformation value.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11090; null deterministic):
-    return:0: display_io@11097 x360, sound_io@11097 x60; return:1: display_io@11097 x360, sound_io@11097
-    x60; skip: display_io@11092 x552, sound_io@11092 x92. Screenshots: no screenshots Verdict hypothesis:
-    Only display_io and sound_io register anchors differ, with no screen change, so the packet says nothing
-    about the navi-stat AI dispatch.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11090; null deterministic): return:0:
+    display_io@11097 x360, sound_io@11097 x60; return:1: display_io@11097 x360, sound_io@11097 x60; skip: display_io@11092
+    x552, sound_io@11092 x92. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ, with no screen change, so the packet says nothing about the navi-stat AI dispatch.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_8014536 --intervention skip --route scn_battles1_virus --frames
-    120
+  reproduce: ./wf intervene --function sub_8014536 --intervention skip --route scn_battles1_virus --frames 120
   result: 'skip: display_io@11092 x552, sound_io@11092 x92'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets r1 to 0x2C and calls the confirmed stat getter, then scales the result by
-    4, loads the handler address from JumpTable8014550, and calls it with bx r0. This is a plain indexed
-    dispatch.
+  detail: The assembly sets r1 to 0x2C and calls the confirmed stat getter, then scales the result by 4, loads the
+    handler address from JumpTable8014550, and calls it with bx r0. This is a plain indexed dispatch.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8014536' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The jump table has 25 word entries, matching the stated count. Its entries include airshoe and
-    super armor setters, which fits a per-form AI dispatch. The Transformation label comes from a probable
-    symbol note, so it is supported but not confirmed.
+  detail: The jump table has 25 word entries, matching the stated count. Its entries include airshoe and super armor
+    setters, which fits a per-form AI dispatch. The Transformation label comes from a probable symbol note, so it
+    is supported but not confirmed.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_dispatchTransformationAiHandler_8014536
-  result: 6 predictions held on every call that met their condition (20 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (20 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 6 41 42 107; beastsp_r3 2; beastsp_r6 2 3 5 7 9 105; scn_bx_tom 3; scn_dc_5 6; scn_n_r11_ai3
     1; scn_w4b_bxa_dustf3 1 2 3; scn_w4b_bxa_tengu 2 5; scn_w4b_bxa_tom 3
   predictions:
@@ -99,9 +94,9 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that
-  stat byte 0x2C holds that value. The local variable name in the decompiled code calls it alliance, which
-  conflicts with this.
+- The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that stat byte
+  0x2C holds that value. The local variable name in the decompiled code calls it alliance, which conflicts with
+  this.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 - tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
@@ -123,11 +118,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C
-    (the transformation stat) for the battle object''s side, then jumps to the matching AI handler from
-    a 25-entry jump table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C (the transformation
+    stat) for the battle object''s side, then jumps to the matching AI handler from a 25-entry jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8014536

@@ -2,13 +2,12 @@ name: aiAttack_selectPanelScriptAndStart_8115A2C
 address: '0x08115A2C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C. Checks the panel in front of the
-  object (PanelX plus facing direction, same PanelY) against a panel flag mask, picks AI script id 8 if
-  a flag is set and 4 otherwise, sets a 0xF0 step timer and starts attack 9.'
+summary: 'Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C. Checks the panel in front of the object (PanelX
+  plus facing direction, same PanelY) against a panel flag mask, picks AI script id 8 if a flag is set and 4 otherwise,
+  sets a 0xF0 step timer and starts attack 9.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C.
-  Looks at the panel in front of the object (PanelX plus facing direction, and PanelY), picks AI script
-  id 8 or 4 based on a panel status flag that depends on alliance, sets a 0xF0 step timer, and starts
-  attack 9.
+  Looks at the panel in front of the object (PanelX plus facing direction, and PanelY), picks AI script id 8 or
+  4 based on a panel status flag that depends on alliance, sets a 0xF0 step timer, and starts attack 9.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the panel flag mask is alliance-dependent.
@@ -17,50 +16,48 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchBeastSpHandler is a per-frame AI dispatcher that calls this handler for one of its
-    AIState script cases, so this is a setup step for that AI branch.
+  detail: ai_dispatchBeastSpHandler is a per-frame AI dispatcher that calls this handler for one of its AIState
+    script cases, so this is a setup step for that AI branch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115A2C|aiAttack_selectPanelScriptAndStart_8115A2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, adds it to the object's panel X, and reads the panel status flags
-    at that position through object_getPanelParameters.
+  detail: It gets the front direction, adds it to the object's panel X, and reads the panel status flags at that
+    position through object_getPanelParameters.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests a bit mask against the panel flags, with the mask depending on alliance. It stores
-    script id 4 or 8 in AIState, sets the timer to 0xF0, and calls object_setAttack0 with attack 9.
+  detail: It tests a bit mask against the panel flags, with the mask depending on alliance. It stores script id
+    4 or 8 in AIState, sets the timer to 0xF0, and calls object_setAttack0 with attack 9.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls object_getFrontDirection and adds the result to oBattleObject_PanelX, then loads PanelY
-    and calls object_getPanelParameters. This reads the panel in front of the object.
+  detail: It calls object_getFrontDirection and adds the result to oBattleObject_PanelX, then loads PanelY and calls
+    object_getPanelParameters. This reads the panel in front of the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115A2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The mask in r1 is chosen by alliance: 0x8000000 when Alliance is 0, otherwise the LCDControl
-    value. The result is ANDed with the panel status flags. If the bit is set, r3 is 8; otherwise it is
-    4. r3 is stored to oAIState_ScriptId, so the script id is picked from the panel flag and alliance
-    side.'
+  detail: 'The mask in r1 is chosen by alliance: 0x8000000 when Alliance is 0, otherwise the LCDControl value. The
+    result is ANDed with the panel status flags. If the bit is set, r3 is 8; otherwise it is 4. r3 is stored to
+    oAIState_ScriptId, so the script id is picked from the panel flag and alliance side.'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It stores 0xF0 to oAIAttackVars_StepTimer and calls object_setAttack0 with 9, which matches
-    the 0xF0 timer and attack 9 in the summary.
+  detail: It stores 0xF0 to oAIAttackVars_StepTimer and calls object_setAttack0 with 9, which matches the 0xF0 timer
+    and attack 9 in the summary.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_selectPanelScriptAndStart_8115A2C
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
-    then: arg(object_setAttack0, 3) == (8 if result(object_getPanelParameters, 0) & arg(object_setAttack0,
-      1) else 4)
+    then: arg(object_setAttack0, 3) == (8 if result(object_getPanelParameters, 0) & arg(object_setAttack0, 1) else
+      4)
     round: 2
   - when: '1'
     then: arg(object_setAttack0, 1) != 0
@@ -76,8 +73,8 @@ evidence:
     then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 9
     round: 2
 open_questions:
-- The meaning of the panel flag bit and of script ids 4 and 8 are not shown in this context, so the name
-  describes behavior only.
+- The meaning of the panel flag bit and of script ids 4 and 8 are not shown in this context, so the name describes
+  behavior only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -99,11 +96,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C. Looks at the panel in front
-    of the object (PanelX plus facing direction, and PanelY), picks AI script id 8 or 4 based on a panel
-    status flag that depends on alliance, sets a 0xF0 step timer, and starts attack 9.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_selectPanelScriptAndStart_8115A2C. Looks at the panel in front of the object (PanelX
+    plus facing direction, and PanelY), picks AI script id 8 or 4 based on a panel status flag that depends on alliance,
+    sets a 0xF0 step timer, and starts attack 9.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8115A2C

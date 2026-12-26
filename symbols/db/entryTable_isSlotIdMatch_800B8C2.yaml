@@ -2,10 +2,10 @@ name: entryTable_isSlotIdMatch_800B8C2
 address: '0x0800B8C2'
 kind: function
 status: confirmed
-summary: 'Proposed name: entryTable_isSlotIdMatch_800B8C2. Looks up the entry for a slot and returns 1
-  if the entry''s first byte equals the slot index, otherwise 0. The slot index is also left in r2.'
-interface: 'int sub_800B8C2(u32 slot); // in: r0=slot/index; out: r0=1 if *ptr==slot else 0, r2=slot (copy
-  of the argument); clobbers r1, flags'
+summary: 'Proposed name: entryTable_isSlotIdMatch_800B8C2. Looks up the entry for a slot and returns 1 if the entry''s
+  first byte equals the slot index, otherwise 0. The slot index is also left in r2.'
+interface: 'int sub_800B8C2(u32 slot); // in: r0=slot/index; out: r0=1 if *ptr==slot else 0, r2=slot (copy of the
+  argument); clobbers r1, flags'
 details: 'Saves r0 on the stack, calls sub_800BF5C(r0) (which returns a pointer in r0),
 
   then pops the saved argument into r2 and loads the byte at the returned pointer
@@ -28,8 +28,8 @@ details: 'Saves r0 on the stack, calls sub_800BF5C(r0) (which returns a pointer 
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: entryTable_isSlotIdMatch_800B8C2.
-  Returns 1 if the first byte of the slot''s entry equals the slot index, otherwise 0. The slot index
-  is also left in r2.
+  Returns 1 if the first byte of the slot''s entry equals the slot index, otherwise 0. The slot index is also left
+  in r2.
 
   '
 evidence:
@@ -39,16 +39,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/object.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c
-    sub_800B8C2
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c sub_800B8C2
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800B8C2
 
     ./wf verify --function sub_800B8C2 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    186 out of domain (verify run convert-20261008-231243-verify-6)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 186 out of
+    domain (verify run convert-20261008-231243-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -69,59 +68,57 @@ evidence:
   reproduce: grep -l '^0800b8c2 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the slot, loads the byte at offset
-    0 of the returned pointer, and returns 1 only if it equals the original slot argument.
+  detail: The function calls byte_203CF00_getEntryPtr_800BF5C with the slot, loads the byte at offset 0 of the returned
+    pointer, and returns 1 only if it equals the original slot argument.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers object_drawChipName, battle_chipUseStep and battleObject_stepSnakeArm_800BA8A all
-    handle chip use or battle object state, so the check probably asks whether a slot currently owns a
-    chip or action.
+  detail: The callers object_drawChipName, battle_chipUseStep and battleObject_stepSnakeArm_800BA8A all handle chip
+    use or battle object state, so the check probably asks whether a slot currently owns a chip or action.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2|entryTable_isSlotIdMatch_800B8C2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2|entryTable_isSlotIdMatch_800B8C2' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The routine saves r0, calls byte_203CF00_getEntryPtr_800BF5C with the slot index, and loads
-    the byte at the returned pointer. The index is then restored into r2 and compared with that byte.
+  detail: The routine saves r0, calls byte_203CF00_getEntryPtr_800BF5C with the slot index, and loads the byte at
+    the returned pointer. The index is then restored into r2 and compared with that byte.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8C2' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The readable C follows the assembly: r0 is set to 1 on equality and 0 otherwise, and r2 holds
-    the original argument on return. The callee is confirmed as a slot-to-entry address helper for a 0x50-byte-per-entry
-    array, which fits the ''first byte is the slot id'' reading.'
+  detail: 'The readable C follows the assembly: r0 is set to 1 on equality and 0 otherwise, and r2 holds the original
+    argument on return. The callee is confirmed as a slot-to-entry address helper for a 0x50-byte-per-entry array,
+    which fits the ''first byte is the slot id'' reading.'
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Whether callers depend on r2 holding the slot index is not shown by the context, so that detail
-    is not confirmed here.
+  detail: Whether callers depend on r2 holding the slot index is not shown by the context, so that detail is not
+    confirmed here.
   refs:
   - cport/src/game/object.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check entryTable_isSlotIdMatch_800B8C2
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
     then: out(r0) == (u8(result(byte_203CF00_getEntryPtr_800BF5C, 0)) == r0)
     round: 2
   - when: '1'
-    then: calls(byte_203CF00_getEntryPtr_800BF5C) == 1 and arg(byte_203CF00_getEntryPtr_800BF5C, 0) ==
-      r0 and stores() == 0
+    then: calls(byte_203CF00_getEntryPtr_800BF5C) == 1 and arg(byte_203CF00_getEntryPtr_800BF5C, 0) == r0 and stores()
+      == 0
     round: 2
   - when: '1'
     then: out(r2) == r0
@@ -136,8 +133,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/object.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -161,11 +158,15 @@ changes:
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: entryTable_isSlotIdMatch_800B8C2. Returns 1 if the first byte of the slot''s
-    entry equals the slot index, otherwise 0. The slot index is also left in r2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: entryTable_isSlotIdMatch_800B8C2. Returns 1 if the first byte of the slot''s entry equals
+    the slot index, otherwise 0. The slot index is also left in r2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/object.c
 coverage:
 - chips
@@ -197,10 +198,10 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 1 calls, int 0x0'
   - 'result: captures at exit: r0 int 0x1'
-  - 'model minimax/MiniMax-M3: Only r0 is in the upper bound and is read before being saved/restored;
-    r2 is a pushed copy, not an argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Only r0 is in the upper bound and is read before being saved/restored; r2 is a pushed
+    copy, not an argument.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7ba45c5ab506dba5

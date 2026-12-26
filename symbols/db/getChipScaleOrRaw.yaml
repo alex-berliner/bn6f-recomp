@@ -2,39 +2,37 @@ name: getChipScaleOrRaw
 address: '0x08010C76'
 kind: function
 status: confirmed
-summary: 'Gets the scaled value of a chip whose ChipData+0x1A halfword is a code of 0x3E9 or more: it
-  converts a value to BCD, ranks it 0 to 10 by how many of the thresholds 0x1000, 0x1200, ... 0x2800 it
-  exceeds, and returns the halfword for that rank from the chip''s 11-entry row (row number: code - 0x3E9).'
-interface: '(r0 = *ChipData) -> r0 = halfword: table entry [rank][chipIndex] if field 0x1A >= 0x3E9, else
-  field 0x1A raw; flags clobbered'
-details: 'Reads the halfword at ChipData+0x1A; values below 0x3E9 (1001) are returned as-is. Otherwise
-  the value minus 1001 indexes unk_20018C0 (u16 array, one counter per special chip). That counter is
-  converted to packed BCD by memory_bcd_8000D84, then the loop walks byte_8010CB8, a table of ten thresholds
-  0x10,0x12,...,0x28 (decimal 10-28 step 2), taking the first threshold >= the value to get rank 0-10
-  (values above 0x28 fall through to rank 10). The result is a halfword from byte_8020E54 at offset 22*(chipIndex)
-  + 2*rank, i.e. an 11-entry halfword table per special chip, so the returned value scales with the counter''s
-  rank. The BCD step implies the thresholds are meant as decimal 10..28. Called by the chip-selection
-  panel renderer and a chip classifier, so the returned value feeds chip display/classification for the
-  affected chips.
+summary: 'Gets the scaled value of a chip whose ChipData+0x1A halfword is a code of 0x3E9 or more: it converts a
+  value to BCD, ranks it 0 to 10 by how many of the thresholds 0x1000, 0x1200, ... 0x2800 it exceeds, and returns
+  the halfword for that rank from the chip''s 11-entry row (row number: code - 0x3E9).'
+interface: '(r0 = *ChipData) -> r0 = halfword: table entry [rank][chipIndex] if field 0x1A >= 0x3E9, else field
+  0x1A raw; flags clobbered'
+details: 'Reads the halfword at ChipData+0x1A; values below 0x3E9 (1001) are returned as-is. Otherwise the value
+  minus 1001 indexes unk_20018C0 (u16 array, one counter per special chip). That counter is converted to packed
+  BCD by memory_bcd_8000D84, then the loop walks byte_8010CB8, a table of ten thresholds 0x10,0x12,...,0x28 (decimal
+  10-28 step 2), taking the first threshold >= the value to get rank 0-10 (values above 0x28 fall through to rank
+  10). The result is a halfword from byte_8020E54 at offset 22*(chipIndex) + 2*rank, i.e. an 11-entry halfword table
+  per special chip, so the returned value scales with the counter''s rank. The BCD step implies the thresholds are
+  meant as decimal 10..28. Called by the chip-selection panel renderer and a chip classifier, so the returned value
+  feeds chip display/classification for the affected chips.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns the raw halfword at ChipData+0x1A
-  for normal chips; for special chips (field >= 0x3E9), maps a per-chip counter through packed-BCD thresholds
-  (0x10..0x28) to a rank 0..10 and returns the corresponding halfword from a per-chip rank table.
+  The summary before the check on recorded calls (2026-12-25): Returns the raw halfword at ChipData+0x1A for normal
+  chips; for special chips (field >= 0x3E9), maps a per-chip counter through packed-BCD thresholds (0x10..0x28)
+  to a rank 0..10 and returns the corresponding halfword from a per-chip rank table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the value converted to BCD
-  is that chip''s counter.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the value converted to BCD is that chip''s
+  counter.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrh r1,[r0,#0x1a]; cmp r1,#0x3e9; blt loc_8010CB0 (raw fallback return); r4 = 2*(field-0x3e9);
-    ldrh r0,[unk_20018C0+r4] — per-chip u16 counter table; bl memory_bcd_8000D84 then scan of byte_8010CB8
-    thresholds 0x10..0x28 gives rank 0..10; mul r0,r4 by 11 plus 2*rank; ldrh r0,[byte_8020E54 + ...]
-    — 11 halfwords per chip entry; callers chipPanel_renderChipGfxAndText_8119438 and sub_811FF80 both
-    operate on chip records
+  detail: ldrh r1,[r0,#0x1a]; cmp r1,#0x3e9; blt loc_8010CB0 (raw fallback return); r4 = 2*(field-0x3e9); ldrh r0,[unk_20018C0+r4]
+    — per-chip u16 counter table; bl memory_bcd_8000D84 then scan of byte_8010CB8 thresholds 0x10..0x28 gives rank
+    0..10; mul r0,r4 by 11 plus 2*rank; ldrh r0,[byte_8020E54 + ...] — 11 halfwords per chip entry; callers chipPanel_renderChipGfxAndText_8119438
+    and sub_811FF80 both operate on chip records
   refs:
   - bn6f/asm/asm00_2.s:4592
   - 0x08119438 chipPanel_renderChipGfxAndText_8119438
@@ -43,28 +41,26 @@ evidence:
   - 0x08021AA4 getChip8021DA8
   - 0x08000D84 memory_bcd_8000D84
   reproduce: python3 tools/asmcat.py 0x08010C76
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the described logic: reads halfword at +0x1A, returns raw if <0x3E9, otherwise
-    uses (val-0x3E9) as index into unk_20018C0, converts via memory_bcd_8000D84, and walks the threshold
-    table at byte_8010CB8 (which is 11 word-sized entries storing little-endian values 0x10, 0x12, ...,
-    0x28, not 10 entries). The threshold table has 11 entries (rank 0-10), confirmed by `cmp r1, #0xa`
-    followed by fall-through to rank 0xB (11). The returned byte/halfword index uses `mul r0, #0xb` and
-    `add r1, r1` (2-byte stride), so it indexes 11 halfwords per chip. Only minor inaccuracy: thresholds
-    are listed as ten values but are actually 0x10,0x12,...,0x28 = 10 stepping-by-2 values, matching 11-rank
-    (0-10) search. Name is acceptable; a slightly clearer name would be getChipScaleOrRaw since it returns
-    a scaled value for special chips and the raw field otherwise.; run wf investigate investigate-20261018-230610;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the described logic: reads halfword at +0x1A, returns raw if <0x3E9, otherwise uses (val-0x3E9) as index
+    into unk_20018C0, converts via memory_bcd_8000D84, and walks the threshold table at byte_8010CB8 (which is 11
+    word-sized entries storing little-endian values 0x10, 0x12, ..., 0x28, not 10 entries). The threshold table
+    has 11 entries (rank 0-10), confirmed by `cmp r1, #0xa` followed by fall-through to rank 0xB (11). The returned
+    byte/halfword index uses `mul r0, #0xb` and `add r1, r1` (2-byte stride), so it indexes 11 halfwords per chip.
+    Only minor inaccuracy: thresholds are listed as ten values but are actually 0x10,0x12,...,0x28 = 10 stepping-by-2
+    values, matching 11-rank (0-10) search. Name is acceptable; a slightly clearer name would be getChipScaleOrRaw
+    since it returns a scaled value for special chips and the raw field otherwise.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getChipScaleOrRaw
-  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_n_r11_ai3 1
   predictions:
   - when: '1'
@@ -74,11 +70,10 @@ evidence:
     then: calls(memory_bcd_8000D84) == 1
     round: 2
   - when: u16(result(getChip8021DA8, 0) + 0x1A) >= 0x3E9
-    then: out(r1) == 2 * ((result(memory_bcd_8000D84, 0) > 0x1000) + (result(memory_bcd_8000D84, 0) >
-      0x1200) + (result(memory_bcd_8000D84, 0) > 0x1400) + (result(memory_bcd_8000D84, 0) > 0x1600) +
-      (result(memory_bcd_8000D84, 0) > 0x1800) + (result(memory_bcd_8000D84, 0) > 0x2000) + (result(memory_bcd_8000D84,
-      0) > 0x2200) + (result(memory_bcd_8000D84, 0) > 0x2400) + (result(memory_bcd_8000D84, 0) > 0x2600)
-      + (result(memory_bcd_8000D84, 0) > 0x2800))
+    then: out(r1) == 2 * ((result(memory_bcd_8000D84, 0) > 0x1000) + (result(memory_bcd_8000D84, 0) > 0x1200) +
+      (result(memory_bcd_8000D84, 0) > 0x1400) + (result(memory_bcd_8000D84, 0) > 0x1600) + (result(memory_bcd_8000D84,
+      0) > 0x1800) + (result(memory_bcd_8000D84, 0) > 0x2000) + (result(memory_bcd_8000D84, 0) > 0x2200) + (result(memory_bcd_8000D84,
+      0) > 0x2400) + (result(memory_bcd_8000D84, 0) > 0x2600) + (result(memory_bcd_8000D84, 0) > 0x2800))
     round: 2
   - when: u16(result(getChip8021DA8, 0) + 0x1A) >= 0x3E9
     then: out(r0) == u16(out(r2) + 22 * (u16(result(getChip8021DA8, 0) + 0x1A) - 0x3E9))
@@ -91,19 +86,17 @@ evidence:
     round: 2
 open_questions:
 - What unk_20018C0 actually counts (its writers are unknown)
-- What the halfwords in byte_8020E54 mean (damage, cost, display value?) and which chips have field 0x1A
-  >= 1001
-- Which game feature the rank thresholds 10-28 correspond to; cross-references to unk_20018C0 and byte_8020E54
-  would settle it
-- 'The code matches the described logic: reads halfword at +0x1A, returns raw if <0x3E9, otherwise uses
-  (val-0x3E9) as index into unk_20018C0, converts via memory_bcd_8000D84, and walks the threshold table
-  at byte_8010CB8 (which is 11 word-sized entries storing little-endian values 0x10, 0x12, ..., 0x28,
-  not 10 entries). The threshold table has 11 entries (rank 0-10), confirmed by `cmp r1, #0xa` followed
-  by fall-through to rank 0xB (11). The returned byte/halfword index uses `mul r0, #0xb` and `add r1,
-  r1` (2-byte stride), so it indexes 11 halfwords per chip. Only minor inaccuracy: thresholds are listed
-  as ten values but are actually 0x10,0x12,...,0x28 = 10 stepping-by-2 values, matching 11-rank (0-10)
-  search. Name is acceptable; a slightly clearer name would be getChipScaleOrRaw since it returns a scaled
-  value for special chips and the raw field otherwise.'
+- What the halfwords in byte_8020E54 mean (damage, cost, display value?) and which chips have field 0x1A >= 1001
+- Which game feature the rank thresholds 10-28 correspond to; cross-references to unk_20018C0 and byte_8020E54 would
+  settle it
+- 'The code matches the described logic: reads halfword at +0x1A, returns raw if <0x3E9, otherwise uses (val-0x3E9)
+  as index into unk_20018C0, converts via memory_bcd_8000D84, and walks the threshold table at byte_8010CB8 (which
+  is 11 word-sized entries storing little-endian values 0x10, 0x12, ..., 0x28, not 10 entries). The threshold table
+  has 11 entries (rank 0-10), confirmed by `cmp r1, #0xa` followed by fall-through to rank 0xB (11). The returned
+  byte/halfword index uses `mul r0, #0xb` and `add r1, r1` (2-byte stride), so it indexes 11 halfwords per chip.
+  Only minor inaccuracy: thresholds are listed as ten values but are actually 0x10,0x12,...,0x28 = 10 stepping-by-2
+  values, matching 11-rank (0-10) search. Name is acceptable; a slightly clearer name would be getChipScaleOrRaw
+  since it returns a scaled value for special chips and the raw field otherwise.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -116,11 +109,15 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the raw halfword at ChipData+0x1A for normal chips; for special chips (field
-    >= 0x3E9), maps a per-chip counter through packed-BCD thresholds (0x10..0x28) to a rank 0..10 and
-    returns the corresponding halfword from a per-chip rank table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the raw halfword at ChipData+0x1A for normal chips; for special chips (field >= 0x3E9), maps a
+    per-chip counter through packed-BCD thresholds (0x10..0x28) to a rank 0..10 and returns the corresponding halfword
+    from a per-chip rank table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8010C76

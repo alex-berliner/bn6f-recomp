@@ -2,44 +2,42 @@ name: chatbox_80409E0
 address: '0x080409E0'
 kind: function
 status: confirmed
-summary: 'Draws the animated choice cursor of a chatbox selection menu: it uploads the current cursor
-  frame''s tiles and queues two cursor sprites on the current choice line, 8 pixels apart, or 18 apart
-  and starting 7 further right on the last choice. It then advances the animation frame, looping back
-  to frame 1.'
-details: 'The summary before the check on recorded calls (2026-12-25): Draws the animated choice cursor
-  for a chatbox selection menu: it uploads the current cursor frame''s tiles and places two cursor sprites
-  beside the highlighted choice.
+summary: 'Draws the animated choice cursor of a chatbox selection menu: it uploads the current cursor frame''s tiles
+  and queues two cursor sprites on the current choice line, 8 pixels apart, or 18 apart and starting 7 further right
+  on the last choice. It then advances the animation frame, looping back to frame 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Draws the animated choice cursor for a chatbox
+  selection menu: it uploads the current cursor frame''s tiles and places two cursor sprites beside the highlighted
+  choice.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads oChatbox_SelectCursorFrame, steps through the byte table byte_8040A80 (zeros,
-    then ones, ending in 0xFF which wraps back to 1), and queues a 0x80-byte tile upload from chatboxTileGraphics_86A4A40
+  detail: The function reads oChatbox_SelectCursorFrame, steps through the byte table byte_8040A80 (zeros, then
+    ones, ending in 0xFF which wraps back to 1), and queues a 0x80-byte tile upload from chatboxTileGraphics_86A4A40
     to VRAM 0x6017F80. This is a cursor animation.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It places two OAM entries from ChoiceCursorPos and the byte at chatbox offset 0x80 (used as
-    a count, compared with count minus 1). The right-hand sprite moves further right when the cursor sits
-    on the last choice, which points to a list of choices.
+  detail: It places two OAM entries from ChoiceCursorPos and the byte at chatbox offset 0x80 (used as a count, compared
+    with count minus 1). The right-hand sprite moves further right when the cursor sits on the last choice, which
+    points to a list of choices.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_80434E0 is documented as starting a script, and chatbox_ED_select refers to this function.
-    Both fit a choice prompt in the chatbox.
+  detail: chatbox_80434E0 is documented as starting a script, and chatbox_ED_select refers to this function. Both
+    fit a choice prompt in the chatbox.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80409E0' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/chatbox.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_80409E0
-  result: 8 predictions held on every call that met their condition (22 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 18 35 252 253 256 867; beastsp_r2b 1 2 18 35 97 98; beastsp_r6 1 2 18 35 41 42
-    52 69
+  result: 8 predictions held on every call that met their condition (22 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 18 35 252 253 256 867; beastsp_r2b 1 2 18 35 97 98; beastsp_r6 1 2 18 35 41 42 52 69
   predictions:
   - when: '1'
     then: arg(QueueEightWordAlignedGFXTransfer, 0) == chatboxTileGraphics_86A4A40 + u8(0x8040A80 + Chatbox.SelectCursorFrame)
@@ -47,26 +45,21 @@ evidence:
       2) == 0x80
     round: 3
   - when: '1'
-    then: calls(sprite_queueOamEntryThunk_802FE28) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 1)
-      == u32(0x8040A94) and any_arg(sprite_queueOamEntryThunk_802FE28, 1, u32(0x8040A98))
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 1) == u32(0x8040A94)
+      and any_arg(sprite_queueOamEntryThunk_802FE28, 1, u32(0x8040A98))
     round: 3
-  - when: Chatbox.PrintLine * 14 + Chatbox.CursorY >= 2 and Chatbox.PrintLine * 14 + Chatbox.CursorY <
-      258
-    then: (arg(sprite_queueOamEntryThunk_802FE28, 0) & 0xFF) == Chatbox.PrintLine * 14 + Chatbox.CursorY
-      - 2
+  - when: Chatbox.PrintLine * 14 + Chatbox.CursorY >= 2 and Chatbox.PrintLine * 14 + Chatbox.CursorY < 258
+    then: (arg(sprite_queueOamEntryThunk_802FE28, 0) & 0xFF) == Chatbox.PrintLine * 14 + Chatbox.CursorY - 2
     round: 3
   - when: Chatbox.ChoiceCursorPos != Chatbox.ChoiceSlotCount - 1
-    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + (8
-      << 16))
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + (8 << 16))
     round: 3
   - when: Chatbox.ChoiceCursorPos == Chatbox.ChoiceSlotCount - 1
-    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + (18
-      << 16))
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0) + (18 << 16))
     round: 3
   - when: '1'
-    then: ((arg(sprite_queueOamEntryThunk_802FE28, 0) >> 16) & 0x1FF) == ((Chatbox.TileBufferOffset +
-      Chatbox.TextScriptCharIdx + 4 + (7 if Chatbox.ChoiceCursorPos == Chatbox.ChoiceSlotCount - 1 else
-      0)) & 0x1FF)
+    then: ((arg(sprite_queueOamEntryThunk_802FE28, 0) >> 16) & 0x1FF) == ((Chatbox.TileBufferOffset + Chatbox.TextScriptCharIdx
+      + 4 + (7 if Chatbox.ChoiceCursorPos == Chatbox.ChoiceSlotCount - 1 else 0)) & 0x1FF)
     round: 3
   - when: u8(0x8040A80 + Chatbox.SelectCursorFrame + 1) != 0xFF
     then: after(Chatbox.SelectCursorFrame) == Chatbox.SelectCursorFrame + 1
@@ -75,12 +68,11 @@ evidence:
     then: after(Chatbox.SelectCursorFrame) == 1
     round: 3
 open_questions:
-- The exact artwork of the two sprites (for example left and right pointers) is not confirmed by the code
-  alone. It is also unclear whether the byte at offset 0x80 is always the number of choices.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Order:
-  ''advances the cursor frame, uploads the cursor frame''s tiles''. The tiles are uploaded using the frame
-  index as it was on entry, then both sprites are queued, and SelectCursorFrame is advanced only at the
-  end.'
+- The exact artwork of the two sprites (for example left and right pointers) is not confirmed by the code alone.
+  It is also unclear whether the byte at offset 0x80 is always the number of choices.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Order: ''advances
+  the cursor frame, uploads the cursor frame''s tiles''. The tiles are uploaded using the frame index as it was
+  on entry, then both sprites are queued, and SelectCursorFrame is advanced only at the end.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,8 +81,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws the animated choice cursor for a chatbox selection menu: it uploads the current
-    cursor frame''s tiles and places two cursor sprites beside the highlighted choice.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws the animated choice cursor for a chatbox selection menu: it uploads the current cursor frame''s tiles
+    and places two cursor sprites beside the highlighted choice.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

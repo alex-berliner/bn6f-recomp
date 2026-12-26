@@ -2,12 +2,12 @@ name: t1_0x2f_80C11AC
 address: '0x080C11AC'
 kind: function
 status: confirmed
-summary: 'Per-frame state handler for a battle object whose sprite follows a related object: state 0 sets
-  up the sprite from that object, moves to state 4 and runs the mirroring step at once; state 4 mirrors
-  the related object''s sprite and runs the object''s action; state 8 frees the object.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
-  object: state 0 sets up its sprite from a related object, state 1 runs an unnamed update routine, and
-  state 2 frees the object slot.
+summary: 'Per-frame state handler for a battle object whose sprite follows a related object: state 0 sets up the
+  sprite from that object, moves to state 4 and runs the mirroring step at once; state 4 mirrors the related object''s
+  sprite and runs the object''s action; state 8 frees the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle object:
+  state 0 sets up its sprite from a related object, state 1 runs an unnamed update routine, and state 2 frees the
+  object slot.
 
   '
 evidence:
@@ -17,24 +17,23 @@ evidence:
     sub_80C1204, and object_freeMemory. This is a setup, update, and free lifecycle.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this routine, and it also refers to the two sibling handlers t1_0x32_80C1570
-    and t1_0x33_80C1A10, which suggests a per-type dispatch table for battle objects.
+  detail: sub_8003C7A refers to this routine, and it also refers to the two sibling handlers t1_0x32_80C1570 and
+    t1_0x33_80C1A10, which suggests a per-type dispatch table for battle objects.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x2f_80C11AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The init callee copies the palette from the related object and starts the update state, which
-    matches the first table entry being a spawn step that depends on a parent object.
+  detail: The init callee copies the palette from the related object and starts the update state, which matches
+    the first table entry being a spawn step that depends on a parent object.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x2f_80C11AC
-  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 5 6 212 236; scn_st2_r11_ed 1 2 5 6 212 236; scn_st_r11_ed 1 2 5 6 212 236
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -55,8 +54,8 @@ evidence:
       == 0
     round: 2
 open_questions:
-- What sub_80C1204 does, and what object type this handler serves. The related object that supplies the
-  sprite is not identified.
+- What sub_80C1204 does, and what object type this handler serves. The related object that supplies the sprite is
+  not identified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state handler for a battle object: state 0 sets up its sprite from a related
-    object, state 1 runs an unnamed update routine, and state 2 frees the object slot.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state handler for a battle object: state 0 sets up its sprite from a related object, state 1
+    runs an unnamed update routine, and state 2 frees the object slot.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

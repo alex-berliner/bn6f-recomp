@@ -1,0 +1,75 @@
+name: text_convertTwoCodeListsToIndices_803C1A8
+address: '0x0803C1A8'
+kind: function
+status: probable
+summary: 'Proposed name: text_convertTwoCodeListsToIndices_803C1A8. Converts two halfword code lists into
+  byte index lists by calling text_charCodesToTableIndices_803C1BC twice: first with r0 and r1 and the
+  count at [r5+0x24], then with the entry r2 and r3 and the count at [r5+0x26].'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body mirrors sub_803C150. It loads the halfwords at r5 offsets 0x24 and 0x26 and calls sub_803C1BC
+    once for each, instead of convertByteStringToCharCodes.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Both callers are scene initialisers, battle_initScene and initPostBattleScene. This suggests
+    the same name-pair conversion is run when the battle scene is set up.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1A8|battle_convertPairOfNameStrings_803C1A8'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: push {r2,r3}; ldrh r2,[r5,#0x24]; bl sub_803C1BC; pop {r0,r1}; ldrh r2,[r5,#0x26]; bl sub_803C1BC.
+    sub_803C1BC zeroes 16 bytes at r0, then for up to r2 halfwords at r1 (at least one) writes the index
+    of the matching halfword as a byte.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly pushes r2 and r3, loads r2 from [r5,#0x24] and calls the converter. It then pops
+    the saved values into r0 and r1, loads r2 from [r5,#0x26] and calls it again.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1A8' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The callee's description says it zeroes 16 bytes at r0 and turns up to r2 halfwords at r1 into
+    one byte index each. So r0 and r2 are the outputs and r1 and r3 are the inputs.
+  refs:
+  - cport/src/game/asm03_1_1.c
+open_questions:
+- The context does not show what the two lists or the counts at +0x24 and +0x26 represent.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_803C1A8 -> text_convertTwoCodeListsToIndices_803C1A8
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs a two-step name conversion over the
+  pair of fields at offsets 0x24 and 0x26, delegating each step to sub_803C1BC.'
+previous_names:
+- sub_803C1A8

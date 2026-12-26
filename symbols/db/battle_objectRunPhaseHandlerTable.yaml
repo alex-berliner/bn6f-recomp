@@ -2,88 +2,85 @@ name: battle_objectRunPhaseHandlerTable
 address: '0x0810E8DA'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle object (r5): it checks the object''s flags, time stop and pause,
-  and when flag 0x40000000 is clear and the battle is neither time-stopped nor paused it runs a phase
-  handler. With ExtraWord68 zero, the handler is one of five chosen by CurPhase (0, 4, 8, 12, 16).'
+summary: 'Per-frame update of a battle object (r5): it checks the object''s flags, time stop and pause, and when
+  flag 0x40000000 is clear and the battle is neither time-stopped nor paused it runs a phase handler. With ExtraWord68
+  zero, the handler is one of five chosen by CurPhase (0, 4, 8, 12, 16).'
 interface: (object ptr in r5/fixed reg per project convention) -> void; sets flags from battle_isPaused/battle_isTimeStop
   bytes
-details: 'First calls object_getFlag on the current battle object and tests bit 0x40000000; if set, it
-  takes an alternate branch calling sub_8016EC4. Otherwise it returns early while battle time-stop or
-  the pause flag is active. It then checks [oBattleObject_ExtraVars+8]: if nonzero it delegates to the
-  standard battle_objectUpdateDispatchPhase_80165C2, otherwise it loads the object''s CurPhase byte and
-  tail-calls a handler from a local 5-entry table at off_810E914 via mov lr,pc/bx. The local table implies
-  this is the update entry for one specific object type with 5 custom phases.
+details: 'First calls object_getFlag on the current battle object and tests bit 0x40000000; if set, it takes an
+  alternate branch calling sub_8016EC4. Otherwise it returns early while battle time-stop or the pause flag is active.
+  It then checks [oBattleObject_ExtraVars+8]: if nonzero it delegates to the standard battle_objectUpdateDispatchPhase_80165C2,
+  otherwise it loads the object''s CurPhase byte and tail-calls a handler from a local 5-entry table at off_810E914
+  via mov lr,pc/bx. The local table implies this is the update entry for one specific object type with 5 custom
+  phases.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object: returns
-  early if time-stopped or paused, branches to sub_8016EC4 when object flag 0x40000000 is set, otherwise
-  either tail-calls one of five custom phase handlers from a local table or defers to the generic phase
-  dispatcher.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object: returns early
+  if time-stopped or paused, branches to sub_8016EC4 when object flag 0x40000000 is set, otherwise either tail-calls
+  one of five custom phase handlers from a local table or defers to the generic phase dispatcher.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If ExtraWord68 is nonzero
-  it runs battle_objectUpdateDispatchPhase_80165C2 instead.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If ExtraWord68 is nonzero it runs battle_objectUpdateDispatchPhase_80165C2
+  instead.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: tst r0,0x40000000 after object_getFlag routes to sub_8016EC4 (loc_810E904); battle_isTimeStop/battle_isPaused
-    early-outs mirror the standard paused/timestop gating of battle_objectUpdateDispatchPhase_80165C2;
-    ldrb r0,[r5,#oBattleObject_CurPhase] + ldr r1,[r1,r0]; bx r1 dispatches through off_810E914's 5 phase
-    handlers (sub_810E928..sub_810EA3E); [r5,#oBattleObject_ExtraVars+8] nonzero path tail-calls battle_objectUpdateDispatchPhase_80165C2,
-    the generic dispatcher; no callers known; layout parallels the known object-update dispatchers, so
-    it is an object's frame-update entry
+    early-outs mirror the standard paused/timestop gating of battle_objectUpdateDispatchPhase_80165C2; ldrb r0,[r5,#oBattleObject_CurPhase]
+    + ldr r1,[r1,r0]; bx r1 dispatches through off_810E914's 5 phase handlers (sub_810E928..sub_810EA3E); [r5,#oBattleObject_ExtraVars+8]
+    nonzero path tail-calls battle_objectUpdateDispatchPhase_80165C2, the generic dispatcher; no callers known;
+    layout parallels the known object-update dispatchers, so it is an object's frame-update entry
   refs:
   - bn6f/asm/asm32.s:1916
   - 0x0800A03C battle_isPaused
   - 0x0800A098 battle_isTimeStop
   - 0x080165C2 battle_objectUpdateDispatchPhase_80165C2
   reproduce: python3 tools/asmcat.py 0x0810E8DA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The structure matches the proposal: early-return on time-stop/pause, alt branch on flag 0x40000000,
-    dispatch via 5-entry table at off_810E914, and fall back to battle_objectUpdateDispatchPhase_80165C2
-    when [ExtraVars+8]!=0. The name is decent but ''AltPhaseTable'' misleads since the 5-entry table is
-    the *primary* path; only the 0x40000000 branch is ''alt''. ''CustomPhaseTable'' or just ''PhaseHandlerTable''
-    fits better.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The structure
+    matches the proposal: early-return on time-stop/pause, alt branch on flag 0x40000000, dispatch via 5-entry table
+    at off_810E914, and fall back to battle_objectUpdateDispatchPhase_80165C2 when [ExtraVars+8]!=0. The name is
+    decent but ''AltPhaseTable'' misleads since the 5-entry table is the *primary* path; only the 0x40000000 branch
+    is ''alt''. ''CustomPhaseTable'' or just ''PhaseHandlerTable'' fits better.; run wf investigate investigate-20261018-230610;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectRunPhaseHandlerTable
-  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 50 71 104 105; beastsp_r4 1 2 50 71 104 105; beastsp_r6 1 2 3 50 51 71 72 104
-    105 106 139 242
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 50 71 104 105; beastsp_r4 1 2 50 71 104 105; beastsp_r6 1 2 3 50 51 71 72 104 105 106 139
+    242
   predictions:
   - when: (result(object_getFlag, 0) & 0x40000000) == 0 and result(battle_isTimeStop, 0) == 0 and result(battle_isPaused,
       0) == 0
-    then: calls(battleObject_resetForRegenStart_810E928) + calls(battleObject_tickSpawnAnimPhase_810E97A)
-      + calls(battle_tickTimerThenAdvancePhase) + calls(sub_810E9D4) + calls(battle_clearRecordAndResetPhase)
-      + calls(battle_objectUpdateDispatchPhase_80165C2) == 1
+    then: calls(battleObject_resetForRegenStart_810E928) + calls(battleObject_tickSpawnAnimPhase_810E97A) + calls(battle_tickTimerThenAdvancePhase)
+      + calls(sub_810E9D4) + calls(battle_clearRecordAndResetPhase) + calls(battle_objectUpdateDispatchPhase_80165C2)
+      == 1
     round: 2
-  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 0 and calls(battle_isPaused)
-      == 1 and result(battle_isPaused, 0) == 0
+  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 0 and calls(battle_isPaused) == 1 and
+      result(battle_isPaused, 0) == 0
     then: calls(battleObject_resetForRegenStart_810E928) == 1
     round: 2
-  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 4 and calls(battle_isPaused)
-      == 1 and result(battle_isPaused, 0) == 0
+  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 4 and calls(battle_isPaused) == 1 and
+      result(battle_isPaused, 0) == 0
     then: calls(battleObject_tickSpawnAnimPhase_810E97A) == 1
     round: 2
-  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 8 and calls(battle_isPaused)
-      == 1 and result(battle_isPaused, 0) == 0
+  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 8 and calls(battle_isPaused) == 1 and
+      result(battle_isPaused, 0) == 0
     then: calls(battle_tickTimerThenAdvancePhase) == 1
     round: 2
-  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 12 and calls(battle_isPaused)
-      == 1 and result(battle_isPaused, 0) == 0
+  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 12 and calls(battle_isPaused) == 1
+      and result(battle_isPaused, 0) == 0
     then: calls(sub_810E9D4) == 1
     round: 2
-  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 16 and calls(battle_isPaused)
-      == 1 and result(battle_isPaused, 0) == 0
+  - when: BattleObject(r5).ExtraWord68 == 0 and BattleObject(r5).CurPhase == 16 and calls(battle_isPaused) == 1
+      and result(battle_isPaused, 0) == 0
     then: calls(battle_clearRecordAndResetPhase) == 1
     round: 2
   - when: '1'
@@ -93,14 +90,13 @@ evidence:
     then: calls(battle_isTimeStop) >= 1
     round: 2
 open_questions:
-- which battle object/enemy uses this update (no callers known), and what flag bit 0x40000000 or ExtraVars+8
-  mean semantically
+- which battle object/enemy uses this update (no callers known), and what flag bit 0x40000000 or ExtraVars+8 mean
+  semantically
 - what the five phase handlers sub_810E928..sub_810EA3E do to identify the object type
-- 'The structure matches the proposal: early-return on time-stop/pause, alt branch on flag 0x40000000,
-  dispatch via 5-entry table at off_810E914, and fall back to battle_objectUpdateDispatchPhase_80165C2
-  when [ExtraVars+8]!=0. The name is decent but ''AltPhaseTable'' misleads since the 5-entry table is
-  the *primary* path; only the 0x40000000 branch is ''alt''. ''CustomPhaseTable'' or just ''PhaseHandlerTable''
-  fits better.'
+- 'The structure matches the proposal: early-return on time-stop/pause, alt branch on flag 0x40000000, dispatch
+  via 5-entry table at off_810E914, and fall back to battle_objectUpdateDispatchPhase_80165C2 when [ExtraVars+8]!=0.
+  The name is decent but ''AltPhaseTable'' misleads since the 5-entry table is the *primary* path; only the 0x40000000
+  branch is ''alt''. ''CustomPhaseTable'' or just ''PhaseHandlerTable'' fits better.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -113,13 +109,16 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object: returns early if time-stopped or paused, branches
-    to sub_8016EC4 when object flag 0x40000000 is set, otherwise either tail-calls one of five custom
-    phase handlers from a local table or defers to the generic phase dispatcher.; taken out as wrong against
-    the assembly: no handler runs when the object has flag 0x40000000 or the battle is time-stopped or
-    paused'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object: returns early if time-stopped or paused, branches to sub_8016EC4
+    when object flag 0x40000000 is set, otherwise either tail-calls one of five custom phase handlers from a local
+    table or defers to the generic phase dispatcher.; taken out as wrong against the assembly: no handler runs when
+    the object has flag 0x40000000 or the battle is time-stopped or paused'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E8DA

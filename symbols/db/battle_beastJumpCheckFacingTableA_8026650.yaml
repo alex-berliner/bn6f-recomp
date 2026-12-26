@@ -2,12 +2,11 @@ name: battle_beastJumpCheckFacingTableA_8026650
 address: '0x08026650'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_beastJumpCheckFacingTableA_8026650. Runs the facing-relative offset check
-  with table A: it calls battle_checkFacingOffsets once with the table address held at off_80267FC and
-  returns that check''s results.'
+summary: 'Proposed name: battle_beastJumpCheckFacingTableA_8026650. Runs the facing-relative offset check with table
+  A: it calls battle_checkFacingOffsets once with the table address held at off_80267FC and returns that check''s
+  results.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_beastJumpCheckFacingTableA_8026650.
-  Runs the facing-relative panel check for a Beast Out jump lock-on using offset table A and passes back
-  the results.
+  Runs the facing-relative panel check for a Beast Out jump lock-on using offset table A and passes back the results.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: for a Beast Out jump lock-on.
@@ -16,22 +15,22 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_8026650(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the address of byte_8026753 into r0, passes the caller's r4 to r7 through,
-    and calls battle_checkFacingOffsets. It does no work of its own beyond that.
+  detail: The function loads the address of byte_8026753 into r0, passes the caller's r4 to r7 through, and calls
+    battle_checkFacingOffsets. It does no work of its own beyond that.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_beastJumpLockOn_8026554 dispatches jump lock-on checks by id to routines like this one,
-    and sub_802668A and sub_802670E are its siblings with different tables.
+  detail: battle_beastJumpLockOn_8026554 dispatches jump lock-on checks by id to routines like this one, and sub_802668A
+    and sub_802670E are its siblings with different tables.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8026650|battle_beastJumpCheckFacingTableA_8026650'
@@ -39,14 +38,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastJumpCheckFacingTableA_8026650
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_nc_1 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
@@ -56,13 +54,12 @@ evidence:
     then: arg(battle_checkFacingOffsets, 5) == r5
     round: 2
   - when: '1'
-    then: out(r0) == result(battle_checkFacingOffsets, 0) and out(r1) == result(battle_checkFacingOffsets,
-      1)
+    then: out(r0) == result(battle_checkFacingOffsets, 0) and out(r1) == result(battle_checkFacingOffsets, 1)
     round: 2
 readable_c: cport/src/game/asm03_0.c
 open_questions:
-- The meaning of the offset table at byte_8026753 is not in the context, so the letter A only marks this
-  table among its siblings.
+- The meaning of the offset table at byte_8026753 is not in the context, so the letter A only marks this table among
+  its siblings.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,10 +72,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_beastJumpCheckFacingTableA_8026650. Runs the facing-relative panel
-    check for a Beast Out jump lock-on using offset table A and passes back the results.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_beastJumpCheckFacingTableA_8026650. Runs the facing-relative panel check for a Beast
+    Out jump lock-on using offset table A and passes back the results.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8026650

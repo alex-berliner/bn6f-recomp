@@ -2,58 +2,53 @@ name: ai_attackFireAndWaitState
 address: '0x080FFF84'
 kind: function
 status: confirmed
-summary: 'AI attack state that fires once and then waits: while the step byte at AIAttackVars.AttackElement
-  is 0 it sets it to 4, calls battle_spawnType70LinkedObject with the target panel and the attack''s parameters,
-  and sets StepTimer to 30. On later ticks it counts StepTimer down and, when it runs out, sets the object''s
-  animation to 0 and ends the attack with object_exitAttackState.'
-interface: '(r0-r4, r6 = oAIAttackVars fields: AttackElement, TargetPanelX/Y, InitFlag, DifficultyTier,
-  ScratchVar; r7 = owner object whose TargetObjectPtr is passed to callee) -> void; StepTimer set to 30
-  or decremented'
-details: 'Reads fields from the oAIAttackVars block of the owner object in r7. If AttackElement is 0 it
-  writes 4 (the attack''s element id), loads TargetPanelX/Y, InitFlag, AiDifficultyTier and ScratchVar,
-  swaps r7 to the TargetObjectPtr and calls sub_80D2986 to actually create/drive the attack, then stores
-  0x1E into StepTimer as the state duration. Subsequent calls decrement StepTimer until it reaches 0,
-  then zero the object''s CurAnim (via r5, the object base pointer) and call object_exitAttackState to
-  return the AI to its normal state. The one-shot-init pattern keyed on AttackElement being 0 is a quirk:
-  element 0 doubles as ''not yet launched''.
+summary: 'AI attack state that fires once and then waits: while the step byte at AIAttackVars.AttackElement is 0
+  it sets it to 4, calls battle_spawnType70LinkedObject with the target panel and the attack''s parameters, and
+  sets StepTimer to 30. On later ticks it counts StepTimer down and, when it runs out, sets the object''s animation
+  to 0 and ends the attack with object_exitAttackState.'
+interface: '(r0-r4, r6 = oAIAttackVars fields: AttackElement, TargetPanelX/Y, InitFlag, DifficultyTier, ScratchVar;
+  r7 = owner object whose TargetObjectPtr is passed to callee) -> void; StepTimer set to 30 or decremented'
+details: 'Reads fields from the oAIAttackVars block of the owner object in r7. If AttackElement is 0 it writes 4
+  (the attack''s element id), loads TargetPanelX/Y, InitFlag, AiDifficultyTier and ScratchVar, swaps r7 to the TargetObjectPtr
+  and calls sub_80D2986 to actually create/drive the attack, then stores 0x1E into StepTimer as the state duration.
+  Subsequent calls decrement StepTimer until it reaches 0, then zero the object''s CurAnim (via r5, the object base
+  pointer) and call object_exitAttackState to return the AI to its normal state. The one-shot-init pattern keyed
+  on AttackElement being 0 is a quirk: element 0 doubles as ''not yet launched''.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state: on first entry fires the
-  attack via sub_80D2986 (writing element 4), sets StepTimer to 30, then on subsequent ticks decrements
-  StepTimer and exits via object_exitAttackState when it reaches 0.
+  The summary before the check on recorded calls (2026-12-25): AI attack state: on first entry fires the attack
+  via sub_80D2986 (writing element 4), sets StepTimer to 30, then on subsequent ticks decrements StepTimer and exits
+  via object_exitAttackState when it reaches 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'tst on AttackElement + ''mov r0,#4; strb'' shows a first-entry init writing the element id;
-    ldrb panel X/Y, InitFlag, DifficultyTier, ScratchVar pushed into r0-r4,r6 with TargetObjectPtr moved
-    into r7 before bl sub_80D2986 — a launch call parameter block; strh #0x1E into StepTimer followed
-    by a decrement-and-bgt loop is a 30-frame wait; on timer expiry: ''strb #0 -> CurAnim'' then bl object_exitAttackState
-    ends the attack state'
+  detail: 'tst on AttackElement + ''mov r0,#4; strb'' shows a first-entry init writing the element id; ldrb panel
+    X/Y, InitFlag, DifficultyTier, ScratchVar pushed into r0-r4,r6 with TargetObjectPtr moved into r7 before bl
+    sub_80D2986 — a launch call parameter block; strh #0x1E into StepTimer followed by a decrement-and-bgt loop
+    is a 30-frame wait; on timer expiry: ''strb #0 -> CurAnim'' then bl object_exitAttackState ends the attack state'
   refs:
   - bn6f/asm/asm31.s:155770
   - 0x08011714 object_exitAttackState
   - 0x080D2986 sub_80D2986
   reproduce: python3 tools/asmcat.py 0x080FFF84
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary and mechanics are accurate: on entry when AttackElement is 0 it writes 4, then calls
-    sub_80D2986 with target object and vars, then sets StepTimer=0x1E. Subsequent calls decrement StepTimer
-    and at <=0 zero CurAnim (via r5) and call object_exitAttackState. The name ai_attackWaitStateTick
-    fits, though the function doesn''t merely ''wait 30 frames'' on first run—it actively launches the
-    attack—so ai_attackFireAndWaitState is more precise.; run wf investigate investigate-20261019-030611;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    and mechanics are accurate: on entry when AttackElement is 0 it writes 4, then calls sub_80D2986 with target
+    object and vars, then sets StepTimer=0x1E. Subsequent calls decrement StepTimer and at <=0 zero CurAnim (via
+    r5) and call object_exitAttackState. The name ai_attackWaitStateTick fits, though the function doesn''t merely
+    ''wait 30 frames'' on first run—it actively launches the attack—so ai_attackFireAndWaitState is more precise.;
+    run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackFireAndWaitState
-  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 1 2 3 31; beastsp_r4 1 2 3 31
   predictions:
   - when: '1'
@@ -84,15 +79,14 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 0
     round: 2
 open_questions:
-- what sub_80D2986 does (attack spawn vs direct damage) — its callers/summary would confirm the launched
-  attack type
+- what sub_80D2986 does (attack spawn vs direct damage) — its callers/summary would confirm the launched attack
+  type
 - which enemy/AI uses this handler and what element 4 corresponds to
 - why r5 points to the object base while r7 points to oAIAttackVars — the caller's frame layout is unseen
 - 'The summary and mechanics are accurate: on entry when AttackElement is 0 it writes 4, then calls sub_80D2986
-  with target object and vars, then sets StepTimer=0x1E. Subsequent calls decrement StepTimer and at <=0
-  zero CurAnim (via r5) and call object_exitAttackState. The name ai_attackWaitStateTick fits, though
-  the function doesn''t merely ''wait 30 frames'' on first run—it actively launches the attack—so ai_attackFireAndWaitState
-  is more precise.'
+  with target object and vars, then sets StepTimer=0x1E. Subsequent calls decrement StepTimer and at <=0 zero CurAnim
+  (via r5) and call object_exitAttackState. The name ai_attackWaitStateTick fits, though the function doesn''t merely
+  ''wait 30 frames'' on first run—it actively launches the attack—so ai_attackFireAndWaitState is more precise.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -105,11 +99,14 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state: on first entry fires the attack via sub_80D2986 (writing element 4),
-    sets StepTimer to 30, then on subsequent ticks decrements StepTimer and exits via object_exitAttackState
-    when it reaches 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state: on first entry fires the attack via sub_80D2986 (writing element 4), sets StepTimer to
+    30, then on subsequent ticks decrements StepTimer and exits via object_exitAttackState when it reaches 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FFF84

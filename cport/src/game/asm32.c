@@ -16966,9 +16966,9 @@ Next ai_pickRandomPanelExcludingSelf(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8112C80 ── */
+/* ── ai_dispatchQueuedAttackState_8112C80 ── */
 /*
- * sub_8112C80: Proposed name: ai_dispatchQueuedAttackState_8112C80. Dispatches an attack-related state byte to
+ * ai_dispatchQueuedAttackState_8112C80: Proposed name: ai_dispatchQueuedAttackState_8112C80. Dispatches an attack-related state byte to
  * one of four handlers, including the queued attack repeat tick and the countdown that spawns object 0x54.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -16976,7 +16976,7 @@ Next ai_pickRandomPanelExcludingSelf(void) {
  * THUMB, bn6f asm32.s:10592). Contract: inputs nz c v r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8112C80_typed) */
-static Next L_sub_8112C80(void) {
+static Next L_ai_dispatchQueuedAttackState_8112C80(void) {
 #define SAVE do { R0 = r0; R1 = r1; LR = lr; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r7 = R7, lr = LR;
@@ -17024,16 +17024,16 @@ static void sub_8112C80_typed(u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, u3
     cpu.c = flag_c;
     cpu.v = flag_v;
     u32 return_address = LR;
-    run(L_sub_8112C80);
+    run(L_ai_dispatchQueuedAttackState_8112C80);
     LR = return_address;
 }
 
 /*
- * sub_8112C80(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
+ * ai_dispatchQueuedAttackState_8112C80(r2 = a2, r3 = a3, r4 = a4, r5 = a5, r6 = a6, r7 = a7, r8 = a8, r9 = a9, r11 = a11, r12 = a12,
  * flag nz = flag_nz, flag c = flag_c, flag v = flag_v) -> nothing. The lifted body has set cpu.ret, so the
  * adapter returns DONE.
  */
-Next sub_8112C80(void) {
+Next ai_dispatchQueuedAttackState_8112C80(void) {
     sub_8112C80_typed(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12, cpu.nz, cpu.c, cpu.v);
     return DONE;
 }
@@ -32957,8 +32957,8 @@ Next dispatchStateHandler_81179AE(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81179E0 ── */
-/* sub_81179E0: a bare register save/restore and return. The original pushes
+/* ── sub_81179E0_noOpStateHandler_81179E0 ── */
+/* sub_81179E0_noOpStateHandler_81179E0: a bare register save/restore and return. The original pushes
  * r4-r7 and lr, then pops them again, so every saved register already holds
  * its entry value and the only effect is the return to the caller.
  * The push/pop traffic is not reproduced. */
@@ -32966,8 +32966,8 @@ static void restore_saved_registers(void) {
     /* Nothing to do: r4-r7 are unchanged, so the net effect is the return. */
 }
 
-/* sub_81179E0: push {r4-r7,lr} / pop {r4-r7,pc} -> return to lr */
-Next sub_81179E0(void) {
+/* sub_81179E0_noOpStateHandler_81179E0: push {r4-r7,lr} / pop {r4-r7,pc} -> return to lr */
+Next sub_81179E0_noOpStateHandler_81179E0(void) {
     restore_saved_registers();
     RETURN_TO_CALLER();
 }

@@ -4,51 +4,50 @@ kind: function
 previous_names:
 - sub_8014BEE
 status: confirmed
-summary: 'Transformation-intro step (attack step 8): on its first frame it records the new form, loads
-  a sprite and runs setup, and plays sounds 0x8D and 0x77. It then counts a 10-frame timer down and, when
-  it runs out, starts the turn-open processing and moves to step 0xC.'
-interface: 'void battle_runTransformationIntroStep(u32 r5 /* battle object */, u32 r7 /* AIAttackVars
-  */) : r5 r7 -> [r5 r10]'
-details: 'Two-phase state machine keyed on oAIAttackVars_Unk_01 (r7 = the action''s AIAttackVars work
-  area). Phase 0 (Unk_01 == 0): zeroes oBattleObject_RelatedObject1Ptr and oAIData_Unk_68; reads NaviStats
-  NaviIndex (0x29) and Transformation (0x2C) via GetBattleNaviStatsByte_AllianceFromBattleObject (NaviIndex
-  fed with sub_801595E(alliance) through chip_class_lookup_800FC9E); loads sprite resource 0x80 (sprite_load/sprite_loadAnimationData/sprite_hasShadow),
-  sets animation, flip, forces white palette, recomputes pixel coords; stores the new Transformation value
-  into NaviStats byte 0x2C (SetBattleNaviStatsByte_AllianceFromBattleObject); if it is in 1..0x18, writes
-  it as the object''s text/name id (battle_setObjectTextId_8015B22) and dispatches one of 24 per-form
-  handlers via sub_8011268; plays two sound effects (SFX 0x8D and SOUND_LOG_IN_77); sets Unk_01 = 4 and
-  arms oAIAttackVars_Unk_10 = 0xA. Phase 1: decrements Unk_10 each frame and returns while it stays positive;
-  at 0 it calls battle_beginTurnOpenProcess_80144C0 and sub_80143A6, writes 0x80 into player NaviStats
-  byte 0x0E (battle_setPlayerNaviStatsField0E_8015BEC), clears the object''s invulnerability timer (object_clearInvulnerableTime),
-  and stores 0xC into oAIAttackVars_Unk_00 (the next step for the dispatcher).
+summary: 'Transformation-intro step (attack step 8): on its first frame it records the new form, loads a sprite
+  and runs setup, and plays sounds 0x8D and 0x77. It then counts a 10-frame timer down and, when it runs out, starts
+  the turn-open processing and moves to step 0xC.'
+interface: 'void battle_runTransformationIntroStep(u32 r5 /* battle object */, u32 r7 /* AIAttackVars */) : r5 r7
+  -> [r5 r10]'
+details: 'Two-phase state machine keyed on oAIAttackVars_Unk_01 (r7 = the action''s AIAttackVars work area). Phase
+  0 (Unk_01 == 0): zeroes oBattleObject_RelatedObject1Ptr and oAIData_Unk_68; reads NaviStats NaviIndex (0x29) and
+  Transformation (0x2C) via GetBattleNaviStatsByte_AllianceFromBattleObject (NaviIndex fed with sub_801595E(alliance)
+  through chip_class_lookup_800FC9E); loads sprite resource 0x80 (sprite_load/sprite_loadAnimationData/sprite_hasShadow),
+  sets animation, flip, forces white palette, recomputes pixel coords; stores the new Transformation value into
+  NaviStats byte 0x2C (SetBattleNaviStatsByte_AllianceFromBattleObject); if it is in 1..0x18, writes it as the object''s
+  text/name id (battle_setObjectTextId_8015B22) and dispatches one of 24 per-form handlers via sub_8011268; plays
+  two sound effects (SFX 0x8D and SOUND_LOG_IN_77); sets Unk_01 = 4 and arms oAIAttackVars_Unk_10 = 0xA. Phase 1:
+  decrements Unk_10 each frame and returns while it stays positive; at 0 it calls battle_beginTurnOpenProcess_80144C0
+  and sub_80143A6, writes 0x80 into player NaviStats byte 0x0E (battle_setPlayerNaviStatsField0E_8015BEC), clears
+  the object''s invulnerability timer (object_clearInvulnerableTime), and stores 0xC into oAIAttackVars_Unk_00 (the
+  next step for the dispatcher).
 
 
-  The summary before the check on recorded calls (2026-12-25): Transformation-intro step for the player
-  navi (state 2 of the off_8014AB4 step table): sets up the new form''s sprite/name/per-form init, plays
-  the log-in SFX, then after a 10-frame countdown hands off to the turn-open processing.
+  The summary before the check on recorded calls (2026-12-25): Transformation-intro step for the player navi (state
+  2 of the off_8014AB4 step table): sets up the new form''s sprite/name/per-form init, plays the log-in SFX, then
+  after a 10-frame countdown hands off to the turn-open processing.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: (log-in) as the name of sound
-  0x77; that the loaded sprite and setup are the new form''s.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: (log-in) as the name of sound 0x77;
+  that the loaded sprite and setup are the new form''s.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the Unk_01 phase split, the NaviStats 0x29/0x2C reads with the 1..0x18
-    range check before battle_setObjectTextId_8015B22 and the sub_8011268 dispatch, the two PlaySoundEffect
-    calls, the Unk_10 countdown, and the battle_beginTurnOpenProcess_80144C0 tail.'
+  detail: 'Body read line by line: the Unk_01 phase split, the NaviStats 0x29/0x2C reads with the 1..0x18 range
+    check before battle_setObjectTextId_8015B22 and the sub_8011268 dispatch, the two PlaySoundEffect calls, the
+    Unk_10 countdown, and the battle_beginTurnOpenProcess_80144C0 tail.'
   refs:
   - bn6f/asm/asm00_2.s
-  reproduce: 'awk ''/battle_runTransformationIntroStep_8014BEE:/{f=1} f{print} f&&/thumb_func_end/{exit}''
-    bn6f/asm/asm00_2.s
+  reproduce: 'awk ''/battle_runTransformationIntroStep_8014BEE:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm00_2.s
 
     '
   result: the body read as described above
 - method: caller-analysis
   date: '2026-10-14'
-  detail: State-2 entry of the 4-state step table off_8014AB4 (bn6f/asm/asm00_2.s:13569); captured exits
-    show r0 counting 9,8,7... (the Unk_10 countdown).
+  detail: State-2 entry of the 4-state step table off_8014AB4 (bn6f/asm/asm00_2.s:13569); captured exits show r0
+    counting 9,8,7... (the Unk_10 countdown).
   reproduce: 'grep -n ''battle_runTransformationIntroStep_8014BEE+1'' bn6f/asm/asm00_2.s
 
     '
@@ -62,19 +61,18 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runTransformationIntroStep_8014BEE
-  result: 10 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 10; beastsp_r5 2 10; beastsp_r6 1; scn_r4_boss1 1 10; scn_w4b_bxa_dustf3 1 2 10
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(battle_dispatchDetachRelatedObject_8011384) >= 1 and calls(dispatchMode_8011268) >= 1
-      and after(AIAttackVars(r7).AttackElement) == 4
+    then: calls(battle_dispatchDetachRelatedObject_8011384) >= 1 and calls(dispatchMode_8011268) >= 1 and after(AIAttackVars(r7).AttackElement)
+      == 4
     round: 2
   - when: '1'
     then: AIData(BattleObject(r5).AIDataPtr).ActorType == 2
@@ -110,8 +108,8 @@ related:
 - battle_beginTurnOpenProcess_80144C0
 - battle_setObjectTextId_8015B22
 open_questions:
-- Which of the 24 per-form handlers sub_8011268 dispatches to corresponds to which transformation (BeastOut
-  forms, CrossFusion).
+- Which of the 24 per-form handlers sub_8011268 dispatches to corresponds to which transformation (BeastOut forms,
+  CrossFusion).
 sources:
 - discovery session 2026-10-14 (outside model hyper/glm-5.3-flash, build/repro/discover)
 changes:
@@ -124,9 +122,13 @@ changes:
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Transformation-intro step for the player navi (state 2 of the off_8014AB4 step table):
-    sets up the new form''s sprite/name/per-form init, plays the log-in SFX, then after a 10-frame countdown
-    hands off to the turn-open processing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Transformation-intro step for the player navi (state 2 of the off_8014AB4 step table): sets up the new
+    form''s sprite/name/per-form init, plays the log-in SFX, then after a 10-frame countdown hands off to the turn-open
+    processing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

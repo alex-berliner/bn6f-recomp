@@ -2,17 +2,15 @@ name: internet_tickAlertSoundTimer
 address: '0x08033D88'
 kind: function
 status: confirmed
-summary: Counts down, one step per call, the repeat timer (byte 7 of the structure in r5) that paces the
-  Internet overworld's alert sound. When the count runs out it plays SFX 0x9A and reloads the timer with
-  0x60.
-interface: (r5 = UI/state struct, r0 unused on entry) -> r0 = scratch/return of PlaySoundEffect; no meaningful
-  flags; field [r5,#7] is the countdown byte
-details: 'Reads the byte at [r5,#7], subtracts 1, and branches back to store it if still positive. When
-  the counter expires (<= 0), it plays sound effect 0x9A through PlaySoundEffect and reloads the counter
-  with 0x60 (96 frames, about 1.6 s), so the sound repeats at a fixed interval as long as this is called
-  every frame. r5 points to a struct whose field 7 holds the countdown, likely the Internet HUD state
-  used by the caller. Storing the reload with strb means the timer is a single byte and wraps naturally
-  if it were ever loaded at 0 into an expired state again.
+summary: Counts down, one step per call, the repeat timer (byte 7 of the structure in r5) that paces the Internet
+  overworld's alert sound. When the count runs out it plays SFX 0x9A and reloads the timer with 0x60.
+interface: (r5 = UI/state struct, r0 unused on entry) -> r0 = scratch/return of PlaySoundEffect; no meaningful flags;
+  field [r5,#7] is the countdown byte
+details: 'Reads the byte at [r5,#7], subtracts 1, and branches back to store it if still positive. When the counter
+  expires (<= 0), it plays sound effect 0x9A through PlaySoundEffect and reloads the counter with 0x60 (96 frames,
+  about 1.6 s), so the sound repeats at a fixed interval as long as this is called every frame. r5 points to a struct
+  whose field 7 holds the countdown, likely the Internet HUD state used by the caller. Storing the reload with strb
+  means the timer is a single byte and wraps naturally if it were ever loaded at 0 into an expired state again.
 
 
   The summary before the check on recorded calls (2026-12-25): Decrements a repeating timer in the Internet-overworld
@@ -22,29 +20,29 @@ details: 'Reads the byte at [r5,#7], subtracts 1, and branches back to store it 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#7]; sub r0,#1; bgt loc_8033D9C — classic countdown-tick pattern on a state byte;
-    mov r0,#0x9a; bl PlaySoundEffect — fixed SFX played on expiry; mov r0,#0x60; strb r0,[r5,#7] — timer
-    reloads to 96 frames for a self-repeating beep; caller 0x08033B46 internet_redrawOverworldUi — runs
-    alongside the Internet HUD redraw, so r5 is the overworld-UI state; second caller 0x08033B30 wraps
-    the same tick, consistent with a per-frame update hook
+  detail: ldrb r0,[r5,#7]; sub r0,#1; bgt loc_8033D9C — classic countdown-tick pattern on a state byte; mov r0,#0x9a;
+    bl PlaySoundEffect — fixed SFX played on expiry; mov r0,#0x60; strb r0,[r5,#7] — timer reloads to 96 frames
+    for a self-repeating beep; caller 0x08033B46 internet_redrawOverworldUi — runs alongside the Internet HUD redraw,
+    so r5 is the overworld-UI state; second caller 0x08033B30 wraps the same tick, consistent with a per-frame update
+    hook
   refs:
   - bn6f/asm/asm03_1_0.s:753
   - 0x08033B46 internet_redrawOverworldUi
   - 0x08033B30 sub_8033B30
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x08033D88
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check internet_tickAlertSoundTimer
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3; beastsp_r2b 63
   predictions:
   - when: u8(r5 + 7) > 1
@@ -63,8 +61,8 @@ coverage:
 - beastsp
 open_questions:
 - what SFX 0x9A actually is (would identify whether this is an alarm, low-HP beep, or ambience tick)
-- what the rest of the struct at r5 holds and which HUD condition enables the timer (a caller showing
-  the enable path would pin the meaning)
+- what the rest of the struct at r5 holds and which HUD condition enables the timer (a caller showing the enable
+  path would pin the meaning)
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -77,10 +75,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Decrements a repeating timer in the Internet-overworld UI state and plays SFX 0x9A (then
-    reloads the timer) each time it reaches zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Decrements a repeating timer in the Internet-overworld UI state and plays SFX 0x9A (then reloads the timer)
+    each time it reaches zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8033D88

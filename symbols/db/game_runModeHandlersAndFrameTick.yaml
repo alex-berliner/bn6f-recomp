@@ -2,25 +2,24 @@ name: game_runModeHandlersAndFrameTick
 address: '0x08138348'
 kind: function
 status: confirmed
-summary: 'Per-frame driver of a scene: calls a handler picked by the table offset in the byte at r5+1
-  (0, 4, 8 or 0xC) and, when the byte at r5+9 is nonzero and the byte at r5 stays 4, calls handlers 16
-  times in all. It then runs the entity updates, the battle EStruct sprite updates and the overworld per-frame
-  update and render once.'
-interface: (r5 = game-state struct base, read-only here) -> r0 clobbered; runs mode handler table[[r5+1]]
-  up to r7 iterations (1 normally, 0x10 if byte[r5+9]!=0, aborting if byte[r5]==4), then calls entity_runAllUpdateHandlers,
+summary: 'Per-frame driver of a scene: calls a handler picked by the table offset in the byte at r5+1 (0, 4, 8 or
+  0xC) and, when the byte at r5+9 is nonzero and the byte at r5 stays 4, calls handlers 16 times in all. It then
+  runs the entity updates, the battle EStruct sprite updates and the overworld per-frame update and render once.'
+interface: (r5 = game-state struct base, read-only here) -> r0 clobbered; runs mode handler table[[r5+1]] up to
+  r7 iterations (1 normally, 0x10 if byte[r5+9]!=0, aborting if byte[r5]==4), then calls entity_runAllUpdateHandlers,
   battle_updateEStructSprites, ow_perFrameUpdateAndRender; returns void
-details: 'r5 is a global state struct: offset +1 selects one of four handler routines from off_813837C
-  (sub_813838C, sub_81383C4, sub_81383F4, sub_8138700) and offset +9 acts as a repeat/speed multiplier
-  of 16 for that handler, while offset +0 == 4 breaks the repeat loop early. Each iteration calls the
-  handler with lr=pc/bx (Thumb→Thumb). After the loop, regardless of how many iterations ran, the standard
-  per-frame pipeline runs exactly once: all 15 entity update handlers, the eStruct sprite/anim/palette
-  pass, and the full overworld update+render. The 16x repeat suggests the mode handler is a sub-tick (e.g.
-  dialogue/transition stepping) that can run multiple times per rendered frame.
+details: 'r5 is a global state struct: offset +1 selects one of four handler routines from off_813837C (sub_813838C,
+  sub_81383C4, sub_81383F4, sub_8138700) and offset +9 acts as a repeat/speed multiplier of 16 for that handler,
+  while offset +0 == 4 breaks the repeat loop early. Each iteration calls the handler with lr=pc/bx (Thumb→Thumb).
+  After the loop, regardless of how many iterations ran, the standard per-frame pipeline runs exactly once: all
+  15 entity update handlers, the eStruct sprite/anim/palette pass, and the full overworld update+render. The 16x
+  repeat suggests the mode handler is a sub-tick (e.g. dialogue/transition stepping) that can run multiple times
+  per rendered frame.
 
 
-  The summary before the check on recorded calls (2026-12-25): Top-level frame driver: runs the current
-  game-mode handler selected by a state byte (once, or 16 times when a flag byte is set), early-exits
-  on a state value of 4, then ticks entities, battle sprites and the overworld pipeline once.
+  The summary before the check on recorded calls (2026-12-25): Top-level frame driver: runs the current game-mode
+  handler selected by a state byte (once, or 16 times when a flag byte is set), early-exits on a state value of
+  4, then ticks entities, battle sprites and the overworld pipeline once.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: offset 8 selects game_dispatchStepThenSubstep_81383F4;
@@ -30,31 +29,29 @@ details: 'r5 is a global state struct: offset +1 selects one of four handler rou
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_8138354: ldrb r1,[r5,#1]; ldr r0,[r0,r1]; bx r0 — handler dispatch table indexed by state
-    byte +1; mov r7,#1 vs #0x10 from ldrb r0,[r5,#9] — flag byte +9 controls 1 vs 16 handler iterations;
-    cmp r0,#4 on ldrb r0,[r5] — byte +0==4 exits the handler loop before the frame pipeline; bl entity_runAllUpdateHandlers_80465BC
-    / battle_updateEStructSprites_80465F8 / ow_perFrameUpdateAndRender — fixed single per-frame pipeline
-    after dispatch'
+  detail: 'loc_8138354: ldrb r1,[r5,#1]; ldr r0,[r0,r1]; bx r0 — handler dispatch table indexed by state byte +1;
+    mov r7,#1 vs #0x10 from ldrb r0,[r5,#9] — flag byte +9 controls 1 vs 16 handler iterations; cmp r0,#4 on ldrb
+    r0,[r5] — byte +0==4 exits the handler loop before the frame pipeline; bl entity_runAllUpdateHandlers_80465BC
+    / battle_updateEStructSprites_80465F8 / ow_perFrameUpdateAndRender — fixed single per-frame pipeline after dispatch'
   refs:
   - bn6f/asm/asm36.s:17205
   - 0x080465F8 battle_updateEStructSprites_80465F8
   - 0x080465BC entity_runAllUpdateHandlers_80465BC
   - 0x08138848 ow_perFrameUpdateAndRender
   reproduce: python3 tools/asmcat.py 0x08138348
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check game_runModeHandlersAndFrameTick
-  result: 8 predictions held on every call that met their condition (21 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 2 121 122 186 187 9714 9715 9746 9747; beastsp_r2b 1 2 121 122 186 187 9714 9715
-    9746 9747 9811
+  result: 8 predictions held on every call that met their condition (21 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 121 122 186 187 9714 9715 9746 9747; beastsp_r2b 1 2 121 122 186 187 9714 9715 9746 9747
+    9811
   predictions:
   - when: u8(r5 + 1) == 0 and u8(r5 + 9) == 0
     then: calls(t4_delayedScreenScrollFade) == 1 and calls(game_dispatchStepThenSubstep_81383F4) == 0
@@ -83,12 +80,11 @@ evidence:
     then: calls(ow_perFrameUpdateAndRender) == 1
     round: 2
 open_questions:
-- What the four mode handlers at sub_813838C/sub_81383C4/sub_81383F4/sub_8138700 do (which game modes/phases
-  byte +1 selects)
-- Exact meaning of byte +9 (why 16 repeats — fast-forward, input-lag catch-up, or a sub-tick counter)
-  and byte +0 value 4
-- Who sets r5 and where this is called from (no caller known); whether the same driver is reused outside
-  the overworld
+- What the four mode handlers at sub_813838C/sub_81383C4/sub_81383F4/sub_8138700 do (which game modes/phases byte
+  +1 selects)
+- Exact meaning of byte +9 (why 16 repeats — fast-forward, input-lag catch-up, or a sub-tick counter) and byte +0
+  value 4
+- Who sets r5 and where this is called from (no caller known); whether the same driver is reused outside the overworld
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -101,11 +97,15 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Top-level frame driver: runs the current game-mode handler selected by a state byte (once,
-    or 16 times when a flag byte is set), early-exits on a state value of 4, then ticks entities, battle
-    sprites and the overworld pipeline once.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Top-level frame driver: runs the current game-mode handler selected by a state byte (once, or 16 times
+    when a flag byte is set), early-exits on a state value of 4, then ticks entities, battle sprites and the overworld
+    pipeline once.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138348

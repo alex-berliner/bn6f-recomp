@@ -2,53 +2,52 @@ name: battle_objectGroundShakeUpdate
 address: '0x080BF8DA'
 kind: function
 status: confirmed
-summary: 'Attack phase of a battle object: it counts frames, plays sound 0x12B every 16 frames and spawns
-  panel-pattern attacks 0, 1 and 2 at frames 0, 8 and 16.'
+summary: 'Attack phase of a battle object: it counts frames, plays sound 0x12B every 16 frames and spawns panel-pattern
+  attacks 0, 1 and 2 at frames 0, 8 and 16.'
 interface: (r5 = battle object, no args in r0) -> void; on completion writes phase 8 into oBattleObject_CurPhaseAndPhaseInitialized
 details: 'On first entry it resets Timer/Timer2, plays the object''s animation index 2 via battle_setObjectAnim,
   triggers a camera shake (magnitude 2, duration 0x6A) via camera_initShakeEffect_80302a8, and sets PhaseInitialized=4.
-  While active it plays sound effect 0x12B every time Timer2 wraps (every 16 frames), and at Timer==0/8/16
-  calls sub_80BFD02 with r0=0/1/2 and r1=0x5A — three evenly spaced events, likely spawning debris or
-  impact effects. After Timer exceeds 0x6A (matching the camera shake duration) the object''s phase is
-  advanced to 8. r5 holds the battle object pointer per the engine''s update-handler convention.
+  While active it plays sound effect 0x12B every time Timer2 wraps (every 16 frames), and at Timer==0/8/16 calls
+  sub_80BFD02 with r0=0/1/2 and r1=0x5A — three evenly spaced events, likely spawning debris or impact effects.
+  After Timer exceeds 0x6A (matching the camera shake duration) the object''s phase is advanced to 8. r5 holds the
+  battle object pointer per the engine''s update-handler convention.
 
 
-  The summary before the check on recorded calls (2026-12-25): Phase-update handler for a battle object
-  that shakes the camera, loops a rumble sound effect, and periodically calls a helper for ~0x6A frames
-  before advancing the phase.
+  The summary before the check on recorded calls (2026-12-25): Phase-update handler for a battle object that shakes
+  the camera, loops a rumble sound effect, and periodically calls a helper for ~0x6A frames before advancing the
+  phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Ground-shake (no held prediction
-  tests a shake); rumble (the nature of sound 0x12B); Once its frame counter exceeds 0x6A it advances
-  to phase 8.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Ground-shake (no held prediction tests
+  a shake); rumble (the nature of sound 0x12B); Once its frame counter exceeds 0x6A it advances to phase 8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr [r5,#oBattleObject_ExtraVars] + battle_setObjectAnim(anim=2) runs an object animation once
-    on entry; camera_initShakeEffect_80302a8(2, 0x6A) matches the phase's total frame count (0x5A+0x10=0x6A);
-    PlaySoundEffect(0x2C+0xFF=0x12B) whenever Timer2==0, and Timer2 wraps every 0x10 frames, giving a
-    repeating rumble; sub_80BFD02(0/1/2, 0x5A) called at Timer==0, 8, 16 — three periodic spawns/effects;
-    Timer>0x6A writes 8 to oBattleObject_CurPhaseAndPhaseInitialized, advancing to the next phase
+  detail: ldr [r5,#oBattleObject_ExtraVars] + battle_setObjectAnim(anim=2) runs an object animation once on entry;
+    camera_initShakeEffect_80302a8(2, 0x6A) matches the phase's total frame count (0x5A+0x10=0x6A); PlaySoundEffect(0x2C+0xFF=0x12B)
+    whenever Timer2==0, and Timer2 wraps every 0x10 frames, giving a repeating rumble; sub_80BFD02(0/1/2, 0x5A)
+    called at Timer==0, 8, 16 — three periodic spawns/effects; Timer>0x6A writes 8 to oBattleObject_CurPhaseAndPhaseInitialized,
+    advancing to the next phase
   refs:
   - bn6f/asm/asm31.s:16331
   - 0x080005CC PlaySoundEffect
   - 0x080B8E70 battle_setObjectAnim
   - 0x080302A8 camera_initShakeEffect_80302a8
   reproduce: python3 tools/asmcat.py 0x080BF8DA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectGroundShakeUpdate
-  result: 6 predictions held on every call that met their condition (20 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (20 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 9 16 17 32 33 49 107; scn_w4b_r9_c111 1 2 3 9 16 17 32 33 49 107
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
@@ -86,10 +85,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Phase-update handler for a battle object that shakes the camera, loops a rumble sound
-    effect, and periodically calls a helper for ~0x6A frames before advancing the phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Phase-update handler for a battle object that shakes the camera, loops a rumble sound effect, and periodically
+    calls a helper for ~0x6A frames before advancing the phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF8DA

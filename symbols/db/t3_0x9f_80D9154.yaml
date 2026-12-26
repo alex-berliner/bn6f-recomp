@@ -2,50 +2,47 @@ name: t3_0x9f_80D9154
 address: '0x080D9154'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a panel-bound battle object: CurState 0 runs the panel spawn
-  init, 4 runs its tick update (battleObject_tickPanelBoundUpdate_80D91C8) and 8 destroys it. After the
-  state routine it steps the sprite with object_updateSpritePaused.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object that also steps its sprite every frame: state 0 runs the panel spawn init, state 1 runs
-  sub_80D91C8, state 2 destroys the object.
+summary: 'Per-frame state dispatcher for a panel-bound battle object: CurState 0 runs the panel spawn init, 4 runs
+  its tick update (battleObject_tickPanelBoundUpdate_80D91C8) and 8 destroys it. After the state routine it steps
+  the sprite with object_updateSpritePaused.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object
+  that also steps its sprite every frame: state 0 runs the panel spawn init, state 1 runs sub_80D91C8, state 2 destroys
+  the object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The same state-indexed handler table pattern as the neighbouring routine is used. After the
-    handler returns, object_updateSpritePaused is called unconditionally, so the sprite advances on every
-    frame regardless of the state.
+  detail: The same state-indexed handler table pattern as the neighbouring routine is used. After the handler returns,
+    object_updateSpritePaused is called unconditionally, so the sprite advances on every frame regardless of the
+    state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: spawn_initPanelObject is described as a spawned-object initializer that places the object on
-    a panel and sets its sprite and update state, which fits state 0. object_genericDestroy fits state
-    2 as a teardown.
+  detail: spawn_initPanelObject is described as a spawned-object initializer that places the object on a panel and
+    sets its sprite and update state, which fits state 0. object_genericDestroy fits state 2 as a teardown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9f_80D9154' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused,
-    which fits the unconditional sprite step after dispatch.
+  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused, which
+    fits the unconditional sprite step after dispatch.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x9f_80D9154
-  result: 4 predictions held on every call that met their condition (18 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1 2 58 59 70; beastsp_r9 1 2 3; scn_battles1_virus2 1 2 81; scn_st_r11_ke 1 2 81;
-    scn_w4b_r9_c122 1 2 3 184
+  result: 4 predictions held on every call that met their condition (18 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 58 59 70; beastsp_r9 1 2 3; scn_battles1_virus2 1 2 81; scn_st_r11_ke 1 2 81; scn_w4b_r9_c122
+    1 2 3 184
   predictions:
   - when: '1'
     then: calls(spawn_initPanelObject) == (1 if BattleObject(r5).CurState == 0 else 0)
     round: 2
   - when: '1'
-    then: calls(battleObject_tickPanelBoundUpdate_80D91C8) == (1 if BattleObject(r5).CurState == 4 else
-      0)
+    then: calls(battleObject_tickPanelBoundUpdate_80D91C8) == (1 if BattleObject(r5).CurState == 4 else 0)
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_genericDestroy) == 1
@@ -54,11 +51,11 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- What sub_80D91C8 does, and which object type this table belongs to. The caller's description does not
-  match a dispatcher, so it is not a reliable source here.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''state
-  1'' and ''state 2'' are not the CurState values: CurState is used unscaled as a byte offset into a word
-  table, so sub_80D91C8 runs at CurState 4 and the destroy at CurState 8'
+- What sub_80D91C8 does, and which object type this table belongs to. The caller's description does not match a
+  dispatcher, so it is not a reliable source here.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''state 1'' and
+  ''state 2'' are not the CurState values: CurState is used unscaled as a byte offset into a word table, so sub_80D91C8
+  runs at CurState 4 and the destroy at CurState 8'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,8 +68,12 @@ changes:
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object that also steps its sprite every frame:
-    state 0 runs the panel spawn init, state 1 runs sub_80D91C8, state 2 destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object that also steps its sprite every frame: state 0 runs the
+    panel spawn init, state 1 runs sub_80D91C8, state 2 destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

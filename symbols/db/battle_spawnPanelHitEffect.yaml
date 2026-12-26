@@ -2,32 +2,29 @@ name: battle_spawnPanelHitEffect
 address: '0x0810E746'
 kind: function
 status: confirmed
-summary: Spawns battle effect 0x15 at the panel column and row given in r0 and r1, converted to coordinates
-  at height 0, with the effect's variant chosen by the Alliance XOR DirectionFlip of the object in r5.
-interface: (r0 = panel column, r1 = panel row, r5 = battle object) -> r0 = spawned effect object pointer
-  (via callee)
+summary: Spawns battle effect 0x15 at the panel column and row given in r0 and r1, converted to coordinates at height
+  0, with the effect's variant chosen by the Alliance XOR DirectionFlip of the object in r5.
+interface: (r0 = panel column, r1 = panel row, r5 = battle object) -> r0 = spawned effect object pointer (via callee)
 details: 'Takes a panel column/row in r0/r1 from the caller and the battle object in r5. It computes (oBattleObject_Alliance
-  XOR oBattleObject_DirectionFlip) << 8 and saves it, calls object_getCoordinatesForPanels to turn the
-  column/row into 16.16 fixed-point pixel coordinates, then calls the type-4 effect-object spawner with
-  x in r1, y in r2, r3 = 0, and the effect parameter formed as 0x15 | ((alliance^directionFlip) << 8)
-  in r4/r0. Effect 0x15 with this side/direction-encoding prefix is the standard panel hit/spark effect
-  used by attack code; the XOR of alliance and direction flip encodes which of the four effect variants
-  to show.
+  XOR oBattleObject_DirectionFlip) << 8 and saves it, calls object_getCoordinatesForPanels to turn the column/row
+  into 16.16 fixed-point pixel coordinates, then calls the type-4 effect-object spawner with x in r1, y in r2, r3
+  = 0, and the effect parameter formed as 0x15 | ((alliance^directionFlip) << 8) in r4/r0. Effect 0x15 with this
+  side/direction-encoding prefix is the standard panel hit/spark effect used by attack code; the XOR of alliance
+  and direction flip encodes which of the four effect variants to show.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a battle effect (type 0x15 plus
-  an alliance/facing variant) at the panel position of the object in r5, converting the callers'' panel
-  column/row to screen pixels.
+  The summary before the check on recorded calls (2026-12-25): Spawns a battle effect (type 0x15 plus an alliance/facing
+  variant) at the panel position of the object in r5, converting the callers'' panel column/row to screen pixels.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_Alliance] / eor with oBattleObject_DirectionFlip, lsl #8: variant
-    bits come from the object''s side and facing; bl object_getCoordinatesForPanels: caller args are panel
-    column/row converted to pixel x/y; ldr r4, =0x15; orr r4, r0: base effect id 0x15 ORed with the shifted
-    variant bits; bl spawn_t1_0x0_EffectObject: spawns the type-4 effect object at those coordinates;
-    Called from sub_810E5B0 and sub_810E6F6, executed during battlesweep routes (attack-processing context)'
+  detail: 'ldrb r0,[r5,#oBattleObject_Alliance] / eor with oBattleObject_DirectionFlip, lsl #8: variant bits come
+    from the object''s side and facing; bl object_getCoordinatesForPanels: caller args are panel column/row converted
+    to pixel x/y; ldr r4, =0x15; orr r4, r0: base effect id 0x15 ORed with the shifted variant bits; bl spawn_t1_0x0_EffectObject:
+    spawns the type-4 effect object at those coordinates; Called from sub_810E5B0 and sub_810E6F6, executed during
+    battlesweep routes (attack-processing context)'
   refs:
   - bn6f/asm/asm32.s:1690
   - 0x0810E5B0 sub_810E5B0
@@ -35,18 +32,17 @@ evidence:
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x0810E746
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnPanelHitEffect
-  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus2 1 2
   predictions:
   - when: '1'
@@ -76,9 +72,9 @@ open_questions:
 - 'Exact meaning of effect 0x15 (which visual: buster hit, contact spark, etc.) not confirmed from code'
 - Whether the spawned-object pointer in r0 is consumed by the callers
 - The exact field layout of the type-4 effect object and how the <<8 variant bits map to its variant field
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The effect
-  is not placed at the r5 object''s panel: the position comes from the column/row the caller passes in
-  r0/r1. r5 supplies only Alliance XOR DirectionFlip for the variant'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The effect is not
+  placed at the r5 object''s panel: the position comes from the column/row the caller passes in r0/r1. r5 supplies
+  only Alliance XOR DirectionFlip for the variant'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -91,10 +87,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a battle effect (type 0x15 plus an alliance/facing variant) at the panel position
-    of the object in r5, converting the callers'' panel column/row to screen pixels.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a battle effect (type 0x15 plus an alliance/facing variant) at the panel position of the object
+    in r5, converting the callers'' panel column/row to screen pixels.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E746

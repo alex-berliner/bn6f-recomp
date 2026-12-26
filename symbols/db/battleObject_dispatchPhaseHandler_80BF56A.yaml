@@ -2,9 +2,9 @@ name: battleObject_dispatchPhaseHandler_80BF56A
 address: '0x080BF56A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase of a battle
-  object''s attack by CurPhase: 0 chases toward an enemy panel, 4 updates the falling impact, and 8 waits
-  60 frames and then destroys the object.'
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase of a battle object''s
+  attack by CurPhase: 0 chases toward an enemy panel, 4 updates the falling impact, and 8 waits 60 frames and then
+  destroys the object.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchPhaseHandler_80BF56A.
   Runs the current phase handler of a battle object by indexing a three-entry phase table with CurPhase.
 
@@ -12,16 +12,16 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF56A(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchObjectActionUpdate is the state-update dispatcher that calls this function, which
-    fits a per-frame dispatch step.
+  detail: battle_dispatchObjectActionUpdate is the state-update dispatcher that calls this function, which fits
+    a per-frame dispatch step.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF56A|battleObject_dispatchPhaseHandler_80BF56A'
@@ -29,26 +29,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads oBattleObject_CurPhase as a byte offset, reads a handler address from a table
-    at off_80BF57C, and calls it through mov lr, pc and bx r1.
+  detail: The code loads oBattleObject_CurPhase as a byte offset, reads a handler address from a table at off_80BF57C,
+    and calls it through mov lr, pc and bx r1.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The table holds the chase, falling impact and wait-then-destroy phase handlers, so the function
-    selects the phase behaviour of a battle object.
+  detail: The table holds the chase, falling impact and wait-then-destroy phase handlers, so the function selects
+    the phase behaviour of a battle object.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchPhaseHandler_80BF56A
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 11 12 27 28; scn_w4b_r9_c111 1 2 11 12 27 28
   predictions:
   - when: '1'
@@ -66,8 +65,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact game-level name of the phase table is not in the context, so the name describes the dispatch
-  only.
+- The exact game-level name of the phase table is not in the context, so the name describes the dispatch only.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -80,10 +78,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase handler
-    of a battle object by indexing a three-entry phase table with CurPhase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase handler of a battle object
+    by indexing a three-entry phase table with CurPhase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF56A

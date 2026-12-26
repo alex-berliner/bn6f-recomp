@@ -2,36 +2,36 @@ name: chipPanel_drawNumberDigits_8119594
 address: '0x08119594'
 kind: function
 status: confirmed
-summary: 'Proposed name: chipPanel_drawNumberDigits_8119594. Draws a number into a number buffer: it clears
-  0xC0 bytes at r1+0x8C0, then copies one 0x40-byte glyph for each decimal (packed BCD) digit of r0, the
-  ones digit to r1+0x980 and each higher digit 0x40 lower. The special value 0xAAAA draws three copies
-  of the same placeholder glyph.'
-interface: (r0 = value to render (0xAAAA = special marker), r1 = panel buffer base) -> writes up to 3
-  glyph tiles at r1+0x8C0..0x980; r0/r1 clobbered, void
-details: 'Zero-fills a 0xC0-byte region at r1+0x8C0 (3 glyph slots of 0x40 bytes). If the value is the
-  marker 0xAAAA it is kept raw with a fixed digit count of 3; otherwise memory_bcdConvert packs it into
-  BCD and countHexDigits_8000C5C gives the digit count. Each iteration takes the low nibble as a digit
-  index, multiplies by 0x40 into the glyph table at 0x86E411C, and CopyByEightWords copies one 0x40-byte
-  glyph to r7, decrementing r7 so digits fill right-to-left, leaving unused slots zeroed.
+summary: 'Proposed name: chipPanel_drawNumberDigits_8119594. Draws a number into a number buffer: it clears 0xC0
+  bytes at r1+0x8C0, then copies one 0x40-byte glyph for each decimal (packed BCD) digit of r0, the ones digit to
+  r1+0x980 and each higher digit 0x40 lower. The special value 0xAAAA draws three copies of the same placeholder
+  glyph.'
+interface: (r0 = value to render (0xAAAA = special marker), r1 = panel buffer base) -> writes up to 3 glyph tiles
+  at r1+0x8C0..0x980; r0/r1 clobbered, void
+details: 'Zero-fills a 0xC0-byte region at r1+0x8C0 (3 glyph slots of 0x40 bytes). If the value is the marker 0xAAAA
+  it is kept raw with a fixed digit count of 3; otherwise memory_bcdConvert packs it into BCD and countHexDigits_8000C5C
+  gives the digit count. Each iteration takes the low nibble as a digit index, multiplies by 0x40 into the glyph
+  table at 0x86E411C, and CopyByEightWords copies one 0x40-byte glyph to r7, decrementing r7 so digits fill right-to-left,
+  leaving unused slots zeroed.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: chipPanel_drawNumberDigits_8119594.
-  Formats a number as packed BCD and copies its right-aligned digit glyphs (0x40 bytes each) into the
-  chip selection panel''s number buffer.
+  Formats a number as packed BCD and copies its right-aligned digit glyphs (0x40 bytes each) into the chip selection
+  panel''s number buffer.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: each copied glyph is the one
-  for that digit''s value; the placeholder is glyph 10; the buffer belongs to the chip selection panel.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each copied glyph is the one for that
+  digit''s value; the placeholder is glyph 10; the buffer belongs to the chip selection panel.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ZeroFillByEightWords(r1+0x8C0, 0xC0) clears exactly 3 glyph slots (lines 2-9); cmp r0, 0xAAAA
-    / bne -> special-cased marker value with hardcoded 3-digit count (lines 11-17); mul r0,0x40 + off_86E411C
-    selects a 0x40-byte glyph per BCD nibble (lines 22-26); r7 starts at buffer end and is subbed by 0x40
-    per loop, so digits are right-aligned (lines 27-29); sole caller chipPanel_renderChipGfxAndText_8119438
-    draws chip icon/gfx/text into the selection panel
+  detail: ZeroFillByEightWords(r1+0x8C0, 0xC0) clears exactly 3 glyph slots (lines 2-9); cmp r0, 0xAAAA / bne ->
+    special-cased marker value with hardcoded 3-digit count (lines 11-17); mul r0,0x40 + off_86E411C selects a 0x40-byte
+    glyph per BCD nibble (lines 22-26); r7 starts at buffer end and is subbed by 0x40 per loop, so digits are right-aligned
+    (lines 27-29); sole caller chipPanel_renderChipGfxAndText_8119438 draws chip icon/gfx/text into the selection
+    panel
   refs:
   - bn6f/asm/asm32.s:22770
   - 0x08119438 chipPanel_renderChipGfxAndText_8119438
@@ -39,58 +39,57 @@ evidence:
   - 0x08000900 ZeroFillByEightWords
   - 0x08000C5C countHexDigits_8000C5C
   reproduce: python3 tools/asmcat.py 0x08119594
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is chipPanel_renderChipGfxAndText_8119438, which draws the selected chip's
-    icon and text into the chip selection panel, so the number buffer belongs to that panel.
+  detail: Its only listed caller is chipPanel_renderChipGfxAndText_8119438, which draws the selected chip's icon
+    and text into the chip selection panel, so the number buffer belongs to that panel.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119594|chipPanel_drawNumberDigits_8119594'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119594|chipPanel_drawNumberDigits_8119594' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It zero-fills a 0xC0 region at base+0x8C0, converts the value to packed BCD, then copies one
-    0x40-byte glyph per nibble from the digit tile table, moving right to left.
+  detail: It zero-fills a 0xC0 region at base+0x8C0, converts the value to packed BCD, then copies one 0x40-byte
+    glyph per nibble from the digit tile table, moving right to left.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chipPanel_drawNumberDigits_8119594
-  result: 7 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 42; beastsp_r6 1 61; beastsp_r8 1; beastsp_r9 14 20; scn_n_r11_ai3 1; story8 1
   predictions:
   - when: r0 != 0xAAAA and r0 < 1000
-    then: calls(CopyByEightWords) == (1 if r0 < 10 else (2 if r0 < 100 else 3)) and arg(CopyByEightWords,
-      2) == 0x40
+    then: calls(CopyByEightWords) == (1 if r0 < 10 else (2 if r0 < 100 else 3)) and arg(CopyByEightWords, 2) ==
+      0x40
     round: 3
   - when: '1'
     then: arg(ZeroFillByEightWords, 0) == r1 + 0x8C0 and arg(ZeroFillByEightWords, 1) == 0xC0
     round: 3
   - when: r0 != 0xAAAA and r0 < 1000
-    then: arg(CopyByEightWords, 1) == r1 + 0x980 and any_arg(CopyByEightWords, 1, r1 + 0x940) == (r0 >=
-      10) and any_arg(CopyByEightWords, 1, r1 + 0x900) == (r0 >= 100)
+    then: arg(CopyByEightWords, 1) == r1 + 0x980 and any_arg(CopyByEightWords, 1, r1 + 0x940) == (r0 >= 10) and
+      any_arg(CopyByEightWords, 1, r1 + 0x900) == (r0 >= 100)
     round: 3
   - when: r0 != 0xAAAA
     then: calls(memory_bcdConvert) == 1 and arg(memory_bcdConvert, 0) == r0
     round: 3
   - when: r0 == 0xAAAA
-    then: calls(memory_bcdConvert) == 0 and calls(CopyByEightWords) == 3 and arg(CopyByEightWords, 1)
-      == r1 + 0x980 and any_arg(CopyByEightWords, 1, r1 + 0x940) and any_arg(CopyByEightWords, 1, r1 +
-      0x900)
+    then: calls(memory_bcdConvert) == 0 and calls(CopyByEightWords) == 3 and arg(CopyByEightWords, 1) == r1 + 0x980
+      and any_arg(CopyByEightWords, 1, r1 + 0x940) and any_arg(CopyByEightWords, 1, r1 + 0x900)
     round: 3
   - when: r0 == 0xAAAA
-    then: after(u32(r1 + 0x980)) == after(u32(r1 + 0x940)) and after(u32(r1 + 0x940)) == after(u32(r1
-      + 0x900)) and after(u32(r1 + 0x99c)) == after(u32(r1 + 0x91c))
+    then: after(u32(r1 + 0x980)) == after(u32(r1 + 0x940)) and after(u32(r1 + 0x940)) == after(u32(r1 + 0x900))
+      and after(u32(r1 + 0x99c)) == after(u32(r1 + 0x91c))
     round: 3
   - when: '1'
     then: after(u32(r1 + 0x980)) == u32(arg(CopyByEightWords, 0)) and after(u32(r1 + 0x99c)) == u32(arg(CopyByEightWords,
@@ -108,8 +107,7 @@ coverage:
 - story8
 - story9
 open_questions:
-- exact meaning of the 0xAAAA marker in game terms (likely a variable/plus-style chip value shown as glyph
-  0xA)
+- exact meaning of the 0xAAAA marker in game terms (likely a variable/plus-style chip value shown as glyph 0xA)
 - what the table at 0x86E411C labels each glyph as (0-9 plus one symbol)
 sources:
 - wf investigate investigate-20261018-155607
@@ -127,10 +125,14 @@ changes:
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chipPanel_drawNumberDigits_8119594. Formats a number as packed BCD and
-    copies its right-aligned digit glyphs (0x40 bytes each) into the chip selection panel''s number buffer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chipPanel_drawNumberDigits_8119594. Formats a number as packed BCD and copies its right-aligned
+    digit glyphs (0x40 bytes each) into the chip selection panel''s number buffer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8119594

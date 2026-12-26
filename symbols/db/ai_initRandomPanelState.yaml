@@ -2,51 +2,47 @@ name: ai_initRandomPanelState
 address: '0x0811627A'
 kind: function
 status: confirmed
-summary: 'Battle AI init for an object: it rolls a random value from 0 to 3 into byte 0x68, records the
-  object''s current panel position in bytes 0x69 and 0x6A, clears its other AI working variables, and
-  sets one object flag.'
-interface: (r5 = battle object pointer, other regs caller-saved) -> void; sets object fields, no return
-  value
-details: 'Treats r5 as a battle object: zeroes oBattleObject_ExtraVars+4 and ExtraVars, then calls GetRNG
-  and stores rand&3 at object+0x68 (an AI state/choice var, e.g. one of four directions). Copies oBattleObject_PanelX
-  and PanelY into bytes 0x69 and 0x6a, presumably remembering where the object stands for a later move/attack
-  decision, and zeroes byte 0x6b. Finally ORs OBJECT_FLAGS_CANNOT_SLIDE into ObjectFlags1 via object_setFlag1,
-  so the object stays planted on its panel. Offsets 0x68-0x6b are per-object AI scratch variables; the
-  meaning of the 0-3 roll depends on the object''s AI handler, which is not shown here.
+summary: 'Battle AI init for an object: it rolls a random value from 0 to 3 into byte 0x68, records the object''s
+  current panel position in bytes 0x69 and 0x6A, clears its other AI working variables, and sets one object flag.'
+interface: (r5 = battle object pointer, other regs caller-saved) -> void; sets object fields, no return value
+details: 'Treats r5 as a battle object: zeroes oBattleObject_ExtraVars+4 and ExtraVars, then calls GetRNG and stores
+  rand&3 at object+0x68 (an AI state/choice var, e.g. one of four directions). Copies oBattleObject_PanelX and PanelY
+  into bytes 0x69 and 0x6a, presumably remembering where the object stands for a later move/attack decision, and
+  zeroes byte 0x6b. Finally ORs OBJECT_FLAGS_CANNOT_SLIDE into ObjectFlags1 via object_setFlag1, so the object stays
+  planted on its panel. Offsets 0x68-0x6b are per-object AI scratch variables; the meaning of the 0-3 roll depends
+  on the object''s AI handler, which is not shown here.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle AI init: rolls a random 0-3 value,
-  records the object''s current panel position, and marks it unable to slide.
+  The summary before the check on recorded calls (2026-12-25): Battle AI init: rolls a random 0-3 value, records
+  the object''s current panel position, and marks it unable to slide.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the object flag set is the
-  one that stops it from being slid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the object flag set is the one that
+  stops it from being slid.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl GetRNG; and r0,#3; strb r0,[r5,#0x68] — random 0-3 stored in AI var 0x68 (asm lines 4-8);
-    ldrb PanelX/PanelY; strb to r5+0x69/0x6a — current panel position saved into AI vars; mov r0,#OBJECT_FLAGS_CANNOT_SLIDE;
-    bl object_setFlag1 — object flagged cannot-slide; str #0 to ExtraVars and ExtraVars+4 — AI state/counters
-    reset at entry'
+  detail: 'bl GetRNG; and r0,#3; strb r0,[r5,#0x68] — random 0-3 stored in AI var 0x68 (asm lines 4-8); ldrb PanelX/PanelY;
+    strb to r5+0x69/0x6a — current panel position saved into AI vars; mov r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1
+    — object flagged cannot-slide; str #0 to ExtraVars and ExtraVars+4 — AI state/counters reset at entry'
   refs:
   - bn6f/asm/asm32.s:16248
   - 0x0800151C GetRNG
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x0811627A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_initRandomPanelState
-  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1 2; beastsp_r9 1
   predictions:
   - when: '1'
@@ -67,8 +63,7 @@ coverage:
 - battlesweep
 - maps
 open_questions:
-- Which enemy/AI uses this and what the 0-3 value at 0x68 selects (needs the handler that reads offsets
-  0x68-0x6b)
+- Which enemy/AI uses this and what the 0-3 value at 0x68 selects (needs the handler that reads offsets 0x68-0x6b)
 - No callers known, so the trigger condition (spawn, hit, turn start) is unconfirmed
 sources:
 - wf investigate investigate-20261018-200615
@@ -82,10 +77,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle AI init: rolls a random 0-3 value, records the object''s current panel position,
-    and marks it unable to slide.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle AI init: rolls a random 0-3 value, records the object''s current panel position, and marks it unable
+    to slide.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_811627A

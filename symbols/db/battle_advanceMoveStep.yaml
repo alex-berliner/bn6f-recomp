@@ -2,53 +2,52 @@ name: battle_advanceMoveStep
 address: '0x0803AB6C'
 kind: function
 status: confirmed
-summary: 'Takes one step of a stepped move: with the step count at r5+0x10 below the halfword limit at
-  r5+0x24, it increments the count, calls sub_803C040(0x10, 0x30), clears the byte at r5+0x13 and plays
-  sound 0x80.'
-interface: (r5 = battle object ptr, set by caller; no args) -> r0 = undefined; increments obj+0x10, clears
-  obj+0x13 when a new step starts
-details: 'Treats r5 as a battle-object structure: byte +0x10 is a step/frame counter and halfword +0x24
-  is the number of steps. If counter+1 <= +0x24 it stores the incremented counter, calls sub_803C040(0x10,
-  0x30) (meaning of the two constants unknown), clears byte +0x13 (likely a per-step flag/delay), and
-  plays sound 0x80 (the current-move sound, matching the callees'' naming). Once the counter would exceed
-  the limit it instead calls markBattleObjCurDone_803ABDC, ending the object''s current action. No known
-  callers, and r5 is never set inside the function, so the exact caller context is unconfirmed.
+summary: 'Takes one step of a stepped move: with the step count at r5+0x10 below the halfword limit at r5+0x24,
+  it increments the count, calls sub_803C040(0x10, 0x30), clears the byte at r5+0x13 and plays sound 0x80.'
+interface: (r5 = battle object ptr, set by caller; no args) -> r0 = undefined; increments obj+0x10, clears obj+0x13
+  when a new step starts
+details: 'Treats r5 as a battle-object structure: byte +0x10 is a step/frame counter and halfword +0x24 is the number
+  of steps. If counter+1 <= +0x24 it stores the incremented counter, calls sub_803C040(0x10, 0x30) (meaning of the
+  two constants unknown), clears byte +0x13 (likely a per-step flag/delay), and plays sound 0x80 (the current-move
+  sound, matching the callees'' naming). Once the counter would exceed the limit it instead calls markBattleObjCurDone_803ABDC,
+  ending the object''s current action. No known callers, and r5 is never set inside the function, so the exact caller
+  context is unconfirmed.
 
 
-  The summary before the check on recorded calls (2026-12-25): Advances a battle object''s multi-step
-  move/animation counter each tick, playing the move sound and restarting a sub-effect, and marks the
-  object''s current action done once the steps run out.
+  The summary before the check on recorded calls (2026-12-25): Advances a battle object''s multi-step move/animation
+  counter each tick, playing the move sound and restarting a sub-effect, and marks the object''s current action
+  done once the steps run out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only while the step count
-  is below the limit (nothing was tested at or above the limit).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only while the step count is below the
+  limit (nothing was tested at or above the limit).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldrb r4,[r5,#0x10] / ldrh r1,[r5,#0x24] / cmp+strb: step counter vs step count; bl markBattleObjCurDone_803ABDC
-    in the fall-out branch: object action completion path; bl PlaySoundEffect with 0x80 on the increment
-    path, matching CUR_MOVE sound used by markBattleObjCurDone callee; strb #0,[r5,#0x13]: per-step state
-    reset when a new step begins; sub_803C040 called with constants 0x10,0x30 — purpose unknown'
+    in the fall-out branch: object action completion path; bl PlaySoundEffect with 0x80 on the increment path, matching
+    CUR_MOVE sound used by markBattleObjCurDone callee; strb #0,[r5,#0x13]: per-step state reset when a new step
+    begins; sub_803C040 called with constants 0x10,0x30 — purpose unknown'
   refs:
   - bn6f/asm/asm03_1_1.s:4193
   - 0x080005CC PlaySoundEffect
   - 0x0803ABDC markBattleObjCurDone_803ABDC
   - 0x0803C040 sub_803C040
   reproduce: python3 tools/asmcat.py 0x0803AB6C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_advanceMoveStep
-  result: 4 predictions held on every call that met their condition (22 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (22 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_fight.a 0 1 2 3 5 6 7; link_fight.b 0 1 2 3 4 5 6 7; link_fight_real.b 0 2 3 4 5 6 7
   predictions:
   - when: u8(r5 + 0x10) < u16(r5 + 0x24)
@@ -65,8 +64,7 @@ evidence:
     round: 3
 open_questions:
 - No known callers, so r5's identity and when this runs are unconfirmed
-- sub_803C040(0x10,0x30) is unknown — could be an animation, timer, or palette call and would clarify
-  the step semantics
+- sub_803C040(0x10,0x30) is unknown — could be an animation, timer, or palette call and would clarify the step semantics
 - Meaning of byte +0x13 and whether +0x24 is a step count or a duration
 sources:
 - wf investigate investigate-20261019-003606
@@ -80,11 +78,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances a battle object''s multi-step move/animation counter each tick, playing the
-    move sound and restarting a sub-effect, and marks the object''s current action done once the steps
-    run out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances a battle object''s multi-step move/animation counter each tick, playing the move sound and restarting
+    a sub-effect, and marks the object''s current action done once the steps run out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_803AB6C

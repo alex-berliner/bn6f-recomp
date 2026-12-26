@@ -2,59 +2,56 @@ name: ai_pickMoveTargetPanel
 address: '0x08113F94'
 kind: function
 status: confirmed
-summary: 'Battle AI helper that picks a destination panel for the object in r5 and returns it in r0/r1:
-  a random effect-checked panel, or, if that picker returns 0, a random alliance-parameter panel. It also
-  reserves the object''s own panel and removes that reservation during the call.'
+summary: 'Battle AI helper that picks a destination panel for the object in r5 and returns it in r0/r1: a random
+  effect-checked panel, or, if that picker returns 0, a random alliance-parameter panel. It also reserves the object''s
+  own panel and removes that reservation during the call.'
 interface: (r5 = battle object) -> r0 = chosen panel X, r1 = chosen panel Y; flags clobbered by calls
-details: 'Reads the object''s PanelX/PanelY from the battle-object struct (r5) and first reserves that
-  panel via object_reservePanel, likely so the random pickers won''t (re)select the tile it already occupies.
-  It then calls ai_pickRandomPanelEffectCheck; if it returns nonzero, its r0/r1 panel coords are kept,
-  otherwise battle_pickAllianceParamPanel is tried as a second candidate source, and if that also fails
-  the object''s own panel coords are used. The chosen coords are pushed, and object_removePanelReserve
-  is called with them (and r5) to release the reservation on the final panel before returning the coords
-  in r0/r1. Quirk: the release is applied to the chosen panel, which exactly undoes the initial reserve
-  only in the own-panel fallback case, suggesting the pickers or the caller rely on reservation bookkeeping
-  being cleared for the selected tile. Runs only in battle (battlesweep routes), consistent with enemy
+details: 'Reads the object''s PanelX/PanelY from the battle-object struct (r5) and first reserves that panel via
+  object_reservePanel, likely so the random pickers won''t (re)select the tile it already occupies. It then calls
+  ai_pickRandomPanelEffectCheck; if it returns nonzero, its r0/r1 panel coords are kept, otherwise battle_pickAllianceParamPanel
+  is tried as a second candidate source, and if that also fails the object''s own panel coords are used. The chosen
+  coords are pushed, and object_removePanelReserve is called with them (and r5) to release the reservation on the
+  final panel before returning the coords in r0/r1. Quirk: the release is applied to the chosen panel, which exactly
+  undoes the initial reserve only in the own-panel fallback case, suggesting the pickers or the caller rely on reservation
+  bookkeeping being cleared for the selected tile. Runs only in battle (battlesweep routes), consistent with enemy
   movement/positioning AI.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle AI helper that selects a destination
-  panel for the object in r5 — trying a random effect-checked panel, then a random alliance-parameter
-  panel, falling back to the object''s own panel — and clears the panel reservation on the chosen tile.
+  The summary before the check on recorded calls (2026-12-25): Battle AI helper that selects a destination panel
+  for the object in r5 — trying a random effect-checked panel, then a random alliance-parameter panel, falling back
+  to the object''s own panel — and clears the panel reservation on the chosen tile.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: else the object''s own panel
-  (the case where both pickers return 0 never occurred); the reservation is in place while choosing and
-  removed afterwards (the calls and their coordinates were tested, not their order).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: else the object''s own panel (the case
+  where both pickers return 0 never occurred); the reservation is in place while choosing and removed afterwards
+  (the calls and their coordinates were tested, not their order).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0/r1 from [r5,#oBattleObject_PanelX/Y] then bl object_reservePanel: initial reserve of
-    the object''s own panel; bl ai_pickRandomPanelEffectCheck; tst r0,r0; bne loc_8113FB2 keeps that call''s
-    r0/r1 coords on success; bl battle_pickAllianceParamPanel as second-chance random panel source, same
-    tst/bne pattern; fallback at loc_8113FB2 reloads the object''s own PanelX/PanelY when both pickers
-    fail; push {r0,r1} ... pop {r0,r1} before bl object_removePanelReserve releases the reservation on
-    the chosen panel'
+  detail: 'ldrb r0/r1 from [r5,#oBattleObject_PanelX/Y] then bl object_reservePanel: initial reserve of the object''s
+    own panel; bl ai_pickRandomPanelEffectCheck; tst r0,r0; bne loc_8113FB2 keeps that call''s r0/r1 coords on success;
+    bl battle_pickAllianceParamPanel as second-chance random panel source, same tst/bne pattern; fallback at loc_8113FB2
+    reloads the object''s own PanelX/PanelY when both pickers fail; push {r0,r1} ... pop {r0,r1} before bl object_removePanelReserve
+    releases the reservation on the chosen panel'
   refs:
   - bn6f/asm/asm32.s:12190
   - 0x08114040 ai_pickRandomPanelEffectCheck
   - 0x08114060 battle_pickAllianceParamPanel
   - 0x0801BB46 object_removePanelReserve
   reproduce: python3 tools/asmcat.py 0x08113F94
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickMoveTargetPanel
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 5; beastsp_r6 1 2 3 8
   predictions:
   - when: calls(battle_pickAllianceParamPanel) == 0
@@ -62,16 +59,16 @@ evidence:
       1) and out(r0) != 0
     round: 2
   - when: '1'
-    then: calls(ai_pickRandomPanelEffectCheck) == 1 and calls(battle_pickAllianceParamPanel) == (1 if
-      result(ai_pickRandomPanelEffectCheck, 0) == 0 else 0)
+    then: calls(ai_pickRandomPanelEffectCheck) == 1 and calls(battle_pickAllianceParamPanel) == (1 if result(ai_pickRandomPanelEffectCheck,
+      0) == 0 else 0)
     round: 2
   - when: calls(battle_pickAllianceParamPanel) > 0 and result(battle_pickAllianceParamPanel, 0) != 0
     then: out(r0) == result(battle_pickAllianceParamPanel, 0) and out(r1) == result(battle_pickAllianceParamPanel,
       1)
     round: 2
   - when: '1'
-    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
-      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel,
+      1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
@@ -80,12 +77,11 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Why object_reservePanel is called on the object's own panel up front (exclusion from random picks vs.
-  side-effect on the reserver flag) is not visible without reading object_reservePanel's body
-- Whether the random pickers themselves reserve the panel they return, which would explain unconditionally
-  removing the reservation on the chosen panel
-- Which AI routine calls this and what it does with the returned panel coords (move target vs. attack
-  placement)
+- Why object_reservePanel is called on the object's own panel up front (exclusion from random picks vs. side-effect
+  on the reserver flag) is not visible without reading object_reservePanel's body
+- Whether the random pickers themselves reserve the panel they return, which would explain unconditionally removing
+  the reservation on the chosen panel
+- Which AI routine calls this and what it does with the returned panel coords (move target vs. attack placement)
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -98,11 +94,15 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle AI helper that selects a destination panel for the object in r5 — trying a random
-    effect-checked panel, then a random alliance-parameter panel, falling back to the object''s own panel
-    — and clears the panel reservation on the chosen tile.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle AI helper that selects a destination panel for the object in r5 — trying a random effect-checked
+    panel, then a random alliance-parameter panel, falling back to the object''s own panel — and clears the panel
+    reservation on the chosen tile.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113F94

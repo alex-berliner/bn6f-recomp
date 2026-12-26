@@ -2,46 +2,44 @@ name: object_runParam3StateHandler
 address: '0x080BDAE0'
 kind: function
 status: confirmed
-summary: 'Runs one per-state update handler for a battle object, a second-level state machine chosen by
-  Param3 in steps of 4: 0 spawnBusterChargeEffect, 4 battle_emitArmEffectFromTimer, 8 object_timer2CountTo15SetParam3C,
-  12 nullsub_9 (does nothing).'
+summary: 'Runs one per-state update handler for a battle object, a second-level state machine chosen by Param3 in
+  steps of 4: 0 spawnBusterChargeEffect, 4 battle_emitArmEffectFromTimer, 8 object_timer2CountTo15SetParam3C, 12
+  nullsub_9 (does nothing).'
 interface: (r0 = unused/scratch, r5 = battle object) -> r0 = handler result; runs handler [r5+oBattleObject_Param3]
   via table off_80BDAF4
-details: 'Reads oBattleObject_Param3 from the object at r5, loads a thumb pointer from the 4-entry table
-  off_80BDAF4, and calls it with mov lr,pc/bx r1 so the callee''s lr return lands back in this function.
-  State 0 and 1 run sub_80BDB04 and sub_80BDB3C, state 2 runs object_timer2CountTo15SetParam3C (waits
-  on timer2, counts to 15, then sets Param3=3), and state 3 is nullsub_9 (done). Called unconditionally
-  by sub_80BD89C right after that function''s own CurPhase dispatch, so it acts as the object''s sub-state
-  (Param3) step, driven after the phase-level handler runs.
+details: 'Reads oBattleObject_Param3 from the object at r5, loads a thumb pointer from the 4-entry table off_80BDAF4,
+  and calls it with mov lr,pc/bx r1 so the callee''s lr return lands back in this function. State 0 and 1 run sub_80BDB04
+  and sub_80BDB3C, state 2 runs object_timer2CountTo15SetParam3C (waits on timer2, counts to 15, then sets Param3=3),
+  and state 3 is nullsub_9 (done). Called unconditionally by sub_80BD89C right after that function''s own CurPhase
+  dispatch, so it acts as the object''s sub-state (Param3) step, driven after the phase-level handler runs.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches the battle object''s per-state
-  update handler indexed by its Param3 field (a second-level state machine step).
+  The summary before the check on recorded calls (2026-12-25): Dispatches the battle object''s per-state update
+  handler indexed by its Param3 field (a second-level state machine step).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_Param3]; ldr r1,[r1,r0]; mov lr,pc; bx r1 — indexed call into 4-entry
-    table off_80BDAF4; table entries: sub_80BDB04, sub_80BDB3C, object_timer2CountTo15SetParam3C (state
-    advances Param3 to 3), nullsub_9 (terminal state); caller sub_80BD89C at 0x080BD8A8 calls it right
-    after its own CurPhase dispatch table, i.e. as the per-object state step'
+  detail: 'ldrb r0,[r5,#oBattleObject_Param3]; ldr r1,[r1,r0]; mov lr,pc; bx r1 — indexed call into 4-entry table
+    off_80BDAF4; table entries: sub_80BDB04, sub_80BDB3C, object_timer2CountTo15SetParam3C (state advances Param3
+    to 3), nullsub_9 (terminal state); caller sub_80BD89C at 0x080BD8A8 calls it right after its own CurPhase dispatch
+    table, i.e. as the per-object state step'
   refs:
   - bn6f/asm/asm31.s:12481
   - 0x080BD89C sub_80BD89C
   reproduce: python3 tools/asmcat.py 0x080BDAE0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_runParam3StateHandler
-  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 45 46 60 61; scn_w4b_r9_c111 1 2 3 63 64 78 79
   predictions:
   - when: BattleObject(r5).Param3 in [0, 4, 8, 12]
@@ -61,8 +59,8 @@ evidence:
     then: calls(nullsub_9) == 1 and stores() == 0
     round: 2
 open_questions:
-- exact purpose of states 0/1 (sub_80BDB04, sub_80BDB3C not shown); which object this is and what Param3's
-  states represent in game terms
+- exact purpose of states 0/1 (sub_80BDB04, sub_80BDB3C not shown); which object this is and what Param3's states
+  represent in game terms
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -75,10 +73,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the battle object''s per-state update handler indexed by its Param3 field
-    (a second-level state machine step).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the battle object''s per-state update handler indexed by its Param3 field (a second-level state
+    machine step).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BDAE0

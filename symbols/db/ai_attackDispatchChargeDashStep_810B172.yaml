@@ -2,35 +2,35 @@ name: ai_attackDispatchChargeDashStep_810B172
 address: '0x0810B172'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackDispatchChargeDashStep_810B172. Step dispatcher of a charge-and-dash
-  AI attack: it uses HitElement as a byte offset to run one step per call, from among charging at the
-  target panel (0), ticking the dash charge (4), spawning the sweep panel effect (8), finishing the charge
-  and starting the dash (12) and exiting the attack state on the step timer (16).'
-details: 'Earlier reading by a model, judged not quite right: Runs the charge-phase attack step that matches
-  the current hit element
+summary: 'Proposed name: ai_attackDispatchChargeDashStep_810B172. Step dispatcher of a charge-and-dash AI attack:
+  it uses HitElement as a byte offset to run one step per call, from among charging at the target panel (0), ticking
+  the dash charge (4), spawning the sweep panel effect (8), finishing the charge and starting the dash (12) and
+  exiting the attack state on the step timer (16).'
+details: 'Earlier reading by a model, judged not quite right: Runs the charge-phase attack step that matches the
+  current hit element
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackDispatchChargeDashStep_810B172.
-  Calls one of five AI attack step handlers from off_810B184, using HitElement as the byte offset: charge
-  at target panel, dash charge tick, spawn sweep panel effect, finish charge and start dash, or exit attack
-  state on step timer.
+  Calls one of five AI attack step handlers from off_810B184, using HitElement as the byte offset: charge at target
+  panel, dash charge tick, spawn sweep panel effect, finish charge and start dash, or exit attack state on step
+  timer.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: at least one of the five offset-to-step
-  mappings was not exercised positively: the predictions ran on 4 calls, and the evidence does not show
-  which one was missed.
+  mappings was not exercised positively: the predictions ran on 4 calls, and the evidence does not show which one
+  was missed.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine reads oAIAttackVars_HitElement, indexes a five-entry pointer table with it, and
-    calls the chosen handler through a link-register call, the same pattern as sub_810B042.
+  detail: The routine reads oAIAttackVars_HitElement, indexes a five-entry pointer table with it, and calls the
+    chosen handler through a link-register call, the same pattern as sub_810B042.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its handlers are the charge-at-target-panel step, the dash charge tick, the sweep panel effect,
-    the finish-charge-and-start-dash step, and the step timer exit. Together they form the charge phase
-    of an attack, and genericAI_exitAttackStateOnStepTimer is the caller.
+  detail: Its handlers are the charge-at-target-panel step, the dash charge tick, the sweep panel effect, the finish-charge-and-start-dash
+    step, and the step timer exit. Together they form the charge phase of an attack, and genericAI_exitAttackStateOnStepTimer
+    is the caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B172|aiAttack_dispatchChargeStepByElement_810B172'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -38,34 +38,33 @@ evidence:
   date: '2026-12-22'
   detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1, with r1 first loaded with off_810B184.
     The byte is not scaled. off_810B184 lists ai_attackChargeAtTargetPanel, ai_dashAttackChargeTick, battle_spawnSweepPanelEffect,
-    ai_attackFinishChargeStartDash and genericAI_exitAttackStateOnStepTimer. push {r6,lr} and pop {r6,pc}
-    keep r6 across the handler call.
+    ai_attackFinishChargeStartDash and genericAI_exitAttackStateOnStepTimer. push {r6,lr} and pop {r6,pc} keep r6
+    across the handler call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads the HitElement byte from the vars in r7, reads a code address from off_810B184
-    at that byte offset and calls it, keeping r6.
+  detail: The code loads the HitElement byte from the vars in r7, reads a code address from off_810B184 at that
+    byte offset and calls it, keeping r6.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B172' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table lists the five handlers in that order, and their known meanings describe the steps
-    of a charge and dash attack.
+  detail: The table lists the five handlers in that order, and their known meanings describe the steps of a charge
+    and dash attack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackDispatchChargeDashStep_810B172
-  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st2_r11_sw 1 2 3 6 111 112 114 115
   predictions:
   - when: '1'
@@ -113,11 +112,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackDispatchChargeDashStep_810B172. Calls one of five AI attack step
-    handlers from off_810B184, using HitElement as the byte offset: charge at target panel, dash charge
-    tick, spawn sweep panel effect, finish charge and start dash, or exit attack state on step timer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackDispatchChargeDashStep_810B172. Calls one of five AI attack step handlers from
+    off_810B184, using HitElement as the byte offset: charge at target panel, dash charge tick, spawn sweep panel
+    effect, finish charge and start dash, or exit attack state on step timer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810B172

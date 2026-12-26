@@ -2,53 +2,51 @@ name: ai_tryEnterAttackFinishState
 address: '0x0810E2EC'
 kind: function
 status: confirmed
-summary: 'Tries to start an object''s attack finish, marked in the byte at offset 0x66: when the ground-finish
-  byte at 0x64 is set and that finish is not yet marked, it writes 1 there and returns 1. When bytes 0x64
-  and 0x65 are both zero, it returns 0xFF and changes nothing.'
-interface: (r5 = battle object) -> r0 = 1 (ground finish started), 3 (air finish started, anim/timer set),
-  or 0xFF (already in that state or no finish flag set); flags clobbered
-details: 'Reads the object''s byte at +0x64: if set, and the AI state byte at +0x66 is not already 1,
-  it stores 1 there and returns 1. Otherwise it checks +0x65: if set and state != 0x10, it stores 0x10,
-  then follows oBattleObject_AIDataPtr and reads oAIData_Version_16, uses it to index byte_810E174, and
-  stores the looked-up halfword at +0x7C (likely an animation or delay value per Navi version), returning
-  3. If neither flag applies or the target state is already active, it returns 0xFF. Field +0x66 thus
-  acts as an AI sub-state selector used by the attack-finish flow.
+summary: 'Tries to start an object''s attack finish, marked in the byte at offset 0x66: when the ground-finish byte
+  at 0x64 is set and that finish is not yet marked, it writes 1 there and returns 1. When bytes 0x64 and 0x65 are
+  both zero, it returns 0xFF and changes nothing.'
+interface: (r5 = battle object) -> r0 = 1 (ground finish started), 3 (air finish started, anim/timer set), or 0xFF
+  (already in that state or no finish flag set); flags clobbered
+details: 'Reads the object''s byte at +0x64: if set, and the AI state byte at +0x66 is not already 1, it stores
+  1 there and returns 1. Otherwise it checks +0x65: if set and state != 0x10, it stores 0x10, then follows oBattleObject_AIDataPtr
+  and reads oAIData_Version_16, uses it to index byte_810E174, and stores the looked-up halfword at +0x7C (likely
+  an animation or delay value per Navi version), returning 3. If neither flag applies or the target state is already
+  active, it returns 0xFF. Field +0x66 thus acts as an AI sub-state selector used by the attack-finish flow.
 
 
-  The summary before the check on recorded calls (2026-12-25): Transitions a battle object''s AI into
-  an attack-finish state (flag 0x66), choosing the grounded (1) or airborne (0x10) variant and loading
-  a version-dependent halfword into 0x7C.
+  The summary before the check on recorded calls (2026-12-25): Transitions a battle object''s AI into an attack-finish
+  state (flag 0x66), choosing the grounded (1) or airborne (0x10) variant and loading a version-dependent halfword
+  into 0x7C.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that byte 0x65 is the air-finish
-  byte (only seen as zero).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that byte 0x65 is the air-finish byte
+  (only seen as zero).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: branch on [r5,#0x64] picks the ground path storing 1 at [r5,#0x66]; branch on [r5,#0x65] with
-    state 0x10 stores 0x10 and ldrb r0,[r0,#oAIData_Version_16]; ldrb r0,[r1,r0] from off_810E324=byte_810E174
-    then strh r0,[r5,#0x7C] sets per-version value; caller 0x0810DE00 ai_finishAttackByElement runs this
-    as part of ending a custom AI attack; returns 1/3 on transition and 0xFF when state already matches
-    or flags unset
+  detail: branch on [r5,#0x64] picks the ground path storing 1 at [r5,#0x66]; branch on [r5,#0x65] with state 0x10
+    stores 0x10 and ldrb r0,[r0,#oAIData_Version_16]; ldrb r0,[r1,r0] from off_810E324=byte_810E174 then strh r0,[r5,#0x7C]
+    sets per-version value; caller 0x0810DE00 ai_finishAttackByElement runs this as part of ending a custom AI attack;
+    returns 1/3 on transition and 0xFF when state already matches or flags unset
   refs:
   - bn6f/asm/asm32.s:1205
   - 0x0810DE00 ai_finishAttackByElement
   - 0x0810E17A sub_810E17A
   reproduce: python3 tools/asmcat.py 0x0810E2EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tryEnterAttackFinishState
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1; beastsp_r6 1 62 64 5824; beastsp_r8 1
   predictions:
   - when: u8(r5 + 0x64) != 0 and u8(r5 + 0x66) != 1
@@ -81,10 +79,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Transitions a battle object''s AI into an attack-finish state (flag 0x66), choosing the
-    grounded (1) or airborne (0x10) variant and loading a version-dependent halfword into 0x7C.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Transitions a battle object''s AI into an attack-finish state (flag 0x66), choosing the grounded (1) or
+    airborne (0x10) variant and loading a version-dependent halfword into 0x7C.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E2EC

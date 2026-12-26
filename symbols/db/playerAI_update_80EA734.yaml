@@ -2,83 +2,77 @@ name: playerAI_update_80EA734
 address: '0x080EA734'
 kind: function
 status: confirmed
-summary: 'Per-frame update of the player-controlled AI: while the battle goes on it uses a chip when the
-  AI flags ask, and when no such flag is set it looks up the object''s name entry. Once the battle is
-  over it clears the charged-attack state and status flags and timers, and, if the alliance''s AI flag
-  0x4000 check fails, sets animation 0.'
+summary: 'Per-frame update of the player-controlled AI: while the battle goes on it uses a chip when the AI flags
+  ask, and when no such flag is set it looks up the object''s name entry. Once the battle is over it clears the
+  charged-attack state and status flags and timers, and, if the alliance''s AI flag 0x4000 check fails, sets animation
+  0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Per-frame update for the player-controlled
-  AI. It picks the next attack from AI flags and the enemy''s attack type, or runs a cleanup path that
-  clears attack state and resets the AI when the battle-state check says so.
+  AI. It picks the next attack from AI flags and the enemy''s attack type, or runs a cleanup path that clears attack
+  state and resets the AI when the battle-state check says so.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: starts action 0x49 as the
-  AI flags ask; runs the handler chosen by the object''s name entry (only the name entry lookup was tested);
-  starts action 0x4D if the alliance''s AI flag 0x4000 check passes.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: starts action 0x49 as the AI flags ask;
+  runs the handler chosen by the object''s name entry (only the name entry lookup was tested); starts action 0x4D
+  if the alliance''s AI flag 0x4000 check passes.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: playerObject_update_80EA484 calls this function with the player object in r5, and the caller
-    list marks it as the per-frame driver for the player AI.
+  detail: playerObject_update_80EA484 calls this function with the player object in r5, and the caller list marks
+    it as the per-frame driver for the player AI.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_update_80EA734' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerAI_update_80EA734' bn6f | grep -v '// symdb:'
   result: '14 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the flags word masked with 0x8600 is set, it calls ai_useChipAttack. If the 0x80000 flag
-    is set, it calls object_setAttack0 with attack ID 0x49. Otherwise it reads the enemy struct byte at
-    offset 4 and jumps through a table, so the attack type is chosen from data.
+  detail: If the flags word masked with 0x8600 is set, it calls ai_useChipAttack. If the 0x80000 flag is set, it
+    calls object_setAttack0 with attack ID 0x49. Otherwise it reads the enemy struct byte at offset 4 and jumps
+    through a table, so the attack type is chosen from data.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
   detail: The branch on battle_isBattleOver's result leads to a cleanup block. That block clears the power-attack
-    state and status flags, calls dispatch_801DACC with 0x42, and checks the alliance flag. If the alliance
-    flag is set, it sets AiDifficultyTier to 1 and calls object_setAttack0 with 0x4d. Otherwise it clears
-    CurAnim.
+    state and status flags, calls dispatch_801DACC with 0x42, and checks the alliance flag. If the alliance flag
+    is set, it sets AiDifficultyTier to 1 and calls object_setAttack0 with 0x4d. Otherwise it clears CurAnim.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check playerAI_update_80EA734
-  result: 5 predictions held on every call that met their condition (14 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 29; beastsp_r6 1256; scn_anti_r9_1 330 591; scn_n_r11_ai3 1; scn_st_r11_gs 1 1968;
-    scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 1595; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 24; story8 1 80
+  result: 5 predictions held on every call that met their condition (14 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 29; beastsp_r6 1256; scn_anti_r9_1 330 591; scn_n_r11_ai3 1; scn_st_r11_gs 1 1968; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c121 1595; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 24; story8 1 80
   predictions:
   - when: result(battle_isBattleOver,0) == 0
     then: calls(GetAIData_Unk_44_Flag) >= 1
     round: 2
-  - when: result(battle_isBattleOver,0) == 0 and (result(GetAIData_Unk_44_Flag,0) & u32(0x80EA7A4)) !=
-      0
-    then: calls(ai_useChipAttack) >= 1 and arg(ai_useChipAttack,1) == 0 and arg(ai_useChipAttack,2) ==
-      0
+  - when: result(battle_isBattleOver,0) == 0 and (result(GetAIData_Unk_44_Flag,0) & u32(0x80EA7A4)) != 0
+    then: calls(ai_useChipAttack) >= 1 and arg(ai_useChipAttack,1) == 0 and arg(ai_useChipAttack,2) == 0
     round: 2
-  - when: result(battle_isBattleOver,0) == 0 and (result(GetAIData_Unk_44_Flag,0) & (u32(0x80EA7A4) |
-      u32(0x80EA7A8))) == 0
+  - when: result(battle_isBattleOver,0) == 0 and (result(GetAIData_Unk_44_Flag,0) & (u32(0x80EA7A4) | u32(0x80EA7A8)))
+      == 0
     then: calls(enemy_getStruct1) >= 1 and arg(enemy_getStruct1,0) == BattleObject(r5).NameID
     round: 2
   - when: result(battle_isBattleOver,0) != 0
     then: calls(battleObject_clearPwrAtkState_8012EA8) == 1 and calls(battle_clearObjectStatusFlagsAndTimers_801A264)
       == 1
     round: 2
-  - when: result(battle_isBattleOver,0) != 0 and result(battle_isAllianceActiveAndAiFlag0x4000_802DD2A,0)
-      == 0
+  - when: result(battle_isBattleOver,0) != 0 and result(battle_isAllianceActiveAndAiFlag0x4000_802DD2A,0) == 0
     then: after(BattleObject(r5).CurAnim) == 0 and calls(object_setAttack0) == 0
     round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- The callee note says a 0 return from battle_isBattleOver means the battle should end. The code branches
-  to the cleanup path when the return is nonzero, so the sense of that return value needs checking. It
-  is also unclear what the jump-table entries at JumpTable80EA7B0 do.
+- The callee note says a 0 return from battle_isBattleOver means the battle should end. The code branches to the
+  cleanup path when the return is nonzero, so the sense of that return value needs checking. It is also unclear
+  what the jump-table entries at JumpTable80EA7B0 do.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,9 +81,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for the player-controlled AI. It picks the next attack from AI flags
-    and the enemy''s attack type, or runs a cleanup path that clears attack state and resets the AI when
-    the battle-state check says so.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for the player-controlled AI. It picks the next attack from AI flags and the enemy''s
+    attack type, or runs a cleanup path that clears attack state and resets the AI when the battle-state check says
+    so.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

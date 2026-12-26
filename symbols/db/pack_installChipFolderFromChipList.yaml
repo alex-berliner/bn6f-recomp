@@ -2,93 +2,88 @@ name: pack_installChipFolderFromChipList
 address: '0x081206F8'
 kind: function
 status: confirmed
-summary: Installs a 30-chip folder from a list of 30 records of 0x20 bytes (r0). For each record whose
-  halfword h at +0x1C has a nonzero chip id h>>7, it adds the chip (id, code h&0x7F, count 1) to the pack
-  and, with byte +2 of the structure at r5 equal to 0, writes (code<<9)|id into the matching entry of
-  folder r1 in S_Chip (0x3C bytes per folder).
-interface: (r0 = source list of 30 chip records, 0x20 bytes each, chip word at +0x1C; r1 = destination
-  folder slot index in S_Chip) -> no return value; clobbers r0-r4, r7, r10 saved
-details: 'r7 is computed as toolkit->S_Chip (0x2002178 ptr) + r1*0x3C, and the loop writes 30 consecutive
-  halfwords there (30*2 = 0x3C = one slot), stepping r4 by 0x20 over 30 source records (end computed as
-  r0 + 30*0x20). Each source record''s word at +0x1C is split: bits 7-15 form the chip id, bits 0-6 a
-  code/sub-field; if the id is nonzero the function stores (bits0-6 << 9) | id into the folder slot and
-  calls pack_addChipByIdSetLibraryFlag(id, bits0-6, 1) so the player actually owns the chip and its library
-  event flag is set. The folder write is additionally gated on byte [r5+2] == 0; r5 is never set in this
-  routine, so it must arrive set from the caller (petNavi_perFrameUpdate_81339BC), likely a once-only/''already
-  installed'' flag since the caller is a per-frame update. The bit layout matches a packed folder entry
-  (id in low bits, code shifted up), suggesting this installs a preset/extra folder from a template or
-  Navi-state chip list.
+summary: Installs a 30-chip folder from a list of 30 records of 0x20 bytes (r0). For each record whose halfword
+  h at +0x1C has a nonzero chip id h>>7, it adds the chip (id, code h&0x7F, count 1) to the pack and, with byte
+  +2 of the structure at r5 equal to 0, writes (code<<9)|id into the matching entry of folder r1 in S_Chip (0x3C
+  bytes per folder).
+interface: (r0 = source list of 30 chip records, 0x20 bytes each, chip word at +0x1C; r1 = destination folder slot
+  index in S_Chip) -> no return value; clobbers r0-r4, r7, r10 saved
+details: 'r7 is computed as toolkit->S_Chip (0x2002178 ptr) + r1*0x3C, and the loop writes 30 consecutive halfwords
+  there (30*2 = 0x3C = one slot), stepping r4 by 0x20 over 30 source records (end computed as r0 + 30*0x20). Each
+  source record''s word at +0x1C is split: bits 7-15 form the chip id, bits 0-6 a code/sub-field; if the id is nonzero
+  the function stores (bits0-6 << 9) | id into the folder slot and calls pack_addChipByIdSetLibraryFlag(id, bits0-6,
+  1) so the player actually owns the chip and its library event flag is set. The folder write is additionally gated
+  on byte [r5+2] == 0; r5 is never set in this routine, so it must arrive set from the caller (petNavi_perFrameUpdate_81339BC),
+  likely a once-only/''already installed'' flag since the caller is a per-frame update. The bit layout matches a
+  packed folder entry (id in low bits, code shifted up), suggesting this installs a preset/extra folder from a template
+  or Navi-state chip list.
 
 
-  The summary before the check on recorded calls (2026-12-25): Iterates 30 0x20-byte chip records and
-  writes one 30-entry u16 folder slot (each entry = (code<<9)|id) into toolkit->S_Chip at slot r1, granting
-  each non-zero chip to the spare pack via pack_addChipByIdSetLibraryFlag.
+  The summary before the check on recorded calls (2026-12-25): Iterates 30 0x20-byte chip records and writes one
+  30-entry u16 folder slot (each entry = (code<<9)|id) into toolkit->S_Chip at slot r1, granting each non-zero chip
+  to the spare pack via pack_addChipByIdSetLibraryFlag.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: writes the folder entry only
-  if byte +2 of the structure at r5 is 0 (the nonzero case never occurred).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: writes the folder entry only if byte
+  +2 of the structure at r5 is 0 (the nonzero case never occurred).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r7,[r10,#oToolkit_S_Chip_2002178_Ptr]; mul r1,#0x3C -> destination is one 0x3C-byte (30
-    u16) folder slot selected by arg r1; loop bound r0 = r4 + 0x1E*0x20 with stride 0x20: exactly 30 source
-    records, chip word read from [r4,#0x1C]; r0 = halfword bits 7-15 (chip id), r1 = bits 0-6; strh stores
-    (r1<<9)|r0, the packed folder-entry format; bl pack_addChipByIdSetLibraryFlag_8021B2A with id and
-    r2=1 for every nonzero entry: grants the chip and sets its library flag; ldrb r2,[r5,#2]; tst; bne
-    skips only the folder write — a caller-supplied gate (r5 not initialized here), consistent with a
-    per-frame caller needing a once-only guard'
+  detail: 'ldr r7,[r10,#oToolkit_S_Chip_2002178_Ptr]; mul r1,#0x3C -> destination is one 0x3C-byte (30 u16) folder
+    slot selected by arg r1; loop bound r0 = r4 + 0x1E*0x20 with stride 0x20: exactly 30 source records, chip word
+    read from [r4,#0x1C]; r0 = halfword bits 7-15 (chip id), r1 = bits 0-6; strh stores (r1<<9)|r0, the packed folder-entry
+    format; bl pack_addChipByIdSetLibraryFlag_8021B2A with id and r2=1 for every nonzero entry: grants the chip
+    and sets its library flag; ldrb r2,[r5,#2]; tst; bne skips only the folder write — a caller-supplied gate (r5
+    not initialized here), consistent with a per-frame caller needing a once-only guard'
   refs:
   - bn6f/asm/asm32.s:37525
   - 0x081339BC petNavi_perFrameUpdate_81339BC
   - 0x08021B2A pack_addChipByIdSetLibraryFlag_8021B2A
   reproduce: python3 tools/asmcat.py 0x081206F8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The basic structure (loop over 30 0x20-byte source records writing 30 halfwords into a 0x3C-byte
-    slot, calling pack_addChipByIdSetLibraryFlag) matches the asm at loc_8120712 and the call to 0x08021B2A.
-    However the bit decomposition is inverted: `ldr r1,[r4,#0x1c]; lsl r1,#0x10; lsr r0,r1,#0x17; lsl
-    r1,r1,#9; lsr r1,r1,#0x19` makes r0 the high bits (effectively the code) and r1 the low bits (chip
-    id), and the store is `(r1<<9)|r0` so code is in the high 9 bits and id low, opposite of what the
-    proposal states. Also the gate reads `[r5+2]` (r5 is uninitialized/leftover), not a value the routine
-    itself computes.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The basic
+    structure (loop over 30 0x20-byte source records writing 30 halfwords into a 0x3C-byte slot, calling pack_addChipByIdSetLibraryFlag)
+    matches the asm at loc_8120712 and the call to 0x08021B2A. However the bit decomposition is inverted: `ldr r1,[r4,#0x1c];
+    lsl r1,#0x10; lsr r0,r1,#0x17; lsl r1,r1,#9; lsr r1,r1,#0x19` makes r0 the high bits (effectively the code)
+    and r1 the low bits (chip id), and the store is `(r1<<9)|r0` so code is in the high 9 bits and id low, opposite
+    of what the proposal states. Also the gate reads `[r5+2]` (r5 is uninitialized/leftover), not a value the routine
+    itself computes.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by
+    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check pack_installChipFolderFromChipList
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
   predictions:
   - when: (u16(r0 + 0x1c) >> 7) != 0 and u8(r5 + 2) == 0
-    then: after(u16(u32(r10 + 0x48) + r1 * 0x3c)) == (((u16(r0 + 0x1c) & 0x7f) << 9) | (u16(r0 + 0x1c)
-      >> 7))
+    then: after(u16(u32(r10 + 0x48) + r1 * 0x3c)) == (((u16(r0 + 0x1c) & 0x7f) << 9) | (u16(r0 + 0x1c) >> 7))
     round: 3
   - when: (u16(r0 + 0x3bc) >> 7) != 0 and u8(r5 + 2) == 0
-    then: after(u16(u32(r10 + 0x48) + r1 * 0x3c + 58)) == (((u16(r0 + 0x3bc) & 0x7f) << 9) | (u16(r0 +
-      0x3bc) >> 7))
+    then: after(u16(u32(r10 + 0x48) + r1 * 0x3c + 58)) == (((u16(r0 + 0x3bc) & 0x7f) << 9) | (u16(r0 + 0x3bc) >>
+      7))
     round: 3
   - when: (u16(r0 + 0x1fc) >> 7) != 0 and u8(r5 + 2) == 0
-    then: after(u16(u32(r10 + 0x48) + r1 * 0x3c + 30)) == (((u16(r0 + 0x1fc) & 0x7f) << 9) | (u16(r0 +
-      0x1fc) >> 7))
+    then: after(u16(u32(r10 + 0x48) + r1 * 0x3c + 30)) == (((u16(r0 + 0x1fc) & 0x7f) << 9) | (u16(r0 + 0x1fc) >>
+      7))
     round: 3
   - when: (u16(r0 + 0x1c) >> 7) != 0
     then: arg(pack_addChipByIdSetLibraryFlag_8021B2A, 0) == (u16(r0 + 0x1c) >> 7) and arg(pack_addChipByIdSetLibraryFlag_8021B2A,
       1) == (u16(r0 + 0x1c) & 0x7f) and arg(pack_addChipByIdSetLibraryFlag_8021B2A, 2) == 1
     round: 3
   - when: '1'
-    then: calls(pack_addChipByIdSetLibraryFlag_8021B2A) == ((u16(r0+0x1c)>>7)!=0) + ((u16(r0+0x3c)>>7)!=0)
-      + ((u16(r0+0x5c)>>7)!=0) + ((u16(r0+0x7c)>>7)!=0) + ((u16(r0+0x9c)>>7)!=0) + ((u16(r0+0xbc)>>7)!=0)
-      + ((u16(r0+0xdc)>>7)!=0) + ((u16(r0+0xfc)>>7)!=0) + ((u16(r0+0x11c)>>7)!=0) + ((u16(r0+0x13c)>>7)!=0)
-      + ((u16(r0+0x15c)>>7)!=0) + ((u16(r0+0x17c)>>7)!=0) + ((u16(r0+0x19c)>>7)!=0) + ((u16(r0+0x1bc)>>7)!=0)
-      + ((u16(r0+0x1dc)>>7)!=0) + ((u16(r0+0x1fc)>>7)!=0) + ((u16(r0+0x21c)>>7)!=0) + ((u16(r0+0x23c)>>7)!=0)
-      + ((u16(r0+0x25c)>>7)!=0) + ((u16(r0+0x27c)>>7)!=0) + ((u16(r0+0x29c)>>7)!=0) + ((u16(r0+0x2bc)>>7)!=0)
-      + ((u16(r0+0x2dc)>>7)!=0) + ((u16(r0+0x2fc)>>7)!=0) + ((u16(r0+0x31c)>>7)!=0) + ((u16(r0+0x33c)>>7)!=0)
+    then: calls(pack_addChipByIdSetLibraryFlag_8021B2A) == ((u16(r0+0x1c)>>7)!=0) + ((u16(r0+0x3c)>>7)!=0) + ((u16(r0+0x5c)>>7)!=0)
+      + ((u16(r0+0x7c)>>7)!=0) + ((u16(r0+0x9c)>>7)!=0) + ((u16(r0+0xbc)>>7)!=0) + ((u16(r0+0xdc)>>7)!=0) + ((u16(r0+0xfc)>>7)!=0)
+      + ((u16(r0+0x11c)>>7)!=0) + ((u16(r0+0x13c)>>7)!=0) + ((u16(r0+0x15c)>>7)!=0) + ((u16(r0+0x17c)>>7)!=0) +
+      ((u16(r0+0x19c)>>7)!=0) + ((u16(r0+0x1bc)>>7)!=0) + ((u16(r0+0x1dc)>>7)!=0) + ((u16(r0+0x1fc)>>7)!=0) + ((u16(r0+0x21c)>>7)!=0)
+      + ((u16(r0+0x23c)>>7)!=0) + ((u16(r0+0x25c)>>7)!=0) + ((u16(r0+0x27c)>>7)!=0) + ((u16(r0+0x29c)>>7)!=0) +
+      ((u16(r0+0x2bc)>>7)!=0) + ((u16(r0+0x2dc)>>7)!=0) + ((u16(r0+0x2fc)>>7)!=0) + ((u16(r0+0x31c)>>7)!=0) + ((u16(r0+0x33c)>>7)!=0)
       + ((u16(r0+0x35c)>>7)!=0) + ((u16(r0+0x37c)>>7)!=0) + ((u16(r0+0x39c)>>7)!=0) + ((u16(r0+0x3bc)>>7)!=0)
     round: 3
 coverage:
@@ -104,15 +99,15 @@ coverage:
 open_questions:
 - What the 0x20-byte source records contain besides the chip word at +0x1C (fields 0x00-0x1B unread here)
 - What [r5+2] is in the caller and why the folder write but not the pack-add is gated on it
-- Which folder slot index the caller passes (current folder vs. extra/preset folder) and the full layout
-  of the S_Chip struct at 0x2002178
+- Which folder slot index the caller passes (current folder vs. extra/preset folder) and the full layout of the
+  S_Chip struct at 0x2002178
 - Why a per-frame PET/Navi update triggers chip granting — whether this runs only during a specific fade/event
-- 'The basic structure (loop over 30 0x20-byte source records writing 30 halfwords into a 0x3C-byte slot,
-  calling pack_addChipByIdSetLibraryFlag) matches the asm at loc_8120712 and the call to 0x08021B2A. However
-  the bit decomposition is inverted: `ldr r1,[r4,#0x1c]; lsl r1,#0x10; lsr r0,r1,#0x17; lsl r1,r1,#9;
-  lsr r1,r1,#0x19` makes r0 the high bits (effectively the code) and r1 the low bits (chip id), and the
-  store is `(r1<<9)|r0` so code is in the high 9 bits and id low, opposite of what the proposal states.
-  Also the gate reads `[r5+2]` (r5 is uninitialized/leftover), not a value the routine itself computes.'
+- 'The basic structure (loop over 30 0x20-byte source records writing 30 halfwords into a 0x3C-byte slot, calling
+  pack_addChipByIdSetLibraryFlag) matches the asm at loc_8120712 and the call to 0x08021B2A. However the bit decomposition
+  is inverted: `ldr r1,[r4,#0x1c]; lsl r1,#0x10; lsr r0,r1,#0x17; lsl r1,r1,#9; lsr r1,r1,#0x19` makes r0 the high
+  bits (effectively the code) and r1 the low bits (chip id), and the store is `(r1<<9)|r0` so code is in the high
+  9 bits and id low, opposite of what the proposal states. Also the gate reads `[r5+2]` (r5 is uninitialized/leftover),
+  not a value the routine itself computes.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -125,11 +120,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Iterates 30 0x20-byte chip records and writes one 30-entry u16 folder slot (each entry
-    = (code<<9)|id) into toolkit->S_Chip at slot r1, granting each non-zero chip to the spare pack via
-    pack_addChipByIdSetLibraryFlag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Iterates 30 0x20-byte chip records and writes one 30-entry u16 folder slot (each entry = (code<<9)|id)
+    into toolkit->S_Chip at slot r1, granting each non-zero chip to the spare pack via pack_addChipByIdSetLibraryFlag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81206F8

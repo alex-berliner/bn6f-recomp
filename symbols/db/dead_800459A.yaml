@@ -7,29 +7,28 @@ summary: Writes 0 to the word at +0xA4 in each of 32 entries spaced 0xC8 bytes a
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loops 0x20 times over eT4BattleObject0 with a stride of 0xC8 bytes. Each pass stores zero
-    at offset 0x80 plus 0x24, which is 0xA4 within each entry.
+  detail: It loops 0x20 times over eT4BattleObject0 with a stride of 0xC8 bytes. Each pass stores zero at offset
+    0x80 plus 0x24, which is 0xA4 within each entry.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: npc_dispatch_809E570 appears only as a word in the literal pool at off_80045BC. It is not called
-    in the code shown, so listing it as a callee does not match the disassembly.
+  detail: npc_dispatch_809E570 appears only as a word in the literal pool at off_80045BC. It is not called in the
+    code shown, so listing it as a callee does not match the disassembly.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers were found, which fits the dead_ prefix and suggests the function is
-    unused in the shipped code or reached only through data.
+  detail: No callers or referrers were found, which fits the dead_ prefix and suggests the function is unused in
+    the shipped code or reached only through data.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_800459A' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r3 starts at eT4BattleObject0. Each pass stores r2 = 0 at r3+0x80+0x24, then adds 0xC8 to r3.
-    r0 counts up from 0 and the blt loops while it is below 0x20. The function then returns with mov pc,
-    lr.
+  detail: r3 starts at eT4BattleObject0. Each pass stores r2 = 0 at r3+0x80+0x24, then adds 0xC8 to r3. r0 counts
+    up from 0 and the blt loops while it is below 0x20. The function then returns with mov pc, lr.
   refs:
   - cport/src/game/asm00_1.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: r3 starts at eT4BattleObject0. Each pass stores r2 = 0 at r3 + 0x80 + 0x24, then adds 0xC8 to
-    r3. r0 counts up from 0 and the loop repeats while r0 < 0x20, so it runs 32 times before mov pc, lr.
+  detail: r3 starts at eT4BattleObject0. Each pass stores r2 = 0 at r3 + 0x80 + 0x24, then adds 0xC8 to r3. r0 counts
+    up from 0 and the loop repeats while r0 < 0x20, so it runs 32 times before mov pc, lr.
   refs:
   - cport/src/game/asm00_1.c
 open_questions:
@@ -53,8 +52,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Clears one word at offset 0xA4 in each of
-  the 32 entries of the eT4BattleObject0 table, which looks like a battle object reset loop.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears one word at offset 0xA4 in each of the 32 entries
+  of the eT4BattleObject0 table, which looks like a battle object reset loop.
 
-  Earlier reading by a model, judged not quite right: Writes 0 to the word at +0xA4 in each of 32 slots,
-  spaced 0xC8 bytes apart, starting at eT4BattleObject0. No caller is listed.'
+  Earlier reading by a model, judged not quite right: Writes 0 to the word at +0xA4 in each of 32 slots, spaced
+  0xC8 bytes apart, starting at eT4BattleObject0. No caller is listed.'

@@ -2,79 +2,74 @@ name: ai_findForwardMovePanel
 address: '0x080C2878'
 kind: function
 status: confirmed
-summary: Battle AI helper that picks a move target by scanning panels from FuturePanelX/Y down the rows,
-  never ending behind the starting column in the front direction (starting at row 1 of the starting column
-  when ExtraWord68 is nonzero, otherwise just after the starting panel), for one that passes the alliance's
-  panel check and whose neighbour one step back is also checked. On success it stores that panel in FuturePanelX/Y,
-  clears ExtraWord68 and sets CurPhase to 4; on failure it sets CurPhase to 0 and CurAction to 8 to end
-  the turn.
+summary: Battle AI helper that picks a move target by scanning panels from FuturePanelX/Y down the rows, never ending
+  behind the starting column in the front direction (starting at row 1 of the starting column when ExtraWord68 is
+  nonzero, otherwise just after the starting panel), for one that passes the alliance's panel check and whose neighbour
+  one step back is also checked. On success it stores that panel in FuturePanelX/Y, clears ExtraWord68 and sets
+  CurPhase to 4; on failure it sets CurPhase to 0 and CurAction to 8 to end the turn.
 interface: (r0/r5 = battle object, reads FuturePanelX/Y as starting candidate) -> writes oBattleObject_FuturePanelX/Y,
   clears ExtraVars+8, sets CurPhase=4 on success, or CurPhase=0 and CurAction=8 on failure; r0 clobbered
-details: 'Takes the object''s FuturePanelX/Y candidate, validates it on the 6x3 grid, and loops over rows
-  (r1 incremented up to 3) calling object_checkPanelParameters with a per-alliance mask table (off_80C2904:
-  0x4000000/0x8000000) to test panel state. For each passing candidate it computes the facing multiplier
-  via object_getFrontDirection, rejects candidates standing on RelatedObject1Ptr''s current panel, and
-  otherwise requires panel flags 0x10 set and 0xF800000 clear (free/normal panel). On success it commits
-  the candidate into FuturePanelX/Y, clears ExtraVars+8, and advances the phase to 4 (execute move). If
-  ExtraVars+8 is nonzero the row search restarts at row 1 keeping the stored X; if the grid position is
-  invalid or all rows fail, it sets phase 0 and CurAction 8 (give up turn/idle).
+details: 'Takes the object''s FuturePanelX/Y candidate, validates it on the 6x3 grid, and loops over rows (r1 incremented
+  up to 3) calling object_checkPanelParameters with a per-alliance mask table (off_80C2904: 0x4000000/0x8000000)
+  to test panel state. For each passing candidate it computes the facing multiplier via object_getFrontDirection,
+  rejects candidates standing on RelatedObject1Ptr''s current panel, and otherwise requires panel flags 0x10 set
+  and 0xF800000 clear (free/normal panel). On success it commits the candidate into FuturePanelX/Y, clears ExtraVars+8,
+  and advances the phase to 4 (execute move). If ExtraVars+8 is nonzero the row search restarts at row 1 keeping
+  the stored X; if the grid position is invalid or all rows fail, it sets phase 0 and CurAction 8 (give up turn/idle).
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle AI helper that searches for a free,
-  empty panel in front of the object using FuturePanelX/Y as a starting candidate; commits the candidate
-  and advances the phase on success, or ends the turn on failure.
+  The summary before the check on recorded calls (2026-12-25): Battle AI helper that searches for a free, empty
+  panel in front of the object using FuturePanelX/Y as a starting candidate; commits the candidate and advances
+  the phase on success, or ends the turn on failure.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: and then column by column
-  in the front direction (only that a found X is not behind the start was checked, not the move to the
-  next column or its order); is RelatedObject1''s panel (the alternative that lets the back neighbour
-  skip the second check).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: and then column by column in the front
+  direction (only that a found X is not behind the start was checked, not the move to the next column or its order);
+  is RelatedObject1''s panel (the alternative that lets the back neighbour skip the second check).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_isValidPanel guards the whole search; failure falls to loc_80C28F6 setting CurAction=8;
-    ldr r3, off_80C2900 indexed by oBattleObject_Alliance<<2 feeds alliance-specific panel masks to object_checkPanelParameters;
-    bl object_getFrontDirection and compare against RelatedObject1Ptr''s PanelX/PanelY exclude the linked
-    object''s panel as a destination; success path: strb to FuturePanelX/Y, str 0 to ExtraVars+8, mov
-    r0,#4 strh to CurPhaseAndPhaseInitialized; row loop add r1,#1 / cmp r1,#3 / ble loc_80C2890 scans
-    rows for an acceptable panel before giving up'
+  detail: 'bl object_isValidPanel guards the whole search; failure falls to loc_80C28F6 setting CurAction=8; ldr
+    r3, off_80C2900 indexed by oBattleObject_Alliance<<2 feeds alliance-specific panel masks to object_checkPanelParameters;
+    bl object_getFrontDirection and compare against RelatedObject1Ptr''s PanelX/PanelY exclude the linked object''s
+    panel as a destination; success path: strb to FuturePanelX/Y, str 0 to ExtraVars+8, mov r0,#4 strh to CurPhaseAndPhaseInitialized;
+    row loop add r1,#1 / cmp r1,#3 / ble loc_80C2890 scans rows for an acceptable panel before giving up'
   refs:
   - bn6f/asm/asm31.s:23065
   - 0x0800CC86 object_checkPanelParameters
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CC72 object_isValidPanel
   reproduce: python3 tools/asmcat.py 0x080C2878
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal: it validates the starting candidate panel, loops rows, calls object_checkPanelParameters
-    with the mask table, skips panels occupied by RelatedObject1Ptr, then checks 0x10 set and 0xF800000
-    clear, committing on success (phase=4) or giving up (phase=0, CurAction=8). One small detail: the
-    failure path writes 0 to oBattleObject_CurPhaseAndPhaseInitialized as a halfword (strh), not as a
-    phase value separate from a flag. Also, ExtraVars+8 is only cleared on success, not re-checked for
-    restart — the row search restarts by jumping to loc_80C288E after recomputing column from object_getFrontDirection.
-    Name is fine; summary could be tighter.; run wf investigate investigate-20261018-235109; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal: it validates the starting candidate panel, loops rows, calls object_checkPanelParameters
+    with the mask table, skips panels occupied by RelatedObject1Ptr, then checks 0x10 set and 0xF800000 clear, committing
+    on success (phase=4) or giving up (phase=0, CurAction=8). One small detail: the failure path writes 0 to oBattleObject_CurPhaseAndPhaseInitialized
+    as a halfword (strh), not as a phase value separate from a flag. Also, ExtraVars+8 is only cleared on success,
+    not re-checked for restart — the row search restarts by jumping to loc_80C288E after recomputing column from
+    object_getFrontDirection. Name is fine; summary could be tighter.; run wf investigate investigate-20261018-235109;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_findForwardMovePanel
-  result: 9 predictions held on every call that met their condition (17 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_3 1; scn_n_r11_ai1 4; scn_n_r11_ai18 1 2; scn_n_r11_ai3 1 2; scn_n_r11_ai4 1 2; scn_n_r11_ai5
-    1 2; scn_n_r11_aib 1 2; scn_n_r11_aie 1 4; scn_w4b_r9_c113 1 2 3
+  result: 9 predictions held on every call that met their condition (17 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1; scn_n_r11_ai1 4; scn_n_r11_ai18 1 2; scn_n_r11_ai3 1 2; scn_n_r11_ai4 1 2; scn_n_r11_ai5 1
+    2; scn_n_r11_aib 1 2; scn_n_r11_aie 1 4; scn_w4b_r9_c113 1 2 3
   predictions:
   - when: calls(object_checkPanelParameters) >= 1 and BattleObject(r5).ExtraWord68 != 0
     then: arg(object_checkPanelParameters, 0) == BattleObject(r5).FuturePanelX and arg(object_checkPanelParameters,
       1) == 1
     round: 3
-  - when: calls(object_checkPanelParameters) >= 2 and result(object_checkPanelParameters, 0) == 0 and
-      arg(object_checkPanelParameters, 1) < 3
+  - when: calls(object_checkPanelParameters) >= 2 and result(object_checkPanelParameters, 0) == 0 and arg(object_checkPanelParameters,
+      1) < 3
     then: any_arg(object_checkPanelParameters, 1, arg(object_checkPanelParameters, 1) + 1)
     round: 3
   - when: after(BattleObject(r5).CurPhase) == 4
@@ -82,8 +77,8 @@ evidence:
       0), 32) >= 0
     round: 3
   - when: calls(object_checkPanelParameters) >= 1
-    then: arg(object_checkPanelParameters, 2) == (0x4000000 if BattleObject(r5).Alliance == 0 else 0x8000000)
-      and arg(object_checkPanelParameters, 3) == 0
+    then: arg(object_checkPanelParameters, 2) == (0x4000000 if BattleObject(r5).Alliance == 0 else 0x8000000) and
+      arg(object_checkPanelParameters, 3) == 0
     round: 3
   - when: after(BattleObject(r5).CurPhase) == 4
     then: after(BattleObject(r5).ExtraWord68) == 0 and unchanged(BattleObject(r5).CurAction)
@@ -98,8 +93,7 @@ evidence:
       == BattleObject(r5).FuturePanelY + 1
     round: 3
   - when: after(BattleObject(r5).CurPhase) == 4 and not (after(BattleObject(r5).FuturePanelX) - signed(result(object_getFrontDirection,0),32)
-      == BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelX and after(BattleObject(r5).FuturePanelY)
-      == BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelY)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelX and after(BattleObject(r5).FuturePanelY) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelY)
     then: calls(object_checkPanelParameters) >= 2 and any_arg(object_checkPanelParameters,0,after(BattleObject(r5).FuturePanelX)
       - signed(result(object_getFrontDirection,0),32))
     round: 3
@@ -108,15 +102,14 @@ evidence:
     round: 3
 open_questions:
 - exact meaning of panel flag 0x10 and mask 0xF800000
-- what RelatedObject1Ptr represents here (target vs ally) and why the candidate's panel minus facing direction
-  is compared to it
+- what RelatedObject1Ptr represents here (target vs ally) and why the candidate's panel minus facing direction is
+  compared to it
 - which AI states/objects call this (no callers known)
 - 'The code matches the proposal: it validates the starting candidate panel, loops rows, calls object_checkPanelParameters
-  with the mask table, skips panels occupied by RelatedObject1Ptr, then checks 0x10 set and 0xF800000
-  clear, committing on success (phase=4) or giving up (phase=0, CurAction=8). One small detail: the failure
-  path writes 0 to oBattleObject_CurPhaseAndPhaseInitialized as a halfword (strh), not as a phase value
-  separate from a flag. Also, ExtraVars+8 is only cleared on success, not re-checked for restart — the
-  row search restarts by jumping to loc_80C288E after recomputing column from object_getFrontDirection.
+  with the mask table, skips panels occupied by RelatedObject1Ptr, then checks 0x10 set and 0xF800000 clear, committing
+  on success (phase=4) or giving up (phase=0, CurAction=8). One small detail: the failure path writes 0 to oBattleObject_CurPhaseAndPhaseInitialized
+  as a halfword (strh), not as a phase value separate from a flag. Also, ExtraVars+8 is only cleared on success,
+  not re-checked for restart — the row search restarts by jumping to loc_80C288E after recomputing column from object_getFrontDirection.
   Name is fine; summary could be tighter.'
 sources:
 - wf investigate investigate-20261018-235109
@@ -130,11 +123,14 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle AI helper that searches for a free, empty panel in front of the object using FuturePanelX/Y
-    as a starting candidate; commits the candidate and advances the phase on success, or ends the turn
-    on failure.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle AI helper that searches for a free, empty panel in front of the object using FuturePanelX/Y as a
+    starting candidate; commits the candidate and advances the phase on success, or ends the turn on failure.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2878

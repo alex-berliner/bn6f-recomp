@@ -2,29 +2,28 @@ name: cutsceneObject_tickStepAndCountdown_808A084
 address: '0x0808A084'
 kind: function
 status: confirmed
-summary: 'Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Cutscene step that runs one overworld
-  orbit step around an anchor and counts the halfword timer at r5+0x18 down to zero. It sets the state
-  byte at r5+0 to 2 once the orbit step''s result equals the target word at r7+0x14 and the timer is zero,
-  and always returns 1.'
+summary: 'Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Cutscene step that runs one overworld orbit
+  step around an anchor and counts the halfword timer at r5+0x18 down to zero. It sets the state byte at r5+0 to
+  2 once the orbit step''s result equals the target word at r7+0x14 and the timer is zero, and always returns 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: cutsceneObject_tickStepAndCountdown_808A084.
-  Runs one overworld orbit step for a cutscene object, counts its halfword timer at +0x18 down to zero,
-  and sets the state byte at +0 to 2 once the step result equals the target at params+0x14 and the timer
-  is zero. Always returns 1.
+  Runs one overworld orbit step for a cutscene object, counts its halfword timer at +0x18 down to zero, and sets
+  the state byte at +0 to 2 once the step result equals the target at params+0x14 and the timer is zero. Always
+  returns 1.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat23.c
   reproduce: git log -1 --format=%h -S'Next sub_808A084(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The jump table off_808A048 lists this routine as one of the handlers for the cutscene object,
-    and it sets the same state byte that the table dispatches on.
+  detail: The jump table off_808A048 lists this routine as one of the handlers for the cutscene object, and it sets
+    the same state byte that the table dispatches on.
   refs:
   - cport/src/game/dat23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A084|cutsceneObject_tickStepAndCountdown_808A084'
@@ -32,8 +31,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sub_808A0BE, decrements the halfword timer at +0x18 without going below zero, and writes
-    state 2 at +0x00 when the step result equals the target at +0x14 and the timer is zero.
+  detail: It calls sub_808A0BE, decrements the halfword timer at +0x18 without going below zero, and writes state
+    2 at +0x00 when the step result equals the target at +0x14 and the timer is zero.
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
@@ -47,40 +46,37 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The timer is read from object+0x18 and decremented. The assembly skips the store when the result
-    is negative (blt), which matches the C check that only stores when timer is not zero.
+  detail: The timer is read from object+0x18 and decremented. The assembly skips the store when the result is negative
+    (blt), which matches the C check that only stores when timer is not zero.
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The target is loaded from params+0x14 before the call (ldr r4, [r7, #0x14] and LD32(params
-    + 0x14) in the C), so the comparison matches the description.'
+  detail: 'The target is loaded from params+0x14 before the call (ldr r4, [r7, #0x14] and LD32(params + 0x14) in
+    the C), so the comparison matches the description.'
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'When step_value equals the target and the timer reads zero after the decrement, the state byte
-    at object+0 is set to 2 (mov r0, #2; strb r0, [r5, #0]). The C does the same with ST8(object + 0x0,
-    2).'
+  detail: 'When step_value equals the target and the timer reads zero after the decrement, the state byte at object+0
+    is set to 2 (mov r0, #2; strb r0, [r5, #0]). The C does the same with ST8(object + 0x0, 2).'
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The routine always returns 1 in r0 (mov r0, #1 before the pop), and the C sets result.status
-    = 1. The jump table off_808A048 refers to this object''s state handlers, which fits a cutscene state
-    machine.'
+  detail: 'The routine always returns 1 in r0 (mov r0, #1 before the pop), and the C sets result.status = 1. The
+    jump table off_808A048 refers to this object''s state handlers, which fits a cutscene state machine.'
   refs:
   - cport/src/game/dat23.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cutsceneObject_tickStepAndCountdown_808A084
-  result: 5 predictions held on every call that met their condition (9 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 121 122 128 256 257 265 393
   predictions:
   - when: '1'
@@ -100,8 +96,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/dat23.c
 open_questions:
-- sub_808A0BE has no name yet, so what the step itself does is unknown, and the timer's meaning is inferred
-  only from this routine.
+- sub_808A0BE has no name yet, so what the step itself does is unknown, and the timer's meaning is inferred only
+  from this routine.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -122,12 +118,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Runs one overworld orbit
-    step for a cutscene object, counts its halfword timer at +0x18 down to zero, and sets the state byte
-    at +0 to 2 once the step result equals the target at params+0x14 and the timer is zero. Always returns
-    1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: cutsceneObject_tickStepAndCountdown_808A084. Runs one overworld orbit step for a cutscene
+    object, counts its halfword timer at +0x18 down to zero, and sets the state byte at +0 to 2 once the step result
+    equals the target at params+0x14 and the timer is zero. Always returns 1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_808A084

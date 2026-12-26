@@ -1,0 +1,72 @@
+name: linkScene_checkStatusOrBCancel_812A2B4
+address: '0x0812A2B4'
+kind: function
+status: probable
+summary: 'Proposed name: linkScene_checkStatusOrBCancel_812A2B4. Wireless link state step: if RFU status
+  flag 0x40 is set, sets the state byte at r5+0xC to 4. Otherwise, when IsScreenFadeActive does not return
+  equal and B is newly pressed, plays the exit-submenu sound, ends the RFU state, sets the state to 0x14
+  and starts screen fade 0xC with step 0x10.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: linkScene_tickWirelessStateMachine_812A27C calls this function through the state byte at offset
+    0xC, so it is one of the per-state handlers of the link scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A2B4|linkScene_tickCancelToExitWireless_812A2B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: If the RFU status bit 0x40 is set, it writes state 4 and returns. Otherwise, when no screen
+    fade is active and B is pressed, it plays the exit submenu sound, ends the RFU state, writes state
+    0x14, and starts fade 0xc. This is a cancel-and-exit path.
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The callees are a status flag test, a fade check, a button check, a sound effect, an RFU state
+    end, and a screen fade start. Together they match a cancel or exit action in a menu scene.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`mov r0, #0x40; bl rfu_testStatusFlags; bne loc_812A2E4`, where loc_812A2E4 stores 4 to [r5,#0xc].
+    `bl IsScreenFadeActive; beq` and `IsButtonPressed(JOYPAD_B); beq` both return. Past them come SOUND_EXIT_SUBMENU,
+    rfu_setStateEnded, `strb #0x14` and SetScreenFade(0xc, 0x10).'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: rfu_testStatusFlags(0x40) followed by bne goes to loc_812A2E4, which only stores 4 at r5+0xC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A2B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: If IsScreenFadeActive gives eq, or IsButtonPressed(JOYPAD_B) finds no press, it returns. Otherwise
+    it plays SOUND_EXIT_SUBMENU, calls rfu_setStateEnded, stores 0x14 and calls SetScreenFade(0xC, 0x10).
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The wireless state machine tick refers to it as a handler chosen by the state byte at r5+0xC.
+open_questions:
+- The context does not show what status flag 0x40 means.
+sources:
+- tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 1fdbe51d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_812A2B4 -> linkScene_checkStatusOrBCancel_812A2B4
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Per-frame link scene state step that leaves
+  wireless mode when the B button is pressed during a screen fade check, and otherwise moves to the link
+  wait state.'
+previous_names:
+- sub_812A2B4

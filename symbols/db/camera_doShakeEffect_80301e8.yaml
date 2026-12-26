@@ -2,21 +2,20 @@ name: camera_doShakeEffect_80301e8
 address: '0x080301E8'
 kind: function
 status: confirmed
-summary: 'Applies camera shake each frame: it counts down by 1 either ShakeDuration or a nonzero ShakeFrames,
-  and sets nextX/nextY to the camera position plus random jitter from two secondary-RNG draws, sized by
-  ShakeMagnitude or ShakeIndex respectively, with nextZ set to Z. When neither timer applies, it sets
-  the next position to the camera position and clears ShakeMagnitude and the mirror correction.'
-details: 'Two GetRNGSecondary calls per shake effect. The advance is cosmetic for the shake itself but
-  moves the secondary stream, so it changes the next folder shuffle''s outcome.
+summary: 'Applies camera shake each frame: it counts down by 1 either ShakeDuration or a nonzero ShakeFrames, and
+  sets nextX/nextY to the camera position plus random jitter from two secondary-RNG draws, sized by ShakeMagnitude
+  or ShakeIndex respectively, with nextZ set to Z. When neither timer applies, it sets the next position to the
+  camera position and clears ShakeMagnitude and the mirror correction.'
+details: 'Two GetRNGSecondary calls per shake effect. The advance is cosmetic for the shake itself but moves the
+  secondary stream, so it changes the next folder shuffle''s outcome.
 
 
-  The summary before the check on recorded calls (2026-12-25): Camera shake: draws from the secondary
-  RNG (two calls), a cosmetic advance that still shifts the next folder shuffle.
+  The summary before the check on recorded calls (2026-12-25): Camera shake: draws from the secondary RNG (two calls),
+  a cosmetic advance that still shifts the next folder shuffle.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the in-view, subsystem or
-  time-stop/pause checks holding back ShakeDuration; nextY''s jitter being sized by ShakeIndex in the
-  ShakeFrames case.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the in-view, subsystem or time-stop/pause
+  checks holding back ShakeDuration; nextY''s jitter being sized by ShakeIndex in the ShakeFrames case.
 
   '
 evidence:
@@ -26,23 +25,23 @@ evidence:
   refs:
   - bn6f/asm/asm03_0.s
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: 'awk ''index($0,"camera_doShakeEffect_80301e8:")==1{f=1} f&&/GetRNGSecondary/{print NR":
-    "$0} f&&/thumb_func_end/{exit}'' bn6f/asm/asm03_0.s'
-  result: 2 GetRNGSecondary calls in the body (asm03_0.s:21635 for the X offset, 21654 for the Y); the
-    fixed -A14 window this command first used shows none - the calls sit ~30 lines into the body.
+  reproduce: 'awk ''index($0,"camera_doShakeEffect_80301e8:")==1{f=1} f&&/GetRNGSecondary/{print NR": "$0} f&&/thumb_func_end/{exit}''
+    bn6f/asm/asm03_0.s'
+  result: 2 GetRNGSecondary calls in the body (asm03_0.s:21635 for the X offset, 21654 for the Y); the fixed -A14
+    window this command first used shows none - the calls sit ~30 lines into the body.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_doShakeEffect_80301e8
-  result: 10 predictions held on every call that met their condition (22 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 33958 34123 58329 79703; beastsp_r6 1960 2195 13371; beastsp_r8 20672; beastsp_r9
-    165291; scn_n_r11_ai3 1 51 52 4416; scn_st_r11_gs 52; scn_w4b_bxa_dustf3 143 1581 5018 5216; scn_w4b_r9_c122
-    2815 7665; scn_w4m_cs_ug 589; scn_w4m_unl 1
+  result: 10 predictions held on every call that met their condition (22 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 33958 34123 58329 79703; beastsp_r6 1960 2195 13371; beastsp_r8 20672; beastsp_r9 165291; scn_n_r11_ai3
+    1 51 52 4416; scn_st_r11_gs 52; scn_w4b_bxa_dustf3 143 1581 5018 5216; scn_w4b_r9_c122 2815 7665; scn_w4m_cs_ug
+    589; scn_w4m_unl 1
   predictions:
   - when: calls(GetRNGSecondary) > 0
     then: (Camera(r5).ShakeDuration - after(Camera(r5).ShakeDuration)) + (Camera(r5).ShakeFrames - after(Camera(r5).ShakeFrames))
@@ -54,9 +53,8 @@ evidence:
       if changed(Camera(r5).ShakeDuration) else Camera(r5).ShakeIndex))) & 0xffffffff
     round: 3
   - when: changed(Camera(r5).ShakeDuration)
-    then: ((after(Camera(r5).nextY_40) - Camera(r5).Y + (0x10000 << Camera(r5).ShakeMagnitude)) & 0xffffffff)
-      < (0x20000 << Camera(r5).ShakeMagnitude) and ((after(Camera(r5).nextY_40) - Camera(r5).Y) & 0xffff)
-      == 0
+    then: ((after(Camera(r5).nextY_40) - Camera(r5).Y + (0x10000 << Camera(r5).ShakeMagnitude)) & 0xffffffff) <
+      (0x20000 << Camera(r5).ShakeMagnitude) and ((after(Camera(r5).nextY_40) - Camera(r5).Y) & 0xffff) == 0
     round: 3
   - when: changed(Camera(r5).ShakeDuration) or changed(Camera(r5).ShakeFrames)
     then: calls(GetRNGSecondary) == 2
@@ -77,8 +75,8 @@ evidence:
     then: after(Camera(r5).ShakeMagnitude) == 0 and after(Camera(r5).MirrorShakeCorrectionX) == 0
     round: 3
   - when: calls(GetRNGSecondary) > 0
-    then: after(Camera(r5).MirrorShakeCorrectionX) == (((-2 * (after(Camera(r5).nextX_3c) - Camera(r5).X))
-      & 0xffffffff) if u8(eCamera + 0x4C) != 0 else 0)
+    then: after(Camera(r5).MirrorShakeCorrectionX) == (((-2 * (after(Camera(r5).nextX_3c) - Camera(r5).X)) & 0xffffffff)
+      if u8(eCamera + 0x4C) != 0 else 0)
     round: 3
 related:
 - eSecondaryRngSeed
@@ -87,8 +85,12 @@ sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 changes:
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Camera shake: draws from the secondary RNG (two calls), a cosmetic advance that still
-    shifts the next folder shuffle.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Camera shake: draws from the secondary RNG (two calls), a cosmetic advance that still shifts the next folder
+    shuffle.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

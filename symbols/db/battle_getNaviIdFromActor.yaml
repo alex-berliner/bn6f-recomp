@@ -2,33 +2,31 @@ name: battle_getNaviIdFromActor
 address: '0x080EBAE8'
 kind: function
 status: confirmed
-summary: Returns a compact Navi identifier for the battle object in r5. For the player actor (AI actor
-  type 2, index 0) it reads its side's NaviStats byte 0x2C and returns 0 below 0x0B, and 0x0D for 0x0C
-  or for values above 0x11 other than 0x17.
+summary: Returns a compact Navi identifier for the battle object in r5. For the player actor (AI actor type 2, index
+  0) it reads its side's NaviStats byte 0x2C and returns 0 below 0x0B, and 0x0D for 0x0C or for values above 0x11
+  other than 0x17.
 interface: (r0 = battle object) -> r0 = compact Navi ID (0 if none); corrupts r4, r7
-details: 'Reads oBattleObject_AIDataPtr, then oAIData_ActorType and oAIData_AIIndex. Type 0 returns 0;
-  type 1 returns the AI index only when it is below 0xD, otherwise 0; type 2 returns the index, remapping
-  0x13 to 0xE. For type 2 with index 0 it calls GetBattleNaviStatsByte_AllianceFromBattleObject with byte
-  offset 0x2C: alliance <0xB gives 0, 0x11..0x12 or 0x17 give 0xC, 0xC or >0x12 (except 0x17) give 0xD.
-  The output is a dense ID over disparate actor sources, i.e. an index into some Navi-ordered table.
+details: 'Reads oBattleObject_AIDataPtr, then oAIData_ActorType and oAIData_AIIndex. Type 0 returns 0; type 1 returns
+  the AI index only when it is below 0xD, otherwise 0; type 2 returns the index, remapping 0x13 to 0xE. For type
+  2 with index 0 it calls GetBattleNaviStatsByte_AllianceFromBattleObject with byte offset 0x2C: alliance <0xB gives
+  0, 0x11..0x12 or 0x17 give 0xC, 0xC or >0x12 (except 0x17) give 0xD. The output is a dense ID over disparate actor
+  sources, i.e. an index into some Navi-ordered table.
 
 
-  The summary before the check on recorded calls (2026-12-25): Maps a battle actor (type + AI index, or
-  its alliance byte) to a compact Navi identifier used elsewhere in battle code.
+  The summary before the check on recorded calls (2026-12-25): Maps a battle actor (type + AI index, or its alliance
+  byte) to a compact Navi identifier used elsewhere in battle code.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that NaviStats 0x2C is the
-  side''s transformation.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that NaviStats 0x2C is the side''s transformation.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r4,#oAIData_ActorType]/ldrb r1,[r4,#oAIData_AIIndex] then branchy remapping into r7
-    (asm start); type 2 index 0: bl GetBattleNaviStatsByte_AllianceFromBattleObject with r1=0x2C, result
-    0xB/0xC/0x11/0x17 thresholds decide 0xC vs 0xD; type 1 index >=0xD and type 2 index 0x13→0xE show
-    a compacting/remap into a dense ID space; six callers, several clustered at 0x80EE1AC..0x80EF9A2,
-    all battle-flow code per the recorded battle routes'
+  detail: 'ldrb r0,[r4,#oAIData_ActorType]/ldrb r1,[r4,#oAIData_AIIndex] then branchy remapping into r7 (asm start);
+    type 2 index 0: bl GetBattleNaviStatsByte_AllianceFromBattleObject with r1=0x2C, result 0xB/0xC/0x11/0x17 thresholds
+    decide 0xC vs 0xD; type 1 index >=0xD and type 2 index 0x13→0xE show a compacting/remap into a dense ID space;
+    six callers, several clustered at 0x80EE1AC..0x80EF9A2, all battle-flow code per the recorded battle routes'
   refs:
   - bn6f/asm/asm31.s:111177
   - 0x080BDFA6 sub_80BDFA6
@@ -36,29 +34,27 @@ evidence:
   - 0x080EE406 sub_80EE406
   - 0x08013774 GetBattleNaviStatsByte_AllianceFromBattleObject
   reproduce: python3 tools/asmcat.py 0x080EBAE8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getNaviIdFromActor
-  result: 5 predictions held on every call that met their condition (13 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (13 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 8; beastsp_r2a 5; beastsp_r2b 1 5 6; beastsp_r6 1; scn_bl_tom 3 4; scn_nc_1 1; scn_st_r11_ed
     1; scn_st_r11_gs 1; scn_w4b_r9_c121 1; story8 1
   predictions:
-  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and AIData(BattleObject(r5).AIDataPtr).AIIndex
-      == 0
-    then: out(r0) == (0 if signed(result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0), 32) < 0x0B
-      else 0x0D if (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0x0C or (result(GetBattleNaviStatsByte_AllianceFromBattleObject,
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and AIData(BattleObject(r5).AIDataPtr).AIIndex == 0
+    then: out(r0) == (0 if signed(result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0), 32) < 0x0B else 0x0D
+      if (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0x0C or (result(GetBattleNaviStatsByte_AllianceFromBattleObject,
       0) > 0x11 and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0x17)) else 0x0C)
     round: 3
-  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and AIData(BattleObject(r5).AIDataPtr).AIIndex
-      == 0
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and AIData(BattleObject(r5).AIDataPtr).AIIndex == 0
     then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == 1 and arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
       1) == 0x2C and stores() == 0
     round: 3
@@ -89,8 +85,7 @@ coverage:
 - story8
 - story9
 open_questions:
-- what the returned ID indexes into (portraits, voices, Navi chip table?) — would need a caller's use
-  of the result
+- what the returned ID indexes into (portraits, voices, Navi chip table?) — would need a caller's use of the result
 - exact meaning of ActorType values 0/1/2 and the alliance byte range 0xB..0x17
 sources:
 - wf investigate investigate-20261018-212108
@@ -104,10 +99,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Maps a battle actor (type + AI index, or its alliance byte) to a compact Navi identifier
-    used elsewhere in battle code.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Maps a battle actor (type + AI index, or its alliance byte) to a compact Navi identifier used elsewhere
+    in battle code.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EBAE8

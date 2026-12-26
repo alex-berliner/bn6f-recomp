@@ -2,47 +2,46 @@ name: snakearm_getPanelParamAndNext
 address: '0x08114A4A'
 kind: function
 status: confirmed
-summary: 'Chooses a random target panel for the snakearm attack: it gets the alliance-dependent panel
-  search parameters from table byte_8114C30 and passes them to snakearm_pickRandomMatchingPanel_8114C90,
-  returning that routine''s result.'
+summary: 'Chooses a random target panel for the snakearm attack: it gets the alliance-dependent panel search parameters
+  from table byte_8114C30 and passes them to snakearm_pickRandomMatchingPanel_8114C90, returning that routine''s
+  result.'
 interface: (r0 = battle object/work, r3 = param table byte_8114C30) -> r0 = args pointer from GetAllianceDependentPanelParamArgs
   passed on to sub_8114C90
-details: 'Loads the fixed table address byte_8114C30 into r3 and calls GetAllianceDependentPanelParamArgs,
-  which indexes an 8-byte panel-effect parameter entry by the battle object''s alliance (team) field and
-  returns the entry''s param word and args pointer. It then immediately calls sub_8114C90 with those results,
-  forming one step of the snakearm AI flow in snakearmAI_81149E0. No local state is kept; r4-r7 are preserved.
-  The .word 0 and padding after the pop suggest this is part of a jump-table-dispatched AI state handler.
+details: 'Loads the fixed table address byte_8114C30 into r3 and calls GetAllianceDependentPanelParamArgs, which
+  indexes an 8-byte panel-effect parameter entry by the battle object''s alliance (team) field and returns the entry''s
+  param word and args pointer. It then immediately calls sub_8114C90 with those results, forming one step of the
+  snakearm AI flow in snakearmAI_81149E0. No local state is kept; r4-r7 are preserved. The .word 0 and padding after
+  the pop suggest this is part of a jump-table-dispatched AI state handler.
 
 
-  The summary before the check on recorded calls (2026-12-25): Fetches the alliance-dependent panel-effect
-  parameter entry for the snakearm and passes it to the next snakearm routine.
+  The summary before the check on recorded calls (2026-12-25): Fetches the alliance-dependent panel-effect parameter
+  entry for the snakearm and passes it to the next snakearm routine.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr r3, off_8114A60 loads the panel param table byte_8114C30 before the bl (asm line 3); bl
-    GetAllianceDependentPanelParamArgs — known to return the alliance-indexed panel param word and args
-    pointer; bl sub_8114C90 is called immediately after with no register setup, chaining the fetched result;
-    sole caller is snakearmAI_81149E0, placing this inside the snakearm AI
+  detail: ldr r3, off_8114A60 loads the panel param table byte_8114C30 before the bl (asm line 3); bl GetAllianceDependentPanelParamArgs
+    — known to return the alliance-indexed panel param word and args pointer; bl sub_8114C90 is called immediately
+    after with no register setup, chaining the fetched result; sole caller is snakearmAI_81149E0, placing this inside
+    the snakearm AI
   refs:
   - bn6f/asm/asm32.s:13356
   - 0x081149E0 snakearmAI_81149E0
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x08114C90 sub_8114C90
   reproduce: python3 tools/asmcat.py 0x08114A4A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearm_getPanelParamAndNext
-  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1
   predictions:
   - when: '1'
@@ -52,16 +51,15 @@ evidence:
     then: changed(u32(ePrimaryRngSeed))
     round: 2
   - when: '1'
-    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs,3)
-      == 0x8114c30
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs,3) == 0x8114c30
     round: 2
   - when: '1'
-    then: arg(snakearm_pickRandomMatchingPanel_8114C90,0) == result(GetAllianceDependentPanelParamArgs,0)
-      and arg(snakearm_pickRandomMatchingPanel_8114C90,1) == result(GetAllianceDependentPanelParamArgs,1)
+    then: arg(snakearm_pickRandomMatchingPanel_8114C90,0) == result(GetAllianceDependentPanelParamArgs,0) and arg(snakearm_pickRandomMatchingPanel_8114C90,1)
+      == result(GetAllianceDependentPanelParamArgs,1)
     round: 2
   - when: '1'
-    then: arg(snakearm_pickRandomMatchingPanel_8114C90,2) == result(GetAllianceDependentPanelParamArgs,2)
-      and arg(snakearm_pickRandomMatchingPanel_8114C90,3) == result(GetAllianceDependentPanelParamArgs,3)
+    then: arg(snakearm_pickRandomMatchingPanel_8114C90,2) == result(GetAllianceDependentPanelParamArgs,2) and arg(snakearm_pickRandomMatchingPanel_8114C90,3)
+      == result(GetAllianceDependentPanelParamArgs,3)
     round: 2
   - when: '1'
     then: out(r0) == result(snakearm_pickRandomMatchingPanel_8114C90,0)
@@ -88,10 +86,14 @@ changes:
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Fetches the alliance-dependent panel-effect parameter entry for the snakearm and passes
-    it to the next snakearm routine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Fetches the alliance-dependent panel-effect parameter entry for the snakearm and passes it to the next
+    snakearm routine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8114A4A

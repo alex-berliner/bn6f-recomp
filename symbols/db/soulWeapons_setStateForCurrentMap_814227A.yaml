@@ -2,63 +2,61 @@ name: soulWeapons_setStateForCurrentMap_814227A
 address: '0x0814227A'
 kind: function
 status: confirmed
-summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Sets up the soul-weapon effect for
-  the current map: gets the map''s index from GetSoulWeaponsMapIndex, copies that 4-byte entry of the
-  ROM table at 0x8142294 to 0x2000790, and returns 0.'
+summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Sets up the soul-weapon effect for the current
+  map: gets the map''s index from GetSoulWeaponsMapIndex, copies that 4-byte entry of the ROM table at 0x8142294
+  to 0x2000790, and returns 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: soulWeapons_setStateForCurrentMap_814227A.
-  Looks up this map''s soul-weapon effect value using GetSoulWeaponsMapIndex and stores it at 0x2000790,
-  which is scenario effect state +0x10. It returns 0.
+  Looks up this map''s soul-weapon effect value using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is
+  scenario effect state +0x10. It returns 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls GetSoulWeaponsMapIndex, uses the result to index a byte-sized table (byte_8142294, 4-byte
-    stride), and writes the looked-up word to eScenarioEffectState2000780 at offset 0x10.
+  detail: Calls GetSoulWeaponsMapIndex, uses the result to index a byte-sized table (byte_8142294, 4-byte stride),
+    and writes the looked-up word to eScenarioEffectState2000780 at offset 0x10.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: clearSoulWeaponsMapState re-invokes this function as part of resetting the per-map Soul/Beast
-    state, which fits a per-map state refresh.
+  detail: clearSoulWeaponsMapState re-invokes this function as part of resetting the per-map Soul/Beast state, which
+    fits a per-map state refresh.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814227A|soulWeapons_setStateForCurrentMap_814227A'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine calls GetSoulWeaponsMapIndex, shifts the returned index left by 2, loads a word
-    from byte_8142294 at that offset, and stores it at r5+0x10 (dword_2000790).
+  detail: The routine calls GetSoulWeaponsMapIndex, shifts the returned index left by 2, loads a word from byte_8142294
+    at that offset, and stores it at r5+0x10 (dword_2000790).
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814227A' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: GetSoulWeaponsMapIndex returns the map's position in the soul weapons list, or 0xFF if the map
-    is not listed. The routine does not check for 0xFF, so it reads past the table in that case. This
-    is a detail worth noting, not a contradiction.
+  detail: GetSoulWeaponsMapIndex returns the map's position in the soul weapons list, or 0xFF if the map is not
+    listed. The routine does not check for 0xFF, so it reads past the table in that case. This is a detail worth
+    noting, not a contradiction.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table is declared with .byte entries but read with 32-bit loads at a stride of 4. The C
-    treats it as u32 entries, which matches the code.
+  detail: The table is declared with .byte entries but read with 32-bit loads at a stride of 4. The C treats it
+    as u32 entries, which matches the code.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: clearSoulWeaponsMapState conditionally calls sub_814227A, which fits a routine that sets the
-    per-map state.
+  detail: clearSoulWeaponsMapState conditionally calls sub_814227A, which fits a routine that sets the per-map state.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check soulWeapons_setStateForCurrentMap_814227A
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -96,11 +94,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up this map''s soul-weapon
-    effect value using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is scenario effect state
-    +0x10. It returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up this map''s soul-weapon effect value
+    using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is scenario effect state +0x10. It returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_814227A

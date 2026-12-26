@@ -2,13 +2,11 @@ name: ai_dispatchHitElementUpdate_80F2ED4
 address: '0x080F2ED4'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Runs the current step of an AI attack: the
-  HitElement byte of the attack vars (r7) is a byte offset into a handler table, where 0 calls sub_80F2EF4
-  and 4 calls ai_sweepAdvanceStep.'
+summary: 'Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Runs the current step of an AI attack: the HitElement
+  byte of the attack vars (r7) is a byte offset into a handler table, where 0 calls sub_80F2EF4 and 4 calls ai_sweepAdvanceStep.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_dispatchHitElementUpdate_80F2ED4.
-  Reads the attack''s HitElement byte, uses it directly as a byte offset into a three-entry ROM table
-  of step handlers, and calls the handler it finds. It then returns with r7 still pointing at the attack
-  vars.
+  Reads the attack''s HitElement byte, uses it directly as a byte offset into a three-entry ROM table of step handlers,
+  and calls the handler it finds. It then returns with r7 still pointing at the attack vars.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 calls ai_twoPhaseAttackUpdate.
@@ -17,46 +15,44 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement as a byte index and jumps through a three-entry
-    pointer table to one of three handlers.
+  detail: The function loads oAIAttackVars_HitElement as a byte index and jumps through a three-entry pointer table
+    to one of three handlers.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee ai_twoPhaseAttackUpdate is a per-frame attack handler and ai_sweepAdvanceStep is
-    a per-frame panel-sweep driver, so the table holds update handlers chosen by element.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2ED4|ai_dispatchHitElementUpdate_80F2ED4'
-    bn6f | grep -v '// symdb:'
+  detail: The callee ai_twoPhaseAttackUpdate is a per-frame attack handler and ai_sweepAdvanceStep is a per-frame
+    panel-sweep driver, so the table holds update handlers chosen by element.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2ED4|ai_dispatchHitElementUpdate_80F2ED4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads HitElement with ldrb r0, [r7,#oAIAttackVars_HitElement], then ldr r1, [r1,r0]
-    from off_80F2EE8. The byte is used directly as an offset into the table, so it is a byte offset, as
-    the C says.
+  detail: The assembly loads HitElement with ldrb r0, [r7,#oAIAttackVars_HitElement], then ldr r1, [r1,r0] from
+    off_80F2EE8. The byte is used directly as an offset into the table, so it is a byte offset, as the C says.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2ED4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table holds three code addresses (sub_80F2EF4, ai_sweepAdvanceStep, ai_twoPhaseAttackUpdate),
-    and the callees list matches them. The function only dispatches and does not update state itself.
+  detail: The table holds three code addresses (sub_80F2EF4, ai_sweepAdvanceStep, ai_twoPhaseAttackUpdate), and
+    the callees list matches them. The function only dispatches and does not update state itself.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The call is made with mov lr, pc and bx r1, and the C wrapper passes the offset in r0 and the
-    handler address in r1, which matches the assembly. Callers and callees are all consistent with a dispatcher.
+  detail: The call is made with mov lr, pc and bx r1, and the C wrapper passes the offset in r0 and the handler
+    address in r1, which matches the assembly. Callers and callees are all consistent with a dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchHitElementUpdate_80F2ED4
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai1 1 2 3 6 7 51
   predictions:
   - when: '1'
@@ -72,8 +68,7 @@ evidence:
     then: calls(ai_twoPhaseAttackUpdate) == (AIAttackVars(r7).HitElement == 8)
     round: 2
 open_questions:
-- The handler at sub_80F2EF4 has no description, and the element values that map to each handler are not
-  confirmed.
+- The handler at sub_80F2EF4 has no description, and the element values that map to each handler are not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -95,11 +90,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Reads the attack''s HitElement byte,
-    uses it directly as a byte offset into a three-entry ROM table of step handlers, and calls the handler
-    it finds. It then returns with r7 still pointing at the attack vars.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Reads the attack''s HitElement byte, uses it directly
+    as a byte offset into a three-entry ROM table of step handlers, and calls the handler it finds. It then returns
+    with r7 still pointing at the attack vars.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F2ED4

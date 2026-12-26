@@ -2,79 +2,77 @@ name: battle_bombBreakPanelPhase
 address: '0x080C6698'
 kind: function
 status: confirmed
-summary: 'Battle-object attack phase: it reapplies the collision element, sets collision region 1, spawns
-  explosion effect 0x23 at the object''s position, plays a sound, and moves the object to phase 4 with
-  a 12-frame timer. Once per object (flag word 0x6c), it first sets the panel under the object to type
-  6 if that panel has parameter flag 0x10.'
-interface: (r0/r1 unused at entry; r5 = battle object) -> sets object phase to 4 and timer to 12; returns
-  nothing meaningful
-details: 'Runs once per activation, guarded by a done-flag at oBattleObject_ExtraVars+0xc: it reads the
-  status word of the object''s panel (PanelX/PanelY) via object_getPanelParameters and, if bit 0x10 is
-  set (cracked panel), rewrites that panel with object_setPanelType type 6, i.e. the broken/hole variant.
-  It then fetches the object''s collision data pointer, calls sub_80C6726 on it, and sets collision region
-  1 via object_setCollisionRegion. It spawns a type-4 effect object (effect id 0x23, the bomb/explosion
-  effect) at the object''s coords, plays SOUND_HIT_BOMB_1, sets oBattleObject_Timer to 12 frames and oBattleObject_CurPhaseAndPhaseInitialized
-  to 4, advancing the state machine. The r4 load before spawn_t1_0x0_EffectObject (0x23) appears to be
-  an artifact; r4 is never used otherwise.
+summary: 'Battle-object attack phase: it reapplies the collision element, sets collision region 1, spawns explosion
+  effect 0x23 at the object''s position, plays a sound, and moves the object to phase 4 with a 12-frame timer. Once
+  per object (flag word 0x6c), it first sets the panel under the object to type 6 if that panel has parameter flag
+  0x10.'
+interface: (r0/r1 unused at entry; r5 = battle object) -> sets object phase to 4 and timer to 12; returns nothing
+  meaningful
+details: 'Runs once per activation, guarded by a done-flag at oBattleObject_ExtraVars+0xc: it reads the status word
+  of the object''s panel (PanelX/PanelY) via object_getPanelParameters and, if bit 0x10 is set (cracked panel),
+  rewrites that panel with object_setPanelType type 6, i.e. the broken/hole variant. It then fetches the object''s
+  collision data pointer, calls sub_80C6726 on it, and sets collision region 1 via object_setCollisionRegion. It
+  spawns a type-4 effect object (effect id 0x23, the bomb/explosion effect) at the object''s coords, plays SOUND_HIT_BOMB_1,
+  sets oBattleObject_Timer to 12 frames and oBattleObject_CurPhaseAndPhaseInitialized to 4, advancing the state
+  machine. The r4 load before spawn_t1_0x0_EffectObject (0x23) appears to be an artifact; r4 is never used otherwise.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object attack phase: turns the cracked
-  panel under the object into a broken panel, spawns an explosion effect with bomb hit sound, then waits
-  in a new phase.
+  The summary before the check on recorded calls (2026-12-25): Battle-object attack phase: turns the cracked panel
+  under the object into a broken panel, spawns an explosion effect with bomb hit sound, then waits in a new phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a bomb going off; the
-  sound is the bomb hit sound (only that a sound plays).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a bomb going off; the sound is the
+  bomb hit sound (only that a sound plays).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'tst r0,#0x10 / beq: only a specific panel status bit triggers the panel rewrite; mov r2,#6
-    / bl object_setPanelType: converts the panel to type 6 at the object''s PanelX/PanelY; bl spawn_t1_0x0_EffectObject
-    with r4=0x23 and PlaySoundEffect(SOUND_HIT_BOMB_1): explosion visual+audio at object coords; strh
-    #0xc,[Timer]; strh #4,[CurPhaseAndPhaseInitialized]: schedules the next phase (4) after 12 frames;
-    flag store at ExtraVars+0xc makes the panel-break/effect run only on the first invocation'
+  detail: 'tst r0,#0x10 / beq: only a specific panel status bit triggers the panel rewrite; mov r2,#6 / bl object_setPanelType:
+    converts the panel to type 6 at the object''s PanelX/PanelY; bl spawn_t1_0x0_EffectObject with r4=0x23 and PlaySoundEffect(SOUND_HIT_BOMB_1):
+    explosion visual+audio at object coords; strh #0xc,[Timer]; strh #4,[CurPhaseAndPhaseInitialized]: schedules
+    the next phase (4) after 12 frames; flag store at ExtraVars+0xc makes the panel-break/effect run only on the
+    first invocation'
   refs:
   - bn6f/asm/asm31.s:31344
   - 0x080005CC PlaySoundEffect
   - 0x0800C8F8 object_getPanelParameters
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080C6698
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_bombBreakPanelPhase
-  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2 3 5 8 10; scn_w4b_r9_c121 1 2 3 5
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x23 and arg(spawn_t1_0x0_EffectObject,
-      1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord and
-      arg(spawn_t1_0x0_EffectObject, 3) == BattleObject(r5).ZCoord
+      1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject,
+      3) == BattleObject(r5).ZCoord
     round: 3
   - when: '1'
     then: calls(PlaySoundEffect) == 1
     round: 3
   - when: '1'
-    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0 and
-      after(BattleObject(r5).Timer) == 12
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0 and after(BattleObject(r5).Timer)
+      == 12
     round: 3
   - when: '1'
-    then: calls(battle_refreshCollisionReapplyElement) == 1 and calls(object_setCollisionRegion) == 1
-      and arg(object_setCollisionRegion, 0) == 1
+    then: calls(battle_refreshCollisionReapplyElement) == 1 and calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion,
+      0) == 1
     round: 3
   - when: BattleObject(r5).ExtraWord6c == 0
     then: calls(object_getPanelParameters) == 1 and arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX
-      and arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY and after(BattleObject(r5).ExtraWord6c)
-      == 1
+      and arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY and after(BattleObject(r5).ExtraWord6c) ==
+      1
     round: 3
   - when: BattleObject(r5).ExtraWord6c != 0
     then: calls(object_getPanelParameters) == 0 and calls(object_setPanelType) == 0
@@ -102,10 +100,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object attack phase: turns the cracked panel under the object into a broken panel,
-    spawns an explosion effect with bomb hit sound, then waits in a new phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object attack phase: turns the cracked panel under the object into a broken panel, spawns an explosion
+    effect with bomb hit sound, then waits in a new phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C6698

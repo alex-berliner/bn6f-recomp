@@ -2,58 +2,55 @@ name: navicust_clearPartIdFromGrid_813B9C4
 address: '0x0813B9C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: navicust_clearPartIdFromGrid_813B9C4. Removes a NaviCust part from the 7x7 grid:
-  every cell of the 49-byte table at Toolkit.Unk200414c_Ptr that holds the given part id (r0) plus 1 is
-  set to 0 (free), and all other cells keep their values.'
+summary: 'Proposed name: navicust_clearPartIdFromGrid_813B9C4. Removes a NaviCust part from the 7x7 grid: every
+  cell of the 49-byte table at Toolkit.Unk200414c_Ptr that holds the given part id (r0) plus 1 is set to 0 (free),
+  and all other cells keep their values.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: navicust_clearPartIdFromGrid_813B9C4.
-  Clears every byte in the 49-byte table at toolkit Unk200414c that equals the given id plus 1, setting
-  those entries to 0 (free).
+  Clears every byte in the 49-byte table at toolkit Unk200414c that equals the given id plus 1, setting those entries
+  to 0 (free).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops over 0x31 (49) bytes of a table from oToolkit_Unk200414c_Ptr. Any byte equal
-    to the argument plus one is set to zero, so it removes one id from a grid.
+  detail: The function loops over 0x31 (49) bytes of a table from oToolkit_Unk200414c_Ptr. Any byte equal to the
+    argument plus one is set to zero, so it removes one id from a grid.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: navicust_loadSelectedPartInfo works on a selected part's cell and rebuilds the parts list, and
-    submenu_updateScroll rebuilds the list. Both fit a routine that removes a part from the Navi Customizer's
-    7x7 grid before a redraw.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B9C4|navicust_clearPartIdFromGrid_813B9C4'
-    bn6f | grep -v '// symdb:'
+  detail: navicust_loadSelectedPartInfo works on a selected part's cell and rebuilds the parts list, and submenu_updateScroll
+    rebuilds the list. Both fit a routine that removes a part from the Navi Customizer's 7x7 grid before a redraw.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B9C4|navicust_clearPartIdFromGrid_813B9C4' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C loops i from 0 to 0x30 (49 entries), compares each byte to id + 1, and stores 0 on a
-    match. The assembly does the same: add r0, #1, then a ldrb/cmp/bne/strb loop with the bound 0x31.'
+  detail: 'The C loops i from 0 to 0x30 (49 entries), compares each byte to id + 1, and stores 0 on a match. The
+    assembly does the same: add r0, #1, then a ldrb/cmp/bne/strb loop with the bound 0x31.'
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B9C4' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The 7x7 grid layout is not visible in the code. Only the 49-entry count supports it, so 'grid'
-    is an inference from the count.
+  detail: The 7x7 grid layout is not visible in the code. Only the 49-entry count supports it, so 'grid' is an inference
+    from the count.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both callers are described as rebuilding or redrawing part and chip lists, which fits clearing
-    a part's cells before a rebuild. The callers are only probable or confirmed by context, not shown
-    here.
+  detail: Both callers are described as rebuilding or redrawing part and chip lists, which fits clearing a part's
+    cells before a rebuild. The callers are only probable or confirmed by context, not shown here.
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_clearPartIdFromGrid_813B9C4
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -87,8 +84,7 @@ evidence:
     then: stores() == (u8(Toolkit.Unk200414c_Ptr+0)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+1)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+2)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+3)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+4)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+5)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+6)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+7)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+8)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+9)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+10)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+11)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+12)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+13)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+14)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+15)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+16)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+17)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+18)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+19)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+20)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+21)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+22)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+23)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+24)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+25)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+26)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+27)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+28)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+29)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+30)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+31)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+32)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+33)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+34)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+35)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+36)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+37)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+38)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+39)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+40)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+41)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+42)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+43)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+44)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+45)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+46)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+47)==r0+1)+(u8(Toolkit.Unk200414c_Ptr+48)==r0+1)
     round: 2
 open_questions:
-- Whether the table is the Navi Customizer grid itself is inferred from the 7x7 size and the caller names,
-  not confirmed.
+- Whether the table is the Navi Customizer grid itself is inferred from the 7x7 size and the caller names, not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -110,10 +106,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: navicust_clearPartIdFromGrid_813B9C4. Clears every byte in the 49-byte
-    table at toolkit Unk200414c that equals the given id plus 1, setting those entries to 0 (free).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: navicust_clearPartIdFromGrid_813B9C4. Clears every byte in the 49-byte table at toolkit
+    Unk200414c that equals the given id plus 1, setting those entries to 0 (free).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_813B9C4

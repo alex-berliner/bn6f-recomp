@@ -2,54 +2,54 @@ name: sound_setTrackBytesByMask_814FA14
 address: '0x0814FA14'
 kind: function
 status: confirmed
-summary: 'Proposed name: sound_setTrackBytesByMask_814FA14. Sound-engine pitch control: on tracks of the
-  music player at r0 (0x50 bytes each, at the pointer at +0x2C, count at +8), with the 16-bit mask r1
-  naming tracks, stores the pitch value r2 (high byte at +0xB, low byte at +0xD) in a named active track
-  and ORs 0x0C into its byte 0 so the new pitch is applied; tracks past the count are not written.'
-details: 'Earlier reading by a model, judged not quite right: Applies a two-byte volume or pan value to
-  every active sound channel that matches a bit mask, when the sound structure is valid.
+summary: 'Proposed name: sound_setTrackBytesByMask_814FA14. Sound-engine pitch control: on tracks of the music player
+  at r0 (0x50 bytes each, at the pointer at +0x2C, count at +8), with the 16-bit mask r1 naming tracks, stores the
+  pitch value r2 (high byte at +0xB, low byte at +0xD) in a named active track and ORs 0x0C into its byte 0 so the
+  new pitch is applied; tracks past the count are not written.'
+details: 'Earlier reading by a model, judged not quite right: Applies a two-byte volume or pan value to every active
+  sound channel that matches a bit mask, when the sound structure is valid.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: sound_setTrackBytesByMask_814FA14.
-  If the word at r0+0x34 is ''Smsh'', then for each of the u8 [+8] entries of size 0x50 at pointer +0x2C
-  that is picked by 16-bit mask r1 and has bit 0x80 in byte 0, writes the high byte of r2''s low halfword
-  to +0xB and the low byte to +0xD, and ORs 0x0C into byte 0.
+  If the word at r0+0x34 is ''Smsh'', then for each of the u8 [+8] entries of size 0x50 at pointer +0x2C that is
+  picked by 16-bit mask r1 and has bit 0x80 in byte 0, writes the high byte of r2''s low halfword to +0xB and the
+  low byte to +0xD, and ORs 0x0C into byte 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only active tracks (bit 0x80
-  in byte 0) are written; only tracks picked by the mask r1 are written (within the track count, skipping
-  an unpicked track was never tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only active tracks (bit 0x80 in byte
+  0) are written; only tracks picked by the mask r1 are written (within the track count, skipping an unpicked track
+  was never tested).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sound_800065A queues one sound request and attaches this function as the fixed handler. That
-    makes it a sound request handler, not a general helper.
+  detail: sound_800065A queues one sound request and attaches this function as the fixed handler. That makes it
+    a sound request handler, not a general helper.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FA14|sound_applyChannelPanVolumeRequest_814FA14'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loops over a count at [r4,#8] and walks an array of 0x50-byte entries from [r4,#0x2c].
-    For each entry whose mask bit matches and whose byte 0 has bit 0x80 set, it writes the argument's
-    high byte to +0xb, its low byte to +0xd, and ORs 0x0C into the entry's flag byte.
+  detail: The function loops over a count at [r4,#8] and walks an array of 0x50-byte entries from [r4,#0x2c]. For
+    each entry whose mask bit matches and whose byte 0 has bit 0x80 set, it writes the argument's high byte to +0xb,
+    its low byte to +0xd, and ORs 0x0C into the entry's flag byte.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function uses the same 0x68736D53 sentinel guard at offset 0x34 as sub_814EACC, and it increments
     that counter during the update and restores it afterwards.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The guard at +0x34 must equal 0x68736D53. It is set to that value plus 1 during the loop and
-    restored afterwards. The loop tests r12 & r5, with r5 shifted left each step, and then entry byte
-    0 & 0x80. It does strb r7 to +0xB, strb r6 to +0xD, ORs in 0x0C, and advances by 0x50. sound_800065A
-    puts this function in a queued sound request as its handler.
+  detail: The guard at +0x34 must equal 0x68736D53. It is set to that value plus 1 during the loop and restored
+    afterwards. The loop tests r12 & r5, with r5 shifted left each step, and then entry byte 0 & 0x80. It does strb
+    r7 to +0xB, strb r6 to +0xD, ORs in 0x0C, and advances by 0x50. sound_800065A puts this function in a queued
+    sound request as its handler.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C and assembly agree on the guard check, the count at +8, the table at +0x2C, the 0x50 stride,
-    the mask and active bit tests, and the three byte writes.
+  detail: The C and assembly agree on the guard check, the count at +8, the table at +0x2C, the 0x50 stride, the
+    mask and active bit tests, and the three byte writes.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FA14' bn6f | grep -v '// symdb:'
@@ -61,20 +61,19 @@ evidence:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sound_800065A queues a sound request that carries this function as its handler, which supports
-    the sound prefix. The context does not show what the two bytes control.
+  detail: sound_800065A queues a sound request that carries this function as its handler, which supports the sound
+    prefix. The context does not show what the two bytes control.
   refs:
   - cport/src/game/libs.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sound_setTrackBytesByMask_814FA14
-  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1 2; link_battle.b 2 5
   predictions:
   - when: u32(r0+0x34) == 0x68736D53 and u8(r0+8) > 0 and (r1 & 1) and (u8(u32(r0+0x2C)) & 0x80)
@@ -87,16 +86,15 @@ evidence:
     then: after(u8(u32(r0+0x2C))) == (u8(u32(r0+0x2C)) | 0x0C)
     round: 2
   - when: u32(r0+0x34) == 0x68736D53 and u8(r0+8) > 1 and (r1 & 2) and (u8(u32(r0+0x2C)+0x50) & 0x80)
-    then: after(u8(u32(r0+0x2C)+0x5B)) == ((r2 >> 8) & 0xFF) and after(u8(u32(r0+0x2C)+0x5D)) == (r2 &
-      0xFF)
+    then: after(u8(u32(r0+0x2C)+0x5B)) == ((r2 >> 8) & 0xFF) and after(u8(u32(r0+0x2C)+0x5D)) == (r2 & 0xFF)
     round: 2
   - when: u32(r0+0x34) == 0x68736D53 and u8(r0+8) < 16 and ((r1 >> u8(r0+8)) & 1)
     then: unchanged(u8(u32(r0+0x2C)+u8(r0+8)*0x50), u8(u32(r0+0x2C)+u8(r0+8)*0x50+0xB), u8(u32(r0+0x2C)+u8(r0+8)*0x50+0xD),
       u32(r0+0x34))
     round: 2
 open_questions:
-- The context does not show what entry bytes +0xB and +0xD or the 0x0C bits control. It does not support
-  the pan or volume reading of the old entry.
+- The context does not show what entry bytes +0xB and +0xD or the 0x0C bits control. It does not support the pan
+  or volume reading of the old entry.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -121,12 +119,15 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: sound_setTrackBytesByMask_814FA14. If the word at r0+0x34 is ''Smsh'',
-    then for each of the u8 [+8] entries of size 0x50 at pointer +0x2C that is picked by 16-bit mask r1
-    and has bit 0x80 in byte 0, writes the high byte of r2''s low halfword to +0xB and the low byte to
-    +0xD, and ORs 0x0C into byte 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: sound_setTrackBytesByMask_814FA14. If the word at r0+0x34 is ''Smsh'', then for each of
+    the u8 [+8] entries of size 0x50 at pointer +0x2C that is picked by 16-bit mask r1 and has bit 0x80 in byte
+    0, writes the high byte of r2''s low halfword to +0xB and the low byte to +0xD, and ORs 0x0C into byte 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_814FA14

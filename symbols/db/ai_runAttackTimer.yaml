@@ -2,50 +2,48 @@ name: ai_runAttackTimer
 address: '0x080FF220'
 kind: function
 status: confirmed
-summary: 'AI attack-state step that times an attack: on first entry (AttackElement byte still 0, used
-  here as the step marker) it sets that byte to 4, sets the object''s animation to 0xA and loads StepTimer
-  from AttackDuration. On later frames it counts StepTimer down and, when it runs out, sets the animation
-  back to 0 and leaves the attack state.'
+summary: 'AI attack-state step that times an attack: on first entry (AttackElement byte still 0, used here as the
+  step marker) it sets that byte to 4, sets the object''s animation to 0xA and loads StepTimer from AttackDuration.
+  On later frames it counts StepTimer down and, when it runs out, sets the animation back to 0 and leaves the attack
+  state.'
 interface: (r5 = battle object, r7 = AI attack vars block) -> r0 = clobbered; updates oAIAttackVars_AttackElement,
   StepTimer, and oBattleObject_CurAnim
-details: 'If oAIAttackVars_AttackElement is still 0 (not yet started), the function sets it to 4, switches
-  the object''s current animation to 10 (the attack anim), and copies oAIAttackVars_AttackDuration into
-  oAIAttackVars_StepTimer to start the countdown. On subsequent calls it decrements StepTimer; once it
-  reaches 0 it sets oBattleObject_CurAnim back to 0 (idle/default anim) and calls object_exitAttackState
-  to end the attack. Element value 4 is presumably a specific attack type this handler represents; the
-  same struct fields are shared by other AI attack routines.
+details: 'If oAIAttackVars_AttackElement is still 0 (not yet started), the function sets it to 4, switches the object''s
+  current animation to 10 (the attack anim), and copies oAIAttackVars_AttackDuration into oAIAttackVars_StepTimer
+  to start the countdown. On subsequent calls it decrements StepTimer; once it reaches 0 it sets oBattleObject_CurAnim
+  back to 0 (idle/default anim) and calls object_exitAttackState to end the attack. Element value 4 is presumably
+  a specific attack type this handler represents; the same struct fields are shared by other AI attack routines.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state step: on first entry it
-  latches the attack''s element and attack animation and arms a duration timer; while active it counts
-  the timer down and, on expiry, restores the idle animation and leaves the attack state.
+  The summary before the check on recorded calls (2026-12-25): AI attack-state step: on first entry it latches the
+  attack''s element and attack animation and arms a duration timer; while active it counts the timer down and, on
+  expiry, restores the idle animation and leaves the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne loc_80FF236 — element==0 means the
-    attack hasn''t started yet; strb #4,[r7,#oAIAttackVars_AttackElement] and strb #0xa,[r5,#oBattleObject_CurAnim]
-    — latch element and switch to attack animation 10; ldrh/strh between oAIAttackVars_AttackDuration
-    and oAIAttackVars_StepTimer — arm the countdown from the configured attack duration; decrement StepTimer,
-    bgt exit — wait until the attack duration elapses; mov r0,#0; strb [r5,#oBattleObject_CurAnim]; bl
-    object_exitAttackState — restore idle anim and leave attack state on expiry'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne loc_80FF236 — element==0 means the attack hasn''t
+    started yet; strb #4,[r7,#oAIAttackVars_AttackElement] and strb #0xa,[r5,#oBattleObject_CurAnim] — latch element
+    and switch to attack animation 10; ldrh/strh between oAIAttackVars_AttackDuration and oAIAttackVars_StepTimer
+    — arm the countdown from the configured attack duration; decrement StepTimer, bgt exit — wait until the attack
+    duration elapses; mov r0,#0; strb [r5,#oBattleObject_CurAnim]; bl object_exitAttackState — restore idle anim
+    and leave attack state on expiry'
   refs:
   - bn6f/asm/asm31.s:151340
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080FF220
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_runAttackTimer
-  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 15 16 30; scn_n_r11_aie 1 2 3 15 16 30; scn_r4_boss2 1 2 3 15
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -82,11 +80,15 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state step: on first entry it latches the attack''s element and attack animation
-    and arms a duration timer; while active it counts the timer down and, on expiry, restores the idle
-    animation and leaves the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state step: on first entry it latches the attack''s element and attack animation and arms a duration
+    timer; while active it counts the timer down and, on expiry, restores the idle animation and leaves the attack
+    state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF220

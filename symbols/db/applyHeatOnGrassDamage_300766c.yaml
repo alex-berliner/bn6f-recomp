@@ -2,44 +2,41 @@ name: applyHeatOnGrassDamage_300766c
 address: '0x0300766C'
 kind: function
 status: confirmed
-summary: Returns the attacker's self damage (from the collision data in r1) when the attacker's primary
-  element is heat and the panel under the defending object (collision data in r0) is a grass panel, and
-  0 otherwise. It supplies the extra damage of a heat attack on grass.
-details: 'The summary before the check on recorded calls (2026-12-25): Returns the attacker''s self damage
-  only when a heat attack lands on a grass panel. The panel is the one under the defending object. For
-  any other element or panel type it returns 0.
+summary: Returns the attacker's self damage (from the collision data in r1) when the attacker's primary element
+  is heat and the panel under the defending object (collision data in r0) is a grass panel, and 0 otherwise. It
+  supplies the extra damage of a heat attack on grass.
+details: 'The summary before the check on recorded calls (2026-12-25): Returns the attacker''s self damage only
+  when a heat attack lands on a grass panel. The panel is the one under the defending object. For any other element
+  or panel type it returns 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the panel type at the defender's PanelX and PanelY through _object_getPanelDataOffset.
-    It then checks the attacker's PrimaryElement against ELEM_HEAT and the panel type against 6, which
-    the source comments call grass. Only when both match does it return the attacker's SelfDamage halfword,
-    and every other path returns 0.
+  detail: It reads the panel type at the defender's PanelX and PanelY through _object_getPanelDataOffset. It then
+    checks the attacker's PrimaryElement against ELEM_HEAT and the panel type against 6, which the source comments
+    call grass. Only when both match does it return the attacker's SelfDamage halfword, and every other path returns
+    0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_processCollisionHit calls it while applying a collision hit, and sub_3007692 calls it
-    too. Both are hit-handling code, which fits a damage value being added to the hit result.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'applyHeatOnGrassDamage_300766c' bn6f | grep
-    -v '// symdb:'
+  detail: battle_processCollisionHit calls it while applying a collision hit, and sub_3007692 calls it too. Both
+    are hit-handling code, which fits a damage value being added to the hit result.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'applyHeatOnGrassDamage_300766c' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm38.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check applyHeatOnGrassDamage_300766c
-  result: 4 predictions held on every call that met their condition (18 different calls from 14 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 177; beastsp_r2b 51 73; beastsp_r6 1709 1719; beastsp_r8 11; beastsp_r9 39; scn_n_r11_ai3
-    1; scn_n_r11_ai5 1 151; scn_st_r11_ed 9; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1 198; scn_w4b_r9_c122
+  result: 4 predictions held on every call that met their condition (18 different calls from 14 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 177; beastsp_r2b 51 73; beastsp_r6 1709 1719; beastsp_r8 11; beastsp_r9 39; scn_n_r11_ai3 1;
+    scn_n_r11_ai5 1 151; scn_st_r11_ed 9; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1 198; scn_w4b_r9_c122
     1; scn_w4m_cs_ug 1; scn_x_r11_2 131
   predictions:
-  - when: CollisionData(r1).PrimaryElement == 1 and PanelData(result(_object_getPanelDataOffset, 0)).Type
-      == 6
+  - when: CollisionData(r1).PrimaryElement == 1 and PanelData(result(_object_getPanelDataOffset, 0)).Type == 6
     then: out(r0) == CollisionData(r1).SelfDamage
     round: 2
   - when: PanelData(result(_object_getPanelDataOffset, 0)).Type != 6
@@ -49,12 +46,12 @@ evidence:
     then: out(r0) == 0
     round: 2
   - when: '1'
-    then: arg(_object_getPanelDataOffset, 0) == CollisionData(r0).PanelX and arg(_object_getPanelDataOffset,
-      1) == CollisionData(r0).PanelY
+    then: arg(_object_getPanelDataOffset, 0) == CollisionData(r0).PanelX and arg(_object_getPanelDataOffset, 1)
+      == CollisionData(r0).PanelY
     round: 2
 open_questions:
-- The context does not show how battle_processCollisionHit uses the returned value. The code also has
-  an unreachable ldrh after a branch, which looks like a leftover path and has no effect on the result.
+- The context does not show how battle_processCollisionHit uses the returned value. The code also has an unreachable
+  ldrh after a branch, which looks like a leftover path and has no effect on the result.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,8 +60,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the attacker''s self damage only when a heat attack lands on a grass panel. The
-    panel is the one under the defending object. For any other element or panel type it returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the attacker''s self damage only when a heat attack lands on a grass panel. The panel is the one
+    under the defending object. For any other element or panel type it returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,58 +2,54 @@ name: ai_stepVolleyAttack
 address: '0x08108352'
 kind: function
 status: confirmed
-summary: 'Per-frame stepper for an enemy AI attack that fires three volleys: on first entry it sets animation
-  12, counter time 12 and a 30-frame step timer, then every five frames calls sub_8108E10 with the volley
-  number (0 to 2) to spawn an attack. When the step timer runs out it sets HitElement to 8 and clears
-  AttackElement, ending the step.'
-interface: (r0 = unused/scratch, r7 = oAIAttackVars, r5 = battle object) -> void; updates oAIAttackVars
-  fields only
-details: 'On first run (AttackElement == 0) it initializes the attack: sets oAIAttackVars_AttackElement
-  to 4, plays battle-object animation 0xc (CurAnim), gives it 12 frames via object_setCounterTime, and
-  loads TimerOrCycles=0, ChargeCycles=5, StepTimer=30. On later frames, while TimerOrCycles <= 2 it counts
-  ChargeCycles down from 5; on reaching 0 it calls sub_8108E10 with the volley index (0/1/2), increments
-  TimerOrCycles, and reloads ChargeCycles=5 — i.e. three shots spaced 5 frames apart. StepTimer counts
-  down each frame; when it expires (after 30 frames) it writes 8 to oAIAttackVars_HitElement, likely marking
-  the attack''s hit/element result. Uses no r0 input despite being passed one; all state lives in the
-  AI attack-vars struct at r7 and the object at r5.
+summary: 'Per-frame stepper for an enemy AI attack that fires three volleys: on first entry it sets animation 12,
+  counter time 12 and a 30-frame step timer, then every five frames calls sub_8108E10 with the volley number (0
+  to 2) to spawn an attack. When the step timer runs out it sets HitElement to 8 and clears AttackElement, ending
+  the step.'
+interface: (r0 = unused/scratch, r7 = oAIAttackVars, r5 = battle object) -> void; updates oAIAttackVars fields only
+details: 'On first run (AttackElement == 0) it initializes the attack: sets oAIAttackVars_AttackElement to 4, plays
+  battle-object animation 0xc (CurAnim), gives it 12 frames via object_setCounterTime, and loads TimerOrCycles=0,
+  ChargeCycles=5, StepTimer=30. On later frames, while TimerOrCycles <= 2 it counts ChargeCycles down from 5; on
+  reaching 0 it calls sub_8108E10 with the volley index (0/1/2), increments TimerOrCycles, and reloads ChargeCycles=5
+  — i.e. three shots spaced 5 frames apart. StepTimer counts down each frame; when it expires (after 30 frames)
+  it writes 8 to oAIAttackVars_HitElement, likely marking the attack''s hit/element result. Uses no r0 input despite
+  being passed one; all state lives in the AI attack-vars struct at r7 and the object at r5.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame stepper for an enemy AI attack
-  that fires three volleys and then sets a final hit element.
+  The summary before the check on recorded calls (2026-12-25): Per-frame stepper for an enemy AI attack that fires
+  three volleys and then sets a final hit element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / bne skip-init: first-run init block sets element
-    4, anim 0xc, object_setCounterTime(12); ChargeCycles reload of #5 after each sub_8108E10(TimerOrCycles)
-    call: three indexed volleys at 5-frame intervals; StepTimer seeded with 0x1e at init and decremented
-    every frame, expiring into strh #8,[r7,#oAIAttackVars_HitElement]; bl object_setCounterTime after
-    mov r0,#0xc ties the routine to the battle object''s counter timer'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / bne skip-init: first-run init block sets element 4, anim
+    0xc, object_setCounterTime(12); ChargeCycles reload of #5 after each sub_8108E10(TimerOrCycles) call: three
+    indexed volleys at 5-frame intervals; StepTimer seeded with 0x1e at init and decremented every frame, expiring
+    into strh #8,[r7,#oAIAttackVars_HitElement]; bl object_setCounterTime after mov r0,#0xc ties the routine to
+    the battle object''s counter timer'
   refs:
   - bn6f/asm/asm31.s:170632
   - 0x0800E9DC object_setCounterTime
   - 0x08108E10 sub_8108E10
   reproduce: python3 tools/asmcat.py 0x08108352
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_stepVolleyAttack
-  result: 8 predictions held on every call that met their condition (23 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r10 1 2 6 17 31; beastsp_r11 1 2 6 31; beastsp_r2b 1 2 6 26 40; scn_n_r11_ai18 1 2 6
-    17; scn_n_r4_ai18 1 2 6 17 31
+  result: 8 predictions held on every call that met their condition (23 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r10 1 2 6 17 31; beastsp_r11 1 2 6 31; beastsp_r2b 1 2 6 26 40; scn_n_r11_ai18 1 2 6 17; scn_n_r4_ai18
+    1 2 6 17 31
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).TimerOrCycles) == 0 and
-      after(AIAttackVars(r7).ChargeCycles) == 5 and after(AIAttackVars(r7).StepTimer) == 30 and calls(sub_8108E10)
-      == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).TimerOrCycles) == 0 and after(AIAttackVars(r7).ChargeCycles)
+      == 5 and after(AIAttackVars(r7).StepTimer) == 30 and calls(sub_8108E10) == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(BattleObject(r5).CurAnim) == 12 and calls(object_setCounterTime) == 1 and arg(object_setCounterTime,
@@ -98,10 +94,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame stepper for an enemy AI attack that fires three volleys and then sets a final
-    hit element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame stepper for an enemy AI attack that fires three volleys and then sets a final hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108352

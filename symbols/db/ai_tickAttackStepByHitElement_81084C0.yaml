@@ -2,72 +2,69 @@ name: ai_tickAttackStepByHitElement_81084C0
 address: '0x081084C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_tickAttackStepByHitElement_81084C0. Per-frame dispatcher of an AI attack:
-  it reads the HitElement byte of the attack variables (r7), a byte offset in steps of 4 from 0 to 36,
-  and calls a step handler selected by it. Offset 0 chooses and reserves a move panel, 8 runs attack timer
-  expiry, 16 charges a front-panel attack, 20 is the wood attack (called with the byte in r0), 28 is windup
-  with hit region and 32 is delayed hit tick.'
+summary: 'Proposed name: ai_tickAttackStepByHitElement_81084C0. Per-frame dispatcher of an AI attack: it reads the
+  HitElement byte of the attack variables (r7), a byte offset in steps of 4 from 0 to 36, and calls a step handler
+  selected by it. Offset 0 chooses and reserves a move panel, 8 runs attack timer expiry, 16 charges a front-panel
+  attack, 20 is the wood attack (called with the byte in r0), 28 is windup with hit region and 32 is delayed hit
+  tick.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tickAttackStepByHitElement_81084C0.
-  Per-frame dispatcher: it reads the attacker''s HitElement byte, uses it as a byte offset into a table
-  of word-sized step handlers, and calls the matching handler.
+  Per-frame dispatcher: it reads the attacker''s HitElement byte, uses it as a byte offset into a table of word-sized
+  step handlers, and calls the matching handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: offset 4 selects sweep move;
-  offset 12 selects sweep set element; offset 24 selects charge telegraph; offset 36 selects move to target;
-  the matching handler is called with that byte in r0 (tested only for wood attack).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: offset 4 selects sweep move; offset
+  12 selects sweep set element; offset 24 selects charge telegraph; offset 36 selects move to target; the matching
+  handler is called with that byte in r0 (tested only for wood attack).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oAIAttackVars_HitElement, uses it as a byte offset into a table of ten handler pointers,
-    and calls the chosen handler with blx. This is a plain jump table dispatch.
+  detail: It loads oAIAttackVars_HitElement, uses it as a byte offset into a table of ten handler pointers, and
+    calls the chosen handler with blx. This is a plain jump table dispatch.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The table holds the names of the per-step attack handlers, including ai_sweepMoveStep, ai_chargeFrontPanelAttackStep,
     ai_attackWoodStep, and ai_attackMoveToTargetStep.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is ai_spawnObjectAtFrontPanel, which spawns the object that carries the
-    attack, so this runs each frame while that attack is active.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81084C0|ai_tickAttackStepByHitElement_81084C0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is ai_spawnObjectAtFrontPanel, which spawns the object that carries the attack,
+    so this runs each frame while that attack is active.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81084C0|ai_tickAttackStepByHitElement_81084C0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine loads the byte oAIAttackVars_HitElement, uses it as an offset into the word table
-    at off_81084D4, and calls the handler through an indirect bx r1. This is a table-driven dispatch keyed
-    on the hit element.
+  detail: The routine loads the byte oAIAttackVars_HitElement, uses it as an offset into the word table at off_81084D4,
+    and calls the handler through an indirect bx r1. This is a table-driven dispatch keyed on the hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81084C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The table entries are the step routines named by the neighbours, such as ai_sweepMoveStep, ai_chargeFrontPanelAttackStep,
-    ai_attackWoodStep and ai_attackMoveToTargetStep. Each entry is one attack step, so the dispatcher
-    runs whichever step is current.
+    ai_attackWoodStep and ai_attackMoveToTargetStep. Each entry is one attack step, so the dispatcher runs whichever
+    step is current.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function has no state of its own beyond the call. It only forwards the frame to the selected
-    handler and returns, which fits the name's idea of ticking the current step.
+  detail: The function has no state of its own beyond the call. It only forwards the frame to the selected handler
+    and returns, which fits the name's idea of ticking the current step.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tickAttackStepByHitElement_81084C0
-  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 5 8 19 40 61 74 267 288; scn_n_r11_ai18 1 2 5 8 19 40 61 74 95 116; scn_n_r4_ai18
-    1 40 74 95
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 5 8 19 40 61 74 267 288; scn_n_r11_ai18 1 2 5 8 19 40 61 74 95 116; scn_n_r4_ai18 1 40
+    74 95
   predictions:
   - when: '1'
     then: AIAttackVars(r7).HitElement in [0,4,8,12,16,20,24,28,32,36] and calls(aiAttack_chooseMovePanelAndReserve_81084FC)
-      + calls(ai_sweepMoveStep) + calls(battle_aiAttackTimerExpire) + calls(battle_sweepSetElement) +
-      calls(ai_chargeFrontPanelAttackStep) + calls(ai_attackWoodStep) + calls(ai_attackChargeTelegraph)
-      + calls(ai_attackWindupSpawnHitRegion_8108688) + calls(ai_attackDelayedHitTick) + calls(ai_attackMoveToTargetStep)
-      >= 1
+      + calls(ai_sweepMoveStep) + calls(battle_aiAttackTimerExpire) + calls(battle_sweepSetElement) + calls(ai_chargeFrontPanelAttackStep)
+      + calls(ai_attackWoodStep) + calls(ai_attackChargeTelegraph) + calls(ai_attackWindupSpawnHitRegion_8108688)
+      + calls(ai_attackDelayedHitTick) + calls(ai_attackMoveToTargetStep) >= 1
     round: 2
   - when: AIAttackVars(r7).HitElement == 20
     then: arg(ai_attackWoodStep, 0) == 20
@@ -91,8 +88,8 @@ evidence:
     then: calls(ai_attackDelayedHitTick) >= 1
     round: 2
 open_questions:
-- The table index is a byte offset, so entry 0 is sub_81084FC, which is not named in the context. The
-  meaning of each hit element value is only partly known.
+- The table index is a byte offset, so entry 0 is sub_81084FC, which is not named in the context. The meaning of
+  each hit element value is only partly known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -114,11 +111,14 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tickAttackStepByHitElement_81084C0. Per-frame dispatcher: it reads
-    the attacker''s HitElement byte, uses it as a byte offset into a table of word-sized step handlers,
-    and calls the matching handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tickAttackStepByHitElement_81084C0. Per-frame dispatcher: it reads the attacker''s HitElement
+    byte, uses it as a byte offset into a table of word-sized step handlers, and calls the matching handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81084C0

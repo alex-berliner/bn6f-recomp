@@ -2,60 +2,56 @@ name: spawn_panelObjectRowOffset
 address: '0x080E1DAC'
 kind: function
 status: confirmed
-summary: 'Initializes a battle object placed on a panel: sets its coordinates from the panel, with Z set
-  to 0x30 unless it is in row 3 (then 0), loads its sprite (sprite_load with 0x80, 0x10, 0x13), disables
-  the shadow, sets flag 2, starts animation 2 with palette 0 and switches to the update state.'
-interface: (r5 = battle object pointer, no register args) -> r0 = CUR_STATE_UPDATE stored into object
-  state field; no return value
-details: 'This is a spawn-handler-style routine that operates on the object in r5 rather than via arguments.
-  It first calls object_setCoordinatesFromPanels to derive pixel X/Y from the object''s panel grid position,
-  zeroes the Z field, and then, unless the object sits on PanelY==3, pushes it 0x30 pixels down in both
-  Y16 and Z16 — so all rows except the back/last row render 48px lower. It loads sprite resource r0=0x80
-  with arguments 0x10/0x13 via sprite_load plus sprite_loadAnimationData, and calls sprite_noShadow so
-  the entity draws without a battle shadow. It sets flag bit 2 in oObjectHeader_Flags, selects animation
-  index 2 (written to CurAnim, CurAnimCopy, and via sprite_setAnimation), reloads animation data, sets
-  palette 0, and finally stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  so the object begins normal per-frame updates.
+summary: 'Initializes a battle object placed on a panel: sets its coordinates from the panel, with Z set to 0x30
+  unless it is in row 3 (then 0), loads its sprite (sprite_load with 0x80, 0x10, 0x13), disables the shadow, sets
+  flag 2, starts animation 2 with palette 0 and switches to the update state.'
+interface: (r5 = battle object pointer, no register args) -> r0 = CUR_STATE_UPDATE stored into object state field;
+  no return value
+details: 'This is a spawn-handler-style routine that operates on the object in r5 rather than via arguments. It
+  first calls object_setCoordinatesFromPanels to derive pixel X/Y from the object''s panel grid position, zeroes
+  the Z field, and then, unless the object sits on PanelY==3, pushes it 0x30 pixels down in both Y16 and Z16 — so
+  all rows except the back/last row render 48px lower. It loads sprite resource r0=0x80 with arguments 0x10/0x13
+  via sprite_load plus sprite_loadAnimationData, and calls sprite_noShadow so the entity draws without a battle
+  shadow. It sets flag bit 2 in oObjectHeader_Flags, selects animation index 2 (written to CurAnim, CurAnimCopy,
+  and via sprite_setAnimation), reloads animation data, sets palette 0, and finally stores CUR_STATE_UPDATE into
+  oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object begins normal per-frame updates.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object spawn/initialization routine:
-  places the object on its panel, loads sprite resource 0x80 with animation data, disables its shadow,
-  starts animation 2 with palette 0, and switches it to the update state.
+  The summary before the check on recorded calls (2026-12-25): Battle object spawn/initialization routine: places
+  the object on its panel, loads sprite resource 0x80 with animation data, disables its shadow, starts animation
+  2 with palette 0, and switches it to the update state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the extra 0x30 is added to
-  Y.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the extra 0x30 is added to Y.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_setCoordinatesFromPanels immediately at entry, then Y16/Z16 += 0x30 guarded by ''ldrb
-    r0,[r5,#oBattleObject_PanelY]; cmp r0,#3; beq'' — row-dependent placement of a spawned object; mov
-    r1,#0x10 / mov r2,#0x13 / mov r0,#0x80 / bl sprite_load followed by sprite_loadAnimationData and sprite_noShadow
-    — sprite setup for the new entity; orr flag bit 2 into oObjectHeader_Flags and animation index 2 written
-    to CurAnim/CurAnimCopy before sprite_setAnimation; tail state store: ''mov r0,#CUR_STATE_UPDATE; str
-    r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]'' — classic end-of-spawn transition
-    to the update state; listed in the battlesweep recorded route with callees all battle-object sprite/state
-    helpers, matching a spawn handler'
+  detail: 'bl object_setCoordinatesFromPanels immediately at entry, then Y16/Z16 += 0x30 guarded by ''ldrb r0,[r5,#oBattleObject_PanelY];
+    cmp r0,#3; beq'' — row-dependent placement of a spawned object; mov r1,#0x10 / mov r2,#0x13 / mov r0,#0x80 /
+    bl sprite_load followed by sprite_loadAnimationData and sprite_noShadow — sprite setup for the new entity; orr
+    flag bit 2 into oObjectHeader_Flags and animation index 2 written to CurAnim/CurAnimCopy before sprite_setAnimation;
+    tail state store: ''mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]''
+    — classic end-of-spawn transition to the update state; listed in the battlesweep recorded route with callees
+    all battle-object sprite/state helpers, matching a spawn handler'
   refs:
   - bn6f/asm/asm31.s:89724
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x080026E4 sprite_load
   - 0x080026A4 sprite_loadAnimationData
   reproduce: python3 tools/asmcat.py 0x080E1DAC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_panelObjectRowOffset
-  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 4
   predictions:
   - when: '1'
@@ -68,8 +64,8 @@ evidence:
     then: after(BattleObject(r5).Z16) == 0
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x13
-      and calls(sprite_loadAnimationData) >= 1
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x13 and calls(sprite_loadAnimationData)
+      >= 1
     round: 2
   - when: '1'
     then: calls(sprite_noShadow) == 1
@@ -91,14 +87,14 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which battle entity/resource sprite 0x80 (with sprite_load args 0x10, 0x13) corresponds to — needed
-  to give an entity-specific name
+- Which battle entity/resource sprite 0x80 (with sprite_load args 0x10, 0x13) corresponds to — needed to give an
+  entity-specific name
 - Meaning of flag bit 2 set in oObjectHeader_Flags here
-- Why PanelY==3 is excluded from the +0x30 downward offset (which row the game numbers as 'back' vs 'front'
-  for this object type)
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''loads
-  sprite resource 0x80'': 0x80 is only the first argument of sprite_load. The sprite is selected by r1
-  = 0x10 and r2 = 0x13.'
+- Why PanelY==3 is excluded from the +0x30 downward offset (which row the game numbers as 'back' vs 'front' for
+  this object type)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''loads sprite
+  resource 0x80'': 0x80 is only the first argument of sprite_load. The sprite is selected by r1 = 0x10 and r2 =
+  0x13.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -111,11 +107,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object spawn/initialization routine: places the object on its panel, loads sprite
-    resource 0x80 with animation data, disables its shadow, starts animation 2 with palette 0, and switches
-    it to the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object spawn/initialization routine: places the object on its panel, loads sprite resource 0x80
+    with animation data, disables its shadow, starts animation 2 with palette 0, and switches it to the update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E1DAC

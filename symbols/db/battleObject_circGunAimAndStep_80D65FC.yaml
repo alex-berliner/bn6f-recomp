@@ -4,25 +4,24 @@ kind: function
 previous_names:
 - sub_80D65FC
 status: confirmed
-summary: 'Proposed name: battleObject_circGunAimAndStep_80D65FC. CircGun object step: while DirectionAngle
-  is 0xFF (not yet triggered) it looks up the user and counts Timer2 down, and the current phase''s handler
-  moves the object. On each move to a new panel it plays sound 0x10E if untriggered, and otherwise counts
-  DirectionAngle down and spawns an attack object.'
+summary: 'Proposed name: battleObject_circGunAimAndStep_80D65FC. CircGun object step: while DirectionAngle is 0xFF
+  (not yet triggered) it looks up the user and counts Timer2 down, and the current phase''s handler moves the object.
+  On each move to a new panel it plays sound 0x10E if untriggered, and otherwise counts DirectionAngle down and
+  spawns an attack object.'
 interface: (r5 = battle object) -> void
 details: 'DirectionAngle 0xFF: Timer2 counts down; when it goes negative, or when battle_findPlayer(Alliance)''s
-  AIData has oAIData_TimeStopMirrorHeld bit 0 (A pressed during a time stop), DirectionAngle = Param2.
-  Then dispatches off_80D668C[CurPhase] and reacts to a panel change. Reached from off_802CCB4[0x13] (CircGun,
-  chip 0x8E).
+  AIData has oAIData_TimeStopMirrorHeld bit 0 (A pressed during a time stop), DirectionAngle = Param2. Then dispatches
+  off_80D668C[CurPhase] and reacts to a panel change. Reached from off_802CCB4[0x13] (CircGun, chip 0x8E).
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_circGunAimAndStep_80D65FC.
-  CircGun object step: while its angle is unset (0xFF), the user''s A press during the time stop or Timer2
-  running out sets the angle from Param2, then runs the current phase''s handler.
+  CircGun object step: while its angle is unset (0xFF), the user''s A press during the time stop or Timer2 running
+  out sets the angle from Param2, then runs the current phase''s handler.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the user holding A (TimeStopMirrorHeld)
-  or Timer2 running out loads DirectionAngle with Param2; the attack object is for the panel just left;
-  going to action 4 when the count reaches zero.
+  or Timer2 running out loads DirectionAngle with Param2; the attack object is for the panel just left; going to
+  action 4 when the count reaches zero.
 
   '
 evidence:
@@ -32,13 +31,12 @@ evidence:
   refs:
   - bn6f/asm/asm31.s:69116
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D65FC; python3 tools/chip_inputs.py
-    --readers | grep -w sub_80D65FC
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w sub_80D65FC; python3 tools/chip_inputs.py --readers
+    | grep -w sub_80D65FC
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While DirectionAngle is 0xFF, Timer2 counts down and the code checks the player's AIData time
-    stop bit, then copies Param2 into DirectionAngle. It then dispatches the phase handler from off_80D668C
-    indexed by CurPhase.
+  detail: While DirectionAngle is 0xFF, Timer2 counts down and the code checks the player's AIData time stop bit,
+    then copies Param2 into DirectionAngle. It then dispatches the phase handler from off_80D668C indexed by CurPhase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
@@ -49,23 +47,22 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_runCurActionUpdate dispatches this function through the CurAction jump table, so it is
-    one of the action handlers of the battle object.
+  detail: object_runCurActionUpdate dispatches this function through the CurAction jump table, so it is one of the
+    action handlers of the battle object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D65FC|battleObject_circGunAimAndStep_80D65FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D65FC|battleObject_circGunAimAndStep_80D65FC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_circGunAimAndStep_80D65FC
-  result: 6 predictions held on every call that met their condition (17 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (17 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 6 10 11 12 13 341 342 343 344 346 347 348 349 353
   predictions:
   - when: BattleObject(r5).DirectionAngle == 0xFF and BattleObject(r5).Timer2 > 0
@@ -103,9 +100,13 @@ changes:
   where: bn6f 1b43e6aa
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_circGunAimAndStep_80D65FC. CircGun object step: while its
-    angle is unset (0xFF), the user''s A press during the time stop or Timer2 running out sets the angle
-    from Param2, then runs the current phase''s handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_circGunAimAndStep_80D65FC. CircGun object step: while its angle is unset (0xFF),
+    the user''s A press during the time stop or Timer2 running out sets the angle from Param2, then runs the current
+    phase''s handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

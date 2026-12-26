@@ -2,14 +2,13 @@ name: sub_812687C
 address: '0x0812687C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: writeFixedBytesByHalfword3A_812687C. Writes bytes 0x3F, 0x32, 0x32 at +8..+0xA
-  from the pointer at [r10+0x1C], then uses the halfword at r5+0x3A as an address and writes F0,n,n,00,9A,00,9A,00
-  to its bytes 0..7, where n is 0 if that halfword is zero and 0x0A otherwise.'
+summary: 'Proposed name: writeFixedBytesByHalfword3A_812687C. Writes bytes 0x3F, 0x32, 0x32 at +8..+0xA from the
+  pointer at [r10+0x1C], then uses the halfword at r5+0x3A as an address and writes F0,n,n,00,9A,00,9A,00 to its
+  bytes 0..7, where n is 0 if that halfword is zero and 0x0A otherwise.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_812687C sits at 0x0812687C in bn6f/asm/asm33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812687C sits at 0x0812687C in bn6f/asm/asm33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812687C::?' bn6f/asm/asm33.s
@@ -22,35 +21,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '''ldr r0, [r7,#0x1c]'' with r7=r10 is followed by strb of 0x3F at +8 and 0x32 at +9 and +0xA.
-    ''ldrh r0, [r5,#0x3a]'' overwrites r0 before ''tst r0, r0'', and every later strb in both branches
-    is still based on r0. Both branches write offsets 0 to 7 and differ only at offsets 1 and 2 (0 or
-    0x0A). No callers or referrers were found, and the C comment says symbols/coverage-exclude.tsv marks
-    the routine unused.'
-  refs:
-  - cport/src/game/asm33_81263D0.c
-- method: assembly-reading
-  date: '2026-12-22'
-  detail: 'ldr r0,[r7,#0x1c] with r7 = r10, followed by strb of 0x3F, 0x32 and 0x32 at #8, #9 and #0xa.
-    ldrh r0,[r5,#0x3a] replaces r0, and all eight later strb use that r0 as the base. tst/bne selects
-    0 or 0xA for offsets 1 and 2, and the other six bytes are the same on both paths. No callers or referrers
+  detail: '''ldr r0, [r7,#0x1c]'' with r7=r10 is followed by strb of 0x3F at +8 and 0x32 at +9 and +0xA. ''ldrh
+    r0, [r5,#0x3a]'' overwrites r0 before ''tst r0, r0'', and every later strb in both branches is still based on
+    r0. Both branches write offsets 0 to 7 and differ only at offsets 1 and 2 (0 or 0x0A). No callers or referrers
     were found, and the C comment says symbols/coverage-exclude.tsv marks the routine unused.'
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0,[r7,#0x1c] with r7 = r10, followed by strb of 0x3F, 0x32 and 0x32 at #8, #9 and #0xa. ldrh r0,[r5,#0x3a]
+    replaces r0, and all eight later strb use that r0 as the base. tst/bne selects 0 or 0xA for offsets 1 and 2,
+    and the other six bytes are the same on both paths. No callers or referrers were found, and the C comment says
+    symbols/coverage-exclude.tsv marks the routine unused.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
   date: '2026-12-25'
-  detail: '`ldr r0, [r7,#0x1c]` with r7 = r10, followed by `strb` of 0x3F, 0x32 and 0x32 to [r0,#8], [r0,#9]
-    and [r0,#0xa]. `ldrh r0, [r5,#0x3a]` replaces r0, and every later `strb` uses r0 as its base. In the
-    zero case the writes therefore go to addresses 0 to 7. Both paths write F0 at +0, 9A at +4 and +6,
-    and 0 at +3, +5 and +7. Bytes +1 and +2 are 0 on the fall-through path and 0x0A at loc_81268B6.'
+  detail: '`ldr r0, [r7,#0x1c]` with r7 = r10, followed by `strb` of 0x3F, 0x32 and 0x32 to [r0,#8], [r0,#9] and
+    [r0,#0xa]. `ldrh r0, [r5,#0x3a]` replaces r0, and every later `strb` uses r0 as its base. In the zero case the
+    writes therefore go to addresses 0 to 7. Both paths write F0 at +0, 9A at +4 and +6, and 0 at +3, +5 and +7.
+    Bytes +1 and +2 are 0 on the fall-through path and 0x0A at loc_81268B6.'
   refs:
   - cport/src/game/asm33_81263D0.c
 open_questions:
-- No caller is shown, and the readable C comment says it is marked unused. What the destinations are is
-  not shown, nor why a halfword is used as an address.
+- No caller is shown, and the readable C comment says it is marked unused. What the destinations are is not shown,
+  nor why a halfword is used as an address.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -72,13 +70,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Writes 0x3F, 0x32, 0x32 to bytes +8..+0xA of the
-  buffer at [r10+0x1C], then uses the halfword at r5+0x3A (not that pointer) as the base address for eight
-  byte writes F0,n,n,00,9A,00,9A,00, where n is 0 if the halfword is zero and 0x0A otherwise.
+  Earlier reading by a model, judged not quite right: Writes 0x3F, 0x32, 0x32 to bytes +8..+0xA of the buffer at
+  [r10+0x1C], then uses the halfword at r5+0x3A (not that pointer) as the base address for eight byte writes F0,n,n,00,9A,00,9A,00,
+  where n is 0 if the halfword is zero and 0x0A otherwise.
 
-  Earlier reading by a model, judged not quite right: Writes 0x3F, 0x32, 0x32 to +8..+0xA of the block
-  pointed to by [r10+0x1C], then writes F0,n,n,00,9A,00,9A,00 to the address held in the halfword at r5+0x3A,
-  with n = 0x0A if that address is nonzero, else 0 (so the writes go to addresses 0 to 7).'
+  Earlier reading by a model, judged not quite right: Writes 0x3F, 0x32, 0x32 to +8..+0xA of the block pointed to
+  by [r10+0x1C], then writes F0,n,n,00,9A,00,9A,00 to the address held in the halfword at r5+0x3A, with n = 0x0A
+  if that address is nonzero, else 0 (so the writes go to addresses 0 to 7).'

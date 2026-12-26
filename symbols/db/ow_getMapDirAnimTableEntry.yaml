@@ -2,50 +2,46 @@ name: ow_getMapDirAnimTableEntry
 address: '0x080A7528'
 kind: function
 status: confirmed
-summary: Returns in r0 a pointer to the 8-byte animation-table entry whose index is the word at offset
-  0x30 of the object in r5. Map group 0x81 selects the table by map number; other groups use the table
-  at 0x0814122C.
+summary: Returns in r0 a pointer to the 8-byte animation-table entry whose index is the word at offset 0x30 of the
+  object in r5. Map group 0x81 selects the table by map number; other groups use the table at 0x0814122C.
 interface: (implicit r5 = overworld object) -> r0 = pointer to tableBase + [r5+0x30]*8; clobbers r1-r3
-details: 'Reads GameState''s MapGroup; for map group 0x81 the table index comes from the byte at GameState+5
-  (a sub-area selector), otherwise index 3 is used. The index selects one of four base pointers in the
-  table at off_80A754C (byte_8140D6C, byte_8140E6C, byte_8140FBC, byte_814122C). It then adds the caller
-  object''s field at +0x30 shifted left by 3 (8-byte entries) to the selected base and returns that address
-  in r0. Callers ow_facePlayerSetAnim and ow_setAnimFromDirTable use the result as the per-direction animation
-  table from which they pick a facing animation.
+details: 'Reads GameState''s MapGroup; for map group 0x81 the table index comes from the byte at GameState+5 (a
+  sub-area selector), otherwise index 3 is used. The index selects one of four base pointers in the table at off_80A754C
+  (byte_8140D6C, byte_8140E6C, byte_8140FBC, byte_814122C). It then adds the caller object''s field at +0x30 shifted
+  left by 3 (8-byte entries) to the selected base and returns that address in r0. Callers ow_facePlayerSetAnim and
+  ow_setAnimFromDirTable use the result as the per-direction animation table from which they pick a facing animation.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns a pointer into the current map''s
-  per-direction animation table for an overworld object, used by the face-player/set-anim helpers.
+  The summary before the check on recorded calls (2026-12-25): Returns a pointer into the current map''s per-direction
+  animation table for an overworld object, used by the face-player/set-anim helpers.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: in map group 0x81 the choice
-  of table for each map number (only one call in that group was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: in map group 0x81 the choice of table
+  for each map number (only one call in that group was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r3,#oGameState_MapGroup]; cmp r0,#0x81 selects sub-index from gameState+5 else #3;
-    ldr r2,[off_80A754C,r3] picks one of 4 map-keyed table bases; r1=[r5,#0x30] lsl 3; add r0,r1 -> returns
-    base + objectField*8; both callers (ow_facePlayerSetAnim, ow_setAnimFromDirTable) pick direction animations
-    from the returned table'
+  detail: 'ldrb r0,[r3,#oGameState_MapGroup]; cmp r0,#0x81 selects sub-index from gameState+5 else #3; ldr r2,[off_80A754C,r3]
+    picks one of 4 map-keyed table bases; r1=[r5,#0x30] lsl 3; add r0,r1 -> returns base + objectField*8; both callers
+    (ow_facePlayerSetAnim, ow_setAnimFromDirTable) pick direction animations from the returned table'
   refs:
   - bn6f/asm/asm29.s:4417
   - 0x080A7454 ow_facePlayerSetAnim
   - 0x080A74A8 ow_setAnimFromDirTable
   reproduce: python3 tools/asmcat.py 0x080A7528
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_getMapDirAnimTableEntry
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: GameState.MapGroup != 0x81 or GameState.MapNumber < 4
@@ -55,9 +51,9 @@ evidence:
     then: out(r0) == (0x0814122C + u32(r5 + 0x30) * 8) & 0xffffffff
     round: 2
   - when: GameState.MapGroup == 0x81 and GameState.MapNumber < 4
-    then: out(r0) == ([0x08140D6C, 0x08140E6C, 0x08140FBC, 0x0814122C][GameState.MapNumber] if 0 else
-      (0x08140D6C if GameState.MapNumber == 0 else 0x08140E6C if GameState.MapNumber == 1 else 0x08140FBC
-      if GameState.MapNumber == 2 else 0x0814122C) + u32(r5 + 0x30) * 8) & 0xffffffff
+    then: out(r0) == ([0x08140D6C, 0x08140E6C, 0x08140FBC, 0x0814122C][GameState.MapNumber] if 0 else (0x08140D6C
+      if GameState.MapNumber == 0 else 0x08140E6C if GameState.MapNumber == 1 else 0x08140FBC if GameState.MapNumber
+      == 2 else 0x0814122C) + u32(r5 + 0x30) * 8) & 0xffffffff
     round: 2
   - when: '1'
     then: stores() == 0
@@ -80,10 +76,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns a pointer into the current map''s per-direction animation table for an overworld
-    object, used by the face-player/set-anim helpers.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns a pointer into the current map''s per-direction animation table for an overworld object, used by
+    the face-player/set-anim helpers.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A7528

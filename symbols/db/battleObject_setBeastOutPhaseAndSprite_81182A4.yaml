@@ -4,44 +4,40 @@ kind: function
 previous_names:
 - sub_81182A4
 status: confirmed
-summary: 'Sets up the next phase of a sprite from the submenu''s mode byte (SubStateOffset): CurPhase
-  becomes 0 for mode 0, 0x14 for mode 0x10 (which loads the field at +0x14 from the current state''s row,
-  offset 0xE) and 0xC for mode 0xC. Mode 0xC sets the row''s +0xC to 0xB8, loads +0x10 and +0x14 from
-  the row, and makes the sprite scalable (scale 0x40 by 0x40, 0x2c setting 0x03FFFFFF).'
-interface: (r5 = battle object, lr = return) -> r0 = sSubmenu (0x02009A30), no other caller-visible writes;
-  side effects write to battle object fields 0x0A/0x10/0x12/0x14/0x16 and the sprite-data area, and call
-  sprite_makeScalable/sprite_setScaleParameters/sprite_setUnk0x2c.
-details: "- Calls sub_8118314 with r5 to obtain a per-object helper pointer (returned in r0), then reads\
-  \ sSubmenu->Unk_0C (a mode byte at 0x02009A30 + 0x0C) into r4.\n  - If r4 == 0, falls through with r7\
-  \ = 0 → writes CurPhase = 0 at r5+0x0A and returns.\n  - If r4 == 0x10: copies the helper's halfword\
-  \ at +0x0E into the object's FuturePanelXY (r5+0x14) and sets CurPhase = 0x14.\n  - If r4 is something\
-  \ else (the main beast-out branch): writes 0xB8 to helper+0x0C, then copies helper+0x0E into both PanelXY\
-  \ (r5+0x10) and FuturePanelXY (r5+0x14); if r4 != 0x0C, it indexes byte_8118304 with r4 (table layout:\
-  \ index 4 → +0x12, index 8 → -0x12) and writes the result to Alliance/AllianceAndDirectionFlip at r5+0x16,\
-  \ with CurPhase = 4.\n  - For r4 == 0x0C specifically: runs sprite_makeScalable, sets PanelXY's high\
+summary: 'Sets up the next phase of a sprite from the submenu''s mode byte (SubStateOffset): CurPhase becomes 0
+  for mode 0, 0x14 for mode 0x10 (which loads the field at +0x14 from the current state''s row, offset 0xE) and
+  0xC for mode 0xC. Mode 0xC sets the row''s +0xC to 0xB8, loads +0x10 and +0x14 from the row, and makes the sprite
+  scalable (scale 0x40 by 0x40, 0x2c setting 0x03FFFFFF).'
+interface: (r5 = battle object, lr = return) -> r0 = sSubmenu (0x02009A30), no other caller-visible writes; side
+  effects write to battle object fields 0x0A/0x10/0x12/0x14/0x16 and the sprite-data area, and call sprite_makeScalable/sprite_setScaleParameters/sprite_setUnk0x2c.
+details: "- Calls sub_8118314 with r5 to obtain a per-object helper pointer (returned in r0), then reads sSubmenu->Unk_0C\
+  \ (a mode byte at 0x02009A30 + 0x0C) into r4.\n  - If r4 == 0, falls through with r7 = 0 → writes CurPhase = 0\
+  \ at r5+0x0A and returns.\n  - If r4 == 0x10: copies the helper's halfword at +0x0E into the object's FuturePanelXY\
+  \ (r5+0x14) and sets CurPhase = 0x14.\n  - If r4 is something else (the main beast-out branch): writes 0xB8 to\
+  \ helper+0x0C, then copies helper+0x0E into both PanelXY (r5+0x10) and FuturePanelXY (r5+0x14); if r4 != 0x0C,\
+  \ it indexes byte_8118304 with r4 (table layout: index 4 → +0x12, index 8 → -0x12) and writes the result to Alliance/AllianceAndDirectionFlip\
+  \ at r5+0x16, with CurPhase = 4.\n  - For r4 == 0x0C specifically: runs sprite_makeScalable, sets PanelXY's high\
   \ byte to 0x40 at r5+0x12, then calls sprite_setScaleParameters(0, 0x40, 0x40) and sprite_setUnk0x2c(0xFFFFFFFC)\
-  \ (computed via `mvn r0, r0` of 0xFC000000), with CurPhase = 0x0C. This is the Cross-Megaman scaled\
-  \ sprite path.\n  - Final epilogue stores CurPhase into r5+0x0A and pops r4-r7,pc.\n  - Note: the function\
-  \ is not \"void-like\" — it returns r0 = sSubmenu (0x02009A30), which the captured-call snapshots confirm.\n\
-  \nThe summary before the check on recorded calls (2026-12-25): Sets the battle object's CurPhase (and\
-  \ related PanelXY/FuturePanelXY fields) for the Beast-Out / Cross-Megaman transformation, choosing different\
-  \ sprite-scaling/sprite-state setups based on the submenu's Unk_0C mode byte.\n\nRead from the code,\
-  \ not shown by the recorded calls tested on 2026-12-25: CurPhase becomes 4 otherwise; the remaining\
-  \ modes set +0x16 to the row value plus a per-mode offset (+18 for mode 4, -18 for mode 8); the row\
-  \ writes and loads for modes other than 0xC among those not 0 or 0x10; that this is the Beast-Out /\
-  \ Cross transformation.\n"
+  \ (computed via `mvn r0, r0` of 0xFC000000), with CurPhase = 0x0C. This is the Cross-Megaman scaled sprite path.\n\
+  \  - Final epilogue stores CurPhase into r5+0x0A and pops r4-r7,pc.\n  - Note: the function is not \"void-like\"\
+  \ — it returns r0 = sSubmenu (0x02009A30), which the captured-call snapshots confirm.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Sets the battle object's CurPhase (and related PanelXY/FuturePanelXY fields)\
+  \ for the Beast-Out / Cross-Megaman transformation, choosing different sprite-scaling/sprite-state setups based\
+  \ on the submenu's Unk_0C mode byte.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ CurPhase becomes 4 otherwise; the remaining modes set +0x16 to the row value plus a per-mode offset (+18 for\
+  \ mode 4, -18 for mode 8); the row writes and loads for modes other than 0xC among those not 0 or 0x10; that this\
+  \ is the Beast-Out / Cross transformation.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- sub_8118314 is called with r5 first and its return drives the helper in r3 (used for halfword
-    reads/writes at +0x0C and +0x0E). - `ldrb r4, [r0,#0xc]` against off_8118310 (=sSubmenu at 0x02009A30)
-    — sSubmenu->Unk_0C controls the branch (assembly `bn6f/asm/asm32.s:20156`). - `cmp r4, #0x10` / `bne
-    loc_81182C2` distinguishes the FuturePanelXY-copy path from the default. - `ldr r1, off_8118300 //
-    =byte_8118304` followed by `ldr r1, [r1,r4]` is an indexed table lookup; the byte_8118304 contents
-    (entries 4 = 0x12, 8 = 0xEE 0xFF 0xFF 0xFF i.e. -0x12) match the symmetric +0x12 / -0x12 panel shifts
-    written to r5+0x16. - `bl sprite_makeScalable` + `bl sprite_setScaleParameters` with the only 0x40/0x40
-    scale pair and `bl sprite_setUnk0x2c` only in the r4 == 0x0C arm identify the Cross/Beast sprite-scaling
-    branch. - All 40 captured calls return r0 = 0x02009A30, the sSubmenu pointer.'
+  detail: '- sub_8118314 is called with r5 first and its return drives the helper in r3 (used for halfword reads/writes
+    at +0x0C and +0x0E). - `ldrb r4, [r0,#0xc]` against off_8118310 (=sSubmenu at 0x02009A30) — sSubmenu->Unk_0C
+    controls the branch (assembly `bn6f/asm/asm32.s:20156`). - `cmp r4, #0x10` / `bne loc_81182C2` distinguishes
+    the FuturePanelXY-copy path from the default. - `ldr r1, off_8118300 // =byte_8118304` followed by `ldr r1,
+    [r1,r4]` is an indexed table lookup; the byte_8118304 contents (entries 4 = 0x12, 8 = 0xEE 0xFF 0xFF 0xFF i.e.
+    -0x12) match the symmetric +0x12 / -0x12 panel shifts written to r5+0x16. - `bl sprite_makeScalable` + `bl sprite_setScaleParameters`
+    with the only 0x40/0x40 scale pair and `bl sprite_setUnk0x2c` only in the r4 == 0x0C arm identify the Cross/Beast
+    sprite-scaling branch. - All 40 captured calls return r0 = 0x02009A30, the sSubmenu pointer.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x081182A4
@@ -57,20 +53,20 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_setBeastOutPhaseAndSprite_81182A4
-  result: 7 predictions held on every call that met their condition (8 different calls from 7 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 3011; beastsp_r2a 2192; beastsp_r2b 4551; beastsp_r4 1709; beastsp_r6 519; beastsp_r8
-    1 3585; beastsp_r9 1149
+  result: 7 predictions held on every call that met their condition (8 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3011; beastsp_r2a 2192; beastsp_r2b 4551; beastsp_r4 1709; beastsp_r6 519; beastsp_r8 1 3585;
+    beastsp_r9 1149
   predictions:
   - when: '1'
-    then: after(u8(r5 + 0xA)) == (0 if SubMenu.SubStateOffset == 0 else (0x14 if SubMenu.SubStateOffset
-      == 0x10 else (0xC if SubMenu.SubStateOffset == 0xC else 4)))
+    then: after(u8(r5 + 0xA)) == (0 if SubMenu.SubStateOffset == 0 else (0x14 if SubMenu.SubStateOffset == 0x10
+      else (0xC if SubMenu.SubStateOffset == 0xC else 4)))
     round: 3
   - when: SubMenu.SubStateOffset == 0xC
     then: after(u8(r5 + 0xA)) == 0xC
@@ -79,8 +75,8 @@ evidence:
     then: calls(sprite_makeScalable) == (SubMenu.SubStateOffset == 0xC)
     round: 3
   - when: SubMenu.SubStateOffset == 0xC
-    then: arg(sprite_setScaleParameters, 1) == 0x40 and arg(sprite_setScaleParameters, 2) == 0x40 and
-      after(u16(r5 + 0x12)) == 0x40
+    then: arg(sprite_setScaleParameters, 1) == 0x40 and arg(sprite_setScaleParameters, 2) == 0x40 and after(u16(r5
+      + 0x12)) == 0x40
     round: 3
   - when: SubMenu.SubStateOffset == 0xC
     then: calls(sprite_setUnk0x2c) == 1 and arg(sprite_setUnk0x2c, 0) == 0x03FFFFFF
@@ -90,16 +86,15 @@ evidence:
       + 0x10), u16(r5 + 0x16))
     round: 3
   - when: SubMenu.SubStateOffset != 0 and SubMenu.SubStateOffset != 0x10
-    then: after(u16(result(battleObject_getCurStateRowPtr_8118314, 0) + 0xC)) == 0xB8 and after(u16(r5
-      + 0x10)) == u16(result(battleObject_getCurStateRowPtr_8118314, 0) + 0xE) and after(u16(r5 + 0x14))
-      == u16(result(battleObject_getCurStateRowPtr_8118314, 0) + 0xE)
+    then: after(u16(result(battleObject_getCurStateRowPtr_8118314, 0) + 0xC)) == 0xB8 and after(u16(r5 + 0x10))
+      == u16(result(battleObject_getCurStateRowPtr_8118314, 0) + 0xE) and after(u16(r5 + 0x14)) == u16(result(battleObject_getCurStateRowPtr_8118314,
+      0) + 0xE)
     round: 3
 open_questions:
-- The exact semantic meaning of the sSubmenu Unk_0C values (0x10 vs 0x0C vs the indexed range) — they
-  map to "teleport-copy", "scaled Cross sprite", and "Beast-Out panel offset" respectively by context,
-  but the gameplay names are inferred.
-- What sub_8118314 returns (the helper struct used at offsets +0x0C/+0x0E) is unknown; identifying it
-  would settle which object's coordinates are being copied.
+- The exact semantic meaning of the sSubmenu Unk_0C values (0x10 vs 0x0C vs the indexed range) — they map to "teleport-copy",
+  "scaled Cross sprite", and "Beast-Out panel offset" respectively by context, but the gameplay names are inferred.
+- What sub_8118314 returns (the helper struct used at offsets +0x0C/+0x0E) is unknown; identifying it would settle
+  which object's coordinates are being copied.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -112,9 +107,12 @@ changes:
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets the battle object''s CurPhase (and related PanelXY/FuturePanelXY fields) for the
-    Beast-Out / Cross-Megaman transformation, choosing different sprite-scaling/sprite-state setups based
-    on the submenu''s Unk_0C mode byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets the battle object''s CurPhase (and related PanelXY/FuturePanelXY fields) for the Beast-Out / Cross-Megaman
+    transformation, choosing different sprite-scaling/sprite-state setups based on the submenu''s Unk_0C mode byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

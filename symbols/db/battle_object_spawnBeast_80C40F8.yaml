@@ -4,11 +4,10 @@ kind: function
 previous_names:
 - sub_80C40F8
 status: confirmed
-summary: 'Initializes a battle object: derives its panel position from its coordinates, loads its sprite
-  (category 0x80) with no shadow, sets object flag 0x2, starts animation 0, copies the palette of its
-  first related object, applies the object''s flip, and moves it to the UPDATE state.'
-interface: '(r5 = BattleObject*) -> void ; side effects: writes object state/sprite/header fields, queues
-  CUR_STATE_UPDATE'
+summary: 'Initializes a battle object: derives its panel position from its coordinates, loads its sprite (category
+  0x80) with no shadow, sets object flag 0x2, starts animation 0, copies the palette of its first related object,
+  applies the object''s flip, and moves it to the UPDATE state.'
+interface: '(r5 = BattleObject*) -> void ; side effects: writes object state/sprite/header fields, queues CUR_STATE_UPDATE'
 details: 'Recomputes PanelX/PanelY from current world coordinates via object_setPanelsFromCoordinates.
 
   Reads oBattleObject_Param1, doubles it, indexes a 2-byte entry table at dword_80C40D4 (sprite load args),
@@ -26,28 +25,27 @@ details: 'Recomputes PanelX/PanelY from current world coordinates via object_set
   Snapshots show r0=0 / r1=this/2+1 (lr) at entry, exit r0=4.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a beast-spawned megaman''s
-  sprite state, palette, flip and panel position from Param1, then queues the UPDATE phase.
+  The summary before the check on recorded calls (2026-12-25): Initializes a beast-spawned megaman''s sprite state,
+  palette, flip and panel position from Param1, then queues the UPDATE phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the object is a beast-spawned
-  Mega Man object.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the object is a beast-spawned Mega
+  Man object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl object_setPanelsFromCoordinates` recomputes panel position from coords (offset 0x12/0x13).
-    - `ldrb r0,[r5,#oBattleObject_Param1]; add r0,r0,r0; ldr r1,=dword_80C40D4; add r0,r0,r1` shows Param1
-    indexing a 2-byte sprite-table. - `ldrb r1,[r0]; ldrb r2,[r0,#1]; mov r0,#0x80; bl sprite_load` loads
-    sprite 0x80 with those two args. - `orr r0,r1; strb r0,[r5,#oObjectHeader_Flags]` sets bit 0x2 (OBJECT_FLAG_VISIBLE)
-    on the object header. - `strb r0,[r5,#oBattleObject_CurAnim]` / `[r5,#oBattleObject_CurAnimCopy]`
-    both zeroed -> idle anim idx 0. - `bl sprite_setPalette` after `bl sprite_getPalette` on `[r5,#oBattleObject_RelatedObject1Ptr]`
-    propagates palette from referenced (megaman?) object. - `bl object_getFlip` -> `bl sprite_setFlip`
-    mirrors for enemy alliance. - `mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`
-    queues the UPDATE phase after init. - Captured calls lr=0x080c40e4 (= sub_80C40E4, presumably the
-    battle-spawn dispatcher) repeated 5x. - `pop {pc}` instead of standard `pop {pc}` epilogue chain keeps
-    r5 preserved for caller.'
+  detail: '- `bl object_setPanelsFromCoordinates` recomputes panel position from coords (offset 0x12/0x13). - `ldrb
+    r0,[r5,#oBattleObject_Param1]; add r0,r0,r0; ldr r1,=dword_80C40D4; add r0,r0,r1` shows Param1 indexing a 2-byte
+    sprite-table. - `ldrb r1,[r0]; ldrb r2,[r0,#1]; mov r0,#0x80; bl sprite_load` loads sprite 0x80 with those two
+    args. - `orr r0,r1; strb r0,[r5,#oObjectHeader_Flags]` sets bit 0x2 (OBJECT_FLAG_VISIBLE) on the object header.
+    - `strb r0,[r5,#oBattleObject_CurAnim]` / `[r5,#oBattleObject_CurAnimCopy]` both zeroed -> idle anim idx 0.
+    - `bl sprite_setPalette` after `bl sprite_getPalette` on `[r5,#oBattleObject_RelatedObject1Ptr]` propagates
+    palette from referenced (megaman?) object. - `bl object_getFlip` -> `bl sprite_setFlip` mirrors for enemy alliance.
+    - `mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]` queues the UPDATE
+    phase after init. - Captured calls lr=0x080c40e4 (= sub_80C40E4, presumably the battle-spawn dispatcher) repeated
+    5x. - `pop {pc}` instead of standard `pop {pc}` epilogue chain keeps r5 preserved for caller.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080C40F8
@@ -59,14 +57,14 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_object_spawnBeast_80C40F8
-  result: 8 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_c12_1 1; scn_r4_boss1 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -90,8 +88,8 @@ evidence:
       == 0 and after(BattleObject(r5).CurAnimCopy) == 0
     round: 3
   - when: '1'
-    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0)
-      == result(sprite_getPalette, 0)
+    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0) == result(sprite_getPalette,
+      0)
     round: 3
   - when: '1'
     then: calls(object_getFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
@@ -108,8 +106,12 @@ changes:
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a beast-spawned megaman''s sprite state, palette, flip and panel position
-    from Param1, then queues the UPDATE phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a beast-spawned megaman''s sprite state, palette, flip and panel position from Param1, then
+    queues the UPDATE phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

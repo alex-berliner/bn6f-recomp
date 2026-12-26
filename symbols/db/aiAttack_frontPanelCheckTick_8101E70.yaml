@@ -2,33 +2,31 @@ name: aiAttack_frontPanelCheckTick_8101E70
 address: '0x08101E70'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_frontPanelCheckTick_8101E70. Two-tick AI attack step: on the first tick
-  it starts a panel-choice attack (ai_setupAttack9PanelChoose) with battle_checkFrontPanelFlags as the
-  panel-choosing callback. On the next tick, with the AttackSucceeded byte set, it loads and starts the
-  following attack through aiAttack_loadTableParamsTier1AndStart_8101FE4.'
+summary: 'Proposed name: aiAttack_frontPanelCheckTick_8101E70. Two-tick AI attack step: on the first tick it starts
+  a panel-choice attack (ai_setupAttack9PanelChoose) with battle_checkFrontPanelFlags as the panel-choosing callback.
+  On the next tick, with the AttackSucceeded byte set, it loads and starts the following attack through aiAttack_loadTableParamsTier1AndStart_8101FE4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_frontPanelCheckTick_8101E70.
-  Per-tick AI attack step. On the first tick it sets the attack decision flag to 4 and starts a panel-choice
-  attack using battle_checkFrontPanelFlags as the callback. On the next tick it clears the AI script id
-  and sub-state, and if the object has moved it calls sub_8101FE4.
+  Per-tick AI attack step. On the first tick it sets the attack decision flag to 4 and starts a panel-choice attack
+  using battle_checkFrontPanelFlags as the callback. On the next tick it clears the AI script id and sub-state,
+  and if the object has moved it calls sub_8101FE4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the following attack is not
-  loaded when AttackSucceeded is clear.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the following attack is not loaded when
+  AttackSucceeded is clear.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_battleObjectStateDispatch calls this as one of the per-AI-state handlers, selected by the
-    object's AI script id.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101E70|aiAttack_frontPanelCheckTick_8101E70'
-    bn6f | grep -v '// symdb:'
+  detail: ai_battleObjectStateDispatch calls this as one of the per-AI-state handlers, selected by the object's
+    AI script id.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101E70|aiAttack_frontPanelCheckTick_8101E70' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackDecisionFlag is zero, it sets the flag to 4 and passes battle_checkFrontPanelFlags
-    to ai_setupAttack9PanelChoose as the callback. Otherwise it clears ScriptId and SubState and, if HasMoved
-    is set, calls sub_8101FE4.
+  detail: When AttackDecisionFlag is zero, it sets the flag to 4 and passes battle_checkFrontPanelFlags to ai_setupAttack9PanelChoose
+    as the callback. Otherwise it clears ScriptId and SubState and, if HasMoved is set, calls sub_8101FE4.
 - method: caller-analysis
   date: '2026-12-15'
   detail: When oAIState_AttackDecisionFlag is zero, the code stores 4 into it, loads battle_checkFrontPanelFlags+1
@@ -37,27 +35,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the flag is non-zero, the code zeroes oAIState_ScriptId and oAIState_SubState. It then
-    reads oAIAttackVars_AttackSucceeded and, if that is set, calls sub_8101FE4.
+  detail: When the flag is non-zero, the code zeroes oAIState_ScriptId and oAIState_SubState. It then reads oAIAttackVars_AttackSucceeded
+    and, if that is set, calls sub_8101FE4.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee list matches the summary. battle_checkFrontPanelFlags is the panel-flag check and
-    ai_setupAttack9PanelChoose is the attack-setup callback. The dispatcher ai_battleObjectStateDispatch
-    is the caller.
+  detail: The callee list matches the summary. battle_checkFrontPanelFlags is the panel-flag check and ai_setupAttack9PanelChoose
+    is the attack-setup callback. The dispatcher ai_battleObjectStateDispatch is the caller.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_frontPanelCheckTick_8101E70
-  result: 4 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2; beastsp_r9 1 2; scn_l_r11_f13_2 1 2; scn_r4_boss1 1 2
   predictions:
-  - when: calls(aiAttack_loadTableParamsTier1AndStart_8101FE4) == 0 and AIAttackVars(r7).AttackSucceeded
-      != 0
+  - when: calls(aiAttack_loadTableParamsTier1AndStart_8101FE4) == 0 and AIAttackVars(r7).AttackSucceeded != 0
     then: calls(ai_setupAttack9PanelChoose) == 1
     round: 2
   - when: calls(ai_setupAttack9PanelChoose) == 1
@@ -65,8 +60,7 @@ evidence:
       & ~1) == (battle_checkFrontPanelFlags & ~1)
     round: 2
   - when: calls(ai_setupAttack9PanelChoose) == 0
-    then: calls(aiAttack_loadTableParamsTier1AndStart_8101FE4) == (AIAttackVars(r7).AttackSucceeded !=
-      0)
+    then: calls(aiAttack_loadTableParamsTier1AndStart_8101FE4) == (AIAttackVars(r7).AttackSucceeded != 0)
     round: 2
   - when: calls(ai_setupAttack9PanelChoose) == 1
     then: calls(aiAttack_loadTableParamsTier1AndStart_8101FE4) == 0
@@ -98,12 +92,15 @@ changes:
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_frontPanelCheckTick_8101E70. Per-tick AI attack step. On the
-    first tick it sets the attack decision flag to 4 and starts a panel-choice attack using battle_checkFrontPanelFlags
-    as the callback. On the next tick it clears the AI script id and sub-state, and if the object has
-    moved it calls sub_8101FE4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_frontPanelCheckTick_8101E70. Per-tick AI attack step. On the first tick it sets
+    the attack decision flag to 4 and starts a panel-choice attack using battle_checkFrontPanelFlags as the callback.
+    On the next tick it clears the AI script id and sub-state, and if the object has moved it calls sub_8101FE4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8101E70

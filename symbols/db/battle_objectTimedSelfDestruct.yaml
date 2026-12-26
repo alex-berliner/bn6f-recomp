@@ -2,52 +2,49 @@ name: battle_objectTimedSelfDestruct
 address: '0x080B8FEA'
 kind: function
 status: confirmed
-summary: 'Battle object state handler for a short timed phase: once CurPhase is non-zero it counts Timer
-  down, and when the countdown passes zero it disables the object''s collision data and sets CurState
-  to destroy.'
-interface: (r5 = battle object, implicit) -> r0 = unused; sets CurPhase/CurAnim/Timer on entry, disables
-  collision and sets CurState=CUR_STATE_DESTROY when the timer expires
-details: 'Called with r5 pointing at a battle object. On phase 0 it initializes: sets CurPhase to 4, CurAnim
-  to 4, and stores the word 3 into TimerAndTimer2 (starting the timer). On subsequent calls it decrements
-  the object''s Timer (halfword at TimerAndTimer2); once it goes negative it clears oCollisionData_Enabled
-  in the object''s collision data and writes CUR_STATE_DESTROY to the packed CurStateActionPhaseAndPhaseInitialized
-  field, so the object engine removes it. It is a short-lived projectile/hitbox-style object: appear with
-  a fixed animation, stay harmful for 3 frames, then despawn. Which object uses it is unknown without
-  callers.
+summary: 'Battle object state handler for a short timed phase: once CurPhase is non-zero it counts Timer down, and
+  when the countdown passes zero it disables the object''s collision data and sets CurState to destroy.'
+interface: (r5 = battle object, implicit) -> r0 = unused; sets CurPhase/CurAnim/Timer on entry, disables collision
+  and sets CurState=CUR_STATE_DESTROY when the timer expires
+details: 'Called with r5 pointing at a battle object. On phase 0 it initializes: sets CurPhase to 4, CurAnim to
+  4, and stores the word 3 into TimerAndTimer2 (starting the timer). On subsequent calls it decrements the object''s
+  Timer (halfword at TimerAndTimer2); once it goes negative it clears oCollisionData_Enabled in the object''s collision
+  data and writes CUR_STATE_DESTROY to the packed CurStateActionPhaseAndPhaseInitialized field, so the object engine
+  removes it. It is a short-lived projectile/hitbox-style object: appear with a fixed animation, stay harmful for
+  3 frames, then despawn. Which object uses it is unknown without callers.
 
 
-  The summary before the check on recorded calls (2026-12-25): battle object state handler: plays anim
-  4 for ~3 frames, then disables its hitbox and marks the object for destruction
+  The summary before the check on recorded calls (2026-12-25): battle object state handler: plays anim 4 for ~3
+  frames, then disables its hitbox and marks the object for destruction
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on entry it starts animation
-  4, sets CurPhase to 4 and Timer to 3.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on entry it starts animation 4, sets
+  CurPhase to 4 and Timer to 3.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'entry path sets CurPhase=4, CurAnim=4 and Timer word=3 (loc_80B8FEA+... through ''str r0,[r5,#oBattleObject_TimerAndTimer2]'');
-    timer path decrements halfword oBattleObject_Timer and falls through on ''bge locret_80B9012'' when
-    it expires; expiry writes 0 to [r1,#oCollisionData_Enabled] via ldr r1,[r5,#oBattleObject_CollisionDataPtr],
-    disabling the hitbox; expiry then stores #CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-    the standard kill transition; no callers or callees are known, so r5''s object type is inferred only
-    from the battle-object field layout'
+    timer path decrements halfword oBattleObject_Timer and falls through on ''bge locret_80B9012'' when it expires;
+    expiry writes 0 to [r1,#oCollisionData_Enabled] via ldr r1,[r5,#oBattleObject_CollisionDataPtr], disabling the
+    hitbox; expiry then stores #CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized, the
+    standard kill transition; no callers or callees are known, so r5''s object type is inferred only from the battle-object
+    field layout'
   refs:
   - bn6f/asm/asm31.s:1873
   reproduce: python3 tools/asmcat.py 0x080B8FEA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectTimedSelfDestruct
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_3 1 2 3 10; scn_w4b_r9_c113 1 2 3 5
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
@@ -75,10 +72,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: battle object state handler: plays anim 4 for ~3 frames, then disables its hitbox and
-    marks the object for destruction'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: battle object state handler: plays anim 4 for ~3 frames, then disables its hitbox and marks the object
+    for destruction'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B8FEA

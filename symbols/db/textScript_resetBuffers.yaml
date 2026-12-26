@@ -2,54 +2,52 @@ name: textScript_resetBuffers
 address: '0x0813BA64'
 kind: function
 status: confirmed
-summary: 'Reloads the text-script working buffers from two RAM areas reached through the toolkit: 0x40
-  bytes from Unk200414c into eTextScript201BA00 and 0x188 bytes from Unk2004190 into byte_201BA40.'
+summary: 'Reloads the text-script working buffers from two RAM areas reached through the toolkit: 0x40 bytes from
+  Unk200414c into eTextScript201BA00 and 0x188 bytes from Unk2004190 into byte_201BA40.'
 interface: () -> void; no return value, clobbers r0-r3, lr
-details: 'Loads the toolkit pointer via r10+oToolkit_Unk200414c_Ptr and CopyWords-copies 0x40 bytes from
-  the eTextScript201BA00 constant block into that buffer, then loads the toolkit pointer at r10+oToolkit_Unk2004190_Ptr
-  and copies 0x188 bytes from byte_201BA40 into it. Both destinations are addressed indirectly through
-  the toolkit struct, so this reinitializes preallocated engine buffers in EWRAM (0x200414c and 0x2004190
-  areas) with known-good defaults from ROM/other EWRAM. CopyWords (SWI 5 CpuSet wrapper) receives byte
-  counts and converts them to word counts, so both sizes are multiples of 4. No conditionals or return
-  value; it is a pure bulk-init routine.
+details: 'Loads the toolkit pointer via r10+oToolkit_Unk200414c_Ptr and CopyWords-copies 0x40 bytes from the eTextScript201BA00
+  constant block into that buffer, then loads the toolkit pointer at r10+oToolkit_Unk2004190_Ptr and copies 0x188
+  bytes from byte_201BA40 into it. Both destinations are addressed indirectly through the toolkit struct, so this
+  reinitializes preallocated engine buffers in EWRAM (0x200414c and 0x2004190 areas) with known-good defaults from
+  ROM/other EWRAM. CopyWords (SWI 5 CpuSet wrapper) receives byte counts and converts them to word counts, so both
+  sizes are multiples of 4. No conditionals or return value; it is a pure bulk-init routine.
 
 
-  The summary before the check on recorded calls (2026-12-25): Resets the toolkit''s text-script working
-  buffers by copying default script data (0x40 bytes) and default state/data (0x188 bytes) into the buffers
-  pointed to by toolkit fields 0x14c and 0x190.
+  The summary before the check on recorded calls (2026-12-25): Resets the toolkit''s text-script working buffers
+  by copying default script data (0x40 bytes) and default state/data (0x188 bytes) into the buffers pointed to by
+  toolkit fields 0x14c and 0x190.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r1, off_813BA9C =eTextScript201BA00; mov r2,#0x40; bl CopyWords — fills first toolkit buffer
-    with script data; ldr r1, off_813BAA0 =byte_201BA40; ldr r2, =0x188; bl CopyWords — fills second toolkit
-    buffer (0x188 bytes); both destinations come from [r10,#oToolkit_Unk200414c_Ptr] / [#oToolkit_Unk2004190_Ptr],
-    i.e. toolkit-owned EWRAM buffers; sole caller sub_813658C is consistent with an init/reset step since
-    the routine is unconditional and stateless
+  detail: ldr r1, off_813BA9C =eTextScript201BA00; mov r2,#0x40; bl CopyWords — fills first toolkit buffer with
+    script data; ldr r1, off_813BAA0 =byte_201BA40; ldr r2, =0x188; bl CopyWords — fills second toolkit buffer (0x188
+    bytes); both destinations come from [r10,#oToolkit_Unk200414c_Ptr] / [#oToolkit_Unk2004190_Ptr], i.e. toolkit-owned
+    EWRAM buffers; sole caller sub_813658C is consistent with an init/reset step since the routine is unconditional
+    and stateless
   refs:
   - bn6f/asm/asm37_0.s:532
   - 0x0813658C sub_813658C
   - 0x0800093C CopyWords
   reproduce: python3 tools/asmcat.py 0x0813BA64
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check textScript_resetBuffers
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1; beastsp_r9 1
   predictions:
   - when: '1'
-    then: arg(CopyWords, 0) == Toolkit.Unk200414c_Ptr and arg(CopyWords, 1) == 0x201BA00 and arg(CopyWords,
-      2) == 0x40
+    then: arg(CopyWords, 0) == Toolkit.Unk200414c_Ptr and arg(CopyWords, 1) == 0x201BA00 and arg(CopyWords, 2) ==
+      0x40
     round: 2
   - when: '1'
     then: after(u32(0x201BA00)) == u32(Toolkit.Unk200414c_Ptr) and after(u32(0x201BA3C)) == u32(Toolkit.Unk200414c_Ptr
@@ -64,10 +62,10 @@ evidence:
       + 0x184)
     round: 2
 open_questions:
-- exact role of the 0x200414c vs 0x2004190 buffers (script interpreter state vs script text/data) needs
-  confirmation from the callers of those buffers
-- whether byte_201BA40 is default script state or eReader/card-related payload; inspecting sub_813658C's
-  context would clarify when this reset runs
+- exact role of the 0x200414c vs 0x2004190 buffers (script interpreter state vs script text/data) needs confirmation
+  from the callers of those buffers
+- whether byte_201BA40 is default script state or eReader/card-related payload; inspecting sub_813658C's context
+  would clarify when this reset runs
 sources:
 - wf investigate investigate-20261019-015108
 changes:
@@ -80,11 +78,14 @@ changes:
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets the toolkit''s text-script working buffers by copying default script data (0x40
-    bytes) and default state/data (0x188 bytes) into the buffers pointed to by toolkit fields 0x14c and
-    0x190.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets the toolkit''s text-script working buffers by copying default script data (0x40 bytes) and default
+    state/data (0x188 bytes) into the buffers pointed to by toolkit fields 0x14c and 0x190.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_813BA64

@@ -4,27 +4,26 @@ kind: function
 previous_names:
 - sub_801597C
 status: confirmed
-summary: Returns 1 if bit 0x80 of the flags word at offset 0x48 of the given battle object's AI data is
-  set, else 0. It reads that word through GetAIDataUnk0x48Flag and changes no memory.
+summary: Returns 1 if bit 0x80 of the flags word at offset 0x48 of the given battle object's AI data is set, else
+  0. It reads that word through GetAIDataUnk0x48Flag and changes no memory.
 interface: '(r0 = *BattleObject) -> r0 = 0 or 1 ; side effects: none'
-details: "Saves r0 (BattleObject*) into r5, then branches on a \"branch if equal\" — disassembled as `beq\n\
-  \  locret_8015992` with no prior compare; the lifter's contract marks the BEQ as conditional, so\n \
-  \ this is effectively a `b locret` and the function returns r0 untouched when called. In normal\n  capture\
-  \ (r0 = 0x0203a9b0, a non-null BattleObject) the call goes to GetAIDataUnk0x48Flag\n  (0x0801032c) which\
-  \ returns the value of AIData->Unk_48. The result is then masked with 0x80\n  (`tst r0, #0x80`): if\
-  \ bit 7 is clear, r2 stays 0 and that 0 is returned; if set, r2 = 1 and 1\n  is returned. So this is\
-  \ a boolean predicate on AIData.Unk_48 & 0x80.\n  Callers: `activateCrossHappensHere_8014944` (only\
-  \ one), which decides whether the\n  Cross-Activate battle action fires based on this bit.\n\nThe summary\
-  \ before the check on recorded calls (2026-12-25): Returns 1 if battle object AIData has Unk_48 & 0x80\
-  \ set, else 0 (nullptr-safe).\n"
+details: "Saves r0 (BattleObject*) into r5, then branches on a \"branch if equal\" — disassembled as `beq\n  locret_8015992`\
+  \ with no prior compare; the lifter's contract marks the BEQ as conditional, so\n  this is effectively a `b locret`\
+  \ and the function returns r0 untouched when called. In normal\n  capture (r0 = 0x0203a9b0, a non-null BattleObject)\
+  \ the call goes to GetAIDataUnk0x48Flag\n  (0x0801032c) which returns the value of AIData->Unk_48. The result\
+  \ is then masked with 0x80\n  (`tst r0, #0x80`): if bit 7 is clear, r2 stays 0 and that 0 is returned; if set,\
+  \ r2 = 1 and 1\n  is returned. So this is a boolean predicate on AIData.Unk_48 & 0x80.\n  Callers: `activateCrossHappensHere_8014944`\
+  \ (only one), which decides whether the\n  Cross-Activate battle action fires based on this bit.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Returns 1 if battle object AIData has Unk_48 & 0x80 set, else\
+  \ 0 (nullptr-safe).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r5, r0` preserves the input pointer; only GetAIDataUnk0x48Flag consumes the battle object.
-    - `bl GetAIDataUnk0x48Flag` is the only callee, named exactly for the AIData 0x48 flag check. - `tst
-    r0, #0x80` then `beq loc_8015990` / `mov r2, #1` / `mov r0, r2` builds a strict 0/1 boolean of the
-    0x80 bit of the returned AIData flag word. - exit r0 is consistently 1 in all six captured calls (AIData.Unk_48
-    has bit 7 set on the beast-cross snapshot).'
+  detail: '- `mov r5, r0` preserves the input pointer; only GetAIDataUnk0x48Flag consumes the battle object. - `bl
+    GetAIDataUnk0x48Flag` is the only callee, named exactly for the AIData 0x48 flag check. - `tst r0, #0x80` then
+    `beq loc_8015990` / `mov r2, #1` / `mov r0, r2` builds a strict 0/1 boolean of the 0x80 bit of the returned
+    AIData flag word. - exit r0 is consistently 1 in all six captured calls (AIData.Unk_48 has bit 7 set on the
+    beast-cross snapshot).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801597C
@@ -40,14 +39,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_checkAIUnk0x48Flag0x80_801597C
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_r4_boss1 1 88; scn_w4b_bxa_dustf3 1 88
   predictions:
   - when: r0 != 0
@@ -79,7 +77,11 @@ changes:
   where: bn6f 7ad99d5e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if battle object AIData has Unk_48 & 0x80 set, else 0 (nullptr-safe).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if battle object AIData has Unk_48 & 0x80 set, else 0 (nullptr-safe).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

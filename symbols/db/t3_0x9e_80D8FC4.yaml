@@ -2,10 +2,10 @@ name: t3_0x9e_80D8FC4
 address: '0x080D8FC4'
 kind: function
 status: confirmed
-summary: 'Per-frame handler of a type-3 battle object, dispatching on CurState: state 4 runs sub_80D9024,
-  and state 8 destroys the object with object_genericDestroy.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object: state 0 runs the init routine, state 1 runs sub_80D9024, state 2 destroys the object.
+summary: 'Per-frame handler of a type-3 battle object, dispatching on CurState: state 4 runs sub_80D9024, and state
+  8 destroys the object with object_genericDestroy.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object:
+  state 0 runs the init routine, state 1 runs sub_80D9024, state 2 destroys the object.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 runs battle_initStatusEffect.
@@ -14,35 +14,33 @@ details: 'The summary before the check on recorded calls (2026-12-25): Per-frame
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in r5 and uses it as an index into
-    a table of three handlers, then calls the selected one with a bx call.
+  detail: The routine loads oBattleObject_CurState from the object in r5 and uses it as an index into a table of
+    three handlers, then calls the selected one with a bx call.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The handler table lines up with the callees: battle_initStatusEffect is an object initializer
-    and object_genericDestroy is a destructor, so state 0 is setup and state 2 is teardown. The middle
-    state is sub_80D9024, which has no description.'
+  detail: 'The handler table lines up with the callees: battle_initStatusEffect is an object initializer and object_genericDestroy
+    is a destructor, so state 0 is setup and state 2 is teardown. The middle state is sub_80D9024, which has no
+    description.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x9e_80D8FC4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is described as a palette-count recorder, which does not match a dispatcher.
-    The link to this routine is therefore weak, and the caller is probably just the place that runs it
-    each frame.
+  detail: The listed caller is described as a palette-count recorder, which does not match a dispatcher. The link
+    to this routine is therefore weak, and the caller is probably just the place that runs it each frame.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x9e_80D8FC4
-  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 88
   predictions:
   - when: '1'
-    then: calls(battle_initStatusEffect) == (BattleObject(r5).CurState == 0) and calls(sub_80D9024) ==
-      (BattleObject(r5).CurState == 4)
+    then: calls(battle_initStatusEffect) == (BattleObject(r5).CurState == 0) and calls(sub_80D9024) == (BattleObject(r5).CurState
+      == 4)
     round: 2
   - when: BattleObject(r5).CurState == 4
     then: calls(sub_80D9024) == 1 and calls(battle_initStatusEffect) == 0
@@ -53,9 +51,9 @@ evidence:
 open_questions:
 - What sub_80D9024 does in game terms, and what kind of battle object uses this table. The caller's description
   does not explain the dispatch.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''state
-  1'' and ''state 2'' are not the CurState values: CurState is used unscaled as a byte offset into a word
-  table, so sub_80D9024 runs at CurState 4 and the destroy at CurState 8'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''state 1'' and
+  ''state 2'' are not the CurState values: CurState is used unscaled as a byte offset into a word table, so sub_80D9024
+  runs at CurState 4 and the destroy at CurState 8'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,8 +66,12 @@ changes:
   where: bn6f 2535ce16
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object: state 0 runs the init routine, state
-    1 runs sub_80D9024, state 2 destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object: state 0 runs the init routine, state 1 runs sub_80D9024,
+    state 2 destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

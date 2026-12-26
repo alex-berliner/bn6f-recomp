@@ -2,25 +2,25 @@ name: snakearmAI_attack0xa_0x8_8114612
 address: '0x08114612'
 kind: function
 status: confirmed
-summary: A Snakearm step that withdraws the attack. It runs two timers (r5+0x84 and r5+0x86), dismissing
-  a linked arm object as each expires, counting down the second; when the second expires it releases the
-  panel reservation, returns to the saved panel (r5+0x6A/0x6B), hides itself, clears its collision region,
-  sets a 30-frame wait and advances to step 0xC.
-details: 'The summary before the check on recorded calls (2026-12-25): Final step of Snakearm attack 0xa.
-  After its timers run out it clears the spawned objects, releases its panel reservation, returns to a
-  saved panel, clears its collision region, and waits 30 frames before the next step.
+summary: A Snakearm step that withdraws the attack. It runs two timers (r5+0x84 and r5+0x86), dismissing a linked
+  arm object as each expires, counting down the second; when the second expires it releases the panel reservation,
+  returns to the saved panel (r5+0x6A/0x6B), hides itself, clears its collision region, sets a 30-frame wait and
+  advances to step 0xC.
+details: 'The summary before the check on recorded calls (2026-12-25): Final step of Snakearm attack 0xa. After
+  its timers run out it clears the spawned objects, releases its panel reservation, returns to a saved panel, clears
+  its collision region, and waits 30 frames before the next step.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Step 0x8 of Snakearm attack
-  0xa; counting down of the first timer (r5+0x84) before it expires.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Step 0x8 of Snakearm attack 0xa; counting
+  down of the first timer (r5+0x84) before it expires.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a saved panel position from bytes 0x6A and 0x6B, calls object_removePanelReserve on
-    it, then copies that position into PanelX and PanelY. It then calls object_setCoordinatesFromPanels,
-    so the object moves back to that panel.
+  detail: It reads a saved panel position from bytes 0x6A and 0x6B, calls object_removePanelReserve on it, then
+    copies that position into PanelX and PanelY. It then calls object_setCoordinatesFromPanels, so the object moves
+    back to that panel.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It clears the flag bit 0x2 that step 0 also clears, sets byte 0x61 to 1, and calls object_clearCollisionRegion.
@@ -31,26 +31,24 @@ evidence:
     These are the objects spawned in steps 0 and 4.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_801DD34 is listed with the proposed name battle_statusListReleaseSlot_801DD34, which releases
-    a status list slot for the object. That fits a cleanup step.
+  detail: sub_801DD34 is listed with the proposed name battle_statusListReleaseSlot_801DD34, which releases a status
+    list slot for the object. That fits a cleanup step.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of snakearmAI_attack0xa_0x8_8114612 in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x8_8114612' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x8_8114612' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmAI_attack0xa_0x8_8114612
-  result: 9 predictions held on every call that met their condition (18 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 13 14 35 70; beastsp_r4 1; beastsp_r6 1 2 8 9 28 56; scn_st2_r11_ed 1 8 9 28
-    56
+  result: 9 predictions held on every call that met their condition (18 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 13 14 35 70; beastsp_r4 1; beastsp_r6 1 2 8 9 28 56; scn_st2_r11_ed 1 8 9 28 56
   predictions:
   - when: '1'
     then: calls(object_removePanelReserve) == (1 if u16(r5 + 0x86) <= 1 else 0)
@@ -64,12 +62,11 @@ evidence:
       + 0x80)) == 0
     round: 2
   - when: u16(r5 + 0x86) <= 1
-    then: arg(object_removePanelReserve, 0) == u8(r5 + 0x6a) and arg(object_removePanelReserve, 1) ==
-      u8(r5 + 0x6b)
+    then: arg(object_removePanelReserve, 0) == u8(r5 + 0x6a) and arg(object_removePanelReserve, 1) == u8(r5 + 0x6b)
     round: 2
   - when: u16(r5 + 0x86) <= 1
-    then: after(BattleObject(r5).PanelX) == u8(r5 + 0x6a) and after(BattleObject(r5).PanelY) == u8(r5
-      + 0x6b) and calls(object_setCoordinatesFromPanels) == 1
+    then: after(BattleObject(r5).PanelX) == u8(r5 + 0x6a) and after(BattleObject(r5).PanelY) == u8(r5 + 0x6b) and
+      calls(object_setCoordinatesFromPanels) == 1
     round: 2
   - when: u16(r5 + 0x86) <= 1
     then: (after(BattleObject(r5).Flags) & 2) == 0 and after(u8(r5 + 0x61)) == 1
@@ -84,8 +81,8 @@ evidence:
     then: after(u16(r5 + 0x86)) == u16(r5 + 0x86) - 1 and unchanged(AIAttackVars(r7).StepTimer)
     round: 2
 open_questions:
-- The code that writes the saved panel into bytes 0x6A and 0x6B is not in the context, so the claim that
-  it is the arm's home panel is an inference. The meaning of byte 0x61 is also unknown.
+- The code that writes the saved panel into bytes 0x6A and 0x6B is not in the context, so the claim that it is the
+  arm's home panel is an inference. The meaning of byte 0x61 is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -94,9 +91,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Final step of Snakearm attack 0xa. After its timers run out it clears the spawned objects,
-    releases its panel reservation, returns to a saved panel, clears its collision region, and waits 30
-    frames before the next step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Final step of Snakearm attack 0xa. After its timers run out it clears the spawned objects, releases its
+    panel reservation, returns to a saved panel, clears its collision region, and waits 30 frames before the next
+    step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

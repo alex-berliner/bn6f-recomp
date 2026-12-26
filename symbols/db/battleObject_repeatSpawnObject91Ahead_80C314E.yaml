@@ -2,30 +2,29 @@ name: battleObject_repeatSpawnObject91Ahead_80C314E
 address: '0x080C314E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_repeatSpawnObject91Ahead_80C314E. Repeating attack step for the
-  object in r5: each shot spawns battle object 0x91 one panel ahead with the attacker''s element and damage,
-  writes 0xFF to CurAnimCopy of itself and of the linked object whose pointer is at r5+0x64, and starts
-  an 18-frame wait on Timer that includes the firing frame. When the wait ends, Timer2 (shots left) is
-  counted down and, while shots remain, PhaseInitialized is cleared so that the next shot fires.'
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+summary: 'Proposed name: battleObject_repeatSpawnObject91Ahead_80C314E. Repeating attack step for the object in
+  r5: each shot spawns battle object 0x91 one panel ahead with the attacker''s element and damage, writes 0xFF to
+  CurAnimCopy of itself and of the linked object whose pointer is at r5+0x64, and starts an 18-frame wait on Timer
+  that includes the firing frame. When the wait ends, Timer2 (shots left) is counted down and, while shots remain,
+  PhaseInitialized is cleared so that the next shot fires.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Repeating attack step for the object in r5: each
-  shot spawns battle object 0x91 one panel ahead with an 18 frame timer, and Timer2 counts the shots;
-  after the last one it sets Timer to 60, CurAction to 8 and clears the phase bytes.
+  Earlier reading by a model, judged not quite right: Repeating attack step for the object in r5: each shot spawns
+  battle object 0x91 one panel ahead with an 18 frame timer, and Timer2 counts the shots; after the last one it
+  sets Timer to 60, CurAction to 8 and clears the phase bytes.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_repeatSpawnObject91Ahead_80C314E.
-  Repeating step for the object in r5: spawns battle object 0x91 one panel ahead every 18 calls and counts
-  the remaining shots in Timer2. After the last shot''s wait it sets Timer to 60, CurAction to 8 and clears
-  the phase halfword. Each shot also writes 0xFF to CurAnimCopy and, if present, to the linked objects.
+  Repeating step for the object in r5: spawns battle object 0x91 one panel ahead every 18 calls and counts the remaining
+  shots in Timer2. After the last shot''s wait it sets Timer to 60, CurAction to 8 and clears the phase halfword.
+  Each shot also writes 0xFF to CurAnimCopy and, if present, to the linked objects.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C314E sits at 0x080C314E in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80C314E sits at 0x080C314E in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C314E::?' bn6f/asm/asm31.s
@@ -39,55 +38,54 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When PhaseInitialized is 0 it sets it to 1, writes 0xFF to CurAnimCopy and sets Timer to 0x12.
-    It calls battle_spawnObjectId91 with X = PanelX + object_getFrontDirection, plus PanelY, Element,
-    the damage word, r3 = 0x100000 and r4 = 0xA00. If the pointer at ExtraVars+4 is nonzero it writes
-    0xFF to its byte +0x11. Only in that case, if RelatedObject2Ptr is nonzero, it also writes 0xFF to
-    that object''s CurAnimCopy. Timer is decremented and the routine returns while it stays above 0. Then
-    Timer2 is decremented: nonzero clears PhaseInitialized to fire again, zero sets Timer = 0x3C, CurAction
-    = 8 and CurPhaseAndPhaseInitialized = 0.'
+  detail: 'When PhaseInitialized is 0 it sets it to 1, writes 0xFF to CurAnimCopy and sets Timer to 0x12. It calls
+    battle_spawnObjectId91 with X = PanelX + object_getFrontDirection, plus PanelY, Element, the damage word, r3
+    = 0x100000 and r4 = 0xA00. If the pointer at ExtraVars+4 is nonzero it writes 0xFF to its byte +0x11. Only in
+    that case, if RelatedObject2Ptr is nonzero, it also writes 0xFF to that object''s CurAnimCopy. Timer is decremented
+    and the routine returns while it stays above 0. Then Timer2 is decremented: nonzero clears PhaseInitialized
+    to fire again, zero sets Timer = 0x3C, CurAction = 8 and CurPhaseAndPhaseInitialized = 0.'
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When PhaseInitialized is 0 it sets it to 1, writes 0xFF to CurAnimCopy and sets Timer to 0x12.
-    It then calls battle_spawnObjectId91 with X = PanelX + object_getFrontDirection and Y = PanelY, passing
-    Element and the damage word. If the word at ExtraVars+4 is nonzero, it writes 0xFF to byte +0x11 of
-    that pointer. It then also writes 0xFF to CurAnimCopy of RelatedObject2Ptr, if that is nonzero. Timer
-    is decremented on each call. When it runs out, Timer2 is decremented: a nonzero result clears PhaseInitialized
-    to fire again, and zero sets Timer=0x3C, CurAction=8 and CurPhaseAndPhaseInitialized=0.'
+  detail: 'When PhaseInitialized is 0 it sets it to 1, writes 0xFF to CurAnimCopy and sets Timer to 0x12. It then
+    calls battle_spawnObjectId91 with X = PanelX + object_getFrontDirection and Y = PanelY, passing Element and
+    the damage word. If the word at ExtraVars+4 is nonzero, it writes 0xFF to byte +0x11 of that pointer. It then
+    also writes 0xFF to CurAnimCopy of RelatedObject2Ptr, if that is nonzero. Timer is decremented on each call.
+    When it runs out, Timer2 is decremented: a nonzero result clears PhaseInitialized to fire again, and zero sets
+    Timer=0x3C, CurAction=8 and CurPhaseAndPhaseInitialized=0.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0 it sets Timer to 0x12 and calls battle_spawnObjectId91 at PanelX
-    plus the front direction, same PanelY, with the object's element and damage.
+  detail: When PhaseInitialized is 0 it sets Timer to 0x12 and calls battle_spawnObjectId91 at PanelX plus the front
+    direction, same PanelY, with the object's element and damage.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C314E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When Timer runs out it decrements Timer2. A nonzero result clears PhaseInitialized to fire again.
-    Zero sets Timer to 0x3C, CurAction to 8 and the phase halfword to 0.
+  detail: When Timer runs out it decrements Timer2. A nonzero result clears PhaseInitialized to fire again. Zero
+    sets Timer to 0x3C, CurAction to 8 and the phase halfword to 0.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_repeatSpawnObject91Ahead_80C314E
-  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 18 19 36 72
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: calls(battle_spawnObjectId91) == 1 and arg(battle_spawnObjectId91, 0) == (BattleObject(r5).PanelX
-      + result(object_getFrontDirection, 0)) & 0xFFFFFFFF and arg(battle_spawnObjectId91, 1) == BattleObject(r5).PanelY
-      and arg(battle_spawnObjectId91, 2) == BattleObject(r5).Element
+    then: calls(battle_spawnObjectId91) == 1 and arg(battle_spawnObjectId91, 0) == (BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF and arg(battle_spawnObjectId91, 1) == BattleObject(r5).PanelY and arg(battle_spawnObjectId91,
+      2) == BattleObject(r5).Element
     round: 3
   - when: BattleObject(r5).PhaseInitialized == 0
     then: arg(battle_spawnObjectId91, 6) == u32(r5 + 0x2C)
@@ -103,20 +101,19 @@ evidence:
       == BattleObject(r5).Timer2
     round: 3
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: calls(battle_spawnObjectId91) == 0 and after(BattleObject(r5).Timer) == BattleObject(r5).Timer
-      - 1 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
+    then: calls(battle_spawnObjectId91) == 0 and after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and
+      after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
     round: 3
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2
-      > 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2 > 1
     then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1 and after(BattleObject(r5).PhaseInitialized)
       == 0
     round: 3
 open_questions:
-- The context does not show what battle object 0x91 is, what the object at ExtraVars+4 is, or which attack
-  uses this step.
+- The context does not show what battle object 0x91 is, what the object at ExtraVars+4 is, or which attack uses
+  this step.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -143,12 +140,16 @@ changes:
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_repeatSpawnObject91Ahead_80C314E. Repeating step for the
-    object in r5: spawns battle object 0x91 one panel ahead every 18 calls and counts the remaining shots
-    in Timer2. After the last shot''s wait it sets Timer to 60, CurAction to 8 and clears the phase halfword.
-    Each shot also writes 0xFF to CurAnimCopy and, if present, to the linked objects.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_repeatSpawnObject91Ahead_80C314E. Repeating step for the object in r5: spawns
+    battle object 0x91 one panel ahead every 18 calls and counts the remaining shots in Timer2. After the last shot''s
+    wait it sets Timer to 60, CurAction to 8 and clears the phase halfword. Each shot also writes 0xFF to CurAnimCopy
+    and, if present, to the linked objects.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C314E

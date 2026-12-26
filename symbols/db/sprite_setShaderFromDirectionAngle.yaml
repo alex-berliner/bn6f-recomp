@@ -2,48 +2,44 @@ name: sprite_setShaderFromDirectionAngle
 address: '0x080BD374'
 kind: function
 status: confirmed
-summary: 'Tints an object''s sprite with a uniform colour level taken from its DirectionAngle byte: it
-  passes 1057 * that value (the same level in red, green and blue) to sprite_setColorShader as the colour
-  shader.'
+summary: 'Tints an object''s sprite with a uniform colour level taken from its DirectionAngle byte: it passes 1057
+  * that value (the same level in red, green and blue) to sprite_setColorShader as the colour shader.'
 interface: (r5 = battle object pointer) -> r0 = none; calls sprite_setColorShader(r0 = shader id = DirectionAngle*1057,
   r1 = DirectionAngle)
 details: 'Reads oBattleObject_DirectionAngle from the battle object in r5 and computes r0 = ((angle*33)<<5)+angle
-  = angle*1057, then tail-calls sprite_setColorShader, which stores that id into the sprite block selected
-  by the object''s sprite index. The factor 1057 suggests the shader table has a large fixed stride per
-  direction angle (e.g. one full palette ramp per facing), so each facing angle selects a different palette
-  rotation of the same sprite. Only r5 is used, so the caller must have the object pointer in r5; there
-  is no error handling and the direction byte is used raw.
+  = angle*1057, then tail-calls sprite_setColorShader, which stores that id into the sprite block selected by the
+  object''s sprite index. The factor 1057 suggests the shader table has a large fixed stride per direction angle
+  (e.g. one full palette ramp per facing), so each facing angle selects a different palette rotation of the same
+  sprite. Only r5 is used, so the caller must have the object pointer in r5; there is no error handling and the
+  direction byte is used raw.
 
 
-  The summary before the check on recorded calls (2026-12-25): Sets an object''s sprite color-shader id
-  to 1057 * its battle-object direction angle, i.e. picks a palette rotation for the sprite based on which
-  way it faces.
+  The summary before the check on recorded calls (2026-12-25): Sets an object''s sprite color-shader id to 1057
+  * its battle-object direction angle, i.e. picks a palette rotation for the sprite based on which way it faces.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r1,[r5,#oBattleObject_DirectionAngle] shows the source field is the battle object's direction
-    angle; the shift/add chain computes r1*33*32+r1 = r1*1057 before the bl; callee sprite_setColorShader
-    stores the value as a color-shader id in the object's sprite block; sole caller sub_80BD064 shares
-    the r5 object pointer convention
+  detail: ldrb r1,[r5,#oBattleObject_DirectionAngle] shows the source field is the battle object's direction angle;
+    the shift/add chain computes r1*33*32+r1 = r1*1057 before the bl; callee sprite_setColorShader stores the value
+    as a color-shader id in the object's sprite block; sole caller sub_80BD064 shares the r5 object pointer convention
   refs:
   - bn6f/asm/asm31.s:11258
   - 0x080BD064 sub_80BD064
   - 0x08002ED0 sprite_setColorShader
   reproduce: python3 tools/asmcat.py 0x080BD374
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_setShaderFromDirectionAngle
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
@@ -51,8 +47,7 @@ evidence:
     round: 2
   - when: BattleObject(r5).DirectionAngle < 32
     then: (arg(sprite_setColorShader, 0) & 31) == BattleObject(r5).DirectionAngle and ((arg(sprite_setColorShader,
-      0) >> 5) & 31) == BattleObject(r5).DirectionAngle and ((arg(sprite_setColorShader, 0) >> 10) & 31)
-      == BattleObject(r5).DirectionAngle
+      0) >> 5) & 31) == BattleObject(r5).DirectionAngle and ((arg(sprite_setColorShader, 0) >> 10) & 31) == BattleObject(r5).DirectionAngle
     round: 2
   - when: '1'
     then: after(BattleObject(r5).ColorShader) == (1057 * BattleObject(r5).DirectionAngle) & 0xffff
@@ -60,9 +55,9 @@ evidence:
 open_questions:
 - what shader table stride 1057 corresponds to (entries per palette? per animation frame?)
 - which caller context / object types invoke this (only sub_80BD064 seen)
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
-  not pick a palette rotation: 1057 (0x421) * angle puts the same value into all three 5-bit colour channels,
-  so the value passed to sprite_setColorShader is a uniform (grey) colour level.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does not pick
+  a palette rotation: 1057 (0x421) * angle puts the same value into all three 5-bit colour channels, so the value
+  passed to sprite_setColorShader is a uniform (grey) colour level.'
 sources:
 - wf investigate investigate-20261019-015108
 changes:
@@ -75,10 +70,14 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets an object''s sprite color-shader id to 1057 * its battle-object direction angle,
-    i.e. picks a palette rotation for the sprite based on which way it faces.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets an object''s sprite color-shader id to 1057 * its battle-object direction angle, i.e. picks a palette
+    rotation for the sprite based on which way it faces.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD374

@@ -4,41 +4,38 @@ kind: function
 previous_names:
 - sub_8117FC4
 status: confirmed
-summary: 'Beast-SP sequence dispatcher: runs a phase handler chosen by the phase byte at r5+0xA (steps
-  of 4 from 0 to 20), then gets the current state row with battleObject_getCurStateRowPtr_8118314 and
-  copies the halfword at r5+0x14 into that row at offset 0xE.'
-interface: (r5 = BattleObject*) -> r0 = new struct ptr (EWRAM/heap object) ; side effects writes a u16
-  from r5+0x14 into r0+0xE
-details: "- `push {lr}` / `pop {pc}` Tail-call style: save lr, do an indirect jump-table dispatch with\
-  \ no stack frame preserved.\n  - `ldrb r1, [r5,#0xa]` reads `CurPhase` (offset 0xA in `BattleObject`,\
-  \ the `CurPhase` field).\n  - `ldr r0, [r0,r1]` indexes a 6-entry function table at `off_8117FE0` by\
-  \ `CurPhase` (values 0..5) -> `sub_8117FF8`, `sub_811800C`, `sub_8118030`, `sub_811805C`, `loc_8118098`,\
-  \ `sub_81180E0`.\n  - `mov lr, pc ; bx r0` is a Thumb-to-Thumb call; after the bx, control returns to\
-  \ `bl sub_8118314`. The callee (handler) leaves r0 = pointer to a per-phase state struct in EWRAM (e.g.\
-  \ 0x02008470, 0x020084C8, ..., stepping by 0x58/0xA8).\n  - `sub_8118314` is called with (r5 = BattleObject*,\
-  \ lr = site of return here). It returns something in r0 (contract: out = r0).\n  - `ldrh r1, [r5,#0x14]`\
-  \ reads `FuturePanelXY` (offset 0x14) of the BattleObject, then `strh r1, [r0,#0xe]` writes that u16\
-  \ into the returned object's +0xE (e.g. one of the per-beast EWRAM objects 0x02008470..0x02008xxx, which\
-  \ from offsets look like an attack-vars-like struct). Note r0 here is *not* the BattleObject but the\
-  \ heap/EWRAM struct returned by `sub_8118314` — the captured-call exit r0 values confirm that.\n  -\
-  \ The whole function is the Beast-SP beast-specific phase dispatch wrapper, copying the actor's queued\
-  \ panel coords into the SP beast object for the current phase.\n\nThe summary before the check on recorded\
-  \ calls (2026-12-25): Beast-SP entry dispatcher: jumps to one of six sub-handlers based on the actor's\
-  \ CurPhase, then copies the actor's Timer into the returned object's FuturePanelRef-style field at offset\
-  \ 0xE.\n"
+summary: 'Beast-SP sequence dispatcher: runs a phase handler chosen by the phase byte at r5+0xA (steps of 4 from
+  0 to 20), then gets the current state row with battleObject_getCurStateRowPtr_8118314 and copies the halfword
+  at r5+0x14 into that row at offset 0xE.'
+interface: (r5 = BattleObject*) -> r0 = new struct ptr (EWRAM/heap object) ; side effects writes a u16 from r5+0x14
+  into r0+0xE
+details: "- `push {lr}` / `pop {pc}` Tail-call style: save lr, do an indirect jump-table dispatch with no stack\
+  \ frame preserved.\n  - `ldrb r1, [r5,#0xa]` reads `CurPhase` (offset 0xA in `BattleObject`, the `CurPhase` field).\n\
+  \  - `ldr r0, [r0,r1]` indexes a 6-entry function table at `off_8117FE0` by `CurPhase` (values 0..5) -> `sub_8117FF8`,\
+  \ `sub_811800C`, `sub_8118030`, `sub_811805C`, `loc_8118098`, `sub_81180E0`.\n  - `mov lr, pc ; bx r0` is a Thumb-to-Thumb\
+  \ call; after the bx, control returns to `bl sub_8118314`. The callee (handler) leaves r0 = pointer to a per-phase\
+  \ state struct in EWRAM (e.g. 0x02008470, 0x020084C8, ..., stepping by 0x58/0xA8).\n  - `sub_8118314` is called\
+  \ with (r5 = BattleObject*, lr = site of return here). It returns something in r0 (contract: out = r0).\n  - `ldrh\
+  \ r1, [r5,#0x14]` reads `FuturePanelXY` (offset 0x14) of the BattleObject, then `strh r1, [r0,#0xe]` writes that\
+  \ u16 into the returned object's +0xE (e.g. one of the per-beast EWRAM objects 0x02008470..0x02008xxx, which from\
+  \ offsets look like an attack-vars-like struct). Note r0 here is *not* the BattleObject but the heap/EWRAM struct\
+  \ returned by `sub_8118314` — the captured-call exit r0 values confirm that.\n  - The whole function is the Beast-SP\
+  \ beast-specific phase dispatch wrapper, copying the actor's queued panel coords into the SP beast object for\
+  \ the current phase.\n\nThe summary before the check on recorded calls (2026-12-25): Beast-SP entry dispatcher:\
+  \ jumps to one of six sub-handlers based on the actor's CurPhase, then copies the actor's Timer into the returned\
+  \ object's FuturePanelRef-style field at offset 0xE.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- Jump table at off_8117FE0 with six ARM/Thumb targets confirms phase dispatch: `sub_8117FF8+1`,
-    `sub_811800C+1`, `sub_8118030+1`, `sub_811805C+1`, `loc_8118098+1`, `sub_81180E0+1`. - `ldrb r1, [r5,#0xa]`
-    is the canonical `CurPhase` load in the BattleObject struct (offset 0xA). - Captured-call snapshots
-    show exit r0 in the EWRAM range 0x02008470..0x02008680 (six distinct values, each separated by varying
-    stride 0x58/0xA8), corresponding to the six phases; lr=08117f84 shows the call comes from the caller
-    at 0x08117F84, not from inside this function. - `ldrh r1, [r5,#0x14]; strh r1, [r0,#0xe]` shows the
-    explicit copy of the BattleObject''s FuturePanelXY (offset 0x14) into the per-phase EWRAM object''s
-    0xE field. - The two captured entries (snap_0 with r1=0x04 and others with r1=0x04) confirm the `ldrb
-    [r5,#0xa]` always reads the same phase for these BeastSP frames (r1=4 is just a constant in this call
-    — note actually `r1` here is being set to the phase value pre-dispatch, see assembly).'
+  detail: '- Jump table at off_8117FE0 with six ARM/Thumb targets confirms phase dispatch: `sub_8117FF8+1`, `sub_811800C+1`,
+    `sub_8118030+1`, `sub_811805C+1`, `loc_8118098+1`, `sub_81180E0+1`. - `ldrb r1, [r5,#0xa]` is the canonical
+    `CurPhase` load in the BattleObject struct (offset 0xA). - Captured-call snapshots show exit r0 in the EWRAM
+    range 0x02008470..0x02008680 (six distinct values, each separated by varying stride 0x58/0xA8), corresponding
+    to the six phases; lr=08117f84 shows the call comes from the caller at 0x08117F84, not from inside this function.
+    - `ldrh r1, [r5,#0x14]; strh r1, [r0,#0xe]` shows the explicit copy of the BattleObject''s FuturePanelXY (offset
+    0x14) into the per-phase EWRAM object''s 0xE field. - The two captured entries (snap_0 with r1=0x04 and others
+    with r1=0x04) confirm the `ldrb [r5,#0xa]` always reads the same phase for these BeastSP frames (r1=4 is just
+    a constant in this call — note actually `r1` here is being set to the phase value pre-dispatch, see assembly).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08117FC4
@@ -54,16 +51,15 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastsp_dispatchToPhaseHandler_8117FC4
-  result: 8 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 3011; beastsp_r2a 2248 2276; beastsp_r2b 4579 4607 13784; beastsp_r6 519 1898 1926;
-    beastsp_r8 1 974 3816 3844
+  result: 8 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3011; beastsp_r2a 2248 2276; beastsp_r2b 4579 4607 13784; beastsp_r6 519 1898 1926; beastsp_r8
+    1 974 3816 3844
   predictions:
   - when: '1'
     then: after(u16(out(r0) + 0xE)) == after(u16(r5 + 0x14))
@@ -90,11 +86,11 @@ evidence:
     then: u8(r5 + 0xA) in [0, 4, 8, 12, 16, 20]
     round: 2
 open_questions:
-- The exact role of `sub_8118314` (the immediate callee after the table-jump) is not visible here — whether
-  it allocates the EWRAM object, fills it, or merely fetches a cached pointer. Examining sub_8118314 would
-  settle whether the EWRAM object is per-phase-static or per-frame allocated.
-- Why this function then writes FuturePanelXY into r0+0xE (vs. some other field) is unclear without seeing
-  the consumer struct.
+- The exact role of `sub_8118314` (the immediate callee after the table-jump) is not visible here — whether it allocates
+  the EWRAM object, fills it, or merely fetches a cached pointer. Examining sub_8118314 would settle whether the
+  EWRAM object is per-phase-static or per-frame allocated.
+- Why this function then writes FuturePanelXY into r0+0xE (vs. some other field) is unclear without seeing the consumer
+  struct.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -107,10 +103,13 @@ changes:
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Beast-SP entry dispatcher: jumps to one of six sub-handlers based on the actor''s CurPhase,
-    then copies the actor''s Timer into the returned object''s FuturePanelRef-style field at offset 0xE.;
-    taken out as wrong against the assembly: the handler run for phase byte 16 (the sixth of the six phase
-    handlers)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Beast-SP entry dispatcher: jumps to one of six sub-handlers based on the actor''s CurPhase, then copies
+    the actor''s Timer into the returned object''s FuturePanelRef-style field at offset 0xE.; taken out as wrong
+    against the assembly: the handler run for phase byte 16 (the sixth of the six phase handlers)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

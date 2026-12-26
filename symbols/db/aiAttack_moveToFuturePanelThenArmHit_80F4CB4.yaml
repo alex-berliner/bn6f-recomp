@@ -2,70 +2,67 @@ name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4
 address: '0x080F4CB4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. AI attack step that moves the attacker
-  to its reserved future panel: on its first frame (sub-step byte at r7+1 is 0) it sets the sub-step to
-  4 and animation 3, moves the object to the future panel, releases the reservation, updates position
-  and collision, clears flag 0x40, sets a single object flag and starts a 3-frame timer. Later frames
-  count the timer down.'
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. AI attack step that moves the attacker to
+  its reserved future panel: on its first frame (sub-step byte at r7+1 is 0) it sets the sub-step to 4 and animation
+  3, moves the object to the future panel, releases the reservation, updates position and collision, clears flag
+  0x40, sets a single object flag and starts a 3-frame timer. Later frames count the timer down.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4.
-  On the first frame, moves the attacking object onto its reserved future panel, releases the reserve,
-  updates its position and collision, and sets its moving flag and a 3-frame timer. On later frames it
-  counts the timer down and sets the hit element to 8 when the timer runs out.
+  On the first frame, moves the attacking object onto its reserved future panel, releases the reserve, updates its
+  position and collision, and sets its moving flag and a 3-frame timer. On later frames it counts the timer down
+  and sets the hit element to 8 when the timer runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out it
-  writes 8 to the halfword at r7+0, moving the attack to step 8 with the sub-step reset; the flag set
-  is specifically the currently-moving flag.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out it writes 8
+  to the halfword at r7+0, moving the attack to step 8 with the sub-step reset; the flag set is specifically the
+  currently-moving flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and copies FuturePanelX/Y
-    into PanelX/Y, then calls the panel reservation, coordinate, and collision helpers. This is a move
-    onto the future panel.
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and copies FuturePanelX/Y into PanelX/Y,
+    then calls the panel reservation, coordinate, and collision helpers. This is a move onto the future panel.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Later calls decrement StepTimer and, when it runs out, store 8 into HitElement. This is the
-    arming step that follows the move.
+  detail: Later calls decrement StepTimer and, when it runs out, store 8 into HitElement. This is the arming step
+    that follows the move.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: aiAttack_runHitElementStepHandler_80F4C24 selects this step by HitElement value. Its neighbour
-    aiAttack_moveToFuturePanelThenHit_80FA780 follows the same move-then-hit pattern.
+  detail: aiAttack_runHitElementStepHandler_80F4C24 selects this step by HitElement value. Its neighbour aiAttack_moveToFuturePanelThenHit_80FA780
+    follows the same move-then-hit pattern.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CB4|aiAttack_moveToFuturePanelThenArmHit_80F4CB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, it copies FuturePanelX and FuturePanelY into PanelX and PanelY,
-    then calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
-    This matches the move onto the reserved future panel.
+  detail: When AttackElement is zero, it copies FuturePanelX and FuturePanelY into PanelX and PanelY, then calls
+    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels. This matches the
+    move onto the reserved future panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-frame branch sets the timer to 3, and the later branch decrements it and, once it
-    is no longer greater than zero, stores 8 in HitElement. This matches arming the hit element after
-    a short countdown.
+  detail: The first-frame branch sets the timer to 3, and the later branch decrements it and, once it is no longer
+    greater than zero, stores 8 in HitElement. This matches arming the hit element after a short countdown.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The callee list shows the flag helpers and panel helpers are confirmed, and the caller aiAttack_runHitElementStepHandler_80F4C24
     reads HitElement to pick a handler, which fits the arming role.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_moveToFuturePanelThenArmHit_80F4CB4
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 5 8
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 3
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 3 and after(AIAttackVars(r7).StepTimer)
@@ -77,16 +74,15 @@ evidence:
       == 0)
     round: 3
   - when: AIAttackVars(r7).AttackElement == 0
-    then: arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1) == 1 and arg(object_setFlag1, 0)
-      != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) == 0
+    then: arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0 and
+      (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) == 0
     round: 3
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
-    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(u16(r7)) and
-      stores() <= 2
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(u16(r7)) and stores()
+      <= 2
     round: 3
 open_questions:
-- The exact meaning of hit element 8 and the value of the 0x40 and CurrentlyMoving flags are not in the
-  context.
+- The exact meaning of hit element 8 and the value of the 0x40 and CurrentlyMoving flags are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -108,12 +104,16 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. On the first frame, moves
-    the attacking object onto its reserved future panel, releases the reserve, updates its position and
-    collision, and sets its moving flag and a 3-frame timer. On later frames it counts the timer down
-    and sets the hit element to 8 when the timer runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_moveToFuturePanelThenArmHit_80F4CB4. On the first frame, moves the attacking object
+    onto its reserved future panel, releases the reserve, updates its position and collision, and sets its moving
+    flag and a 3-frame timer. On later frames it counts the timer down and sets the hit element to 8 when the timer
+    runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4CB4

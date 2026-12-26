@@ -1,0 +1,96 @@
+name: getByte0xA_8146738
+address: '0x08146738'
+kind: function
+status: probable
+summary: 'Proposed name: getByte0xA_8146738. Returns the unsigned byte at offset 0x0A of the structure
+  that r0 points to.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The whole function is a single byte load from [r0,#0xa] followed by return, so it is a plain
+    field getter on a pointer argument.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_queueSlotIcons loops over four slots and only processes the active ones, so a per-slot
+    byte read by a getter fits a slot status check. The second caller, sub_812A2EC, is unnamed, so it
+    adds little.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146738|submenu_readSlotStatusByte_8146738'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r0,#0xa]; bx lr. Callers are submenu_queueSlotIcons, which loops over four slots,
+    and sub_812A2EC, which handles link result data.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is ldrb r0, [r0,#0xa] followed by bx lr. The listed callers are submenu_queueSlotIcons
+    and sub_812A2EC.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrb r0, [r0,#0xa] followed by bx lr. It is called by submenu_queueSlotIcons and sub_812A2EC.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The whole body is ldrb r0, [r0,#0xa] then bx lr, so it returns that byte zero-extended and writes
+    nothing.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146738' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The callers are listed as calling it, but the context does not show what the byte stands for.
+  refs:
+  - cport/src/game/libs.c
+open_questions:
+- The context does not show what structure is passed in or what the byte at 0xA means.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_8146738 -> getByte0xA_8146738
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Returns one status byte stored at offset
+  0xA of a slot record, which the slot icon code uses to tell whether a slot is active.
+
+  Earlier reading by a model, judged not quite right: Returns the byte at offset 0xA of the record pointed
+  to by r0.
+
+  Earlier reading by a model, judged not quite right: Returns the unsigned byte at offset 0xA of the structure
+  pointed to by r0.'
+previous_names:
+- sub_8146738

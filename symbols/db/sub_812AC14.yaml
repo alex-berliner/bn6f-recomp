@@ -2,26 +2,26 @@ name: sub_812AC14
 address: '0x0812AC14'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sharedEntry_setR7To0xC_812AC14. Entry stub that pushes r4-r7 and lr, sets r7
-  to 0xC and branches to the shared code at loc_812AC2A.'
+summary: 'Proposed name: sharedEntry_setR7To0xC_812AC14. Entry stub that pushes r4-r7 and lr, sets r7 to 0xC and
+  branches to the shared code at loc_812AC2A.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function saves registers, loads 0xC into r7, and branches to loc_812AC2A. It does nothing
-    else, so it acts as an entry point into a common loop that uses r7 as a table index or offset.
+  detail: The function saves registers, loads 0xC into r7, and branches to loc_812AC2A. It does nothing else, so
+    it acts as an entry point into a common loop that uses r7 as a table index or offset.
 - method: caller-analysis
   date: '2026-12-15'
   detail: Its nine callers include link_dispatchSubStateHandler_812BC14, battle_dispatchSubStateHandler_812BDC0
-    and battleObject_dispatchSubStateTick_8130EDC. Each of these is described as a sub-state dispatcher,
-    so this function is the shared dispatch entry they all use.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC14|subState_dispatchHandler_812AC14'
-    bn6f | grep -v '// symdb:'
-  result: '12 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s,
-    and 1 more'
+    and battleObject_dispatchSubStateTick_8130EDC. Each of these is described as a sub-state dispatcher, so this
+    function is the shared dispatch entry they all use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812AC14|subState_dispatchHandler_812AC14' bn6f |
+    grep -v '// symdb:'
+  result: '12 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, and 1
+    more'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callers are a link dispatcher, a battle dispatcher and a battle object tick. The name therefore
-    uses a neutral subState prefix rather than a link or battle prefix.
+  detail: The callers are a link dispatcher, a battle dispatcher and a battle object tick. The name therefore uses
+    a neutral subState prefix rather than a link or battle prefix.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The whole body is push {r4-r7,lr}, mov r7, #0xc, b loc_812AC2A.'
@@ -29,8 +29,8 @@ evidence:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: 'The whole body is push {r4-r7,lr}; mov r7, #0xc; b loc_812AC2A. It is referenced by several
-    sub-state dispatchers and 4-word tables.'
+  detail: 'The whole body is push {r4-r7,lr}; mov r7, #0xc; b loc_812AC2A. It is referenced by several sub-state
+    dispatchers and 4-word tables.'
   refs:
   - cport/src/game/asm33_81263D0.c
 open_questions:
@@ -54,8 +54,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Entry point of the shared sub-state dispatcher,
-  which sets the starting table index to 12 and jumps into the common dispatch loop.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Entry point of the shared sub-state dispatcher, which
+  sets the starting table index to 12 and jumps into the common dispatch loop.
 
-  Earlier reading by a model, judged not quite right: Entry stub: saves r4-r7 and lr, sets r7 to 0xC and
-  branches to the shared code at loc_812AC2A.'
+  Earlier reading by a model, judged not quite right: Entry stub: saves r4-r7 and lr, sets r7 to 0xC and branches
+  to the shared code at loc_812AC2A.'

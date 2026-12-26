@@ -3,74 +3,67 @@ address: '0x0802D3CA'
 kind: function
 status: confirmed
 summary: 'AI step that starts attack 5 against a randomly picked panel: it picks the panel using an alliance-dependent
-  parameter table (the table at off_802D630 when object flag 0x10 is set), stores it in TargetPanelX/Y,
-  clears TargetObjectPtr and calls aiAttack_initVarsAndStart_80116AE(5,8,2). It then increments the AI
-  step counter at r6+4, zeroes the halfword at r6 and returns 3.'
-interface: (r0 = battle object ptr) -> r0 = 3 (next AI state); uses r6 = AI state struct, r7 = AI attack
-  vars
-details: 'Entry: r0 is a battle object, whose object flag word is tested for bit 0x10 to select one of
-  two 8-byte parameter tables (byte_802D410 vs byte_802D420, differing in first byte 0x10 vs 0 and panel-arg
-  byte 0x30 vs 0x20). The chosen table is passed to GetAllianceDependentPanelParamArgs, which indexes
-  it by the object''s alliance field. The resulting args feed sub_802D430, whose r0/r1 return values are
-  stored as TargetPanelX/TargetPanelY in the AI attack vars at r7; TargetObjectPtr and ScratchVar are
-  zeroed, so this attack targets a panel, not an object. Then aiAttack_initVarsAndStart(5, 8, 2) initializes
-  and immediately steps the attack state machine. The AI state struct at r6 has its step counter ([r6+4])
-  incremented and [r6] cleared, and the function returns 3, presumably the next AI state.
+  parameter table (the table at off_802D630 when object flag 0x10 is set), stores it in TargetPanelX/Y, clears TargetObjectPtr
+  and calls aiAttack_initVarsAndStart_80116AE(5,8,2). It then increments the AI step counter at r6+4, zeroes the
+  halfword at r6 and returns 3.'
+interface: (r0 = battle object ptr) -> r0 = 3 (next AI state); uses r6 = AI state struct, r7 = AI attack vars
+details: 'Entry: r0 is a battle object, whose object flag word is tested for bit 0x10 to select one of two 8-byte
+  parameter tables (byte_802D410 vs byte_802D420, differing in first byte 0x10 vs 0 and panel-arg byte 0x30 vs 0x20).
+  The chosen table is passed to GetAllianceDependentPanelParamArgs, which indexes it by the object''s alliance field.
+  The resulting args feed sub_802D430, whose r0/r1 return values are stored as TargetPanelX/TargetPanelY in the
+  AI attack vars at r7; TargetObjectPtr and ScratchVar are zeroed, so this attack targets a panel, not an object.
+  Then aiAttack_initVarsAndStart(5, 8, 2) initializes and immediately steps the attack state machine. The AI state
+  struct at r6 has its step counter ([r6+4]) incremented and [r6] cleared, and the function returns 3, presumably
+  the next AI state.
 
 
   The summary before the check on recorded calls (2026-12-25): AI step that picks a panel from an alliance-dependent
-  param table (selected by object flag bit 0x10), stores sub_802D430''s low-byte return into TargetPanelX/Y,
-  clears TargetObjectPtr/ScratchVar, starts AI attack type 5 via aiAttack_initVarsAndStart_80116AE(5,8,2),
-  increments the AI step counter, and returns 3.
+  param table (selected by object flag bit 0x10), stores sub_802D430''s low-byte return into TargetPanelX/Y, clears
+  TargetObjectPtr/ScratchVar, starts AI attack type 5 via aiAttack_initVarsAndStart_80116AE(5,8,2), increments the
+  AI step counter, and returns 3.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: one table when object flag
-  0x10 is clear.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: one table when object flag 0x10 is clear.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: tst r0,#0x10 selects byte_802D410 vs byte_802D420 before GetAllianceDependentPanelParamArgs;
-    strb r0/r1 to oAIAttackVars_TargetPanelX/Y right after bl sub_802D430; str r0(=0) to oAIAttackVars_TargetObjectPtr
-    and oAIAttackVars_ScratchVar — no object target; bl aiAttack_initVarsAndStart_80116AE with r0=5, r1=8,
-    r2=2 starts the attack; mov r0,#3; pop {pc} plus ldrh/strh on [r6+4] shows it's an AI state/step handler
-    returning 3
+  detail: tst r0,#0x10 selects byte_802D410 vs byte_802D420 before GetAllianceDependentPanelParamArgs; strb r0/r1
+    to oAIAttackVars_TargetPanelX/Y right after bl sub_802D430; str r0(=0) to oAIAttackVars_TargetObjectPtr and
+    oAIAttackVars_ScratchVar — no object target; bl aiAttack_initVarsAndStart_80116AE with r0=5, r1=8, r2=2 starts
+    the attack; mov r0,#3; pop {pc} plus ldrh/strh on [r6+4] shows it's an AI state/step handler returning 3
   refs:
   - bn6f/asm/asm03_0.s:15462
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x080116AE aiAttack_initVarsAndStart_80116AE
   - 0x0801A166 object_getFlag
   reproduce: python3 tools/asmcat.py 0x0802D3CA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — sub_802D430''s r0/r1 return is stored via strb to TargetPanelX and strb to TargetPanelY, but only
-    low bytes; the table choice via bit 0x10 of object flag and the call to aiAttack_initVarsAndStart_80116AE
-    with (5,8,2) are correct. The name is fine, but the summary should reflect that only the low bytes
-    are captured and the callee is specifically aiAttack_initVarsAndStart_80116AE.; run wf investigate
-    investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — sub_802D430''s
+    r0/r1 return is stored via strb to TargetPanelX and strb to TargetPanelY, but only low bytes; the table choice
+    via bit 0x10 of object flag and the call to aiAttack_initVarsAndStart_80116AE with (5,8,2) are correct. The
+    name is fine, but the summary should reflect that only the low bytes are captured and the callee is specifically
+    aiAttack_initVarsAndStart_80116AE.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickTargetPanelAndStartAttack
-  result: 7 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bl_tom 1; scn_c11_7 1 2; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1 2; scn_w4b_bxa_tom
-    1
+  result: 7 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_c11_7 1 2; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1 2; scn_w4b_bxa_tom 1
   predictions:
   - when: '1'
-    then: calls(aiAttack_initVarsAndStart_80116AE) == 1 and arg(aiAttack_initVarsAndStart_80116AE, 0)
-      == 5 and arg(aiAttack_initVarsAndStart_80116AE, 1) == 8 and arg(aiAttack_initVarsAndStart_80116AE,
-      2) == 2
+    then: calls(aiAttack_initVarsAndStart_80116AE) == 1 and arg(aiAttack_initVarsAndStart_80116AE, 0) == 5 and arg(aiAttack_initVarsAndStart_80116AE,
+      1) == 8 and arg(aiAttack_initVarsAndStart_80116AE, 2) == 2
     round: 3
   - when: '1'
     then: calls(battle_pickRandomTargetPanel) == 1 and after(AIAttackVars(r7).TargetPanelX) == (result(battle_pickRandomTargetPanel,
-      0) & 0xff) and after(AIAttackVars(r7).TargetPanelY) == (result(battle_pickRandomTargetPanel, 1)
-      & 0xff)
+      0) & 0xff) and after(AIAttackVars(r7).TargetPanelY) == (result(battle_pickRandomTargetPanel, 1) & 0xff)
     round: 3
   - when: result(object_getFlag, 0) & 0x10 != 0
     then: arg(GetAllianceDependentPanelParamArgs, 3) == u32(off_802D630)
@@ -91,10 +84,10 @@ open_questions:
 - sub_802D430 is unknown — presumably picks the target panel (random?) from the param args
 - which boss/enemy AI script calls this and what flag bit 0x10 means (variant/enraged state?)
 - semantics of AI attack type 5 and the returned state 3 in the AI state table
-- sub_802D430's r0/r1 return is stored via strb to TargetPanelX and strb to TargetPanelY, but only low
-  bytes; the table choice via bit 0x10 of object flag and the call to aiAttack_initVarsAndStart_80116AE
-  with (5,8,2) are correct. The name is fine, but the summary should reflect that only the low bytes are
-  captured and the callee is specifically aiAttack_initVarsAndStart_80116AE.
+- sub_802D430's r0/r1 return is stored via strb to TargetPanelX and strb to TargetPanelY, but only low bytes; the
+  table choice via bit 0x10 of object flag and the call to aiAttack_initVarsAndStart_80116AE with (5,8,2) are correct.
+  The name is fine, but the summary should reflect that only the low bytes are captured and the callee is specifically
+  aiAttack_initVarsAndStart_80116AE.
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -107,12 +100,15 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI step that picks a panel from an alliance-dependent param table (selected by object
-    flag bit 0x10), stores sub_802D430''s low-byte return into TargetPanelX/Y, clears TargetObjectPtr/ScratchVar,
-    starts AI attack type 5 via aiAttack_initVarsAndStart_80116AE(5,8,2), increments the AI step counter,
-    and returns 3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI step that picks a panel from an alliance-dependent param table (selected by object flag bit 0x10), stores
+    sub_802D430''s low-byte return into TargetPanelX/Y, clears TargetObjectPtr/ScratchVar, starts AI attack type
+    5 via aiAttack_initVarsAndStart_80116AE(5,8,2), increments the AI step counter, and returns 3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_802D3CA

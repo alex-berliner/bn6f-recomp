@@ -2,56 +2,53 @@ name: battle_processBarrierOnHit
 address: '0x080E0C74'
 kind: function
 status: confirmed
-summary: 'Battle-object state handler that picks the object''s next action from the barrier of its related
-  target, when the word pointed to by ExtraWord64 is nonzero: action 4 if the target has no barrier; action
-  8, saving the saved hit modifier in ExtraWord68, if the barrier type is 0x10; a barrier of another type
-  with nonzero HP leaves the action unchanged. A change of action also resets the phase bytes.'
+summary: 'Battle-object state handler that picks the object''s next action from the barrier of its related target,
+  when the word pointed to by ExtraWord64 is nonzero: action 4 if the target has no barrier; action 8, saving the
+  saved hit modifier in ExtraWord68, if the barrier type is 0x10; a barrier of another type with nonzero HP leaves
+  the action unchanged. A change of action also resets the phase bytes.'
 interface: (r5 = battle object) -> r0 = 0; writes oBattleObject_CurAction and oBattleObject_CurPhaseAndPhaseInitialized
   on the object
 details: 'Uses r5 as the current battle object (caller left it set). First it follows the pointer at oBattleObject_ExtraVars+4
-  and tests the byte it points to; if clear (or the pointer chain is empty), it sets CurAction = 4 and
-  resets the phase counter, ending the routine. Otherwise it loads the target from oBattleObject_RelatedObject1Ptr
-  and reads its oCollisionData_Barrier: barrier 0 leads to the same CurAction = 4 path, while barrier
-  type 0x10 stores oCollisionData_SavedHitModifier into ExtraVars+8 and sets CurAction = 8. Any other
-  barrier type with a nonzero BarrierHP returns without changing state (hit absorbed by the barrier);
-  if the barrier HP is 0 it falls into the CurAction = 4 path. No flags are meaningful; the routine only
-  writes back into the battle object.
+  and tests the byte it points to; if clear (or the pointer chain is empty), it sets CurAction = 4 and resets the
+  phase counter, ending the routine. Otherwise it loads the target from oBattleObject_RelatedObject1Ptr and reads
+  its oCollisionData_Barrier: barrier 0 leads to the same CurAction = 4 path, while barrier type 0x10 stores oCollisionData_SavedHitModifier
+  into ExtraVars+8 and sets CurAction = 8. Any other barrier type with a nonzero BarrierHP returns without changing
+  state (hit absorbed by the barrier); if the barrier HP is 0 it falls into the CurAction = 4 path. No flags are
+  meaningful; the routine only writes back into the battle object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that decides
-  the object''s next action after a hit, based on the target''s barrier type and HP.
+  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that decides the object''s
+  next action after a hit, based on the target''s barrier type and HP.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: action 4 if the word pointed
-  to by ExtraWord64 is zero; action 4 if the barrier''s HP is zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: action 4 if the word pointed to by ExtraWord64
+  is zero; action 4 if the barrier''s HP is zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r3,#oCollisionData_Barrier] / cmp with 0 and 0x10 branch on barrier type (asm lines
-    8-12); ldrb r0,[r3,#oCollisionData_BarrierHP]; tst r0,r0; bne locret -> barrier HP blocks the state
-    change (lines 14-16); mov r0,#4 / strb [r5,#oBattleObject_CurAction] plus phase reset is the default
-    outcome (lines 18-22); str SavedHitModifier into [r5,#oBattleObject_ExtraVars+8] before choosing CurAction
-    8 for barrier 0x10 (lines 24-26); Recorded route 'battlesweep' and use of oBattleObject_RelatedObject1Ptr
-    match attack-sweep collision handling of a struck object
+  detail: ldrb r0,[r3,#oCollisionData_Barrier] / cmp with 0 and 0x10 branch on barrier type (asm lines 8-12); ldrb
+    r0,[r3,#oCollisionData_BarrierHP]; tst r0,r0; bne locret -> barrier HP blocks the state change (lines 14-16);
+    mov r0,#4 / strb [r5,#oBattleObject_CurAction] plus phase reset is the default outcome (lines 18-22); str SavedHitModifier
+    into [r5,#oBattleObject_ExtraVars+8] before choosing CurAction 8 for barrier 0x10 (lines 24-26); Recorded route
+    'battlesweep' and use of oBattleObject_RelatedObject1Ptr match attack-sweep collision handling of a struck object
   refs:
   - bn6f/asm/asm31.s:87846
   reproduce: python3 tools/asmcat.py 0x080E0C74
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_processBarrierOnHit
-  result: 5 predictions held on every call that met their condition (13 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1441 53239 54355; beastsp_r4 9033 9034 18873; beastsp_r6 1432 6513 35957; beastsp_r8
-    1918; scn_w4b_r9_c111 1052; scn_w4b_r9_c121 5505; scn_w4b_r9_c122 1
+  result: 5 predictions held on every call that met their condition (13 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1441 53239 54355; beastsp_r4 9033 9034 18873; beastsp_r6 1432 6513 35957; beastsp_r8 1918;
+    scn_w4b_r9_c111 1052; scn_w4b_r9_c121 5505; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
     then: only(BattleObject(r5), CurAction, CurPhase, PhaseInitialized, ExtraWord68)
@@ -75,8 +72,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What actions 4 and 8 mean exactly (e.g. flinch vs. barrier-shatter animation) — needs the action state
-  machine or callers
+- What actions 4 and 8 mean exactly (e.g. flinch vs. barrier-shatter animation) — needs the action state machine
+  or callers
 - What the flag behind ExtraVars+4 represents (hit-connection flag vs. something else)
 - Which barrier value 0x10 corresponds to in game terms (shield/holy/etc.)
 sources:
@@ -91,10 +88,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state handler that decides the object''s next action after a hit, based
-    on the target''s barrier type and HP.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state handler that decides the object''s next action after a hit, based on the target''s
+    barrier type and HP.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E0C74

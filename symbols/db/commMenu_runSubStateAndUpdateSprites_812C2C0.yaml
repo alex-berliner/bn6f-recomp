@@ -2,12 +2,12 @@ name: commMenu_runSubStateAndUpdateSprites_812C2C0
 address: '0x0812C2C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: commMenu_runSubStateAndUpdateSprites_812C2C0. Per-frame driver: runs the off_812C2EC
-  handler selected by the byte at r5+2, then all entity update handlers and the eStruct sprite update.'
+summary: 'Proposed name: commMenu_runSubStateAndUpdateSprites_812C2C0. Per-frame driver: runs the off_812C2EC handler
+  selected by the byte at r5+2, then all entity update handlers and the eStruct sprite update.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: commMenu_runSubStateAndUpdateSprites_812C2C0.
-  Calls the off_812C2EC handler selected by the byte at r5+2, runs all entity update handlers and the
-  eStruct sprite update, then calls battleObject_setupCustomChipCursorState_803C59C(0, 0) if eStruct200BC30_getJumpOffset00
-  returns nonzero.
+  Calls the off_812C2EC handler selected by the byte at r5+2, runs all entity update handlers and the eStruct sprite
+  update, then calls battleObject_setupCustomChipCursorState_803C59C(0, 0) if eStruct200BC30_getJumpOffset00 returns
+  nonzero.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: for a menu screen; if eStruct200BC30_getJumpOffset00
@@ -17,13 +17,12 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812C2C0 sits at 0x0812C2C0 in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812C2C0 sits at 0x0812C2C0 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812C2C0::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: .byte 0xC3, 0xC7, 0xC3, 0xC8, 0xC3, 0xC9, 0xC3, 0x / .byte
-    0xCB, 0xC3 / thumb_func_start sub_812C2C0 / sub_812C2C0:: / push {lr} / ldr r0, off_812C2E8 // =off_812C2EC'
+  result: 'definition and lines around it: .byte 0xC3, 0xC7, 0xC3, 0xC8, 0xC3, 0xC9, 0xC3, 0x / .byte 0xCB, 0xC3
+    / thumb_func_start sub_812C2C0 / sub_812C2C0:: / push {lr} / ldr r0, off_812C2E8 // =off_812C2EC'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from HandleCommMenu81291E8, off_812C2EC.
@@ -31,34 +30,33 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#2], then ldr r0,[off_812C2EC,r1] and bx r0 with lr set, so the byte is used as
-    a byte offset into the 13-entry pointer table. After the handler it calls entity_runAllUpdateHandlers_80465BC,
-    battle_updateEStructSprites_80465F8 and eStruct200BC30_getJumpOffset00. A zero result skips the last
-    call. HandleCommMenu81291E8, a comm menu state dispatcher, is listed as referring to this function.
+  detail: ldrb r1,[r5,#2], then ldr r0,[off_812C2EC,r1] and bx r0 with lr set, so the byte is used as a byte offset
+    into the 13-entry pointer table. After the handler it calls entity_runAllUpdateHandlers_80465BC, battle_updateEStructSprites_80465F8
+    and eStruct200BC30_getJumpOffset00. A zero result skips the last call. HandleCommMenu81291E8, a comm menu state
+    dispatcher, is listed as referring to this function.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The byte at r5+2 is used as a byte offset into off_812C2EC, a table of function pointers, and
-    the loaded entry is called through bx.
+  detail: The byte at r5+2 is used as a byte offset into off_812C2EC, a table of function pointers, and the loaded
+    entry is called through bx.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C2C0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The two update routines are then called in order. The last call is skipped when the getter returns
-    0, and it gets r0 = 0 and r1 = 0.
+  detail: The two update routines are then called in order. The last call is skipped when the getter returns 0,
+    and it gets r0 = 0 and r1 = 0.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: HandleCommMenu81291E8 refers to this function and is described as the comm menu state dispatcher,
-    which supports the commMenu prefix.
+  detail: HandleCommMenu81291E8 refers to this function and is described as the comm menu state dispatcher, which
+    supports the commMenu prefix.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check commMenu_runSubStateAndUpdateSprites_812C2C0
-  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: link_trade.a 3 4 5 6 7
   predictions:
   - when: u32(off_812C2EC + u8(r5 + 2)) == sub_812CD88 + 1
@@ -99,12 +97,15 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: commMenu_runSubStateAndUpdateSprites_812C2C0. Calls the off_812C2EC handler
-    selected by the byte at r5+2, runs all entity update handlers and the eStruct sprite update, then
-    calls battleObject_setupCustomChipCursorState_803C59C(0, 0) if eStruct200BC30_getJumpOffset00 returns
-    nonzero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: commMenu_runSubStateAndUpdateSprites_812C2C0. Calls the off_812C2EC handler selected by
+    the byte at r5+2, runs all entity update handlers and the eStruct sprite update, then calls battleObject_setupCustomChipCursorState_803C59C(0,
+    0) if eStruct200BC30_getJumpOffset00 returns nonzero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812C2C0

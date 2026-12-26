@@ -2,64 +2,60 @@ name: ai_attackAnimHitStep
 address: '0x081128FA'
 kind: function
 status: confirmed
-summary: AI attack per-frame step that waits for the hit frame (frame attribute bit 0x80). On that frame
-  it switches the object to animation 3, clears the sub-step index, picks the attack-step index by testing
-  the object's flags against the mask at 0x8112998, and writes the halfword 8 over the hit element and
-  attack element.
-interface: (r5 = battle object, r7 = AI attack-vars struct) -> void; fields of r7 struct and r5->CurAnim
-  written
-details: 'It first reads the current animation frame''s attribute byte via sprite_getFrameParameters and
-  tests bit 0x80, which evidently marks a ''hit/impact'' frame; if not set the function returns immediately.
-  On a hit frame it switches the object''s current animation to 3 (oBattleObject_CurAnim), clears oAIAttackVars_SubStepIndex
-  to restart the sub-state, and calls object_getFlag to get the object''s collision flag word. It tests
-  that flag against the mask byte at byte_8112998 and stores 1 into oAIAttackVars_AttackStepIndex if any
-  bit matches, otherwise 3 — a branch between two follow-up attack states. Finally it always stores 8
-  into oAIAttackVars_HitElement, so this attack deals element type 8 on the hit frame. Its use of the
-  oAIAttackVars layout and no known static callers suggests it is referenced from an AI attack-step table
-  used by enemy scripts in the recorded routes.
+summary: AI attack per-frame step that waits for the hit frame (frame attribute bit 0x80). On that frame it switches
+  the object to animation 3, clears the sub-step index, picks the attack-step index by testing the object's flags
+  against the mask at 0x8112998, and writes the halfword 8 over the hit element and attack element.
+interface: (r5 = battle object, r7 = AI attack-vars struct) -> void; fields of r7 struct and r5->CurAnim written
+details: 'It first reads the current animation frame''s attribute byte via sprite_getFrameParameters and tests bit
+  0x80, which evidently marks a ''hit/impact'' frame; if not set the function returns immediately. On a hit frame
+  it switches the object''s current animation to 3 (oBattleObject_CurAnim), clears oAIAttackVars_SubStepIndex to
+  restart the sub-state, and calls object_getFlag to get the object''s collision flag word. It tests that flag against
+  the mask byte at byte_8112998 and stores 1 into oAIAttackVars_AttackStepIndex if any bit matches, otherwise 3
+  — a branch between two follow-up attack states. Finally it always stores 8 into oAIAttackVars_HitElement, so this
+  attack deals element type 8 on the hit frame. Its use of the oAIAttackVars layout and no known static callers
+  suggests it is referenced from an AI attack-step table used by enemy scripts in the recorded routes.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack per-frame handler: if the current
-  animation frame has the 0x80 attribute bit set (a hit/impact frame), it switches the battle object to
-  animation 3, resets the AI attack sub-step index to 0, sets the attack-step index to 3, and stores 8
-  into the AI attack-vars hit-element field.
+  The summary before the check on recorded calls (2026-12-25): AI attack per-frame handler: if the current animation
+  frame has the 0x80 attribute bit set (a hit/impact frame), it switches the battle object to animation 3, resets
+  the AI attack sub-step index to 0, sets the attack-step index to 3, and stores 8 into the AI attack-vars hit-element
+  field.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: both outcomes of the attack-step
-  index choice (the single hit-frame call exercised only one of 1 and 3).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: both outcomes of the attack-step index
+  choice (the single hit-frame call exercised only one of 1 and 3).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl sprite_getFrameParameters + tst r0,#0x80 gates the whole body on the frame''s attribute
-    bit (asm lines 2-5); strb #3,[r5,#oBattleObject_CurAnim] and strb #0,[r7,#oAIAttackVars_SubStepIndex]
-    switch animation and reset sub-state on the hit frame; bl object_getFlag + tst against byte_8112998
-    picks AttackStepIndex = 1 or 3; strh #8,[r7,#oAIAttackVars_HitElement] hard-codes the attack''s element;
-    oAIAttackVars_* field names imply r7 is the per-attack AI state struct used by enemy attack scripts'
+  detail: 'bl sprite_getFrameParameters + tst r0,#0x80 gates the whole body on the frame''s attribute bit (asm lines
+    2-5); strb #3,[r5,#oBattleObject_CurAnim] and strb #0,[r7,#oAIAttackVars_SubStepIndex] switch animation and
+    reset sub-state on the hit frame; bl object_getFlag + tst against byte_8112998 picks AttackStepIndex = 1 or
+    3; strh #8,[r7,#oAIAttackVars_HitElement] hard-codes the attack''s element; oAIAttackVars_* field names imply
+    r7 is the per-attack AI state struct used by enemy attack scripts'
   refs:
   - bn6f/asm/asm32.s:9421
   - 0x0801A166 object_getFlag
   - 0x08002DEA sprite_getFrameParameters
   reproduce: python3 tools/asmcat.py 0x081128FA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary''s claim that the function ''sets the hit element'' is wrong: the strh r0, [r7,#oAIAttackVars_HitElement]
-    stores 8 unconditionally at the end, not on the hit frame only — the hit-frame gate is only for the
-    early return. Also, the branch is not a ''follow-up attack state'' choice based on a mask test; byte_8112998
-    = 0x0, so tst r0, r1 is always zero, meaning AttackStepIndex is always set to 3 (the ''beq'' branch
-    always taken), never 1. The name ''ai_attackAnimHitStep'' is acceptable but the summary needs correction.;
-    run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary''s
+    claim that the function ''sets the hit element'' is wrong: the strh r0, [r7,#oAIAttackVars_HitElement] stores
+    8 unconditionally at the end, not on the hit frame only — the hit-frame gate is only for the early return. Also,
+    the branch is not a ''follow-up attack state'' choice based on a mask test; byte_8112998 = 0x0, so tst r0, r1
+    is always zero, meaning AttackStepIndex is always set to 3 (the ''beq'' branch always taken), never 1. The name
+    ''ai_attackAnimHitStep'' is acceptable but the summary needs correction.; run wf investigate investigate-20261018-200615;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackAnimHitStep
-  result: 5 predictions held on every call that met their condition (7 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 13; beastsp_r2a 1 13 26; beastsp_r6 1; scn_battles1_virus4 1 13
   predictions:
   - when: result(sprite_getFrameParameters, 0) & 0x80
@@ -76,26 +72,26 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
   - when: (result(sprite_getFrameParameters, 0) & 0x80) == 0
-    then: calls(object_getFlag) == 0 and unchanged(BattleObject(r5).CurAnim, AIAttackVars(r7).SubStepIndex,
-      AIAttackVars(r7).AttackStepIndex, AIAttackVars(r7).HitElement)
+    then: calls(object_getFlag) == 0 and unchanged(BattleObject(r5).CurAnim, AIAttackVars(r7).SubStepIndex, AIAttackVars(r7).AttackStepIndex,
+      AIAttackVars(r7).HitElement)
     round: 2
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- No static caller is known; the AI attack table entry that points here (and thus which enemy/attack this
-  is) is unidentified
+- No static caller is known; the AI attack table entry that points here (and thus which enemy/attack this is) is
+  unidentified
 - The mask byte_8112998's intended value/meaning (comment shows 0x0) is unclear, so the condition distinguishing
   step 1 vs step 3 is unconfirmed
 - What element id 8 maps to in the element table is not known from this function
 - 'The summary''s claim that the function ''sets the hit element'' is wrong: the strh r0, [r7,#oAIAttackVars_HitElement]
-  stores 8 unconditionally at the end, not on the hit frame only — the hit-frame gate is only for the
-  early return. Also, the branch is not a ''follow-up attack state'' choice based on a mask test; byte_8112998
-  = 0x0, so tst r0, r1 is always zero, meaning AttackStepIndex is always set to 3 (the ''beq'' branch
-  always taken), never 1. The name ''ai_attackAnimHitStep'' is acceptable but the summary needs correction.'
+  stores 8 unconditionally at the end, not on the hit frame only — the hit-frame gate is only for the early return.
+  Also, the branch is not a ''follow-up attack state'' choice based on a mask test; byte_8112998 = 0x0, so tst r0,
+  r1 is always zero, meaning AttackStepIndex is always set to 3 (the ''beq'' branch always taken), never 1. The
+  name ''ai_attackAnimHitStep'' is acceptable but the summary needs correction.'
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The attack-step
-  index is not always set to 3: after object_getFlag, if the flags AND byte_8112998 are nonzero it is
-  set to 1, and it is 3 only when that result is zero.'
+  index is not always set to 3: after object_getFlag, if the flags AND byte_8112998 are nonzero it is set to 1,
+  and it is 3 only when that result is zero.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -108,11 +104,15 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack per-frame handler: if the current animation frame has the 0x80 attribute bit
-    set (a hit/impact frame), it switches the battle object to animation 3, resets the AI attack sub-step
-    index to 0, sets the attack-step index to 3, and stores 8 into the AI attack-vars hit-element field.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack per-frame handler: if the current animation frame has the 0x80 attribute bit set (a hit/impact
+    frame), it switches the battle object to animation 3, resets the AI attack sub-step index to 0, sets the attack-step
+    index to 3, and stores 8 into the AI attack-vars hit-element field.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81128FA

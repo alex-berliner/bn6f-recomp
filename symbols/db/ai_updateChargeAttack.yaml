@@ -3,66 +3,64 @@ address: '0x080EE5A8'
 kind: function
 status: confirmed
 summary: 'AI attack-state handler: once StepTimer is at most 1 it spawns a linked attack object (battle_spawnLinkedType3Object)
-  on the panel in front of the attacker, with damage including the attack boost, and sets a lifetime in
-  ChargeCycles (5 if AttackStepIndex is 1). It counts that lifetime down, then finishes the attack by
-  setting HitElement to 8 and clearing AttackElement, which serves here as the sub-state.'
-interface: (r0 = unused/overwritten, r5 = battle object, r7 = oAIAttackVars struct) -> r0 = scratch; updates
-  oAIAttackVars fields, no meaningful return
-details: 'This is one step of an enemy AI attack state machine operating on the oAIAttackVars struct in
-  r7. While AttackElement is 0 it counts down StepTimer; when it reaches 0 it increments a counter at
-  TempAttackObjectPtr+0x10, sets ChargeCycles to 5 (or SubStepIndex-5 when AttackStepIndex != 1), sets
-  AttackElement = 4, then calls object_getFrontDirection to get the facing +/-1 and calls sub_80D6B78
-  with the target panel X (PanelX + direction), PanelY, Damage+AttackBoost, AttackBoost2, InitFlag, r3=0
-  and r4 = object+0x4C (an embedded sub-struct) — evidently spawning the attack entity/hitbox on the front
-  panel. Once AttackElement is nonzero, the function instead decrements ChargeCycles each frame and, at
-  zero, stores HitElement = 8, which appears to signal the attack phase is over. Element value 4 likely
-  selects a specific attack element/type for the spawned attack.
+  on the panel in front of the attacker, with damage including the attack boost, and sets a lifetime in ChargeCycles
+  (5 if AttackStepIndex is 1). It counts that lifetime down, then finishes the attack by setting HitElement to 8
+  and clearing AttackElement, which serves here as the sub-state.'
+interface: (r0 = unused/overwritten, r5 = battle object, r7 = oAIAttackVars struct) -> r0 = scratch; updates oAIAttackVars
+  fields, no meaningful return
+details: 'This is one step of an enemy AI attack state machine operating on the oAIAttackVars struct in r7. While
+  AttackElement is 0 it counts down StepTimer; when it reaches 0 it increments a counter at TempAttackObjectPtr+0x10,
+  sets ChargeCycles to 5 (or SubStepIndex-5 when AttackStepIndex != 1), sets AttackElement = 4, then calls object_getFrontDirection
+  to get the facing +/-1 and calls sub_80D6B78 with the target panel X (PanelX + direction), PanelY, Damage+AttackBoost,
+  AttackBoost2, InitFlag, r3=0 and r4 = object+0x4C (an embedded sub-struct) — evidently spawning the attack entity/hitbox
+  on the front panel. Once AttackElement is nonzero, the function instead decrements ChargeCycles each frame and,
+  at zero, stores HitElement = 8, which appears to signal the attack phase is over. Element value 4 likely selects
+  a specific attack element/type for the spawned attack.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that, after a step
-  delay, spawns an elemental attack on the panel in front of the enemy and then counts down its charge
-  lifetime before marking the attack finished.
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that, after a step delay,
+  spawns an elemental attack on the panel in front of the enemy and then counts down its charge lifetime before
+  marking the attack finished.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: after the StepTimer delay
-  (counting it down); lifetime of SubStepIndex - 5 when AttackStepIndex is not 1.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: after the StepTimer delay (counting
+  it down); lifetime of SubStepIndex - 5 when AttackStepIndex is not 1.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits 'not yet fired' vs 'fired' states;
-    bl object_getFrontDirection then add r0,r0,PanelX computes the panel in front as the attack target;
-    bl sub_80D6B78 receives damage+AttackBoost, AttackBoost2, InitFlag and r5+0x4C, so it spawns/initializes
-    the attack on that panel; ChargeCycles set to 5 or SubStepIndex-5, then decremented each frame until
-    storing HitElement=8; counter at [TempAttackObjectPtr,#0x10] incremented once when the attack spawns
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits 'not yet fired' vs 'fired' states; bl object_getFrontDirection
+    then add r0,r0,PanelX computes the panel in front as the attack target; bl sub_80D6B78 receives damage+AttackBoost,
+    AttackBoost2, InitFlag and r5+0x4C, so it spawns/initializes the attack on that panel; ChargeCycles set to 5
+    or SubStepIndex-5, then decremented each frame until storing HitElement=8; counter at [TempAttackObjectPtr,#0x10]
+    incremented once when the attack spawns
   refs:
   - bn6f/asm/asm31.s:117102
   - 0x0800E2CA object_getFrontDirection
   - 0x080D6B78 sub_80D6B78
   reproduce: python3 tools/asmcat.py 0x080EE5A8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_updateChargeAttack
-  result: 5 predictions held on every call that met their condition (15 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bl_tom 1 6; scn_r4_boss1 1 2 55; scn_st2_r11_ed 1; scn_st2_r11_gn 1 2; scn_st_r11_ed 1 2
-    55; scn_st_r11_gs 1 55; scn_w4p_cs5 1 55
+  result: 5 predictions held on every call that met their condition (15 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 6; scn_r4_boss1 1 2 55; scn_st2_r11_ed 1; scn_st2_r11_gn 1 2; scn_st_r11_ed 1 2 55; scn_st_r11_gs
+    1 55; scn_w4p_cs5 1 55
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer <= 1
     then: calls(battle_spawnLinkedType3Object) == 1 and arg(battle_spawnLinkedType3Object, 0) == BattleObject(r5).PanelX
       + signed(result(object_getFrontDirection, 0), 32) and arg(battle_spawnLinkedType3Object, 1) == BattleObject(r5).PanelY
     round: 2
   - when: calls(battle_spawnLinkedType3Object) == 1
-    then: arg(battle_spawnLinkedType3Object, 6) == ((AIAttackVars(r7).Damage + AIAttackVars(r7).ExtraDamage
-      * 65536 + AIAttackVars(r7).AttackBoost) & 0xffffffff)
+    then: arg(battle_spawnLinkedType3Object, 6) == ((AIAttackVars(r7).Damage + AIAttackVars(r7).ExtraDamage * 65536
+      + AIAttackVars(r7).AttackBoost) & 0xffffffff)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer <= 1 and AIAttackVars(r7).AttackStepIndex
       == 1
@@ -80,8 +78,7 @@ coverage:
 open_questions:
 - What sub_80D6B78 actually spawns (projectile vs direct panel hit) — its code would confirm
 - Meaning of AttackElement value 4 and HitElement value 8 in the AI attack enum
-- Which enemy/chip attack route invokes this handler and what the oAIAttackVars struct at +0x4C of the
-  object contains
+- Which enemy/chip attack route invokes this handler and what the oAIAttackVars struct at +0x4C of the object contains
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -94,10 +91,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state handler that, after a step delay, spawns an elemental attack on the panel
-    in front of the enemy and then counts down its charge lifetime before marking the attack finished.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state handler that, after a step delay, spawns an elemental attack on the panel in front of the
+    enemy and then counts down its charge lifetime before marking the attack finished.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE5A8

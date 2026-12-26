@@ -4,15 +4,15 @@ kind: function
 previous_names:
 - sub_8106418
 status: confirmed
-summary: 'Proposed name: ai_pickRandomFalzarTargetPanel_8106418. Random target panel picker: gathers the
-  panels passing the caller''s filters (r2, r3) from the three columns 3*Alliance+1 to 3*Alliance+3, and
-  picks one at random, returning its column in r0 and row in r1.'
+summary: 'Proposed name: ai_pickRandomFalzarTargetPanel_8106418. Random target panel picker: gathers the panels
+  passing the caller''s filters (r2, r3) from the three columns 3*Alliance+1 to 3*Alliance+3, and picks one at random,
+  returning its column in r0 and row in r1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_pickRandomFalzarTargetPanel_8106418.
   Falzar picker: GetPositiveSignedRNG % count (svc 6) over the candidates.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Falzar''s; Returns r0 = 0
-  if there is no candidate.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Falzar''s; Returns r0 = 0 if there is
+  no candidate.
 
   '
 evidence:
@@ -26,30 +26,29 @@ evidence:
   detail: The Falzar attack launcher refers to this function to select random target panels.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106418|ai_pickRandomFalzarTargetPanel_8106418'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106418|ai_pickRandomFalzarTargetPanel_8106418' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-20'
-  detail: It collects filtered panels from three alliance columns while ignoring the current row. It takes
-    the random value modulo the candidate count and unpacks the selected coordinates.
+  detail: It collects filtered panels from three alliance columns while ignoring the current row. It takes the random
+    value modulo the candidate count and unpacks the selected coordinates.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickRandomFalzarTargetPanel_8106418
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
   predictions:
   - when: calls(GetPositiveSignedRNG) == 1
-    then: out(r0) >= 3 * BattleObject(r5).Alliance + 1 and out(r0) <= 3 * BattleObject(r5).Alliance +
-      3 and out(r1) >= 1 and out(r1) <= 3
+    then: out(r0) >= 3 * BattleObject(r5).Alliance + 1 and out(r0) <= 3 * BattleObject(r5).Alliance + 3 and out(r1)
+      >= 1 and out(r1) <= 3
     round: 2
   - when: '1'
     then: calls(object_getPanelsInColumnIgnoreRowFiltered) == 3 and arg(object_getPanelsInColumnIgnoreRowFiltered,
@@ -86,8 +85,12 @@ changes:
   where: bn6f 458cf232
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_pickRandomFalzarTargetPanel_8106418. Falzar picker: GetPositiveSignedRNG
-    % count (svc 6) over the candidates.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_pickRandomFalzarTargetPanel_8106418. Falzar picker: GetPositiveSignedRNG % count (svc
+    6) over the candidates.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

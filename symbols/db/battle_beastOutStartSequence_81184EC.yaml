@@ -2,13 +2,12 @@ name: battle_beastOutStartSequence_81184EC
 address: '0x081184EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_beastOutStartSequence_81184EC. Sets up beast-out visuals for the sprite
-  object in r5: sets its byte 0 to 0x23 and byte 0xc to 0, sets alpha with value 10, clears the color
-  shader, runs the beast-out scroll step, sets the palette from an offset table and builds the beast-out
-  sprite mask.'
+summary: 'Proposed name: battle_beastOutStartSequence_81184EC. Sets up beast-out visuals for the sprite object in
+  r5: sets its byte 0 to 0x23 and byte 0xc to 0, sets alpha with value 10, clears the color shader, runs the beast-out
+  scroll step, sets the palette from an offset table and builds the beast-out sprite mask.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_beastOutStartSequence_81184EC.
-  Starts the beast-out sequence for one battle object by setting its state, fading its sprite, and running
-  the scroll, palette and mask steps.
+  Starts the beast-out sequence for one battle object by setting its state, fading its sprite, and running the scroll,
+  palette and mask steps.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: Starts the sequence (battle_beastOutTransformEndStep
@@ -18,38 +17,37 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d53; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d53; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm32.c
   reproduce: git log -1 --format=%h -S'Next sub_81184EC(' -- cport/src/game
   result: 21a582d53
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function clears the byte at +0xC of the object, writes state 0x23 to the object's first
-    byte, calls sprite_setAlpha_8002c7a with level 0xA, then calls sprite_zeroColorShader, battle_beastOutScrollStep,
-    battleObject_setPaletteFromOffsetTable_81185E4 and battle_beastSpBuildSpriteMaskFromFlagTable in order.
+  detail: The function clears the byte at +0xC of the object, writes state 0x23 to the object's first byte, calls
+    sprite_setAlpha_8002c7a with level 0xA, then calls sprite_zeroColorShader, battle_beastOutScrollStep, battleObject_setPaletteFromOffsetTable_81185E4
+    and battle_beastSpBuildSpriteMaskFromFlagTable in order.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_beastOut_runBattleStep_81183C4 is a beast-out dispatcher that runs the per-frame
-    battle step, so this function is the setup step of that same sequence.
+  detail: The caller battle_beastOut_runBattleStep_81183C4 is a beast-out dispatcher that runs the per-frame battle
+    step, so this function is the setup step of that same sequence.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81184EC|battle_beastOutStartSequence_81184EC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81184EC|battle_beastOutStartSequence_81184EC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastOutStartSequence_81184EC
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -85,11 +83,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_beastOutStartSequence_81184EC. Starts the beast-out sequence for
-    one battle object by setting its state, fading its sprite, and running the scroll, palette and mask
-    steps.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_beastOutStartSequence_81184EC. Starts the beast-out sequence for one battle object
+    by setting its state, fading its sprite, and running the scroll, palette and mask steps.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81184EC

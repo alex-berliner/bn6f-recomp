@@ -2,76 +2,72 @@ name: object_runCollisionHandler
 address: '0x080CCDFC'
 kind: function
 status: confirmed
-summary: 'Per-frame collision handler of a battle object: removes its collision data and spawns the collision
-  hit effect. While the battle is running, it clears the collision region if FlagsFromCollision matches
-  its alliance''s mask, runs the CurAction routine (0, 4, 8, 0xC) unless time is stopped, and presents
-  its collision data again.'
+summary: 'Per-frame collision handler of a battle object: removes its collision data and spawns the collision hit
+  effect. While the battle is running, it clears the collision region if FlagsFromCollision matches its alliance''s
+  mask, runs the CurAction routine (0, 4, 8, 0xC) unless time is stopped, and presents its collision data again.'
 interface: (r5 = battle object) -> void; r0 clobbered by callees
-details: 'First tears down the object''s previous collision data and spawns a hit-effect object at the
-  object''s position (jittered via RNG). If the battle is over it clears the collision region and sets
-  CurState to CUR_STATE_DESTROY. Otherwise it loads the collision flags left by the last collision (oCollisionData_FlagsFromCollision)
-  and tests them against a per-alliance mask word from byte_80CCE5C (alliance*4 index); on match it clears
-  the collision region. If time-stop is active it instead just refreshes present-collision state; otherwise
-  it dispatches via a 4-entry jump table indexed by oBattleObject_CurAction to action-specific collision
-  handlers (sub_80CCE64/80CCEAC/80CCED0/80CCF88).
+details: 'First tears down the object''s previous collision data and spawns a hit-effect object at the object''s
+  position (jittered via RNG). If the battle is over it clears the collision region and sets CurState to CUR_STATE_DESTROY.
+  Otherwise it loads the collision flags left by the last collision (oCollisionData_FlagsFromCollision) and tests
+  them against a per-alliance mask word from byte_80CCE5C (alliance*4 index); on match it clears the collision region.
+  If time-stop is active it instead just refreshes present-collision state; otherwise it dispatches via a 4-entry
+  jump table indexed by oBattleObject_CurAction to action-specific collision handlers (sub_80CCE64/80CCEAC/80CCED0/80CCF88).
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame battle-object collision handler:
-  spawns the hit effect, clears the collision region if flagged, and dispatches to the current action''s
-  collision routine.
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle-object collision handler: spawns
+  the hit effect, clears the collision region if flagged, and dispatches to the current action''s collision routine.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over, clears
-  its collision region and destroys it; the exact mask values 0x05800000 for alliance 0 and 0x0A800000
-  for alliance 1 (one positive call only).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over, clears its collision
+  region and destroys it; the exact mask values 0x05800000 for alliance 0 and 0x0A800000 for alliance 1 (one positive
+  call only).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_removeCollisionData/object_spawnCollisionEffect at entry: cleanup of prior collision
-    + hit effect spawn; ldr r2,[r2,#oCollisionData_FlagsFromCollision] and tst against byte_80CCE5C[alliance*4]:
-    reacts to flags from the last collision; battle_isBattleOver branch sets CurState = CUR_STATE_DESTROY
-    and clears the collision region; battle_isTimeStop branch calls object_presentCollisionData instead
-    of the action dispatch; off_80CCE48 jump table indexed by [r5,#oBattleObject_CurAction] with mov lr,pc;
-    bx r1: per-action collision handlers'
+  detail: 'bl object_removeCollisionData/object_spawnCollisionEffect at entry: cleanup of prior collision + hit
+    effect spawn; ldr r2,[r2,#oCollisionData_FlagsFromCollision] and tst against byte_80CCE5C[alliance*4]: reacts
+    to flags from the last collision; battle_isBattleOver branch sets CurState = CUR_STATE_DESTROY and clears the
+    collision region; battle_isTimeStop branch calls object_presentCollisionData instead of the action dispatch;
+    off_80CCE48 jump table indexed by [r5,#oBattleObject_CurAction] with mov lr,pc; bx r1: per-action collision
+    handlers'
   refs:
   - bn6f/asm/asm31.s:45148
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CCDFC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_runCollisionHandler
-  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 73 74 259 260 288 358 359 791; scn_n_r11_ai8 1 2 97 98 283 284 343 344 1190 1210
-    1211 1402 2365 3059
+  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 73 74 259 260 288 358 359 791; scn_n_r11_ai8 1 2 97 98 283 284 343 344 1190 1210 1211 1402
+    2365 3059
   predictions:
-  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction
-      == 8
-    then: calls(battleObject_slideAcrossPanels_80CCED0) == 1 and arg(battleObject_slideAcrossPanels_80CCED0,
-      5) == r5 and calls(battle_selfDestructAfterDelay) == 0
+  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction ==
+      8
+    then: calls(battleObject_slideAcrossPanels_80CCED0) == 1 and arg(battleObject_slideAcrossPanels_80CCED0, 5)
+      == r5 and calls(battle_selfDestructAfterDelay) == 0
     round: 3
-  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction
-      == 12
-    then: calls(battle_selfDestructAfterDelay) == 1 and calls(battleObject_slideAcrossPanels_80CCED0)
-      == 0
+  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction ==
+      12
+    then: calls(battle_selfDestructAfterDelay) == 1 and calls(battleObject_slideAcrossPanels_80CCED0) == 0
     round: 3
-  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction
-      == 0
+  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction ==
+      0
     then: calls(object_phaseHighlightPanelThenSurface) == 1 and calls(sub_80CCEAC) == 0
     round: 3
-  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction
-      == 4
+  - when: result(battle_isBattleOver) == 0 and result(battle_isTimeStop) == 0 and BattleObject(r5).CurAction ==
+      4
     then: calls(sub_80CCEAC) == 1 and calls(object_phaseHighlightPanelThenSurface) == 0
     round: 3
   - when: '1'
@@ -94,8 +90,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What the four per-action handlers (sub_80CCE64 etc.) do per CurAction value; the exact semantics of
-  the per-alliance flag mask table
+- What the four per-action handlers (sub_80CCE64 etc.) do per CurAction value; the exact semantics of the per-alliance
+  flag mask table
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -108,10 +104,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame battle-object collision handler: spawns the hit effect, clears the collision
-    region if flagged, and dispatches to the current action''s collision routine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame battle-object collision handler: spawns the hit effect, clears the collision region if flagged,
+    and dispatches to the current action''s collision routine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CCDFC

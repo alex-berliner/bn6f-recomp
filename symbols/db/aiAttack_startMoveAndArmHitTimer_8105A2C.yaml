@@ -2,54 +2,53 @@ name: aiAttack_startMoveAndArmHitTimer_8105A2C
 address: '0x08105A2C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_startMoveAndArmHitTimer_8105A2C. AI attack step: on its first call it
-  moves the object to its target (future) panel, releases that panel''s reservation, sets animation 0x16,
-  updates its object flags (clearing 0x40) and starts a 4-frame timer. Later calls count the timer down,
-  and when it runs out the attack advances to step 0xC.'
-interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = destroyed; updates object panel/anim/collision
-  flags and AI vars
+summary: 'Proposed name: aiAttack_startMoveAndArmHitTimer_8105A2C. AI attack step: on its first call it moves the
+  object to its target (future) panel, releases that panel''s reservation, sets animation 0x16, updates its object
+  flags (clearing 0x40) and starts a 4-frame timer. Later calls count the timer down, and when it runs out the attack
+  advances to step 0xC.'
+interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = destroyed; updates object panel/anim/collision flags
+  and AI vars
 details: 'r7 points to an AI attack-variable block and r5 to the acting battle object. If oAIAttackVars_AttackElement
   is 0 (attack not yet started), it sets AttackElement=4, plays animation 0x16 on the object, copies FuturePanelX/Y
   into PanelX/Y, releases the reserved target panel via object_removePanelReserve, recomputes pixel coordinates
-  and collision panels for the move, clears flag 0x40 in CollisionData ObjectFlags1, and sets ObjectFlags1
-  bit 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1, plus StepTimer=4. On subsequent calls it decrements StepTimer;
-  when it hits zero it stores 0xC into oAIAttackVars_HitElement, presumably so a later step applies the
-  actual damage/effect. Element value 4 and hit element 0xC are game-specific constants for this enemy''s
-  attack type.
+  and collision panels for the move, clears flag 0x40 in CollisionData ObjectFlags1, and sets ObjectFlags1 bit 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1,
+  plus StepTimer=4. On subsequent calls it decrements StepTimer; when it hits zero it stores 0xC into oAIAttackVars_HitElement,
+  presumably so a later step applies the actual damage/effect. Element value 4 and hit element 0xC are game-specific
+  constants for this enemy''s attack type.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_startMoveAndArmHitTimer_8105A2C.
-  AI attack state-machine step: on first call commits the object''s move to the target panel (jump/lunge
-  attack), then counts down a short timer and arms the attack''s hit element.
+  AI attack state-machine step: on first call commits the object''s move to the target panel (jump/lunge attack),
+  then counts down a short timer and arms the attack''s hit element.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a jump or lunge; marks
-  the object as moving.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a jump or lunge; marks the object
+  as moving.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/branch splits first-call init from timer countdown;
-    copies oBattleObject_FuturePanelX/Y to PanelX/Y then bl object_removePanelReserve and object_setCoordinatesFromPanels
-    — commits the planned move; object_clearFlag 0x40 and object_setFlag1 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1
-    mark the object as in motion; strh #4,[r7,#oAIAttackVars_StepTimer] then decrement loop ending in
-    strh #0xc,[r7,#oAIAttackVars_HitElement] schedules the hit; callees object_setFlag1/object_clearFlag/object_updateCollisionPanels
-    summaries match battle collision manipulation'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/branch splits first-call init from timer countdown; copies
+    oBattleObject_FuturePanelX/Y to PanelX/Y then bl object_removePanelReserve and object_setCoordinatesFromPanels
+    — commits the planned move; object_clearFlag 0x40 and object_setFlag1 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1 mark
+    the object as in motion; strh #4,[r7,#oAIAttackVars_StepTimer] then decrement loop ending in strh #0xc,[r7,#oAIAttackVars_HitElement]
+    schedules the hit; callees object_setFlag1/object_clearFlag/object_updateCollisionPanels summaries match battle
+    collision manipulation'
   refs:
   - bn6f/asm/asm31.s:164002
   - 0x0801A15C object_clearFlag
   - 0x0801BB46 object_removePanelReserve
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x08105A2C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: assembly-reading
   date: '2026-12-16'
-  detail: When AttackElement is 0, the code sets AttackElement to 4, copies FuturePanelX and FuturePanelY
-    into PanelX and PanelY, and sets the step timer to 4. Otherwise it decrements the timer and writes
-    0xC to HitElement when the timer expires.
+  detail: When AttackElement is 0, the code sets AttackElement to 4, copies FuturePanelX and FuturePanelY into PanelX
+    and PanelY, and sets the step timer to 4. Otherwise it decrements the timer and writes 0xC to HitElement when
+    the timer expires.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
@@ -60,8 +59,8 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-16'
-  detail: sub_8105970 is described as running the attack step handler selected by the hit element, so
-    this routine is one of the attack step handlers in that dispatch.
+  detail: sub_8105970 is described as running the attack step handler selected by the hit element, so this routine
+    is one of the attack step handlers in that dispatch.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105A2C|aiAttack_startMoveAndArmHitTimer_8105A2C'
@@ -69,19 +68,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_startMoveAndArmHitTimer_8105A2C
-  result: 6 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 5; scn_bx_dust 5; scn_c11_1 1 2 5; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs5 1
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
       == 1
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
@@ -124,11 +122,15 @@ changes:
   where: bn6f 1644d56b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_startMoveAndArmHitTimer_8105A2C. AI attack state-machine step:
-    on first call commits the object''s move to the target panel (jump/lunge attack), then counts down
-    a short timer and arms the attack''s hit element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_startMoveAndArmHitTimer_8105A2C. AI attack state-machine step: on first call commits
+    the object''s move to the target panel (jump/lunge attack), then counts down a short timer and arms the attack''s
+    hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105A2C

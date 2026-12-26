@@ -4,37 +4,35 @@ kind: function
 previous_names:
 - sub_800898C
 status: confirmed
-summary: 'Cross-net battle start phase: each frame it updates both navi AI joypads and, on first entry
-  (byte r5+3 is 0), resets and zeroes the custom gauge and sets a 0x1E halfword at r5+8. When comm_checkCrossNetBattleReady
+summary: 'Cross-net battle start phase: each frame it updates both navi AI joypads and, on first entry (byte r5+3
+  is 0), resets and zeroes the custom gauge and sets a 0x1E halfword at r5+8. When comm_checkCrossNetBattleReady
   returns 0, it sets the word at r5 (the battle state and phase bytes) to 4 to move the battle on.'
-interface: (r5 = BattleState-like ctx, r10 = Toolkit, lr = ret) -> flags NZ/C/V ; void-like (callers only
-  use NZ/C/V)
+interface: (r5 = BattleState-like ctx, r10 = Toolkit, lr = ret) -> flags NZ/C/V ; void-like (callers only use NZ/C/V)
 details: "Steps:\n  1. Pushes lr. Advances two navi AI joypad frames by calling `battle_updateNaviAIJoypad_8012DFC`\
-  \ with player indexes 0 and 1 (`mov r0,#0` then `#1`).\n  2. Tests `[r5+3]`; if zero (battle not initialised\
-  \ yet for this state), fills ctx: `[r5+4]=0`, `[r5+8]=0x1e`, `[r5+3]=4`, then `sub_801DF0C(r10)` (battle\
-  \ init helper) → clears the custom gauge via `SetCustGauge(0)` → dispatches a kind-effect via `battle_dispatchKindEffect_801E792(0,0)`.\
-  \ This is the \"ready lobby / set up players\" path.\n  3. Calls `comm_checkCrossNetBattleReady_801E754`;\
-  \ if it returns non-zero the function returns (links still 0/1/2 = \"partner not ready\" signal handled\
-  \ by caller); only when it returns 0 does it write `[r5]=4`, advancing BattleState's first u32 to state\
-  \ value 4 and letting the next state handler run.\n  4. Restores pc via `pop {pc}`.\n  Probable role:\
-  \ per-frame \"CrossNet / DoubleBattle lobby\" tick — initialise the players if not done yet, then poll\
-  \ comms and only step the BattleState forward once the partner has reached the matching mode. Note `[r5+3]=4`\
-  \ matches `CUR_STATE_UPDATE` of BattleObject, consistent with marking an initialised sub-block.\n\n\
-  The summary before the check on recorded calls (2026-12-25): Initialises or finalises the cross-net\
-  \ battle lobby handoff within the battle context (advances both navi AI joypads, flips the toolkit battle\
-  \ state to 4 once comms are ready, and clears gauges).\n"
+  \ with player indexes 0 and 1 (`mov r0,#0` then `#1`).\n  2. Tests `[r5+3]`; if zero (battle not initialised yet\
+  \ for this state), fills ctx: `[r5+4]=0`, `[r5+8]=0x1e`, `[r5+3]=4`, then `sub_801DF0C(r10)` (battle init helper)\
+  \ → clears the custom gauge via `SetCustGauge(0)` → dispatches a kind-effect via `battle_dispatchKindEffect_801E792(0,0)`.\
+  \ This is the \"ready lobby / set up players\" path.\n  3. Calls `comm_checkCrossNetBattleReady_801E754`; if it\
+  \ returns non-zero the function returns (links still 0/1/2 = \"partner not ready\" signal handled by caller);\
+  \ only when it returns 0 does it write `[r5]=4`, advancing BattleState's first u32 to state value 4 and letting\
+  \ the next state handler run.\n  4. Restores pc via `pop {pc}`.\n  Probable role: per-frame \"CrossNet / DoubleBattle\
+  \ lobby\" tick — initialise the players if not done yet, then poll comms and only step the BattleState forward\
+  \ once the partner has reached the matching mode. Note `[r5+3]=4` matches `CUR_STATE_UPDATE` of BattleObject,\
+  \ consistent with marking an initialised sub-block.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Initialises or finalises the cross-net battle lobby handoff within the battle context (advances both navi AI\
+  \ joypads, flips the toolkit battle state to 4 once comms are ready, and clears gauges).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `[r5+3]` tested with `tst r0,r0` then `[r5+3]=4` (`strb r0,[r5,#3]`, opcodes at the +0x18..+0x22
-    region) — initialises a sub-state byte if it was zero, exactly mirroring `CUR_STATE_UPDATE=0x04` semantics.
-    - Two consecutive `bl battle_updateNaviAIJoypad_8012DFC` with `mov r0,#0` then `mov r0,#1` update
-    both player navi AI joypads each call (matches the "two players" theme of cross-net battles). - `sub_801DF0C`
-    followed by `SetCustGauge(0)` and `battle_dispatchKindEffect_801E792(0,0)` is a classic "fresh lobby
-    / reset custom gauge + clear kind-effect" sequence used at battle setup. - `comm_checkCrossNetBattleReady_801E754`
-    returning non-zero bypasses `str r0,[r5]`; only on a `0` return is `[r5]` set to `4`, indicating the
-    function hands control to the next state when the partner is ready. - `r10` is threaded through (`sub_801DF0C`/`battle_dispatchKindEffect_801E792`
-    read r10), confirming r10 carries the Toolkit.'
+  detail: '- `[r5+3]` tested with `tst r0,r0` then `[r5+3]=4` (`strb r0,[r5,#3]`, opcodes at the +0x18..+0x22 region)
+    — initialises a sub-state byte if it was zero, exactly mirroring `CUR_STATE_UPDATE=0x04` semantics. - Two consecutive
+    `bl battle_updateNaviAIJoypad_8012DFC` with `mov r0,#0` then `mov r0,#1` update both player navi AI joypads
+    each call (matches the "two players" theme of cross-net battles). - `sub_801DF0C` followed by `SetCustGauge(0)`
+    and `battle_dispatchKindEffect_801E792(0,0)` is a classic "fresh lobby / reset custom gauge + clear kind-effect"
+    sequence used at battle setup. - `comm_checkCrossNetBattleReady_801E754` returning non-zero bypasses `str r0,[r5]`;
+    only on a `0` return is `[r5]` set to `4`, indicating the function hands control to the next state when the
+    partner is ready. - `r10` is threaded through (`sub_801DF0C`/`battle_dispatchKindEffect_801E792` read r10),
+    confirming r10 carries the Toolkit.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0800898C
@@ -50,14 +48,13 @@ evidence:
   result: battlesweep, beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_startCrossNet_800898C
-  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2 3 60 61 120; scn_w4b_r2_m7_idle 1 2 3 60
   predictions:
   - when: result(comm_checkCrossNetBattleReady_801E754, 0) == 0
@@ -67,12 +64,12 @@ evidence:
     then: unchanged(u32(r5))
     round: 2
   - when: '1'
-    then: calls(battle_updateNaviAIJoypad_8012DFC) == 2 and arg(battle_updateNaviAIJoypad_8012DFC, 0)
-      == 0 and any_arg(battle_updateNaviAIJoypad_8012DFC, 0, 1)
+    then: calls(battle_updateNaviAIJoypad_8012DFC) == 2 and arg(battle_updateNaviAIJoypad_8012DFC, 0) == 0 and any_arg(battle_updateNaviAIJoypad_8012DFC,
+      0, 1)
     round: 2
   - when: u8(r5 + 3) == 0
-    then: calls(battle_customGaugeResetForNewTurn) == 1 and calls(SetCustGauge) >= 1 and any_arg(SetCustGauge,
-      0, 0)
+    then: calls(battle_customGaugeResetForNewTurn) == 1 and calls(SetCustGauge) >= 1 and any_arg(SetCustGauge, 0,
+      0)
     round: 2
   - when: u8(r5 + 3) == 0
     then: after(u8(r5 + 4)) == 0 and after(u16(r5 + 8)) == 0x1e
@@ -84,10 +81,10 @@ evidence:
     then: calls(battle_customGaugeResetForNewTurn) == 0
     round: 2
 open_questions:
-- Exact type of `r5` struct (BattleState vs some BattleContext — only fields 3, 4, 8 and a u32 at offset
-  0 used; not enough to pin to oBattleState without more cross-refs).
-- Semantic of writing `4` to `[r5]` — it could be a sub-state index inside BattleState rather than the
-  main state field; needs a caller map to settle.
+- Exact type of `r5` struct (BattleState vs some BattleContext — only fields 3, 4, 8 and a u32 at offset 0 used;
+  not enough to pin to oBattleState without more cross-refs).
+- Semantic of writing `4` to `[r5]` — it could be a sub-state index inside BattleState rather than the main state
+  field; needs a caller map to settle.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -100,9 +97,12 @@ changes:
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initialises or finalises the cross-net battle lobby handoff within the battle context
-    (advances both navi AI joypads, flips the toolkit battle state to 4 once comms are ready, and clears
-    gauges).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initialises or finalises the cross-net battle lobby handoff within the battle context (advances both navi
+    AI joypads, flips the toolkit battle state to 4 once comms are ready, and clears gauges).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

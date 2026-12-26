@@ -1240,7 +1240,7 @@ Next battle_exitTransitionLoadGfxAnimsAfterWait_8038E14(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8038E48 ── */
+/* ── battle_tickExitTimerThenSetState2C_8038E48 ── */
 enum {
     EXIT_TIMER_RELOAD_FRAMES = 4,
     EXIT_STATE_AFTER_COUNTDOWN = 0x2C,
@@ -1259,8 +1259,8 @@ static void tick_countdown_timer(S2008450 *obj) {
     obj->SpriteOffset = EXIT_STATE_AFTER_COUNTDOWN; /* the state byte in this use */
 }
 
-/* sub_8038E48(r5 = object) */
-Next sub_8038E48(void) {
+/* battle_tickExitTimerThenSetState2C_8038E48(r5 = object) */
+Next battle_tickExitTimerThenSetState2C_8038E48(void) {
     tick_countdown_timer(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
@@ -3470,14 +3470,14 @@ static inline call_sub_803C40C_result call_sub_803C40C(void) {
 }
 
 typedef struct { u32 r3; Rec_copy_init_data_obj *r5; } call_sub_803C1A8_result;
-/* register form: generated wrapper: sub_803C1A8 has no typed C interface yet */
+/* register form: generated wrapper: text_convertTwoCodeListsToIndices_803C1A8 has no typed C interface yet */
 static inline call_sub_803C1A8_result call_sub_803C1A8(u32 r0, u32 r1, u32 r2, u32 r3, Rec_copy_init_data_obj *r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_803C1A8);
+    GUEST_CALL(text_convertTwoCodeListsToIndices_803C1A8);
     return (call_sub_803C1A8_result){ R3, G(Rec_copy_init_data_obj, R5) };
 }
 
@@ -5614,7 +5614,7 @@ Next battle_bumpCounterAndCall8039578_8039F24(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8039F38 ── */
+/* ── battle_addCounters0ThenCall54_8039F38 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_sub_803C3B6_result_sub_8039F38;
 /* register form: generated wrapper: addToCappedCounterPair2006774_803C3B6 has no typed C interface yet */
@@ -5643,8 +5643,8 @@ static void run_sub_803C3B6_then_loc_8039578(void) {
     R7 = saved_r7;
 }
 
-/* sub_8039F38() -> r0-r3 as left by the callees */
-Next sub_8039F38(void) {
+/* battle_addCounters0ThenCall54_8039F38() -> r0-r3 as left by the callees */
+Next battle_addCounters0ThenCall54_8039F38(void) {
     run_sub_803C3B6_then_loc_8039578();
     RETURN_TO_CALLER();
 }
@@ -10022,7 +10022,7 @@ Next battle_initStateAndModule(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803ACA2 ── */
+/* ── submenu_setState24AndCall803A820_803ACA2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 battle_module_init(SubMenu *module_state);
 /* generated wrapper: battle_moduleInit_803A820 calls its typed function battle_module_init directly (C values, no guest registers) */
@@ -10043,8 +10043,8 @@ static void reset_and_init_module(BattleObject *module) {
     call_battle_moduleInit_803A820_sub_803ACA2((uintptr_t)module);
 }
 
-/* sub_803ACA2(r5 = module) -> results of battle_moduleInit_803A820 */
-Next sub_803ACA2(void) {
+/* submenu_setState24AndCall803A820_803ACA2(r5 = module) -> results of battle_moduleInit_803A820 */
+Next submenu_setState24AndCall803A820_803ACA2(void) {
     reset_and_init_module(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
@@ -13305,7 +13305,7 @@ Next convertByteStringToCharCodes(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803C1A8 ── */
+/* ── text_convertTwoCodeListsToIndices_803C1A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; Rec_sub_803C1BC_result_r5 *r5; } call_sub_803C1BC_result;
 /* register form: generated wrapper: text_charCodesToTableIndices_803C1BC has no typed C interface yet */
@@ -13317,7 +13317,7 @@ static inline call_sub_803C1BC_result call_sub_803C1BC(u32 r0, u32 r1, u32 r2) {
     return (call_sub_803C1BC_result){ R3, G(Rec_sub_803C1BC_result_r5, R5) };
 }
 
-/* sub_803C1A8 calls text_charCodesToTableIndices_803C1BC twice:
+/* text_convertTwoCodeListsToIndices_803C1A8 calls text_charCodesToTableIndices_803C1BC twice:
  *   1st call: r0, r1 as passed in, r2 = halfword at [r5 + 0x24] (r5 as on entry).
  *   2nd call: r0, r1 = the entry r2, r3 (the original code saves them on the stack and pops
  *             them back), r2 = halfword at [r5 + 0x26], where r5 is whatever the 1st call returned.
@@ -13331,8 +13331,8 @@ static u32 call_pair_803C1BC(u32 r0, u32 r1, u32 r2, u32 r3, Rec_pair_803C1BC_en
     return second.r3;
 }
 
-/* sub_803C1A8: r0 r1 r2 r3 r5 -> r3 r5. r5 is restored to its entry value on return. */
-Next sub_803C1A8(void) {
+/* text_convertTwoCodeListsToIndices_803C1A8: r0 r1 r2 r3 r5 -> r3 r5. r5 is restored to its entry value on return. */
+Next text_convertTwoCodeListsToIndices_803C1A8(void) {
     u32 entry_r5 = R5;
     R3 = call_pair_803C1BC(R0, R1, R2, R3, G(Rec_pair_803C1BC_entry_r5, entry_r5));
     R5 = entry_r5;
@@ -14388,7 +14388,7 @@ static inline call_library_isCommsBusy_8146BF4_result call_library_isCommsBusy_8
 }
 
 u32 classify_slot_entry(void);
-/* generated wrapper: sub_8146BB8 calls its typed function classify_slot_entry directly (C values, no guest registers) */
+/* generated wrapper: getIndexedByteRangeClass_8146BB8 calls its typed function classify_slot_entry directly (C values, no guest registers) */
 static inline u32 call_sub_8146BB8(void) {
     return classify_slot_entry();
 }
@@ -20350,8 +20350,8 @@ Next link_receiveChecksummedBlock_803E628(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E69C ── */
-/* sub_803E69C: push {r4-r7,lr}; nop; b loc_803E6A4
+/* ── link_enterLoc803E6A4_803E69C ── */
+/* link_enterLoc803E6A4_803E69C: push {r4-r7,lr}; nop; b loc_803E6A4
  *
  * A tail branch into loc_803E6A4. The push builds the frame that the target pops
  * on return, so the target's return goes straight to the original caller. The nop
@@ -20385,7 +20385,7 @@ static void tail_jump_to_loc_803E6A4(void) {
 }
 
 /* r4-r8 and lr are inputs. The frame is pushed, then control moves to loc_803E6A4. */
-Next sub_803E69C(void) {
+Next link_enterLoc803E6A4_803E69C(void) {
     push_tail_frame(R4, R5, R6, R7, LR);
     tail_jump_to_loc_803E6A4();
     RETURN_TO_CALLER();

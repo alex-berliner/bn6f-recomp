@@ -3,53 +3,50 @@ address: '0x0810E63C'
 kind: function
 status: confirmed
 summary: 'Proposed name: aiAttack_tickRecoveryTimerStep_810E63C. An AI attack phase that counts down StepTimer;
-  when the timer is already 0, it sets the object''s animation to 5 (and animation 9 on the linked object
-  in ExtraWord64, if any), reloads StepTimer from AiAttackParam and moves to phase 0xC with AttackElement
-  cleared. Every call ends by running sub_810EB5C.'
+  when the timer is already 0, it sets the object''s animation to 5 (and animation 9 on the linked object in ExtraWord64,
+  if any), reloads StepTimer from AiAttackParam and moves to phase 0xC with AttackElement cleared. Every call ends
+  by running sub_810EB5C.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickRecoveryTimerStep_810E63C.
-  Counts down a timer, then switches the animation and reloads the timer from the attack parameter before
-  continuing with the next attack phase.
+  Counts down a timer, then switches the animation and reloads the timer from the attack parameter before continuing
+  with the next attack phase.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: ai_dispatchAttackByType dispatches to this routine as one state of the attack state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E63C|aiAttack_tickRecoveryTimerStep_810E63C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E63C|aiAttack_tickRecoveryTimerStep_810E63C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine decrements StepTimer. When the timer expires it sets the animation to 5, sets the
-    effect animation to 9, and reloads StepTimer from AiAttackParam before setting HitElement to 0xC.
-    It always calls sub_810EB5C at the end, which suggests a shared follow-up step.
+  detail: The routine decrements StepTimer. When the timer expires it sets the animation to 5, sets the effect animation
+    to 9, and reloads StepTimer from AiAttackParam before setting HitElement to 0xC. It always calls sub_810EB5C
+    at the end, which suggests a shared follow-up step.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 5022; null deterministic):
-    return:0: oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024 x107, display_io@5024 x900,
-    sound_io@5024 x214, screen@32 x56; return:1: oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024
-    x107, display_io@5024 x900, sound_io@5024 x214, screen@32 x56; skip: oam@5044 x98, palette@5061 x81,
-    vram_bg@5024 x107, vram_obj@5024 x107, display_io@5026 x936, sound_io@5026 x220, screen@32 x56. Screenshots:
-    At frames 32 and 62 the baseline shows a white smoke puff on the attacker that is missing in the patched
-    run; the return:0, return:1 and skip pictures are identical. Verdict probable: The removed puff fits
-    an animation switch in a timed attack phase, but an animation change in any attack timer would produce
-    the same effect, so it does not single out this meaning.'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 5022; null deterministic): return:0:
+    oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024 x107, display_io@5024 x900, sound_io@5024 x214,
+    screen@32 x56; return:1: oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024 x107, display_io@5024
+    x900, sound_io@5024 x214, screen@32 x56; skip: oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024
+    x107, display_io@5026 x936, sound_io@5026 x220, screen@32 x56. Screenshots: At frames 32 and 62 the baseline
+    shows a white smoke puff on the attacker that is missing in the patched run; the return:0, return:1 and skip
+    pictures are identical. Verdict probable: The removed puff fits an animation switch in a timed attack phase,
+    but an animation change in any attack timer would produce the same effect, so it does not single out this meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152641 (spare)
-  reproduce: ./wf intervene --function sub_810E63C --intervention skip --route scn_battles1_virus2 --frames
-    120
-  result: 'skip: oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024 x107, display_io@5026
-    x936, sound_io@5026 x220, screen@32 x56'
+  reproduce: ./wf intervene --function sub_810E63C --intervention skip --route scn_battles1_virus2 --frames 120
+  result: 'skip: oam@5044 x98, palette@5061 x81, vram_bg@5024 x107, vram_obj@5024 x107, display_io@5026 x936, sound_io@5026
+    x220, screen@32 x56'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810E63C
-  result: 7 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 21; beastsp_r4 1 21 42; beastsp_r6 1 2 42; scn_battles1_virus2 1 21
   predictions:
   - when: AIAttackVars(r7).StepTimer >= 1
@@ -75,8 +72,7 @@ evidence:
     then: calls(sub_810EB5C) == 1
     round: 2
 open_questions:
-- sub_810EB5C is unnamed, so the purpose of the shared follow-up call and the meaning of animation 5 are
-  unknown.
+- sub_810EB5C is unnamed, so the purpose of the shared follow-up call and the meaning of animation 5 are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,9 +87,12 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickRecoveryTimerStep_810E63C. Counts down a timer, then switches
-    the animation and reloads the timer from the attack parameter before continuing with the next attack
-    phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickRecoveryTimerStep_810E63C. Counts down a timer, then switches the animation
+    and reloads the timer from the attack parameter before continuing with the next attack phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

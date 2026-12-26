@@ -4,35 +4,34 @@ kind: function
 previous_names:
 - sub_80CA2D4
 status: confirmed
-summary: 'Init handler of a velocity-driven projectile: loads sprite 0x80/0x10/7 (0x57 and no shadow when
-  Param1 is 4), takes X and Y velocity from the 12-byte-per-variant table byte_80CA26C (Y negated on row
-  3), creates its collision data, plays sound 0xB7 and moves to the update state.'
-details: 'sprite_load(0x80, 0x10, 7); when Param1 == 4 the third id is 0x57 and the shadow is dropped
-  (sprite_noShadow) instead of sprite_hasShadow. oObjectHeader_Flags |= 2 (visible). Animation: 1 when
-  Param1==4 and PanelY != 1, else 0 (CurAnim/CurAnimCopy + sprite_setAnimation + sprite_loadAnimationData).
-  Variant table byte_80CA26C indexed by Param1*0xC: the entry pointer goes into oBattleObject_RelatedObject1Ptr,
-  entry+4 into XVelocity; entry+8 into YVelocity unless Param2 == 3, and when PanelY == 3 the YVelocity
-  is negated (bottom row shoots upward). Timer = 0, palette 0, flip, object_setCoordinatesFromPanels.
-  Allocates collision data (frees the object on failure), object_setupCollisionData(4, 5, Param4 ? 3 :
-  1), collision region 1, hit effect 4, object_presentCollisionData, sub_80CA510, PlaySoundEffect(0xB7),
-  CurState = CUR_STATE_UPDATE.
+summary: 'Init handler of a velocity-driven projectile: loads sprite 0x80/0x10/7 (0x57 and no shadow when Param1
+  is 4), takes X and Y velocity from the 12-byte-per-variant table byte_80CA26C (Y negated on row 3), creates its
+  collision data, plays sound 0xB7 and moves to the update state.'
+details: 'sprite_load(0x80, 0x10, 7); when Param1 == 4 the third id is 0x57 and the shadow is dropped (sprite_noShadow)
+  instead of sprite_hasShadow. oObjectHeader_Flags |= 2 (visible). Animation: 1 when Param1==4 and PanelY != 1,
+  else 0 (CurAnim/CurAnimCopy + sprite_setAnimation + sprite_loadAnimationData). Variant table byte_80CA26C indexed
+  by Param1*0xC: the entry pointer goes into oBattleObject_RelatedObject1Ptr, entry+4 into XVelocity; entry+8 into
+  YVelocity unless Param2 == 3, and when PanelY == 3 the YVelocity is negated (bottom row shoots upward). Timer
+  = 0, palette 0, flip, object_setCoordinatesFromPanels. Allocates collision data (frees the object on failure),
+  object_setupCollisionData(4, 5, Param4 ? 3 : 1), collision region 1, hit effect 4, object_presentCollisionData,
+  sub_80CA510, PlaySoundEffect(0xB7), CurState = CUR_STATE_UPDATE.
 
 
-  The summary before the check on recorded calls (2026-12-25): Init handler of a velocity-driven projectile:
-  sprite 0x80/0x10/7 (0x57 when Param1==4), X/Y velocities from the 12-byte-per-variant table byte_80CA26C
-  (YVelocity negated on the bottom row), then CUR_STATE_UPDATE via tail call.
+  The summary before the check on recorded calls (2026-12-25): Init handler of a velocity-driven projectile: sprite
+  0x80/0x10/7 (0x57 when Param1==4), X/Y velocities from the 12-byte-per-variant table byte_80CA26C (YVelocity negated
+  on the bottom row), then CUR_STATE_UPDATE via tail call.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Y velocity left unset when
-  Param2 is 3.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Y velocity left unset when Param2 is
+  3.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the Param1==4 sprite/shadow switch, the animation choice, the byte_80CA26C
-    velocity reads with the Param2==3 skip and PanelY==3 negation, collision (4,5,1/3 by Param4) + hit
-    effect 4, SFX 0xB7, and the CUR_STATE_UPDATE store.'
+  detail: 'Body read line by line: the Param1==4 sprite/shadow switch, the animation choice, the byte_80CA26C velocity
+    reads with the Param2==3 skip and PanelY==3 negation, collision (4,5,1/3 by Param4) + hit effect 4, SFX 0xB7,
+    and the CUR_STATE_UPDATE store.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080CA2D4
@@ -48,24 +47,23 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initProjectileFromTable_80CA2D4
-  result: 8 predictions held on every call that met their condition (10 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aie 1;
-    scn_w4b_bxa_tom 1 2 3 4
+  result: 8 predictions held on every call that met their condition (10 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aie 1; scn_w4b_bxa_tom
+    1 2 3 4
   predictions:
   - when: calls(object_freeMemory) == 0
     then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).Timer)
       == 0 and after(BattleObject(r5).RelatedObject1Ptr) == byte_80CA26C + 12 * BattleObject(r5).Param1
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == (0x57
-      if BattleObject(r5).Param1 == 4 else 7)
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == (0x57 if BattleObject(r5).Param1
+      == 4 else 7)
     round: 2
   - when: '1'
     then: calls(sprite_noShadow) == (BattleObject(r5).Param1 == 4) and calls(sprite_hasShadow) == (BattleObject(r5).Param1
@@ -75,12 +73,10 @@ evidence:
     then: after(BattleObject(r5).XVelocity) == u32(byte_80CA26C + 12 * BattleObject(r5).Param1 + 4)
     round: 2
   - when: BattleObject(r5).Param2 != 3 and BattleObject(r5).PanelY == 3
-    then: signed(after(BattleObject(r5).YVelocity), 32) == -s32(byte_80CA26C + 12 * BattleObject(r5).Param1
-      + 8)
+    then: signed(after(BattleObject(r5).YVelocity), 32) == -s32(byte_80CA26C + 12 * BattleObject(r5).Param1 + 8)
     round: 2
   - when: BattleObject(r5).Param2 != 3 and BattleObject(r5).PanelY != 3
-    then: signed(after(BattleObject(r5).YVelocity), 32) == s32(byte_80CA26C + 12 * BattleObject(r5).Param1
-      + 8)
+    then: signed(after(BattleObject(r5).YVelocity), 32) == s32(byte_80CA26C + 12 * BattleObject(r5).Param1 + 8)
     round: 2
   - when: calls(object_freeMemory) == 0
     then: calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1 and arg(object_setCollisionHitEffect,
@@ -94,8 +90,8 @@ related:
 - battleObject_initRisingShot_80CAD4C
 open_questions:
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): X/Y velocities
-  come from the table: only XVelocity always does. YVelocity is loaded (and negated when PanelY==3) only
-  if Param2 != 3; when Param2 == 3 it is not written.'
+  come from the table: only XVelocity always does. YVelocity is loaded (and negated when PanelY==3) only if Param2
+  != 3; when Param2 == 3 it is not written.'
 sources:
 - discovery session 2026-10-14 (outside model hyper/glm-5.3-flash, build/repro/discover)
 changes:
@@ -108,9 +104,13 @@ changes:
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Init handler of a velocity-driven projectile: sprite 0x80/0x10/7 (0x57 when Param1==4),
-    X/Y velocities from the 12-byte-per-variant table byte_80CA26C (YVelocity negated on the bottom row),
-    then CUR_STATE_UPDATE via tail call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Init handler of a velocity-driven projectile: sprite 0x80/0x10/7 (0x57 when Param1==4), X/Y velocities
+    from the 12-byte-per-variant table byte_80CA26C (YVelocity negated on the bottom row), then CUR_STATE_UPDATE
+    via tail call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

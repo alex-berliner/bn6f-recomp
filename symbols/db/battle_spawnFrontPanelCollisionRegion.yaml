@@ -2,74 +2,67 @@ name: battle_spawnFrontPanelCollisionRegion
 address: '0x080D5684'
 kind: function
 status: confirmed
-summary: Using the parameter block at r0, when its third byte is nonzero, spawns a collision region (an
-  attack hitbox) the block's first byte of panels ahead of the parent battle object, in its row and with
-  its element and damage, and sets the region's lifetime timer from the block's second byte. r0 still
-  holds the block pointer on return.
-interface: (r0 = param struct {u8 fwdPanelOffset, u8 lifetime, u8 enabled, u8 pad, u32 unused}, r5 = parent
-  battle object) -> r0 = spawned region object or 0; r4/r6/r7 clobbered
-details: 'Reads a small command struct: if byte 2 is zero it does nothing (enable flag). Otherwise it
-  computes the target panel X as object_getFrontDirection(parent) * byte[0] + parent''s PanelX, using
-  the parent''s PanelY as Y, and calls object_spawnCollisionRegion with the parent''s Element as element,
-  0x100000 (one panel) as the size argument, and the struct pointer pushed as the stack argument. If spawning
-  succeeds it stores struct byte[1] into the new object''s oBattleObject_Timer, acting as its lifetime
-  in frames. The trailing byte tables (byte_80D56D0 etc.) are sibling command structs for other variants
-  of this handler family. This is a per-frame battle-object step used by attacks that place a hitbox/effect
-  on the panel ahead of the user.
+summary: Using the parameter block at r0, when its third byte is nonzero, spawns a collision region (an attack hitbox)
+  the block's first byte of panels ahead of the parent battle object, in its row and with its element and damage,
+  and sets the region's lifetime timer from the block's second byte. r0 still holds the block pointer on return.
+interface: (r0 = param struct {u8 fwdPanelOffset, u8 lifetime, u8 enabled, u8 pad, u32 unused}, r5 = parent battle
+  object) -> r0 = spawned region object or 0; r4/r6/r7 clobbered
+details: 'Reads a small command struct: if byte 2 is zero it does nothing (enable flag). Otherwise it computes the
+  target panel X as object_getFrontDirection(parent) * byte[0] + parent''s PanelX, using the parent''s PanelY as
+  Y, and calls object_spawnCollisionRegion with the parent''s Element as element, 0x100000 (one panel) as the size
+  argument, and the struct pointer pushed as the stack argument. If spawning succeeds it stores struct byte[1] into
+  the new object''s oBattleObject_Timer, acting as its lifetime in frames. The trailing byte tables (byte_80D56D0
+  etc.) are sibling command structs for other variants of this handler family. This is a per-frame battle-object
+  step used by attacks that place a hitbox/effect on the panel ahead of the user.
 
 
-  The summary before the check on recorded calls (2026-12-25): If enabled, spawns a 1-panel collision
-  region on the panel offset ahead of the parent battle object and sets its lifetime timer from the command
-  struct.
+  The summary before the check on recorded calls (2026-12-25): If enabled, spawns a 1-panel collision region on
+  the panel offset ahead of the parent battle object and sets its lifetime timer from the command struct.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: nothing is spawned when the
-  third byte of the parameter block is zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: nothing is spawned when the third byte
+  of the parameter block is zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: object_getFrontDirection() * [r0] + oBattleObject_PanelX computes the facing-adjacent panel;
-    calls object_spawnCollisionRegion with element from oBattleObject_Element and size 0x10<<16 (one panel);
-    strh r1,[r0,#oBattleObject_Timer] sets the new region's timer to struct byte 1 (lifetime); cmp [r7,#2],#0
-    / beq skips everything, so byte 2 is an enable flag; recorded route 'battlesweep' plus battle-object
-    field offsets show it runs during battle object updates
+  detail: object_getFrontDirection() * [r0] + oBattleObject_PanelX computes the facing-adjacent panel; calls object_spawnCollisionRegion
+    with element from oBattleObject_Element and size 0x10<<16 (one panel); strh r1,[r0,#oBattleObject_Timer] sets
+    the new region's timer to struct byte 1 (lifetime); cmp [r7,#2],#0 / beq skips everything, so byte 2 is an enable
+    flag; recorded route 'battlesweep' plus battle-object field offsets show it runs during battle object updates
   refs:
   - bn6f/asm/asm31.s:63511
   - 0x080D5634 sub_80D5634
   - 0x0800E2CA object_getFrontDirection
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D5684
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: it reads byte[0] as panel offset, byte[2] as enable, uses object_getFrontDirection
-    and object_spawnCollisionRegion, and stores byte[1] into oBattleObject_Timer. However, byte[3] is
-    used as part of the struct only implicitly (push {r7} uses r7 as the struct pointer), and the Timer
-    is stored as a halfword (strh), not a byte. The name is fine but ''Hitbox'' is an assumption; this
-    is a generic collision region spawn, used in battlesweep context.; run wf investigate investigate-20261018-200615;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: it reads byte[0] as panel offset, byte[2] as enable, uses object_getFrontDirection and object_spawnCollisionRegion,
+    and stores byte[1] into oBattleObject_Timer. However, byte[3] is used as part of the struct only implicitly
+    (push {r7} uses r7 as the struct pointer), and the Timer is stored as a halfword (strh), not a byte. The name
+    is fine but ''Hitbox'' is an assumption; this is a generic collision region spawn, used in battlesweep context.;
+    run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnFrontPanelCollisionRegion
-  result: 4 predictions held on every call that met their condition (7 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 19 22; scn_w4p_cs2 1; scn_w4p_cs5
-    1
+  result: 4 predictions held on every call that met their condition (7 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 19 22; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: u8(r0 + 2) != 0
-    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 0) & 0xFF) ==
-      (BattleObject(r5).PanelX + u8(r0) * signed(result(object_getFrontDirection, 0), 32)) & 0xFF and
-      arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY
+    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 0) & 0xFF) == (BattleObject(r5).PanelX
+      + u8(r0) * signed(result(object_getFrontDirection, 0), 32)) & 0xFF and arg(object_spawnCollisionRegion, 1)
+      == BattleObject(r5).PanelY
     round: 2
   - when: u8(r0 + 2) != 0
-    then: arg(object_spawnCollisionRegion, 2) == BattleObject(r5).Element and arg(object_spawnCollisionRegion,
-      6) == u32(r5 + 0x2c)
+    then: arg(object_spawnCollisionRegion, 2) == BattleObject(r5).Element and arg(object_spawnCollisionRegion, 6)
+      == u32(r5 + 0x2c)
     round: 2
   - when: u8(r0 + 2) != 0 and result(object_spawnCollisionRegion, 0) != 0
     then: after(BattleObject(result(object_spawnCollisionRegion, 0)).Timer) == u8(r0 + 1)
@@ -82,11 +75,10 @@ coverage:
 open_questions:
 - exact meaning of the stack argument (param struct pointer) consumed by object_spawnCollisionRegion
 - which chip/action invokes the caller sub_80D5634, to name the attack family
-- 'The code matches: it reads byte[0] as panel offset, byte[2] as enable, uses object_getFrontDirection
-  and object_spawnCollisionRegion, and stores byte[1] into oBattleObject_Timer. However, byte[3] is used
-  as part of the struct only implicitly (push {r7} uses r7 as the struct pointer), and the Timer is stored
-  as a halfword (strh), not a byte. The name is fine but ''Hitbox'' is an assumption; this is a generic
-  collision region spawn, used in battlesweep context.'
+- 'The code matches: it reads byte[0] as panel offset, byte[2] as enable, uses object_getFrontDirection and object_spawnCollisionRegion,
+  and stores byte[1] into oBattleObject_Timer. However, byte[3] is used as part of the struct only implicitly (push
+  {r7} uses r7 as the struct pointer), and the Timer is stored as a halfword (strh), not a byte. The name is fine
+  but ''Hitbox'' is an assumption; this is a generic collision region spawn, used in battlesweep context.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -99,10 +91,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: If enabled, spawns a 1-panel collision region on the panel offset ahead of the parent
-    battle object and sets its lifetime timer from the command struct.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: If enabled, spawns a 1-panel collision region on the panel offset ahead of the parent battle object and
+    sets its lifetime timer from the command struct.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5684

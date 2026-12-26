@@ -2,58 +2,55 @@ name: aiAttack_elementChargeStepA_80F3E48
 address: '0x080F3E48'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_elementChargeStepA_80F3E48. One timed wind-up step of a battle AI attack.
-  On the first call (step byte at AIAttackVars+1 is 0) it sets that byte to 4 and the animation to 0x12,
-  sets byte +0xB to 1 in the object reached through the pointer in ScratchVar, opens a 12-frame counter
-  window with object_setCounterTime and loads a 20-frame timer; later calls count the timer down and,
-  when it runs out, write halfword 4 at AIAttackVars+0, moving the attack to state 4 and resetting the
-  step byte.'
+summary: 'Proposed name: aiAttack_elementChargeStepA_80F3E48. One timed wind-up step of a battle AI attack. On the
+  first call (step byte at AIAttackVars+1 is 0) it sets that byte to 4 and the animation to 0x12, sets byte +0xB
+  to 1 in the object reached through the pointer in ScratchVar, opens a 12-frame counter window with object_setCounterTime
+  and loads a 20-frame timer; later calls count the timer down and, when it runs out, write halfword 4 at AIAttackVars+0,
+  moving the attack to state 4 and resetting the step byte.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_elementChargeStepA_80F3E48.
-  Runs one timed step of an element attack. On the first call it sets the attack element to 4, sets the
-  current animation to 0x12, sets a flag byte in the scratch structure, arms a counter with object_setCounterTime(12),
-  and loads a 20-frame timer. On later calls it counts that timer down and, when it runs out, sets the
-  hit element to 4.
+  Runs one timed step of an element attack. On the first call it sets the attack element to 4, sets the current
+  animation to 0x12, sets a flag byte in the scratch structure, arms a counter with object_setCounterTime(12), and
+  loads a 20-frame timer. On later calls it counts that timer down and, when it runs out, sets the hit element to
+  4.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is battle_dispatchHitElementHandler, which picks element-specific routines
-    for the attack's hit element. This function is one of those element routines.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3E48|aiAttack_elementChargeStepA_80F3E48'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is battle_dispatchHitElementHandler, which picks element-specific routines for
+    the attack's hit element. This function is one of those element routines.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3E48|aiAttack_elementChargeStepA_80F3E48' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it writes AttackElement to 4, sets the animation to 0x12, calls object_setCounterTime
-    with 0xC, and loads a 0x14 step timer. Later calls count the timer down and write HitElement to 4
-    when it expires.
+  detail: On first entry it writes AttackElement to 4, sets the animation to 0x12, calls object_setCounterTime with
+    0xC, and loads a 0x14 step timer. Later calls count the timer down and write HitElement to 4 when it expires.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When oAIAttackVars_AttackElement is zero it stores 4 there, writes 0x12 to CurAnim (the animation
-    part of the summary), sets a byte in the scratch structure to 1, and calls object_setCounterTime with
-    12 (the counter arming part).
+  detail: When oAIAttackVars_AttackElement is zero it stores 4 there, writes 0x12 to CurAnim (the animation part
+    of the summary), sets a byte in the scratch structure to 1, and calls object_setCounterTime with 12 (the counter
+    arming part).
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3E48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the first call it loads StepTimer with 20 and returns. Later calls decrement StepTimer and,
-    only when the result is no longer greater than zero, store 4 into HitElement, which is the delayed
-    hit-element change in the summary.
+  detail: On the first call it loads StepTimer with 20 and returns. Later calls decrement StepTimer and, only when
+    the result is no longer greater than zero, store 4 into HitElement, which is the delayed hit-element change
+    in the summary.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The dispatcher battle_dispatchHitElementHandler calls this routine as one of the element handlers,
-    so the element step is driven by the hit element state.
+  detail: The dispatcher battle_dispatchHitElementHandler calls this routine as one of the element handlers, so
+    the element step is driven by the hit element state.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_elementChargeStepA_80F3E48
-  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 21 22 42
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and s16(r7 + 0x10) <= 1
@@ -104,12 +101,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_elementChargeStepA_80F3E48. Runs one timed step of an element
-    attack. On the first call it sets the attack element to 4, sets the current animation to 0x12, sets
-    a flag byte in the scratch structure, arms a counter with object_setCounterTime(12), and loads a 20-frame
-    timer. On later calls it counts that timer down and, when it runs out, sets the hit element to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_elementChargeStepA_80F3E48. Runs one timed step of an element attack. On the first
+    call it sets the attack element to 4, sets the current animation to 0x12, sets a flag byte in the scratch structure,
+    arms a counter with object_setCounterTime(12), and loads a 20-frame timer. On later calls it counts that timer
+    down and, when it runs out, sets the hit element to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F3E48

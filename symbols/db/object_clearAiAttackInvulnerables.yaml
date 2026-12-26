@@ -5,29 +5,28 @@ status: confirmed
 summary: When the current AI attack's parameter word is nonzero, zeroes it, calls battle_getAttackTargetCountByNameRange
   and calls object_clearInvulnerableTime as many times as the count it returns.
 interface: (no args; uses r7 = oAIAttackVars-like context) -> void
-details: 'Reads a pointer at oAIAttackVars_AiAttackParam from r7. If non-null, zeros that pointer and
-  calls sub_810D498 which fills a 0x20-byte stack buffer with a count and a list of oBattleObject pointers.
-  It then iterates the list calling object_clearInvulnerableTime on each, ending their post-hit i-frames.
-  Intended as a one-shot cleanup step at AI attack boundaries, after which the AiAttackParam slot is freed
-  (callers reset ExtraVars or PanelParamFlags2).
+details: 'Reads a pointer at oAIAttackVars_AiAttackParam from r7. If non-null, zeros that pointer and calls sub_810D498
+  which fills a 0x20-byte stack buffer with a count and a list of oBattleObject pointers. It then iterates the list
+  calling object_clearInvulnerableTime on each, ending their post-hit i-frames. Intended as a one-shot cleanup step
+  at AI attack boundaries, after which the AiAttackParam slot is freed (callers reset ExtraVars or PanelParamFlags2).
 
 
-  The summary before the check on recorded calls (2026-12-25): Clears invulnerability on every object
-  recorded in the current AI attack''s param buffer.
+  The summary before the check on recorded calls (2026-12-25): Clears invulnerability on every object recorded in
+  the current AI attack''s param buffer.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the parameter word is nonzero
-  (the zero case doing nothing was never tested); ends the invulnerability time of each one (which objects
-  are passed); It is the attack''s cleanup of the invulnerability it had in force on those targets.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the parameter word is nonzero (the
+  zero case doing nothing was never tested); ends the invulnerability time of each one (which objects are passed);
+  It is the attack''s cleanup of the invulnerability it had in force on those targets.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: 'asm: ldr r0,[r7,#oAIAttackVars_AiAttackParam]; cmp r0,#0 — gates on the AI param pointer; asm:
-    bl sub_810D498 with sp — fills a 0x20-byte buffer (count + object pointers); asm: loop calls object_clearInvulnerableTime
-    for each entry; battle_objThinkCustom calls it once when PhaseInitialized==0 as init cleanup; sub_810D3EA
-    calls it when StepTimer==1 then zeroes PanelParamFlags2, marking AI step end'
+  detail: 'asm: ldr r0,[r7,#oAIAttackVars_AiAttackParam]; cmp r0,#0 — gates on the AI param pointer; asm: bl sub_810D498
+    with sp — fills a 0x20-byte buffer (count + object pointers); asm: loop calls object_clearInvulnerableTime for
+    each entry; battle_objThinkCustom calls it once when PhaseInitialized==0 as init cleanup; sub_810D3EA calls
+    it when StepTimer==1 then zeroes PanelParamFlags2, marking AI step end'
   refs:
   - bn6f/asm/dat31.s:1931
   - 0x0810D5CE battle_objThinkCustom
@@ -36,18 +35,17 @@ evidence:
   - 0x0800EB08 object_clearInvulnerableTime
   - 0x0810D498 sub_810D498
   reproduce: python3 tools/asmcat.py 0x0810D4E8
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-024706'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-024706'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_clearAiAttackInvulnerables
-  result: 3 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r6 1 2 8; beastsp_r9 2 3
   predictions:
   - when: AIAttackVars(r7).AiAttackParamWord != 0
@@ -74,9 +72,13 @@ changes:
   where: bn6f b1dffb14
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Clears invulnerability on every object recorded in the current AI attack''s param buffer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Clears invulnerability on every object recorded in the current AI attack''s param buffer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810D4E8

@@ -2,48 +2,45 @@ name: battleObject_tickThrowFlightAndLand_80CE308
 address: '0x080CE308'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Flies a thrown battle object along
-  its arc (the first frame looks up its front direction and starts a 40-frame timer; each frame X advances
-  by XVelocity, ZVelocity by YVelocity, which acts as the arc''s acceleration, and height by ZVelocity).
-  When the timer runs out it lands on the panel under it: on a solid panel it enables collision region
-  1 and goes to action 4.'
+summary: 'Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Flies a thrown battle object along its arc
+  (the first frame looks up its front direction and starts a 40-frame timer; each frame X advances by XVelocity,
+  ZVelocity by YVelocity, which acts as the arc''s acceleration, and height by ZVelocity). When the timer runs out
+  it lands on the panel under it: on a solid panel it enables collision region 1 and goes to action 4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickThrowFlightAndLand_80CE308.
-  Advances a thrown battle object along its arc each frame, then lands it on the panel it reaches or destroys
-  it if the landing spot is invalid.
+  Advances a thrown battle object along its arc each frame, then lands it on the panel it reaches or destroys it
+  if the landing spot is invalid.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets velocities from its front
-  direction (the values set are not tested); otherwise it is destroyed; with an effect if the panel is
-  valid but not solid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets velocities from its front direction
+  (the values set are not tested); otherwise it is destroyed; with an effect if the panel is valid but not solid.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE308(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets an initial X velocity from the facing direction and a flight timer of
-    0x28 frames. Each later call adds velocity to the position words at offset 0x34 and counts the timer
-    down.
+  detail: On first entry it sets an initial X velocity from the facing direction and a flight timer of 0x28 frames.
+    Each later call adds velocity to the position words at offset 0x34 and counts the timer down.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer reaches zero it clears the hide flag, converts the position to panel coordinates,
-    and checks the panel. A valid solid panel sets collision region 1 and moves the action to 4 (landed).
-    Otherwise it spawns a t1 effect, clears the collision region and sets the state to destroy.
+  detail: When the timer reaches zero it clears the hide flag, converts the position to panel coordinates, and checks
+    the panel. A valid solid panel sets collision region 1 and moves the action to 4 (landed). Otherwise it spawns
+    a t1 effect, clears the collision region and sets the state to destroy.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateHitReaction calls this routine during a per-frame update of a battle object, which
-    fits a per-frame tick of a thrown object in a hit reaction.
+  detail: object_updateHitReaction calls this routine during a per-frame update of a battle object, which fits a
+    per-frame tick of a thrown object in a hit reaction.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE308|battleObject_tickThrowFlightAndLand_80CE308'
@@ -51,25 +48,21 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickThrowFlightAndLand_80CE308
-  result: 6 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 40 80; beastsp_r6 2; beastsp_r8 1 40; scn_n_r11_ai3 1 2 40; scn_st_r11_gs 1 2
-    40
+  result: 6 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 40 80; beastsp_r6 2; beastsp_r8 1 40; scn_n_r11_ai3 1 2 40; scn_st_r11_gs 1 2 40
   predictions:
   - when: '1'
-    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
-      & 0xffffffff and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + after(BattleObject(r5).ZVelocity))
-      & 0xffffffff
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity)) & 0xffffffff
+      and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + after(BattleObject(r5).ZVelocity)) & 0xffffffff
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0
-    then: after(BattleObject(r5).ZVelocity) == (BattleObject(r5).ZVelocity + BattleObject(r5).YVelocity)
-      & 0xffffffff
+    then: after(BattleObject(r5).ZVelocity) == (BattleObject(r5).ZVelocity + BattleObject(r5).YVelocity) & 0xffffffff
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: calls(object_getFrontDirection) == 1 and after(BattleObject(r5).Timer) == 39 and calls(object_isValidPanel)
@@ -89,8 +82,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact game meaning of the landed action value 4 and of the 0x40 velocity table is not stated in
-  the context. The thrown object type is also unknown.
+- The exact game meaning of the landed action value 4 and of the 0x40 velocity table is not stated in the context.
+  The thrown object type is also unknown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -103,11 +96,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Advances a thrown battle
-    object along its arc each frame, then lands it on the panel it reaches or destroys it if the landing
-    spot is invalid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Advances a thrown battle object along its arc
+    each frame, then lands it on the panel it reaches or destroys it if the landing spot is invalid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE308

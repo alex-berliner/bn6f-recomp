@@ -2,35 +2,34 @@ name: battleObject_tickRandomPanelVolleys_80C79BC
 address: '0x080C79BC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickRandomPanelVolleys_80C79BC. Picks a set number (Param2) of volleys
-  of random target panels, one each time the timer (reloaded from Timer2) runs out, and highlights the
-  targeted panels during the first half of each wait. Once all are picked it resets the volley count and
-  moves the object to action 4.'
+summary: 'Proposed name: battleObject_tickRandomPanelVolleys_80C79BC. Picks a set number (Param2) of volleys of
+  random target panels, one each time the timer (reloaded from Timer2) runs out, and highlights the targeted panels
+  during the first half of each wait. Once all are picked it resets the volley count and moves the object to action
+  4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickRandomPanelVolleys_80C79BC.
-  Fires a set number of attack volleys at random panels, spaced by a timer, and highlights the targeted
-  panels during the first half of each wait.
+  Fires a set number of attack volleys at random panels, spaced by a timer, and highlights the targeted panels during
+  the first half of each wait.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80C79BC(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine counts Param3 volleys against Param2, calling object_pickRandomTargetPanels for
-    each volley and resetting Timer to Timer2 between them. Once all volleys are fired it moves the object
-    to action 4.
+  detail: The routine counts Param3 volleys against Param2, calling object_pickRandomTargetPanels for each volley
+    and resetting Timer to Timer2 between them. Once all volleys are fired it moves the object to action 4.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: During the first half of the delay it calls battle_highlightObjectPanelGroup, which marks the
-    panels of the target group as highlighted before the volley lands.
+  detail: During the first half of the delay it calls battle_highlightObjectPanelGroup, which marks the panels of
+    the target group as highlighted before the volley lands.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -44,41 +43,36 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickRandomPanelVolleys_80C79BC
-  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 15 16 26 51 55 130 231
   predictions:
   - when: '1'
-    then: calls(object_pickRandomTargetPanels) == ((BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer
-      == 0) and BattleObject(r5).Param3 < BattleObject(r5).Param2)
+    then: calls(object_pickRandomTargetPanels) == ((BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer ==
+      0) and BattleObject(r5).Param3 < BattleObject(r5).Param2)
     round: 2
-  - when: (BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer == 0) and BattleObject(r5).Param3
-      < BattleObject(r5).Param2
-    then: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 + 1 and after(BattleObject(r5).Timer)
-      == BattleObject(r5).Timer2
+  - when: (BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer == 0) and BattleObject(r5).Param3 < BattleObject(r5).Param2
+    then: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 + 1 and after(BattleObject(r5).Timer) == BattleObject(r5).Timer2
     round: 2
   - when: BattleObject(r5).CurPhase != 0
-    then: calls(battle_highlightObjectPanelGroup) == (BattleObject(r5).Timer >= BattleObject(r5).Timer2
-      // 2)
+    then: calls(battle_highlightObjectPanelGroup) == (BattleObject(r5).Timer >= BattleObject(r5).Timer2 // 2)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
     round: 2
-  - when: (BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer == 0) and BattleObject(r5).Param3
-      >= BattleObject(r5).Param2
+  - when: (BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer == 0) and BattleObject(r5).Param3 >= BattleObject(r5).Param2
     then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).Param3) == 0 and after(BattleObject(r5).CurPhase)
       == 0
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The name and purpose of the attack that uses this routine are not given, and the meaning of action 4
-  as the next action is unknown.
+- The name and purpose of the attack that uses this routine are not given, and the meaning of action 4 as the next
+  action is unknown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -91,11 +85,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickRandomPanelVolleys_80C79BC. Fires a set number of attack
-    volleys at random panels, spaced by a timer, and highlights the targeted panels during the first half
-    of each wait.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickRandomPanelVolleys_80C79BC. Fires a set number of attack volleys at random
+    panels, spaced by a timer, and highlights the targeted panels during the first half of each wait.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C79BC

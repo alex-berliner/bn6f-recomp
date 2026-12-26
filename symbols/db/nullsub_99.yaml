@@ -6,8 +6,7 @@ summary: Empty routine that returns to its caller at once and does nothing else.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_99 sits at 0x080E08E0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_99 sits at 0x080E08E0 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_99::?' bn6f/asm/asm31.s
@@ -20,22 +19,21 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The only instruction is `mov pc, lr`. The alignment padding and the bytes at byte_80E08E4 come
-    after that return and are not run by this routine. sub_80042A6 is listed as referring to it, and no
-    callees are listed.
+  detail: The only instruction is `mov pc, lr`. The alignment padding and the bytes at byte_80E08E4 come after that
+    return and are not run by this routine. sub_80042A6 is listed as referring to it, and no callees are listed.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: The only instruction is mov pc, lr. The bytes at byte_80E08E4 that follow are data and are not
-    executed. sub_80042A6 is listed as referring to it. The readable C marks it as unreachable dead code.
+  detail: The only instruction is mov pc, lr. The bytes at byte_80E08E4 that follow are data and are not executed.
+    sub_80042A6 is listed as referring to it. The readable C marks it as unreachable dead code.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The context does not show how or why sub_80042A6 refers to it.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -53,8 +51,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty routine: it returns to the caller at once
-  and reads, writes and calls nothing.'
+  Earlier reading by a model, judged not quite right: Empty routine: it returns to the caller at once and reads,
+  writes and calls nothing.'

@@ -2,12 +2,12 @@ name: battleObject_dispatchFreezeStateVariant_80E7280
 address: '0x080E7280'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Runs a battle object''s time-freeze
-  sequence by CurAction: 0 dims the screen (object_dimScreen), 4 draws the chip name (object_drawChipName),
-  and 12 restores the screen (object_undimScreen).'
+summary: 'Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Runs a battle object''s time-freeze sequence
+  by CurAction: 0 dims the screen (object_dimScreen), 4 draws the chip name (object_drawChipName), and 12 restores
+  the screen (object_undimScreen).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchFreezeStateVariant_80E7280.
-  Dispatches the current freeze-state action for a battle object using the same CurAction table pattern
-  as sub_80E71E4, but the third step is sub_80E72A4, a CurPhase dispatcher.
+  Dispatches the current freeze-state action for a battle object using the same CurAction table pattern as sub_80E71E4,
+  but the third step is sub_80E72A4, a CurPhase dispatcher.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 runs the effect step sub_80E72A4.
@@ -16,43 +16,41 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x5c_80E7260 describes a three-state time-freeze dispatcher that calls this function for
-    state 1, so it is the freeze body action for a second freeze type.
+  detail: t4_0x5c_80E7260 describes a three-state time-freeze dispatcher that calls this function for state 1, so
+    it is the freeze body action for a second freeze type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7280|battleObject_dispatchFreezeStateVariant_80E7280'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The code is the same shape as sub_80E71E4: it indexes a four-entry table by CurAction, but
-    the third entry is sub_80E72A4 rather than the spawn handler.'
+  detail: 'The code is the same shape as sub_80E71E4: it indexes a four-entry table by CurAction, but the third
+    entry is sub_80E72A4 rather than the spawn handler.'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The dim, chip-name and undim callees match the freeze sequence used by the sibling dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly has the same shape as sub_80E71E4: it loads oBattleObject_CurAction, indexes a
-    four-word table at off_80E7294, and calls the entry with bx r1.'
+  detail: 'The assembly has the same shape as sub_80E71E4: it loads oBattleObject_CurAction, indexes a four-word
+    table at off_80E7294, and calls the entry with bx r1.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7280' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table differs from sub_80E71E4 only in its third entry, which is sub_80E72A4 instead of
-    battle_updateSpawnLinkedType14. sub_80E72A4 is a phase dispatcher indexed by CurPhase, which matches
-    the variant wording.
+  detail: The table differs from sub_80E71E4 only in its third entry, which is sub_80E72A4 instead of battle_updateSpawnLinkedType14.
+    sub_80E72A4 is a phase dispatcher indexed by CurPhase, which matches the variant wording.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t4_0x5c_80E7260 is a three-state freeze dispatcher that runs this routine in state
-    1, which supports the freeze-state part of the name. That caller is only probable.
+  detail: The caller t4_0x5c_80E7260 is a three-state freeze dispatcher that runs this routine in state 1, which
+    supports the freeze-state part of the name. That caller is only probable.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchFreezeStateVariant_80E7280
-  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 18; scn_c12_2 18; scn_w4b_r9_c122 1 2 18 19 97 128; scn_w5b_r11_life 1 2 18 96 127
   predictions:
   - when: BattleObject(r5).CurAction in [0, 4, 8, 12]
@@ -99,11 +97,15 @@ changes:
   where: bn6f 2535ce16
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Dispatches the current
-    freeze-state action for a battle object using the same CurAction table pattern as sub_80E71E4, but
-    the third step is sub_80E72A4, a CurPhase dispatcher.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchFreezeStateVariant_80E7280. Dispatches the current freeze-state action
+    for a battle object using the same CurAction table pattern as sub_80E71E4, but the third step is sub_80E72A4,
+    a CurPhase dispatcher.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7280

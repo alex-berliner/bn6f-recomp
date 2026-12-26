@@ -2,40 +2,38 @@ name: t3_0xa2_80D954C
 address: '0x080D954C'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher of a type 3 battle object: CurState 0 runs battle_initCollisionBodyState,
-  4 runs the damage-relay update battle_relayDamageUpdate, and 8 runs object_genericDestroy.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  one battle object. It runs the init, damage-relay update, or destroy routine depending on the object''s
-  current state.
+summary: 'Per-frame state dispatcher of a type 3 battle object: CurState 0 runs battle_initCollisionBodyState, 4
+  runs the damage-relay update battle_relayDamageUpdate, and 8 runs object_genericDestroy.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for one battle
+  object. It runs the init, damage-relay update, or destroy routine depending on the object''s current state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState from the object in r5 and uses it to index a three-entry
-    jump table. Each entry is a different handler, and the function calls the selected one through blx-style
-    dispatch.
+  detail: The function loads oBattleObject_CurState from the object in r5 and uses it to index a three-entry jump
+    table. Each entry is a different handler, and the function calls the selected one through blx-style dispatch.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The three handlers are an init routine that builds a collision body, an update routine that
-    relays HP changes from damage, and a generic destructor. Together they form a spawn, active, and destroy
-    lifecycle. That supports a state machine for a battle object.
+  detail: The three handlers are an init routine that builds a collision body, an update routine that relays HP
+    changes from damage, and a generic destructor. Together they form a spawn, active, and destroy lifecycle. That
+    supports a state machine for a battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xa2_80D954C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording
-    a palette count. That does not match battle object logic, so the caller link is weak.
+  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording a palette
+    count. That does not match battle object logic, so the caller link is weak.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xa2_80D954C
-  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 3 26 129 154; beastsp_r6 1 3 18; scn_battles1_virus2 1 2 78 101
   predictions:
   - when: BattleObject(r5).CurState in [0, 4, 8]
@@ -53,8 +51,8 @@ evidence:
       == 0
     round: 3
 open_questions:
-- The only caller does not clearly relate to battle objects. It is not known which object type uses this
-  dispatcher or what calls it from battle logic. The 0xa2 label is also not explained.
+- The only caller does not clearly relate to battle objects. It is not known which object type uses this dispatcher
+  or what calls it from battle logic. The 0xa2 label is also not explained.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,8 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for one battle object. It runs the init, damage-relay update,
-    or destroy routine depending on the object''s current state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for one battle object. It runs the init, damage-relay update, or destroy routine
+    depending on the object''s current state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,68 +2,65 @@ name: chatbox_reqBBS_80404C0
 address: '0x080404C0'
 kind: function
 status: confirmed
-summary: Opens the chatbox for the script numbered r1 in the text archive at r0. It clears the chatbox
-  state (keeping the four text parameter words), makes it visible, points the text cursor at that script,
-  sets the window, icon, cursor and mugshot positions, queues the window tiles, loads the chatbox palette
-  and copies the tile row at r2 into a scratch buffer.
-details: 'The summary before the check on recorded calls (2026-12-25): Opens the chatbox in its BBS layout.
-  It clears the chatbox state (keeping four words at 0x4C-0x58), selects a script from the script array,
-  sets the text and cursor positions, queues the window tiles and palette, and copies a tile row buffer.
+summary: Opens the chatbox for the script numbered r1 in the text archive at r0. It clears the chatbox state (keeping
+  the four text parameter words), makes it visible, points the text cursor at that script, sets the window, icon,
+  cursor and mugshot positions, queues the window tiles, loads the chatbox palette and copies the tile row at r2
+  into a scratch buffer.
+details: 'The summary before the check on recorded calls (2026-12-25): Opens the chatbox in its BBS layout. It clears
+  the chatbox state (keeping four words at 0x4C-0x58), selects a script from the script array, sets the text and
+  cursor positions, queues the window tiles and palette, and copies a tile row buffer.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: in its BBS layout; the copied
-  tile row is 0x20 bytes.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: in its BBS layout; the copied tile row
+  is 0x20 bytes.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It zeroes the 0x230-byte chatbox struct with ZeroFillByWord, then stores a script pointer and
-    cursor from the script array. It sets the script flags, copies 8 halfwords into the row buffer at
-    offset 0x68, and sets text, cursor and tile geometry fields. Finally it queues the window tile and
-    palette transfers.
+  detail: It zeroes the 0x230-byte chatbox struct with ZeroFillByWord, then stores a script pointer and cursor from
+    the script array. It sets the script flags, copies 8 halfwords into the row buffer at offset 0x68, and sets
+    text, cursor and tile geometry fields. Finally it queues the window tile and palette transfers.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: All five callers are reqBBS-named functions, which fits a request handler that opens the BBS
-    chatbox. The readable C comment describes the same behaviour as the assembly.
+  detail: All five callers are reqBBS-named functions, which fits a request handler that opens the BBS chatbox.
+    The readable C comment describes the same behaviour as the assembly.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_reqBBS_80404C0' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_reqBBS_80404C0' bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/chatbox.s, bn6f/asm/reqBBS.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_reqBBS_80404C0
-  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
-    then: after(Chatbox.Visible) == 1 and after(Chatbox.TextScriptPtr) == r0 and after(Chatbox.TextScriptIdx)
-      == (r1 & 0xff) and after(Chatbox.SavedScriptIdx) == (r1 & 0xff)
+    then: after(Chatbox.Visible) == 1 and after(Chatbox.TextScriptPtr) == r0 and after(Chatbox.TextScriptIdx) ==
+      (r1 & 0xff) and after(Chatbox.SavedScriptIdx) == (r1 & 0xff)
     round: 2
   - when: '1'
     then: any_arg(ZeroFillByWord, 1, 0x230) and unchanged(Chatbox.TextParam1, Chatbox.TextParam2, Chatbox.TextParam3,
       Chatbox.TextParam4)
     round: 2
   - when: '1'
-    then: after(Chatbox.TextScriptCursorPtr) == r0 + u16(r0 + 2 * r1) and after(Chatbox.CurrTextScriptPtr)
-      == r0 + u16(r0 + 2 * r1)
+    then: after(Chatbox.TextScriptCursorPtr) == r0 + u16(r0 + 2 * r1) and after(Chatbox.CurrTextScriptPtr) == r0
+      + u16(r0 + 2 * r1)
     round: 2
   - when: '1'
     then: after(Chatbox.WindowTileY) == 12 and after(Chatbox.WindowTileWidth) == 30 and after(Chatbox.WindowTileHeight)
       == 8
     round: 2
   - when: '1'
-    then: after(Chatbox.IconX) == 0xE2 and after(Chatbox.CursorX) == 0x8D and after(Chatbox.CursorY) ==
-      0x6C and after(Chatbox.MugshotX) == 0x19 and after(Chatbox.MugshotY) == 0x80
+    then: after(Chatbox.IconX) == 0xE2 and after(Chatbox.CursorX) == 0x8D and after(Chatbox.CursorY) == 0x6C and
+      after(Chatbox.MugshotX) == 0x19 and after(Chatbox.MugshotY) == 0x80
     round: 2
   - when: '1'
     then: any_arg(QueueEightWordAlignedGFXTransfer, 0, chatboxWindowTiles_86BEB20) and any_arg(QueueEightWordAlignedGFXTransfer,
@@ -77,8 +74,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the BBS layout looks like on screen, what the script index selects, and what the fields at 0x1A-0x1F
-  and 0x84-0x88 control.
+- What the BBS layout looks like on screen, what the script index selects, and what the fields at 0x1A-0x1F and
+  0x84-0x88 control.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,9 +84,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Opens the chatbox in its BBS layout. It clears the chatbox state (keeping four words
-    at 0x4C-0x58), selects a script from the script array, sets the text and cursor positions, queues
-    the window tiles and palette, and copies a tile row buffer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Opens the chatbox in its BBS layout. It clears the chatbox state (keeping four words at 0x4C-0x58), selects
+    a script from the script array, sets the text and cursor positions, queues the window tiles and palette, and
+    copies a tile row buffer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

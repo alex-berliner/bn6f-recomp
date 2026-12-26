@@ -2,52 +2,49 @@ name: ai_beginTempAttack
 address: '0x080EE57C'
 kind: function
 status: confirmed
-summary: 'Enemy AI attack-start step: plays animation 0xA, sets the default counter time, spawns a temp
-  attack object (r4 = 0x2B) tied to the AI data''s TempAttackObjectPtr slot, and sets object flag 0x400000.
-  It then sets the attack variables'' StepTimer to 1 and HitElement to 4, advancing the attack to its
-  next step.'
+summary: 'Enemy AI attack-start step: plays animation 0xA, sets the default counter time, spawns a temp attack object
+  (r4 = 0x2B) tied to the AI data''s TempAttackObjectPtr slot, and sets object flag 0x400000. It then sets the attack
+  variables'' StepTimer to 1 and HitElement to 4, advancing the attack to its next step.'
 interface: (r0 unused/a1 = battle object in r5 convention) -> void; no meaningful return
-details: 'Called with the battle object in r5 (thumb calling quirk). It starts animation 0xA on the object,
-  resets its counter timer to the default 0x10 frames, then loads the object''s AIDataPtr, offsets it
-  by 0x68, and spawns a type-1 subtype-5 temp attack object, storing the spawned pointer at aiData+0x68.
-  It then ORs bit 22 (1<<22) into the object''s ObjectFlags1, and writes stepTimer=1 and hitElement=4
-  into the AI attack-vars struct that begins at aiData+0x68. This reads as the first step of an AI attack
-  routine that runs while a spawned attack object does its work.
+details: 'Called with the battle object in r5 (thumb calling quirk). It starts animation 0xA on the object, resets
+  its counter timer to the default 0x10 frames, then loads the object''s AIDataPtr, offsets it by 0x68, and spawns
+  a type-1 subtype-5 temp attack object, storing the spawned pointer at aiData+0x68. It then ORs bit 22 (1<<22)
+  into the object''s ObjectFlags1, and writes stepTimer=1 and hitElement=4 into the AI attack-vars struct that begins
+  at aiData+0x68. This reads as the first step of an AI attack routine that runs while a spawned attack object does
+  its work.
 
 
-  The summary before the check on recorded calls (2026-12-25): Enemy AI attack-start step: plays animation
-  0xA, resets the counter timer, spawns a linked temp attack object, and primes its attack variables.
+  The summary before the check on recorded calls (2026-12-25): Enemy AI attack-start step: plays animation 0xA,
+  resets the counter timer, spawns a linked temp attack object, and primes its attack variables.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_setAnimation with r0=0xA then object_setDefaultCounterTime set the enemy's pose and
-    counter timer (asm lines 3-5); ldr r7,[r5,oBattleObject_AIDataPtr]; add r7,#0x68; bl spawn_t1_0x5_tempAttackObject
-    links the spawned attack to aiData+0x68; bl object_setFlag1 with (1<<22) sets an ObjectFlags1 bit
-    on the battle object; strh 1,[r7,oAIAttackVars_StepTimer] and strh 4,[r7,oAIAttackVars_HitElement]
-    prime the attack-vars struct at the same +0x68 base; Callee spawn_t1_0x5_tempAttackObject_80B8E30
-    'spawns a type-1 attack object ... stores the result pointer' matches the r7 store target
+  detail: bl object_setAnimation with r0=0xA then object_setDefaultCounterTime set the enemy's pose and counter
+    timer (asm lines 3-5); ldr r7,[r5,oBattleObject_AIDataPtr]; add r7,#0x68; bl spawn_t1_0x5_tempAttackObject links
+    the spawned attack to aiData+0x68; bl object_setFlag1 with (1<<22) sets an ObjectFlags1 bit on the battle object;
+    strh 1,[r7,oAIAttackVars_StepTimer] and strh 4,[r7,oAIAttackVars_HitElement] prime the attack-vars struct at
+    the same +0x68 base; Callee spawn_t1_0x5_tempAttackObject_80B8E30 'spawns a type-1 attack object ... stores
+    the result pointer' matches the r7 store target
   refs:
   - bn6f/asm/asm31.s:116486
   - 0x0800F2B6 object_setAnimation
   - 0x0800FDB6 object_setDefaultCounterTime
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080EE57C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_beginTempAttack
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_r4_boss1 1; scn_st2_r11_ed 1; scn_st2_r11_gn 1; scn_st_r11_ed 1; scn_st_r11_gs 1; scn_w4p_cs5
-    1
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_r4_boss1 1; scn_st2_r11_ed 1; scn_st2_r11_gn 1; scn_st_r11_ed 1; scn_st_r11_gs 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
     then: any_arg(object_setAnimation, 0, 0xA)
@@ -56,8 +53,8 @@ evidence:
     then: calls(object_setDefaultCounterTime) == 1
     round: 2
   - when: '1'
-    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
-      4) == 0x2B
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30, 4) ==
+      0x2B
     round: 2
   - when: '1'
     then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 7) == BattleObject(r5).AIDataPtr + 0x68
@@ -89,10 +86,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Enemy AI attack-start step: plays animation 0xA, resets the counter timer, spawns a linked
-    temp attack object, and primes its attack variables.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Enemy AI attack-start step: plays animation 0xA, resets the counter timer, spawns a linked temp attack
+    object, and primes its attack variables.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE57C

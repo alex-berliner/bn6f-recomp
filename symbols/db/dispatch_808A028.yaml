@@ -2,74 +2,72 @@ name: dispatch_808A028
 address: '0x0808A028'
 kind: function
 status: confirmed
-summary: 'Cutscene object state dispatcher: the state byte at offset 0 of the object in r5 selects a handler
-  (0 aims at the overworld player, 1 ticks a step and countdown, 2 restores the player to normal). Handlers
-  0 and 1 get the object''s data pointer (offset 4) in r7 and the overworld player object pointer in r6,
-  and the function returns with the flags set from their result.'
-details: 'The summary before the check on recorded calls (2026-12-25): Runs the state handler for the
-  object''s current state, taken from the byte at offset 0, using the table off_808A048. It passes the
-  object''s data pointer (offset 4) in r7 and the pointer at [[toolkit + 0x3C] + 0x18] in r6, then returns
-  the handler''s result as flags.
+summary: 'Cutscene object state dispatcher: the state byte at offset 0 of the object in r5 selects a handler (0
+  aims at the overworld player, 1 ticks a step and countdown, 2 restores the player to normal). Handlers 0 and 1
+  get the object''s data pointer (offset 4) in r7 and the overworld player object pointer in r6, and the function
+  returns with the flags set from their result.'
+details: 'The summary before the check on recorded calls (2026-12-25): Runs the state handler for the object''s
+  current state, taken from the byte at offset 0, using the table off_808A048. It passes the object''s data pointer
+  (offset 4) in r7 and the pointer at [[toolkit + 0x3C] + 0x18] in r6, then returns the handler''s result as flags.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the data pointer in r7 and
-  player pointer in r6 for handler 2; the flags being set from the result of handler 2.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the data pointer in r7 and player pointer
+  in r6 for handler 2; the flags being set from the result of handler 2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function is structurally the same as dispatch_8089E90. It reads the object data pointer
-    from [r5, #4], the toolkit pointer chain at 0x3C and 0x18, and calls the handler chosen by the object''s
-    state byte from off_808A048.'
+  detail: 'The function is structurally the same as dispatch_8089E90. It reads the object data pointer from [r5,
+    #4], the toolkit pointer chain at 0x3C and 0x18, and calls the handler chosen by the object''s state byte from
+    off_808A048.'
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8089FD8 is the only listed caller. Its proposed name describes a second overworld cutscene
-    script for the same trigger box as the first one. This suggests the same cutscene system, but the
-    context does not show it directly.
+  detail: byte_8089FD8 is the only listed caller. Its proposed name describes a second overworld cutscene script
+    for the same trigger box as the first one. This suggests the same cutscene system, but the context does not
+    show it directly.
   refs:
   - cport/src/game/dat23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_808A028' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table is named off_808A048, not cutscene handlers, so the link to cutscenes rests only on
-    the caller and the shared pattern with dispatch_8089E90.
+  detail: The table is named off_808A048, not cutscene handlers, so the link to cutscenes rests only on the caller
+    and the shared pattern with dispatch_8089E90.
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly loads r7 from [r5, #4], loads r6 from [[r10, #0x3c], #0x18], reads the state byte
-    at [r5, #0], and indexes off_808A048 with the state shifted left by 2. The readable C does the same
-    steps in the same order.'
+  detail: 'The assembly loads r7 from [r5, #4], loads r6 from [[r10, #0x3c], #0x18], reads the state byte at [r5,
+    #0], and indexes off_808A048 with the state shifted left by 2. The readable C does the same steps in the same
+    order.'
   refs:
   - cport/src/game/dat23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_808A028' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The code calls the handler through mov lr, pc and bx r0, then runs tst r0, r0 and pops r4-r7.
-    The C wrapper restores r4-r7 after the call, which matches the pop.
+  detail: The code calls the handler through mov lr, pc and bx r0, then runs tst r0, r0 and pops r4-r7. The C wrapper
+    restores r4-r7 after the call, which matches the pop.
   refs:
   - cport/src/game/dat23.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only referrer is owBeastSpEncounterCutsceneTwo_8089FD8, a probable entry. It does not show
-    much about the dispatcher's role, so it gives only weak support.
+  detail: The only referrer is owBeastSpEncounterCutsceneTwo_8089FD8, a probable entry. It does not show much about
+    the dispatcher's role, so it gives only weak support.
   refs:
   - cport/src/game/dat23.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check dispatch_808A028
-  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 130 131 269
   predictions:
   - when: '1'
@@ -101,8 +99,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/dat23.c
 open_questions:
-- Whether off_808A048 holds cutscene controller states or another kind of object state. The handler contents
-  are not shown.
+- Whether off_808A048 holds cutscene controller states or another kind of object state. The handler contents are
+  not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -119,9 +117,13 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs the state handler for the object''s current state, taken from the byte at offset
-    0, using the table off_808A048. It passes the object''s data pointer (offset 4) in r7 and the pointer
-    at [[toolkit + 0x3C] + 0x18] in r6, then returns the handler''s result as flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs the state handler for the object''s current state, taken from the byte at offset 0, using the table
+    off_808A048. It passes the object''s data pointer (offset 4) in r7 and the pointer at [[toolkit + 0x3C] + 0x18]
+    in r6, then returns the handler''s result as flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -4,46 +4,44 @@ kind: function
 previous_names:
 - sub_80116AE
 status: confirmed
-summary: 'Sets up a battle object''s AI attack and starts it: stores r0 in AttackBoost2, r1 in AttackDuration
-  and r2 in AttackVariant of the AI attack variables, clears their target object pointer, calls object_setAttack4
-  with 0x10 and runs one step of the AI attack state machine at once.'
-interface: (r0 = byte to Unk_0c, r1 = u16 to Unk_18, r2 = byte to Unk_03, r5 = BattleObject*, r10 = toolkit)
-  -> r0 = original r0 ; side effects writes AIAttackVars at AIDataPtr + 0xa0, then sets object AttackVar[4]
-  = 0x10 and runs one step of the AI attack state machine
-details: "Resolves r4 = [r5 + oBattleObject_AIDataPtr] (the AIData block belonging to object r5).\n  Computes\
-  \ r7 = r4 + 0xa0, i.e. the start of AttackVars (oAIData+0xa0 == oAIAttackVars).\n  Stores the caller's\
-  \ r0 (byte) at AttackVars+0x0c (Unk_0c), r1 (halfword) at AttackVars+0x18 (Unk_18), r2 (byte) at AttackVars+0x03\
-  \ (Unk_03); also clears the 32-bit field at AttackVars+0x2c (Unk_2c) to 0.\n  Then sets r0 = 0x10 and\
-  \ calls object_setAttack4, which writes 0x10 into BattleObject's AttackVar[4] (the sub-state of the\
-  \ AI attack action).\n  Finally invokes aiAttack_stepStateMachine_80EB04C to run the AI attack state\
-  \ machine once with the just-initialized vars.\n  The \"never reached\" tail writes AttackVar[4] = 0x3f\
-  \ and calls sub_80EB234 — that path is dead in normal flow.\n  Many callers (sub_802D3CA, sub_80EB502,\
-  \ sub_80EBEB2, sub_80EC490, sub_80EC67E, sub_80ED7A2, playerAI_sub_80F0354) all stash r5 (BattleObject*)\
-  \ and r10 (toolkit) across a call; they only ever pass r0∈{1..4}, r1=4, r2=0/2, r3=0xffff (r0 seems\
-  \ to be an AI action enum, r1 a param, r2 an arg for Unk_03).\n\nThe summary before the check on recorded\
-  \ calls (2026-12-25): Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object's\
-  \ AttackVar[4] to 0x10, and immediately steps the AI attack state machine.\n"
+summary: 'Sets up a battle object''s AI attack and starts it: stores r0 in AttackBoost2, r1 in AttackDuration and
+  r2 in AttackVariant of the AI attack variables, clears their target object pointer, calls object_setAttack4 with
+  0x10 and runs one step of the AI attack state machine at once.'
+interface: (r0 = byte to Unk_0c, r1 = u16 to Unk_18, r2 = byte to Unk_03, r5 = BattleObject*, r10 = toolkit) ->
+  r0 = original r0 ; side effects writes AIAttackVars at AIDataPtr + 0xa0, then sets object AttackVar[4] = 0x10
+  and runs one step of the AI attack state machine
+details: "Resolves r4 = [r5 + oBattleObject_AIDataPtr] (the AIData block belonging to object r5).\n  Computes r7\
+  \ = r4 + 0xa0, i.e. the start of AttackVars (oAIData+0xa0 == oAIAttackVars).\n  Stores the caller's r0 (byte)\
+  \ at AttackVars+0x0c (Unk_0c), r1 (halfword) at AttackVars+0x18 (Unk_18), r2 (byte) at AttackVars+0x03 (Unk_03);\
+  \ also clears the 32-bit field at AttackVars+0x2c (Unk_2c) to 0.\n  Then sets r0 = 0x10 and calls object_setAttack4,\
+  \ which writes 0x10 into BattleObject's AttackVar[4] (the sub-state of the AI attack action).\n  Finally invokes\
+  \ aiAttack_stepStateMachine_80EB04C to run the AI attack state machine once with the just-initialized vars.\n\
+  \  The \"never reached\" tail writes AttackVar[4] = 0x3f and calls sub_80EB234 — that path is dead in normal flow.\n\
+  \  Many callers (sub_802D3CA, sub_80EB502, sub_80EBEB2, sub_80EC490, sub_80EC67E, sub_80ED7A2, playerAI_sub_80F0354)\
+  \ all stash r5 (BattleObject*) and r10 (toolkit) across a call; they only ever pass r0∈{1..4}, r1=4, r2=0/2, r3=0xffff\
+  \ (r0 seems to be an AI action enum, r1 a param, r2 an arg for Unk_03).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object's AttackVar[4]\
+  \ to 0x10, and immediately steps the AI attack state machine.\n"
 evidence:
 - method: assembly-reading
   date: '2026-12-06'
-  detail: 'The three instructions after pop {r4,r7,pc} (mov r0, #0x3f; bl object_setAttack4; bl sub_80EB234)
-    are dead: no label, branch or ROM word reaches 0x080116CC. sub_80EB234 and its table off_80EB248 are
-    excluded (5, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
+  detail: 'The three instructions after pop {r4,r7,pc} (mov r0, #0x3f; bl object_setAttack4; bl sub_80EB234) are
+    dead: no label, branch or ROM word reaches 0x080116CC. sub_80EB234 and its table off_80EB248 are excluded (5,
+    docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
   refs:
   - symbols/coverage-exclude.tsv
   reproduce: python3 tools/rom_refs.py 0x080116CC
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r4, [r5,#oBattleObject_AIDataPtr]` at 0x80116B2 loads the AIData pointer stored on the
-    battle object. - `mov r7, #0xa0` then `add r7, r7, r4` matches AIData''s AttackVars offset 0xa0 (struct
-    shows `u8_arr AttackVars, 0x50 // loc=0xa0`). - `strb r0, [r7,#0xc]` / `strh r1, [r7,#0x18]` / `strb
-    r2, [r7,#3]` / `str r0(=0), [r7,#0x2c]` exactly match the corresponding AIAttackVars field offsets
-    (Unk_0c=0xc, Unk_18=0x18, Unk_03=0x3, Unk_2c=0x2c — the latter noted as "also size 4"). - `mov r0,
-    #0x10; bl object_setAttack4` sets the per-object attack-vars[4] slot to 0x10, the standard slot used
-    by aiAttack_stepStateMachine_80EB04C''s state table. - The five captured call snapshots all show r0∈{1,2,4},
-    r1=4, r2=0, r3=0xffff with consistent lr=0x080f0551 (playerAI) — i.e. the function is invoked identically
-    from many AI dispatch sites. - LR=0x080f0551 lives inside playerAI_sub_80F0354 (player AI dispatcher),
-    confirming this is on the AI-attack path.'
+  detail: '- `ldr r4, [r5,#oBattleObject_AIDataPtr]` at 0x80116B2 loads the AIData pointer stored on the battle
+    object. - `mov r7, #0xa0` then `add r7, r7, r4` matches AIData''s AttackVars offset 0xa0 (struct shows `u8_arr
+    AttackVars, 0x50 // loc=0xa0`). - `strb r0, [r7,#0xc]` / `strh r1, [r7,#0x18]` / `strb r2, [r7,#3]` / `str r0(=0),
+    [r7,#0x2c]` exactly match the corresponding AIAttackVars field offsets (Unk_0c=0xc, Unk_18=0x18, Unk_03=0x3,
+    Unk_2c=0x2c — the latter noted as "also size 4"). - `mov r0, #0x10; bl object_setAttack4` sets the per-object
+    attack-vars[4] slot to 0x10, the standard slot used by aiAttack_stepStateMachine_80EB04C''s state table. - The
+    five captured call snapshots all show r0∈{1,2,4}, r1=4, r2=0, r3=0xffff with consistent lr=0x080f0551 (playerAI)
+    — i.e. the function is invoked identically from many AI dispatch sites. - LR=0x080f0551 lives inside playerAI_sub_80F0354
+    (player AI dispatcher), confirming this is on the AI-attack path.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080116AE
@@ -52,25 +50,23 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^080116ae '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_initVarsAndStart_80116AE
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8
-    1
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
     then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 0x10
@@ -91,11 +87,11 @@ evidence:
     then: calls(aiAttack_stepStateMachine_80EB04C) == 1
     round: 2
 open_questions:
-- 'Exact meaning of the values written: r0 to AttackVars.Unk_0c, r1 to Unk_18, r2 to Unk_03 — none of
-  these fields are documented, so the action enum being passed through r0 is unknown. Settling it would
-  need either a documented AIAttackVars spec or tracing what the state machine does with each combo.'
-- Why the dead tail writes AttackVar[4]=0x3f and calls sub_80EB234 — could be a leftover from a refactor;
-  not reachable from any observed caller in the captures.
+- 'Exact meaning of the values written: r0 to AttackVars.Unk_0c, r1 to Unk_18, r2 to Unk_03 — none of these fields
+  are documented, so the action enum being passed through r0 is unknown. Settling it would need either a documented
+  AIAttackVars spec or tracing what the state machine does with each combo.'
+- Why the dead tail writes AttackVar[4]=0x3f and calls sub_80EB234 — could be a leftover from a refactor; not reachable
+  from any observed caller in the captures.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -108,8 +104,12 @@ changes:
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object''s AttackVar[4]
-    to 0x10, and immediately steps the AI attack state machine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object''s AttackVar[4] to 0x10,
+    and immediately steps the AI attack state machine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

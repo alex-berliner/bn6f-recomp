@@ -2,69 +2,67 @@ name: aiAttack_spawnObjectAtPackedPanel_8108E10
 address: '0x08108E10'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnObjectAtPackedPanel_8108E10. Spawns an attack''s panel object at
-  a packed panel position: reads the byte at attack vars + 0x34 + r0 (column in the low 3 bits, row in
-  the high nibble) and calls battle_spawnPanelObjectFromSource_80CE6E6 for that panel, passing HitElementFlags,
-  the caller''s r3, r4 = 0 and, in r6, the word at attack vars + 8 (Damage and ExtraDamage).'
-details: 'Earlier reading by a model, judged not quite right: Checks a flag field in the object''s data
-  and, when the low bits are set, spawns a panel object carrying the init flag and damage values.
+summary: 'Proposed name: aiAttack_spawnObjectAtPackedPanel_8108E10. Spawns an attack''s panel object at a packed
+  panel position: reads the byte at attack vars + 0x34 + r0 (column in the low 3 bits, row in the high nibble) and
+  calls battle_spawnPanelObjectFromSource_80CE6E6 for that panel, passing HitElementFlags, the caller''s r3, r4
+  = 0 and, in r6, the word at attack vars + 8 (Damage and ExtraDamage).'
+details: 'Earlier reading by a model, judged not quite right: Checks a flag field in the object''s data and, when
+  the low bits are set, spawns a panel object carrying the init flag and damage values.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnObjectAtPackedPanel_8108E10.
-  Reads the packed panel byte at attack vars + 0x34 + r0 (column in the low 3 bits, row in the high nibble).
-  If the column is not 0, it spawns a panel object there through battle_spawnPanelObjectFromSource_80CE6E6
-  with InitFlag, the caller''s r3, r4 = 0 and Damage.
+  Reads the packed panel byte at attack vars + 0x34 + r0 (column in the low 3 bits, row in the high nibble). If
+  the column is not 0, it spawns a panel object there through battle_spawnPanelObjectFromSource_80CE6E6 with InitFlag,
+  the caller''s r3, r4 = 0 and Damage.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if the column is not
-  0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if the column is not 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte at offset 0x34, keeps its low three bits, and returns early if they are zero.
-    Otherwise it loads InitFlag and Damage and calls battle_spawnPanelObjectFromSource_80CE6E6.
+  detail: It reads a byte at offset 0x34, keeps its low three bits, and returns early if they are zero. Otherwise
+    it loads InitFlag and Damage and calls battle_spawnPanelObjectFromSource_80CE6E6.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_stepVolleyAttack runs the three-volley enemy attack, and the callee is described
-    as spawning a panel object and copying alliance and direction flags.
+  detail: The caller ai_stepVolleyAttack runs the three-volley enemy attack, and the callee is described as spawning
+    a panel object and copying alliance and direction flags.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108E10|aiVolley_spawnPanelObjectWhenSet_8108E10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`add r0, #0x34` and `ldrb r0, [r7,r0]` load the byte; `lsr r1, r0, #4` gives the row and the
-    shift pair keeps the low 3 bits as the column. `tst r0, r0` and `beq` skip the call when the column
-    is 0. Before the call r2 = InitFlag byte, r4 = 0 and r6 = the Damage word; r3 and r5 are passed through
-    unchanged. The caller is ai_stepVolleyAttack, and the callee is described as spawning a type 0x50
-    object on a panel.'
+  detail: '`add r0, #0x34` and `ldrb r0, [r7,r0]` load the byte; `lsr r1, r0, #4` gives the row and the shift pair
+    keeps the low 3 bits as the column. `tst r0, r0` and `beq` skip the call when the column is 0. Before the call
+    r2 = InitFlag byte, r4 = 0 and r6 = the Damage word; r3 and r5 are passed through unchanged. The caller is ai_stepVolleyAttack,
+    and the callee is described as spawning a type 0x50 object on a panel.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The byte is split with lsr #4 for the row and a shift pair by 0x1d for the column. A zero column
-    branches straight to the return.'
+  detail: 'The byte is split with lsr #4 for the row and a shift pair by 0x1d for the column. A zero column branches
+    straight to the return.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108E10' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The call passes column, row, InitFlag in r2, r3 unchanged, r4 = 0 and the Damage word in r6.
-    The readable C shows the same arguments, with r5 as the source object.
+  detail: The call passes column, row, InitFlag in r2, r3 unchanged, r4 = 0 and the Damage word in r6. The readable
+    C shows the same arguments, with r5 as the source object.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnObjectAtPackedPanel_8108E10
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r9 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
   predictions:
   - when: '1'
@@ -110,12 +108,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnObjectAtPackedPanel_8108E10. Reads the packed panel byte
-    at attack vars + 0x34 + r0 (column in the low 3 bits, row in the high nibble). If the column is not
-    0, it spawns a panel object there through battle_spawnPanelObjectFromSource_80CE6E6 with InitFlag,
-    the caller''s r3, r4 = 0 and Damage.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnObjectAtPackedPanel_8108E10. Reads the packed panel byte at attack vars +
+    0x34 + r0 (column in the low 3 bits, row in the high nibble). If the column is not 0, it spawns a panel object
+    there through battle_spawnPanelObjectFromSource_80CE6E6 with InitFlag, the caller''s r3, r4 = 0 and Damage.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108E10

@@ -3095,14 +3095,14 @@ Next sub_800110A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001154 ── */
-/* sub_8001154: push {r4-r7,lr} / pop {r4-r7,pc}. The routine saves r4-r7 and
+/* ── nullsub_8001154 ── */
+/* nullsub_8001154: push {r4-r7,lr} / pop {r4-r7,pc}. The routine saves r4-r7 and
  * restores them unchanged before returning, so there is no work to do here. */
 static void return_keeping_saved_regs(void) {
 }
 
-/* sub_8001154(lr) -> r4-r7 unchanged, returns to caller */
-Next sub_8001154(void) {
+/* nullsub_8001154(lr) -> r4-r7 unchanged, returns to caller */
+Next nullsub_8001154(void) {
     return_keeping_saved_regs();
     RETURN_TO_CALLER();
 }
@@ -5511,8 +5511,8 @@ Next gfx_copy32ByteBlock_8001D64(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8001D86 ── */
-/* sub_8001D86: copy eight words from [r4] to [r5], reversing the byte order within each halfword,
+/* ── gfx_flipTile4bppHorizontal_8001D86 ── */
+/* gfx_flipTile4bppHorizontal_8001D86: copy eight words from [r4] to [r5], reversing the byte order within each halfword,
  * swapping halfwords, then swapping the nibbles within each byte. The original also leaves C clear
  * (the final LSL #4 shifts out bit 28 of a value masked with 0x0F0F0F0F, which is always 0). No
  * permitted macro clears C without also writing V, so C is not cleared here. */
@@ -5544,7 +5544,7 @@ void reorder_eight_words(u32 src, u32 dst) {
     }
 }
 
-Next sub_8001D86(void) {
+Next gfx_flipTile4bppHorizontal_8001D86(void) {
     reorder_eight_words(R4, R5);
     RETURN_TO_CALLER();
 }

@@ -2,69 +2,68 @@ name: battle_aiAttackDispatch_80F87FE
 address: '0x080F87FE'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_aiAttackDispatch_80F87FE. Enemy AI attack step dispatcher: the HitElement
-  byte of the attack variables at r7 selects one of seven steps (0 pick and reserve a panel, 4 commit
-  the move, 8 tick the move timer, 12 highlight target panels, 16 launch the attack, 20 set the step if
-  the scratch value is clear, 24 cooldown) and runs that handler, preserving r7.'
-details: 'Earlier reading by a model, judged not quite right: Runs the current phase handler of an enemy
-  attack by picking a function from a jump table with the attack''s stage byte.
+summary: 'Proposed name: battle_aiAttackDispatch_80F87FE. Enemy AI attack step dispatcher: the HitElement byte of
+  the attack variables at r7 selects one of seven steps (0 pick and reserve a panel, 4 commit the move, 8 tick the
+  move timer, 12 highlight target panels, 16 launch the attack, 20 set the step if the scratch value is clear, 24
+  cooldown) and runs that handler, preserving r7.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current phase handler of an enemy attack
+  by picking a function from a jump table with the attack''s stage byte.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiAttackDispatch_80F87FE.
-  Enemy attack step dispatcher: uses the HitElement byte of the AI attack variables at r7 as a byte offset
-  into the 7-entry handler table off_80F8810, calls that handler, and preserves r7.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiAttackDispatch_80F87FE. Enemy
+  attack step dispatcher: uses the HitElement byte of the AI attack variables at r7 as a byte offset into the 7-entry
+  handler table off_80F8810, calls that handler, and preserves r7.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a byte from the attack variables, indexes a table of seven handler addresses,
-    and calls the selected handler with a call through lr.
+  detail: The function reads a byte from the attack variables, indexes a table of seven handler addresses, and calls
+    the selected handler with a call through lr.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The table holds the attack state handlers ai_attackHighlightTargetPanels, ai_attackLaunch, ai_attackCommitMoveStep,
-    ai_setHitElementIfScratchClear and ai_attackCooldownTick, which are the attack phases named in the
-    context. aiAttack_pickTargetPanelValue_80F82E2 is in the same attack logic and refers to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F87FE|aiAttack_dispatchPhaseHandler_80F87FE'
-    bn6f | grep -v '// symdb:'
+    ai_setHitElementIfScratchClear and ai_attackCooldownTick, which are the attack phases named in the context.
+    aiAttack_pickTargetPanelValue_80F82E2 is in the same attack logic and refers to it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F87FE|aiAttack_dispatchPhaseHandler_80F87FE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The byte is not
-    scaled and no range check is made. off_80F8810 holds seven handlers, from aiAttack_pickAndReservePanel_80F882C
-    to ai_attackCooldownTick. push {r7,lr} and pop {r7,pc} restore r7 after the handler returns.
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The byte is not scaled and
+    no range check is made. off_80F8810 holds seven handlers, from aiAttack_pickAndReservePanel_80F882C to ai_attackCooldownTick.
+    push {r7,lr} and pop {r7,pc} restore r7 after the handler returns.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb of HitElement, then ldr r1,[r1,r0] with no scaling, then bx r1 with lr
-    set. It pushes and pops r7 around the call.
+  detail: The assembly does ldrb of HitElement, then ldr r1,[r1,r0] with no scaling, then bx r1 with lr set. It
+    pushes and pops r7 around the call.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F87FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The seven table targets (all probable) are attack stages such as panel pick, move, highlight,
-    launch and cooldown. This suggests the byte selects the current step, whatever the field is called.
+  detail: The seven table targets (all probable) are attack stages such as panel pick, move, highlight, launch and
+    cooldown. This suggests the byte selects the current step, whatever the field is called.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The one listed referrer, aiAttack_pickTargetPanelValue_80F82E2, only refers to this function.
-    The context does not show a direct call.
+  detail: The one listed referrer, aiAttack_pickTargetPanelValue_80F82E2, only refers to this function. The context
+    does not show a direct call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiAttackDispatch_80F87FE
-  result: 8 predictions held on every call that met their condition (13 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (13 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 5 6 8 9 69 70 85 136 137 157
   predictions:
   - when: '1'
@@ -92,8 +91,8 @@ evidence:
     then: out(r7) == r7
     round: 2
 open_questions:
-- The field is labeled HitElement but is used here as a handler offset. The context does not show whether
-  that label is accurate.
+- The field is labeled HitElement but is used here as a handler offset. The context does not show whether that label
+  is accurate.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -118,11 +117,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_aiAttackDispatch_80F87FE. Enemy attack step dispatcher: uses the
-    HitElement byte of the AI attack variables at r7 as a byte offset into the 7-entry handler table off_80F8810,
-    calls that handler, and preserves r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_aiAttackDispatch_80F87FE. Enemy attack step dispatcher: uses the HitElement byte
+    of the AI attack variables at r7 as a byte offset into the 7-entry handler table off_80F8810, calls that handler,
+    and preserves r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F87FE

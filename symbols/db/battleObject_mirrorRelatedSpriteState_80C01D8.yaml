@@ -2,35 +2,34 @@ name: battleObject_mirrorRelatedSpriteState_80C01D8
 address: '0x080C01D8'
 kind: function
 status: confirmed
-summary: 'Makes a battle object''s sprite mirror the object at RelatedObject1Ptr by copying its visibility
-  flag (Flags mask 0x02), color shader, DirectionFlip (applied as sprite flip) and mosaic/scaling parameters
-  (applied through sprite_setAlpha). It then runs the handler for CurAction: 0 is object_clearDisplayAndAnim,
-  4 is battle_playOneShotAnimState.'
+summary: 'Makes a battle object''s sprite mirror the object at RelatedObject1Ptr by copying its visibility flag
+  (Flags mask 0x02), color shader, DirectionFlip (applied as sprite flip) and mosaic/scaling parameters (applied
+  through sprite_setAlpha). It then runs the handler for CurAction: 0 is object_clearDisplayAndAnim, 4 is battle_playOneShotAnimState.'
 interface: (r5 = battle object, RelatedObject1Ptr set) -> void; r0-r4 clobbered
-details: 'Copies bit 2 of oObjectHeader_Flags and DirectionFlip from the related object, then forwards
-  sprite_getColorShader, sprite_getFinalPalette, obj_getSpriteFlag10AndRenderInfoHigh_8002F3E (to loc_8002F02),
-  the flip (object_getFlip to sprite_setFlip) and sprite_getMosaicScalingParameters (to sprite_setAlpha).
-  Finally calls the handler for CurAction (object_clearDisplayAndAnim, battle_playOneShotAnimState). It
-  is state 1 of t1_0x28_80C0178 (table off_80C018C: battle_setupObjectSpriteEnterUpdate, this, object_freeMemory);
-  battle_setupObjectSpriteEnterUpdate also calls it directly at its end.
+details: 'Copies bit 2 of oObjectHeader_Flags and DirectionFlip from the related object, then forwards sprite_getColorShader,
+  sprite_getFinalPalette, obj_getSpriteFlag10AndRenderInfoHigh_8002F3E (to loc_8002F02), the flip (object_getFlip
+  to sprite_setFlip) and sprite_getMosaicScalingParameters (to sprite_setAlpha). Finally calls the handler for CurAction
+  (object_clearDisplayAndAnim, battle_playOneShotAnimState). It is state 1 of t1_0x28_80C0178 (table off_80C018C:
+  battle_setupObjectSpriteEnterUpdate, this, object_freeMemory); battle_setupObjectSpriteEnterUpdate also calls
+  it directly at its end.
 
 
-  The summary before the check on recorded calls (2026-12-25): Update state of a battle object that mirrors
-  its related object visually: copies visibility flag bit 2, color shader, final palette, mosaic/scale
-  parameters, flip and alpha from RelatedObject1, then runs the action handler.
+  The summary before the check on recorded calls (2026-12-25): Update state of a battle object that mirrors its
+  related object visually: copies visibility flag bit 2, color shader, final palette, mosaic/scale parameters, flip
+  and alpha from RelatedObject1, then runs the action handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: copying the final palette
-  onto this object (only the read from the related object is tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: copying the final palette onto this
+  object (only the read from the related object is tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: ldr r4,[r5,#RelatedObject1Ptr]; flags = (flags & ~2) | (related flags & 2); sprite_getColorShader
-    -> sprite_setColorShader; sprite_getFinalPalette -> sprite_setFinalPalette; bl obj_getSpriteFlag10AndRenderInfoHigh_8002F3E;
-    bl loc_8002F02; DirectionFlip copy; bl object_getFlip; bl sprite_setFlip; bl sprite_getMosaicScalingParameters;
-    bl sprite_setAlpha; ldr r1,[off_80C0234,CurAction]; mov lr,pc; bx r1.
+  detail: ldr r4,[r5,#RelatedObject1Ptr]; flags = (flags & ~2) | (related flags & 2); sprite_getColorShader -> sprite_setColorShader;
+    sprite_getFinalPalette -> sprite_setFinalPalette; bl obj_getSpriteFlag10AndRenderInfoHigh_8002F3E; bl loc_8002F02;
+    DirectionFlip copy; bl object_getFlip; bl sprite_setFlip; bl sprite_getMosaicScalingParameters; bl sprite_setAlpha;
+    ldr r1,[off_80C0234,CurAction]; mov lr,pc; bx r1.
   refs:
   - bn6f/asm/asm31.s:18689
   - bn6f/asm/asm31.s:18654 off_80C018C t1_0x28_80C0178 state table
@@ -44,36 +43,34 @@ evidence:
   result: 080c01d8 22792
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    474091 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). It copies sprite state from a related object into RAM; the copied fields
-    do not reach OAM, VRAM or palette within the window. The entry stays probable. Screenshots were not
-    available in the run directory; the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame 474091 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). It copies
+    sprite state from a related object into RAM; the copied fields do not reach OAM, VRAM or palette within the
+    window. The entry stays probable. Screenshots were not available in the run directory; the verdict rests on
+    the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function battleObject_mirrorRelatedSpriteState_80C01D8 --intervention skip
-    --route beastsp_r2
+  reproduce: ./wf intervene --function battleObject_mirrorRelatedSpriteState_80C01D8 --intervention skip --route
+    beastsp_r2
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_mirrorRelatedSpriteState_80C01D8
-  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 584 585
   predictions:
   - when: BattleObject(r5).CurAction == 4
-    then: after(BattleObject(r5).Flags) & 2 == BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
-      & 2
+    then: after(BattleObject(r5).Flags) & 2 == BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags & 2
     round: 2
   - when: '1'
-    then: arg(sprite_getColorShader, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setColorShader,
-      0) == result(sprite_getColorShader, 0)
+    then: arg(sprite_getColorShader, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setColorShader, 0)
+      == result(sprite_getColorShader, 0)
     round: 2
   - when: BattleObject(r5).CurAction == 4
     then: after(BattleObject(r5).ColorShader) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ColorShader
@@ -107,11 +104,15 @@ changes:
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Update state of a battle object that mirrors its related object visually: copies visibility
-    flag bit 2, color shader, final palette, mosaic/scale parameters, flip and alpha from RelatedObject1,
-    then runs the action handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Update state of a battle object that mirrors its related object visually: copies visibility flag bit 2,
+    color shader, final palette, mosaic/scale parameters, flip and alpha from RelatedObject1, then runs the action
+    handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C01D8

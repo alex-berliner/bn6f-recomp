@@ -2,55 +2,54 @@ name: aiAttack_startTimingAttack_8105828
 address: '0x08105828'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_startTimingAttack_8105828. Starts AI attack 0xD: stores the AI difficulty
-  tier in AttackVariant, zeroes HitElementFlags, sets the panel chooser callback to sub_81064DC, loads
-  attack parameter set 3 and stores the attack timings in AttackDuration, AttackBoost2 and TimerOrCycles.
-  It then targets the opposing player and calls object_setAttack0 with 0xD.'
+summary: 'Proposed name: aiAttack_startTimingAttack_8105828. Starts AI attack 0xD: stores the AI difficulty tier
+  in AttackVariant, zeroes HitElementFlags, sets the panel chooser callback to sub_81064DC, loads attack parameter
+  set 3 and stores the attack timings in AttackDuration, AttackBoost2 and TimerOrCycles. It then targets the opposing
+  player and calls object_setAttack0 with 0xD.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_startTimingAttack_8105828.
-  Starts Falzar attack variant 0xD: stores the AI difficulty tier, clears the init flag, sets the panel
-  chooser callback to sub_81064DC, loads attack parameters with r0=3, reads the attack timings, targets
-  the opposing player, and calls object_setAttack0 with 0xD.
+  Starts Falzar attack variant 0xD: stores the AI difficulty tier, clears the init flag, sets the panel chooser
+  callback to sub_81064DC, loads attack parameters with r0=3, reads the attack timings, targets the opposing player,
+  and calls object_setAttack0 with 0xD.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_81054D8 calls this routine under the same RNG gate as the other Falzar attack starters.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105828|aiAttack_startTimingAttack_8105828'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105828|aiAttack_startTimingAttack_8105828' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads timings with battle_aiGetAttackTimings, sets the panel callback to sub_81064DC+1, and
-    calls object_setAttack0 with id 0xD, the same pattern used by the 0xB and 0xC variants.
+  detail: It loads timings with battle_aiGetAttackTimings, sets the panel callback to sub_81064DC+1, and calls object_setAttack0
+    with id 0xD, the same pattern used by the 0xB and 0xC variants.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function stores battle_getAiDifficultyTier_800FE36 output to AiDifficultyTier, then calls
-    battle_aiLoadAttackParams with r0=3, which matches the parameter load step.
+  detail: The function stores battle_getAiDifficultyTier_800FE36 output to AiDifficultyTier, then calls battle_aiLoadAttackParams
+    with r0=3, which matches the parameter load step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105828' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_aiGetAttackTimings is called and its three results are stored as duration, boost and
-    timer, which matches the claim that it reads the attack timings table.
+  detail: battle_aiGetAttackTimings is called and its three results are stored as duration, boost and timer, which
+    matches the claim that it reads the attack timings table.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_findPlayer is called with the flipped alliance, so the opposing player is the target,
-    and object_setAttack0 is called with 0xD.
+  detail: battle_findPlayer is called with the flipped alliance, so the opposing player is the target, and object_setAttack0
+    is called with 0xD.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The panel chooser callback is sub_81064DC rather than a panel scan. The existing summary does
-    not mention this, but it does not contradict the meaning.
+  detail: The panel chooser callback is sub_81064DC rather than a panel scan. The existing summary does not mention
+    this, but it does not contradict the meaning.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_startTimingAttack_8105828
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bx_dust 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs4 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -69,9 +68,9 @@ evidence:
     then: calls(battle_aiLoadAttackParams) == 1 and arg(battle_aiLoadAttackParams, 0) == 3
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).AttackDuration) == result(battle_aiGetAttackTimings, 0) & 0xFFFF and
-      after(AIAttackVars(r7).AttackBoost2) == result(battle_aiGetAttackTimings, 1) & 0xFF and after(AIAttackVars(r7).TimerOrCycles)
-      == result(battle_aiGetAttackTimings, 2) & 0xFF
+    then: after(AIAttackVars(r7).AttackDuration) == result(battle_aiGetAttackTimings, 0) & 0xFFFF and after(AIAttackVars(r7).AttackBoost2)
+      == result(battle_aiGetAttackTimings, 1) & 0xFF and after(AIAttackVars(r7).TimerOrCycles) == result(battle_aiGetAttackTimings,
+      2) & 0xFF
     round: 2
   - when: '1'
     then: arg(battle_findPlayer, 0) == BattleObject(r5).Alliance ^ 1 and after(AIAttackVars(r7).TargetObjectPtr)
@@ -80,9 +79,9 @@ evidence:
 open_questions:
 - The attack that id 0xD produces, and what sub_81064DC does, are not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''clears
-  the init flag (AttackElement)'': the zero byte is stored to oAIAttackVars_HitElementFlags, and this
-  function does not write AttackElement itself'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''clears the init
+  flag (AttackElement)'': the zero byte is stored to oAIAttackVars_HitElementFlags, and this function does not write
+  AttackElement itself'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -107,12 +106,15 @@ changes:
   where: bn6f 0332261a
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_startTimingAttack_8105828. Starts Falzar attack variant 0xD:
-    stores the AI difficulty tier, clears the init flag, sets the panel chooser callback to sub_81064DC,
-    loads attack parameters with r0=3, reads the attack timings, targets the opposing player, and calls
-    object_setAttack0 with 0xD.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_startTimingAttack_8105828. Starts Falzar attack variant 0xD: stores the AI difficulty
+    tier, clears the init flag, sets the panel chooser callback to sub_81064DC, loads attack parameters with r0=3,
+    reads the attack timings, targets the opposing player, and calls object_setAttack0 with 0xD.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105828

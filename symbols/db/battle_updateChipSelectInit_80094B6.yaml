@@ -4,35 +4,34 @@ kind: function
 previous_names:
 - sub_80094B6
 status: confirmed
-summary: 'Battle-state step that initialises chip selection: on the first visit (byte r5+3 is 0) it sets
-  up the navi display, and on every call it runs battle_initChipSelect_802BD60 and returns its result.
-  When the result is 0 it moves the battle to phase 0x14 and clears the bytes at r5+2 and r5+3.'
-interface: (r5 = BattleStatePtr) -> r0 = battle_initChipSelect_802BD60's return ; writes BattleState_Unk_03
-  (+0xD), Index_01 (+0x1), Unk_02_03 (+0x2)
+summary: 'Battle-state step that initialises chip selection: on the first visit (byte r5+3 is 0) it sets up the
+  navi display, and on every call it runs battle_initChipSelect_802BD60 and returns its result. When the result
+  is 0 it moves the battle to phase 0x14 and clears the bytes at r5+2 and r5+3.'
+interface: (r5 = BattleStatePtr) -> r0 = battle_initChipSelect_802BD60's return ; writes BattleState_Unk_03 (+0xD),
+  Index_01 (+0x1), Unk_02_03 (+0x2)
 details: "Called from a battle update function (lr=0x08009468, per the captured calls); r5 holds the BattleState\
-  \ (toolkit.BattleStatePtr pattern is common).\n  First half: tests BattleState_Unk_03 (offset 0xD) —\
-  \ if zero, queues the PET navi's reward/result display via setupNaviDisplay_802C34E (passes unk_2035260\
-  \ as r0, the battle-state result buffer at +0xD) and marks Unk_03 = 4 so the queueing only happens once.\n\
-  \  Second half: always calls battle_initChipSelect_802BD60. If it returns 0 (init finished), sets BattleState.Index_01\
-  \ = 0x14 (the next battle-phase jump index, \"battle result\") and clears BattleState.Unk_02_03 (offset\
-  \ 0x2..0x3) to 0.\n  Returns via pop {pc}. Behavior is essentially: \"after the battle ends, kick off\
-  \ navi result graphics once, drive chip-select init to completion, and on completion set the phase to\
-  \ result.\"\n  The `Index_01 = 0x14` value matches a battle phase id (chip-select done -> result/next\
-  \ phase), consistent with the function name it calls.\n\nThe summary before the check on recorded calls\
-  \ (2026-12-25): Initialises the battle chip-select screen once per battle result phase and advances\
-  \ to the result screen when the chip-select init returns true.\n\nRead from the code, not shown by the\
-  \ recorded calls tested on 2026-12-25: from unk_2035260; sets that byte to 4.\n"
+  \ (toolkit.BattleStatePtr pattern is common).\n  First half: tests BattleState_Unk_03 (offset 0xD) — if zero,\
+  \ queues the PET navi's reward/result display via setupNaviDisplay_802C34E (passes unk_2035260 as r0, the battle-state\
+  \ result buffer at +0xD) and marks Unk_03 = 4 so the queueing only happens once.\n  Second half: always calls\
+  \ battle_initChipSelect_802BD60. If it returns 0 (init finished), sets BattleState.Index_01 = 0x14 (the next battle-phase\
+  \ jump index, \"battle result\") and clears BattleState.Unk_02_03 (offset 0x2..0x3) to 0.\n  Returns via pop {pc}.\
+  \ Behavior is essentially: \"after the battle ends, kick off navi result graphics once, drive chip-select init\
+  \ to completion, and on completion set the phase to result.\"\n  The `Index_01 = 0x14` value matches a battle\
+  \ phase id (chip-select done -> result/next phase), consistent with the function name it calls.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Initialises the battle chip-select screen once per battle result\
+  \ phase and advances to the result screen when the chip-select init returns true.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: from unk_2035260; sets that byte to 4.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r0, [r5,#oBattleState_Unk_03]` then `tst r0, r0` + `bne loc_80094C8`: guards one-shot
-    init on BattleState+0xD. - `ldr r0, =unk_2035260` / `bl setupNaviDisplay_802C34E`: the callee''s summary
-    says it "copies the 12-byte result record (r0 = unk_2035260, record battle state +0x0D) into eS20364C0…",
-    confirming the battle-state +0xD == result record pointer match. - `mov r0, #4` / `strb r0, [r5,#oBattleState_Unk_03]`:
-    marks init done (0 -> 4). - `bl battle_initChipSelect_802BD60` then `tst r0, r0` + `bne locret_80094D8`:
-    only the false (in-progress) branch falls through to update phase. - `mov r0, #0x14` / `strb r0, [r5,#oBattleState_PhaseIndex]`
-    and `strh r0, [r5,#oBattleState_Unk_02_03]` with x=0: advance Index_01 to 0x14 (result phase) and
-    reset Unk_02_03. - `pop {pc}` (Thumb tail) — caller-saved r4/r5/r6/r7/r10 are in the in/out contract.'
+  detail: '- `ldrb r0, [r5,#oBattleState_Unk_03]` then `tst r0, r0` + `bne loc_80094C8`: guards one-shot init on
+    BattleState+0xD. - `ldr r0, =unk_2035260` / `bl setupNaviDisplay_802C34E`: the callee''s summary says it "copies
+    the 12-byte result record (r0 = unk_2035260, record battle state +0x0D) into eS20364C0…", confirming the battle-state
+    +0xD == result record pointer match. - `mov r0, #4` / `strb r0, [r5,#oBattleState_Unk_03]`: marks init done
+    (0 -> 4). - `bl battle_initChipSelect_802BD60` then `tst r0, r0` + `bne locret_80094D8`: only the false (in-progress)
+    branch falls through to update phase. - `mov r0, #0x14` / `strb r0, [r5,#oBattleState_PhaseIndex]` and `strh
+    r0, [r5,#oBattleState_Unk_02_03]` with x=0: advance Index_01 to 0x14 (result phase) and reset Unk_02_03. - `pop
+    {pc}` (Thumb tail) — caller-saved r4/r5/r6/r7/r10 are in the in/out contract.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080094B6
@@ -41,24 +40,22 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8,
-    story9'
+  detail: 'Executed by: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^080094b6 '' tools/traces/coverage/*.prof
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateChipSelectInit_80094B6
-  result: 6 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 142; beastsp_r5 1 2 146; beastsp_r6 1 2 134; beastsp_r8 1 2 225; scn_w4b_r9_c121
-    1 2; story8 1 2 180
+  result: 6 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 142; beastsp_r5 1 2 146; beastsp_r6 1 2 134; beastsp_r8 1 2 225; scn_w4b_r9_c121 1 2; story8
+    1 2 180
   predictions:
   - when: '1'
     then: calls(battle_initChipSelect_802BD60) == 1
@@ -79,10 +76,9 @@ evidence:
     then: after(u8(r5 + 1)) == u8(r5 + 1)
     round: 2
 open_questions:
-- What Index_01 == 0x14 actually names (likely "battle result phase" by elimination but no symbol confirms
-  it).
-- Whether BattleState+0xD is a flag or holds the result record pointer; the callee summary treats both
-  cases as the +0xD record slot.
+- What Index_01 == 0x14 actually names (likely "battle result phase" by elimination but no symbol confirms it).
+- Whether BattleState+0xD is a flag or holds the result record pointer; the callee summary treats both cases as
+  the +0xD record slot.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -95,8 +91,12 @@ changes:
   where: bn6f 6a79e2de
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initialises the battle chip-select screen once per battle result phase and advances to
-    the result screen when the chip-select init returns true.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initialises the battle chip-select screen once per battle result phase and advances to the result screen
+    when the chip-select init returns true.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

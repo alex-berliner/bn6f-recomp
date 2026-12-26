@@ -2,59 +2,55 @@ name: rfu_tryInitLink
 address: '0x0813DAC0'
 kind: function
 status: confirmed
-summary: Attempts to start the wireless adapter (RFU) link session with rfu_initLinkSession and, when
-  that returns nonzero, advances the byte at [r5+2] by 4. It then sets the link status byte at 0x200BC55
-  to 0 and returns 0.
-interface: (no args) -> r0 = 0, r1 = base of IWRAM struct at 0x200BC50; side effects on struct bytes 2
-  and 5
-details: 'r5 points to a state struct whose byte at +2 is a retry counter and byte at +5 is a phase/error
-  field. The routine calls rfu_initLinkSession (which also tears down any current link); if it returns
-  nonzero (failure), it adds 4 to the retry counter at [r5,#2]. It then stores 0 into byte 0x200BC55 (offset
-  5 of the 0x200BC50 struct) via sub_813D62C, which also returns the struct base in r1, and exits with
-  r0 = 0. The initial bl to 0x0800027C is a far-call trampoline, not a semantic callee.
+summary: Attempts to start the wireless adapter (RFU) link session with rfu_initLinkSession and, when that returns
+  nonzero, advances the byte at [r5+2] by 4. It then sets the link status byte at 0x200BC55 to 0 and returns 0.
+interface: (no args) -> r0 = 0, r1 = base of IWRAM struct at 0x200BC50; side effects on struct bytes 2 and 5
+details: 'r5 points to a state struct whose byte at +2 is a retry counter and byte at +5 is a phase/error field.
+  The routine calls rfu_initLinkSession (which also tears down any current link); if it returns nonzero (failure),
+  it adds 4 to the retry counter at [r5,#2]. It then stores 0 into byte 0x200BC55 (offset 5 of the 0x200BC50 struct)
+  via sub_813D62C, which also returns the struct base in r1, and exits with r0 = 0. The initial bl to 0x0800027C
+  is a far-call trampoline, not a semantic callee.
 
 
-  The summary before the check on recorded calls (2026-12-25): Attempts to (re)initialize the RFU link
-  session via rfu_initLinkSession; on failure bumps a retry counter at [r5+2] by 4, then writes 0 to byte
-  0x200BC55 via sub_813D62C and returns 0.
+  The summary before the check on recorded calls (2026-12-25): Attempts to (re)initialize the RFU link session via
+  rfu_initLinkSession; on failure bumps a retry counter at [r5+2] by 4, then writes 0 to byte 0x200BC55 via sub_813D62C
+  and returns 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that returns nonzero
-  (the zero case, where [r5+2] is left alone, never occurred).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that returns nonzero (the zero
+  case, where [r5+2] is left alone, never occurred).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl rfu_initLinkSession; tst r0,r0; beq skip — the return value gates the counter update; ldrb
-    r0,[r5,#2]; add r0,#4; strb r0,[r5,#2] — failure path increments a retry counter; mov r0,#0; bl sub_813D62C
-    — zeroes byte 0x200BC55 and fetches the 0x200BC50 struct base; rfu_initLinkSession summary matches:
-    inits adapter work buffer, timer IRQ, resets eLink state for a new session'
+  detail: 'bl rfu_initLinkSession; tst r0,r0; beq skip — the return value gates the counter update; ldrb r0,[r5,#2];
+    add r0,#4; strb r0,[r5,#2] — failure path increments a retry counter; mov r0,#0; bl sub_813D62C — zeroes byte
+    0x200BC55 and fetches the 0x200BC50 struct base; rfu_initLinkSession summary matches: inits adapter work buffer,
+    timer IRQ, resets eLink state for a new session'
   refs:
   - bn6f/asm/asm37_0.s:4686
   - 0x0800027C crt0_start_800027C
   - 0x081465BC rfu_initLinkSession
   - 0x0813D62C sub_813D62C
   reproduce: python3 tools/asmcat.py 0x0813DAC0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The behavior matches: it calls rfu_initLinkSession, increments the retry counter at [r5,#2] by 4
-    on failure, then zeroes a byte via sub_813D62C and returns 0. However, the proposed name ''rfu_initSessionStep''
-    is misleading because the routine does not initialize the RFU session itself (rfu_initLinkSession
-    does) and it isn''t really a ''step'' — it''s more like a one-shot RFU link-start attempt that records
-    a retry on failure. The summary''s claim about ''resets the connection phase byte to 0'' is also imprecise:
-    it stores 0 into byte 0x200BC55 via sub_813D62C, whose role we don''t know is a phase byte.; run wf
-    investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
-    by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The behavior
+    matches: it calls rfu_initLinkSession, increments the retry counter at [r5,#2] by 4 on failure, then zeroes
+    a byte via sub_813D62C and returns 0. However, the proposed name ''rfu_initSessionStep'' is misleading because
+    the routine does not initialize the RFU session itself (rfu_initLinkSession does) and it isn''t really a ''step''
+    — it''s more like a one-shot RFU link-start attempt that records a retry on failure. The summary''s claim about
+    ''resets the connection phase byte to 0'' is also imprecise: it stores 0 into byte 0x200BC55 via sub_813D62C,
+    whose role we don''t know is a phase byte.; run wf investigate investigate-20261018-182231; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check rfu_tryInitLink
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -93,19 +89,18 @@ coverage:
 - story9
 - wander
 open_questions:
-- No callers captured, so the identity of the r5 struct and whether the +2 counter is retries vs. a timer
-  step is unconfirmed
+- No callers captured, so the identity of the r5 struct and whether the +2 counter is retries vs. a timer step is
+  unconfirmed
 - What the bl to 0x0800027C trampoline actually calls
-- 'The behavior matches: it calls rfu_initLinkSession, increments the retry counter at [r5,#2] by 4 on
-  failure, then zeroes a byte via sub_813D62C and returns 0. However, the proposed name ''rfu_initSessionStep''
-  is misleading because the routine does not initialize the RFU session itself (rfu_initLinkSession does)
-  and it isn''t really a ''step'' — it''s more like a one-shot RFU link-start attempt that records a retry
-  on failure. The summary''s claim about ''resets the connection phase byte to 0'' is also imprecise:
-  it stores 0 into byte 0x200BC55 via sub_813D62C, whose role we don''t know is a phase byte.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The status
-  write of 0 (and the return path after it) is not limited to failure. Only the +4 to [r5+2] is conditional
-  (rfu_initLinkSession returning nonzero). Both paths reach loc_813DAD4, which passes r0=0 to rfu_setLinkStatusByte_813D62C
-  and returns.'
+- 'The behavior matches: it calls rfu_initLinkSession, increments the retry counter at [r5,#2] by 4 on failure,
+  then zeroes a byte via sub_813D62C and returns 0. However, the proposed name ''rfu_initSessionStep'' is misleading
+  because the routine does not initialize the RFU session itself (rfu_initLinkSession does) and it isn''t really
+  a ''step'' — it''s more like a one-shot RFU link-start attempt that records a retry on failure. The summary''s
+  claim about ''resets the connection phase byte to 0'' is also imprecise: it stores 0 into byte 0x200BC55 via sub_813D62C,
+  whose role we don''t know is a phase byte.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The status write
+  of 0 (and the return path after it) is not limited to failure. Only the +4 to [r5+2] is conditional (rfu_initLinkSession
+  returning nonzero). Both paths reach loc_813DAD4, which passes r0=0 to rfu_setLinkStatusByte_813D62C and returns.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -122,10 +117,14 @@ changes:
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Attempts to (re)initialize the RFU link session via rfu_initLinkSession; on failure bumps
-    a retry counter at [r5+2] by 4, then writes 0 to byte 0x200BC55 via sub_813D62C and returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Attempts to (re)initialize the RFU link session via rfu_initLinkSession; on failure bumps a retry counter
+    at [r5+2] by 4, then writes 0 to byte 0x200BC55 via sub_813D62C and returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_813DAC0

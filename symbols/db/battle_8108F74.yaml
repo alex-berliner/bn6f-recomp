@@ -3,22 +3,22 @@ address: '0x08108F74'
 kind: function
 previous_names: []
 status: confirmed
-summary: 'Per-frame update of a virus/enemy: applies version changes and collision results, runs the AI
-  through the action table entry off_8109050[AIIndex] (via battle_801B1C4), presents collision data, and
-  saves Z16 in AIData.SavedZ16 unless CurAction is 7.'
-details: 'Body (asm31.s:170486-170594): enemy_applyVersionChange_81095D0, sub_801ABB8, NameID 0x49 and
-  0xA3-0xA8 collision handling, then ldrb AIIndex; lsl r4,#2; actions [off_8109050 + r4] -> battle_801B1C4;
-  hooks [off_81091D0 + r4] bx; object_presentCollisionData; the Z store. off_81090D0 (per-AI data) and
-  off_8109250 are the other two same-indexed tables (used by the callees).
+summary: 'Per-frame update of a virus/enemy: applies version changes and collision results, runs the AI through
+  the action table entry off_8109050[AIIndex] (via battle_801B1C4), presents collision data, and saves Z16 in AIData.SavedZ16
+  unless CurAction is 7.'
+details: 'Body (asm31.s:170486-170594): enemy_applyVersionChange_81095D0, sub_801ABB8, NameID 0x49 and 0xA3-0xA8
+  collision handling, then ldrb AIIndex; lsl r4,#2; actions [off_8109050 + r4] -> battle_801B1C4; hooks [off_81091D0
+  + r4] bx; object_presentCollisionData; the Z store. off_81090D0 (per-AI data) and off_8109250 are the other two
+  same-indexed tables (used by the callees).
 
 
-  The summary before the check on recorded calls (2026-12-25): Virus/enemy per-frame update: special-cases
-  a few NameIDs, then indexes the four AI tables by AIData.AIIndex * 4 — actions off_8109050 (to battle_801B1C4),
-  hooks off_81091D0 (long-call) — and stores the object Z into AIData+0x3C unless CurAction == 7.
+  The summary before the check on recorded calls (2026-12-25): Virus/enemy per-frame update: special-cases a few
+  NameIDs, then indexes the four AI tables by AIData.AIIndex * 4 — actions off_8109050 (to battle_801B1C4), hooks
+  off_81091D0 (long-call) — and stores the object Z into AIData+0x3C unless CurAction == 7.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: gives some NameID groups special
-  hit reactions; and that AI''s hook.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: gives some NameID groups special hit
+  reactions; and that AI''s hook.
 
   '
 evidence:
@@ -30,17 +30,16 @@ evidence:
     off_8109050 load at 170569, off_81091D0 at 170573, and the tables at 170592/170657/170787/170852'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_8108F74
-  result: 6 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 5417; beastsp_r2b 30905 33849; beastsp_r6 32766 35154 41691 42429 57623 62977 67474
-    91972 92821 92822 138534 141841 144283 167512; scn_battles2_virus2 2; scn_st2_r11_ed 1824 4577; scn_st2_r11_gn
-    1115 1240; scn_st_r11_gs 1 3
+  result: 6 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 5417; beastsp_r2b 30905 33849; beastsp_r6 32766 35154 41691 42429 57623 62977 67474 91972 92821
+    92822 138534 141841 144283 167512; scn_battles2_virus2 2; scn_st2_r11_ed 1824 4577; scn_st2_r11_gn 1115 1240;
+    scn_st_r11_gs 1 3
   predictions:
   - when: '1'
     then: calls(battle_801B1C4) == 1 and arg(battle_801B1C4, 0) == u32(off_8109050 + 4 * AIData(BattleObject(r5).AIDataPtr).AIIndex)
@@ -77,9 +76,13 @@ changes:
   where: bn6f 868e75cf
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Virus/enemy per-frame update: special-cases a few NameIDs, then indexes the four AI tables
-    by AIData.AIIndex * 4 — actions off_8109050 (to battle_801B1C4), hooks off_81091D0 (long-call) — and
-    stores the object Z into AIData+0x3C unless CurAction == 7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Virus/enemy per-frame update: special-cases a few NameIDs, then indexes the four AI tables by AIData.AIIndex
+    * 4 — actions off_8109050 (to battle_801B1C4), hooks off_81091D0 (long-call) — and stores the object Z into
+    AIData+0x3C unless CurAction == 7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

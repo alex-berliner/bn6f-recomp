@@ -2,48 +2,46 @@ name: screenFadeWaitStep
 address: '0x08027A90'
 kind: function
 status: confirmed
-summary: 'Per-frame wait step of a state machine: counts up the word at r5+0x40, and on the 16th frame
-  resets it, starts screen fade 4 with speed 0x20 and sets the state halfword at r5+2 to 8.'
+summary: 'Per-frame wait step of a state machine: counts up the word at r5+0x40, and on the 16th frame resets it,
+  starts screen fade 4 with speed 0x20 and sets the state halfword at r5+2 to 8.'
 interface: () -> void; reads/writes state at [r5+0x40] (frame counter) and [r5+2] (next state)
-details: 'Called once per frame for some scene/cutscene object in r5. It increments the 32-bit counter
-  at [r5+0x40]; until it reaches 0x10 it does nothing else. On the 16th frame it clears the counter, calls
-  SetScreenFade(4, 0x20) (fade mode 4, parameter 0x20, presumably a fade-out), and stores 8 into the halfword
-  at [r5+2], which is very likely the object''s state/mode field, moving the scene to its next step.
+details: 'Called once per frame for some scene/cutscene object in r5. It increments the 32-bit counter at [r5+0x40];
+  until it reaches 0x10 it does nothing else. On the 16th frame it clears the counter, calls SetScreenFade(4, 0x20)
+  (fade mode 4, parameter 0x20, presumably a fade-out), and stores 8 into the halfword at [r5+2], which is very
+  likely the object''s state/mode field, moving the scene to its next step.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame tick that counts 16 frames, then
-  starts a screen fade and advances a cutscene state.
+  The summary before the check on recorded calls (2026-12-25): Per-frame tick that counts 16 frames, then starts
+  a screen fade and advances a cutscene state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr/str [r5,#0x40] with cmp #0x10: 16-frame wait counter, reset on expiry (0x08027A94-0x08027AA0);
-    bl SetScreenFade with r0=4, r1=0x20 only after the wait expires (0x08027AA4); strh 8 into [r5,#2]
-    right after the fade call, consistent with a state-field advance (0x08027AA8); recorded execution
-    in beastsp routes: used during a scripted scenario cutscene'
+  detail: 'ldr/str [r5,#0x40] with cmp #0x10: 16-frame wait counter, reset on expiry (0x08027A94-0x08027AA0); bl
+    SetScreenFade with r0=4, r1=0x20 only after the wait expires (0x08027AA4); strh 8 into [r5,#2] right after the
+    fade call, consistent with a state-field advance (0x08027AA8); recorded execution in beastsp routes: used during
+    a scripted scenario cutscene'
   refs:
   - bn6f/asm/asm03_0.s:3140
   - 0x08006270 SetScreenFade
   reproduce: python3 tools/asmcat.py 0x08027A90
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check screenFadeWaitStep
-  result: 4 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 16; beastsp_r5 1 16; beastsp_r6 1 16; scn_r4_boss1 1 16; scn_r4_boss4 1 16; scn_w4b_bxa_dustf3
     1 16
   predictions:
   - when: signed(u32(r5 + 0x40), 32) < 15
-    then: after(u32(r5 + 0x40)) == u32(r5 + 0x40) + 1 and calls(SetScreenFade) == 0 and unchanged(u16(r5
-      + 2))
+    then: after(u32(r5 + 0x40)) == u32(r5 + 0x40) + 1 and calls(SetScreenFade) == 0 and unchanged(u16(r5 + 2))
     round: 2
   - when: u32(r5 + 0x40) == 15
     then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 4 and arg(SetScreenFade, 1) == 0x20
@@ -59,8 +57,7 @@ coverage:
 open_questions:
 - Which state machine owns r5 (structure layout unconfirmed, so field semantics at +2/+0x40 are inferred)
 - Exact meaning of SetScreenFade(4, 0x20) arguments (fade direction/speed)
-- Direct caller not captured, so trigger context within the beastsp script is inferred only from route
-  logs
+- Direct caller not captured, so trigger context within the beastsp script is inferred only from route logs
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -73,10 +70,13 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame tick that counts 16 frames, then starts a screen fade and advances a cutscene
-    state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame tick that counts 16 frames, then starts a screen fade and advances a cutscene state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8027A90

@@ -4,38 +4,36 @@ kind: function
 previous_names:
 - sub_8012EBC
 status: confirmed
-summary: 'Each frame outside time stop, charges the power attack of the object in r5 while its AI holds
-  a power-attack button: the charge counts up to the full charge time, with PwrAtkState 1 from 10 frames
-  and 2 when full. When charging is disallowed, the button, counter and state are cleared.'
+summary: 'Each frame outside time stop, charges the power attack of the object in r5 while its AI holds a power-attack
+  button: the charge counts up to the full charge time, with PwrAtkState 1 from 10 frames and 2 when full. When
+  charging is disallowed, the button, counter and state are cleared.'
 interface: '(r5 = AIDataPtr, r10 = toolkit/BattleStatePtr) -> void ; side effects: mutates AIData PwrAtkButton,
   PwrAtkCurChargeTime, PwrAtkState'
-details: "Reads the AI's AIDataPtr from the battle object at [r5+0x58] (oBattleObject_AIDataPtr).\n  Bails\
-  \ out immediately if battle_isTimeStop returns nonzero (time-stop freezes this).\n  Calls returnBoolIfAIDataFlagsAreSet_8012F3E\
+details: "Reads the AI's AIDataPtr from the battle object at [r5+0x58] (oBattleObject_AIDataPtr).\n  Bails out immediately\
+  \ if battle_isTimeStop returns nonzero (time-stop freezes this).\n  Calls returnBoolIfAIDataFlagsAreSet_8012F3E\
   \ to confirm the AI is currently holding its\n  power-attack button; if not, clears PwrAtkButton/PwrAtkCurChargeTime/PwrAtkState\
   \ to 0 and exits.\n  Otherwise reads the current button id from PwrAtkButton, asks DeterminePowerAttackChargeTime\n\
-  \  for the required charge length r7, then inspects bits in the AI's 0x44 word via\n  GetAIData_Unk_44_Flag.\
-  \ Bit 0x60000 (the A-vs-B button mask) gates which branch runs:\n    - 0x20000 set: button is set to\
-  \ 1; on a transition from 1 or 0 it resets cur/state.\n    - 0x40000 set: button is set to 2; on a transition\
-  \ from 2 or 0 it resets cur/state.\n  Every entry that survives those branches (including the dead-code\
-  \ \"0\" branch) increments\n  PwrAtkCurChargeTime. Once cur >= 10 it writes r3=1 (\"charging\") and\
-  \ once cur >= r7 (full)\n  clamps cur to r7 and writes r3=2 (\"fully charged\"). Finally strb r3 into\
-  \ PwrAtkState and\n  restores r4/r6/r7/lr.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Advances the AI battle object's power-attack (B/A-button) charge timer when not time-stopped and the\
-  \ AI is holding the appropriate button.\n\nRead from the code, not shown by the recorded calls tested\
-  \ on 2026-12-25: with no button held the button, counter and state are cleared; switching buttons restarts\
-  \ the count.\n"
+  \  for the required charge length r7, then inspects bits in the AI's 0x44 word via\n  GetAIData_Unk_44_Flag. Bit\
+  \ 0x60000 (the A-vs-B button mask) gates which branch runs:\n    - 0x20000 set: button is set to 1; on a transition\
+  \ from 1 or 0 it resets cur/state.\n    - 0x40000 set: button is set to 2; on a transition from 2 or 0 it resets\
+  \ cur/state.\n  Every entry that survives those branches (including the dead-code \"0\" branch) increments\n \
+  \ PwrAtkCurChargeTime. Once cur >= 10 it writes r3=1 (\"charging\") and once cur >= r7 (full)\n  clamps cur to\
+  \ r7 and writes r3=2 (\"fully charged\"). Finally strb r3 into PwrAtkState and\n  restores r4/r6/r7/lr.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Advances the AI battle object's power-attack (B/A-button)\
+  \ charge timer when not time-stopped and the AI is holding the appropriate button.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: with no button held the button, counter and state are cleared;\
+  \ switching buttons restarts the count.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- ldr r4, [r5,#oBattleObject_AIDataPtr] then bl battle_isTimeStop; bne locret (asm:00) shows
-    time-stop early-out. - bl returnBoolIfAIDataFlagsAreSet_8012F3E ; beq loc_8012F34 (asm:00) shows the
-    no-button branch that zeroes Button/CurChargeTime/State. - ldrb r0, [r4,#oAIData_PwrAtkButton] ; bl
-    DeterminePowerAttackChargeTime ; mov r7,r0 (asm:00) shows the charge cap is computed from the configured
-    PwrAtkButton. - tst r0, 0x60000 / 0x20000 / 0x40000 with strb r1, [r4,#oAIData_PwrAtkButton] (asm:00)
-    selects button 1 vs 2 from AI flag bits. - add r0,#1 ; strb r0,[r4,#oAIData_PwrAtkCurChargeTime] ;
-    cmp r0,#0xa ; blt ; mov r3,#1 ; cmp r0,r7 ; blt ; strb r7,[r4,#oAIData_PwrAtkCurChargeTime] ; mov
-    r3,#2 (asm:00) matches the "charging then fully charged" two-stage state machine. - Final strb r3,[r4,#oAIData_PwrAtkState]
-    followed by pop {r4,r6,r7,pc} (asm:00) commits state.'
+  detail: '- ldr r4, [r5,#oBattleObject_AIDataPtr] then bl battle_isTimeStop; bne locret (asm:00) shows time-stop
+    early-out. - bl returnBoolIfAIDataFlagsAreSet_8012F3E ; beq loc_8012F34 (asm:00) shows the no-button branch
+    that zeroes Button/CurChargeTime/State. - ldrb r0, [r4,#oAIData_PwrAtkButton] ; bl DeterminePowerAttackChargeTime
+    ; mov r7,r0 (asm:00) shows the charge cap is computed from the configured PwrAtkButton. - tst r0, 0x60000 /
+    0x20000 / 0x40000 with strb r1, [r4,#oAIData_PwrAtkButton] (asm:00) selects button 1 vs 2 from AI flag bits.
+    - add r0,#1 ; strb r0,[r4,#oAIData_PwrAtkCurChargeTime] ; cmp r0,#0xa ; blt ; mov r3,#1 ; cmp r0,r7 ; blt ;
+    strb r7,[r4,#oAIData_PwrAtkCurChargeTime] ; mov r3,#2 (asm:00) matches the "charging then fully charged" two-stage
+    state machine. - Final strb r3,[r4,#oAIData_PwrAtkState] followed by pop {r4,r6,r7,pc} (asm:00) commits state.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08012EBC
@@ -44,25 +42,24 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^08012ebc '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_ai_updatePowerAttackCharge_8012EBC
-  result: 5 predictions held on every call that met their condition (23 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 154 155 163 173; beastsp_r6 387 1144 1145 1153 1193; scn_n_r11_ai3 1 32 59; scn_st_r11_gs
-    1 3; scn_w4b_bxa_dustf3 3 22 47 55 293; scn_w4b_r9_c122 63 64 72 132
+  result: 5 predictions held on every call that met their condition (23 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 154 155 163 173; beastsp_r6 387 1144 1145 1153 1193; scn_n_r11_ai3 1 32 59; scn_st_r11_gs 1
+    3; scn_w4b_bxa_dustf3 3 22 47 55 293; scn_w4b_r9_c122 63 64 72 132
   predictions:
   - when: result(battle_isTimeStop, 0) != 0
     then: stores() == 0 and calls(DeterminePowerAttackChargeTime) == 0
@@ -71,19 +68,17 @@ evidence:
     then: after(AIData(BattleObject(r5).AIDataPtr).PwrAtkButton) == 0 and after(AIData(BattleObject(r5).AIDataPtr).PwrAtkCurChargeTime)
       == 0 and after(AIData(BattleObject(r5).AIDataPtr).PwrAtkState) == 0
     round: 2
-  - when: calls(GetAIData_Unk_44_Flag) == 1 and result(GetAIData_Unk_44_Flag, 0) & u32(dword_8012FAC)
-      == 0
+  - when: calls(GetAIData_Unk_44_Flag) == 1 and result(GetAIData_Unk_44_Flag, 0) & u32(dword_8012FAC) == 0
     then: after(AIData(BattleObject(r5).AIDataPtr).PwrAtkButton) == 0 and after(AIData(BattleObject(r5).AIDataPtr).PwrAtkCurChargeTime)
       == 0 and after(AIData(BattleObject(r5).AIDataPtr).PwrAtkState) == 0
     round: 2
-  - when: after(AIData(BattleObject(r5).AIDataPtr).PwrAtkButton) != 0 and result(battle_isTimeStop, 0)
-      == 0
+  - when: after(AIData(BattleObject(r5).AIDataPtr).PwrAtkButton) != 0 and result(battle_isTimeStop, 0) == 0
     then: after(AIData(BattleObject(r5).AIDataPtr).PwrAtkState) == (0 if after(AIData(BattleObject(r5).AIDataPtr).PwrAtkCurChargeTime)
       < 10 else (2 if after(AIData(BattleObject(r5).AIDataPtr).PwrAtkCurChargeTime) == result(DeterminePowerAttackChargeTime,
       0) & 255 else 1))
     round: 2
-  - when: result(battle_isTimeStop, 0) == 0 and AIData(BattleObject(r5).AIDataPtr).PwrAtkButton != 0 and
-      after(AIData(BattleObject(r5).AIDataPtr).PwrAtkButton) == AIData(BattleObject(r5).AIDataPtr).PwrAtkButton
+  - when: result(battle_isTimeStop, 0) == 0 and AIData(BattleObject(r5).AIDataPtr).PwrAtkButton != 0 and after(AIData(BattleObject(r5).AIDataPtr).PwrAtkButton)
+      == AIData(BattleObject(r5).AIDataPtr).PwrAtkButton
     then: after(AIData(BattleObject(r5).AIDataPtr).PwrAtkCurChargeTime) == min(AIData(BattleObject(r5).AIDataPtr).PwrAtkCurChargeTime
       + 1, result(DeterminePowerAttackChargeTime, 0) & 255)
     round: 2
@@ -105,8 +100,12 @@ changes:
   where: bn6f 4ab63ce3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the AI battle object''s power-attack (B/A-button) charge timer when not time-stopped
-    and the AI is holding the appropriate button.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the AI battle object''s power-attack (B/A-button) charge timer when not time-stopped and the AI
+    is holding the appropriate button.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

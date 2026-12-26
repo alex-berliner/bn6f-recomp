@@ -2,71 +2,68 @@ name: battleObject_initSpriteAndUpdateState_80E3D90
 address: '0x080E3D90'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite
-  from the 4-byte record at 0x80E3D44 + 4*Param1: loads sprite category 0x80 with the record''s bytes
-  0 and 1, loads animation data, disables the shadow, sets the animation to byte 2, the palette to byte
-  3 plus Param3 and the flip from Param2. It then sets object flag 0x02, clears HP, switches the object
-  to the update state (4) and runs its state handler.'
+summary: 'Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite from the
+  4-byte record at 0x80E3D44 + 4*Param1: loads sprite category 0x80 with the record''s bytes 0 and 1, loads animation
+  data, disables the shadow, sets the animation to byte 2, the palette to byte 3 plus Param3 and the flip from Param2.
+  It then sets object flag 0x02, clears HP, switches the object to the update state (4) and runs its state handler.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initSpriteAndUpdateState_80E3D90.
-  Sets up a battle object''s sprite from a 4-byte record in byte_80E3D44 indexed by Param1: loads the
-  sprite, loads animation data, disables the shadow, sets the animation and palette (record base plus
-  Param3), and sets the flip from Param2. It then sets bit 0x02 of the object flags, clears HP, switches
-  the object to the update state and runs its state handler.
+  Sets up a battle object''s sprite from a 4-byte record in byte_80E3D44 indexed by Param1: loads the sprite, loads
+  animation data, disables the shadow, sets the animation and palette (record base plus Param3), and sets the flip
+  from Param2. It then sets bit 0x02 of the object flags, clears HP, switches the object to the update state and
+  runs its state handler.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a table entry from Param1, loads the sprite with sprite_load, sets the animation and
-    palette, applies flip from Param2, sets a flag bit, zeroes HP, and writes CUR_STATE_UPDATE to the
-    current state field before calling battle_objectRunState.
+  detail: It reads a table entry from Param1, loads the sprite with sprite_load, sets the animation and palette,
+    applies flip from Param2, sets a flag bit, zeroes HP, and writes CUR_STATE_UPDATE to the current state field
+    before calling battle_objectRunState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its listed caller t4_0x31_80E3D68 is a per-frame updater for a battle object. The function is
-    a one-time setup that prepares the object before that updater runs, which fits the name.
+  detail: Its listed caller t4_0x31_80E3D68 is a per-frame updater for a battle object. The function is a one-time
+    setup that prepares the object before that updater runs, which fits the name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D90|battleObject_initSpriteAndUpdateState_80E3D90'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly indexes byte_80E3D44 by Param1 shifted left by 2, then reads record bytes 0 and
-    1 as sprite_load arguments, byte 2 as the animation (stored to CurAnim and CurAnimCopy), and byte
-    3 plus Param3 as the palette.
+  detail: The assembly indexes byte_80E3D44 by Param1 shifted left by 2, then reads record bytes 0 and 1 as sprite_load
+    arguments, byte 2 as the animation (stored to CurAnim and CurAnimCopy), and byte 3 plus Param3 as the palette.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3D90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly reads Param2 into r0 for sprite_setFlip, then ORs 2 into the flags byte, clears
-    HP with a halfword store, stores CUR_STATE_UPDATE and calls battle_objectRunState, matching the summary's
-    HP clear and update-state switch.
+  detail: The assembly reads Param2 into r0 for sprite_setFlip, then ORs 2 into the flags byte, clears HP with a
+    halfword store, stores CUR_STATE_UPDATE and calls battle_objectRunState, matching the summary's HP clear and
+    update-state switch.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller t4_0x31_80E3D68 is a per-frame updater that runs the object's state handler, which
-    fits this function being the setup step that hands off to the update state.
+  detail: The caller t4_0x31_80E3D68 is a per-frame updater that runs the object's state handler, which fits this
+    function being the setup step that hands off to the update state.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndUpdateState_80E3D90
-  result: 9 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2; scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
     then: calls(battle_objectRunState) == 1 and after(BattleObject(r5).CurState) == 4
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == u8(0x80E3D44 + 4*BattleObject(r5).Param1)
-      and arg(sprite_load, 2) == u8(0x80E3D44 + 4*BattleObject(r5).Param1 + 1)
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == u8(0x80E3D44 + 4*BattleObject(r5).Param1) and arg(sprite_load,
+      2) == u8(0x80E3D44 + 4*BattleObject(r5).Param1 + 1)
     round: 2
   - when: '1'
     then: calls(sprite_loadAnimationData) >= 2
@@ -112,13 +109,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s
-    sprite from a 4-byte record in byte_80E3D44 indexed by Param1: loads the sprite, loads animation data,
-    disables the shadow, sets the animation and palette (record base plus Param3), and sets the flip from
-    Param2. It then sets bit 0x02 of the object flags, clears HP, switches the object to the update state
-    and runs its state handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initSpriteAndUpdateState_80E3D90. Sets up a battle object''s sprite from a
+    4-byte record in byte_80E3D44 indexed by Param1: loads the sprite, loads animation data, disables the shadow,
+    sets the animation and palette (record base plus Param3), and sets the flip from Param2. It then sets bit 0x02
+    of the object flags, clears HP, switches the object to the update state and runs its state handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E3D90

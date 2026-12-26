@@ -2,59 +2,55 @@ name: object_phaseHighlightPanelBlink
 address: '0x080CFD80'
 kind: function
 status: confirmed
-summary: 'Battle object phase that blinks the highlight of the object''s panel over a 10-frame timer:
-  each tick it counts the timer down and highlights the panel while bit 2 (value 4) of the timer is set.
-  When the timer runs out it sets CurAction to 4 and clears the phase.'
+summary: 'Battle object phase that blinks the highlight of the object''s panel over a 10-frame timer: each tick
+  it counts the timer down and highlights the panel while bit 2 (value 4) of the timer is set. When the timer runs
+  out it sets CurAction to 4 and clears the phase.'
 interface: (r0 = unused? r5 = battle object ptr) -> void; no meaningful return
-details: 'On first entry (PhaseInitialized == 0) it stores a 10-frame timer into oBattleObject_Timer and
-  writes 4 to PhaseInitialized. Each call it decrements the timer; while it is positive, timer bit 3 (every
-  8 frames) triggers object_highlightPanel(r5.PanelX, r5.PanelY), producing a blinking highlight on the
-  panel the object occupies. When the timer reaches 0 it sets oBattleObject_CurAction = 4 and clears CurPhaseAndPhaseInitialized,
-  ending the phase. Uses r5 as the object pointer, so the caller passes the object in r5, not r0.
+details: 'On first entry (PhaseInitialized == 0) it stores a 10-frame timer into oBattleObject_Timer and writes
+  4 to PhaseInitialized. Each call it decrements the timer; while it is positive, timer bit 3 (every 8 frames) triggers
+  object_highlightPanel(r5.PanelX, r5.PanelY), producing a blinking highlight on the panel the object occupies.
+  When the timer reaches 0 it sets oBattleObject_CurAction = 4 and clears CurPhaseAndPhaseInitialized, ending the
+  phase. Uses r5 as the object pointer, so the caller passes the object in r5, not r0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object phase that initializes a
-  10-frame timer and, while the timer is positive and its bit 3 is set, calls object_highlightPanel on
-  the object''s panel to blink it, then ends by setting CurAction=4 and clearing the phase.
+  The summary before the check on recorded calls (2026-12-25): Battle object phase that initializes a 10-frame timer
+  and, while the timer is positive and its bit 3 is set, calls object_highlightPanel on the object''s panel to blink
+  it, then ends by setting CurAction=4 and clearing the phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sets oBattleObject_Timer = 0xA and PhaseInitialized = 4 on first entry; decrements Timer and
-    calls object_highlightPanel(PanelX, PanelY) when timer bit 3 clear (lsr #3; bcc); on timer expiry
-    sets oBattleObject_CurAction = 4 and clears CurPhaseAndPhaseInitialized (phase-end convention); callee
-    object_highlightPanel ''marks the panel an object stands on as highlighted'''
+  detail: 'sets oBattleObject_Timer = 0xA and PhaseInitialized = 4 on first entry; decrements Timer and calls object_highlightPanel(PanelX,
+    PanelY) when timer bit 3 clear (lsr #3; bcc); on timer expiry sets oBattleObject_CurAction = 4 and clears CurPhaseAndPhaseInitialized
+    (phase-end convention); callee object_highlightPanel ''marks the panel an object stands on as highlighted'''
   refs:
   - bn6f/asm/asm31.s:52383
   - 0x0800CBD8 object_highlightPanel
   reproduce: python3 tools/asmcat.py 0x080CFD80
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The function does decrement the timer, only highlights while timer>0 via `lsr r0, r0, #3; bcc`,
-    and ends by writing 4 to CurAction and clearing CurPhaseAndPhaseInitialized at loc_80CFDA0. However,
-    the timer check is `timer & bit 3` (tst via carry from lsr), not ''every 8 frames while positive'';
-    highlights stop once the timer reaches 0. The summary should reflect that, and a prefix like ''object''
-    fits since it operates on an object pointer in r5.; run wf investigate investigate-20261019-030611;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The function
+    does decrement the timer, only highlights while timer>0 via `lsr r0, r0, #3; bcc`, and ends by writing 4 to
+    CurAction and clearing CurPhaseAndPhaseInitialized at loc_80CFDA0. However, the timer check is `timer & bit
+    3` (tst via carry from lsr), not ''every 8 frames while positive''; highlights stop once the timer reaches 0.
+    The summary should reflect that, and a prefix like ''object'' fits since it operates on an object pointer in
+    r5.; run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_phaseHighlightPanelBlink
-  result: 6 predictions held on every call that met their condition (17 different calls from 4 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (17 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_4 1 2 3; scn_c11_5 1 2 3 10; scn_co_r11_own 1 2 3 4 7 10; scn_w4p_cs4 3 4 7 10
   predictions:
   - when: '1'
     then: calls(object_highlightPanel) == ((after(BattleObject(r5).Timer) & 4) != 0)
     round: 2
   - when: calls(object_highlightPanel) > 0
-    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) ==
-      BattleObject(r5).PanelY
+    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) == BattleObject(r5).PanelY
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) == 9 and after(BattleObject(r5).PhaseInitialized) == 4
@@ -72,11 +68,10 @@ evidence:
 open_questions:
 - no caller known, so which object/attack uses this blink phase is unknown
 - what CurAction value 4 means in this object's action table
-- 'The function does decrement the timer, only highlights while timer>0 via `lsr r0, r0, #3; bcc`, and
-  ends by writing 4 to CurAction and clearing CurPhaseAndPhaseInitialized at loc_80CFDA0. However, the
-  timer check is `timer & bit 3` (tst via carry from lsr), not ''every 8 frames while positive''; highlights
-  stop once the timer reaches 0. The summary should reflect that, and a prefix like ''object'' fits since
-  it operates on an object pointer in r5.'
+- 'The function does decrement the timer, only highlights while timer>0 via `lsr r0, r0, #3; bcc`, and ends by writing
+  4 to CurAction and clearing CurPhaseAndPhaseInitialized at loc_80CFDA0. However, the timer check is `timer & bit
+  3` (tst via carry from lsr), not ''every 8 frames while positive''; highlights stop once the timer reaches 0.
+  The summary should reflect that, and a prefix like ''object'' fits since it operates on an object pointer in r5.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -89,11 +84,15 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object phase that initializes a 10-frame timer and, while the timer is positive
-    and its bit 3 is set, calls object_highlightPanel on the object''s panel to blink it, then ends by
-    setting CurAction=4 and clearing the phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object phase that initializes a 10-frame timer and, while the timer is positive and its bit 3 is
+    set, calls object_highlightPanel on the object''s panel to blink it, then ends by setting CurAction=4 and clearing
+    the phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CFD80

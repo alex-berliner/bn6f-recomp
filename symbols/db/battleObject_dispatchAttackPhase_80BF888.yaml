@@ -2,9 +2,9 @@ name: battleObject_dispatchAttackPhase_80BF888
 address: '0x080BF888'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the current phase of a battle
-  object''s attack, chosen by CurPhase: 0 runs battle_spawnTempAttackDelayPhase, 4 runs battle_objectGroundShakeUpdate
-  and 8 runs battle_objectPlayAnimAndDelay.'
+summary: 'Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the current phase of a battle object''s
+  attack, chosen by CurPhase: 0 runs battle_spawnTempAttackDelayPhase, 4 runs battle_objectGroundShakeUpdate and
+  8 runs battle_objectPlayAnimAndDelay.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchAttackPhase_80BF888.
   Runs the handler for the battle object''s current attack phase, chosen from a three-entry table by CurPhase.
 
@@ -12,23 +12,23 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF888(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The code reads CurPhase from the object, indexes the table off_80BF89C with it, and calls the
-    handler through a long call. The table holds three handlers: spawn the temporary attack and delay,
-    shake the ground, and play the animation and wait.'
+  detail: 'The code reads CurPhase from the object, indexes the table off_80BF89C with it, and calls the handler
+    through a long call. The table holds three handlers: spawn the temporary attack and delay, shake the ground,
+    and play the animation and wait.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_objectDispatchAction, which dispatches per-action handlers, and its
-    three callees are the attack phase handlers that make up the attack sequence.
+  detail: It is called from battle_objectDispatchAction, which dispatches per-action handlers, and its three callees
+    are the attack phase handlers that make up the attack sequence.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF888|battleObject_dispatchAttackPhase_80BF888'
@@ -36,14 +36,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchAttackPhase_80BF888
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 31 32 138 139; scn_w4b_r9_c111 1 2 31 32 138 139
   predictions:
   - when: '1'
@@ -74,10 +73,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the handler for the battle
-    object''s current attack phase, chosen from a three-entry table by CurPhase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the handler for the battle object''s current
+    attack phase, chosen from a three-entry table by CurPhase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF888

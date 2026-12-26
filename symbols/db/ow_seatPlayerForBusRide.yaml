@@ -2,34 +2,33 @@ name: ow_seatPlayerForBusRide
 address: '0x0808F990'
 kind: function
 status: confirmed
-summary: Locks player input and swaps the overworld player to the sprite of category 0x18, sprite 0x37.
-  It restarts the player's selected animation on that sprite without a shadow and returns 0.
+summary: Locks player input and swaps the overworld player to the sprite of category 0x18, sprite 0x37. It restarts
+  the player's selected animation on that sprite without a shadow and returns 0.
 interface: () -> r0 = 0; no meaningful flags
-details: 'Locks the overworld player''s InteractionLocked flag, calls sub_809E304, and clears the player''s
-  eStruct2000aa0 Sprite_04 byte at 0x2000AA4. It then reads the game state''s overworld player object
-  pointer and loads sprite ID 0x37 (with parameters 0x80 and 0x18) onto it, sets the sprite''s animation
-  index to the byte at player+0x14 (the player''s current animation, so the seated pose matches facing),
-  loads the animation data, and disables the shadow via sprite_noShadow before a sprite_update. Always
-  returns 0.
+details: 'Locks the overworld player''s InteractionLocked flag, calls sub_809E304, and clears the player''s eStruct2000aa0
+  Sprite_04 byte at 0x2000AA4. It then reads the game state''s overworld player object pointer and loads sprite
+  ID 0x37 (with parameters 0x80 and 0x18) onto it, sets the sprite''s animation index to the byte at player+0x14
+  (the player''s current animation, so the seated pose matches facing), loads the animation data, and disables the
+  shadow via sprite_noShadow before a sprite_update. Always returns 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Part of the bus-boarding sequence: locks
-  player input and swaps the overworld player''s sprite to the seated/riding pose used while the bus moves.
+  The summary before the check on recorded calls (2026-12-25): Part of the bus-boarding sequence: locks player input
+  and swaps the overworld player''s sprite to the seated/riding pose used while the bus moves.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Part of the bus-boarding sequence;
-  seated riding sprite used while the bus moves.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Part of the bus-boarding sequence; seated
+  riding sprite used while the bus moves.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl owPlayer_setInteractionLocked_809e230 then owPlayer_zeroS2000AA0Param0x4_809e312 at the
-    top: player is put into a non-interactive ride state; ldr r5,[r5,#oGameState_OverworldPlayerObjectPtr];
-    mov r0,#0x80; mov r1,#0x18; mov r2,#0x37; bl sprite_load: sprite 0x37 loaded for the ride; ldrb r0,[r5,#0x14];
-    bl sprite_setAnimation: animation index taken from the player object, keeping its facing; bl sprite_noShadow:
-    no ground shadow, consistent with riding inside a bus sprite; Caller busStation_runBusMoveSequence_controller_808F900
-    drives MegaMan into the bus and the ride; this is the boarding/ride-setup step'
+  detail: 'bl owPlayer_setInteractionLocked_809e230 then owPlayer_zeroS2000AA0Param0x4_809e312 at the top: player
+    is put into a non-interactive ride state; ldr r5,[r5,#oGameState_OverworldPlayerObjectPtr]; mov r0,#0x80; mov
+    r1,#0x18; mov r2,#0x37; bl sprite_load: sprite 0x37 loaded for the ride; ldrb r0,[r5,#0x14]; bl sprite_setAnimation:
+    animation index taken from the player object, keeping its facing; bl sprite_noShadow: no ground shadow, consistent
+    with riding inside a bus sprite; Caller busStation_runBusMoveSequence_controller_808F900 drives MegaMan into
+    the bus and the ride; this is the boarding/ride-setup step'
   refs:
   - bn6f/asm/asm25.s:184
   - 0x0808F900 busStation_runBusMoveSequence_controller_808F900
@@ -38,36 +37,34 @@ evidence:
   - 0x0809E312 owPlayer_zeroS2000AA0Param0x4_809e312
   - 0x080026E4 sprite_load
   reproduce: python3 tools/asmcat.py 0x0808F990
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — All details match: interaction lock, sub_809E304 call, zeroing 0x2000AA4, loading sprite 0x37 via
-    sprite_load, setting animation from player+0x14, loadAnimationData, noShadow, sprite_update, return
-    0. However, the prefix ''busStation'' is not in the allowed prefix list; since the function manipulates
-    the overworld player''s sprite for the bus-riding pose, ''ow'' is the correct prefix. The summary
-    and details are accurate.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — All details
+    match: interaction lock, sub_809E304 call, zeroing 0x2000AA4, loading sprite 0x37 via sprite_load, setting animation
+    from player+0x14, loadAnimationData, noShadow, sprite_update, return 0. However, the prefix ''busStation'' is
+    not in the allowed prefix list; since the function manipulates the overworld player''s sprite for the bus-riding
+    pose, ''ow'' is the correct prefix. The summary and details are accurate.; run wf investigate investigate-20261018-155607;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_seatPlayerForBusRide
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x18 and
-      arg(sprite_load, 2) == 0x37
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x18 and arg(sprite_load,
+      2) == 0x37
     round: 2
   - when: '1'
-    then: calls(owPlayer_setInteractionLocked_809e230) == 1 and after(OWPlayerObject.InteractionLocked)
-      != 0
+    then: calls(owPlayer_setInteractionLocked_809e230) == 1 and after(OWPlayerObject.InteractionLocked) != 0
     round: 2
   - when: '1'
-    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == OWPlayerObject.AnimationSelect
-      and calls(sprite_loadAnimationData) == 1
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == OWPlayerObject.AnimationSelect and
+      calls(sprite_loadAnimationData) == 1
     round: 2
   - when: '1'
     then: calls(sprite_noShadow) == 1 and calls(sprite_update) == 1
@@ -78,14 +75,13 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- What sprite 0x37 depicts exactly (seated MegaMan vs. something else) and what the 0x80/0x18 sprite_load
-  parameters mean would need the sprite table or a runtime check
+- What sprite 0x37 depicts exactly (seated MegaMan vs. something else) and what the 0x80/0x18 sprite_load parameters
+  mean would need the sprite table or a runtime check
 - What sub_809E304 does
 - 'All details match: interaction lock, sub_809E304 call, zeroing 0x2000AA4, loading sprite 0x37 via sprite_load,
-  setting animation from player+0x14, loadAnimationData, noShadow, sprite_update, return 0. However, the
-  prefix ''busStation'' is not in the allowed prefix list; since the function manipulates the overworld
-  player''s sprite for the bus-riding pose, ''ow'' is the correct prefix. The summary and details are
-  accurate.'
+  setting animation from player+0x14, loadAnimationData, noShadow, sprite_update, return 0. However, the prefix
+  ''busStation'' is not in the allowed prefix list; since the function manipulates the overworld player''s sprite
+  for the bus-riding pose, ''ow'' is the correct prefix. The summary and details are accurate.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -98,10 +94,14 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Part of the bus-boarding sequence: locks player input and swaps the overworld player''s
-    sprite to the seated/riding pose used while the bus moves.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Part of the bus-boarding sequence: locks player input and swaps the overworld player''s sprite to the seated/riding
+    pose used while the bus moves.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_808F990

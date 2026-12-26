@@ -4,39 +4,37 @@ kind: function
 previous_names:
 - sub_802C810
 status: confirmed
-summary: 'Draws one row of 10 tilemap entries at x=2, y=0xE of the 24-wide tile buffer unk_2034B30. r0
-  picks the row: 0 gives ten copies of tile entry 0x90C4, 1 gives the consecutive entries 0x90BA to 0x90C3.'
+summary: 'Draws one row of 10 tilemap entries at x=2, y=0xE of the 24-wide tile buffer unk_2034B30. r0 picks the
+  row: 0 gives ten copies of tile entry 0x90C4, 1 gives the consecutive entries 0x90BA to 0x90C3.'
 interface: (r0 = animStateIndex 0..1) -> side effects only (writes halfwords into the row buffer via blitTileBlockToRowBuffer_802C4B6;
   returns r0=0xA, callee-saved r5/r6/r7 clobbered across the blit)
-details: "Steps:\n    1. push {r5,lr}; r2 = off_802C82C pointer-table address (loaded via off_802C828\
-  \ then resolved through [r2] -> off_802C82C).\n    2. r2 = [r2 + r0<<2]  -> selects one of two tile-pair\
-  \ blocks (byte_802C834 for index 0, byte_802C848 for index 1) referenced by off_802C82C[0]/off_802C82C[1].\n\
-  \    3. Prepares blit args: r0=2 (x), r1=0xE (y), r3=0xA (width=10 halfwords), r4=1 (height=1 row),\
-  \ and tail-calls blitTileBlockToRowBuffer_802C4B6 to copy 10 halfword tile IDs from the chosen block\
-  \ into the unk_2034B30 row buffer at column 2, row 14.\n    4. pop {r5,pc}; r0 ends up as 0xA from the\
-  \ callee (the 0xA is the height? Actually blit's r3=0xA is width; r0=0xA return matches the callee's\
-  \ documented \"out r2/r5/r6/r7 but r0 we observe from snap exits\" and is the same width value forwarded).\n\
-  \  Tile content:\n    - byte_802C834 (index 0): repeating pattern 0xC4,0x90 for 10 entries (a single\
-  \ tile repeated).\n    - byte_802C848 (index 1): 0xBA..0xC3 paired with 0x90 (a 10-entry gradient/sequence\
-  \ of tile IDs).\n  Caller (battle_pickObjectAnimState_802BF0C) hands either 0 or 1 depending on scripted\
-  \ state at +0xC of the chip-select object or bit-3 of the global frame counter, matching the two-table\
-  \ slot pattern.\n  Struct context: callee writes into unk_2034B30 (24-halfword-wide row buffer) used\
-  \ by the chip-select / battle row tilemap blitter pipeline.\n\nThe summary before the check on recorded\
-  \ calls (2026-12-25): Draws one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30's\
-  \ 24-wide row buffer at x=2,y=0xE for the chip selection screen, picking the block by the caller's anim-state\
-  \ index.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: on the chip selection\
-  \ screen; the animation-state index (what r0 represents).\n"
+details: "Steps:\n    1. push {r5,lr}; r2 = off_802C82C pointer-table address (loaded via off_802C828 then resolved\
+  \ through [r2] -> off_802C82C).\n    2. r2 = [r2 + r0<<2]  -> selects one of two tile-pair blocks (byte_802C834\
+  \ for index 0, byte_802C848 for index 1) referenced by off_802C82C[0]/off_802C82C[1].\n    3. Prepares blit args:\
+  \ r0=2 (x), r1=0xE (y), r3=0xA (width=10 halfwords), r4=1 (height=1 row), and tail-calls blitTileBlockToRowBuffer_802C4B6\
+  \ to copy 10 halfword tile IDs from the chosen block into the unk_2034B30 row buffer at column 2, row 14.\n  \
+  \  4. pop {r5,pc}; r0 ends up as 0xA from the callee (the 0xA is the height? Actually blit's r3=0xA is width;\
+  \ r0=0xA return matches the callee's documented \"out r2/r5/r6/r7 but r0 we observe from snap exits\" and is the\
+  \ same width value forwarded).\n  Tile content:\n    - byte_802C834 (index 0): repeating pattern 0xC4,0x90 for\
+  \ 10 entries (a single tile repeated).\n    - byte_802C848 (index 1): 0xBA..0xC3 paired with 0x90 (a 10-entry\
+  \ gradient/sequence of tile IDs).\n  Caller (battle_pickObjectAnimState_802BF0C) hands either 0 or 1 depending\
+  \ on scripted state at +0xC of the chip-select object or bit-3 of the global frame counter, matching the two-table\
+  \ slot pattern.\n  Struct context: callee writes into unk_2034B30 (24-halfword-wide row buffer) used by the chip-select\
+  \ / battle row tilemap blitter pipeline.\n\nThe summary before the check on recorded calls (2026-12-25): Draws\
+  \ one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30's 24-wide row buffer at x=2,y=0xE\
+  \ for the chip selection screen, picking the block by the caller's anim-state index.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: on the chip selection screen; the animation-state index (what\
+  \ r0 represents).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r5,lr} ... pop {r5,pc}` (push line, pop = pc) makes this a leaf-style helper returning
-    via pc-pop. - `lsl r0, r0, #2; ldr r2, [r2,r0]` (lines 0x802C814..0x802C818) is a word lookup from
-    a 2-entry pointer table indexed by r0. - off_802C828 -> off_802C82C -> {byte_802C834, byte_802C848}
-    confirms two 10-halfword blocks selected by r0. - `mov r0,#2; mov r1,#0xE; mov r3,#0xa; mov r4,#1`
-    matches blitTileBlockToRowBuffer_802C4B6''s documented signature (r0=x, r1=y, r3=width_halfwords,
-    r4=height_rows) and the 24-wide buffer docs. - Captured calls all show entry r0 ∈ {0,1} and exit r0=0xA
-    from the callee, consistent with this being the only thing this function does. - Sole caller battle_pickObjectAnimState_802BF0C
-    corroborates a 2-state anim index.'
+  detail: '- `push {r5,lr} ... pop {r5,pc}` (push line, pop = pc) makes this a leaf-style helper returning via pc-pop.
+    - `lsl r0, r0, #2; ldr r2, [r2,r0]` (lines 0x802C814..0x802C818) is a word lookup from a 2-entry pointer table
+    indexed by r0. - off_802C828 -> off_802C82C -> {byte_802C834, byte_802C848} confirms two 10-halfword blocks
+    selected by r0. - `mov r0,#2; mov r1,#0xE; mov r3,#0xa; mov r4,#1` matches blitTileBlockToRowBuffer_802C4B6''s
+    documented signature (r0=x, r1=y, r3=width_halfwords, r4=height_rows) and the 24-wide buffer docs. - Captured
+    calls all show entry r0 ∈ {0,1} and exit r0=0xA from the callee, consistent with this being the only thing this
+    function does. - Sole caller battle_pickObjectAnimState_802BF0C corroborates a 2-state anim index.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0802C810
@@ -45,48 +43,45 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8,
-    story9'
+  detail: 'Executed by: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0802c810 '' tools/traces/coverage/*.prof
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_drawChipSelectRowTilemapBlock_802C810
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_r9_c121 1
   predictions:
   - when: r0 in [0,1]
-    then: calls(blitTileBlockToRowBuffer_802C4B6) == 1 and arg(blitTileBlockToRowBuffer_802C4B6, 0) ==
-      2 and arg(blitTileBlockToRowBuffer_802C4B6, 1) == 0xE and arg(blitTileBlockToRowBuffer_802C4B6,
-      3) == 10 and arg(blitTileBlockToRowBuffer_802C4B6, 4) == 1
+    then: calls(blitTileBlockToRowBuffer_802C4B6) == 1 and arg(blitTileBlockToRowBuffer_802C4B6, 0) == 2 and arg(blitTileBlockToRowBuffer_802C4B6,
+      1) == 0xE and arg(blitTileBlockToRowBuffer_802C4B6, 3) == 10 and arg(blitTileBlockToRowBuffer_802C4B6, 4)
+      == 1
     round: 2
   - when: r0 == 0
-    then: after(u16(unk_2034B30 + 0x2A4)) == 0x90C4 and after(u16(unk_2034B30 + 0x2AE)) == 0x90C4 and
-      after(u16(unk_2034B30 + 0x2B6)) == 0x90C4
+    then: after(u16(unk_2034B30 + 0x2A4)) == 0x90C4 and after(u16(unk_2034B30 + 0x2AE)) == 0x90C4 and after(u16(unk_2034B30
+      + 0x2B6)) == 0x90C4
     round: 2
   - when: r0 == 1
-    then: after(u16(unk_2034B30 + 0x2A4)) == 0x90BA and after(u16(unk_2034B30 + 0x2AE)) == 0x90BF and
-      after(u16(unk_2034B30 + 0x2B6)) == 0x90C3
+    then: after(u16(unk_2034B30 + 0x2A4)) == 0x90BA and after(u16(unk_2034B30 + 0x2AE)) == 0x90BF and after(u16(unk_2034B30
+      + 0x2B6)) == 0x90C3
     round: 2
   - when: r0 in [0,1]
-    then: stores() <= 20 and unchanged(u16(unk_2034B30 + 0x2A2), u16(unk_2034B30 + 0x2B8), u16(unk_2034B30
-      + 0x2D4))
+    then: stores() <= 20 and unchanged(u16(unk_2034B30 + 0x2A2), u16(unk_2034B30 + 0x2B8), u16(unk_2034B30 + 0x2D4))
     round: 2
 open_questions:
-- The exact in-game meaning of the two tilemap blocks (icon row vs. highlight vs. animate-state glyph).
-  Visual/asset-side confirmation would settle whether byte_802C834 is a "neutral"/rest sprite and byte_802C848
-  is an "active"/animated-state sequence.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''two-row''
-  block: each source block is only 20 bytes (10 halfwords), which is one row of 10 entries, and r4 = 1
-  is passed to the blit'
+- The exact in-game meaning of the two tilemap blocks (icon row vs. highlight vs. animate-state glyph). Visual/asset-side
+  confirmation would settle whether byte_802C834 is a "neutral"/rest sprite and byte_802C848 is an "active"/animated-state
+  sequence.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''two-row'' block:
+  each source block is only 20 bytes (10 halfwords), which is one row of 10 entries, and r4 = 1 is passed to the
+  blit'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -99,9 +94,12 @@ changes:
   where: bn6f 82358707
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30''s
-    24-wide row buffer at x=2,y=0xE for the chip selection screen, picking the block by the caller''s
-    anim-state index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws one of two small tilemap sprite blocks (10 halfword pairs) into unk_2034B30''s 24-wide row buffer
+    at x=2,y=0xE for the chip selection screen, picking the block by the caller''s anim-state index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

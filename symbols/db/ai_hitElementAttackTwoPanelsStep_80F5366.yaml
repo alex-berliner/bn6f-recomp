@@ -2,33 +2,33 @@ name: ai_hitElementAttackTwoPanelsStep_80F5366
 address: '0x080F5366'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366. AI attack step for a two-panel attack:
-  the first call (the byte AttackElement, used as a started marker, is 0) sets the marker to 4 and the
-  animation to 0x14, launches the attack with ai_attackTwoPatternPanels and sets StepTimer to ScratchVar+1.
-  Later calls count StepTimer down and, when it expires, store the halfword 0xC at HitElement, which moves
-  the attack to step 0xC and resets the marker.'
+summary: 'Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366. AI attack step for a two-panel attack: the first
+  call (the byte AttackElement, used as a started marker, is 0) sets the marker to 4 and the animation to 0x14,
+  launches the attack with ai_attackTwoPatternPanels and sets StepTimer to ScratchVar+1. Later calls count StepTimer
+  down and, when it expires, store the halfword 0xC at HitElement, which moves the attack to step 0xC and resets
+  the marker.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366.
-  On the first call it sets the attack element to 4 and the animation to 0x14, calls ai_attackTwoPatternPanels
-  to launch the two-panel attack, and sets StepTimer from ScratchVar plus 1. On later calls it counts
-  the timer down and, when it expires, sets HitElement to 0xC to advance the element state.
+  On the first call it sets the attack element to 4 and the animation to 0x14, calls ai_attackTwoPatternPanels to
+  launch the two-panel attack, and sets StepTimer from ScratchVar plus 1. On later calls it counts the timer down
+  and, when it expires, sets HitElement to 0xC to advance the element state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the animation to 0x14 and calls ai_attackTwoPatternPanels, then loads
-    StepTimer from ScratchVar plus 1.
+  detail: On first entry it sets the animation to 0x14 and calls ai_attackTwoPatternPanels, then loads StepTimer
+    from ScratchVar plus 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee ai_attackTwoPatternPanels picks two attack panels from a pattern table and launches
-    an attack on them, so this step is an attack launch.
+  detail: The callee ai_attackTwoPatternPanels picks two attack panels from a pattern table and launches an attack
+    on them, so this step is an attack launch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5366|ai_hitElementAttackTwoPanelsStep_80F5366'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The countdown branch sets HitElement to 0xC when the timer runs out, which moves the state machine
-    on to the next element step.
+  detail: The countdown branch sets HitElement to 0xC when the timer runs out, which moves the state machine on
+    to the next element step.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The first-call branch sets AttackElement to 4, writes animation 0x14, and then calls ai_attackTwoPatternPanels.
@@ -37,26 +37,26 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the launch, StepTimer is set from ScratchVar plus 1. This is the wait before advancing,
-    and the callee is probably where ScratchVar is set, though the context does not show that.
+  detail: After the launch, StepTimer is set from ScratchVar plus 1. This is the wait before advancing, and the
+    callee is probably where ScratchVar is set, though the context does not show that.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The later branch (loc_80F5382) decrements StepTimer and, when it is no longer greater than zero,
-    sets HitElement to 0xC. This is the advance of the element state the summary describes.
+  detail: The later branch (loc_80F5382) decrements StepTimer and, when it is no longer greater than zero, sets
+    HitElement to 0xC. This is the advance of the element state the summary describes.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_dispatchHitElementEffect is a probable hit-element dispatcher, which matches this
-    being a stage of the hit reaction.
+  detail: The caller ai_dispatchHitElementEffect is a probable hit-element dispatcher, which matches this being
+    a stage of the hit reaction.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_hitElementAttackTwoPanelsStep_80F5366
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 32 33 64
   predictions:
   - when: '1'
@@ -103,12 +103,16 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366. On the first call it sets the
-    attack element to 4 and the animation to 0x14, calls ai_attackTwoPatternPanels to launch the two-panel
-    attack, and sets StepTimer from ScratchVar plus 1. On later calls it counts the timer down and, when
-    it expires, sets HitElement to 0xC to advance the element state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_hitElementAttackTwoPanelsStep_80F5366. On the first call it sets the attack element to
+    4 and the animation to 0x14, calls ai_attackTwoPatternPanels to launch the two-panel attack, and sets StepTimer
+    from ScratchVar plus 1. On later calls it counts the timer down and, when it expires, sets HitElement to 0xC
+    to advance the element state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5366

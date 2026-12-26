@@ -2,7 +2,7 @@
  * irq.c — native IRQ entry.
  *
  * The BIOS calls irq_entry (ARM, IRQ mode) through 0x03007FFC with r0-r3,
- * r12 and lr already saved. It runs the lifted IRQ dispatcher sub_3005B00 on
+ * r12 and lr already saved. It runs the lifted IRQ dispatcher irq_mainHandler_3005B00 on
  * a snapshot of the guest register file, exactly as the BIOS would enter the
  * original handler, and restores the interrupted guest state afterwards.
  */
@@ -50,7 +50,7 @@ __attribute__((section(IWRAM_SECTION), target("arm"), noinline, used)) void irq_
     cpu.spsr = old;
     R0 = 0x04000000u;
     LR = 0xFFFFFF00u;             /* "return to BIOS" */
-    run(sub_3005B00);
+    run(irq_mainHandler_3005B00);
     copy_cpu(&cpu, &saved);
     trace_event(5, 0);
 }

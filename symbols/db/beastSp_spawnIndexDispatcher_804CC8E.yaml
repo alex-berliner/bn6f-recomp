@@ -8,25 +8,24 @@ summary: 'Jump-table dispatcher on the byte at r5+0xC: values 0 to 3 run battle_
   and values 4 and 5 run t4_setCycleFrameIndex.'
 interface: (r0 = junk loaded from table, r1 = dispatch index<<2, r5 = AIData ptr) -> (tail call into sub_804CCBC
   or sub_804CCC0); preserves r5 via the 'push/pop {r4-r7,lr}'
-details: "Function is a thin trampoline. After pushing {r4-r7,lr}, it loads a pointer from off_804CCA0\n\
-  \  (=off_804CCA4), indexes it with the byte at [r5,#0xc] << 2 (so Unk_0c is treated as an\n  index in\
-  \ [0..6] since the table holds 6 word entries), reads the function pointer from\n  that slot, and tail-calls\
-  \ it via 'mov lr,pc / bx r0'. The 'pop {r4-r7,pc}' then returns\n  to the original caller once the tail-called\
-  \ function returns. The table at off_804CCA4\n  contains four copies of sub_804CCBC+1 (entries 0..3)\
-  \ followed by two copies of\n  sub_804CCC0+1 (entries 4..5), so the byte at AIData+0xc acts as a discriminator:\n\
-  \  values 0..3 call sub_804CCBC, values 4..5 call sub_804CCC0. r5 is implicitly the AIData\n  pointer\
-  \ (matching the calling convention seen in the caller sub_804CBDC where r5 carries\n  AIData across).\n\
-  \nThe summary before the check on recorded calls (2026-12-25): Jump-table dispatcher that selects one\
-  \ of two beast-spawn routines based on the AIData Unk_0c byte read from r5.\n"
+details: "Function is a thin trampoline. After pushing {r4-r7,lr}, it loads a pointer from off_804CCA0\n  (=off_804CCA4),\
+  \ indexes it with the byte at [r5,#0xc] << 2 (so Unk_0c is treated as an\n  index in [0..6] since the table holds\
+  \ 6 word entries), reads the function pointer from\n  that slot, and tail-calls it via 'mov lr,pc / bx r0'. The\
+  \ 'pop {r4-r7,pc}' then returns\n  to the original caller once the tail-called function returns. The table at\
+  \ off_804CCA4\n  contains four copies of sub_804CCBC+1 (entries 0..3) followed by two copies of\n  sub_804CCC0+1\
+  \ (entries 4..5), so the byte at AIData+0xc acts as a discriminator:\n  values 0..3 call sub_804CCBC, values 4..5\
+  \ call sub_804CCC0. r5 is implicitly the AIData\n  pointer (matching the calling convention seen in the caller\
+  \ sub_804CBDC where r5 carries\n  AIData across).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Jump-table dispatcher that selects one of two beast-spawn routines based on the AIData Unk_0c byte read from\
+  \ r5.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r1, [r5,#0xc]` at +4 reads AIData byte at offset 0xc (Unk_0c) - `lsl r1, r1, #2` makes
-    the index a word offset - `ldr r0, [r0,r1]` indexes off_804CCA4 by that offset - The .word table at
-    off_804CCA4 lists sub_804CCBC+1 four times then sub_804CCC0+1 twice - `mov lr,pc / bx r0` is the canonical
-    Thumb->Thumb tail-call via loaded address - `pop {r4-r7,pc}` returns to the caller after the tail-called
-    routine - The sole caller sub_804CBDC has r5/AIData in its in-contract, consistent with this routine
-    also using r5'
+  detail: '- `ldrb r1, [r5,#0xc]` at +4 reads AIData byte at offset 0xc (Unk_0c) - `lsl r1, r1, #2` makes the index
+    a word offset - `ldr r0, [r0,r1]` indexes off_804CCA4 by that offset - The .word table at off_804CCA4 lists
+    sub_804CCBC+1 four times then sub_804CCC0+1 twice - `mov lr,pc / bx r0` is the canonical Thumb->Thumb tail-call
+    via loaded address - `pop {r4-r7,pc}` returns to the caller after the tail-called routine - The sole caller
+    sub_804CBDC has r5/AIData in its in-contract, consistent with this routine also using r5'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0804CC8E
@@ -42,26 +41,23 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check beastSp_spawnIndexDispatcher_804CC8E
-  result: 3 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2 10036 10037; beastsp_r2a 1 2
   predictions:
   - when: u8(r5+0xc) <= 5
     then: calls(battle_dispatchBeastOutUpdateOrAnim_804CCBC) + calls(t4_setCycleFrameIndex) == 1
     round: 2
   - when: u8(r5+0xc) <= 3
-    then: calls(battle_dispatchBeastOutUpdateOrAnim_804CCBC) == 1 and calls(t4_setCycleFrameIndex) ==
-      0
+    then: calls(battle_dispatchBeastOutUpdateOrAnim_804CCBC) == 1 and calls(t4_setCycleFrameIndex) == 0
     round: 2
   - when: u8(r5+0xc) in [4, 5]
-    then: calls(t4_setCycleFrameIndex) == 1 and calls(battle_dispatchBeastOutUpdateOrAnim_804CCBC) ==
-      0
+    then: calls(t4_setCycleFrameIndex) == 1 and calls(battle_dispatchBeastOutUpdateOrAnim_804CCBC) == 0
     round: 2
 open_questions:
 - What sub_804CCBC vs sub_804CCC0 actually do (they are unnamed dispatch targets); the exact
@@ -87,8 +83,12 @@ changes:
   where: bn6f 45d4a3fb
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Jump-table dispatcher that selects one of two beast-spawn routines based on the AIData
-    Unk_0c byte read from r5.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Jump-table dispatcher that selects one of two beast-spawn routines based on the AIData Unk_0c byte read
+    from r5.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

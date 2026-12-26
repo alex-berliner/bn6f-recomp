@@ -2,45 +2,41 @@ name: spawnRiskyHoneyObject_80D32FE
 address: '0x080D32FE'
 kind: function
 status: confirmed
-summary: Spawns a type 3 attack object (index 0x74) for the object in r5, placing it on panel column r0,
-  row r1 with element r2, the damage word in r6, the spawner's alliance and direction flip, and a link
-  back to the spawner. It sets flag 0x10 on the new object and returns it in r0.
-details: 'The summary before the check on recorded calls (2026-12-25): Spawns a risky honey object of
-  type 0x74 and copies position, element, damage settings, alliance and a link back to the spawning object
-  onto it.
+summary: Spawns a type 3 attack object (index 0x74) for the object in r5, placing it on panel column r0, row r1
+  with element r2, the damage word in r6, the spawner's alliance and direction flip, and a link back to the spawner.
+  It sets flag 0x10 on the new object and returns it in r0.
+details: 'The summary before the check on recorded calls (2026-12-25): Spawns a risky honey object of type 0x74
+  and copies position, element, damage settings, alliance and a link back to the spawning object onto it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the name ''Risky Honey'' for
-  the attack object.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the name ''Risky Honey'' for the attack
+  object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType3 with object type 0x74. If the spawn succeeds, it writes
-    panel X, panel Y and element fields from the arguments it was given.
+  detail: The function calls object_spawnType3 with object type 0x74. If the spawn succeeds, it writes panel X,
+    panel Y and element fields from the arguments it was given.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It copies the spawner's alliance and direction flags onto the new object, stores the spawner
-    pointer in RelatedObject1Ptr, and stores r6 as the damage counter disabler. It also sets flag bit
-    0x10 on the new object.
+  detail: It copies the spawner's alliance and direction flags onto the new object, stores the spawner pointer in
+    RelatedObject1Ptr, and stores r6 as the damage counter disabler. It also sets flag bit 0x10 on the new object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: riskyHoneyAttack_update_sub_80EDE4A calls this function, which fits it being the spawn step
-    of a risky honey attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnRiskyHoneyObject_80D32FE' bn6f | grep
-    -v '// symdb:'
+  detail: riskyHoneyAttack_update_sub_80EDE4A calls this function, which fits it being the spawn step of a risky
+    honey attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnRiskyHoneyObject_80D32FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawnRiskyHoneyObject_80D32FE
-  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1; scn_c11_4 1; scn_c12_2 1; scn_w4b_r9_c113 1; scn_w4b_r9_c122 1 2
   predictions:
   - when: '1'
@@ -58,8 +54,8 @@ evidence:
       5)).StaminaDamageCounterDisabler) == ((r6 >> 16) & 0xffff)
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType3,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
@@ -71,9 +67,9 @@ evidence:
     then: out(r0) == result(object_spawnType3, 5)
     round: 2
 open_questions:
-- The code does mov r0, r5 right before the field stores, so the stores may write to the spawner instead
-  of the new object. This could be a lifting artifact, and it needs checking against the original instructions.
-  The meaning of flag bit 0x10 and of r6 is also not given.
+- The code does mov r0, r5 right before the field stores, so the stores may write to the spawner instead of the
+  new object. This could be a lifting artifact, and it needs checking against the original instructions. The meaning
+  of flag bit 0x10 and of r6 is also not given.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -82,8 +78,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a risky honey object of type 0x74 and copies position, element, damage settings,
-    alliance and a link back to the spawning object onto it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a risky honey object of type 0x74 and copies position, element, damage settings, alliance and a
+    link back to the spawning object onto it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

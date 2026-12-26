@@ -2,63 +2,61 @@ name: event_80A4A08
 address: '0x080A4A08'
 kind: function
 status: confirmed
-summary: 'Applies an event record (r7) to an overworld map object: it sets the record''s two event flags
-  and, if the record''s gating flag is zero or set, marks the object active (Param4 1, Flags 3), clears
-  those two flags again and sets the palette (record byte 8, or byte 9 when event flag 0x171C is set).
-  It always updates the sprite.'
-details: 'The summary before the check on recorded calls (2026-12-25): Applies one event-record entry
-  to a battle or overworld object: checks a gate flag, sets or clears entry flags, picks a palette and
-  animation, then updates the sprite.
+summary: 'Applies an event record (r7) to an overworld map object: it sets the record''s two event flags and, if
+  the record''s gating flag is zero or set, marks the object active (Param4 1, Flags 3), clears those two flags
+  again and sets the palette (record byte 8, or byte 9 when event flag 0x171C is set). It always updates the sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Applies one event-record entry to a battle
+  or overworld object: checks a gate flag, sets or clears entry flags, picks a palette and animation, then updates
+  the sprite.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: restarts the record''s animation
-  when Param3 and Param4 share a bit.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: restarts the record''s animation when
+  Param3 and Param4 share a bit.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads an event record through r7, using offsets 0x8 to 0xC and 0xE. It tests a
-    gate flag at 0xA with TestEventFlag. If the gate is clear, it jumps to the animation check. Otherwise
-    it sets the state bytes at r5+6 and r5+7, sets the entry flags at 0xC and 0xE, and then clears them
-    again, which matches the comment that they are set on entry and cleared when applied.
+  detail: The function reads an event record through r7, using offsets 0x8 to 0xC and 0xE. It tests a gate flag
+    at 0xA with TestEventFlag. If the gate is clear, it jumps to the animation check. Otherwise it sets the state
+    bytes at r5+6 and r5+7, sets the entry flags at 0xC and 0xE, and then clears them again, which matches the comment
+    that they are set on entry and cleared when applied.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The palette is chosen from byte 9 if EVENT_171C is set, otherwise from byte 8. A palette value
-    of 0xFF triggers sprite_forceWhitePalette. The function then calls sprite_setPalette, and if a pending
-    state bit is set it calls sprite_setAnimation with byte 2 of the record and then sprite_loadAnimationData.
-    It ends by calling sprite_update.
+  detail: The palette is chosen from byte 9 if EVENT_171C is set, otherwise from byte 8. A palette value of 0xFF
+    triggers sprite_forceWhitePalette. The function then calls sprite_setPalette, and if a pending state bit is
+    set it calls sprite_setAnimation with byte 2 of the record and then sprite_loadAnimationData. It ends by calling
+    sprite_update.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_initFromParams_80A49B0 calls this during object setup right after loading the sprite,
-    and ho_80A4984 dispatches to it from the overworld map object table. Both fit a routine that applies
-    per-object event visuals on setup or update.
+  detail: battleObject_initFromParams_80A49B0 calls this during object setup right after loading the sprite, and
+    ho_80A4984 dispatches to it from the overworld map object table. Both fit a routine that applies per-object
+    event visuals on setup or update.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'event_80A4A08' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check event_80A4A08
-  result: 8 predictions held on every call that met their condition (20 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 2; beastsp_r6 1 975 14249 14421 46242; beastsp_r8 81907; scn_n_r11_ai3 1 2; scn_st_r11_gs
-    4; scn_w4b_bxa_dustf3 77; scn_w4m_bc 4631; scn_w4m_unl 1 2 4 9; story8 3161 27760 36854 36912
+  result: 8 predictions held on every call that met their condition (20 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2; beastsp_r6 1 975 14249 14421 46242; beastsp_r8 81907; scn_n_r11_ai3 1 2; scn_st_r11_gs 4;
+    scn_w4b_bxa_dustf3 77; scn_w4m_bc 4631; scn_w4m_unl 1 2 4 9; story8 3161 27760 36854 36912
   predictions:
   - when: u16(r7 + 0xa) == 0 or event_flag(u16(r7 + 0xa))
     then: after(OverworldMapObject(r5).Param4) == 1 and after(OverworldMapObject(r5).Flags) == 3
     round: 2
-  - when: u16(r7 + 0xa) != 0 and not event_flag(u16(r7 + 0xa)) and u16(r7 + 0xa) != u16(r7 + 0xc) and
-      u16(r7 + 0xa) != u16(r7 + 0xe)
+  - when: u16(r7 + 0xa) != 0 and not event_flag(u16(r7 + 0xa)) and u16(r7 + 0xa) != u16(r7 + 0xc) and u16(r7 + 0xa)
+      != u16(r7 + 0xe)
     then: after(OverworldMapObject(r5).Param4) == 0 and after(OverworldMapObject(r5).Flags) == 1 and calls(sprite_setPalette)
       == 0 and calls(ClearEventFlag) == 0
     round: 2
@@ -72,8 +70,8 @@ evidence:
     then: after(event_flag(u16(r7 + 0xc))) == 0
     round: 2
   - when: after(OverworldMapObject(r5).Param4) == 1
-    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == (u8(r7 + 9) if event_flag(0x171C)
-      else u8(r7 + 8))
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == (u8(r7 + 9) if event_flag(0x171C) else
+      u8(r7 + 8))
     round: 2
   - when: OverworldMapObject(r5).Param3 & after(OverworldMapObject(r5).Param4) == 0
     then: calls(sprite_setAnimation) == 0
@@ -83,8 +81,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm29.c
 open_questions:
-- What the state values 1 and 3 mean to the object, what the gate and entry flags represent in game terms,
-  and what EVENT_171C tracks.
+- What the state values 1 and 3 mean to the object, what the gate and entry flags represent in game terms, and what
+  EVENT_171C tracks.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -93,8 +91,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Applies one event-record entry to a battle or overworld object: checks a gate flag, sets
-    or clears entry flags, picks a palette and animation, then updates the sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Applies one event-record entry to a battle or overworld object: checks a gate flag, sets or clears entry
+    flags, picks a palette and animation, then updates the sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

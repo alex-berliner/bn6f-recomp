@@ -2,56 +2,53 @@ name: battle_objectPlayAnimAndDelay
 address: '0x080BF94E'
 kind: function
 status: confirmed
-summary: 'Battle object phase handler that makes a timed pause: on first entry it sets Timer to 30, calls
-  battle_setObjectAnim with animation 3 for the object held in ExtraWord60 and marks the phase initialized
-  (4). It counts Timer down each call.'
+summary: 'Battle object phase handler that makes a timed pause: on first entry it sets Timer to 30, calls battle_setObjectAnim
+  with animation 3 for the object held in ExtraWord60 and marks the phase initialized (4). It counts Timer down
+  each call.'
 interface: (r0 unused on entry; r5 = battle object pointer) -> r0 = 0 on completion path; updates oBattleObject_Timer,
   animation, PhaseInitialized, CurAction, CurPhaseAndPhaseInitialized
-details: 'On first invocation (PhaseInitialized == 0) it stores 0x1E (30) into oBattleObject_Timer, calls
-  battle_setObjectAnim with r1 = 3 to switch the object''s animation to index 3 (which also invalidates
-  the animation-copy byte so the anim engine restarts it), and marks the phase initialized with value
-  4. On every call it decrements oBattleObject_Timer; while it stays positive the handler returns. When
-  the timer reaches 0 it writes 8 into oBattleObject_CurAction and clears oBattleObject_CurPhaseAndPhaseInitialized,
-  handing control back to the object''s action dispatcher. The trailing .word 0x10032 is data after the
-  function, not code.
+details: 'On first invocation (PhaseInitialized == 0) it stores 0x1E (30) into oBattleObject_Timer, calls battle_setObjectAnim
+  with r1 = 3 to switch the object''s animation to index 3 (which also invalidates the animation-copy byte so the
+  anim engine restarts it), and marks the phase initialized with value 4. On every call it decrements oBattleObject_Timer;
+  while it stays positive the handler returns. When the timer reaches 0 it writes 8 into oBattleObject_CurAction
+  and clears oBattleObject_CurPhaseAndPhaseInitialized, handing control back to the object''s action dispatcher.
+  The trailing .word 0x10032 is data after the function, not code.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object phase handler: plays animation
-  3 for 30 frames, then advances the object to CurAction 8.
+  The summary before the check on recorded calls (2026-12-25): Battle object phase handler: plays animation 3 for
+  30 frames, then advances the object to CurAction 8.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out, moves
-  the object to CurAction 8 with CurPhase and PhaseInitialized cleared; returning 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out, moves the object
+  to CurAction 8 with CurPhase and PhaseInitialized cleared; returning 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_PhaseInitialized]; bne loc_80BF966 — one-time init guarded by the
-    phase-initialized flag; mov r1,#3; bl battle_setObjectAnim — switches object to animation 3 during
-    init; mov r0,#0x1e; strh r0,[r5,#oBattleObject_Timer] — arms a 30-frame countdown; ldrh r0,[r5,#oBattleObject_Timer];
-    sub r0,#1; bgt locret — waits until timer expires; mov r0,#8; strb r0,[r5,#oBattleObject_CurAction];
-    mov r0,#0; strh ... CurPhaseAndPhaseInitialized — advances to next action when done
+  detail: ldrb r0,[r5,#oBattleObject_PhaseInitialized]; bne loc_80BF966 — one-time init guarded by the phase-initialized
+    flag; mov r1,#3; bl battle_setObjectAnim — switches object to animation 3 during init; mov r0,#0x1e; strh r0,[r5,#oBattleObject_Timer]
+    — arms a 30-frame countdown; ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bgt locret — waits until timer expires;
+    mov r0,#8; strb r0,[r5,#oBattleObject_CurAction]; mov r0,#0; strh ... CurPhaseAndPhaseInitialized — advances
+    to next action when done
   refs:
   - bn6f/asm/asm31.s:16543
   - 0x080B8E70 battle_setObjectAnim
   reproduce: python3 tools/asmcat.py 0x080BF94E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPlayAnimAndDelay
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
   predictions:
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer
-      < 0x8000
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer < 0x8000
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction,
       BattleObject(r5).PhaseInitialized)
     round: 2
@@ -59,8 +56,7 @@ evidence:
     then: calls(battle_setObjectAnim) == (BattleObject(r5).PhaseInitialized == 0)
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: arg(battle_setObjectAnim, 0) == BattleObject(r5).ExtraWord60 and arg(battle_setObjectAnim, 1)
-      == 3
+    then: arg(battle_setObjectAnim, 0) == BattleObject(r5).ExtraWord60 and arg(battle_setObjectAnim, 1) == 3
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) == 29 and after(BattleObject(r5).PhaseInitialized) == 4
@@ -80,10 +76,13 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object phase handler: plays animation 3 for 30 frames, then advances the object
-    to CurAction 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object phase handler: plays animation 3 for 30 frames, then advances the object to CurAction 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF94E

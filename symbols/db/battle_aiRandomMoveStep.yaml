@@ -2,53 +2,50 @@ name: battle_aiRandomMoveStep
 address: '0x080CAC00'
 kind: function
 status: confirmed
-summary: 'Two-phase AI attack step: on its first pass it picks target panels, saves them in Param3/Param4,
-  spawns a type 3 object and sets Timer to 12 (Param1 0 or 1) or 6 (Param1 2 or 3). It then counts Timer
-  down, and once it runs past zero spawns a second attack object at the saved panels and ends the action,
-  resetting CurAction and CurPhase to 0.'
-interface: (r5 = battle object) -> updates oBattleObject_CurPhase/Param3/Param4/Timer/CurAction; no return
-  value
-details: 'Runs one step of the object''s phase state machine. On phase 0 it writes phase 4, calls the
-  AI panel picker (results into Param3/Param4, likely destination row/col), calls the element-attack-modifier
-  routine, and sets Timer from dword_80CAC40[Param1] (values 6,6,12,12 frames). On later phases it decrements
-  Timer each frame; when it goes negative it calls the modifier routine again with r0=Param3, r1=Param4
-  (the picked panel), writes 0 to CurAction and clears CurPhaseAndPhaseInitialized to finish the action.
+summary: 'Two-phase AI attack step: on its first pass it picks target panels, saves them in Param3/Param4, spawns
+  a type 3 object and sets Timer to 12 (Param1 0 or 1) or 6 (Param1 2 or 3). It then counts Timer down, and once
+  it runs past zero spawns a second attack object at the saved panels and ends the action, resetting CurAction and
+  CurPhase to 0.'
+interface: (r5 = battle object) -> updates oBattleObject_CurPhase/Param3/Param4/Timer/CurAction; no return value
+details: 'Runs one step of the object''s phase state machine. On phase 0 it writes phase 4, calls the AI panel picker
+  (results into Param3/Param4, likely destination row/col), calls the element-attack-modifier routine, and sets
+  Timer from dword_80CAC40[Param1] (values 6,6,12,12 frames). On later phases it decrements Timer each frame; when
+  it goes negative it calls the modifier routine again with r0=Param3, r1=Param4 (the picked panel), writes 0 to
+  CurAction and clears CurPhaseAndPhaseInitialized to finish the action.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI handler that picks a random destination
-  panel, waits a per-type delay, then performs the move and ends the action.
+  The summary before the check on recorded calls (2026-12-25): AI handler that picks a random destination panel,
+  waits a per-type delay, then performs the move and ends the action.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: random (target panels); spawns
-  a type 3 attack object for them on the first pass (that the first spawn uses the picked panels).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: random (target panels); spawns a type
+  3 attack object for them on the first pass (that the first spawn uses the picked panels).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'phase 0 branch: strb #4,[r5,CurPhase] then bl battle_aiPickMovePanels_80CAC82, storing r2/r3
-    into Param3/Param4; Timer loaded from table off_80CAC3C -> 0x06060C0C indexed by oBattleObject_Param1;
-    timer branch decrements Timer and only acts when it goes negative (sub r0,#1; bge skip); on timeout:
-    bl battle_applyElementAttackModIfEnabled_80CAD14 with r0=Param3,r1=Param4, then CurAction=0 and phase
-    cleared; callee battle_aiPickMovePanels summary: ''picks two random destination panels for an AI battle
-    object''s movement'''
+  detail: 'phase 0 branch: strb #4,[r5,CurPhase] then bl battle_aiPickMovePanels_80CAC82, storing r2/r3 into Param3/Param4;
+    Timer loaded from table off_80CAC3C -> 0x06060C0C indexed by oBattleObject_Param1; timer branch decrements Timer
+    and only acts when it goes negative (sub r0,#1; bge skip); on timeout: bl battle_applyElementAttackModIfEnabled_80CAD14
+    with r0=Param3,r1=Param4, then CurAction=0 and phase cleared; callee battle_aiPickMovePanels summary: ''picks
+    two random destination panels for an AI battle object''s movement'''
   refs:
   - bn6f/asm/asm31.s:40680
   - 0x080CAC82 battle_aiPickMovePanels_80CAC82
   - 0x080CAD14 battle_applyElementAttackModIfEnabled_80CAD14
   reproduce: python3 tools/asmcat.py 0x080CAC00
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiRandomMoveStep
-  result: 6 predictions held on every call that met their condition (17 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (17 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: battle 1 2 14; beastsp_r1 1 2 3 14 15 28; beastsp_r2a 1 2 14; beastsp_r2b 1 3 14 15 28
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -62,8 +59,8 @@ evidence:
     then: after(BattleObject(r5).Timer) == (12 if BattleObject(r5).Param1 < 2 else 6)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_spawnType3) ==
-      0 and unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_spawnType3) == 0 and unchanged(BattleObject(r5).CurAction,
+      BattleObject(r5).CurPhase)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
     then: calls(object_spawnType3) == 1 and arg(battle_applyElementAttackModIfEnabled_80CAD14, 0) == BattleObject(r5).Param3
@@ -78,8 +75,8 @@ coverage:
 - beastsp
 - chips
 open_questions:
-- exact meaning of battle_applyElementAttackModIfEnabled in the second call — whether r0/r1 as panel coords
-  actually trigger the move or the callee does something else with them
+- exact meaning of battle_applyElementAttackModIfEnabled in the second call — whether r0/r1 as panel coords actually
+  trigger the move or the callee does something else with them
 - which enemy/AI type uses this handler and what Param1 indexes (a difficulty or behaviour selector?)
 sources:
 - wf investigate investigate-20261018-200615
@@ -93,10 +90,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI handler that picks a random destination panel, waits a per-type delay, then performs
-    the move and ends the action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI handler that picks a random destination panel, waits a per-type delay, then performs the move and ends
+    the action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CAC00

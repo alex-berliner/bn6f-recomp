@@ -1,0 +1,64 @@
+name: battle_call3005EBAAndClearFlag20_801DE1E
+address: '0x0801DE1E'
+kind: function
+status: probable
+summary: 'Proposed name: battle_call3005EBAAndClearFlag20_801DE1E. Calls sub_3005EBA (through call_sub_3005EBA)
+  with r0 to r5 set to 6, 0, 3, 0, 0x12 and 2, then clears bit 0x20 in the flag word at eStruct2035280+0x44.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: dispatch_801DACC runs battle screen update handlers for each requested bit, and this function
+    is one of those handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE1E|battle_redrawBgLayerAndClearFlag_801DE1E'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads six fixed values and calls call_sub_3005EBA, whose description says many BG tile drawing
+    routines use it. It then clears bit 0x20 through flags_clearBits_20352C4_801BEC2.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: mov r0,#6; r1,#0; r2,#3; r3,#0; r4,#0x12; r5,#2; then bl call_sub_3005EBA. mov r0,#1; mov r1,#5;
+    lsl r0,r1 gives 0x20, which is passed to flags_clearBits_20352C4_801BEC2. That callee clears the mask
+    in the word at eStruct2035280+0x44. dispatch_801DACC refers to it and calls handlers for bits set
+    in that same flag word.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly loads exactly those six values and calls call_sub_3005EBA, which passes r0 to r5
+    through to sub_3005EBA.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DE1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It then builds 1 << 5 = 0x20 in r0 and calls flags_clearBits_20352C4_801BEC2, which clears those
+    bits in eStruct2035280+0x44. The context does not show what sub_3005EBA does.
+open_questions:
+- The context does not show what sub_3005EBA does with these six values, so it does not show what is updated
+  on screen.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_801DE1E -> battle_call3005EBAAndClearFlag20_801DE1E
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Redraws a background layer with fixed setup
+  values, then clears its pending update flag in the battle flags.'
+previous_names:
+- sub_801DE1E

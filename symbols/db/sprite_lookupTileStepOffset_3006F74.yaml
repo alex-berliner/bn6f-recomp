@@ -3,50 +3,48 @@ address: '0x03006F74'
 kind: function
 status: confirmed
 summary: 'Proposed name: sprite_lookupTileStepOffset_3006F74. Reads the type byte at offset 1 of the descriptor
-  in r0, looks up its step size in a table (2 for types 0 to 3, 4 for types 4 to 7) and returns the descriptor
-  pointer advanced by that step.'
+  in r0, looks up its step size in a table (2 for types 0 to 3, 4 for types 4 to 7) and returns the descriptor pointer
+  advanced by that step.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: sprite_lookupTileStepOffset_3006F74.
-  Reads the type byte at offset 1 of the descriptor, uses it to index an 8-byte table of step sizes (2
-  or 4), and returns the descriptor pointer advanced by that step.
+  Reads the type byte at offset 1 of the descriptor, uses it to index an 8-byte table of step sizes (2 or 4), and
+  returns the descriptor pointer advanced by that step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a type byte at offset 1 of its argument, indexes a constant 8-byte table
-    with it, and adds the table value to the input pointer. It has no other side effects and returns the
-    advanced pointer.
+  detail: The function reads a type byte at offset 1 of its argument, indexes a constant 8-byte table with it, and
+    adds the table value to the input pointer. It has no other side effects and returns the advanced pointer.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_queueTileGrid walks a grid of tile descriptors, so this helper most likely picks the
-    step size for the next tile entry based on the descriptor type.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F74|sprite_lookupTileStepOffset_3006F74'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_queueTileGrid walks a grid of tile descriptors, so this helper most likely picks the step size
+    for the next tile entry based on the descriptor type.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F74|sprite_lookupTileStepOffset_3006F74' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads the byte at [r0,#1] as the index, reads table[index] from byte_3006F84, adds
-    it to r0 and returns. This is exactly a table-driven pointer advance.
+  detail: The code loads the byte at [r0,#1] as the index, reads table[index] from byte_3006F84, adds it to r0 and
+    returns. This is exactly a table-driven pointer advance.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F74' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds 2 for types 0 to 3 and 4 for types 4 to 7, so the step is a per-type size. The
-    label 'tile step' fits the tile-descriptor use, but the exact meaning of the 2 and 4 values is inferred.
+  detail: The table holds 2 for types 0 to 3 and 4 for types 4 to 7, so the step is a per-type size. The label 'tile
+    step' fits the tile-descriptor use, but the exact meaning of the 2 and 4 values is inferred.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sprite_queueTileGrid is listed as a caller that walks tile descriptors from a static table,
-    which is consistent with a per-descriptor stride.
+  detail: sprite_queueTileGrid is listed as a caller that walks tile descriptors from a static table, which is consistent
+    with a per-descriptor stride.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_lookupTileStepOffset_3006F74
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4m_bc 1; story8 1
   predictions:
   - when: u8(r0 + 1) < 8
@@ -82,11 +80,15 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: sprite_lookupTileStepOffset_3006F74. Reads the type byte at offset 1 of
-    the descriptor, uses it to index an 8-byte table of step sizes (2 or 4), and returns the descriptor
-    pointer advanced by that step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: sprite_lookupTileStepOffset_3006F74. Reads the type byte at offset 1 of the descriptor,
+    uses it to index an 8-byte table of step sizes (2 or 4), and returns the descriptor pointer advanced by that
+    step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_3006F74

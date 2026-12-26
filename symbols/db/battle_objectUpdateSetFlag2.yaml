@@ -2,36 +2,35 @@ name: battle_objectUpdateSetFlag2
 address: '0x080D358C'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a battle object: sets object header flag 0x2, then runs the standard tick
-  chain (final palette clear, hit-reaction teardown, lifetime timer, action dispatch, sprite update, collision
-  data) and returns the collision step''s result.'
+summary: 'Per-frame update for a battle object: sets object header flag 0x2, then runs the standard tick chain (final
+  palette clear, hit-reaction teardown, lifetime timer, action dispatch, sprite update, collision data) and returns
+  the collision step''s result.'
 interface: (r5 = battle object header) -> r0 = result of object_presentCollisionData; flags from callees
-details: 'Takes the battle object header in r5 and ORs 0x2 into oObjectHeader_Flags every frame before
-  doing anything else, so the flag is (re)asserted each tick. It then calls sprite_clearFinalPalette (clears
-  the final-palette high nibble, e.g. to drop a white-flash tint), object_finishCollisionHitReaction_801AD12
-  (wind down a finished hit, shield flag-0x100 effect, damage finalize, hit spark), battle_objectTimerCountdown
-  (lifetime countdown/destroy), battleObject_dispatchActionHandler_801B394 with the local 10-entry action
-  table at off_80D35B8 (sub_80D35E0, battle_ResetObjectActionState_80165B8, sub_80D36CE, sub_80166AE,
-  battleObject_initAndRunAI_8016B02, sub_8017CC0, sub_8016B36, sub_8016B72, loc_80D35FE, sub_80D3654),
-  object_updateSprite, and object_presentCollisionData. This is the standard battle-object tick order;
-  the object-specific parts are the forced flag 0x2 and the custom action handler table, so it is the
-  update routine for one particular object type (single caller sub_80D3500).
+details: 'Takes the battle object header in r5 and ORs 0x2 into oObjectHeader_Flags every frame before doing anything
+  else, so the flag is (re)asserted each tick. It then calls sprite_clearFinalPalette (clears the final-palette
+  high nibble, e.g. to drop a white-flash tint), object_finishCollisionHitReaction_801AD12 (wind down a finished
+  hit, shield flag-0x100 effect, damage finalize, hit spark), battle_objectTimerCountdown (lifetime countdown/destroy),
+  battleObject_dispatchActionHandler_801B394 with the local 10-entry action table at off_80D35B8 (sub_80D35E0, battle_ResetObjectActionState_80165B8,
+  sub_80D36CE, sub_80166AE, battleObject_initAndRunAI_8016B02, sub_8017CC0, sub_8016B36, sub_8016B72, loc_80D35FE,
+  sub_80D3654), object_updateSprite, and object_presentCollisionData. This is the standard battle-object tick order;
+  the object-specific parts are the forced flag 0x2 and the custom action handler table, so it is the update routine
+  for one particular object type (single caller sub_80D3500).
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object: force
-  flag 0x2 each frame, then run the standard tick chain (hit-reaction teardown, lifetime timer, action
-  dispatch, sprite, collision).
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object: force flag
+  0x2 each frame, then run the standard tick chain (hit-reaction teardown, lifetime timer, action dispatch, sprite,
+  collision).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/orr #2/strb on [r5,#oObjectHeader_Flags] sets flag 0x2 every frame before the tick chain;
-    bl sequence matches the shared per-frame tick: clearFinalPalette, finishCollisionHitReaction, timerCountdown,
-    dispatchActionHandler, updateSprite, presentCollisionData; ldr r0, off_80D35B4 passes a 10-entry object-specific
-    CurAction handler table to battleObject_dispatchActionHandler_801B394; table contains battle_ResetObjectActionState_80165B8
-    and battleObject_initAndRunAI_8016B02, confirming a battle object''s action-state machine; sole caller
-    sub_80D3500 indicates a single object type uses this update routine'
+  detail: 'ldrb/orr #2/strb on [r5,#oObjectHeader_Flags] sets flag 0x2 every frame before the tick chain; bl sequence
+    matches the shared per-frame tick: clearFinalPalette, finishCollisionHitReaction, timerCountdown, dispatchActionHandler,
+    updateSprite, presentCollisionData; ldr r0, off_80D35B4 passes a 10-entry object-specific CurAction handler
+    table to battleObject_dispatchActionHandler_801B394; table contains battle_ResetObjectActionState_80165B8 and
+    battleObject_initAndRunAI_8016B02, confirming a battle object''s action-state machine; sole caller sub_80D3500
+    indicates a single object type uses this update routine'
   refs:
   - bn6f/asm/asm31.s:59412
   - 0x080D3500 sub_80D3500
@@ -39,26 +38,24 @@ evidence:
   - 0x0800F672 battle_objectTimerCountdown
   - 0x0801AD12 object_finishCollisionHitReaction_801AD12
   reproduce: python3 tools/asmcat.py 0x080D358C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectUpdateSetFlag2
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2; scn_c11_4 1 2
   predictions:
   - when: calls(object_freeMemory) == 0
     then: after(BattleObject(r5).Flags) == (BattleObject(r5).Flags | 2)
     round: 2
   - when: '1'
-    then: calls(object_finishCollisionHitReaction_801AD12) == 1 and calls(battle_objectTimerCountdown)
-      == 1
+    then: calls(object_finishCollisionHitReaction_801AD12) == 1 and calls(battle_objectTimerCountdown) == 1
     round: 2
   - when: '1'
     then: arg(battleObject_dispatchActionHandler_801B394, 0) == off_80D35B8
@@ -92,10 +89,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object: force flag 0x2 each frame, then run the standard
-    tick chain (hit-reaction teardown, lifetime timer, action dispatch, sprite, collision).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object: force flag 0x2 each frame, then run the standard tick chain (hit-reaction
+    teardown, lifetime timer, action dispatch, sprite, collision).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D358C

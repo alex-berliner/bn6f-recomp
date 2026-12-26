@@ -2,27 +2,27 @@ name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C
 address: '0x080C3D9C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Per-frame update of a battle
-  object: runs the handler selected by CurAction (0: battle_timerWaitStep, 4: battle_callPhaseHandler),
-  then checks that the object is on a valid panel, leaving CurState as it is while the panel is valid.'
+summary: 'Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Per-frame update of a battle object:
+  runs the handler selected by CurAction (0: battle_timerWaitStep, 4: battle_callPhaseHandler), then checks that
+  the object is on a valid panel, leaving CurState as it is while the panel is valid.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C.
-  Runs the object''s current action handler, then marks the object for destruction if it is no longer
-  on a valid panel.
+  Runs the object''s current action handler, then marks the object for destruction if it is no longer on a valid
+  panel.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3D9C(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
   date: '2026-12-15'
-  detail: t1_0x50_80C3CE8 is a state dispatcher that runs the handler for the object's current state,
-    so this function is one such per-frame step for a battle object.
+  detail: t1_0x50_80C3CE8 is a state dispatcher that runs the handler for the object's current state, so this function
+    is one such per-frame step for a battle object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3D9C|battleObject_runActionAndDestroyIfOffPanel_80C3D9C'
@@ -30,23 +30,22 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function indexes a handler table by CurAction, calls the handler with r6 set to object +
-    0x78, then calls object_isCurrentPanelValid. If the panel check fails, it writes CUR_STATE_DESTROY
-    into the object's state word.
+  detail: The function indexes a handler table by CurAction, calls the handler with r6 set to object + 0x78, then
+    calls object_isCurrentPanelValid. If the panel check fails, it writes CUR_STATE_DESTROY into the object's state
+    word.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runActionAndDestroyIfOffPanel_80C3D9C
-  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_5 1 52; scn_n_r11_ai3 1 52; scn_n_r11_ai4 1 52; scn_n_r11_ai5 1 52; scn_n_r11_aib 1 52;
-    scn_n_r11_aie 1 52
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 52; scn_n_r11_ai3 1 52; scn_n_r11_ai4 1 52; scn_n_r11_ai5 1 52; scn_n_r11_aib 1 52; scn_n_r11_aie
+    1 52
   predictions:
   - when: '1'
     then: calls(battle_callPhaseHandler) + calls(battle_timerWaitStep) >= 1
@@ -78,10 +77,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Runs the object''s
-    current action handler, then marks the object for destruction if it is no longer on a valid panel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Runs the object''s current action handler,
+    then marks the object for destruction if it is no longer on a valid panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3D9C

@@ -2,24 +2,23 @@ name: map_coordTriggerEdgeTest_8031C12
 address: '0x08031C12'
 kind: function
 status: confirmed
-summary: 'Proposed name: map_coordTriggerEdgeTest_8031C12. Coordinate-trigger shape test: gets the relative
-  position, runs the half-plane test on it against the edge from (0, 0) to (0x10, 0x10), passes that result
-  to sub_8031B7C and returns what it gives.'
-details: 'Earlier reading by a model, judged not quite right: Gets the target''s position relative to
-  the caller, tests which side of a box at the origin it lies on, and returns the chatbox cursor blink
-  state for that side.
+summary: 'Proposed name: map_coordTriggerEdgeTest_8031C12. Coordinate-trigger shape test: gets the relative position,
+  runs the half-plane test on it against the edge from (0, 0) to (0x10, 0x10), passes that result to sub_8031B7C
+  and returns what it gives.'
+details: 'Earlier reading by a model, judged not quite right: Gets the target''s position relative to the caller,
+  tests which side of a box at the origin it lies on, and returns the chatbox cursor blink state for that side.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: map_coordTriggerEdgeTest_8031C12.
-  Coordinate-trigger shape test: gets a relative position, runs the half-plane test on it against the
-  edge values (0, 0) and (0x10, 0x10), passes the result to sub_8031B7C and returns what that gives.
+  Coordinate-trigger shape test: gets a relative position, runs the half-plane test on it against the edge values
+  (0, 0) and (0x10, 0x10), passes the result to sub_8031B7C and returns what that gives.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: git log -1 --format=%h -S'Next sub_8031C12(' -- cport/src/game
@@ -32,79 +31,77 @@ evidence:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: checkCoordinateTrigger_8031a7a calls this function, which fits a coordinate trigger test that
-    uses a half-plane check and a cursor blink state.
+  detail: checkCoordinateTrigger_8031a7a calls this function, which fits a coordinate trigger test that uses a half-plane
+    check and a cursor blink state.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C12|textbox_targetSideCursorBlink_8031C12'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C12|textbox_targetSideCursorBlink_8031C12' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The body is three calls in a row: bl battle_calcRelPosToTarget_803172E, bl math_pointCrossHalfPlaneTest_8031594,
-    bl chatbox_getCursorBlinkState_8031B7C, then pop {pc}. Between the first two calls it sets r2=0, r4=0,
-    r3=0x10 and r5=0x10, and the test result stays in r0 for the third call. checkCoordinateTrigger_8031a7a
-    refers to it and is described as running a coordinate trigger''s shape test.'
+    bl chatbox_getCursorBlinkState_8031B7C, then pop {pc}. Between the first two calls it sets r2=0, r4=0, r3=0x10
+    and r5=0x10, and the test result stays in r0 for the third call. checkCoordinateTrigger_8031a7a refers to it
+    and is described as running a coordinate trigger''s shape test.'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly and the C both chain the three calls with r2=0, r4=0, r3=0x10, r5=0x10 and return
-    the last result.
+  detail: The assembly and the C both chain the three calls with r2=0, r4=0, r3=0x10, r5=0x10 and return the last
+    result.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C12' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: checkCoordinateTrigger_8031a7a refers to it and is described as running a trigger's shape test,
-    which supports the name.
+  detail: checkCoordinateTrigger_8031a7a refers to it and is described as running a trigger's shape test, which
+    supports the name.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The last callee is described as returning a byte only when given mode 1, so it may gate a value
-    on the test result. Its chatbox cursor name is only probable and looks odd here. The C comment about
-    a box at the origin is not shown by these values, which look more like one edge.
+  detail: The last callee is described as returning a byte only when given mode 1, so it may gate a value on the
+    test result. Its chatbox cursor name is only probable and looks odd here. The C comment about a box at the origin
+    is not shown by these values, which look more like one edge.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check map_coordTriggerEdgeTest_8031C12
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r9 1
   predictions:
   - when: '1'
-    then: arg(math_pointCrossHalfPlaneTest_8031594, 2) == 0 and arg(math_pointCrossHalfPlaneTest_8031594,
-      4) == 0
+    then: arg(math_pointCrossHalfPlaneTest_8031594, 2) == 0 and arg(math_pointCrossHalfPlaneTest_8031594, 4) ==
+      0
     round: 2
   - when: '1'
-    then: arg(math_pointCrossHalfPlaneTest_8031594, 3) == 0x10 and arg(math_pointCrossHalfPlaneTest_8031594,
-      5) == 0x10
+    then: arg(math_pointCrossHalfPlaneTest_8031594, 3) == 0x10 and arg(math_pointCrossHalfPlaneTest_8031594, 5)
+      == 0x10
     round: 2
   - when: '1'
-    then: calls(battle_calcRelPosToTarget_803172E) == 1 and arg(math_pointCrossHalfPlaneTest_8031594,
-      0) == result(battle_calcRelPosToTarget_803172E, 0) and arg(math_pointCrossHalfPlaneTest_8031594,
-      1) == result(battle_calcRelPosToTarget_803172E, 1)
+    then: calls(battle_calcRelPosToTarget_803172E) == 1 and arg(math_pointCrossHalfPlaneTest_8031594, 0) == result(battle_calcRelPosToTarget_803172E,
+      0) and arg(math_pointCrossHalfPlaneTest_8031594, 1) == result(battle_calcRelPosToTarget_803172E, 1)
     round: 2
   - when: '1'
-    then: calls(chatbox_getCursorBlinkState_8031B7C) == 1 and arg(chatbox_getCursorBlinkState_8031B7C,
-      0) == result(math_pointCrossHalfPlaneTest_8031594, 0)
+    then: calls(chatbox_getCursorBlinkState_8031B7C) == 1 and arg(chatbox_getCursorBlinkState_8031B7C, 0) == result(math_pointCrossHalfPlaneTest_8031594,
+      0)
     round: 2
   - when: '1'
     then: out(r0) == result(chatbox_getCursorBlinkState_8031B7C, 0)
     round: 2
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- The code of chatbox_getCursorBlinkState_8031B7C is not shown. It is listed as returning a chatbox byte
-  when passed 1 and 0 otherwise, and the context does not show why a trigger shape test would read that
-  byte, so its name may be wrong.
+- The code of chatbox_getCursorBlinkState_8031B7C is not shown. It is listed as returning a chatbox byte when passed
+  1 and 0 otherwise, and the context does not show why a trigger shape test would read that byte, so its name may
+  be wrong.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -129,11 +126,15 @@ changes:
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: map_coordTriggerEdgeTest_8031C12. Coordinate-trigger shape test: gets
-    a relative position, runs the half-plane test on it against the edge values (0, 0) and (0x10, 0x10),
-    passes the result to sub_8031B7C and returns what that gives.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: map_coordTriggerEdgeTest_8031C12. Coordinate-trigger shape test: gets a relative position,
+    runs the half-plane test on it against the edge values (0, 0) and (0x10, 0x10), passes the result to sub_8031B7C
+    and returns what that gives.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8031C12

@@ -2,13 +2,12 @@ name: ai_bossInitTargetedAttack_81005A6
 address: '0x081005A6'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a targeted AI attack: stores the
-  difficulty tier as the attack variant, sets the hit element flags byte to 1, loads attack pair 0, stores
-  the duration, boost and timer bytes read for the attack, targets the opposing player and starts attack
-  action 0xB.'
+summary: 'Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a targeted AI attack: stores the difficulty
+  tier as the attack variant, sets the hit element flags byte to 1, loads attack pair 0, stores the duration, boost
+  and timer bytes read for the attack, targets the opposing player and starts attack action 0xB.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_bossInitTargetedAttack_81005A6.
-  Initialises a boss targeted attack: stores the difficulty tier, loads attack pair 0, stores duration,
-  boost and timer or cycle bytes, sets the target to the opposing player, then starts attack action 0xB.
+  Initialises a boss targeted attack: stores the difficulty tier, loads attack pair 0, stores duration, boost and
+  timer or cycle bytes, sets the target to the opposing player, then starts attack action 0xB.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the attacker is a boss.
@@ -17,20 +16,20 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_bossTurnThink calls it as an attack step, and it sits alongside the other two setup routines
-    in the same file.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6|ai_bossInitTargetedAttack_81005A6'
-    bn6f | grep -v '// symdb:'
+  detail: ai_bossTurnThink calls it as an attack step, and it sits alongside the other two setup routines in the
+    same file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6|ai_bossInitTargetedAttack_81005A6' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It flips the caller's alliance bit and passes it to battle_findPlayer, storing the result as
-    the target object pointer. It also stores a timer or cycles value and an attack boost value, then
-    calls object_setAttack0 with action 11.
+  detail: It flips the caller's alliance bit and passes it to battle_findPlayer, storing the result as the target
+    object pointer. It also stores a timer or cycles value and an attack boost value, then calls object_setAttack0
+    with action 11.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function stores the result of battle_getAiDifficultyTier_800FE36 into the difficulty tier
-    slot and sets InitFlag to 1, then calls battle_aiLoadVersionedAttackPair with index 0.
+  detail: The function stores the result of battle_getAiDifficultyTier_800FE36 into the difficulty tier slot and
+    sets InitFlag to 1, then calls battle_aiLoadVersionedAttackPair with index 0.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81005A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,21 +38,20 @@ evidence:
     and the byte from sub_810040C as TimerOrCycles, which matches the summary's timer or cycle count.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It computes the opposing alliance with eor and calls battle_findPlayer, storing the result in
-    TargetObjectPtr, which supports the locks onto the opposing player part.
+  detail: It computes the opposing alliance with eor and calls battle_findPlayer, storing the result in TargetObjectPtr,
+    which supports the locks onto the opposing player part.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It ends with object_setAttack0 called with 0xB, matching the starts attack action 11 part.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_bossInitTargetedAttack_81005A6
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -66,8 +64,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElementFlags) == 1
     round: 2
   - when: '1'
-    then: calls(battle_aiLoadVersionedAttackPair) == 1 and arg(battle_aiLoadVersionedAttackPair, 0) ==
-      0
+    then: calls(battle_aiLoadVersionedAttackPair) == 1 and arg(battle_aiLoadVersionedAttackPair, 0) == 0
     round: 2
   - when: '1'
     then: after(AIAttackVars(r7).AttackDuration) == (result(sub_8100420, 0) & 0xFFFF)
@@ -83,8 +80,8 @@ evidence:
       == result(battle_findPlayer, 0)
     round: 2
 open_questions:
-- The meaning of the stored timer or cycle count, attack pair index 0 and action 11 are not in the context.
-  The targeting reading depends on battle_findPlayer returning the opposing player.
+- The meaning of the stored timer or cycle count, attack pair index 0 and action 11 are not in the context. The
+  targeting reading depends on battle_findPlayer returning the opposing player.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -106,11 +103,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a boss targeted attack:
-    stores the difficulty tier, loads attack pair 0, stores duration, boost and timer or cycle bytes,
-    sets the target to the opposing player, then starts attack action 0xB.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_bossInitTargetedAttack_81005A6. Initialises a boss targeted attack: stores the difficulty
+    tier, loads attack pair 0, stores duration, boost and timer or cycle bytes, sets the target to the opposing
+    player, then starts attack action 0xB.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81005A6

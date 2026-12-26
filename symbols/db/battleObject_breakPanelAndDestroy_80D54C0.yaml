@@ -2,13 +2,13 @@ name: battleObject_breakPanelAndDestroy_80D54C0
 address: '0x080D54C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_breakPanelAndDestroy_80D54C0. Shatter action for a battle object:
-  it spawns a debris burst if it sits on a solid panel, plays sound 0xD9 unless Param4 is set, then clears
-  its collision region and puts itself in the destroy state (CurState 8).'
+summary: 'Proposed name: battleObject_breakPanelAndDestroy_80D54C0. Shatter action for a battle object: it spawns
+  a debris burst if it sits on a solid panel, plays sound 0xD9 unless Param4 is set, then clears its collision region
+  and puts itself in the destroy state (CurState 8).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_breakPanelAndDestroy_80D54C0.
-  Shatter action for a battle object. If the object sits on a solid panel, it spawns a debris burst, and
-  if Param3 is set it cracks the panel at its panel coordinates (the panel may then break). It plays sound
-  0xD9 unless Param4 is set. It then clears the collision region and sets the destroy state.
+  Shatter action for a battle object. If the object sits on a solid panel, it spawns a debris burst, and if Param3
+  is set it cracks the panel at its panel coordinates (the panel may then break). It plays sound 0xD9 unless Param4
+  is set. It then clears the collision region and sets the destroy state.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: at its PanelX/PanelY.
@@ -17,59 +17,57 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D53F4 dispatches to this function through its action table at index 2, so it is one of
-    the object's working actions that ends in the destroy state.
+  detail: sub_80D53F4 dispatches to this function through its action table at index 2, so it is one of the object's
+    working actions that ends in the destroy state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D54C0|battleObject_breakPanelAndDestroy_80D54C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It checks object_isCurrentPanelSolid, calls battle_spawnDebrisBurst, and calls object_crackPanel
-    with the panel X and Y when Param3 is set. It plays sound 0xd9 unless Param4 is set, then clears the
-    collision region and sets CUR_STATE_DESTROY.
+  detail: It checks object_isCurrentPanelSolid, calls battle_spawnDebrisBurst, and calls object_crackPanel with
+    the panel X and Y when Param3 is set. It plays sound 0xd9 unless Param4 is set, then clears the collision region
+    and sets CUR_STATE_DESTROY.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C and assembly both call object_isCurrentPanelSolid first. The branch to the debris step
-    is taken only when the panel is solid, so the debris and crack steps apply only on solid panels.
+  detail: The C and assembly both call object_isCurrentPanelSolid first. The branch to the debris step is taken
+    only when the panel is solid, so the debris and crack steps apply only on solid panels.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D54C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Param3 gates object_crackPanel at PanelX and PanelY. object_crackPanel's summary says a solid
-    panel first becomes cracked and a cracked, empty panel then breaks, which matches the summary's 'crack
-    or break' wording.
+  detail: Param3 gates object_crackPanel at PanelX and PanelY. object_crackPanel's summary says a solid panel first
+    becomes cracked and a cracked, empty panel then breaks, which matches the summary's 'crack or break' wording.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Param4 gates the PlaySoundEffect call with 0xD9. The summary says it plays a sound, but the
-    condition on Param4 is not stated.
+  detail: Param4 gates the PlaySoundEffect call with 0xD9. The summary says it plays a sound, but the condition
+    on Param4 is not stated.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function ends with object_clearCollisionRegion and a write of CUR_STATE_DESTROY, which matches
-    the 'clears the collision region and moves to destroy' part of the summary.
+  detail: The function ends with object_clearCollisionRegion and a write of CUR_STATE_DESTROY, which matches the
+    'clears the collision region and moves to destroy' part of the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80D53F4 calls this function from its jump table as one of its actions, so it is a working
-    action of the battle object rather than a standalone state.
+  detail: sub_80D53F4 calls this function from its jump table as one of its actions, so it is a working action of
+    the battle object rather than a standalone state.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_breakPanelAndDestroy_80D54C0
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 15 21
   predictions:
   - when: '1'
@@ -92,8 +90,8 @@ evidence:
     then: calls(battle_spawnDebrisBurst) == (result(object_isCurrentPanelSolid, 0) != 0)
     round: 2
 open_questions:
-- The role of Param3 and Param4 is inferred from how they gate the crack and sound, and their exact meaning
-  is not given.
+- The role of Param3 and Param4 is inferred from how they gate the crack and sound, and their exact meaning is not
+  given.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -115,13 +113,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_breakPanelAndDestroy_80D54C0. Shatter action for a battle
-    object. If the object sits on a solid panel, it spawns a debris burst, and if Param3 is set it cracks
-    the panel at its panel coordinates (the panel may then break). It plays sound 0xD9 unless Param4 is
-    set. It then clears the collision region and sets the destroy state.; taken out as wrong against the
-    assembly: when Param3 is set, cracks the panel'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_breakPanelAndDestroy_80D54C0. Shatter action for a battle object. If the object
+    sits on a solid panel, it spawns a debris burst, and if Param3 is set it cracks the panel at its panel coordinates
+    (the panel may then break). It plays sound 0xD9 unless Param4 is set. It then clears the collision region and
+    sets the destroy state.; taken out as wrong against the assembly: when Param3 is set, cracks the panel'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D54C0

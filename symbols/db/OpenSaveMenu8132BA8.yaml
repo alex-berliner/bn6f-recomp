@@ -2,12 +2,11 @@ name: OpenSaveMenu8132BA8
 address: '0x08132BA8'
 kind: function
 status: confirmed
-summary: 'Opens a menu screen: clears graphics memory, sets the display control to 0x1F40 and zeroes the
-  background scrolls, sets the menu''s step bytes (r5+1 to 4, r5+2 to 0), starts a screen fade, and stores
-  the count of event-flag chips of kind 0 in the menu state at r5+0xC.'
-details: 'The summary before the check on recorded calls (2026-12-25): Opens the save menu screen: clears
-  graphics, sets up the screen fade, counts chips and slots for the display, draws the menu, and shows
-  its opening dialog.
+summary: 'Opens a menu screen: clears graphics memory, sets the display control to 0x1F40 and zeroes the background
+  scrolls, sets the menu''s step bytes (r5+1 to 4, r5+2 to 0), starts a screen fade, and stores the count of event-flag
+  chips of kind 0 in the menu state at r5+0xC.'
+details: 'The summary before the check on recorded calls (2026-12-25): Opens the save menu screen: clears graphics,
+  sets up the screen fade, counts chips and slots for the display, draws the menu, and shows its opening dialog.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: for display.
@@ -16,34 +15,33 @@ details: 'The summary before the check on recorded calls (2026-12-25): Opens the
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: HandleSaveMenu8132B88 is the save-menu state dispatcher and jumps to this open handler for its
-    open state.
+  detail: HandleSaveMenu8132B88 is the save-menu state dispatcher and jumps to this open handler for its open state.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'OpenSaveMenu8132BA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine clears VRAM and buffers, applies a palette, sets the screen fade, and counts event
-    flag chips for three categories plus valid chip slots, storing the counts in the state struct.
+  detail: The routine clears VRAM and buffers, applies a palette, sets the screen fade, and counts event flag chips
+    for three categories plus valid chip slots, storing the counts in the state struct.
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It then calls the save menu text, background, and UI drawing routines and runs text script 0x0A,
-    which the code comments say is the save menu dialog.
+  detail: It then calls the save menu text, background, and UI drawing routines and runs text script 0x0A, which
+    the code comments say is the save menu dialog.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check OpenSaveMenu8132BA8
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; story8 1
   predictions:
   - when: '1'
@@ -69,8 +67,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm36.c
 open_questions:
-- Exact meaning of the three chip category counts stored at [r5+0xC], [r5+0xE] and [r5+0x10], and of the
-  struct at [r5+0x14].
+- Exact meaning of the three chip category counts stored at [r5+0xC], [r5+0xE] and [r5+0x10], and of the struct
+  at [r5+0x14].
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -79,9 +77,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Opens the save menu screen: clears graphics, sets up the screen fade, counts chips and
-    slots for the display, draws the menu, and shows its opening dialog.; taken out as wrong against the
-    assembly: the save menu (nothing shows which menu this is)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Opens the save menu screen: clears graphics, sets up the screen fade, counts chips and slots for the display,
+    draws the menu, and shows its opening dialog.; taken out as wrong against the assembly: the save menu (nothing
+    shows which menu this is)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

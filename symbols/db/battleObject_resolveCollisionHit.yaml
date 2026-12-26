@@ -2,37 +2,35 @@ name: battleObject_resolveCollisionHit
 address: '0x080CC800'
 kind: function
 status: confirmed
-summary: 'Resolves a battle object''s collision: removes its collision data, spawns the hit effect and
-  applies the collision damage. If the hit flags match its side''s mask, it clears the collision region
-  and enters the destroy state. Outside time stop it runs the CurAction handler, and it presents the collision
-  data again.'
-interface: (r5 = battle object) -> r0 = 0 if the object survives with a handler dispatched, else clears
-  collision region and sets oBattleObject_CurState = CUR_STATE_DESTROY; uses r0-r3, lr
-details: 'The object in r5 first removes its collision data and spawns a hit-effect object at its position.
-  It then checks battle-over/time-stop conditions; if the battle is over or object_applyDamage returns
-  negative, the object is torn down (collision region cleared, CurState set to CUR_STATE_DESTROY). Otherwise
-  the collision''s flags word (oCollisionData_FlagsFromCollision via oBattleObject_CollisionDataPtr) is
-  tested against a per-alliance flag mask table at byte_80CC860 (indexed by oBattleObject_Alliance <<
-  2); a match also destroys the object. If time-stop is active it merely refreshes present-collision state,
-  else it dispatches through off_80CC850 (3 entries) indexed by oBattleObject_CurAction to sub_80CC868/sub_80CC892/sub_80CC8BA
-  which finish the collision response.
+summary: 'Resolves a battle object''s collision: removes its collision data, spawns the hit effect and applies the
+  collision damage. If the hit flags match its side''s mask, it clears the collision region and enters the destroy
+  state. Outside time stop it runs the CurAction handler, and it presents the collision data again.'
+interface: (r5 = battle object) -> r0 = 0 if the object survives with a handler dispatched, else clears collision
+  region and sets oBattleObject_CurState = CUR_STATE_DESTROY; uses r0-r3, lr
+details: 'The object in r5 first removes its collision data and spawns a hit-effect object at its position. It then
+  checks battle-over/time-stop conditions; if the battle is over or object_applyDamage returns negative, the object
+  is torn down (collision region cleared, CurState set to CUR_STATE_DESTROY). Otherwise the collision''s flags word
+  (oCollisionData_FlagsFromCollision via oBattleObject_CollisionDataPtr) is tested against a per-alliance flag mask
+  table at byte_80CC860 (indexed by oBattleObject_Alliance << 2); a match also destroys the object. If time-stop
+  is active it merely refreshes present-collision state, else it dispatches through off_80CC850 (3 entries) indexed
+  by oBattleObject_CurAction to sub_80CC868/sub_80CC892/sub_80CC8BA which finish the collision response.
 
 
-  The summary before the check on recorded calls (2026-12-25): Resolves a battle object''s collision:
-  tears down collision data, spawns the hit effect, applies the collision''s damage, and either destroys
-  the object or dispatches its per-action collision handler.
+  The summary before the check on recorded calls (2026-12-25): Resolves a battle object''s collision: tears down
+  collision data, spawns the hit effect, applies the collision''s damage, and either destroys the object or dispatches
+  its per-action collision handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless the battle is over
-  (applies damage); If the battle is over or the damage result is negative, it clears the collision region
-  and enters the destroy state; skipped during time stop.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless the battle is over (applies damage);
+  If the battle is over or the damage result is negative, it clears the collision region and enters the destroy
+  state; skipped during time stop.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'calls object_removeCollisionData then object_spawnCollisionEffect (asm lines 2-3) - classic
-    hit cleanup; bl object_applyDamage with r0=0 and branches to destroy on negative result; tests oCollisionData_FlagsFromCollision
+  detail: 'calls object_removeCollisionData then object_spawnCollisionEffect (asm lines 2-3) - classic hit cleanup;
+    bl object_applyDamage with r0=0 and branches to destroy on negative result; tests oCollisionData_FlagsFromCollision
     against byte_80CC860[Alliance*4] masks 0x05800000/0x0A800000 to force destruction; destroy path: object_clearCollisionRegion
     + strb CUR_STATE_DESTROY to oBattleObject_CurState; dispatch table off_80CC850 indexed by oBattleObject_CurAction
     with mov lr,pc; bx r1 - per-action collision handlers'
@@ -42,20 +40,18 @@ evidence:
   - 0x0800A098 battle_isTimeStop
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CC800
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614; the run''s proposed name object_resolveCollisionHit
-    was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
-    minimax/MiniMax-M3 agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614; the run''s proposed name object_resolveCollisionHit was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_resolveCollisionHit
-  result: 6 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 65 66 71 72 139
   predictions:
   - when: '1'
@@ -73,8 +69,7 @@ evidence:
     round: 2
   - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0
     then: (calls(battle_actPlaySoundThenExit) >= 1 if BattleObject(r5).CurAction == 0 else calls(battle_objectWaitPhaseThenNextAction)
-      >= 1 if BattleObject(r5).CurAction == 4 else calls(battleObject_updateSlidingProjectile_80CC8BA)
-      >= 1)
+      >= 1 if BattleObject(r5).CurAction == 4 else calls(battleObject_updateSlidingProjectile_80CC8BA) >= 1)
     round: 2
   - when: calls(battle_isTimeStop) >= 1
     then: calls(object_presentCollisionData) >= 1
@@ -95,11 +90,14 @@ changes:
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resolves a battle object''s collision: tears down collision data, spawns the hit effect,
-    applies the collision''s damage, and either destroys the object or dispatches its per-action collision
-    handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resolves a battle object''s collision: tears down collision data, spawns the hit effect, applies the collision''s
+    damage, and either destroys the object or dispatches its per-action collision handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CC800

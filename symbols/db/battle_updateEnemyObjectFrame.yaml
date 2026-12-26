@@ -2,36 +2,33 @@ name: battle_updateEnemyObjectFrame
 address: '0x080CF18C'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle enemy object: sets flag 0x2 in its header, clears the sprite''s
-  final palette, finishes the collision hit reaction, counts down its timer, runs the CurAction handler
-  from its table, then presents collision data and updates the sprite.'
-interface: (r5 = battle object pointer, no register args) -> r0 clobbered by calls; sets object Flags
-  bit 0x2
-details: 'The object is passed in r5, the codebase''s battle-object convention. First it ORs flag bit
-  0x2 into oObjectHeader_Flags (marking the object as active/updated this frame), then calls sprite_clearFinalPalette
-  to drop the final-palette high nibble. It then runs the standard per-frame teardown/update chain shared
-  by battle objects: finishCollisionHitReaction (hit wind-down + spark), objectTimerCountdown (lifetime/expiry),
-  dispatchActionHandler with a fixed 9-entry CurAction table (reset action state, initAndRunAI, and custom
-  handlers like sub_80CF250/sub_80CF1DC/sub_80CF2B4), object_presentCollisionData, and object_updateSprite.
-  The custom dispatch table and custom handlers indicate this is the update for one specific enemy/object
-  type rather than the generic shared update.
+summary: 'Per-frame update of a battle enemy object: sets flag 0x2 in its header, clears the sprite''s final palette,
+  finishes the collision hit reaction, counts down its timer, runs the CurAction handler from its table, then presents
+  collision data and updates the sprite.'
+interface: (r5 = battle object pointer, no register args) -> r0 clobbered by calls; sets object Flags bit 0x2
+details: 'The object is passed in r5, the codebase''s battle-object convention. First it ORs flag bit 0x2 into oObjectHeader_Flags
+  (marking the object as active/updated this frame), then calls sprite_clearFinalPalette to drop the final-palette
+  high nibble. It then runs the standard per-frame teardown/update chain shared by battle objects: finishCollisionHitReaction
+  (hit wind-down + spark), objectTimerCountdown (lifetime/expiry), dispatchActionHandler with a fixed 9-entry CurAction
+  table (reset action state, initAndRunAI, and custom handlers like sub_80CF250/sub_80CF1DC/sub_80CF2B4), object_presentCollisionData,
+  and object_updateSprite. The custom dispatch table and custom handlers indicate this is the update for one specific
+  enemy/object type rather than the generic shared update.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update routine for a battle enemy
-  object: marks it active, clears its palette flag, winds up collision/hit state, ticks its lifetime timer,
-  dispatches its CurAction handler through a fixed table, then refreshes collision and sprite.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update routine for a battle enemy object:
+  marks it active, clears its palette flag, winds up collision/hit state, ticks its lifetime timer, dispatches its
+  CurAction handler through a fixed table, then refreshes collision and sprite.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/orr #2/strb on [r5,#oObjectHeader_Flags] marks the object active before the update chain;
-    sequence of object_finishCollisionHitReaction, battle_objectTimerCountdown, object_presentCollisionData,
-    object_updateSprite is exactly the standard per-frame battle object update chain; ldr off_80CF1B4
-    + bl battleObject_dispatchActionHandler_801B394 dispatches CurAction through a fixed 9-entry handler
-    table; table includes battle_ResetObjectActionState_80165B8 and battleObject_initAndRunAI_8016B02,
-    the standard enemy action-state and AI entries; bl sprite_clearFinalPalette clears the object''s final-palette
-    high nibble each frame'
+  detail: 'ldrb/orr #2/strb on [r5,#oObjectHeader_Flags] marks the object active before the update chain; sequence
+    of object_finishCollisionHitReaction, battle_objectTimerCountdown, object_presentCollisionData, object_updateSprite
+    is exactly the standard per-frame battle object update chain; ldr off_80CF1B4 + bl battleObject_dispatchActionHandler_801B394
+    dispatches CurAction through a fixed 9-entry handler table; table includes battle_ResetObjectActionState_80165B8
+    and battleObject_initAndRunAI_8016B02, the standard enemy action-state and AI entries; bl sprite_clearFinalPalette
+    clears the object''s final-palette high nibble each frame'
   refs:
   - bn6f/asm/asm31.s:50207
   - 0x080CF0F0 sub_80CF0F0
@@ -39,18 +36,17 @@ evidence:
   - 0x0800F672 battle_objectTimerCountdown
   - 0x0801AD12 object_finishCollisionHitReaction_801AD12
   reproduce: python3 tools/asmcat.py 0x080CF18C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateEnemyObjectFrame
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_4 1 2; scn_w4b_r9_c114 1 2
   predictions:
   - when: '1'
@@ -76,8 +72,8 @@ evidence:
     then: calls(object_updateSprite) >= 1
     round: 2
 open_questions:
-- which specific enemy/object type this update belongs to (depends on caller sub_80CF0F0's context and
-  the custom handlers sub_80CF250/sub_80CF1DC/sub_80CF2B4)
+- which specific enemy/object type this update belongs to (depends on caller sub_80CF0F0's context and the custom
+  handlers sub_80CF250/sub_80CF1DC/sub_80CF2B4)
 - meaning of flag bit 0x2 on oObjectHeader_Flags
 sources:
 - wf investigate investigate-20261018-223614
@@ -91,11 +87,15 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update routine for a battle enemy object: marks it active, clears its palette
-    flag, winds up collision/hit state, ticks its lifetime timer, dispatches its CurAction handler through
-    a fixed table, then refreshes collision and sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update routine for a battle enemy object: marks it active, clears its palette flag, winds up
+    collision/hit state, ticks its lifetime timer, dispatches its CurAction handler through a fixed table, then
+    refreshes collision and sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CF18C

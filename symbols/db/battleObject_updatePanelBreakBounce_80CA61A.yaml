@@ -4,80 +4,76 @@ kind: function
 previous_names:
 - sub_80CA61A
 status: confirmed
-summary: 'Per-frame update of an attack object: it refreshes its collision data, rises by ZVelocity until
-  it is 0x14 pixels high, then travels along X by XVelocity, using up one of its Param1 count when an
-  IsR2BetweenR0AndR1 check succeeds. It is destroyed (hidden, collision region cleared, CurState 8) when
-  it hits something or leaves the valid panels.'
-interface: '(r5 = battle object) -> void ; side effects: mutates BattleObject fields (X, Z, ZVelocity,
-  PanelX/PanelY, header Flags, CurState), removes and re-presents collision data, may destroy object'
-details: 'Entry is the standard battle-object updater shape: r5 holds the object, lr is the caller''s
-  return, and the function preserves r5/r8 (and r4 for the thunk removeCollisionData trampoline) on the
-  stack with `push {r4,r6,lr}`.
+summary: 'Per-frame update of an attack object: it refreshes its collision data, rises by ZVelocity until it is
+  0x14 pixels high, then travels along X by XVelocity, using up one of its Param1 count when an IsR2BetweenR0AndR1
+  check succeeds. It is destroyed (hidden, collision region cleared, CurState 8) when it hits something or leaves
+  the valid panels.'
+interface: '(r5 = battle object) -> void ; side effects: mutates BattleObject fields (X, Z, ZVelocity, PanelX/PanelY,
+  header Flags, CurState), removes and re-presents collision data, may destroy object'
+details: 'Entry is the standard battle-object updater shape: r5 holds the object, lr is the caller''s return, and
+  the function preserves r5/r8 (and r4 for the thunk removeCollisionData trampoline) on the stack with `push {r4,r6,lr}`.
 
-  First two unconditional `bl`s do frame setup: `object_removeCollisionData` tears down last frame''s
-  collision data, and `object_spawnCollisionEffect` re-creates it for this frame.
+  First two unconditional `bl`s do frame setup: `object_removeCollisionData` tears down last frame''s collision
+  data, and `object_spawnCollisionEffect` re-creates it for this frame.
 
-  Reads `BattleObject.CollisionDataPtr->FlagsFromCollision`; if any flag is set it falls straight to the
-  destroy branch at loc_80CA670, bypassing all motion.
+  Reads `BattleObject.CollisionDataPtr->FlagsFromCollision`; if any flag is set it falls straight to the destroy
+  branch at loc_80CA670, bypassing all motion.
 
-  Otherwise reads Z (16.16) and compares the integer part against 0x14 (20). While the object is still
-  below the apex, ZVelocity is added to Z and the function continues to `object_presentCollisionData`
-  (no X step yet).
+  Otherwise reads Z (16.16) and compares the integer part against 0x14 (20). While the object is still below the
+  apex, ZVelocity is added to Z and the function continues to `object_presentCollisionData` (no X step yet).
 
-  Once Z has reached the apex (or it has been pushed past 20), it asks the panel grid for the X coordinate
-  of the object''s current (PanelX,PanelY) via `object_getCoordinatesForPanels` (returning r0=target X),
-  applies XVelocity to X, and asks `IsR2BetweenR0AndR1` whether the new X lies within `[oldX - XVelocity,
-  oldX]` (the panel boundary on one side).
+  Once Z has reached the apex (or it has been pushed past 20), it asks the panel grid for the X coordinate of the
+  object''s current (PanelX,PanelY) via `object_getCoordinatesForPanels` (returning r0=target X), applies XVelocity
+  to X, and asks `IsR2BetweenR0AndR1` whether the new X lies within `[oldX - XVelocity, oldX]` (the panel boundary
+  on one side).
 
-  If the new X is inside that panel it decrements `BattleObject.Param1` and, when it underflows below
-  1, drops into the destroy path; otherwise falls through to re-snap panel coords.
+  If the new X is inside that panel it decrements `BattleObject.Param1` and, when it underflows below 1, drops into
+  the destroy path; otherwise falls through to re-snap panel coords.
 
-  `object_setPanelsFromCoordinates` recomputes PanelX/PanelY from the new X/Y, `object_updateCollisionPanels`
-  syncs that into the collision record and re-faces the object, and `object_isCurrentPanelValid` decides
-  whether the object is still on a legal battlefield panel. An invalid panel routes to the destroy branch.
+  `object_setPanelsFromCoordinates` recomputes PanelX/PanelY from the new X/Y, `object_updateCollisionPanels` syncs
+  that into the collision record and re-faces the object, and `object_isCurrentPanelValid` decides whether the object
+  is still on a legal battlefield panel. An invalid panel routes to the destroy branch.
 
-  Destroy branch (loc_80CA670): clears the OBJECT_FLAG_VISIBLE bit (mask 0x02) in `oObjectHeader_Flags`,
-  calls `object_clearCollisionRegion`, then sets `CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY`
-  (0x08).
+  Destroy branch (loc_80CA670): clears the OBJECT_FLAG_VISIBLE bit (mask 0x02) in `oObjectHeader_Flags`, calls `object_clearCollisionRegion`,
+  then sets `CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY` (0x08).
 
-  Tail path loc_80CA680 always runs `object_presentCollisionData` to commit the new collision state, then
-  returns via `pop {r4,r6,pc}`.
+  Tail path loc_80CA680 always runs `object_presentCollisionData` to commit the new collision state, then returns
+  via `pop {r4,r6,pc}`.
 
-  Caller `battleObject_initPanelBreakBounce_80CA568` initializes the X trajectory and seeds Param1 with
-  the bounce count (snap_story2_12 captured call shows non-zero `Param1`), and on every subsequent frame
-  the engine dispatches into this updater.
+  Caller `battleObject_initPanelBreakBounce_80CA568` initializes the X trajectory and seeds Param1 with the bounce
+  count (snap_story2_12 captured call shows non-zero `Param1`), and on every subsequent frame the engine dispatches
+  into this updater.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update of a bouncing panel-break
-  attack object: tears down stale collision data, applies Z hop until apex, moves X and counts panel-bounces
-  off the column edge, refreshes panels, and finally destroys the object.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update of a bouncing panel-break attack
+  object: tears down stale collision data, applies Z hop until apex, moves X and counts panel-bounces off the column
+  edge, refreshes panels, and finally destroys the object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: panel-break (attack object);
-  each time it passes a panel centre; destroyed when the count runs out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: panel-break (attack object); each time
+  it passes a panel centre; destroyed when the count runs out.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl object_removeCollisionData` followed by `bl object_spawnCollisionEffect` is the standard
-    battle-object per-frame collision rebuild pattern (asm lines 1-3). - `ldr r1,[r5,#oBattleObject_Z]`
-    then `lsr r0,r1,#0x10; cmp r0,#0x14; bge loc_80CA63C` is the integer-Z threshold test against 0x14
-    (line 8-10). - `ldr r1,[r5,#oBattleObject_X]; ldr r0,[r5,#oBattleObject_XVelocity]; add r0,r0,r1;
-    str r0,[r5,#oBattleObject_X]` is the X step (lines 13-15). - `bl IsR2BetweenR0AndR1` with r0=target-panel
-    X and r1=previous X returning whether the new X fell into that panel, and `ldrb r0,[r5,#oBattleObject_Param1];
-    sub r0,#1; strb r0,[r5,...]; bgt loc_80CA660; b loc_80CA670` is the decrement-and-destroy-on-undershoot
-    logic (lines 16-19). - Destroy branch writes `CUR_STATE_DESTROY` (mov r0,#0x08; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized])
-    matching the CUR_STATE_DESTROY constant at 0x08 in BattleObject.inc (lines 26-29). - Snap_story2_12
-    captured entry shows Param1 (=oBattleObject_Param1, offset 0x4) holding a non-zero counter for the
-    bouncing object, supporting Param1-as-bounce-counter inference.
+  detail: '- `bl object_removeCollisionData` followed by `bl object_spawnCollisionEffect` is the standard battle-object
+    per-frame collision rebuild pattern (asm lines 1-3). - `ldr r1,[r5,#oBattleObject_Z]` then `lsr r0,r1,#0x10;
+    cmp r0,#0x14; bge loc_80CA63C` is the integer-Z threshold test against 0x14 (line 8-10). - `ldr r1,[r5,#oBattleObject_X];
+    ldr r0,[r5,#oBattleObject_XVelocity]; add r0,r0,r1; str r0,[r5,#oBattleObject_X]` is the X step (lines 13-15).
+    - `bl IsR2BetweenR0AndR1` with r0=target-panel X and r1=previous X returning whether the new X fell into that
+    panel, and `ldrb r0,[r5,#oBattleObject_Param1]; sub r0,#1; strb r0,[r5,...]; bgt loc_80CA660; b loc_80CA670`
+    is the decrement-and-destroy-on-undershoot logic (lines 16-19). - Destroy branch writes `CUR_STATE_DESTROY`
+    (mov r0,#0x08; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]) matching the CUR_STATE_DESTROY
+    constant at 0x08 in BattleObject.inc (lines 26-29). - Snap_story2_12 captured entry shows Param1 (=oBattleObject_Param1,
+    offset 0x4) holding a non-zero counter for the bouncing object, supporting Param1-as-bounce-counter inference.
 
-    Whether `IsR2BetweenR0AndR1` is called with [oldX - XVelocity, oldX] or [oldX, oldX - XVelocity] depends
-    on the helper''s bound ordering; the captured calls (e.g. snap_story2_12 exit r0=02038640 differing
-    from earlier 02038790) suggest it really does choose one side of the panel. Decoding the precise panel-edge
-    direction (left vs right) would need the actual `IsR2BetweenR0AndR1` body or a non-trivial test case.
-    The captured-call exit r0 values (02038790 / 02038640) look like addresses of other objects or scratch
-    state left in r0 by the helper, not meaningful outputs from this function.'
+    Whether `IsR2BetweenR0AndR1` is called with [oldX - XVelocity, oldX] or [oldX, oldX - XVelocity] depends on
+    the helper''s bound ordering; the captured calls (e.g. snap_story2_12 exit r0=02038640 differing from earlier
+    02038790) suggest it really does choose one side of the panel. Decoding the precise panel-edge direction (left
+    vs right) would need the actual `IsR2BetweenR0AndR1` body or a non-trivial test case. The captured-call exit
+    r0 values (02038790 / 02038640) look like addresses of other objects or scratch state left in r0 by the helper,
+    not meaningful outputs from this function.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080CA61A
@@ -89,14 +85,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updatePanelBreakBounce_80CA61A
-  result: 9 predictions held on every call that met their condition (24 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (24 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 4 8 12 30; beastsp_r6 1 7 13 15; scn_n_r11_ai3 1 7 15 51; scn_n_r11_ai5 33; scn_w4b_bxa_dustf3
     1 7 13 15 84; story8 1 4 7 15 28
   predictions:
@@ -113,8 +108,8 @@ evidence:
       == 0 and (BattleObject(r5).ZCoord >> 16) >= 0x14)
     round: 2
   - when: calls(IsR2BetweenR0AndR1) > 0
-    then: after(BattleObject(r5).Param1) == (BattleObject(r5).Param1 - (1 if result(IsR2BetweenR0AndR1,
-      0) != 0 else 0)) % 256
+    then: after(BattleObject(r5).Param1) == (BattleObject(r5).Param1 - (1 if result(IsR2BetweenR0AndR1, 0) != 0
+      else 0)) % 256
     round: 2
   - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
     then: after(BattleObject(r5).CurState) == 8
@@ -143,12 +138,16 @@ changes:
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update of a bouncing panel-break attack object: tears down stale collision
-    data, applies Z hop until apex, moves X and counts panel-bounces off the column edge, refreshes panels,
-    and finally destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update of a bouncing panel-break attack object: tears down stale collision data, applies Z hop
+    until apex, moves X and counts panel-bounces off the column edge, refreshes panels, and finally destroys the
+    object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:f37058daf08d8721
   range: 0x080CA61A-0x080CA686

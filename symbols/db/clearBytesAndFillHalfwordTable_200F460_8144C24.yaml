@@ -1,0 +1,112 @@
+name: clearBytesAndFillHalfwordTable_200F460_8144C24
+address: '0x08144C24'
+kind: function
+status: probable
+summary: 'Proposed name: clearBytesAndFillHalfwordTable_200F460_8144C24. Zeroes the bytes at +0x210 and
+  +0x211 of eTimerEnable200F460 and fills the 8 rows of 30 halfwords starting at +0x30 with 0xEFFF.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function stores 0 to the byte at base+0x211 and base+0x210, then runs nested loops over
+    8 rows and 30 columns, storing 0x00FF as halfwords at base+0x30 plus a row stride of 60 bytes. The
+    loop labels loc_8144C3E and loc_8144C48 are the row and column loops.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The base address is eTimerEnable200F460, the same symbol used by sub_8144CEC, so this is a reset
+    routine for that object's state.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8144C24 and its callers and callees in bn6f.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144C24|timerEnable_resetTableToSentinel_8144C24'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: strb of 0 to base+0x211 and to base+0x210 (0x84 << 2). Nested loops with rows 0 to 7 and columns
+    0 to 29 store 0xFF with strh at base+0x30 + row*60 + column*2. sub_81443FC uses the same table, with
+    +0x210 and +0x211 selecting the column it writes.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 is eTimerEnable200F460. strb of 0 goes to r1+0x211, then to r1+(0x84<<2), which is +0x210.
+    r5 = r1+0x30. The inner loop runs r3 from 0 to 0x1D and does strh 0xFF at r5 + r2*60 + r3*2. The outer
+    loop runs r2 from 0 to 7.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: strb of 0 at base+0x211 and at base+(0x84 << 2), which is base+0x210. The nested loops run rows
+    0 to 7 and columns 0 to 29, with strh r4 at base+0x30+row*60+col*2. r4 is loaded from the literal
+    at byte_8144C70. The tested C gives that word as 0xEFFF.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly stores 0 with strb at offsets 0x211 and 0x210 (0x84 shifted left by 2).
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8144C24' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The nested loops store halfwords at base+0x30 + row*60 + col*2, for row 0 to 7 and col 0 to
+    29. The table ends at +0x210.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The readable C, which passed the route suite, gives the fill value as 0xEFFF. The assembly comment
+    on byte_8144C70 shows only 0xff, apparently the first byte of the loaded word, and the word's other
+    bytes are not shown here.
+  refs:
+  - cport/src/game/libs.c
+open_questions:
+- The assembly comment on the literal reads =0xff, but the tested C says the word is 0xEFFF. The ROM bytes
+  at 0x08144C70 should be checked. The use of the table and the two bytes is not shown, and no callers
+  were found.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_8144C24 -> clearBytesAndFillHalfwordTable_200F460_8144C24
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears two flag bytes and fills an 8 by
+  30 halfword table with the value 0x00FF, which looks like a reset of a timer table to a sentinel state.
+
+  Earlier reading by a model, judged not quite right: Zeroes the bytes at eTimerEnable200F460+0x210 and
+  +0x211, then fills the 8x30 halfword table at +0x30 with 0x00FF.
+
+  Earlier reading by a model, judged not quite right: Zeroes the bytes at +0x210 and +0x211 of eTimerEnable200F460,
+  then sets all 8 rows of 30 halfwords starting at +0x30 to 0x00FF.'
+previous_names:
+- sub_8144C24

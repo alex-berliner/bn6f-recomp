@@ -2,39 +2,39 @@ name: battleObject_tickFieldBreakWindup_80BB42E
 address: '0x080BB42E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickFieldBreakWindup_80BB42E. Wind-up tick of a field-breaking attack:
-  the first tick sets a 16 tick Timer, and every tick counts down Timer2. When Timer runs out it plays
-  sound 0xB4, breaks the field, sets Timer to 60 and moves the object to phase 0x0C.'
+summary: 'Proposed name: battleObject_tickFieldBreakWindup_80BB42E. Wind-up tick of a field-breaking attack: the
+  first tick sets a 16 tick Timer, and every tick counts down Timer2. When Timer runs out it plays sound 0xB4, breaks
+  the field, sets Timer to 60 and moves the object to phase 0x0C.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickFieldBreakWindup_80BB42E.
-  Counts down a wind-up timer before a field-breaking attack, switches animation near the end, then plays
-  the sound, breaks the field and moves the object to its next phase.
+  Counts down a wind-up timer before a field-breaking attack, switches animation near the end, then plays the sound,
+  breaks the field and moves the object to its next phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: every tick counts down Timer
-  (on ticks between the first and expiry); animation 12 starts when Timer is 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: every tick counts down Timer (on ticks
+  between the first and expiry); animation 12 starts when Timer is 4.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB42E(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine sets Timer to 0x10 and PhaseInitialized to 4 on first entry, decrements Timer each
-    frame, and sets CurAnim to 0xC when Timer equals 4. When Timer goes negative it calls PlaySoundEffect
-    with 0xB4 and then battle_fieldBreakAttack, and then sets Timer to 0x3C and the phase to 0xC.
+  detail: The routine sets Timer to 0x10 and PhaseInitialized to 4 on first entry, decrements Timer each frame,
+    and sets CurAnim to 0xC when Timer equals 4. When Timer goes negative it calls PlaySoundEffect with 0xB4 and
+    then battle_fieldBreakAttack, and then sets Timer to 0x3C and the phase to 0xC.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_fieldBreakAttack is documented as breaking a group of panels around the object, so the
-    callee confirms the field-break purpose. The caller sub_80BB35C is a phase handler that dispatches
-    this step, which matches the phase-based design.
+  detail: battle_fieldBreakAttack is documented as breaking a group of panels around the object, so the callee confirms
+    the field-break purpose. The caller sub_80BB35C is a phase handler that dispatches this step, which matches
+    the phase-based design.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB42E|battleObject_tickFieldBreakWindup_80BB42E'
@@ -42,14 +42,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickFieldBreakWindup_80BB42E
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 13 17
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -83,11 +82,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickFieldBreakWindup_80BB42E. Counts down a wind-up timer
-    before a field-breaking attack, switches animation near the end, then plays the sound, breaks the
-    field and moves the object to its next phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickFieldBreakWindup_80BB42E. Counts down a wind-up timer before a field-breaking
+    attack, switches animation near the end, then plays the sound, breaks the field and moves the object to its
+    next phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB42E

@@ -2,49 +2,46 @@ name: ai_attackStepBoost2SeedExit
 address: '0x081037E4'
 kind: function
 status: confirmed
-summary: Timed AI attack step. Its first call (AttackElement zero) sets AttackElement to 4, sets the animation
-  to 0 and loads StepTimer from AttackBoost2; each later call counts StepTimer down by one and ends the
-  attack through object_exitAttackState when it runs out.
-interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = 0 after init or timer tick; updates
-  oAIAttackVars_AttackElement, _StepTimer, oBattleObject_CurAnim
-details: 'On first run (AttackElement == 0) it sets AttackElement = 4, clears the object''s current animation
-  to 0, and seeds StepTimer from AttackBoost2, acting as state initialization. On subsequent frames it
-  decrements the 16-bit StepTimer each call; when it reaches zero it calls object_exitAttackState to leave
-  the attack state. Runs as part of battle AI object update (seen in ''battlesweep'' routes). The hardcoded
-  element value 4 selects a specific attack/animation variant. No return value is produced beyond the
-  flags from the decrement tst/sub.
+summary: Timed AI attack step. Its first call (AttackElement zero) sets AttackElement to 4, sets the animation to
+  0 and loads StepTimer from AttackBoost2; each later call counts StepTimer down by one and ends the attack through
+  object_exitAttackState when it runs out.
+interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = 0 after init or timer tick; updates oAIAttackVars_AttackElement,
+  _StepTimer, oBattleObject_CurAnim
+details: 'On first run (AttackElement == 0) it sets AttackElement = 4, clears the object''s current animation to
+  0, and seeds StepTimer from AttackBoost2, acting as state initialization. On subsequent frames it decrements the
+  16-bit StepTimer each call; when it reaches zero it calls object_exitAttackState to leave the attack state. Runs
+  as part of battle AI object update (seen in ''battlesweep'' routes). The hardcoded element value 4 selects a specific
+  attack/animation variant. No return value is produced beyond the flags from the decrement tst/sub.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack-state timer: initializes
-  element/anim/timer on entry, counts down, and exits the attack state when the timer expires.
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack-state timer: initializes element/anim/timer
+  on entry, counts down, and exits the attack state when the timer expires.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne branches between init and tick paths; mov
-    r0,#4; strb [r7,#oAIAttackVars_AttackElement] plus strb #0 to oBattleObject_CurAnim on init; ldrb
-    [r7,#oAIAttackVars_AttackBoost2]; strh [r7,#oAIAttackVars_StepTimer] seeds the countdown; ldrh StepTimer;
-    sub #1; strh; bgt skips exit — timer-based state duration; bl object_exitAttackState when the timer
-    hits zero'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne branches between init and tick paths; mov r0,#4; strb
+    [r7,#oAIAttackVars_AttackElement] plus strb #0 to oBattleObject_CurAnim on init; ldrb [r7,#oAIAttackVars_AttackBoost2];
+    strh [r7,#oAIAttackVars_StepTimer] seeds the countdown; ldrh StepTimer; sub #1; strh; bgt skips exit — timer-based
+    state duration; bl object_exitAttackState when the timer hits zero'
   refs:
   - bn6f/asm/asm31.s:160552
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x081037E4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615; the run''s proposed name ai_attackStepTick was contested;
-    tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
-    agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615; the run''s proposed name ai_attackStepTick was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepBoost2SeedExit
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 2 3 13; beastsp_r6 1 2 3 13 14
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
@@ -79,10 +76,14 @@ changes:
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame AI attack-state timer: initializes element/anim/timer on entry, counts down,
-    and exits the attack state when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame AI attack-state timer: initializes element/anim/timer on entry, counts down, and exits the attack
+    state when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81037E4

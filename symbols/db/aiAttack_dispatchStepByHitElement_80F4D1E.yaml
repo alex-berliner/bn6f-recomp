@@ -2,60 +2,57 @@ name: aiAttack_dispatchStepByHitElement_80F4D1E
 address: '0x080F4D1E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Runs the current step of an AI attack:
-  HitElement, a byte offset in steps of 4, selects the step routine to call (0 choose panel and charge,
-  4 teleport to target, 8 charge and highlight panels, 12 front swing, 24 wait then arm the hit, 28 move
-  to the future panel and exit).'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Runs the current step of an AI attack: HitElement,
+  a byte offset in steps of 4, selects the step routine to call (0 choose panel and charge, 4 teleport to target,
+  8 charge and highlight panels, 12 front swing, 24 wait then arm the hit, 28 move to the future panel and exit).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E.
-  Reads HitElement and uses it as an offset into a table of eight function pointers, then calls the routine
-  it selects. Each entry is a 4-byte word, so the offset is effectively four times the entry index.
+  Reads HitElement and uses it as an offset into a table of eight function pointers, then calls the routine it selects.
+  Each entry is a 4-byte word, so the offset is effectively four times the entry index.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 16 selects sub_80F4ECC; 20
-  selects the front panel attack step.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 16 selects sub_80F4ECC; 20 selects the
+  front panel attack step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into an eight-entry table of
-    routine pointers, and calls the selected routine with blx-style mov lr, pc and bx r1.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into an eight-entry table of routine
+    pointers, and calls the selected routine with blx-style mov lr, pc and bx r1.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Every table entry points to a per-attack step routine, such as the panel charge, teleport, front
-    swing and front panel attack steps, so the function is a pure dispatcher.
+  detail: Every table entry points to a per-attack step routine, such as the panel charge, teleport, front swing
+    and front panel attack steps, so the function is a pure dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_spawnEffectOnFrontPanel_80F4778 is listed as referring to this routine, and the
-    existing dispatcher ai_attackDispatchByHitElement_80FFB88 follows the same pattern.
+  detail: The caller ai_spawnEffectOnFrontPanel_80F4778 is listed as referring to this routine, and the existing
+    dispatcher ai_attackDispatchByHitElement_80FFB88 follows the same pattern.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4D1E|aiAttack_dispatchStepByHitElement_80F4D1E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It loads the table address from off_80F4D2C, reads the HitElement byte from the attack vars,
-    and loads ldr r1, [r1, r0]. That word is then called with bx r1, so this is an indirect call through
-    a jump table.
+  detail: It loads the table address from off_80F4D2C, reads the HitElement byte from the attack vars, and loads
+    ldr r1, [r1, r0]. That word is then called with bx r1, so this is an indirect call through a jump table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4D1E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table has eight Thumb entries (each stored with +1). The callees are the step routines for
-    these entries, which matches a per-hit-element step dispatcher.
+  detail: The table has eight Thumb entries (each stored with +1). The callees are the step routines for these entries,
+    which matches a per-hit-element step dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The name aiAttack_dispatchStepByHitElement fits. The referrer ai_spawnEffectOnFrontPanel_80F4778
-    is listed as a caller, but the function itself does only the dispatch.
+  detail: The name aiAttack_dispatchStepByHitElement fits. The referrer ai_spawnEffectOnFrontPanel_80F4778 is listed
+    as a caller, but the function itself does only the dispatch.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_80F4D1E
-  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 5 6 9 10 40 41 53 54 84 85
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -99,11 +96,15 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Reads HitElement and uses it
-    as an offset into a table of eight function pointers, then calls the routine it selects. Each entry
-    is a 4-byte word, so the offset is effectively four times the entry index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Reads HitElement and uses it as an offset into
+    a table of eight function pointers, then calls the routine it selects. Each entry is a 4-byte word, so the offset
+    is effectively four times the entry index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4D1E

@@ -2,23 +2,21 @@ name: battle_resetObjectOnBattleEnd
 address: '0x08101472'
 kind: function
 status: confirmed
-summary: Resets the combat state of the battle object in r5 with battle_initObjectCombatState and, if
-  its RelatedObject2Ptr is non-null, passes that linked object in r0 to battle_EndObjectCurrentAnim_80C44D2
-  to end its current animation.
+summary: Resets the combat state of the battle object in r5 with battle_initObjectCombatState and, if its RelatedObject2Ptr
+  is non-null, passes that linked object in r0 to battle_EndObjectCurrentAnim_80C44D2 to end its current animation.
 interface: (r0 = battle object pointer, passed through) -> r0 = battle object pointer; no flags documented
-details: 'Takes an object in r0 and first calls battle_initObjectCombatState to reset it: clearing a flag,
-  registering it in the status list, and setting up its collision record and self-damage values. It then
-  reads the object''s RelatedObject2Ptr field at offset in the oBattleObject struct; if non-NULL, it calls
-  battle_EndObjectCurrentAnim_80C44D2 on that pointer, marking the linked object''s animation finished
-  (0xFF) and refreshing its animation state. The function returns with r0 still holding the original object
-  pointer. The use of r5 for the struct suggests this is part of a larger object-setup/teardown routine
-  (the callees appear to share r5 as the object base). Its execution in the ''battlesweep'' route fits
-  clearing/recycling objects when a battle ends or the field is swept.
+details: 'Takes an object in r0 and first calls battle_initObjectCombatState to reset it: clearing a flag, registering
+  it in the status list, and setting up its collision record and self-damage values. It then reads the object''s
+  RelatedObject2Ptr field at offset in the oBattleObject struct; if non-NULL, it calls battle_EndObjectCurrentAnim_80C44D2
+  on that pointer, marking the linked object''s animation finished (0xFF) and refreshing its animation state. The
+  function returns with r0 still holding the original object pointer. The use of r5 for the struct suggests this
+  is part of a larger object-setup/teardown routine (the callees appear to share r5 as the object base). Its execution
+  in the ''battlesweep'' route fits clearing/recycling objects when a battle ends or the field is swept.
 
 
-  The summary before the check on recorded calls (2026-12-25): Resets a battle object''s combat state
-  via battle_initObjectCombatState and, if its RelatedObject2Ptr is non-NULL, ends that linked object''s
-  current animation, used during battle-end sweep.
+  The summary before the check on recorded calls (2026-12-25): Resets a battle object''s combat state via battle_initObjectCombatState
+  and, if its RelatedObject2Ptr is non-NULL, ends that linked object''s current animation, used during battle-end
+  sweep.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: Used in the battle-end sweep.
@@ -27,41 +25,38 @@ details: 'Takes an object in r0 and first calls battle_initObjectCombatState to 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_initObjectCombatState immediately on entry resets the object's combat/collision state;
-    ldr r0,[r5,#oBattleObject_RelatedObject2Ptr]; tst/beq gates the second call on a non-NULL related
-    object; bl battle_EndObjectCurrentAnim_80C44D2 ends the linked object's current animation (sets 0xFF
-    and refreshes state); route 'battlesweep' as the recorded execution context matches object cleanup/recycling
+  detail: bl battle_initObjectCombatState immediately on entry resets the object's combat/collision state; ldr r0,[r5,#oBattleObject_RelatedObject2Ptr];
+    tst/beq gates the second call on a non-NULL related object; bl battle_EndObjectCurrentAnim_80C44D2 ends the
+    linked object's current animation (sets 0xFF and refreshes state); route 'battlesweep' as the recorded execution
+    context matches object cleanup/recycling
   refs:
   - bn6f/asm/asm31.s:155535
   - 0x080C44D2 battle_EndObjectCurrentAnim_80C44D2
   - 0x0810173C battle_initObjectCombatState
   reproduce: python3 tools/asmcat.py 0x08101472
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The assembly matches the proposal: it calls battle_initObjectCombatState on r0, then if RelatedObject2Ptr
-    (r5-based struct) is non-NULL, calls battle_EndObjectCurrentAnim_80C44D2 on it. However, the proposal''s
-    name ''battle_resetObjectForSpawn'' overstates the purpose since the function doesn''t spawn anything—it
-    simply resets combat state and ends a related animation. The route ''battlesweep'' suggests battle-end
-    cleanup, so a name reflecting end-of-battle reset is more accurate.; run wf investigate investigate-20261018-182231;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The assembly
+    matches the proposal: it calls battle_initObjectCombatState on r0, then if RelatedObject2Ptr (r5-based struct)
+    is non-NULL, calls battle_EndObjectCurrentAnim_80C44D2 on it. However, the proposal''s name ''battle_resetObjectForSpawn''
+    overstates the purpose since the function doesn''t spawn anything—it simply resets combat state and ends a related
+    animation. The route ''battlesweep'' suggests battle-end cleanup, so a name reflecting end-of-battle reset is
+    more accurate.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by
+    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_resetObjectOnBattleEnd
-  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: '1'
     then: calls(battle_initObjectCombatState) == 1 and arg(battle_initObjectCombatState, 5) == r5
     round: 2
   - when: '1'
-    then: calls(battle_EndObjectCurrentAnim_80C44D2) == (after(BattleObject(r5).RelatedObject2Ptr) !=
-      0)
+    then: calls(battle_EndObjectCurrentAnim_80C44D2) == (after(BattleObject(r5).RelatedObject2Ptr) != 0)
     round: 2
   - when: after(BattleObject(r5).RelatedObject2Ptr) != 0
     then: arg(battle_EndObjectCurrentAnim_80C44D2, 0) == after(BattleObject(r5).RelatedObject2Ptr)
@@ -72,11 +67,11 @@ open_questions:
 - No direct callers are known, so whether r0 or r5 carries the object pointer into battle_initObjectCombatState
   is inferred from the callees' r5 usage
 - The exact meaning of RelatedObject2Ptr (parent, companion, or chip-spawned object) is unconfirmed
-- 'The assembly matches the proposal: it calls battle_initObjectCombatState on r0, then if RelatedObject2Ptr
-  (r5-based struct) is non-NULL, calls battle_EndObjectCurrentAnim_80C44D2 on it. However, the proposal''s
-  name ''battle_resetObjectForSpawn'' overstates the purpose since the function doesn''t spawn anything—it
-  simply resets combat state and ends a related animation. The route ''battlesweep'' suggests battle-end
-  cleanup, so a name reflecting end-of-battle reset is more accurate.'
+- 'The assembly matches the proposal: it calls battle_initObjectCombatState on r0, then if RelatedObject2Ptr (r5-based
+  struct) is non-NULL, calls battle_EndObjectCurrentAnim_80C44D2 on it. However, the proposal''s name ''battle_resetObjectForSpawn''
+  overstates the purpose since the function doesn''t spawn anything—it simply resets combat state and ends a related
+  animation. The route ''battlesweep'' suggests battle-end cleanup, so a name reflecting end-of-battle reset is
+  more accurate.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -89,10 +84,14 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets a battle object''s combat state via battle_initObjectCombatState and, if its RelatedObject2Ptr
-    is non-NULL, ends that linked object''s current animation, used during battle-end sweep.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets a battle object''s combat state via battle_initObjectCombatState and, if its RelatedObject2Ptr is
+    non-NULL, ends that linked object''s current animation, used during battle-end sweep.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8101472

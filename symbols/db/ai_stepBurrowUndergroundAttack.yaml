@@ -2,65 +2,62 @@ name: ai_stepBurrowUndergroundAttack
 address: '0x080EED74'
 kind: function
 status: confirmed
-summary: 'AI attack step that burrows the enemy into its own panel: on the first frame it sets animation
-  4, clears flag 0x1000, sets an object flag, moves its panel reservation to its current panel and clears
-  its collision region. After a 3-frame countdown it spawns an effect object (parameter 2) at its position,
-  0x100000 higher in z, plays sound 0x107 and sets HitElement to 4 and AttackElement to 0 to advance the
-  attack.'
-interface: (r0 = attack element byte from [r7+oAIAttackVars_AttackElement] context; r5 = battle object,
-  r7 = AI attack vars) -> r0 = 4 (HitElement written to [r7+oAIAttackVars_HitElement]); r0/r1 clobbered
-details: 'First entry (AttackElement == 0) is the setup phase: plays animation 4, releases the panel reserved
-  at FuturePanelX/Y, clears ObjectFlags1 bit 0x1000, sets OBJECT_FLAGS_CANNOT_SLIDE, copies PanelX/Y into
-  FuturePanelX/Y and reserves that panel via object_reservePanel, clears the collision region so the object
-  stops colliding, calls sub_802CEA6 with the object''s Alliance, sets StepTimer = 3 and marks AttackElement
-  = 4 as a started-latch. On subsequent calls it decrements StepTimer; once it goes negative it spawns
-  an effect object at the object''s coordinate triple at offset 0x34 (z incremented by 0x100000), plays
-  sound effect 0x107, and sets HitElement = 4 (wood) for the caller to apply damage.
+summary: 'AI attack step that burrows the enemy into its own panel: on the first frame it sets animation 4, clears
+  flag 0x1000, sets an object flag, moves its panel reservation to its current panel and clears its collision region.
+  After a 3-frame countdown it spawns an effect object (parameter 2) at its position, 0x100000 higher in z, plays
+  sound 0x107 and sets HitElement to 4 and AttackElement to 0 to advance the attack.'
+interface: (r0 = attack element byte from [r7+oAIAttackVars_AttackElement] context; r5 = battle object, r7 = AI
+  attack vars) -> r0 = 4 (HitElement written to [r7+oAIAttackVars_HitElement]); r0/r1 clobbered
+details: 'First entry (AttackElement == 0) is the setup phase: plays animation 4, releases the panel reserved at
+  FuturePanelX/Y, clears ObjectFlags1 bit 0x1000, sets OBJECT_FLAGS_CANNOT_SLIDE, copies PanelX/Y into FuturePanelX/Y
+  and reserves that panel via object_reservePanel, clears the collision region so the object stops colliding, calls
+  sub_802CEA6 with the object''s Alliance, sets StepTimer = 3 and marks AttackElement = 4 as a started-latch. On
+  subsequent calls it decrements StepTimer; once it goes negative it spawns an effect object at the object''s coordinate
+  triple at offset 0x34 (z incremented by 0x100000), plays sound effect 0x107, and sets HitElement = 4 (wood) for
+  the caller to apply damage.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack step that burrows the enemy into
-  its own panel: clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE, reserves its current panel, then after
-  3 frames spawns an effect object at +0x34 (z += 0x100000), plays sound 0x108, and writes 4 to HitElement.
+  The summary before the check on recorded calls (2026-12-25): AI attack step that burrows the enemy into its own
+  panel: clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE, reserves its current panel, then after 3 frames spawns
+  an effect object at +0x34 (z += 0x100000), plays sound 0x108, and writes 4 to HitElement.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets OBJECT_FLAGS_CANNOT_SLIDE
-  (only that object_setFlag1 is called, not which flag).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets OBJECT_FLAGS_CANNOT_SLIDE (only
+  that object_setFlag1 is called, not which flag).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne gates a one-shot setup phase on first entry;
-    object_reservePanel after copying PanelX/Y->FuturePanelX/Y plus object_clearCollisionRegion = claims
-    own tile and goes intangible; StepTimer==3 then countdown with bge locret; on expiry spawns effect
-    from [r5+0x34] coords and PlaySoundEffect(0x107); strh r0(=4),[r7,#oAIAttackVars_HitElement] records
-    the element the attack deals on hit; Callees are all battle-object primitives (setAnimation, reserve/removePanelReserve,
-    set/clearFlag, clearCollisionRegion), confirming an in-battle AI attack routine
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne gates a one-shot setup phase on first entry; object_reservePanel
+    after copying PanelX/Y->FuturePanelX/Y plus object_clearCollisionRegion = claims own tile and goes intangible;
+    StepTimer==3 then countdown with bge locret; on expiry spawns effect from [r5+0x34] coords and PlaySoundEffect(0x107);
+    strh r0(=4),[r7,#oAIAttackVars_HitElement] records the element the attack deals on hit; Callees are all battle-object
+    primitives (setAnimation, reserve/removePanelReserve, set/clearFlag, clearCollisionRegion), confirming an in-battle
+    AI attack routine
   refs:
   - bn6f/asm/asm31.s:118605
   - 0x080005CC PlaySoundEffect
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A15C object_clearFlag
   reproduce: python3 tools/asmcat.py 0x080EED74
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The setup correctly animates, reserves the current panel, clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE
-    and arms StepTimer=3, and the second branch decrements, spawns effect at +0x34 (z += 0x100000), plays
-    sound 0x108, and stores 4 in HitElement. However, the proposal claims HitElement is the wood element;
-    the code just writes the literal 4 with no elemental semantics enforced here, and the spawn type is
-    ''spawn_t1_0x0_EffectObject'' with id 2, not ''ground effect'' specifically. Name is reasonable but
-    summary overstates ''wood'' and ''ground effect''.; run wf investigate investigate-20261018-223614;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The setup
+    correctly animates, reserves the current panel, clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE and arms StepTimer=3,
+    and the second branch decrements, spawns effect at +0x34 (z += 0x100000), plays sound 0x108, and stores 4 in
+    HitElement. However, the proposal claims HitElement is the wood element; the code just writes the literal 4
+    with no elemental semantics enforced here, and the spawn type is ''spawn_t1_0x0_EffectObject'' with id 2, not
+    ''ground effect'' specifically. Name is reasonable but summary overstates ''wood'' and ''ground effect''.; run
+    wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_stepBurrowUndergroundAttack
-  result: 10 predictions held on every call that met their condition (6 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 4 5 8
   predictions:
   - when: '1'
@@ -87,9 +84,9 @@ evidence:
       == (AIAttackVars(r7).StepTimer == 0)
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) > 0
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == (BattleObject(r5).ZCoord
-      + 0x100000) & 0xffffffff and arg(spawn_t1_0x0_EffectObject, 4) == 2
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == (BattleObject(r5).ZCoord + 0x100000) & 0xffffffff
+      and arg(spawn_t1_0x0_EffectObject, 4) == 2
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) > 0
     then: arg(PlaySoundEffect, 0) == 0x107
@@ -101,12 +98,11 @@ open_questions:
 - What sub_802CEA6(object, alliance) does (likely marks the tile/alliance for the hit check)
 - Which AI state machine calls this and how HitElement=4 is consumed for damage
 - What effect ID spawn_t1_0x0_EffectObject is given via r1-r3 to confirm the visual
-- The setup correctly animates, reserves the current panel, clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE
-  and arms StepTimer=3, and the second branch decrements, spawns effect at +0x34 (z += 0x100000), plays
-  sound 0x108, and stores 4 in HitElement. However, the proposal claims HitElement is the wood element;
-  the code just writes the literal 4 with no elemental semantics enforced here, and the spawn type is
-  'spawn_t1_0x0_EffectObject' with id 2, not 'ground effect' specifically. Name is reasonable but summary
-  overstates 'wood' and 'ground effect'.
+- The setup correctly animates, reserves the current panel, clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE and
+  arms StepTimer=3, and the second branch decrements, spawns effect at +0x34 (z += 0x100000), plays sound 0x108,
+  and stores 4 in HitElement. However, the proposal claims HitElement is the wood element; the code just writes
+  the literal 4 with no elemental semantics enforced here, and the spawn type is 'spawn_t1_0x0_EffectObject' with
+  id 2, not 'ground effect' specifically. Name is reasonable but summary overstates 'wood' and 'ground effect'.
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -119,11 +115,15 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that burrows the enemy into its own panel: clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE,
-    reserves its current panel, then after 3 frames spawns an effect object at +0x34 (z += 0x100000),
-    plays sound 0x108, and writes 4 to HitElement.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that burrows the enemy into its own panel: clears collision, sets OBJECT_FLAGS_CANNOT_SLIDE,
+    reserves its current panel, then after 3 frames spawns an effect object at +0x34 (z += 0x100000), plays sound
+    0x108, and writes 4 to HitElement.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EED74

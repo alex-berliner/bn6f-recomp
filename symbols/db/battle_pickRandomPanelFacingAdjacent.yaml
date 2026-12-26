@@ -2,60 +2,56 @@ name: battle_pickRandomPanelFacingAdjacent
 address: '0x081114EE'
 kind: function
 status: confirmed
-summary: Takes the panel next to a battle object in the direction stored in the byte at object offset
-  0x64 (1 right, 3 left among its values) and picks a random panel relative to that neighbour, using panel
-  filter parameters chosen by the object's alliance. Returns the result of GetRandomRelativePanelFiltered.
-interface: (r5 = battle object; direction at [r5+0x64], panel at +PanelX/+PanelY, team at +Alliance) ->
-  r0 = result panel/params from GetRandomRelativePanelFiltered
-details: 'Reads a 0-3 direction index from oBattleObject+0x64 and uses byte_8111524 (four signed dx/dy
-  pairs: N,E,S,W) to step one panel from the object''s current panel. The stepped-to panel coordinates
-  are passed with byte_8111740 to GetAllianceDependentPanelParamArgs, which returns a param word and args
-  pointer indexed by oBattleObject_Alliance. Those are forwarded (r2, r3) along with r4=1 to GetRandomRelativePanelFiltered,
-  which selects a random reachable panel relative to the stepped panel. The function effectively implements
-  ''pick a random panel biased/filtered by the panel in front of the actor''. Runs in battle (battlesweep
-  route); caller sub_81114C8 is also unnamed.
+summary: Takes the panel next to a battle object in the direction stored in the byte at object offset 0x64 (1 right,
+  3 left among its values) and picks a random panel relative to that neighbour, using panel filter parameters chosen
+  by the object's alliance. Returns the result of GetRandomRelativePanelFiltered.
+interface: (r5 = battle object; direction at [r5+0x64], panel at +PanelX/+PanelY, team at +Alliance) -> r0 = result
+  panel/params from GetRandomRelativePanelFiltered
+details: 'Reads a 0-3 direction index from oBattleObject+0x64 and uses byte_8111524 (four signed dx/dy pairs: N,E,S,W)
+  to step one panel from the object''s current panel. The stepped-to panel coordinates are passed with byte_8111740
+  to GetAllianceDependentPanelParamArgs, which returns a param word and args pointer indexed by oBattleObject_Alliance.
+  Those are forwarded (r2, r3) along with r4=1 to GetRandomRelativePanelFiltered, which selects a random reachable
+  panel relative to the stepped panel. The function effectively implements ''pick a random panel biased/filtered
+  by the panel in front of the actor''. Runs in battle (battlesweep route); caller sub_81114C8 is also unnamed.
 
 
-  The summary before the check on recorded calls (2026-12-25): From a battle object''s facing direction,
-  takes the adjacent panel, looks up its alliance-dependent panel param, and returns a random reachable
-  panel chosen relative to it.
+  The summary before the check on recorded calls (2026-12-25): From a battle object''s facing direction, takes the
+  adjacent panel, looks up its alliance-dependent panel param, and returns a random reachable panel chosen relative
+  to it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: direction 0 is up; direction
-  2 is down.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: direction 0 is up; direction 2 is down.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: byte_8111524 holds exactly 4 signed-byte (dx,dy) pairs matching cardinal directions, indexed
-    by [r5+0x64]<<1; add r0,r0,r2 / add r1,r1,r3 offsets oBattleObject_PanelX/PanelY before the param
-    lookup; GetAllianceDependentPanelParamArgs is called with byte_8111740, param/args returned are forwarded
-    to the next call; GetRandomRelativePanelFiltered receives the computed panel coords in r0/r1 and filter
-    arg r4=1
+  detail: byte_8111524 holds exactly 4 signed-byte (dx,dy) pairs matching cardinal directions, indexed by [r5+0x64]<<1;
+    add r0,r0,r2 / add r1,r1,r3 offsets oBattleObject_PanelX/PanelY before the param lookup; GetAllianceDependentPanelParamArgs
+    is called with byte_8111740, param/args returned are forwarded to the next call; GetRandomRelativePanelFiltered
+    receives the computed panel coords in r0/r1 and filter arg r4=1
   refs:
   - bn6f/asm/asm32.s:7050
   - 0x081114C8 sub_81114C8
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x08015E46 GetRandomRelativePanelFiltered
   reproduce: python3 tools/asmcat.py 0x081114EE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickRandomPanelFacingAdjacent
-  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r4 1 2
   predictions:
   - when: '1'
-    then: calls(GetRandomRelativePanelFiltered) == 1 and abs(signed(arg(GetRandomRelativePanelFiltered,
-      0), 32) - BattleObject(r5).PanelX) + abs(signed(arg(GetRandomRelativePanelFiltered, 1), 32) - BattleObject(r5).PanelY)
+    then: calls(GetRandomRelativePanelFiltered) == 1 and abs(signed(arg(GetRandomRelativePanelFiltered, 0), 32)
+      - BattleObject(r5).PanelX) + abs(signed(arg(GetRandomRelativePanelFiltered, 1), 32) - BattleObject(r5).PanelY)
       == 1
     round: 2
   - when: u8(r5 + 0x64) == 1
@@ -67,9 +63,8 @@ evidence:
       1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
-    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetRandomRelativePanelFiltered, 2) ==
-      result(GetAllianceDependentPanelParamArgs, 2) and arg(GetRandomRelativePanelFiltered, 3) == result(GetAllianceDependentPanelParamArgs,
-      3)
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetRandomRelativePanelFiltered, 2) == result(GetAllianceDependentPanelParamArgs,
+      2) and arg(GetRandomRelativePanelFiltered, 3) == result(GetAllianceDependentPanelParamArgs, 3)
     round: 2
   - when: '1'
     then: arg(GetRandomRelativePanelFiltered, 4) == 1 and arg(GetRandomRelativePanelFiltered, 6) == BattleObject(r5).Alliance
@@ -95,10 +90,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: From a battle object''s facing direction, takes the adjacent panel, looks up its alliance-dependent
-    panel param, and returns a random reachable panel chosen relative to it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: From a battle object''s facing direction, takes the adjacent panel, looks up its alliance-dependent panel
+    param, and returns a random reachable panel chosen relative to it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81114EE

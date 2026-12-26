@@ -2,67 +2,64 @@ name: battle_sweepPanelStep
 address: '0x080D2222'
 kind: function
 status: confirmed
-summary: 'Picks the next leg of a panel sweep toward the target object at r5+0x60: if the flag at r5+0x68
-  is set, the target is not behind in X and is on another row, it moves vertically toward that row at
-  the speed at r5+0x64 and clears the flag. Otherwise it moves horizontally in its front direction at
-  that speed and sets the flag; either way it snaps the object to its panel.'
-interface: (r5 = battle object whose ExtraVars hold target panel X at +0x12, target panel Y at +0x13,
-  speed at +4, phase flag at +8) -> void; r0/r1/r3/r4 clobbered
-details: 'Reads the object''s facing via object_getFrontDirection (+1/-1 from alliance and DirectionFlip).
-  If the phase flag (ExtraVars+8) is clear, it sets XVelocity = dir * speed (ExtraVars+4), zeroes YVelocity,
-  and sets the flag to 1. Once the flag is set, it computes (targetX(+0x12) - PanelX) * dir; if that is
-  still negative, or targetY(+0x13) equals PanelY, it keeps advancing horizontally. Otherwise it has passed
-  the target column: it sets YVelocity = speed, negated when targetY < PanelY (moving up), zeroes XVelocity,
-  snaps pixel coords via object_setCoordinatesFromPanels, and clears the flag so the next call resumes
-  horizontal motion. The result is a zig-zag sweep toward a goal panel row, one column past each target
-  column before stepping vertically.
+summary: 'Picks the next leg of a panel sweep toward the target object at r5+0x60: if the flag at r5+0x68 is set,
+  the target is not behind in X and is on another row, it moves vertically toward that row at the speed at r5+0x64
+  and clears the flag. Otherwise it moves horizontally in its front direction at that speed and sets the flag; either
+  way it snaps the object to its panel.'
+interface: (r5 = battle object whose ExtraVars hold target panel X at +0x12, target panel Y at +0x13, speed at +4,
+  phase flag at +8) -> void; r0/r1/r3/r4 clobbered
+details: 'Reads the object''s facing via object_getFrontDirection (+1/-1 from alliance and DirectionFlip). If the
+  phase flag (ExtraVars+8) is clear, it sets XVelocity = dir * speed (ExtraVars+4), zeroes YVelocity, and sets the
+  flag to 1. Once the flag is set, it computes (targetX(+0x12) - PanelX) * dir; if that is still negative, or targetY(+0x13)
+  equals PanelY, it keeps advancing horizontally. Otherwise it has passed the target column: it sets YVelocity =
+  speed, negated when targetY < PanelY (moving up), zeroes XVelocity, snaps pixel coords via object_setCoordinatesFromPanels,
+  and clears the flag so the next call resumes horizontal motion. The result is a zig-zag sweep toward a goal panel
+  row, one column past each target column before stepping vertically.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame step that drives a battle object
-  horizontally toward a target panel column; once it reaches or passes that column, it shifts one panel
-  vertically (up or down depending on target Y), snapping to panel coords and alternating direction next
-  call.
+  The summary before the check on recorded calls (2026-12-25): Per-frame step that drives a battle object horizontally
+  toward a target panel column; once it reaches or passes that column, it shifts one panel vertically (up or down
+  depending on target Y), snapping to panel coords and alternating direction next call.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r1,[r1,#0x12] / sub r1,r1,PanelX / mul r1,r4 / blt — target-panel-X check scaled by facing
-    direction; ldrb r1,[r1,#0x13] vs PanelY compare gates the vertical step; str r3,[r5,#oBattleObject_YVelocity]
-    with neg when target above — vertical speed from ExtraVars+4; str r0,[r5,#oBattleObject_XVelocity]
-    with mul r0,r1 from object_getFrontDirection — horizontal phase; str r1,[ExtraVars+8] toggles 0/1
-    between the two phases, then object_setCoordinatesFromPanels snaps position
+  detail: ldrb r1,[r1,#0x12] / sub r1,r1,PanelX / mul r1,r4 / blt — target-panel-X check scaled by facing direction;
+    ldrb r1,[r1,#0x13] vs PanelY compare gates the vertical step; str r3,[r5,#oBattleObject_YVelocity] with neg
+    when target above — vertical speed from ExtraVars+4; str r0,[r5,#oBattleObject_XVelocity] with mul r0,r1 from
+    object_getFrontDirection — horizontal phase; str r1,[ExtraVars+8] toggles 0/1 between the two phases, then object_setCoordinatesFromPanels
+    snaps position
   refs:
   - bn6f/asm/asm31.s:56491
   - 0x080D2176 sub_80D2176
   - 0x0800E2CA object_getFrontDirection
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080D2222
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposed behavior: at loc_80D2260 it sets XVelocity = dir*ExtraVars+4 and clears
-    YVelocity; when (targetX-PanelX)*dir >= 0 and targetY != PanelY, it sets YVelocity = +/-ExtraVars+4
-    (negated when targetY<PanelY per cmp bgt at 0x80D224C), zeroes XVelocity, snaps coords, and clears
-    the flag. The flag clear sets phase to 0, so the next call resumes horizontal motion—zig-zag sweep
-    fits. However, the path from sub_80D2176 plus the name ''battle_sweepMoveStep'' implies a per-frame
-    steering step for a battle animation/AI sweep. A better name reflecting zig-zag column-and-row traversal
-    is battle_sweepPanelStep.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposed behavior: at loc_80D2260 it sets XVelocity = dir*ExtraVars+4 and clears YVelocity; when
+    (targetX-PanelX)*dir >= 0 and targetY != PanelY, it sets YVelocity = +/-ExtraVars+4 (negated when targetY<PanelY
+    per cmp bgt at 0x80D224C), zeroes XVelocity, snaps coords, and clears the flag. The flag clear sets phase to
+    0, so the next call resumes horizontal motion—zig-zag sweep fits. However, the path from sub_80D2176 plus the
+    name ''battle_sweepMoveStep'' implies a per-frame steering step for a battle animation/AI sweep. A better name
+    reflecting zig-zag column-and-row traversal is battle_sweepPanelStep.; run wf investigate investigate-20261018-200615;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_sweepPanelStep
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 11 12 13 16 17; beastsp_r4 1 2 3
   predictions:
   - when: u32(r5 + 0x68) != 0 and (u8(u32(r5 + 0x60) + 0x12) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
       0), 32) >= 0 and u8(u32(r5 + 0x60) + 0x13) != BattleObject(r5).PanelY
-    then: after(BattleObject(r5).XVelocity) == 0 and after(BattleObject(r5).YVelocity) == (u32(r5 + 0x64)
-      if u8(u32(r5 + 0x60) + 0x13) > BattleObject(r5).PanelY else (-u32(r5 + 0x64)) & 0xFFFFFFFF)
+    then: after(BattleObject(r5).XVelocity) == 0 and after(BattleObject(r5).YVelocity) == (u32(r5 + 0x64) if u8(u32(r5
+      + 0x60) + 0x13) > BattleObject(r5).PanelY else (-u32(r5 + 0x64)) & 0xFFFFFFFF)
     round: 2
   - when: u32(r5 + 0x68) != 0 and (u8(u32(r5 + 0x60) + 0x12) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
       0), 32) >= 0 and u8(u32(r5 + 0x60) + 0x13) != BattleObject(r5).PanelY
@@ -70,8 +67,8 @@ evidence:
     round: 2
   - when: u32(r5 + 0x68) == 0 or (u8(u32(r5 + 0x60) + 0x12) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
       0), 32) < 0 or u8(u32(r5 + 0x60) + 0x13) == BattleObject(r5).PanelY
-    then: after(BattleObject(r5).XVelocity) == (signed(result(object_getFrontDirection, 0), 32) * u32(r5
-      + 0x64)) & 0xFFFFFFFF and after(BattleObject(r5).YVelocity) == 0
+    then: after(BattleObject(r5).XVelocity) == (signed(result(object_getFrontDirection, 0), 32) * u32(r5 + 0x64))
+      & 0xFFFFFFFF and after(BattleObject(r5).YVelocity) == 0
     round: 2
   - when: u32(r5 + 0x68) == 0 or (u8(u32(r5 + 0x60) + 0x12) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
       0), 32) < 0 or u8(u32(r5 + 0x60) + 0x13) == BattleObject(r5).PanelY
@@ -85,12 +82,12 @@ coverage:
 open_questions:
 - Which enemy/boss uses this (route tag 'battlesweep' suggests a specific sweeping attack); caller sub_80D2176's
   setup of ExtraVars fields would confirm the target-panel semantics and speed units
-- 'The code matches the proposed behavior: at loc_80D2260 it sets XVelocity = dir*ExtraVars+4 and clears
-  YVelocity; when (targetX-PanelX)*dir >= 0 and targetY != PanelY, it sets YVelocity = +/-ExtraVars+4
-  (negated when targetY<PanelY per cmp bgt at 0x80D224C), zeroes XVelocity, snaps coords, and clears the
-  flag. The flag clear sets phase to 0, so the next call resumes horizontal motion—zig-zag sweep fits.
-  However, the path from sub_80D2176 plus the name ''battle_sweepMoveStep'' implies a per-frame steering
-  step for a battle animation/AI sweep. A better name reflecting zig-zag column-and-row traversal is battle_sweepPanelStep.'
+- 'The code matches the proposed behavior: at loc_80D2260 it sets XVelocity = dir*ExtraVars+4 and clears YVelocity;
+  when (targetX-PanelX)*dir >= 0 and targetY != PanelY, it sets YVelocity = +/-ExtraVars+4 (negated when targetY<PanelY
+  per cmp bgt at 0x80D224C), zeroes XVelocity, snaps coords, and clears the flag. The flag clear sets phase to 0,
+  so the next call resumes horizontal motion—zig-zag sweep fits. However, the path from sub_80D2176 plus the name
+  ''battle_sweepMoveStep'' implies a per-frame steering step for a battle animation/AI sweep. A better name reflecting
+  zig-zag column-and-row traversal is battle_sweepPanelStep.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -103,11 +100,15 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame step that drives a battle object horizontally toward a target panel column;
-    once it reaches or passes that column, it shifts one panel vertically (up or down depending on target
-    Y), snapping to panel coords and alternating direction next call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame step that drives a battle object horizontally toward a target panel column; once it reaches or
+    passes that column, it shifts one panel vertically (up or down depending on target Y), snapping to panel coords
+    and alternating direction next call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D2222

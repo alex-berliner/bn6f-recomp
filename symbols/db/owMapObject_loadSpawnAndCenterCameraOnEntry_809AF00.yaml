@@ -4,38 +4,35 @@ kind: function
 previous_names:
 - sub_809AF00
 status: confirmed
-summary: 'A CopyBot entry cutscene step: using the table entry for the current CopyBot spot, it places
-  the player, gives it the same value for facing direction and animation, spawns overworld map object
-  0x2E, sets an event flag only if the entry has a nonzero one, and centers the camera midway between
-  the player and that object. It also stores 0x2E or 0x2D in the cutscene parameter at r5+4 depending
-  on an event flag (0x2E if set), and returns 0.'
+summary: 'A CopyBot entry cutscene step: using the table entry for the current CopyBot spot, it places the player,
+  gives it the same value for facing direction and animation, spawns overworld map object 0x2E, sets an event flag
+  only if the entry has a nonzero one, and centers the camera midway between the player and that object. It also
+  stores 0x2E or 0x2D in the cutscene parameter at r5+4 depending on an event flag (0x2E if set), and returns 0.'
 interface: '(r5 = GameState/JumpTable scratch, r10 = Toolkit) -> r0 = 0 ; side effects: sets player coords/facing/anim,
   raises an event flag, spawns a map object, recenters camera'
-details: '1. Loads `off_809AFBC` (= `byte_809ADB4`) into r7 as a base of a per-map-object descriptor array
-  of 0x3c-byte entries.
+details: '1. Loads `off_809AFBC` (= `byte_809ADB4`) into r7 as a base of a per-map-object descriptor array of 0x3c-byte
+  entries.
 
-  2. Reads `toolkit->GameStatePtr->MapId` (r10->[0x3c]), takes the low byte, scales by 0x3c, and indexes
-  r7 to get the entry for the current map.
+  2. Reads `toolkit->GameStatePtr->MapId` (r10->[0x3c]), takes the low byte, scales by 0x3c, and indexes r7 to get
+  the entry for the current map.
 
-  3. Reads entry+0x24/0x28 (X/Y) and writes them via `owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4`
-  into the eStruct200ace0 player coords.
+  3. Reads entry+0x24/0x28 (X/Y) and writes them via `owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4` into the
+  eStruct200ace0 player coords.
 
-  4. Reads entry+0x2c and uses it as both the player facing direction (`SetOWPlayerFacingDirection`) and
-  a fixed overworld animation select (`owPlayer_setS200ace0_fixedAnimationSelect_809e13c`, which also
-  raises EVENT_1719).
+  4. Reads entry+0x2c and uses it as both the player facing direction (`SetOWPlayerFacingDirection`) and a fixed
+  overworld animation select (`owPlayer_setS200ace0_fixedAnimationSelect_809e13c`, which also raises EVENT_1719).
 
   5. Calls `ZeroOWPlayerNaviPaletteIndex` (resets the Navi''s palette index to default).
 
   6. Calls `sub_809E4F8` to draw the player sprite for the current animation frame.
 
-  7. Pushes/pops r4-r7 around `SpawnOverworldMapObject(0x2e, entry+0x30, entry+0x34, 0, entry+0x38)` to
-  safely pass the extra regs.
+  7. Pushes/pops r4-r7 around `SpawnOverworldMapObject(0x2e, entry+0x30, entry+0x34, 0, entry+0x38)` to safely pass
+  the extra regs.
 
   8. If entry+0x20 is non-zero, calls `SetEventFlag` with it (story flag to set on entry).
 
-  9. Default `r4 = 0x2d` (a fixed overworld player animation select). If `EVENT_COPYBOT_ACTIVE` is set,
-  changes it to `0x2e`, then stores the chosen byte at `r5+4` (a sub-state field of the calling subsystem''s
-  struct).
+  9. Default `r4 = 0x2d` (a fixed overworld player animation select). If `EVENT_COPYBOT_ACTIVE` is set, changes
+  it to `0x2e`, then stores the chosen byte at `r5+4` (a sub-state field of the calling subsystem''s struct).
 
   10. Calls `camera_writeUnk03_14_80301b2(0)` to clear the camera shake/param fields.
 
@@ -45,27 +42,26 @@ details: '1. Loads `off_809AFBC` (= `byte_809ADB4`) into r7 as a base of a per-m
   12. Returns 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawn the story-5 entry overworld map object
-  and recenter the camera on the player at that spot
+  The summary before the check on recorded calls (2026-12-25): Spawn the story-5 entry overworld map object and
+  recenter the camera on the player at that spot
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the player''s facing and animation
-  come from the table entry; the flag tested for r5+4 is the CopyBot-active event flag; the event flag
-  set is the one in the entry.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the player''s facing and animation come
+  from the table entry; the flag tested for r5+4 is the CopyBot-active event flag; the event flag set is the one
+  in the entry.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r7, off_809AFBC // =byte_809ADB4` and `mov r2, #0x3c; mul r2, r1; add r7, r7, r2` show
-    a 0x3c-byte table indexed by map id from `r10->[0x3c]`. - `[r7,#0x24]/[r7,#0x28]` -> `owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4`
-    confirms player X/Y initialization per entry. - `[r7,#0x2c]` is fed to both `SetOWPlayerFacingDirection`
-    and `owPlayer_setS200ace0_fixedAnimationSelect_809e13c`. - `mov r0, #0x2e` and `[r7,#0x30]/[r7,#0x34]/[r7,#0x38]`
-    -> `SpawnOverworldMapObject` spawns an entry-specific object at id 0x2e. - `tst r0, r0; beq loc_809AF4C`
-    followed by `bl SetEventFlag` shows entry+0x20 is a conditional story flag. - `movflag EVENT_COPYBOT_ACTIVE`
-    / `TestEventFlagFromImmediate` toggles between r4=0x2d and 0x2e then `strb r4, [r5,#4]` writes a state
-    byte into the subsystem struct at offset 4. - Final `asr r0,r0,#1; asr r1,r1,#1` + `SetCameraXYZ`
-    centers the camera between player and spawned object.'
+  detail: '- `ldr r7, off_809AFBC // =byte_809ADB4` and `mov r2, #0x3c; mul r2, r1; add r7, r7, r2` show a 0x3c-byte
+    table indexed by map id from `r10->[0x3c]`. - `[r7,#0x24]/[r7,#0x28]` -> `owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4`
+    confirms player X/Y initialization per entry. - `[r7,#0x2c]` is fed to both `SetOWPlayerFacingDirection` and
+    `owPlayer_setS200ace0_fixedAnimationSelect_809e13c`. - `mov r0, #0x2e` and `[r7,#0x30]/[r7,#0x34]/[r7,#0x38]`
+    -> `SpawnOverworldMapObject` spawns an entry-specific object at id 0x2e. - `tst r0, r0; beq loc_809AF4C` followed
+    by `bl SetEventFlag` shows entry+0x20 is a conditional story flag. - `movflag EVENT_COPYBOT_ACTIVE` / `TestEventFlagFromImmediate`
+    toggles between r4=0x2d and 0x2e then `strb r4, [r5,#4]` writes a state byte into the subsystem struct at offset
+    4. - Final `asr r0,r0,#1; asr r1,r1,#1` + `SetCameraXYZ` centers the camera between player and spawned object.'
   refs:
   - bn6f/asm/asm28_0.s
   reproduce: 'python3 tools/asmcat.py 0x0809AF00
@@ -77,14 +73,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00
-  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2a 1; story5 1
   predictions:
   - when: '1'
@@ -93,15 +88,13 @@ evidence:
       1) == u32(u32(off_809AFBC) + 0x3C * GameState.CopyBotSpotIndex + 0x28)
     round: 2
   - when: '1'
-    then: arg(SetOWPlayerFacingDirection, 0) == arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
-      0)
+    then: arg(SetOWPlayerFacingDirection, 0) == arg(owPlayer_setS200ace0_fixedAnimationSelect_809e13c, 0)
     round: 2
   - when: '1'
     then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == 0x2E
     round: 2
   - when: '1'
-    then: calls(SetEventFlag) == (u32(u32(off_809AFBC) + 0x3C * GameState.CopyBotSpotIndex + 0x20) !=
-      0)
+    then: calls(SetEventFlag) == (u32(u32(off_809AFBC) + 0x3C * GameState.CopyBotSpotIndex + 0x20) != 0)
     round: 2
   - when: '1'
     then: after(Camera.X) == ((signed((arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 0) + arg(SpawnOverworldMapObject,
@@ -134,8 +127,11 @@ changes:
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawn the story-5 entry overworld map object and recenter the camera on the player at
-    that spot'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawn the story-5 entry overworld map object and recenter the camera on the player at that spot'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

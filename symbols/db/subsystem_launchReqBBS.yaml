@@ -2,50 +2,48 @@ name: subsystem_launchReqBBS
 address: '0x08005D08'
 kind: function
 status: confirmed
-summary: 'Opens the Request BBS: resets its GUI for the entry index in r0, records the current map group
-  and number as the last map, saves the overworld player''s position and facing, starts screen fade 0xC
-  with argument 0x10, and sets the game state''s subsystem index to 0x30.'
-details: 'Earlier reading by a model, judged not quite right: Sets up a request (BBS) text entry, saves
-  the current map group, stores the player''s position, fades the screen out, and then switches the game
-  to the overworld scene step.
+summary: 'Opens the Request BBS: resets its GUI for the entry index in r0, records the current map group and number
+  as the last map, saves the overworld player''s position and facing, starts screen fade 0xC with argument 0x10,
+  and sets the game state''s subsystem index to 0x30.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a request (BBS) text entry, saves the current
+  map group, stores the player''s position, fades the screen out, and then switches the game to the overworld scene
+  step.
 
 
-  The summary before the check on recorded calls (2026-12-25): Resets the Request BBS GUI for the entry
-  index in r0, copies the MapGroup halfword to LastMapGroup, saves the overworld player''s position and
-  facing, starts screen fade 0xC with argument 0x10, and sets the game state''s subsystem index to 0x30.
+  The summary before the check on recorded calls (2026-12-25): Resets the Request BBS GUI for the entry index in
+  r0, copies the MapGroup halfword to LastMapGroup, saves the overworld player''s position and facing, starts screen
+  fade 0xC with argument 0x10, and sets the game state''s subsystem index to 0x30.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_80425C0 passes a request in r4 and is the only known caller, so the function is part
-    of the chatbox request flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '//
-    symdb:'
+  detail: chatbox_80425C0 passes a request in r4 and is the only known caller, so the function is part of the chatbox
+    request flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls reqBBS_init_s_2005780 first, which returns the request text pointers, then copies MapGroup
-    to LastMapGroup and calls updatePlayerGameState_800107A, which saves the player position.
+  detail: It calls reqBBS_init_s_2005780 first, which returns the request text pointers, then copies MapGroup to
+    LastMapGroup and calls updatePlayerGameState_800107A, which saves the player position.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It writes 0x30 to SubsystemIndex. The inline comment says this triggers gamestate_runOverworldSceneStep_80055CE,
     so the function appears to hand control back to the overworld, not to a separate BBS screen.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is passed unchanged to reqBBS_init_s_2005780, which stores it as the entry index. ldrh/strh
-    copies oGameState_MapGroup to oGameState_LastMapGroup. It calls updatePlayerGameState_800107A, then
-    SetScreenFade with r0=0xC and r1=0x10, then stores 0x30 to oGameState_SubsystemIndex.
+  detail: r0 is passed unchanged to reqBBS_init_s_2005780, which stores it as the entry index. ldrh/strh copies
+    oGameState_MapGroup to oGameState_LastMapGroup. It calls updatePlayerGameState_800107A, then SetScreenFade with
+    r0=0xC and r1=0x10, then stores 0x30 to oGameState_SubsystemIndex.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly passes r0 unchanged to reqBBS_init_s_2005780, which stores the entry index. It
-    then copies MapGroup to LastMapGroup with ldrh and strh, and calls updatePlayerGameState_800107A.
+  detail: The assembly passes r0 unchanged to reqBBS_init_s_2005780, which stores the entry index. It then copies
+    MapGroup to LastMapGroup with ldrh and strh, and calls updatePlayerGameState_800107A.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'subsystem_launchReqBBS' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-22'
@@ -55,14 +53,13 @@ evidence:
   - cport/src/game/asm00_1_8005C04.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check subsystem_launchReqBBS
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r9 1
   predictions:
   - when: '1'
@@ -75,8 +72,8 @@ evidence:
     then: after(GameState.LastMapGroup) == GameState.MapGroup and after(GameState.LastMapNumber) == GameState.MapNumber
     round: 2
   - when: '1'
-    then: after(GameState.PlayerX) == OWPlayerObject.X and after(GameState.PlayerY) == OWPlayerObject.Y
-      and after(GameState.PlayerZ) == OWPlayerObject.Z
+    then: after(GameState.PlayerX) == OWPlayerObject.X and after(GameState.PlayerY) == OWPlayerObject.Y and after(GameState.PlayerZ)
+      == OWPlayerObject.Z
     round: 2
   - when: '1'
     then: after(GameState.PlayerFacingDirection) == OWPlayerObject.FacingDirection
@@ -107,9 +104,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets the Request BBS GUI for the entry index in r0, copies the MapGroup halfword to
-    LastMapGroup, saves the overworld player''s position and facing, starts screen fade 0xC with argument
-    0x10, and sets the game state''s subsystem index to 0x30.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets the Request BBS GUI for the entry index in r0, copies the MapGroup halfword to LastMapGroup, saves
+    the overworld player''s position and facing, starts screen fade 0xC with argument 0x10, and sets the game state''s
+    subsystem index to 0x30.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

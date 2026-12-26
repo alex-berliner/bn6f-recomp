@@ -2,37 +2,35 @@ name: t1_0x24_80BF260
 address: '0x080BF260'
 kind: function
 status: confirmed
-summary: 'Per-frame dispatcher of a type 0x24 battle object: by CurState it runs sub_80BF284 (0), the
-  object action update (4) or the routine that clears the extra flag and frees the object (8), then updates
-  the sprite.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a type 0x24 battle object: it runs the handler for the current state, then updates the sprite. State
-  2 clears the extra flag and frees the object.
+summary: 'Per-frame dispatcher of a type 0x24 battle object: by CurState it runs sub_80BF284 (0), the object action
+  update (4) or the routine that clears the extra flag and frees the object (8), then updates the sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a type 0x24
+  battle object: it runs the handler for the current state, then updates the sprite. State 2 clears the extra flag
+  and frees the object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code uses CurState as an index into a three-entry pointer table (off_80BF278), calls the
-    selected handler, then calls object_updateSprite. The handlers are sub_80BF284, battle_dispatchObjectActionUpdate,
-    and object_clearExtraFlagAndFree.
+  detail: The code uses CurState as an index into a three-entry pointer table (off_80BF278), calls the selected
+    handler, then calls object_updateSprite. The handlers are sub_80BF284, battle_dispatchObjectActionUpdate, and
+    object_clearExtraFlagAndFree.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this function, the same way it refers to the type 0x23 routine. The layout
-    is the same as t1_0x23_80BE798, with a final state that frees the object. The last handler, object_clearExtraFlagAndFree,
+  detail: sub_8003C7A refers to this function, the same way it refers to the type 0x23 routine. The layout is the
+    same as t1_0x23_80BE798, with a final state that frees the object. The last handler, object_clearExtraFlagAndFree,
     also clears the ExtraVars flag before freeing, which fits a removal state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x24_80BF260' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x24_80BF260
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 503; scn_w4b_r9_c111 1 2 3 503
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -49,10 +47,10 @@ evidence:
     then: calls(object_updateSprite) == 1
     round: 2
 open_questions:
-- The role of sub_80BF284, the state 0 handler, is not described in the context. The game meaning of the
-  type 0x24 object is unknown.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
-  2 frees the object'': CurState is used directly as a byte offset into the word table, so object_clearExtraFlagAndFree
+- The role of sub_80BF284, the state 0 handler, is not described in the context. The game meaning of the type 0x24
+  object is unknown.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State 2 frees
+  the object'': CurState is used directly as a byte offset into the word table, so object_clearExtraFlagAndFree
   is selected by CurState 8, not 2 (2 is only its 0-based table index)'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
@@ -62,8 +60,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a type 0x24 battle object: it runs the handler for the
-    current state, then updates the sprite. State 2 clears the extra flag and frees the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a type 0x24 battle object: it runs the handler for the current state, then
+    updates the sprite. State 2 clears the extra flag and frees the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

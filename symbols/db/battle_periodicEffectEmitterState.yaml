@@ -2,60 +2,55 @@ name: battle_periodicEffectEmitterState
 address: '0x080E1A0C'
 kind: function
 status: confirmed
-summary: State handler of a battle object that counts down Timer and, every 16 frames (when the new Timer's
-  low four bits are all set), spawns an effect of type Param2 at a randomly jittered position above its
-  related object, playing sound 0x6F if Param3 is 0. It switches itself to the destroy state (8) when
-  Timer runs out.
+summary: State handler of a battle object that counts down Timer and, every 16 frames (when the new Timer's low
+  four bits are all set), spawns an effect of type Param2 at a randomly jittered position above its related object,
+  playing sound 0x6F if Param3 is 0. It switches itself to the destroy state (8) when Timer runs out.
 interface: (r5 = battle object) -> sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY
   on expiry; no return value
-details: 'Reads oBattleObject_ExtraVars; if it or its first word is zero, or after oBattleObject_Timer
-  counts down to 0, it destroys the object. Each frame while alive, it checks the Timer''s low bits: with
-  mask 0xF (or 3 when oBattleObject_Param1==0) it fires when Timer&mask equals the mask, i.e. every 16
-  frames (every 4 when Param1 is zero). On fire, it takes the RelatedObject1Ptr''s X/Y/Z, jitters X and
-  Y via AddRandomVarianceToTwoCoords with range 0x1F, adds 0x10 to Z, and spawns a type-4 effect object
-  of effect type oBattleObject_Param2 via spawn_t1_0x0_EffectObject. If oBattleObject_Param3 is zero it
-  also plays sound effect 0x6F. Fields used: ExtraVars (+deref), Timer, Param1/2/3, RelatedObject1Ptr,
-  CurStateActionPhaseAndPhaseInitialized.
+details: 'Reads oBattleObject_ExtraVars; if it or its first word is zero, or after oBattleObject_Timer counts down
+  to 0, it destroys the object. Each frame while alive, it checks the Timer''s low bits: with mask 0xF (or 3 when
+  oBattleObject_Param1==0) it fires when Timer&mask equals the mask, i.e. every 16 frames (every 4 when Param1 is
+  zero). On fire, it takes the RelatedObject1Ptr''s X/Y/Z, jitters X and Y via AddRandomVarianceToTwoCoords with
+  range 0x1F, adds 0x10 to Z, and spawns a type-4 effect object of effect type oBattleObject_Param2 via spawn_t1_0x0_EffectObject.
+  If oBattleObject_Param3 is zero it also plays sound effect 0x6F. Fields used: ExtraVars (+deref), Timer, Param1/2/3,
+  RelatedObject1Ptr, CurStateActionPhaseAndPhaseInitialized.
 
 
-  The summary before the check on recorded calls (2026-12-25): State handler for a battle object that
-  periodically emits a jittered effect (with optional sound) around a target until its lifetime timer
-  expires.
+  The summary before the check on recorded calls (2026-12-25): State handler for a battle object that periodically
+  emits a jittered effect (with optional sound) around a target until its lifetime timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: or at once when its ExtraWord60
-  pointer is nonzero and points to a zero word.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or at once when its ExtraWord60 pointer
+  is nonzero and points to a zero word.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: Timer decrement with bhi skip, then mov r0,#CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized
-    = lifetime countdown; and r0,r1 with mask 0xF (or 3 if Param1==0) and cmp == mask = periodic trigger
-    every 16/4 frames; ldr RelatedObject1Ptr X/Y/Z then bl AddRandomVarianceToTwoCoords with 0x1F range
-    = jittered emitter position; bl spawn_t1_0x0_EffectObject with r4=Param2 effect type and Z+0x10 =
-    spawns the effect one tile up; bl PlaySoundEffect 0x6F gated by Param3==0 = optional sound per emission
+    = lifetime countdown; and r0,r1 with mask 0xF (or 3 if Param1==0) and cmp == mask = periodic trigger every 16/4
+    frames; ldr RelatedObject1Ptr X/Y/Z then bl AddRandomVarianceToTwoCoords with 0x1F range = jittered emitter
+    position; bl spawn_t1_0x0_EffectObject with r4=Param2 effect type and Z+0x10 = spawns the effect one tile up;
+    bl PlaySoundEffect 0x6F gated by Param3==0 = optional sound per emission
   refs:
   - bn6f/asm/asm31.s:89417
   - 0x0801BDDE AddRandomVarianceToTwoCoords
   - 0x080005CC PlaySoundEffect
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080E1A0C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_periodicEffectEmitterState
-  result: 7 predictions held on every call that met their condition (24 different calls from 10 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r11 421; beastsp_r2b 1456 1577; beastsp_r4 542; beastsp_r6 90 212 215; scn_st2_r11_ed
-    33 95; scn_st_r11_gs 1 2 32; scn_vm_1 1 2 32; scn_w4b_r9_tier 1 2 3 17 32; scn_w4m_cs_ug 1 11; story8
-    1 32
+  result: 7 predictions held on every call that met their condition (24 different calls from 10 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r11 421; beastsp_r2b 1456 1577; beastsp_r4 542; beastsp_r6 90 212 215; scn_st2_r11_ed 33 95; scn_st_r11_gs
+    1 2 32; scn_vm_1 1 2 32; scn_w4b_r9_tier 1 2 3 17 32; scn_w4m_cs_ug 1 11; story8 1 32
   predictions:
   - when: BattleObject(r5).Timer > 1 and (BattleObject(r5).ExtraWord60 == 0 or u32(BattleObject(r5).ExtraWord60)
       != 0)
@@ -73,12 +68,12 @@ evidence:
       and arg(AddRandomVarianceToTwoCoords, 3) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 1
-    then: arg(spawn_t1_0x0_EffectObject, 4) == BattleObject(r5).Param2 and arg(spawn_t1_0x0_EffectObject,
-      3) == (result(AddRandomVarianceToTwoCoords, 3) + 0x100000) & 0xFFFFFFFF
+    then: arg(spawn_t1_0x0_EffectObject, 4) == BattleObject(r5).Param2 and arg(spawn_t1_0x0_EffectObject, 3) ==
+      (result(AddRandomVarianceToTwoCoords, 3) + 0x100000) & 0xFFFFFFFF
     round: 2
   - when: '1'
-    then: calls(PlaySoundEffect) == (1 if calls(spawn_t1_0x0_EffectObject) == 1 and BattleObject(r5).Param3
-      == 0 else 0)
+    then: calls(PlaySoundEffect) == (1 if calls(spawn_t1_0x0_EffectObject) == 1 and BattleObject(r5).Param3 == 0
+      else 0)
     round: 2
   - when: calls(PlaySoundEffect) >= 1
     then: arg(PlaySoundEffect, 0) == 0x6F
@@ -99,8 +94,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- Which in-game effect/gimmick uses this object (i.e., what effect IDs appear in Param2 and who sets up
-  the object) — would identify a more specific name
+- Which in-game effect/gimmick uses this object (i.e., what effect IDs appear in Param2 and who sets up the object)
+  — would identify a more specific name
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -113,10 +108,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State handler for a battle object that periodically emits a jittered effect (with optional
-    sound) around a target until its lifetime timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State handler for a battle object that periodically emits a jittered effect (with optional sound) around
+    a target until its lifetime timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E1A0C

@@ -2,67 +2,64 @@ name: battle_lookupRankedChipValue_8010AE4
 address: '0x08010AE4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_lookupRankedChipValue_8010AE4. Gets a chip''s rank-dependent value: it
-  reads the chip''s counter from the counter row chosen by r1, converts it to BCD, ranks it from 0 to
-  10 against ascending thresholds, and returns the chip''s table entry for that rank. It writes nothing
-  to memory.'
+summary: 'Proposed name: battle_lookupRankedChipValue_8010AE4. Gets a chip''s rank-dependent value: it reads the
+  chip''s counter from the counter row chosen by r1, converts it to BCD, ranks it from 0 to 10 against ascending
+  thresholds, and returns the chip''s table entry for that rank. It writes nothing to memory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_lookupRankedChipValue_8010AE4.
-  Gets a chip''s rank-dependent value by converting its counter to BCD, finding its rank against fixed
-  thresholds, and reading the value for that rank.
+  Gets a chip''s rank-dependent value by converting its counter to BCD, finding its rank against fixed thresholds,
+  and reading the value for that rank.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: each of the thresholds 1000,
-  1200, ... 2800 (only three calls exercise them); a value equal to a threshold stays in the lower rank.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each of the thresholds 1000, 1200, ...
+  2800 (only three calls exercise them); a value equal to a threshold stays in the lower rank.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8010AE4(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function gets chip data through getChip8021DA8, reads a halfword counter from byte_203EB00,
-    converts it with memory_bcd_8000D84, compares it against the ten thresholds in byte_8010B2C to get
-    a rank, and returns a halfword from byte_8020E54 indexed by that rank.
+  detail: The function gets chip data through getChip8021DA8, reads a halfword counter from byte_203EB00, converts
+    it with memory_bcd_8000D84, compares it against the ten thresholds in byte_8010B2C to get a rank, and returns
+    a halfword from byte_8020E54 indexed by that rank.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_chipEffectDispatcher_80109A4 calls into the chip use path and this function returns a
-    chip-specific value, which fits a rank-scaled chip effect lookup.
+  detail: battle_chipEffectDispatcher_80109A4 calls into the chip use path and this function returns a chip-specific
+    value, which fits a rank-scaled chip effect lookup.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010AE4|battle_lookupRankedChipValue_8010AE4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8010AE4|battle_lookupRankedChipValue_8010AE4' bn6f
+    | grep -v '// symdb:'
   result: '20 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_lookupRankedChipValue_8010AE4
-  result: 5 predictions held on every call that met their condition (7 different calls from 7 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1; scn_c11_1 1; scn_c11_2 1; scn_c11_5 1; scn_c11_6 1; scn_dc_5 1; scn_w4b_r9_c113
-    1
+  result: 5 predictions held on every call that met their condition (7 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_c11_1 1; scn_c11_2 1; scn_c11_5 1; scn_c11_6 1; scn_dc_5 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
-    then: out(r0) == u16(u32(0x8010D30) + 22 * (u16(result(getChip8021DA8, 0) + 0x1a) - u32(0x8010D28))
-      + 2 * ((result(memory_bcd_8000D84, 0) > 0x1000) + (result(memory_bcd_8000D84, 0) > 0x1200) + (result(memory_bcd_8000D84,
-      0) > 0x1400) + (result(memory_bcd_8000D84, 0) > 0x1600) + (result(memory_bcd_8000D84, 0) > 0x1800)
-      + (result(memory_bcd_8000D84, 0) > 0x2000) + (result(memory_bcd_8000D84, 0) > 0x2200) + (result(memory_bcd_8000D84,
-      0) > 0x2400) + (result(memory_bcd_8000D84, 0) > 0x2600) + (result(memory_bcd_8000D84, 0) > 0x2800)))
+    then: out(r0) == u16(u32(0x8010D30) + 22 * (u16(result(getChip8021DA8, 0) + 0x1a) - u32(0x8010D28)) + 2 * ((result(memory_bcd_8000D84,
+      0) > 0x1000) + (result(memory_bcd_8000D84, 0) > 0x1200) + (result(memory_bcd_8000D84, 0) > 0x1400) + (result(memory_bcd_8000D84,
+      0) > 0x1600) + (result(memory_bcd_8000D84, 0) > 0x1800) + (result(memory_bcd_8000D84, 0) > 0x2000) + (result(memory_bcd_8000D84,
+      0) > 0x2200) + (result(memory_bcd_8000D84, 0) > 0x2400) + (result(memory_bcd_8000D84, 0) > 0x2600) + (result(memory_bcd_8000D84,
+      0) > 0x2800)))
     round: 2
   - when: '1'
-    then: arg(memory_bcd_8000D84, 0) == u16(u32(0x8010D2C) + 40 * r1 + 2 * (u16(result(getChip8021DA8,
-      0) + 0x1a) - u32(0x8010D28)))
+    then: arg(memory_bcd_8000D84, 0) == u16(u32(0x8010D2C) + 40 * r1 + 2 * (u16(result(getChip8021DA8, 0) + 0x1a)
+      - u32(0x8010D28)))
     round: 2
   - when: '1'
     then: calls(memory_bcd_8000D84) == 1
@@ -75,8 +72,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm00_2.c
 open_questions:
-- What the counter in byte_203EB00 counts and what the returned value is used for are not shown in this
-  context.
+- What the counter in byte_203EB00 counts and what the returned value is used for are not shown in this context.
 sources:
 - tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,11 +85,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_lookupRankedChipValue_8010AE4. Gets a chip''s rank-dependent value
-    by converting its counter to BCD, finding its rank against fixed thresholds, and reading the value
-    for that rank.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_lookupRankedChipValue_8010AE4. Gets a chip''s rank-dependent value by converting
+    its counter to BCD, finding its rank against fixed thresholds, and reading the value for that rank.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8010AE4

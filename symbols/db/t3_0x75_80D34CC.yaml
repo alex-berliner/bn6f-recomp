@@ -2,56 +2,56 @@ name: t3_0x75_80D34CC
 address: '0x080D34CC'
 kind: function
 status: confirmed
-summary: 'Per-frame update entry for battle object type 3, index 0x75: dispatches on CurState, running
-  the object''s init handler (battle_initEnemyVariant) in state 0 and its update handler (battle_objectUpdateSetFlag2)
-  in state 4.'
-details: 'The summary before the check on recorded calls (2026-12-25): Dispatches battle object type 3,
-  index 0x75, by its CurState byte: it indexes a three-entry jump table and calls the init, update, or
-  destroy-style handler for that state.
+summary: 'Per-frame update entry for battle object type 3, index 0x75: dispatches on CurState, running the object''s
+  init handler (battle_initEnemyVariant) in state 0 and its update handler (battle_objectUpdateSetFlag2) in state
+  4.'
+details: 'The summary before the check on recorded calls (2026-12-25): Dispatches battle object type 3, index 0x75,
+  by its CurState byte: it indexes a three-entry jump table and calls the init, update, or destroy-style handler
+  for that state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurState 8 runs the destroy
-  handler (battle_stepSignalRelatedThenDestroy).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurState 8 runs the destroy handler
+  (battle_stepSignalRelatedThenDestroy).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads CurState from the object, uses it to index a three-entry pointer table at off_80D34E0,
-    and calls the chosen handler through a register. The handlers are battle_initEnemyVariant (state 0),
-    battle_objectUpdateSetFlag2 (state 1), and battle_stepSignalRelatedThenDestroy (state 2).
+  detail: It loads CurState from the object, uses it to index a three-entry pointer table at off_80D34E0, and calls
+    the chosen handler through a register. The handlers are battle_initEnemyVariant (state 0), battle_objectUpdateSetFlag2
+    (state 1), and battle_stepSignalRelatedThenDestroy (state 2).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, but its description is about
-    recording a palette count, which does not match a per-object state dispatcher. This link is weak and
-    may come from a table reference, so it does not confirm the purpose.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, but its description is about recording
+    a palette count, which does not match a per-object state dispatcher. This link is weak and may come from a table
+    reference, so it does not confirm the purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x75_80D34CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads CurState with ldrb, indexes off_80D34E0 by that value through ldr r1, [r1,
-    r0], and calls the handler with bx r1, which is a state dispatch.
+  detail: The assembly loads CurState with ldrb, indexes off_80D34E0 by that value through ldr r1, [r1, r0], and
+    calls the handler with bx r1, which is a state dispatch.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x75_80D34CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The jump table has three handler entries. The callee names suggest state 0 is initialisation,
-    state 1 is per-frame update, and state 2 is a step that ends in destruction. The mapping from state
-    to role is inferred from those names, not from the dispatcher itself.
+  detail: The jump table has three handler entries. The callee names suggest state 0 is initialisation, state 1
+    is per-frame update, and state 2 is a step that ends in destruction. The mapping from state to role is inferred
+    from those names, not from the dispatcher itself.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x75_80D34CC
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 3 176; scn_c11_4 1 2 3 274
   predictions:
   - when: '1'
@@ -64,9 +64,9 @@ evidence:
     then: calls(battle_objectUpdateSetFlag2) == 1 and calls(battle_initEnemyVariant) == 0
     round: 3
 open_questions:
-- The caller link does not clearly match. It is unclear which object type 0x75 is in game, and the placeholder
-  name only records the type ID. The three handlers suggest an enemy that spawns, updates, and then removes
-  itself, but this is not confirmed.
+- The caller link does not clearly match. It is unclear which object type 0x75 is in game, and the placeholder name
+  only records the type ID. The three handlers suggest an enemy that spawns, updates, and then removes itself, but
+  this is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -83,8 +83,12 @@ changes:
   where: bn6f 0f855e22
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches battle object type 3, index 0x75, by its CurState byte: it indexes a three-entry
-    jump table and calls the init, update, or destroy-style handler for that state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches battle object type 3, index 0x75, by its CurState byte: it indexes a three-entry jump table
+    and calls the init, update, or destroy-style handler for that state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

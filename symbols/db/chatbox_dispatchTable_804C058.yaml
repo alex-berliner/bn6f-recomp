@@ -4,27 +4,26 @@ kind: function
 previous_names:
 - sub_804C058
 status: confirmed
-summary: 'Dispatcher that runs one of two chatbox/HUD steps according to the state byte at r5+0x10: 0
-  runs battleToolkit_initHud_804C08C and 4 runs chatbox_stepIfGatesOpen_804C11C. It preserves r4 to r7.'
-interface: '(r5 = EWRAM pointer; r10 = Toolkit) -> r0 = result from chosen routine ; side effects: jumps
-  into one of two chatbox helpers, preserves {r4-r7}'
-details: "Saves r4-r7 and lr, loads off_804C06C (the jump table), indexes it by a u8\n  read from r5+0x10\
-  \ (some state byte), and tail-calls the selected routine via\n  `mov lr,pc; bx r0`. Table at 0x0804c06c\
-  \ has two entries: sub_804C08C+1 and\n  chatbox_stepIfGatesOpen_804C11C+1. This is a 2-way switch over\
-  \ a small chatbox\n  subsystem state. Caller passes routine parameters in r0..r3 (r2=0x0200f389 in\n\
-  \  every captured snapshot, looks like a fixed EWRAM script/struct pointer). The\n  returned r0 in the\
-  \ captured calls (0x08..0x0f) is the routine's return value\n  (likely a small step status / cursor\
-  \ result).\n\nThe summary before the check on recorded calls (2026-12-25): Tail-call dispatcher that\
-  \ jumps to a chatbox-step routine chosen by Toolkit pointer + 0x10\n"
+summary: 'Dispatcher that runs one of two chatbox/HUD steps according to the state byte at r5+0x10: 0 runs battleToolkit_initHud_804C08C
+  and 4 runs chatbox_stepIfGatesOpen_804C11C. It preserves r4 to r7.'
+interface: '(r5 = EWRAM pointer; r10 = Toolkit) -> r0 = result from chosen routine ; side effects: jumps into one
+  of two chatbox helpers, preserves {r4-r7}'
+details: "Saves r4-r7 and lr, loads off_804C06C (the jump table), indexes it by a u8\n  read from r5+0x10 (some\
+  \ state byte), and tail-calls the selected routine via\n  `mov lr,pc; bx r0`. Table at 0x0804c06c has two entries:\
+  \ sub_804C08C+1 and\n  chatbox_stepIfGatesOpen_804C11C+1. This is a 2-way switch over a small chatbox\n  subsystem\
+  \ state. Caller passes routine parameters in r0..r3 (r2=0x0200f389 in\n  every captured snapshot, looks like a\
+  \ fixed EWRAM script/struct pointer). The\n  returned r0 in the captured calls (0x08..0x0f) is the routine's return\
+  \ value\n  (likely a small step status / cursor result).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Tail-call dispatcher that jumps to a chatbox-step routine chosen by Toolkit pointer + 0x10\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r4-r7,lr}` + `pop {r4-r7,pc}` show a tail-call frame used purely to carry {r4-r7}
-    across the `bx r0`. - `ldr r0, off_804C068` then `ldrb r1,[r5,#0x10]` then `ldr r0,[r0,r1]` is the
-    classic `table[index]` dispatch (ARM ARM A8.8.96 / Thumb LDRSB-style indexing). - off_804C06C contains
-    exactly two ARM-mode targets (`+1` Thumb bit set), so r5[0x10] is expected to be 0 or 1. - One callee
-    is already named `chatbox_stepIfGatesOpen_804C11C`; the other (sub_804C08C) likely sits in the same
-    chatbox step pipeline. - r10 contract = Toolkit (see project comment "toolkit struct, always in r10").'
+  detail: '- `push {r4-r7,lr}` + `pop {r4-r7,pc}` show a tail-call frame used purely to carry {r4-r7} across the
+    `bx r0`. - `ldr r0, off_804C068` then `ldrb r1,[r5,#0x10]` then `ldr r0,[r0,r1]` is the classic `table[index]`
+    dispatch (ARM ARM A8.8.96 / Thumb LDRSB-style indexing). - off_804C06C contains exactly two ARM-mode targets
+    (`+1` Thumb bit set), so r5[0x10] is expected to be 0 or 1. - One callee is already named `chatbox_stepIfGatesOpen_804C11C`;
+    the other (sub_804C08C) likely sits in the same chatbox step pipeline. - r10 contract = Toolkit (see project
+    comment "toolkit struct, always in r10").'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0804C058
@@ -40,14 +39,13 @@ evidence:
   result: beastsp, story5, story6
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_dispatchTable_804C058
-  result: 4 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1 2 3 119; beastsp_r2b 1 2 3 149; story5 1 2; story6 1 2
   predictions:
   - when: '1'
@@ -78,11 +76,14 @@ changes:
   where: bn6f 311f2abb
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tail-call dispatcher that jumps to a chatbox-step routine chosen by Toolkit pointer +
-    0x10'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tail-call dispatcher that jumps to a chatbox-step routine chosen by Toolkit pointer + 0x10'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:8628134c2588988f
   range: 0x0804C058-0x0804C074

@@ -2,57 +2,52 @@ name: ai_shakeGroundAttackTick
 address: '0x08105DE6'
 kind: function
 status: confirmed
-summary: 'Per-frame update of an AI ground-shaking attack: the first tick sets animation 0x1A, plays sound
-  0xF3, sets counter time 6, spawns the hit in front, loads StepTimer from AttackBoost2 and shakes the
-  camera. Later ticks shake it again every 10 frames and count StepTimer down, and when it runs out they
-  write the halfword 0x14 to HitElement (clearing AttackElement) to move the attack on.'
-interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value, attack state mutated in
-  r7
-details: 'On the first invocation (AttackElement == 0) it initializes the attack: sets AttackElement to
-  4, switches the object''s current animation to 0x1A, plays sound effect 0xF3, sets the object''s counter
-  time to 6, calls sub_8106690 (unknown helper), copies AttackBoost2 into StepTimer as the attack''s duration,
-  and triggers a camera shake of magnitude 2 / duration 10 plus ChargeCycles = 10. On subsequent ticks
-  it decrements ChargeCycles and re-fires the same (2,10) camera shake each time it reaches zero, producing
-  a continuous rumbling while the attack is active. It also decrements StepTimer every frame; when that
-  reaches zero it writes 0x14 into oAIAttackVars_HitElement, which is presumably the signal another routine
-  uses to apply the attack''s actual hit/damage. The routine touches only the AI attack-vars block at
-  r7 and the object header field CurAnim at r5.
+summary: 'Per-frame update of an AI ground-shaking attack: the first tick sets animation 0x1A, plays sound 0xF3,
+  sets counter time 6, spawns the hit in front, loads StepTimer from AttackBoost2 and shakes the camera. Later ticks
+  shake it again every 10 frames and count StepTimer down, and when it runs out they write the halfword 0x14 to
+  HitElement (clearing AttackElement) to move the attack on.'
+interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value, attack state mutated in r7
+details: 'On the first invocation (AttackElement == 0) it initializes the attack: sets AttackElement to 4, switches
+  the object''s current animation to 0x1A, plays sound effect 0xF3, sets the object''s counter time to 6, calls
+  sub_8106690 (unknown helper), copies AttackBoost2 into StepTimer as the attack''s duration, and triggers a camera
+  shake of magnitude 2 / duration 10 plus ChargeCycles = 10. On subsequent ticks it decrements ChargeCycles and
+  re-fires the same (2,10) camera shake each time it reaches zero, producing a continuous rumbling while the attack
+  is active. It also decrements StepTimer every frame; when that reaches zero it writes 0x14 into oAIAttackVars_HitElement,
+  which is presumably the signal another routine uses to apply the attack''s actual hit/damage. The routine touches
+  only the AI attack-vars block at r7 and the object header field CurAnim at r5.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for an AI attack that
-  periodically shakes the camera and, after a timer runs out, marks the attack as landing (HitElement
-  = 0x14).
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for an AI attack that periodically
+  shakes the camera and, after a timer runs out, marks the attack as landing (HitElement = 0x14).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — initializes only once, so this is a per-frame
-    state handler; strb r0,[r5,#oBattleObject_CurAnim] (anim 0x1A) + PlaySoundEffect(0xF3) — starts the
-    attack's animation and SFX; two calls to camera_initShakeEffect_80302a8(2,10) — one at start, one
-    repeating every 10 frames via ChargeCycles; StepTimer decrement loop ending with strh 0x14,[r7,#oAIAttackVars_HitElement]
-    — delayed signal that the attack lands; object_setCounterTime(6) ties the routine into the battle-object
-    attack framework
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — initializes only once, so this is a per-frame state
+    handler; strb r0,[r5,#oBattleObject_CurAnim] (anim 0x1A) + PlaySoundEffect(0xF3) — starts the attack's animation
+    and SFX; two calls to camera_initShakeEffect_80302a8(2,10) — one at start, one repeating every 10 frames via
+    ChargeCycles; StepTimer decrement loop ending with strh 0x14,[r7,#oAIAttackVars_HitElement] — delayed signal
+    that the attack lands; object_setCounterTime(6) ties the routine into the battle-object attack framework
   refs:
   - bn6f/asm/asm31.s:165059
   - 0x080005CC PlaySoundEffect
   - 0x080302A8 camera_initShakeEffect_80302a8
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x08105DE6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_shakeGroundAttackTick
-  result: 8 predictions held on every call that met their condition (17 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 11 81; scn_c11_1 1 11 81; scn_w4b_bxa_dustf3 1 2 11 81; scn_w4p_cs2 1 2; scn_w4p_cs5
-    1 2 11 81
+  result: 8 predictions held on every call that met their condition (17 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 11 81; scn_c11_1 1 11 81; scn_w4b_bxa_dustf3 1 2 11 81; scn_w4p_cs2 1 2; scn_w4p_cs5 1
+    2 11 81
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x1A
@@ -65,8 +60,8 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8,0) == 2 and
-      arg(camera_initShakeEffect_80302a8,1) == 10 and after(AIAttackVars(r7).ChargeCycles) == 10
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8,0) == 2 and arg(camera_initShakeEffect_80302a8,1)
+      == 10 and after(AIAttackVars(r7).ChargeCycles) == 10
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).ChargeCycles > 1 and AIAttackVars(r7).ChargeCycles
       <= 10
@@ -87,8 +82,8 @@ coverage:
 - battlesweep
 open_questions:
 - Purpose of sub_8106690 (called once during initialization) — likely spawns the attack's object/projectile
-- What HitElement = 0x14 is consumed by, which would confirm the exact attack (element 4, ground-shaking)
-  and whether the shake is thunder/quake themed
+- What HitElement = 0x14 is consumed by, which would confirm the exact attack (element 4, ground-shaking) and whether
+  the shake is thunder/quake themed
 - Which enemy/boss AI dispatches this routine — no callers known
 sources:
 - wf investigate investigate-20261018-182231
@@ -102,10 +97,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for an AI attack that periodically shakes the camera and, after a timer
-    runs out, marks the attack as landing (HitElement = 0x14).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for an AI attack that periodically shakes the camera and, after a timer runs out, marks
+    the attack as landing (HitElement = 0x14).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105DE6

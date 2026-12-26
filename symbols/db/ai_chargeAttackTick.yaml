@@ -2,54 +2,51 @@ name: ai_chargeAttackTick
 address: '0x0810A94C'
 kind: function
 status: confirmed
-summary: 'Per-frame tick of a charging AI attack: counts down StepTimer and, while charging, flashes the
-  panel in front of the object every other 4 frames. At zero it launches the attack with its damage, sets
-  counter time 20 (except in battle mode 6), clears the collision region, plays sound 0x120, sets the
-  attack step byte to 4 and returns 0.'
-interface: (r7 = AI attack vars, r5 = battle object) -> r0 = 0 when the attack fires; destroys/clears
-  the object's collision region on completion
-details: 'Decrements oAIAttackVars_StepTimer each call; while it is nonzero, every 4th frame it highlights
-  the panel in front of the object (front panel X = PanelX + object_getFrontDirection(), Y = PanelY) via
-  highlightPanelIfSomeCondition_8109660 with r2=6 and r3=Alliance^DirectionFlip, a telegraph flash for
-  the incoming attack. When the timer reaches 0, it calls sub_80BC3B8 with Damage | (ExtraDamage<<16),
-  the object''s extra-vars pointer, and the object''s own PanelX/PanelY, apparently to apply the attack''s
-  damage. It then sets an object counter time of 0x14 frames unless the battle mode is 6, clears the object''s
-  collision region byte, plays sound effect 0x20, and stores HitElement=4 and AttackElement=0 into the
-  AI attack vars before returning 0.
+summary: 'Per-frame tick of a charging AI attack: counts down StepTimer and, while charging, flashes the panel in
+  front of the object every other 4 frames. At zero it launches the attack with its damage, sets counter time 20
+  (except in battle mode 6), clears the collision region, plays sound 0x120, sets the attack step byte to 4 and
+  returns 0.'
+interface: (r7 = AI attack vars, r5 = battle object) -> r0 = 0 when the attack fires; destroys/clears the object's
+  collision region on completion
+details: 'Decrements oAIAttackVars_StepTimer each call; while it is nonzero, every 4th frame it highlights the panel
+  in front of the object (front panel X = PanelX + object_getFrontDirection(), Y = PanelY) via highlightPanelIfSomeCondition_8109660
+  with r2=6 and r3=Alliance^DirectionFlip, a telegraph flash for the incoming attack. When the timer reaches 0,
+  it calls sub_80BC3B8 with Damage | (ExtraDamage<<16), the object''s extra-vars pointer, and the object''s own
+  PanelX/PanelY, apparently to apply the attack''s damage. It then sets an object counter time of 0x14 frames unless
+  the battle mode is 6, clears the object''s collision region byte, plays sound effect 0x20, and stores HitElement=4
+  and AttackElement=0 into the AI attack vars before returning 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame tick of an AI attack: flashes
-  target panels while charging, then on timeout deals damage, plays a sound, and sets the resulting hit
-  element.
+  The summary before the check on recorded calls (2026-12-25): Per-frame tick of an AI attack: flashes target panels
+  while charging, then on timeout deals damage, plays a sound, and sets the resulting hit element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh/sub/strh on oAIAttackVars_StepTimer with bne: per-frame countdown gating the attack; tst
-    r0,#4 + highlightPanelIfSomeCondition_8109660: periodic panel flash using front direction and Alliance^DirectionFlip
-    while charging; sub_80BC3B8 called with Damage|ExtraDamage<<16, extra vars, PanelX/PanelY when the
-    timer expires: damage application; object_setCounterTime(0x14) guarded by GetBattleMode()!=6, then
-    object_clearCollisionRegion and PlaySoundEffect(0x20) on completion; stores HitElement=4 / AttackElement=0
-    and returns 0 from the firing branch'
+  detail: 'ldrh/sub/strh on oAIAttackVars_StepTimer with bne: per-frame countdown gating the attack; tst r0,#4 +
+    highlightPanelIfSomeCondition_8109660: periodic panel flash using front direction and Alliance^DirectionFlip
+    while charging; sub_80BC3B8 called with Damage|ExtraDamage<<16, extra vars, PanelX/PanelY when the timer expires:
+    damage application; object_setCounterTime(0x14) guarded by GetBattleMode()!=6, then object_clearCollisionRegion
+    and PlaySoundEffect(0x20) on completion; stores HitElement=4 / AttackElement=0 and returns 0 from the firing
+    branch'
   refs:
   - bn6f/asm/asm31.s:174134
   - 0x0802D234 GetBattleMode
   - 0x080005CC PlaySoundEffect
   - 0x08109660 highlightPanelIfSomeCondition_8109660
   reproduce: python3 tools/asmcat.py 0x0810A94C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargeAttackTick
-  result: 10 predictions held on every call that met their condition (17 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (17 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 5 6 20 40; beastsp_r6 1 2 5 6 20; scn_battles1_virus2 1 2 5 6 20 40
   predictions:
   - when: '1'
@@ -60,20 +57,19 @@ evidence:
     round: 2
   - when: AIAttackVars(r7).StepTimer > 1 and ((AIAttackVars(r7).StepTimer - 1) & 4) == 0
     then: arg(highlightPanelIfSomeCondition_8109660, 0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFFFFFFFF) and arg(highlightPanelIfSomeCondition_8109660, 1) == BattleObject(r5).PanelY and
-      arg(highlightPanelIfSomeCondition_8109660, 2) == 6
+      0)) & 0xFFFFFFFF) and arg(highlightPanelIfSomeCondition_8109660, 1) == BattleObject(r5).PanelY and arg(highlightPanelIfSomeCondition_8109660,
+      2) == 6
     round: 2
   - when: '1'
     then: calls(ai_chargeAttackLaunch) == (AIAttackVars(r7).StepTimer == 1)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
-    then: arg(ai_chargeAttackLaunch, 1) == AIAttackVars(r7).Damage + AIAttackVars(r7).ExtraDamage * 65536
-      and arg(ai_chargeAttackLaunch, 2) == BattleObject(r5).PanelX and arg(ai_chargeAttackLaunch, 3) ==
-      BattleObject(r5).PanelY
+    then: arg(ai_chargeAttackLaunch, 1) == AIAttackVars(r7).Damage + AIAttackVars(r7).ExtraDamage * 65536 and arg(ai_chargeAttackLaunch,
+      2) == BattleObject(r5).PanelX and arg(ai_chargeAttackLaunch, 3) == BattleObject(r5).PanelY
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
-    then: calls(object_setCounterTime) == (result(GetBattleMode, 0) != 6) and (calls(object_setCounterTime)
-      == 0 or arg(object_setCounterTime, 0) == 20)
+    then: calls(object_setCounterTime) == (result(GetBattleMode, 0) != 6) and (calls(object_setCounterTime) == 0
+      or arg(object_setCounterTime, 0) == 20)
     round: 2
   - when: '1'
     then: calls(object_clearCollisionRegion) == (AIAttackVars(r7).StepTimer == 1)
@@ -90,8 +86,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact effect of sub_80BC3B8 (damage-at-panel helper?) and the meaning of highlightPanelIfSomeCondition's
-  r2=6 argument
+- exact effect of sub_80BC3B8 (damage-at-panel helper?) and the meaning of highlightPanelIfSomeCondition's r2=6
+  argument
 - what battle mode 6 (bypassing object_setCounterTime) represents
 - which attacker/boss uses this attack and what element 4 is
 sources:
@@ -106,10 +102,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame tick of an AI attack: flashes target panels while charging, then on timeout
-    deals damage, plays a sound, and sets the resulting hit element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame tick of an AI attack: flashes target panels while charging, then on timeout deals damage, plays
+    a sound, and sets the resulting hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810A94C

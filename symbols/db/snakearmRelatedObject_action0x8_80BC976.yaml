@@ -2,43 +2,42 @@ name: snakearmRelatedObject_action0x8_80BC976
 address: '0x080BC976'
 kind: function
 status: confirmed
-summary: 'Destroy-wait state of a battle object: it animates the object until the animation reaches a
-  frame flagged 0x80, then sets the object''s state to destroy.'
-details: 'The summary before the check on recorded calls (2026-12-25): Destroy-wait state of a snake arm
-  part. It pauses while the battle is paused or time-stopped. Otherwise it animates until a flagged frame
-  is reached, then sets the object state to destroy.
+summary: 'Destroy-wait state of a battle object: it animates the object until the animation reaches a frame flagged
+  0x80, then sets the object''s state to destroy.'
+details: 'The summary before the check on recorded calls (2026-12-25): Destroy-wait state of a snake arm part. It
+  pauses while the battle is paused or time-stopped. Otherwise it animates until a flagged frame is reached, then
+  sets the object state to destroy.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: snake arm (part); while the
-  battle is neither paused nor time-stopped (that pause or time stop holds it back).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: snake arm (part); while the battle is
+  neither paused nor time-stopped (that pause or time stop holds it back).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code returns early if battle_isPaused or battle_isTimeStop reports a non-zero result. Otherwise
-    it calls UpdateBattleObjectSprite and sprite_getFrameParameters. When bit 0x80 is set, it writes CUR_STATE_DESTROY
+  detail: The code returns early if battle_isPaused or battle_isTimeStop reports a non-zero result. Otherwise it
+    calls UpdateBattleObjectSprite and sprite_getFrameParameters. When bit 0x80 is set, it writes CUR_STATE_DESTROY
     to oBattleObject_CurStateActionPhaseAndPhaseInitialized.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The handler at 0x4 and 0x0 send the object to action 8 when the related object's HP reaches
-    zero. The dispatcher snakearmRelatedObject_update_80BC8EC is the only listed caller, so this handler
-    is the destroy state of the same object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_action0x8_80BC976' bn6f
-    | grep -v '// symdb:'
+  detail: The handler at 0x4 and 0x0 send the object to action 8 when the related object's HP reaches zero. The
+    dispatcher snakearmRelatedObject_update_80BC8EC is the only listed caller, so this handler is the destroy state
+    of the same object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_action0x8_80BC976' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelatedObject_action0x8_80BC976
-  result: 3 predictions held on every call that met their condition (12 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 37; beastsp_r4 1 19; beastsp_r6 1 27; scn_c11_4 1 22; scn_c11_5 22; scn_c11_6 33;
-    scn_st2_r11_ed 1 19
+  result: 3 predictions held on every call that met their condition (12 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 37; beastsp_r4 1 19; beastsp_r6 1 27; scn_c11_4 1 22; scn_c11_5 22; scn_c11_6 33; scn_st2_r11_ed
+    1 19
   predictions:
   - when: calls(sprite_getFrameParameters) >= 1 and result(sprite_getFrameParameters, 0) & 0x80 != 0
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
@@ -47,16 +46,16 @@ evidence:
   - when: calls(sprite_getFrameParameters) >= 1 and result(sprite_getFrameParameters, 0) & 0x80 == 0
     then: unchanged(BattleObject(r5).CurState, BattleObject(r5).CurAction)
     round: 2
-  - when: result(battle_isPaused, 0) == 0 and calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop,
-      0) == 0
+  - when: result(battle_isPaused, 0) == 0 and calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) ==
+      0
     then: calls(UpdateBattleObjectSprite) == 1 and calls(sprite_getFrameParameters) == 1
     round: 2
 open_questions:
-- Whether bit 0x80 means end of animation or a specific effect frame, and whether the pause and time-stop
-  checks are meant to stop the destroy sequence only.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Otherwise
-  it animates" (whenever time is not stopped) is false while the battle is paused: battle_isPaused is
-  checked first and branches past both the sprite update and the state change.'
+- Whether bit 0x80 means end of animation or a specific effect frame, and whether the pause and time-stop checks
+  are meant to stop the destroy sequence only.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Otherwise it animates"
+  (whenever time is not stopped) is false while the battle is paused: battle_isPaused is checked first and branches
+  past both the sprite update and the state change.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Destroy-wait state of a snake arm part. It pauses while the battle is paused or time-stopped.
-    Otherwise it animates until a flagged frame is reached, then sets the object state to destroy.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Destroy-wait state of a snake arm part. It pauses while the battle is paused or time-stopped. Otherwise
+    it animates until a flagged frame is reached, then sets the object state to destroy.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

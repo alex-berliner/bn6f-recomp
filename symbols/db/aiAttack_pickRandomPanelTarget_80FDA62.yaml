@@ -4,17 +4,16 @@ kind: function
 previous_names:
 - sub_80FDA62
 status: confirmed
-summary: 'Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. Panel picker: with the object''s own
-  panel temporarily reserved, collects candidate panels for the panel row of the object in r0, filtered
-  by the masks in r2 and r3, and picks one at random. Returns its column in r0 and row in r1 and removes
-  the reservation.'
-details: 'Body: loc_80FDA9C bl GetPositiveSignedRNG / mov r1,r6 / svc 6, then ldrb [sp+0xC, r1] with the
-  lsr-4 / lsl-0x1d decode pair.
+summary: 'Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. Panel picker: with the object''s own panel temporarily
+  reserved, collects candidate panels for the panel row of the object in r0, filtered by the masks in r2 and r3,
+  and picks one at random. Returns its column in r0 and row in r1 and removes the reservation.'
+details: 'Body: loc_80FDA9C bl GetPositiveSignedRNG / mov r1,r6 / svc 6, then ldrb [sp+0xC, r1] with the lsr-4 /
+  lsl-0x1d decode pair.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickRandomPanelTarget_80FDA62.
-  BlastMan panel picker: collects candidate panels on the stack, rolls GetPositiveSignedRNG % count (svc
-  6) and decodes the chosen byte (x = low 3 bits, y = high nibble).
+  BlastMan panel picker: collects candidate panels on the stack, rolls GetPositiveSignedRNG % count (svc 6) and
+  decodes the chosen byte (x = low 3 bits, y = high nibble).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: BlastMan''s; with object_getPanelsInRowFiltered
@@ -29,12 +28,12 @@ evidence:
   result: the loc_80FDA9C roll+decode above
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, and this picker is the panel
-    selection it relies on for targeting.
+  detail: sub_80FD158 is a BlastMan AI step that decides whether to attack, and this picker is the panel selection
+    it relies on for targeting.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDA62|aiAttack_pickRandomPanelTarget_80FDA62'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDA62|aiAttack_pickRandomPanelTarget_80FDA62' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
@@ -45,37 +44,34 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It uses GetPositiveSignedRNG modulo the candidate count to choose one entry, then decodes that
-    byte into a column (high nibble) and row (low 3 bits).
+  detail: It uses GetPositiveSignedRNG modulo the candidate count to choose one entry, then decodes that byte into
+    a column (high nibble) and row (low 3 bits).
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_pickRandomPanelTarget_80FDA62
-  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1; scn_r4_boss3 1; story7 1
   predictions:
   - when: result(object_getPanelsIgnoreColumnFiltered, 0) > 0
-    then: calls(GetPositiveSignedRNG) == 1 and out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1)
-      <= 3
+    then: calls(GetPositiveSignedRNG) == 1 and out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
     round: 2
   - when: '1'
-    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
-      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel,
+      1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: arg(object_getPanelsIgnoreColumnFiltered, 0) == BattleObject(r0).PanelY and arg(object_getPanelsIgnoreColumnFiltered,
       2) == r2 and arg(object_getPanelsIgnoreColumnFiltered, 3) == r3
     round: 2
   - when: '1'
-    then: calls(object_getPanelsInRowFiltered) == (result(object_getPanelsIgnoreColumnFiltered, 0) ==
-      0)
+    then: calls(object_getPanelsInRowFiltered) == (result(object_getPanelsIgnoreColumnFiltered, 0) == 0)
     round: 2
   - when: '1'
     then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).PanelX
@@ -120,9 +116,13 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. BlastMan panel picker: collects
-    candidate panels on the stack, rolls GetPositiveSignedRNG % count (svc 6) and decodes the chosen byte
-    (x = low 3 bits, y = high nibble).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickRandomPanelTarget_80FDA62. BlastMan panel picker: collects candidate panels
+    on the stack, rolls GetPositiveSignedRNG % count (svc 6) and decodes the chosen byte (x = low 3 bits, y = high
+    nibble).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

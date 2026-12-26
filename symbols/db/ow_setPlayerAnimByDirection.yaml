@@ -3,66 +3,61 @@ address: '0x0809D560'
 kind: function
 status: confirmed
 summary: 'Sets the overworld player''s animation data for the current FacingDirection: from a 12-byte-per-direction
-  table entry (0x809CF5C in the ordinary case) it loads AnimationSelect (byte 0), Unk_38 (word 4) and
-  VelocityY (word 8), and sets ActionSubState to 4.'
+  table entry (0x809CF5C in the ordinary case) it loads AnimationSelect (byte 0), Unk_38 (word 4) and VelocityY
+  (word 8), and sets ActionSubState to 4.'
 interface: (r5 = OW player object) -> writes oOWPlayerObject_AnimationSelect, oOWPlayerObject_ActionSubState=4,
   oOWPlayerObject_Unk_38/3C; no return value
 details: 'r1 is set to byte_2000AA3 (player-navi-in-internet flag) only when MapGroup >= INTERNET_MAP_GROUP_START,
-  and selects which of two 2-entry table-pointer lists to use; EVENT_1716 switches to an alternate list
-  (off_809D5BC vs off_809D5B0). If the script timer dword_200ACF8 in eStruct200ace0 is nonzero, the table
-  pointer is instead taken from oS200ace0_AnimTableOverride, letting scripts override the animation tables.
-  The final table is indexed by the player''s FacingDirection with 12-byte strides (dir*12 via dir*8+dir*4):
-  byte at +0 is stored to AnimationSelect, words at +4 and +8 to Unk_38/Unk_3C, and ActionSubState is
-  set to 4. The static tables byte_809CF5C/byte_809CFBC/byte_809D0DC hold these per-direction entries;
-  byte_809D0DC is shared as the second (internet) entry of both lists.
+  and selects which of two 2-entry table-pointer lists to use; EVENT_1716 switches to an alternate list (off_809D5BC
+  vs off_809D5B0). If the script timer dword_200ACF8 in eStruct200ace0 is nonzero, the table pointer is instead
+  taken from oS200ace0_AnimTableOverride, letting scripts override the animation tables. The final table is indexed
+  by the player''s FacingDirection with 12-byte strides (dir*12 via dir*8+dir*4): byte at +0 is stored to AnimationSelect,
+  words at +4 and +8 to Unk_38/Unk_3C, and ActionSubState is set to 4. The static tables byte_809CF5C/byte_809CFBC/byte_809D0DC
+  hold these per-direction entries; byte_809D0DC is shared as the second (internet) entry of both lists.
 
 
-  The summary before the check on recorded calls (2026-12-25): Sets the overworld player object''s animation
-  and action state for its current facing direction, choosing the source table from context (normal, internet
-  navi, event flag, or active script routine).
+  The summary before the check on recorded calls (2026-12-25): Sets the overworld player object''s animation and
+  action state for its current facing direction, choosing the source table from context (normal, internet navi,
+  event flag, or active script routine).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: walking or standing; 0x809CFBC
-  when event flag 0x1716 is set; 0x809D0DC on internet maps when the internet navi flag is set; an active
-  script''s override table.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: walking or standing; 0x809CFBC when
+  event flag 0x1716 is set; 0x809D0DC on internet maps when the internet navi flag is set; an active script''s override
+  table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oOWPlayerObject_FacingDirection] then stride-12 indexing (lsl r1,r0,#3; lsl r0,r0,#2;
-    add) selects the table entry; strb r0,[r5,#oOWPlayerObject_AnimationSelect]; mov r0,#4; strb r0,[r5,#oOWPlayerObject_ActionSubState]
-    writes the anim state; r1 = byte_2000AA3 only when MapGroup >= INTERNET_MAP_GROUP_START, picking normal
-    vs internet table set; tst r1,r1 on oS200ace0_ScriptTimer; if nonzero the table comes from oS200ace0_AnimTableOverride
-    (script override); movflag EVENT_1716 / TestEventFlagFromImmediate swaps the pointer list off_809D5B0
-    -> off_809D5BC
+  detail: ldrb r0,[r5,#oOWPlayerObject_FacingDirection] then stride-12 indexing (lsl r1,r0,#3; lsl r0,r0,#2; add)
+    selects the table entry; strb r0,[r5,#oOWPlayerObject_AnimationSelect]; mov r0,#4; strb r0,[r5,#oOWPlayerObject_ActionSubState]
+    writes the anim state; r1 = byte_2000AA3 only when MapGroup >= INTERNET_MAP_GROUP_START, picking normal vs internet
+    table set; tst r1,r1 on oS200ace0_ScriptTimer; if nonzero the table comes from oS200ace0_AnimTableOverride (script
+    override); movflag EVENT_1716 / TestEventFlagFromImmediate swaps the pointer list off_809D5B0 -> off_809D5BC
   refs:
   - bn6f/asm/ow_player.s:517
   - 0x0802F164 TestEventFlagFromImmediate
   reproduce: python3 tools/asmcat.py 0x0809D560
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_setPlayerAnimByDirection
-  result: 4 predictions held on every call that met their condition (17 different calls from 13 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2a 1; beastsp_r2b 1 617; beastsp_r6 1 58; beastsp_r8 1 3; scn_battles1_virus 3; scn_r4_boss3
-    1; scn_r4_boss4 1; scn_st2_r11_gn 1; scn_w4b_r9_c111 1; scn_w4m_bc 1; story1 1; story5 1; story8 1
-    4
+  result: 4 predictions held on every call that met their condition (17 different calls from 13 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r2b 1 617; beastsp_r6 1 58; beastsp_r8 1 3; scn_battles1_virus 3; scn_r4_boss3 1;
+    scn_r4_boss4 1; scn_st2_r11_gn 1; scn_w4b_r9_c111 1; scn_w4m_bc 1; story1 1; story5 1; story8 1 4
   predictions:
   - when: GameState.MapGroup < 0x80 and not event_flag(0x1716)
     then: after(OWPlayerObject(r5).AnimationSelect) == u8(0x809CF5C + 12 * OWPlayerObject(r5).FacingDirection)
     round: 2
   - when: GameState.MapGroup < 0x80 and not event_flag(0x1716)
-    then: after(OWPlayerObject(r5).Unk_38) == u32(0x809CF5C + 12 * OWPlayerObject(r5).FacingDirection
-      + 4) and after(OWPlayerObject(r5).VelocityY) == u32(0x809CF5C + 12 * OWPlayerObject(r5).FacingDirection
-      + 8)
+    then: after(OWPlayerObject(r5).Unk_38) == u32(0x809CF5C + 12 * OWPlayerObject(r5).FacingDirection + 4) and after(OWPlayerObject(r5).VelocityY)
+      == u32(0x809CF5C + 12 * OWPlayerObject(r5).FacingDirection + 8)
     round: 2
   - when: GameState.MapGroup >= 0x80
     then: after(OWPlayerObject(r5).AnimationSelect) in [u8(0x809D0DC + 12 * OWPlayerObject(r5).FacingDirection),
@@ -90,8 +85,8 @@ coverage:
 - story9
 - wander
 open_questions:
-- No callers captured, so the exact trigger (e.g. after movement or on direction change) and the meaning
-  of Unk_38/Unk_3C fields are unknown
+- No callers captured, so the exact trigger (e.g. after movement or on direction change) and the meaning of Unk_38/Unk_3C
+  fields are unknown
 - Semantics of oS2000aa0_OWPlayerNaviInternetFlag and EVENT_1716 (beast-out form?) not confirmed
 sources:
 - wf investigate investigate-20261018-212108
@@ -105,11 +100,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets the overworld player object''s animation and action state for its current facing
-    direction, choosing the source table from context (normal, internet navi, event flag, or active script
-    routine).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets the overworld player object''s animation and action state for its current facing direction, choosing
+    the source table from context (normal, internet navi, event flag, or active script routine).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_809D560

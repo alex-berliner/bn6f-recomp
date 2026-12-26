@@ -2,79 +2,75 @@ name: CutsceneCameraCmd_smooth_auto_scroll_to_pos
 address: '0x08037196'
 kind: function
 status: confirmed
-summary: Cutscene camera command that reads a target and a frame count from the camera script and glides
-  the camera from its current position toward the target, easing out along a quarter sine wave (shown
-  for X), setting the position with SetCameraXYZ.
-details: 'The summary before the check on recorded calls (2026-12-25): Cutscene camera command that glides
-  the camera from its current position to a fixed X, Y, Z target over a set number of frames.
+summary: Cutscene camera command that reads a target and a frame count from the camera script and glides the camera
+  from its current position toward the target, easing out along a quarter sine wave (shown for X), setting the position
+  with SetCameraXYZ.
+details: 'The summary before the check on recorded calls (2026-12-25): Cutscene camera command that glides the camera
+  from its current position to a fixed X, Y, Z target over a set number of frames.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: glides Y and Z toward targets
-  read from the script; sets the exact target on the last frame.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: glides Y and Z toward targets read from
+  the script; sets the exact target on the last frame.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches the camera script opcode to this handler, so it is one of
-    the cutscene camera commands. The header comment in the assembly says it performs a smooth automatic
-    scroll to a given camera position.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_to_pos'
-    bn6f | grep -v '// symdb:'
+  detail: RunCutsceneCameraCommand dispatches the camera script opcode to this handler, so it is one of the cutscene
+    camera commands. The header comment in the assembly says it performs a smooth automatic scroll to a given camera
+    position.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_smooth_auto_scroll_to_pos' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first frame it reads signed halfwords at script offsets 1, 3 and 5 as the target X, Y
-    and Z, shifts them into 16.16 fixed point, and reads the scroll time at offset 7. It saves the current
-    camera position with GetCameraXYZ as the start point.
+  detail: On the first frame it reads signed halfwords at script offsets 1, 3 and 5 as the target X, Y and Z, shifts
+    them into 16.16 fixed point, and reads the scroll time at offset 7. It saves the current camera position with
+    GetCameraXYZ as the start point.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame it subtracts a per-frame delta from the timer and stops when the timer reaches zero
-    or below. While running, it scales the timer into a sine table index and moves the camera by the target
-    offset times that sine value, then writes the result with SetCameraXYZ. This produces an ease-in and
-    ease-out style motion.
+  detail: Each frame it subtracts a per-frame delta from the timer and stops when the timer reaches zero or below.
+    While running, it scales the timer into a sine table index and moves the camera by the target offset times that
+    sine value, then writes the result with SetCameraXYZ. This produces an ease-in and ease-out style motion.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CutsceneCameraCmd_smooth_auto_scroll_to_pos
-  result: 6 predictions held on every call that met their condition (13 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 32; beastsp_r11 1 2 32; beastsp_r2a 1 2; beastsp_r2b 1 2 32; beastsp_r4 1; beastsp_r6
-    1
+  result: 6 predictions held on every call that met their condition (13 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 32; beastsp_r11 1 2 32; beastsp_r2a 1 2; beastsp_r2b 1 2 32; beastsp_r4 1; beastsp_r6 1
   predictions:
   - when: '1'
-    then: calls(SetCameraXYZ) == 1 and after(Camera.X) == arg(SetCameraXYZ, 0) and after(Camera.Y) ==
-      arg(SetCameraXYZ, 1)
+    then: calls(SetCameraXYZ) == 1 and after(Camera.X) == arg(SetCameraXYZ, 0) and after(Camera.Y) == arg(SetCameraXYZ,
+      1)
     round: 2
   - when: calls(GetCameraXYZ) > 0
-    then: calls(ReadCutsceneCameraScriptSignedHalfword) == 3 and arg(ReadCutsceneCameraScriptSignedHalfword,
-      0) == 1 and any_arg(ReadCutsceneCameraScriptSignedHalfword, 0, 3) and any_arg(ReadCutsceneCameraScriptSignedHalfword,
+    then: calls(ReadCutsceneCameraScriptSignedHalfword) == 3 and arg(ReadCutsceneCameraScriptSignedHalfword, 0)
+      == 1 and any_arg(ReadCutsceneCameraScriptSignedHalfword, 0, 3) and any_arg(ReadCutsceneCameraScriptSignedHalfword,
       0, 5)
     round: 2
   - when: calls(GetCameraXYZ) > 0
-    then: calls(ReadCutsceneCameraScriptHalfword) == 1 and arg(ReadCutsceneCameraScriptHalfword, 0) ==
-      7
+    then: calls(ReadCutsceneCameraScriptHalfword) == 1 and arg(ReadCutsceneCameraScriptHalfword, 0) == 7
     round: 2
   - when: '1'
     then: calls(GetCameraXYZ) == calls(ReadCutsceneCameraScriptHalfword) and calls(GetCameraXYZ) <= 1
     round: 2
   - when: calls(GetCameraXYZ) > 0 and result(ReadCutsceneCameraScriptHalfword, 0) > 1
     then: arg(SetCameraXYZ, 0) == ((result(GetCameraXYZ, 0) + (signed(((result(ReadCutsceneCameraScriptSignedHalfword,
-      0) << 16) - result(GetCameraXYZ, 0)) & 0xFFFFFFFF, 32) >> 8) * s16(math_sinTable + 2 * (64 - ((16384
-      - 16384 % result(ReadCutsceneCameraScriptHalfword, 0) - 16384 // result(ReadCutsceneCameraScriptHalfword,
-      0)) >> 8)))) & 0xFFFFFFFF)
+      0) << 16) - result(GetCameraXYZ, 0)) & 0xFFFFFFFF, 32) >> 8) * s16(math_sinTable + 2 * (64 - ((16384 - 16384
+      % result(ReadCutsceneCameraScriptHalfword, 0) - 16384 // result(ReadCutsceneCameraScriptHalfword, 0)) >> 8))))
+      & 0xFFFFFFFF)
     round: 2
   - when: calls(GetCameraXYZ) == 0
     then: calls(SetCameraXYZ) == 1 and calls(ReadCutsceneCameraScriptSignedHalfword) == 0 and calls(ReadCutsceneCameraScriptHalfword)
       == 0
     round: 2
 open_questions:
-- The tail of the assembly is cut off, so the exact end-of-scroll handling and the final camera position
-  on completion are not fully visible.
+- The tail of the assembly is cut off, so the exact end-of-scroll handling and the final camera position on completion
+  are not fully visible.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -83,8 +79,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cutscene camera command that glides the camera from its current position to a fixed X,
-    Y, Z target over a set number of frames.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cutscene camera command that glides the camera from its current position to a fixed X, Y, Z target over
+    a set number of frames.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

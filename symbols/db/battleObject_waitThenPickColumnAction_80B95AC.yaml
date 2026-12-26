@@ -2,38 +2,38 @@ name: battleObject_waitThenPickColumnAction_80B95AC
 address: '0x080B95AC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitThenPickColumnAction_80B95AC. Waits 30 frames, then picks the
-  next action from the panel column (for alliance 0: action 8 if the column is above 2, otherwise 0x10),
-  restarting the phase at 0.'
+summary: 'Proposed name: battleObject_waitThenPickColumnAction_80B95AC. Waits 30 frames, then picks the next action
+  from the panel column (for alliance 0: action 8 if the column is above 2, otherwise 0x10), restarting the phase
+  at 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_waitThenPickColumnAction_80B95AC.
-  Waits 30 frames, then chooses the object''s next action from its panel column and alliance, either action
-  8 or action 0x10.
+  Waits 30 frames, then chooses the object''s next action from its panel column and alliance, either action 8 or
+  action 0x10.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: action 8 if the column is
-  below 5 for the other alliance, otherwise 0x10.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: action 8 if the column is below 5 for
+  the other alliance, otherwise 0x10.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B95AC(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the timer to 30 and clears the animation. Later calls count the timer
-    down, and once it is spent they compare PanelX with a limit of 2 for alliance 0 or 5 otherwise, then
-    write action 8 or 0x10 and reset the phase.
+  detail: On the first call it sets the timer to 30 and clears the animation. Later calls count the timer down,
+    and once it is spent they compare PanelX with a limit of 2 for alliance 0 or 5 otherwise, then write action
+    8 or 0x10 and reset the phase.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its listed caller sub_80B951E is the action dispatcher, so this function is one of the action
-    handlers picked by the object's CurAction value.
+  detail: Its listed caller sub_80B951E is the action dispatcher, so this function is one of the action handlers
+    picked by the object's CurAction value.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B95AC|battleObject_waitThenPickColumnAction_80B95AC'
@@ -41,14 +41,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_waitThenPickColumnAction_80B95AC
-  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3; scn_c12_1 31; scn_w4b_r9_c121 1 2 3 31
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
@@ -58,8 +57,7 @@ evidence:
     then: after(BattleObject(r5).Timer) == 30 and after(BattleObject(r5).CurAnim) == 0 and after(BattleObject(r5).CurPhase)
       == 4 and unchanged(BattleObject(r5).CurAction)
     round: 2
-  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Alliance
-      == 0
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Alliance == 0
     then: after(BattleObject(r5).CurAction) == (8 if BattleObject(r5).PanelX > 2 else 0x10)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
@@ -67,8 +65,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- What actions 8 and 0x10 do in the game, and which column rule the game intends, since the context does
-  not name those handlers.
+- What actions 8 and 0x10 do in the game, and which column rule the game intends, since the context does not name
+  those handlers.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -81,10 +79,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_waitThenPickColumnAction_80B95AC. Waits 30 frames, then chooses
-    the object''s next action from its panel column and alliance, either action 8 or action 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_waitThenPickColumnAction_80B95AC. Waits 30 frames, then chooses the object''s
+    next action from its panel column and alliance, either action 8 or action 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B95AC

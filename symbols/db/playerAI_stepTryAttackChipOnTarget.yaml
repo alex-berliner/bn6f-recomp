@@ -2,58 +2,55 @@ name: playerAI_stepTryAttackChipOnTarget
 address: '0x0802D358'
 kind: function
 status: confirmed
-summary: 'Player-AI state step that fires the attack chip in hand, checking the target''s panel for an
-  actor while the halfword at r6+4 is at most 3: on a successful attack it sets the state u16 at r6 to
-  8, clears r6+4 and returns 1. If it has no chip (0xFFFF) or the attack attempt returns 0xFFFF, it sets
-  the state to 4 and returns 0.'
-interface: '(r0-r6 context: r5 = own battle object, r6 = AI/state struct with u16 state at +0 and +4)
-  -> r0 = 1 if an attack was executed, else 0; state fields updated'
+summary: 'Player-AI state step that fires the attack chip in hand, checking the target''s panel for an actor while
+  the halfword at r6+4 is at most 3: on a successful attack it sets the state u16 at r6 to 8, clears r6+4 and returns
+  1. If it has no chip (0xFFFF) or the attack attempt returns 0xFFFF, it sets the state to 4 and returns 0.'
+interface: '(r0-r6 context: r5 = own battle object, r6 = AI/state struct with u16 state at +0 and +4) -> r0 = 1
+  if an attack was executed, else 0; state fields updated'
 details: 'While the state field at [r6,#4] is <= 3 it fetches the target object''s panel coordinates (ai_getTargetObjectPos)
-  and looks for an actor standing on that panel whose panel has the requested flag bit, passing the own
-  object''s alliance in r2. If such an actor is found and its CollisionData ObjectFlags1 has bit 0x200
-  set (untargetable/protected), it bails to the failure path. Otherwise it reads the current chip in the
-  battle hand; if not 0xFFFF it sets AI-data flag 4 (SetAIData_Unk_44_Flag), calls playerAI_tryExecuteAttackChip,
-  and if a chip actually went off (non-0xFFFF result) resets [r6,#4] to 0, writes 8 to [r6,#0], and returns
-  1. On any failure path it writes 4 to [r6,#0] and returns 0, so the caller''s state machine advances
-  differently.
+  and looks for an actor standing on that panel whose panel has the requested flag bit, passing the own object''s
+  alliance in r2. If such an actor is found and its CollisionData ObjectFlags1 has bit 0x200 set (untargetable/protected),
+  it bails to the failure path. Otherwise it reads the current chip in the battle hand; if not 0xFFFF it sets AI-data
+  flag 4 (SetAIData_Unk_44_Flag), calls playerAI_tryExecuteAttackChip, and if a chip actually went off (non-0xFFFF
+  result) resets [r6,#4] to 0, writes 8 to [r6,#0], and returns 1. On any failure path it writes 4 to [r6,#0] and
+  returns 0, so the caller''s state machine advances differently.
 
 
-  The summary before the check on recorded calls (2026-12-25): Player-AI state step: if the target panel
-  is clear of protected actors, fire the attack chip currently in hand and advance the AI state on success.
+  The summary before the check on recorded calls (2026-12-25): Player-AI state step: if the target panel is clear
+  of protected actors, fire the attack chip currently in hand and advance the AI state on success.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: it first gives up if an actor
-  with ObjectFlags1 bit 0x200 is on the target''s panel; If it is blocked.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it first gives up if an actor with ObjectFlags1
+  bit 0x200 is on the target''s panel; If it is blocked.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: calls ai_getTargetObjectPos then ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486
-    with [r5,#oBattleObject_Alliance] to find the actor on the target's panel; tests oCollisionData_ObjectFlags1
-    bit 0x200 on the found actor and skips the attack when set; calls getCurChipInBattleHand_8010004,
-    compares against 0xFFFF (empty hand) before attacking; calls playerAI_tryExecuteAttackChip_800FB54
-    after SetAIData_Unk_44_Flag(4), and returns 1 only when its result is non-0xFFFF; writes 0 to [r6,#4]
-    and 8 to [r6,#0] on success, 4 to [r6,#0] on failure — caller state-machine handoff
+  detail: calls ai_getTargetObjectPos then ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 with [r5,#oBattleObject_Alliance]
+    to find the actor on the target's panel; tests oCollisionData_ObjectFlags1 bit 0x200 on the found actor and
+    skips the attack when set; calls getCurChipInBattleHand_8010004, compares against 0xFFFF (empty hand) before
+    attacking; calls playerAI_tryExecuteAttackChip_800FB54 after SetAIData_Unk_44_Flag(4), and returns 1 only when
+    its result is non-0xFFFF; writes 0 to [r6,#4] and 8 to [r6,#0] on success, 4 to [r6,#0] on failure — caller
+    state-machine handoff
   refs:
   - bn6f/asm/asm03_0.s:15397
   - 0x080E164A ai_getTargetObjectPos
   - 0x080E7486 ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486
   - 0x0800FB54 playerAI_tryExecuteAttackChip_800FB54
   reproduce: python3 tools/asmcat.py 0x0802D358
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check playerAI_stepTryAttackChipOnTarget
-  result: 7 predictions held on every call that met their condition (16 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (16 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1 2 3 4 5; scn_nc_1 1 2 3; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1 2 3 4; scn_w4b_bxa_tom
     1 2 3
   predictions:
@@ -61,8 +58,7 @@ evidence:
     then: out(r0) == (calls(playerAI_tryExecuteAttackChip_800FB54) >= 1 and result(playerAI_tryExecuteAttackChip_800FB54,
       0) != 0xFFFF)
     round: 2
-  - when: u16(r6 + 4) <= 3 and result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486, 0)
-      == 0
+  - when: u16(r6 + 4) <= 3 and result(ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486, 0) == 0
     then: calls(getCurChipInBattleHand_8010004) >= 1
     round: 2
   - when: u16(r6 + 4) <= 3
@@ -74,21 +70,19 @@ evidence:
   - when: out(r0) == 0
     then: after(u16(r6)) == 4 and after(u16(r6 + 4)) == u16(r6 + 4)
     round: 2
-  - when: calls(getCurChipInBattleHand_8010004) >= 1 and result(getCurChipInBattleHand_8010004, 0) ==
-      0xFFFF
+  - when: calls(getCurChipInBattleHand_8010004) >= 1 and result(getCurChipInBattleHand_8010004, 0) == 0xFFFF
     then: calls(playerAI_tryExecuteAttackChip_800FB54) == 0 and out(r0) == 0
     round: 2
-  - when: calls(getCurChipInBattleHand_8010004) >= 1 and result(getCurChipInBattleHand_8010004, 0) !=
-      0xFFFF
+  - when: calls(getCurChipInBattleHand_8010004) >= 1 and result(getCurChipInBattleHand_8010004, 0) != 0xFFFF
     then: calls(playerAI_tryExecuteAttackChip_800FB54) == 1 and any_arg(SetAIData_Unk_44_Flag, 0, 4)
     round: 2
 open_questions:
 - exact meaning of ObjectFlags1 bit 0x200 (protected vs. untargetable)
 - which panel flag bit is requested by the find-actor helper (passed internally)
 - the semantics of [r6,#0] values 4 and 8 in the owning state machine
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The target
-  panel is not always checked: if the halfword at [r6,#4] is greater than 3, the panel and actor check
-  is skipped and it goes straight to the chip-in-hand check and attack attempt.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The target panel
+  is not always checked: if the halfword at [r6,#4] is greater than 3, the panel and actor check is skipped and
+  it goes straight to the chip-in-hand check and attack attempt.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -101,10 +95,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Player-AI state step: if the target panel is clear of protected actors, fire the attack
-    chip currently in hand and advance the AI state on success.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Player-AI state step: if the target panel is clear of protected actors, fire the attack chip currently
+    in hand and advance the AI state on success.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_802D358

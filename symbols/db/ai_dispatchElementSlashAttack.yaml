@@ -2,45 +2,43 @@ name: ai_dispatchElementSlashAttack
 address: '0x080ECDFC'
 kind: function
 status: confirmed
-summary: 'Step dispatcher of an AI slash attack: the first byte of the attack variables (the HitElement
-  slot) selects the step, 0 running ai_walkSlashAttackStep and 4 running ai_attackObjectTimerUpdate.'
-interface: (uses r7 = AI attack vars struct; r0 = oAIAttackVars_HitElement byte) -> tail-dispatched handler
-  via lr=pc; r0/r1 clobbered
-details: 'Reads the HitElement byte from the AI attack variable struct at [r7], indexes a 2-entry table
-  at off_80ECE10, and branches to the chosen routine with lr=pc so the callee returns straight to this
-  function''s caller. Entry 0 is ai_walkSlashAttackStep (normal-element walk-then-slash behavior) and
-  entry 1 is sub_80ECEBC, presumably the elemental variant of the same attack. It is a pure thunk/dispatcher
-  with no state of its own; the callee keeps working on the same r7 struct. The two-entry table suggests
-  the element byte is treated as a boolean here (e.g. normal vs non-normal/stronger variant), so any element
-  value >= 2 would index out of the table.
+summary: 'Step dispatcher of an AI slash attack: the first byte of the attack variables (the HitElement slot) selects
+  the step, 0 running ai_walkSlashAttackStep and 4 running ai_attackObjectTimerUpdate.'
+interface: (uses r7 = AI attack vars struct; r0 = oAIAttackVars_HitElement byte) -> tail-dispatched handler via
+  lr=pc; r0/r1 clobbered
+details: 'Reads the HitElement byte from the AI attack variable struct at [r7], indexes a 2-entry table at off_80ECE10,
+  and branches to the chosen routine with lr=pc so the callee returns straight to this function''s caller. Entry
+  0 is ai_walkSlashAttackStep (normal-element walk-then-slash behavior) and entry 1 is sub_80ECEBC, presumably the
+  elemental variant of the same attack. It is a pure thunk/dispatcher with no state of its own; the callee keeps
+  working on the same r7 struct. The two-entry table suggests the element byte is treated as a boolean here (e.g.
+  normal vs non-normal/stronger variant), so any element value >= 2 would index out of the table.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-step dispatcher that jumps to
-  the walk-slash attack handler matching the hit element (normal vs other).
+  The summary before the check on recorded calls (2026-12-25): AI attack-step dispatcher that jumps to the walk-slash
+  attack handler matching the hit element (normal vs other).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_HitElement] then ldr r1,[r1,r0]: element field selects the jump-table
-    entry; off_80ECE10 holds ai_walkSlashAttackStep+1 and sub_80ECEBC+1: only the two slash-attack variants;
-    mov lr,pc; bx r1: tail-call pattern letting the handler return directly to this function''s caller;
-    name ai_walkSlashAttackStep shows it belongs to the AI melee (walk-slash) attack subsystem'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_HitElement] then ldr r1,[r1,r0]: element field selects the jump-table entry;
+    off_80ECE10 holds ai_walkSlashAttackStep+1 and sub_80ECEBC+1: only the two slash-attack variants; mov lr,pc;
+    bx r1: tail-call pattern letting the handler return directly to this function''s caller; name ai_walkSlashAttackStep
+    shows it belongs to the AI melee (walk-slash) attack subsystem'
   refs:
   - bn6f/asm/asm31.s:113846
   reproduce: python3 tools/asmcat.py 0x080ECDFC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchElementSlashAttack
-  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 25 26; scn_bl_tom 1 2 25 26
   predictions:
   - when: '1'
@@ -55,10 +53,9 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- What sub_80ECEBC does exactly (likely the elemental variant of the walk-slash attack) to confirm the
-  element split
-- Which attack/AI script invokes this and what values oAIAttackVars_HitElement can take (whether it is
-  really boolean or needs a bounds mask)
+- What sub_80ECEBC does exactly (likely the elemental variant of the walk-slash attack) to confirm the element split
+- Which attack/AI script invokes this and what values oAIAttackVars_HitElement can take (whether it is really boolean
+  or needs a bounds mask)
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -71,10 +68,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-step dispatcher that jumps to the walk-slash attack handler matching the hit
-    element (normal vs other).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-step dispatcher that jumps to the walk-slash attack handler matching the hit element (normal
+    vs other).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ECDFC

@@ -2,20 +2,20 @@ name: sub_813D91C
 address: '0x0813D91C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_getByte1OfS200BC50_813D91C. Returns the byte at eS200BC50+1 (0x200BC51)
-  in r0 and writes nothing to memory.'
+summary: 'Proposed name: link_getByte1OfS200BC50_813D91C. Returns the byte at eS200BC50+1 (0x200BC51) in r0 and
+  writes nothing to memory.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller, sub_803EC54, is described as working out the link difference state and building
-    the next outgoing packet, so this getter likely supplies one field of that state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D91C|link_getDiffStateByte_813D91C'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller, sub_803EC54, is described as working out the link difference state and building the next
+    outgoing packet, so this getter likely supplies one field of that state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D91C|link_getDiffStateByte_813D91C' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the base pointer for the state block at 0x200BC50 and returns the byte at
-    offset 1. It does no other work.
+  detail: The function loads the base pointer for the state block at 0x200BC50 and returns the byte at offset 1.
+    It does no other work.
 - method: assembly-reading
   date: '2026-12-25'
   detail: ldr r1, =eS200BC50; ldrb r0, [r1,#0x1]; mov pc, lr. The caller link_buildAndQueueTransferBuffer_803EC54
@@ -33,5 +33,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Returns one state byte from the link state
-  block, used when building the outgoing link packet'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one state byte from the link state block,
+  used when building the outgoing link packet'

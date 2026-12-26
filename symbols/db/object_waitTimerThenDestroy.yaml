@@ -2,53 +2,52 @@ name: object_waitTimerThenDestroy
 address: '0x080E3A74'
 kind: function
 status: confirmed
-summary: 'Generic battle-object state handler that delays the object''s destruction by Param2 frames:
-  the first call (CurPhase 0) loads Timer from Param2 and sets CurPhase to 4, every call counts Timer
-  down, and when it runs out the state word is set to the destroy state (CurState 8, the other three bytes
-  0).'
+summary: 'Generic battle-object state handler that delays the object''s destruction by Param2 frames: the first
+  call (CurPhase 0) loads Timer from Param2 and sets CurPhase to 4, every call counts Timer down, and when it runs
+  out the state word is set to the destroy state (CurState 8, the other three bytes 0).'
 interface: (r0 = battle object, in r5 by convention) -> r0 = undefined; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY when the timer expires
-details: 'On the first invocation (CurPhase == 0) it initializes the wait: sets CurPhase to 4, copies
-  the byte at oBattleObject_Param2 into oBattleObject_Timer as the delay count. Every subsequent call
-  decrements Timer; while it is still positive (bgt) it just returns, leaving the object alive. Once the
-  decrement reaches zero or below, it writes CUR_STATE_DESTROY into the combined CurState/ActionPhase/PhaseInitialized
-  field so the battle engine deletes the object. The phase=4 marker ensures the Param2->Timer copy only
-  happens once. This is a reusable ''linger for N frames, then despawn'' script step for battle objects/effects.
+details: 'On the first invocation (CurPhase == 0) it initializes the wait: sets CurPhase to 4, copies the byte at
+  oBattleObject_Param2 into oBattleObject_Timer as the delay count. Every subsequent call decrements Timer; while
+  it is still positive (bgt) it just returns, leaving the object alive. Once the decrement reaches zero or below,
+  it writes CUR_STATE_DESTROY into the combined CurState/ActionPhase/PhaseInitialized field so the battle engine
+  deletes the object. The phase=4 marker ensures the Param2->Timer copy only happens once. This is a reusable ''linger
+  for N frames, then despawn'' script step for battle objects/effects.
 
 
-  The summary before the check on recorded calls (2026-12-25): Generic battle-object state handler that
-  waits Param2 frames then destroys the object.
+  The summary before the check on recorded calls (2026-12-25): Generic battle-object state handler that waits Param2
+  frames then destroys the object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne skips re-init, so phase gates one-time setup;
-    strb r1(=4),[r5,#oBattleObject_CurPhase] and strh r0(=Param2),[r5,#oBattleObject_Timer] on first run;
-    ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bgt locret: loop until timer counts down to 0; mov r0,#CUR_STATE_DESTROY;
-    str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized] kills the object; Runs on recorded
-    battle routes (battlesweep, beastsp), consistent with a battle-object update handler'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne skips re-init, so phase gates one-time setup; strb r1(=4),[r5,#oBattleObject_CurPhase]
+    and strh r0(=Param2),[r5,#oBattleObject_Timer] on first run; ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bgt
+    locret: loop until timer counts down to 0; mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
+    kills the object; Runs on recorded battle routes (battlesweep, beastsp), consistent with a battle-object update
+    handler'
   refs:
   - bn6f/asm/asm31.s:94087
   reproduce: python3 tools/asmcat.py 0x080E3A74
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_waitTimerThenDestroy
-  result: 6 predictions held on every call that met their condition (18 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 5 317; beastsp_r6 1 2 4 5 238 239; scn_c11_6 1 5 357; scn_c12_1 1 6 446; scn_w4b_r9_c121
-    1 4 268
+  result: 6 predictions held on every call that met their condition (18 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 5 317; beastsp_r6 1 2 4 5 238 239; scn_c11_6 1 5 357; scn_c12_1 1 6 446; scn_w4b_r9_c121 1
+    4 268
   predictions:
   - when: '1'
-    then: (after(u32(r5 + 8)) == 8) == ((BattleObject(r5).Param2 if BattleObject(r5).CurPhase == 0 else
-      BattleObject(r5).Timer) <= 1)
+    then: (after(u32(r5 + 8)) == 8) == ((BattleObject(r5).Param2 if BattleObject(r5).CurPhase == 0 else BattleObject(r5).Timer)
+      <= 1)
     round: 3
   - when: BattleObject(r5).CurPhase == 0
     then: after(BattleObject(r5).Timer) == (BattleObject(r5).Param2 - 1) & 0xffff
@@ -70,8 +69,8 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- No direct caller identified, so which objects/effects use this wait-then-destroy step (and what Param2
-  values are typical) is unconfirmed
+- No direct caller identified, so which objects/effects use this wait-then-destroy step (and what Param2 values
+  are typical) is unconfirmed
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -84,9 +83,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Generic battle-object state handler that waits Param2 frames then destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Generic battle-object state handler that waits Param2 frames then destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E3A74

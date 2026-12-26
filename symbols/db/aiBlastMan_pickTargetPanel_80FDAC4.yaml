@@ -4,16 +4,15 @@ kind: function
 previous_names:
 - sub_80FDAC4
 status: confirmed
-summary: 'Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. AI panel picker: returns a column (r0) and
-  row (r1), picking at random in the object''s side''s two rear columns (1 and 2, or 6 and 5) with the
-  panel filter in r2/r3, preferring the row of the target object passed in r0. Its own panel is reserved
-  while it searches.'
+summary: 'Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. AI panel picker: returns a column (r0) and row (r1),
+  picking at random in the object''s side''s two rear columns (1 and 2, or 6 and 5) with the panel filter in r2/r3,
+  preferring the row of the target object passed in r0. Its own panel is reserved while it searches.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiBlastMan_pickTargetPanel_80FDAC4.
   BlastMan panel picker (second): candidate list then one GetPositiveSignedRNG % count roll (svc 6).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: BlastMan; his own position
-  is the last fallback.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: BlastMan; his own position is the last
+  fallback.
 
   '
 evidence:
@@ -24,44 +23,44 @@ evidence:
   result: bl GetPositiveSignedRNG / svc 6 at body lines 77-79
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD158 is the BlastMan AI step that decides whether to attack, and this function is the
-    second panel picker it relies on. The existing entry describes it as a BlastMan panel picker.
+  detail: sub_80FD158 is the BlastMan AI step that decides whether to attack, and this function is the second panel
+    picker it relies on. The existing entry describes it as a BlastMan panel picker.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDAC4|aiBlastMan_pickTargetPanel_80FDAC4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDAC4|aiBlastMan_pickTargetPanel_80FDAC4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reserves the object's own panel, builds a list of valid panels from the alliance
-    table through object_checkPanelParameters and object_getPanelsInColumnFiltered, picks one entry with
-    GetPositiveSignedRNG modulo the count, and then calls object_removePanelReserve on its own panel.
-    If no candidate exists, it falls back to the object's own panel.
+  detail: The function reserves the object's own panel, builds a list of valid panels from the alliance table through
+    object_checkPanelParameters and object_getPanelsInColumnFiltered, picks one entry with GetPositiveSignedRNG
+    modulo the count, and then calls object_removePanelReserve on its own panel. If no candidate exists, it falls
+    back to the object's own panel.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiBlastMan_pickTargetPanel_80FDAC4
-  result: 6 predictions held on every call that met their condition (8 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1 2; scn_r4_boss3 1 2; story7 1
   predictions:
   - when: calls(GetPositiveSignedRNG) == 1 and calls(object_getPanelsInColumnFiltered) == 0
-    then: out(r1) == u8(r0 + 0x13) and ((out(r0) in [1, 2]) if BattleObject(r5).Alliance == 0 else (out(r0)
-      in [5, 6]))
+    then: out(r1) == u8(r0 + 0x13) and ((out(r0) in [1, 2]) if BattleObject(r5).Alliance == 0 else (out(r0) in [5,
+      6]))
     round: 3
   - when: '1'
     then: arg(object_checkPanelParameters, 0) == (1 if BattleObject(r5).Alliance == 0 else 6) and any_arg(object_checkPanelParameters,
       0, 2 if BattleObject(r5).Alliance == 0 else 5)
     round: 3
   - when: '1'
-    then: arg(object_checkPanelParameters, 1) == u8(r0 + 0x13) and arg(object_checkPanelParameters, 2)
-      == r2 and arg(object_checkPanelParameters, 3) == r3
+    then: arg(object_checkPanelParameters, 1) == u8(r0 + 0x13) and arg(object_checkPanelParameters, 2) == r2 and
+      arg(object_checkPanelParameters, 3) == r3
     round: 3
   - when: calls(GetPositiveSignedRNG) == 1
     then: changed(u32(ePrimaryRngSeed))
@@ -112,9 +111,13 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. BlastMan panel picker (second): candidate
-    list then one GetPositiveSignedRNG % count roll (svc 6).; taken out as wrong against the assembly:
-    the search of other rows when the target''s row has no passing panel'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiBlastMan_pickTargetPanel_80FDAC4. BlastMan panel picker (second): candidate list then
+    one GetPositiveSignedRNG % count roll (svc 6).; taken out as wrong against the assembly: the search of other
+    rows when the target''s row has no passing panel'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

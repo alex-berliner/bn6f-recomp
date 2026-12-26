@@ -2,56 +2,52 @@ name: t4_waitChatboxThenFadeScene
 address: '0x08135AF8'
 kind: function
 status: confirmed
-summary: 'Submenu step that checks chatbox flags 0x80 and 0x20 while waiting, then hides the chatbox and
-  moves the scene on: it can set [r5+1]=8 and [r5+2]=0, start screen fade 0xC with speed 0x10 and load
-  the scene buffers.'
-interface: (r0 = unused, r5 = per-scene state struct pointer) -> r0 = clobbered; sets [r5+1] = 8, [r5+2]
-  = 0 or 4; no return value
-details: 'First it requires two bits of the chatbox/event flag word eFlags2009F38 (0x80 and 0x20) to be
-  set, returning immediately otherwise, so it only acts during a specific scripted context. It then reads
-  the chatbox state selector: if there is no active text (state == 0) it writes state bytes [r5+1] = 8
-  and [r5+2] = 0, calls SetScreenFade(0xC, 0x10) to start a fade, and calls sub_813BAC4 to advance the
-  sequence. If text is still showing it instead writes [r5+2] = 4, marking ''wait for the chatbox to finish''.
-  In both paths it finishes by calling chatbox_8040818, presumably to run/update the chatbox for this
-  frame. The two trailing pool words (0x120, 0x100) are unreferenced in the shown body.
+summary: 'Submenu step that checks chatbox flags 0x80 and 0x20 while waiting, then hides the chatbox and moves the
+  scene on: it can set [r5+1]=8 and [r5+2]=0, start screen fade 0xC with speed 0x10 and load the scene buffers.'
+interface: (r0 = unused, r5 = per-scene state struct pointer) -> r0 = clobbered; sets [r5+1] = 8, [r5+2] = 0 or
+  4; no return value
+details: 'First it requires two bits of the chatbox/event flag word eFlags2009F38 (0x80 and 0x20) to be set, returning
+  immediately otherwise, so it only acts during a specific scripted context. It then reads the chatbox state selector:
+  if there is no active text (state == 0) it writes state bytes [r5+1] = 8 and [r5+2] = 0, calls SetScreenFade(0xC,
+  0x10) to start a fade, and calls sub_813BAC4 to advance the sequence. If text is still showing it instead writes
+  [r5+2] = 4, marking ''wait for the chatbox to finish''. In both paths it finishes by calling chatbox_8040818,
+  presumably to run/update the chatbox for this frame. The two trailing pool words (0x120, 0x100) are unreferenced
+  in the shown body.
 
 
-  The summary before the check on recorded calls (2026-12-25): Cutscene-style step that waits for the
-  chatbox to become inactive, then sets a scene state, triggers a screen fade, and advances before pumping
-  the chatbox handler.
+  The summary before the check on recorded calls (2026-12-25): Cutscene-style step that waits for the chatbox to
+  become inactive, then sets a scene state, triggers a screen fade, and advances before pumping the chatbox handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits until both flags are
-  set (the flags'' values deciding the wait); which branch is taken depends on the chatbox state; or just
-  sets [r5+2]=4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits until both flags are set (the
+  flags'' values deciding the wait); which branch is taken depends on the chatbox state; or just sets [r5+2]=4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'twice calls chatbox_mask_eFlags2009F38 with 0x80 then 0x20 and returns early (beq) if either
-    bit is clear — gated to a scripted/chatbox context; chatbox_GetState_8045F4C result branches: state==0
-    path writes [r5+1]=8,[r5+2]=0, else [r5+2]=4 (wait flag); state==0 path calls SetScreenFade(0xC, 0x10)
-    and sub_813BAC4, i.e. fade the screen and advance the sequence; both paths end with chatbox_8040818,
-    consistent with a per-frame chatbox-driven scene step'
+  detail: 'twice calls chatbox_mask_eFlags2009F38 with 0x80 then 0x20 and returns early (beq) if either bit is clear
+    — gated to a scripted/chatbox context; chatbox_GetState_8045F4C result branches: state==0 path writes [r5+1]=8,[r5+2]=0,
+    else [r5+2]=4 (wait flag); state==0 path calls SetScreenFade(0xC, 0x10) and sub_813BAC4, i.e. fade the screen
+    and advance the sequence; both paths end with chatbox_8040818, consistent with a per-frame chatbox-driven scene
+    step'
   refs:
   - bn6f/asm/asm36.s:11855
   - 0x08045F4C chatbox_GetState_8045F4C
   - 0x08045F3C chatbox_mask_eFlags2009F38
   - 0x08006270 SetScreenFade
   reproduce: python3 tools/asmcat.py 0x08135AF8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_waitChatboxThenFadeScene
-  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r8 1 2 83; beastsp_r9 1 2 35
   predictions:
   - when: calls(chatbox_8040818) == 0
@@ -70,12 +66,12 @@ evidence:
     then: after(u8(r5 + 1)) == 8 and after(u8(r5 + 2)) == 0
     round: 2
   - when: calls(SetScreenFade) >= 1
-    then: arg(SetScreenFade, 0) == 0xC and arg(SetScreenFade, 1) == 0x10 and calls(t4_loadToolkitSceneBuffers)
-      == 1
+    then: arg(SetScreenFade, 0) == 0xC and arg(SetScreenFade, 1) == 0x10 and calls(t4_loadToolkitSceneBuffers) ==
+      1
     round: 2
 open_questions:
-- No known caller, so the identity of the r5 struct (scene/task state) and which game sequence uses flag
-  bits 0x80|0x20 is unconfirmed
+- No known caller, so the identity of the r5 struct (scene/task state) and which game sequence uses flag bits 0x80|0x20
+  is unconfirmed
 - What sub_813BAC4 does (advance script vs. start next scene) is unknown
 sources:
 - wf investigate investigate-20261018-230610
@@ -89,10 +85,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cutscene-style step that waits for the chatbox to become inactive, then sets a scene
-    state, triggers a screen fade, and advances before pumping the chatbox handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cutscene-style step that waits for the chatbox to become inactive, then sets a scene state, triggers a
+    screen fade, and advances before pumping the chatbox handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8135AF8

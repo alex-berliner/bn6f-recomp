@@ -2,39 +2,38 @@ name: sub_812A5F8
 address: '0x0812A5F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_updateLinkRestartByStatusFlags_812A5F8. If status flag 0x8 is set, or if
-  0x10 is clear and 0x20 is set (then also clearing 0x8), sets byte [r5+0xC] to 0x14; with 0x10 set, runs
-  the link mode handler, then either calls rfu_initWirelessSession and counts nonzero returns in halfword
-  [r5+0x28], or resets state ([r5+1]=0x10, [r5+2]=0, [r5+0x28]=0, submenu reset); returns early if 0x8,
-  0x10 and 0x20 are all clear.'
+summary: 'Proposed name: rfu_updateLinkRestartByStatusFlags_812A5F8. If status flag 0x8 is set, or if 0x10 is clear
+  and 0x20 is set (then also clearing 0x8), sets byte [r5+0xC] to 0x14; with 0x10 set, runs the link mode handler,
+  then either calls rfu_initWirelessSession and counts nonzero returns in halfword [r5+0x28], or resets state ([r5+1]=0x10,
+  [r5+2]=0, [r5+0x28]=0, submenu reset); returns early if 0x8, 0x10 and 0x20 are all clear.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests status flags 0x8, 0x10 and 0x20, and clears flag 0x8 through clearStatusBits before
-    setting the state byte at +0xC to 0x14.
+  detail: It tests status flags 0x8, 0x10 and 0x20, and clears flag 0x8 through clearStatusBits before setting the
+    state byte at +0xC to 0x14.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the restart path it calls rfu_shouldRestartWirelessLink, then either rfu_initWirelessSession
-    (with a retry counter at +0x28) or rfu_initCommStateCall followed by submenu_resetState, which resets
-    the session state bytes.
+  detail: On the restart path it calls rfu_shouldRestartWirelessLink, then either rfu_initWirelessSession (with
+    a retry counter at +0x28) or rfu_initCommStateCall followed by submenu_resetState, which resets the session
+    state bytes.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callees are all RFU and link session helpers, and it sits in the same dispatcher sub_812A540
-    as the exit handler sub_812A574.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A5F8|rfu_tickSessionRestartState_812A5F8'
-    bn6f | grep -v '// symdb:'
+  detail: Its callees are all RFU and link session helpers, and it sits in the same dispatcher sub_812A540 as the
+    exit handler sub_812A574.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A5F8|rfu_tickSessionRestartState_812A5F8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-25'
   detail: rfu_testStatusFlags is called with 8, 0x10 and 0x20. If all three are clear, beq goes to locret_812A676.
-    In the 0x20 path, clearStatusBits(8) runs before loc_812A602 stores 0x14 to [r5,#0xc]. At loc_812A628,
-    a zero result from rfu_shouldRestartWirelessLink leads to rfu_initCommStateCall and the reset. A nonzero
-    result leads to rfu_initWirelessSession, where nonzero increments [r5,#0x28] and zero does the same
-    reset without rfu_initCommStateCall. All paths except the early return end at loc_812A666, which calls
-    sub_813D5D0, getRfuGlobalStatePtr and sub_81469E8 with r4=1 and r6 set to the first call's result.
+    In the 0x20 path, clearStatusBits(8) runs before loc_812A602 stores 0x14 to [r5,#0xc]. At loc_812A628, a zero
+    result from rfu_shouldRestartWirelessLink leads to rfu_initCommStateCall and the reset. A nonzero result leads
+    to rfu_initWirelessSession, where nonzero increments [r5,#0x28] and zero does the same reset without rfu_initCommStateCall.
+    All paths except the early return end at loc_812A666, which calls sub_813D5D0, getRfuGlobalStatePtr and sub_81469E8
+    with r4=1 and r6 set to the first call's result.
 open_questions:
-- The meaning of status bits 0x8, 0x10 and 0x20, of state value 0x14, and what sub_813D5D0 and sub_81469E8
-  do is not shown.
+- The meaning of status bits 0x8, 0x10 and 0x20, of state value 0x14, and what sub_813D5D0 and sub_81469E8 do is
+  not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -46,5 +45,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Reads the wireless status flags and either
-  restarts the wireless session or resets the link and submenu state, then updates the session state.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads the wireless status flags and either restarts
+  the wireless session or resets the link and submenu state, then updates the session state.'

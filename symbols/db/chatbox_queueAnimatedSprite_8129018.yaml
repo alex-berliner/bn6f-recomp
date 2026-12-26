@@ -2,50 +2,50 @@ name: chatbox_queueAnimatedSprite_8129018
 address: '0x08129018'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_queueAnimatedSprite_8129018. Queues one animated sprite for the r5 object
-  at position word (r0<<16) | (r1 + 0x10 * the halfword at r5+r2), using the table row in the low nibble
-  of the animation state byte at r5+r3. It then counts down the state''s high nibble and, when that count
-  was 1, loads the next state through battleObject_advanceAnimTableBy0xFF_8120CC8.'
-details: 'Earlier reading by a model, judged not quite right: Queues one OAM sprite entry for a chatbox
-  window row and advances the row''s animation counter, wrapping the animation table when it ends.
+summary: 'Proposed name: chatbox_queueAnimatedSprite_8129018. Queues one animated sprite for the r5 object at position
+  word (r0<<16) | (r1 + 0x10 * the halfword at r5+r2), using the table row in the low nibble of the animation state
+  byte at r5+r3. It then counts down the state''s high nibble and, when that count was 1, loads the next state through
+  battleObject_advanceAnimTableBy0xFF_8120CC8.'
+details: 'Earlier reading by a model, judged not quite right: Queues one OAM sprite entry for a chatbox window row
+  and advances the row''s animation counter, wrapping the animation table when it ends.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: chatbox_queueAnimatedSprite_8129018.
-  Queues one sprite for the r5 object at position word (r0<<16) | (r1 + 0x10 * halfword at r5+r2, or 0
-  if r2 is 0), using the low nibble of the byte at r5+r3 as the table row. It then counts down that byte''s
-  high nibble. When the count was 1, it stores the entry from the table dword_8129180 (indexed by the
-  queue call''s r0) in the byte and takes the new high nibble from r1 after that call.
+  Queues one sprite for the r5 object at position word (r0<<16) | (r1 + 0x10 * halfword at r5+r2, or 0 if r2 is
+  0), using the low nibble of the byte at r5+r3 as the table row. It then counts down that byte''s high nibble.
+  When the count was 1, it stores the entry from the table dword_8129180 (indexed by the queue call''s r0) in the
+  byte and takes the new high nibble from r1 after that call.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: adding nothing when r2 is
-  0; through table dword_8129180.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: adding nothing when r2 is 0; through
+  table dword_8129180.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_drawWindow calls this function each frame while the window is active, so it draws part
-    of the 32x12 chatbox window.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129018|chatbox_queueAnimatedOamRow_8129018'
-    bn6f | grep -v '// symdb:'
+  detail: chatbox_drawWindow calls this function each frame while the window is active, so it draws part of the
+    32x12 chatbox window.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129018|chatbox_queueAnimatedOamRow_8129018' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battleObject_queueOamFromTableRow_811FAF4 to queue one OAM entry, then reads the high
-    nibble of the byte at [r5,r2] as a counter. When that counter reaches zero it calls battleObject_advanceAnimTableBy0xFF_8120CC8
+  detail: It calls battleObject_queueOamFromTableRow_811FAF4 to queue one OAM entry, then reads the high nibble
+    of the byte at [r5,r2] as a counter. When that counter reaches zero it calls battleObject_advanceAnimTableBy0xFF_8120CC8
     to fetch the next animation value and writes the nibble back.
 - method: assembly-reading
   date: '2026-12-22'
   detail: lsl r0,#0x10; ldrh r2,[r5,r3] or mov r2,#0; mul by 0x10; add r1; orr r0, then bl battleObject_queueOamFromTableRow_811FAF4
-    with r2 = byte & 0xF, r1 = r7, r3 = entry r4, r4 = entry r6. lsr r1,#4; sub r1,#1; bne skips the reload.
-    Otherwise bl battleObject_advanceAnimTableBy0xFF_8120CC8 with r1 = dword_8129180 and strb r0. Then
-    the byte becomes (byte & 0xF) | (r1 << 4). The only listed caller is chatbox_drawWindow.
+    with r2 = byte & 0xF, r1 = r7, r3 = entry r4, r4 = entry r6. lsr r1,#4; sub r1,#1; bne skips the reload. Otherwise
+    bl battleObject_advanceAnimTableBy0xFF_8120CC8 with r1 = dword_8129180 and strb r0. Then the byte becomes (byte
+    & 0xF) | (r1 << 4). The only listed caller is chatbox_drawWindow.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly builds r0 from r0<<16 ORed with r1 plus the optional halfword times 0x10. It passes
-    r7, the low nibble, the entry r4 and the entry r6 to the OAM queue function.
+  detail: The assembly builds r0 from r0<<16 ORed with r1 plus the optional halfword times 0x10. It passes r7, the
+    low nibble, the entry r4 and the entry r6 to the OAM queue function.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129018' bn6f | grep -v '// symdb:'
@@ -58,20 +58,19 @@ evidence:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller is chatbox_drawWindow, which supports the chatbox part of the proposed
-    name.
+  detail: The only listed caller is chatbox_drawWindow, which supports the chatbox part of the proposed name.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_queueAnimatedSprite_8129018
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_w4m_bc 1 2 16 22
   predictions:
   - when: r2 != 0
@@ -122,13 +121,17 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chatbox_queueAnimatedSprite_8129018. Queues one sprite for the r5 object
-    at position word (r0<<16) | (r1 + 0x10 * halfword at r5+r2, or 0 if r2 is 0), using the low nibble
-    of the byte at r5+r3 as the table row. It then counts down that byte''s high nibble. When the count
-    was 1, it stores the entry from the table dword_8129180 (indexed by the queue call''s r0) in the byte
-    and takes the new high nibble from r1 after that call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chatbox_queueAnimatedSprite_8129018. Queues one sprite for the r5 object at position word
+    (r0<<16) | (r1 + 0x10 * halfword at r5+r2, or 0 if r2 is 0), using the low nibble of the byte at r5+r3 as the
+    table row. It then counts down that byte''s high nibble. When the count was 1, it stores the entry from the
+    table dword_8129180 (indexed by the queue call''s r0) in the byte and takes the new high nibble from r1 after
+    that call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8129018

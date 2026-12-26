@@ -2,60 +2,59 @@ name: battle_stateFallToGround
 address: '0x080D5482'
 kind: function
 status: confirmed
-summary: 'Battle-object action state that makes the object fall to the ground: the first call (CurPhase
-  0) sets a downward fall speed and a 25-frame Timer, and each later call lowers Z by ZVelocity and counts
-  Timer down. When the Timer runs out it puts the object at height 0, sets collision region 1 and switches
-  to action 8 with the phase reset.'
-interface: (r5 = battle object; r0 = phase on entry) -> r0 = collision data pointer on landing; flags
-  from timer decrement
-details: 'This is a per-frame phase handler for a battle object in r5. On phase 0 it initializes: writes
-  phase 4, enables the sprite shadow via sprite_hasShadow, loads a fall-speed constant from a literal
-  pool word into oBattleObject_ZVelocity, and sets oBattleObject_Timer to 0x19 (25 frames). In the falling
-  phase it subtracts ZVelocity from oBattleObject_Z each frame and counts the timer down; when it reaches
-  zero the object lands: Z is clamped to 0, object_setCollisionRegion is called with region 1 (occupying
-  its panel), oBattleObject_CurAction is set to 8, and the phase/phase-initialized halfword is cleared.
-  The shadow being turned on suggests the object starts airborne with its shadow hidden and this state
-  brings it down onto a panel.
+summary: 'Battle-object action state that makes the object fall to the ground: the first call (CurPhase 0) sets
+  a downward fall speed and a 25-frame Timer, and each later call lowers Z by ZVelocity and counts Timer down. When
+  the Timer runs out it puts the object at height 0, sets collision region 1 and switches to action 8 with the phase
+  reset.'
+interface: (r5 = battle object; r0 = phase on entry) -> r0 = collision data pointer on landing; flags from timer
+  decrement
+details: 'This is a per-frame phase handler for a battle object in r5. On phase 0 it initializes: writes phase 4,
+  enables the sprite shadow via sprite_hasShadow, loads a fall-speed constant from a literal pool word into oBattleObject_ZVelocity,
+  and sets oBattleObject_Timer to 0x19 (25 frames). In the falling phase it subtracts ZVelocity from oBattleObject_Z
+  each frame and counts the timer down; when it reaches zero the object lands: Z is clamped to 0, object_setCollisionRegion
+  is called with region 1 (occupying its panel), oBattleObject_CurAction is set to 8, and the phase/phase-initialized
+  halfword is cleared. The shadow being turned on suggests the object starts airborne with its shadow hidden and
+  this state brings it down onto a panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object action state that descends
-  the object to the ground over ~25 frames, then lands it and switches to action 8.
+  The summary before the check on recorded calls (2026-12-25): Battle-object action state that descends the object
+  to the ground over ~25 frames, then lands it and switches to action 8.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: enables its shadow (only a
-  call to sprite_hasShadow was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: enables its shadow (only a call to sprite_hasShadow
+  was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb [r5,#oBattleObject_CurPhase] + tst splits init (phase 0) vs. ongoing fall (phase 4); init
-    block: bl sprite_hasShadow, ZVelocity = byte_80D5574, Timer = 0x19; fall block: Z -= ZVelocity each
-    frame, timer decremented with bgt keeping state active; landing block: Z = 0, mov r0,#1 then bl object_setCollisionRegion,
-    CurAction = 8, phase cleared; uses only battle-object struct fields (CurPhase, ZVelocity, Z, Timer,
-    CurAction), confirming a battle subsystem handler'
+  detail: 'ldrb [r5,#oBattleObject_CurPhase] + tst splits init (phase 0) vs. ongoing fall (phase 4); init block:
+    bl sprite_hasShadow, ZVelocity = byte_80D5574, Timer = 0x19; fall block: Z -= ZVelocity each frame, timer decremented
+    with bgt keeping state active; landing block: Z = 0, mov r0,#1 then bl object_setCollisionRegion, CurAction
+    = 8, phase cleared; uses only battle-object struct fields (CurPhase, ZVelocity, Z, Timer, CurAction), confirming
+    a battle subsystem handler'
   refs:
   - bn6f/asm/asm31.s:63877
   - 0x0801A07C object_setCollisionRegion
   - 0x08002E3C sprite_hasShadow
   reproduce: python3 tools/asmcat.py 0x080D5482
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stateFallToGround
-  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 4 5 76 77
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) &
-      0xFFFFFFFF) and unchanged(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) & 0xFFFFFFFF)
+      and unchanged(BattleObject(r5).CurAction)
     round: 3
   - when: '1'
     then: calls(sprite_hasShadow) == (BattleObject(r5).CurPhase == 0)
@@ -80,8 +79,7 @@ evidence:
       == 0
     round: 3
 open_questions:
-- No callers known, so the object and action-8 context are unidentified (which enemy/attack uses this
-  state)
+- No callers known, so the object and action-8 context are unidentified (which enemy/attack uses this state)
 - byte_80D5574's actual fall-speed value needs confirmation from the literal pool data
 - what CurAction 8 means in this object's action table
 sources:
@@ -96,10 +94,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object action state that descends the object to the ground over ~25 frames, then
-    lands it and switches to action 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object action state that descends the object to the ground over ~25 frames, then lands it and switches
+    to action 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5482

@@ -4,38 +4,34 @@ kind: function
 previous_names:
 - sub_80C9C5C
 status: confirmed
-summary: 'Per-frame update of a battle object with collision: it removes its collision data and spawns
-  any collision effect; if the battle is over it clears its collision region and goes to the destroy state.
-  Otherwise it clears the region if something was hit (FlagsFromCollision nonzero), runs the handler for
-  CurAction (0 countdown fire-attack tick, 4 destroy when the animation frame is done) and presents its
-  collision data again.'
-interface: '(r5 = oBattleObject*) -> void ; side effects: mutates the BattleObject and its CollisionData,
-  may flip CurState to CUR_STATE_DESTROY'
-details: "1. Calls `object_removeCollisionData` to drop any collision the object currently owns.\n  2.\
-  \ Calls `object_spawnCollisionEffect` to spawn the visual hit/effect.\n  3. Calls `battle_isBattleOver`;\
-  \ if non-zero (battle ended), clears the object's collision region and writes CUR_STATE_DESTROY into\
-  \ `oBattleObject_CurStateActionPhaseAndPhaseInitialized` and returns.\n  4. Otherwise loads `oBattleObject_CollisionDataPtr`\
-  \ and reads `oCollisionData_FlagsFromCollision`; if non-zero, calls `object_clearCollisionRegion` to\
-  \ release its current collision slot.\n  5. Indexes a small 2-entry Thumb jumptable at `off_80C9C90`\
-  \ by `oBattleObject_CurAction`. The two targets are `battle_objectCountdownFireAttackTick_80C9CA2` (Fire-element\
-  \ attack action handler) and `battle_objectDestroyWhenAnimFrameDone_80C9CC4` (wait until animation completes\
-  \ then destroy), as indicated by the table labels in the assembly.\n  6. Finally calls `object_presentCollisionData`\
-  \ to put the object's collision back into the panel system for the next tick.\n\nThe summary before\
-  \ the check on recorded calls (2026-12-25): Tear down then re-present a battle object's collision data\
-  \ for its current action, or destroy it if the battle is over.\n"
+summary: 'Per-frame update of a battle object with collision: it removes its collision data and spawns any collision
+  effect; if the battle is over it clears its collision region and goes to the destroy state. Otherwise it clears
+  the region if something was hit (FlagsFromCollision nonzero), runs the handler for CurAction (0 countdown fire-attack
+  tick, 4 destroy when the animation frame is done) and presents its collision data again.'
+interface: '(r5 = oBattleObject*) -> void ; side effects: mutates the BattleObject and its CollisionData, may flip
+  CurState to CUR_STATE_DESTROY'
+details: "1. Calls `object_removeCollisionData` to drop any collision the object currently owns.\n  2. Calls `object_spawnCollisionEffect`\
+  \ to spawn the visual hit/effect.\n  3. Calls `battle_isBattleOver`; if non-zero (battle ended), clears the object's\
+  \ collision region and writes CUR_STATE_DESTROY into `oBattleObject_CurStateActionPhaseAndPhaseInitialized` and\
+  \ returns.\n  4. Otherwise loads `oBattleObject_CollisionDataPtr` and reads `oCollisionData_FlagsFromCollision`;\
+  \ if non-zero, calls `object_clearCollisionRegion` to release its current collision slot.\n  5. Indexes a small\
+  \ 2-entry Thumb jumptable at `off_80C9C90` by `oBattleObject_CurAction`. The two targets are `battle_objectCountdownFireAttackTick_80C9CA2`\
+  \ (Fire-element attack action handler) and `battle_objectDestroyWhenAnimFrameDone_80C9CC4` (wait until animation\
+  \ completes then destroy), as indicated by the table labels in the assembly.\n  6. Finally calls `object_presentCollisionData`\
+  \ to put the object's collision back into the panel system for the next tick.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Tear down then re-present a battle object's collision data for its current action,\
+  \ or destroy it if the battle is over.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl object_removeCollisionData` then `bl object_spawnCollisionEffect` are the only top-level
-    clean-up + VFX calls visible at the entry. - `bl battle_isBattleOver` followed by `tst r0, r0`/`bne
-    loc_80C9C98` and the `mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`
-    shows the early-out destroy branch when the battle has ended. - `ldr r7,[r5,#oBattleObject_CollisionDataPtr];
-    ldr r0,[r7,#oCollisionData_FlagsFromCollision]; tst r0,r0; beq loc_80C9C7A; bl object_clearCollisionRegion`
-    shows the conditional region-clear. - `ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,off_80C9C8C;
-    ldr r1,[r1,r0]; mov lr,pc; bx r1` is a Thumb jumptable dispatch by CurAction, with `off_80C9C90` containing
-    the two handler pointers labelled in the source. - All five captured snap_battles1 entries return
-    `r0 = 02038838` (battle over branch) or `020388e0` (non-battle-over branch), matching the two paths
-    above.'
+  detail: '- `bl object_removeCollisionData` then `bl object_spawnCollisionEffect` are the only top-level clean-up
+    + VFX calls visible at the entry. - `bl battle_isBattleOver` followed by `tst r0, r0`/`bne loc_80C9C98` and
+    the `mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]` shows the
+    early-out destroy branch when the battle has ended. - `ldr r7,[r5,#oBattleObject_CollisionDataPtr]; ldr r0,[r7,#oCollisionData_FlagsFromCollision];
+    tst r0,r0; beq loc_80C9C7A; bl object_clearCollisionRegion` shows the conditional region-clear. - `ldrb r0,[r5,#oBattleObject_CurAction];
+    ldr r1,off_80C9C8C; ldr r1,[r1,r0]; mov lr,pc; bx r1` is a Thumb jumptable dispatch by CurAction, with `off_80C9C90`
+    containing the two handler pointers labelled in the source. - All five captured snap_battles1 entries return
+    `r0 = 02038838` (battle over branch) or `020388e0` (non-battle-over branch), matching the two paths above.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080C9C5C
@@ -51,16 +47,15 @@ evidence:
   result: battles1, battles2, beastsp, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_handleActionCollision_80C9C5C
-  result: 7 predictions held on every call that met their condition (24 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: battles1 4 7; battles2 9 13; beastsp_r1 1 2 3 107; beastsp_r2a 1 3 16; scn_n_r4_ai18 1 3; scn_nc_4
-    1 3; story8 1 3 9 13 14; story9 1 3 7 18
+  result: 7 predictions held on every call that met their condition (24 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: battles1 4 7; battles2 9 13; beastsp_r1 1 2 3 107; beastsp_r2a 1 3 16; scn_n_r4_ai18 1 3; scn_nc_4 1 3;
+    story8 1 3 9 13 14; story9 1 3 7 18
   predictions:
   - when: '1'
     then: calls(object_removeCollisionData) >= 1 and calls(object_spawnCollisionEffect) == 1
@@ -79,16 +74,16 @@ evidence:
     then: calls(object_clearCollisionRegion) >= 1
     round: 2
   - when: '1'
-    then: calls(battle_objectCountdownFireAttackTick_80C9CA2) == (result(battle_isBattleOver, 0) == 0
-      and BattleObject(r5).CurAction == 0)
+    then: calls(battle_objectCountdownFireAttackTick_80C9CA2) == (result(battle_isBattleOver, 0) == 0 and BattleObject(r5).CurAction
+      == 0)
     round: 2
   - when: '1'
-    then: calls(battle_objectDestroyWhenAnimFrameDone_80C9CC4) == (result(battle_isBattleOver, 0) == 0
-      and BattleObject(r5).CurAction == 4)
+    then: calls(battle_objectDestroyWhenAnimFrameDone_80C9CC4) == (result(battle_isBattleOver, 0) == 0 and BattleObject(r5).CurAction
+      == 4)
     round: 2
 open_questions:
-- The exact semantics of the two action handlers invoked through the jumptable (`80C9CA2` and `80C9CC4`)
-  are not visible here; only their addresses are referenced.
+- The exact semantics of the two action handlers invoked through the jumptable (`80C9CA2` and `80C9CC4`) are not
+  visible here; only their addresses are referenced.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -101,8 +96,12 @@ changes:
   where: bn6f 48692679
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tear down then re-present a battle object''s collision data for its current action, or
-    destroy it if the battle is over.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tear down then re-present a battle object''s collision data for its current action, or destroy it if the
+    battle is over.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,19 +2,19 @@ name: battleObject_tickPanelHoldPhase_80BD834
 address: '0x080BD834'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickPanelHoldPhase_80BD834. Runs one frame of a battle object''s
-  4-frame hold phase: on entry it plays sound 0x94, sets the timer to 4 and animation 3 and marks the
-  phase initialized. On later frames it counts the timer down to time the hold.'
+summary: 'Proposed name: battleObject_tickPanelHoldPhase_80BD834. Runs one frame of a battle object''s 4-frame hold
+  phase: on entry it plays sound 0x94, sets the timer to 4 and animation 3 and marks the phase initialized. On later
+  frames it counts the timer down to time the hold.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickPanelHoldPhase_80BD834.
-  Runs one frame of a timed hold phase: plays a sound on entry, counts down 4 frames, then either ends
-  the action or moves to the teardown phase depending on whether the panel under the object is solid.
+  Runs one frame of a timed hold phase: plays a sound on entry, counts down 4 frames, then either ends the action
+  or moves to the teardown phase depending on whether the panel under the object is solid.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD834(' -- cport/src/game
@@ -30,28 +30,26 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it plays sound 0x94, sets Timer to 4 and CurAnim to the wait animation. Each
-    later frame it decrements Timer and, when it reaches zero, calls object_isCurrentPanelSolid on the
-    object's panel. A solid panel sets CurAction to the wait-anim action, while a non-solid panel moves
-    the phase to teardown (4).
+  detail: On first entry it plays sound 0x94, sets Timer to 4 and CurAnim to the wait animation. Each later frame
+    it decrements Timer and, when it reaches zero, calls object_isCurrentPanelSolid on the object's panel. A solid
+    panel sets CurAction to the wait-anim action, while a non-solid panel moves the phase to teardown (4).
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickPanelHoldPhase_80BD834
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_1 1 2 3 5; scn_w4b_r9_c111 1 2 3 5
   predictions:
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer
-      < 0x8000
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and only(BattleObject(r5), Timer)
-      and calls(PlaySoundEffect) == 0
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer < 0x8000
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and only(BattleObject(r5), Timer) and calls(PlaySoundEffect)
+      == 0
     round: 3
   - when: BattleObject(r5).PhaseInitialized == 0
     then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0x94
@@ -68,8 +66,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact action this phase represents (for example a landing or sinking step) is not shown, and the
-  meaning of the 4-frame hold is only inferred from the timer.
+- The exact action this phase represents (for example a landing or sinking step) is not shown, and the meaning of
+  the 4-frame hold is only inferred from the timer.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -82,11 +80,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickPanelHoldPhase_80BD834. Runs one frame of a timed hold
-    phase: plays a sound on entry, counts down 4 frames, then either ends the action or moves to the teardown
-    phase depending on whether the panel under the object is solid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickPanelHoldPhase_80BD834. Runs one frame of a timed hold phase: plays a sound
+    on entry, counts down 4 frames, then either ends the action or moves to the teardown phase depending on whether
+    the panel under the object is solid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD834

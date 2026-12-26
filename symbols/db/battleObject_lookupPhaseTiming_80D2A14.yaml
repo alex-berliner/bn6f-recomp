@@ -2,66 +2,62 @@ name: battleObject_lookupPhaseTiming_80D2A14
 address: '0x080D2A14'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Returns the timing for the battle object
-  in r5: the low half of r0 is a u16 from the table at 0x80D2A34 at entry CurPhase+Param1, and the high
-  half is a u16 per-variant value from the table at 0x80D2A50 at entry Param1. It only reads memory.'
+summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Returns the timing for the battle object in r5:
+  the low half of r0 is a u16 from the table at 0x80D2A34 at entry CurPhase+Param1, and the high half is a u16 per-variant
+  value from the table at 0x80D2A50 at entry Param1. It only reads memory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_lookupPhaseTiming_80D2A14.
-  Looks up a u16 timing value from a table indexed by current phase plus Param1, looks up a u16 per-variant
-  constant indexed by Param1, and returns them packed into one word (timing in the low half, constant
-  in the high half).
+  Looks up a u16 timing value from a table indexed by current phase plus Param1, looks up a u16 per-variant constant
+  indexed by Param1, and returns them packed into one word (timing in the low half, constant in the high half).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurPhase 0 and 8 select their
-  own rows; 10 for all of variants 0-3, beyond those seen.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurPhase 0 and 8 select their own rows;
+  10 for all of variants 0-3, beyond those seen.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a halfword table by CurPhase and Param1, indexes a second halfword table
-    by Param1, and returns the first value in the low half and the second value in the high half. The
-    first table holds values such as 0x3C (60), 0x64, 0xA0, and 0xC8. The second table holds 0xA in every
-    entry.
+  detail: The function indexes a halfword table by CurPhase and Param1, indexes a second halfword table by Param1,
+    and returns the first value in the low half and the second value in the high half. The first table holds values
+    such as 0x3C (60), 0x64, 0xA0, and 0xC8. The second table holds 0xA in every entry.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateChargePhase waits 60 frames before signalling ready, which matches the 0x3C entry.
-    battle_crackPanelAttackPhase uses a timed windup before it cracks a panel. Both callers depend on
-    this timing lookup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A14|battleObject_lookupPhaseTiming_80D2A14'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateChargePhase waits 60 frames before signalling ready, which matches the 0x3C entry. battle_crackPanelAttackPhase
+    uses a timed windup before it cracks a panel. Both callers depend on this timing lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A14|battleObject_lookupPhaseTiming_80D2A14' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads CurPhase and Param1, scales each by 2 for halfword indexing, reads a halfword
-    from byte_80D2A34 at (phase + variant), reads a halfword from byte_80D2A50 at variant, shifts the
-    second value left by 16, and ORs them together. This is the packed pair the summary describes.
+  detail: The assembly loads CurPhase and Param1, scales each by 2 for halfword indexing, reads a halfword from
+    byte_80D2A34 at (phase + variant), reads a halfword from byte_80D2A50 at variant, shifts the second value left
+    by 16, and ORs them together. This is the packed pair the summary describes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A14' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: byte_80D2A50 holds four halfwords that are all 0x0A, so the high half is a constant per variant.
-    byte_80D2A34 holds a set of values such as 0x3C, 0x64, 0xA0, 0xC8 and 0x1E that look like frame counts,
-    which fits the timing reading.
+  detail: byte_80D2A50 holds four halfwords that are all 0x0A, so the high half is a constant per variant. byte_80D2A34
+    holds a set of values such as 0x3C, 0x64, 0xA0, 0xC8 and 0x1E that look like frame counts, which fits the timing
+    reading.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The readable C indexes byte_80D2A34 with a plain byte index, but the assembly scales the index
-    by 2 for halfwords. This does not change the meaning, but the C indexing is wrong and should be fixed.
+  detail: The readable C indexes byte_80D2A34 with a plain byte index, but the assembly scales the index by 2 for
+    halfwords. This does not change the meaning, but the C indexing is wrong and should be fixed.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_lookupPhaseTiming_80D2A14
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 1 2; beastsp_r4 1 2
   predictions:
   - when: '1'
@@ -74,15 +70,15 @@ evidence:
     then: (out(r0) >> 16) == 10
     round: 2
   - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Param1 < 4
-    then: (out(r0) & 0xFFFF) == (30 if BattleObject(r5).Param1 == 0 else 50 if BattleObject(r5).Param1
-      == 1 else 80 if BattleObject(r5).Param1 == 2 else 100)
+    then: (out(r0) & 0xFFFF) == (30 if BattleObject(r5).Param1 == 0 else 50 if BattleObject(r5).Param1 == 1 else
+      80 if BattleObject(r5).Param1 == 2 else 100)
     round: 2
   - when: '1'
     then: stores() == 0
     round: 2
 open_questions:
-- It is not confirmed which half of the packed word is the timing and which is the second value. The meaning
-  of Param1 is not stated.
+- It is not confirmed which half of the packed word is the timing and which is the second value. The meaning of
+  Param1 is not stated.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -104,11 +100,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a u16 timing value from
-    a table indexed by current phase plus Param1, looks up a u16 per-variant constant indexed by Param1,
-    and returns them packed into one word (timing in the low half, constant in the high half).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a u16 timing value from a table indexed
+    by current phase plus Param1, looks up a u16 per-variant constant indexed by Param1, and returns them packed
+    into one word (timing in the low half, constant in the high half).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D2A14

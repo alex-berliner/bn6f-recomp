@@ -2,37 +2,34 @@ name: battle_updateRelatedObjectSprite
 address: '0x080C114E'
 kind: function
 status: confirmed
-summary: Advances the sprite of the battle object in r5 only while the object linked through RelatedObject1Ptr
-  has HP left and lacks a blocking collision flag. Returns 1 if the sprite was updated this frame, else
-  0.
-interface: (r5 = battle object whose oBattleObject_RelatedObject1Ptr is used) -> r0 = 1 if the related
-  object's sprite was updated this frame, else 0; flags clobbered by calls
-details: 'Gets the current battle mode; if it is not 6, it bails out when the battle is paused. It then
-  loads the object referenced by the caller''s object''s RelatedObject1Ptr and only proceeds if that object''s
-  HP is nonzero and its collision ObjectFlags1 has none of the bits in mask 0x80110C00 set, and no time-stop
-  is active. If all checks pass it calls UpdateBattleObjectSprite on that related object and sets the
-  return value to 1, otherwise it returns 0. The battle-mode-6 exemption means the update runs even while
-  paused in that mode.
+summary: Advances the sprite of the battle object in r5 only while the object linked through RelatedObject1Ptr has
+  HP left and lacks a blocking collision flag. Returns 1 if the sprite was updated this frame, else 0.
+interface: (r5 = battle object whose oBattleObject_RelatedObject1Ptr is used) -> r0 = 1 if the related object's
+  sprite was updated this frame, else 0; flags clobbered by calls
+details: 'Gets the current battle mode; if it is not 6, it bails out when the battle is paused. It then loads the
+  object referenced by the caller''s object''s RelatedObject1Ptr and only proceeds if that object''s HP is nonzero
+  and its collision ObjectFlags1 has none of the bits in mask 0x80110C00 set, and no time-stop is active. If all
+  checks pass it calls UpdateBattleObjectSprite on that related object and sets the return value to 1, otherwise
+  it returns 0. The battle-mode-6 exemption means the update runs even while paused in that mode.
 
 
-  The summary before the check on recorded calls (2026-12-25): Conditionally advances the sprite of the
-  object linked from r5''s battle object, honoring pause/timestop and gating conditions, returning whether
-  it updated.
+  The summary before the check on recorded calls (2026-12-25): Conditionally advances the sprite of the object linked
+  from r5''s battle object, honoring pause/timestop and gating conditions, returning whether it updated.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: and time is not stopped; the
-  battle pause also holds it; except in battle mode 6.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: and time is not stopped; the battle
+  pause also holds it; except in battle mode 6.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl GetBattleMode; cmp r0,#6; beq skips the battle_isPaused check, so mode 6 updates while paused;
-    ldr r3,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh r0,[r3,#oBattleObject_HP]; beq bail gates on the
-    linked object's HP; tst r0,r1 with dword_80C11A4=0x80110C00 against oCollisionData_ObjectFlags1 blocks
-    update when those flags are set; bl battle_isTimeStop; bne bail and bl UpdateBattleObjectSprite; mov
-    r4,#1 show a guarded single sprite update; Callers sub_80C1094 (twice) and sub_80C10AC invoke it in
-    a battlesweep route, consistent with per-frame sprite upkeep of attached objects
+  detail: bl GetBattleMode; cmp r0,#6; beq skips the battle_isPaused check, so mode 6 updates while paused; ldr
+    r3,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh r0,[r3,#oBattleObject_HP]; beq bail gates on the linked object's
+    HP; tst r0,r1 with dword_80C11A4=0x80110C00 against oCollisionData_ObjectFlags1 blocks update when those flags
+    are set; bl battle_isTimeStop; bne bail and bl UpdateBattleObjectSprite; mov r4,#1 show a guarded single sprite
+    update; Callers sub_80C1094 (twice) and sub_80C10AC invoke it in a battlesweep route, consistent with per-frame
+    sprite upkeep of attached objects
   refs:
   - bn6f/asm/asm31.s:19830
   - 0x080C1094 sub_80C1094
@@ -42,20 +39,18 @@ evidence:
   - 0x0801BC64 UpdateBattleObjectSprite
   - 0x0800A03C battle_isPaused
   reproduce: python3 tools/asmcat.py 0x080C114E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateRelatedObjectSprite
-  result: 6 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 1 119; beastsp_r4 1 346; beastsp_r6 1 2 79; scn_st2_r11_ed 1 132 3021; scn_st_r11_ed
-    873
+  result: 6 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 119; beastsp_r4 1 346; beastsp_r6 1 2 79; scn_st2_r11_ed 1 132 3021; scn_st_r11_ed 873
   predictions:
   - when: '1'
     then: out(r0) == calls(UpdateBattleObjectSprite)
@@ -66,8 +61,8 @@ evidence:
   - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
     then: out(r0) == 0 and calls(UpdateBattleObjectSprite) == 0 and calls(battle_isTimeStop) == 0
     round: 2
-  - when: (CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1
-      & u32(dword_80C11A4)) != 0
+  - when: (CollisionData(BattleObject(BattleObject(r5).RelatedObject1Ptr).CollisionDataPtr).ObjectFlags1 & u32(dword_80C11A4))
+      != 0
     then: out(r0) == 0 and calls(UpdateBattleObjectSprite) == 0
     round: 2
   - when: '1'
@@ -95,10 +90,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Conditionally advances the sprite of the object linked from r5''s battle object, honoring
-    pause/timestop and gating conditions, returning whether it updated.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Conditionally advances the sprite of the object linked from r5''s battle object, honoring pause/timestop
+    and gating conditions, returning whether it updated.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C114E

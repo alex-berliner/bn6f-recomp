@@ -2,59 +2,56 @@ name: sub_810A610
 address: '0x0810A610'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610. Sets up an attack: looks up the
-  closest enemy on the opposing alliance, writes the attack''s parameters into the AI attack variables,
-  puts the object into action 0x0A and starts its movement toward a panel on the field.'
+summary: 'Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610. Sets up an attack: looks up the closest enemy
+  on the opposing alliance, writes the attack''s parameters into the AI attack variables, puts the object into action
+  0x0A and starts its movement toward a panel on the field.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610.
-  Sets up a piranha attack by targeting the closest enemy, choosing a random valid panel, and starting
-  the attack and movement.
+  Sets up a piranha attack by targeting the closest enemy, choosing a random valid panel, and starting the attack
+  and movement.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: piranha attack; randomly chosen
-  (panel); valid panel beyond lying within the 6x3 grid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: piranha attack; randomly chosen (panel);
+  valid panel beyond lying within the 6x3 grid.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the result of battleObject_findClosestEnemyBattleObject_80103F8 as the attack
-    target, and stores aiPiranha_pickRandomValidPanel_810A724 as the panel choose callback. It then writes
-    attack duration, difficulty and timer fields before calling object_setAttack0 and genericAI_movementRelated_8109952.
+  detail: The function stores the result of battleObject_findClosestEnemyBattleObject_80103F8 as the attack target,
+    and stores aiPiranha_pickRandomValidPanel_810A724 as the panel choose callback. It then writes attack duration,
+    difficulty and timer fields before calling object_setAttack0 and genericAI_movementRelated_8109952.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from ai_actorStepTryAttackOrScript, the per-frame AI step that dispatches attacks
-    and scripted behaviour. It also ends by setting the AI script id to 4, which is the state the script
-    dispatch uses.
+  detail: It is reached from ai_actorStepTryAttackOrScript, the per-frame AI step that dispatches attacks and scripted
+    behaviour. It also ends by setting the AI script id to 4, which is the state the script dispatch uses.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A610|aiPiranha_setupAttackOnClosestEnemy_810A610'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus3 (first executed at game frame 7266; null deterministic):
-    return:0: oam@7269 x117, palette@7269 x91, vram_bg@7269 x117, vram_obj@7269 x117, display_io@7267
-    x900, sound_io@7267 x150, screen@38 x59; return:1: oam@7269 x117, palette@7269 x91, vram_bg@7269 x117,
-    vram_obj@7269 x117, display_io@7267 x900, sound_io@7267 x150, screen@38 x59; skip: oam@7269 x117,
-    palette@7269 x91, vram_bg@7269 x117, vram_obj@7269 x117, display_io@7270 x840, sound_io@7270 x140,
-    screen@38 x59. Screenshots: At frames 38 and 98 the return:0 patched frame looks close to baseline,
-    and the diff marks changes around the piranha sprite and its panel effects. Verdict probable: A change
-    to the enemy sprite and panel effects fits starting a piranha attack on the closest enemy, but other
-    attack-related meanings would also change these sprites.'
+  detail: 'interventions on scn_battles1_virus3 (first executed at game frame 7266; null deterministic): return:0:
+    oam@7269 x117, palette@7269 x91, vram_bg@7269 x117, vram_obj@7269 x117, display_io@7267 x900, sound_io@7267
+    x150, screen@38 x59; return:1: oam@7269 x117, palette@7269 x91, vram_bg@7269 x117, vram_obj@7269 x117, display_io@7267
+    x900, sound_io@7267 x150, screen@38 x59; skip: oam@7269 x117, palette@7269 x91, vram_bg@7269 x117, vram_obj@7269
+    x117, display_io@7270 x840, sound_io@7270 x140, screen@38 x59. Screenshots: At frames 38 and 98 the return:0
+    patched frame looks close to baseline, and the diff marks changes around the piranha sprite and its panel effects.
+    Verdict probable: A change to the enemy sprite and panel effects fits starting a piranha attack on the closest
+    enemy, but other attack-related meanings would also change these sprites.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
-  reproduce: ./wf intervene --function sub_810A610 --intervention return:0 --route scn_battles1_virus3
-    --frames 120
-  result: 'return:0: oam@7269 x117, palette@7269 x91, vram_bg@7269 x117, vram_obj@7269 x117, display_io@7267
-    x900, sound_io@7267 x150, screen@38 x59'
+  reproduce: ./wf intervene --function sub_810A610 --intervention return:0 --route scn_battles1_virus3 --frames
+    120
+  result: 'return:0: oam@7269 x117, palette@7269 x91, vram_bg@7269 x117, vram_obj@7269 x117, display_io@7267 x900,
+    sound_io@7267 x150, screen@38 x59'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810A610
-  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 2; scn_battles1_virus3 1
   predictions:
   - when: '1'
@@ -68,15 +65,13 @@ evidence:
     then: after(AIAttackVars(r7).AttackDuration) == 1 and after(AIAttackVars(r7).AttackBoost2) == 0x14
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).AiAttackParamWord) == 3 and after(AIAttackVars(r7).ScratchVarWord) ==
-      3
+    then: after(AIAttackVars(r7).AiAttackParamWord) == 3 and after(AIAttackVars(r7).ScratchVarWord) == 3
     round: 2
   - when: '1'
     then: calls(genericAI_movementRelated_8109952) == 1
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and after(BattleObject(r5).FuturePanelY)
-      in [1,2,3]
+    then: after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and after(BattleObject(r5).FuturePanelY) in [1,2,3]
     round: 2
 open_questions:
 - The exact piranha attack name and the meaning of the numeric tuning values are not known from this context.
@@ -94,8 +89,12 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610. Sets up a piranha attack
-    by targeting the closest enemy, choosing a random valid panel, and starting the attack and movement.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiPiranha_setupAttackOnClosestEnemy_810A610. Sets up a piranha attack by targeting the closest
+    enemy, choosing a random valid panel, and starting the attack and movement.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

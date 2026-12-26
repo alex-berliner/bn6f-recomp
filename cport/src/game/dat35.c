@@ -8,7 +8,7 @@
 #include "game.h"
 #include "runtime.h"
 
-/* ── sub_812EFE4 ── */
+/* ── sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sub_812EFE4;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
@@ -52,8 +52,8 @@ static u32 run_unless_state_1e(void) {
     return state;
 }
 
-/* sub_812EFE4() -> r0, flags; r1/r2 and r4-r7 are as the callees leave them */
-Next sub_812EFE4(void) {
+/* sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4() -> r0, flags; r1/r2 and r4-r7 are as the callees leave them */
+Next sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4(void) {
     R0 = run_unless_state_1e();
     RETURN_TO_CALLER();
 }
@@ -749,7 +749,7 @@ Next link_dispatchSubstate_812F2C0_812F2AC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F2D0 ── */
+/* ── submenu_linkFadeStep_812F2D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -961,7 +961,7 @@ Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
     return start_fade(object);
 }
 
-Next sub_812F2D0(void) {
+Next submenu_linkFadeStep_812F2D0(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     Sub812F2D0Result result =
         update_link_object(G(SubMenu, savedR5), R3, savedR4, savedR6, R8, R9, R11, R12);
@@ -1461,7 +1461,7 @@ Next link_checkBothRecordsSetStep8_812F494(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F530 ── */
+/* ── submenu_linkCursorWaitFedc_812F530 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result_sub_812F530;
 /* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
@@ -1755,7 +1755,7 @@ static u32 update_link_folder_menu(SubMenu *menu, u32 context6, u32 context7,
     return 4;
 }
 
-Next sub_812F530(void) {
+Next submenu_linkCursorWaitFedc_812F530(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     R0 = update_link_folder_menu(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
     R4 = saved4;
@@ -1765,7 +1765,7 @@ Next sub_812F530(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F628 ── */
+/* ── link_chooseOfTwoAndSync_812F628 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_pressed_buttons(void);
 /* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
@@ -2129,7 +2129,7 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
     return apply_link_outcome((uintptr_t)found, state, 0xFEDB);
 }
 
-Next sub_812F628(void) {
+Next link_chooseOfTwoAndSync_812F628(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
     LinkMenuResult out = run_link_menu(R2, R3, r4, G(SubMenu, r5), r6, r7, R8, R9, R11, R12);
     R0 = out.r0, R1 = out.r1, R2 = out.r2, R3 = out.r3;
@@ -2139,7 +2139,7 @@ Next sub_812F628(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F7C8 ── */
+/* ── link_checkRecordsFed8ThenRunScript41_812F7C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F7C8;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2363,8 +2363,8 @@ static LinkStepResult_sub_812F7C8 run_link_record_step(u32 r3, u32 r4, SubMenu *
     return res;
 }
 
-/* sub_812F7C8(r3, r4, r5 = object, r6, r8, r9, r11, r12) -> r0-r3 and flags; r4-r7 preserved */
-Next sub_812F7C8(void) {
+/* link_checkRecordsFed8ThenRunScript41_812F7C8(r3, r4, r5 = object, r6, r8, r9, r11, r12) -> r0-r3 and flags; r4-r7 preserved */
+Next link_checkRecordsFed8ThenRunScript41_812F7C8(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     LinkStepResult_sub_812F7C8 res = run_link_record_step(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3;
@@ -2640,7 +2640,7 @@ Next dispatchByByte3Offset_812F904(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F920 ── */
+/* ── link_checkRecordsAndOpenFolderScreen_812F920 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F920;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2924,7 +2924,7 @@ static LinkSceneResult update_link_folder_scene(u32 modeArg, u32 context,
                             background.c, background.v);
 }
 
-Next sub_812F920(void) {
+Next link_checkRecordsAndOpenFolderScreen_812F920(void) {
     u32 saved4 = R4, saved6 = R6;
     LinkSceneResult result = update_link_folder_scene(
         R3, R4, R5, R6, R8, R9, R11, R12);
@@ -4025,7 +4025,7 @@ Next t4_linkCheckEntriesAndTypes_812FE10(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812FEF0 ── */
+/* ── link_waitRecordsAndFlagThenFade_812FEF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812FEF0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4247,7 +4247,7 @@ static Sub812FEF0Result link_wait_for_matching_entries(u32 r3, u32 r4, SubMenu *
     return out;
 }
 
-Next sub_812FEF0(void) {
+Next link_waitRecordsAndFlagThenFade_812FEF0(void) {
     Sub812FEF0Result r = link_wait_for_matching_entries(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = r.r0;
     R1 = r.r1;

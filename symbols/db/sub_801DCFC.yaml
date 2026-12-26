@@ -2,19 +2,19 @@ name: sub_801DCFC
 address: '0x0801DCFC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setBytesInEntry203EB50ByR5_801DCFC. Finds the first of four 0x14-byte entries
-  at byte_203EB50 with flag bit 0 set and word +0xC equal to r5, stores the low bytes of r0 and r1 at
-  +4 and +5, sets flag bit 2 and returns 0; returns 1 if none matches.'
+summary: 'Proposed name: setBytesInEntry203EB50ByR5_801DCFC. Finds the first of four 0x14-byte entries at byte_203EB50
+  with flag bit 0 set and word +0xC equal to r5, stores the low bytes of r0 and r1 at +4 and +5, sets flag bit 2
+  and returns 0; returns 1 if none matches.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loops over four 0x14-byte records starting at byte_203EB50, skips records whose
-    low flag bit is clear, compares the word at offset 0xc with r5, and on a match writes the two stack
-    arguments to offsets 4 and 5 and sets bit 2 of the flag byte.
+  detail: The function loops over four 0x14-byte records starting at byte_203EB50, skips records whose low flag
+    bit is clear, compares the word at offset 0xc with r5, and on a match writes the two stack arguments to offsets
+    4 and 5 and sets bit 2 of the flag byte.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It returns 0 when a record is stored and 1 when the loop finishes without a match, which suggests
-    a slot-claim or parameter-store operation.
+  detail: It returns 0 when a record is stored and 1 when the loop finishes without a match, which suggests a slot-claim
+    or parameter-store operation.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_801DCFC and its callers and callees in bn6f.
@@ -23,21 +23,20 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r3 starts at 4 and r2 advances by 0x14. Each entry is tested with tst against 1, then [r2,#0xc]
-    is compared with r5. On a match: strb to [r2,#4] and [r2,#5], orr byte 0 with 4, r0 = 0. When the
-    loop ends without a match, r0 = 1.'
+  detail: 'r3 starts at 4 and r2 advances by 0x14. Each entry is tested with tst against 1, then [r2,#0xc] is compared
+    with r5. On a match: strb to [r2,#4] and [r2,#5], orr byte 0 with 4, r0 = 0. When the loop ends without a match,
+    r0 = 1.'
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: r2 = byte_203EB50, r3 = 4, and r2 advances by 0x14 on each miss. An entry matches when byte
-    0 passes tst with 1 and ldr [r2,#0xc] equals r5. On a match, strb writes the saved r0 and r1 to +4
-    and +5, byte 0 is ORed with 4 and r0 = 0. When the loop runs out, r0 = 1.
+  detail: r2 = byte_203EB50, r3 = 4, and r2 advances by 0x14 on each miss. An entry matches when byte 0 passes tst
+    with 1 and ldr [r2,#0xc] equals r5. On a match, strb writes the saved r0 and r1 to +4 and +5, byte 0 is ORed
+    with 4 and r0 = 0. When the loop runs out, r0 = 1.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- No callers are shown. What the entries, the two stored bytes, flag bit 2 and the r5 key represent is
-  not shown.
+- No callers are shown. What the entries, the two stored bytes, flag bit 2 and the r5 key represent is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -57,10 +56,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Scans four active entries for one whose
-  key matches a register value, stores two byte arguments in it, and flags it, returning 0 on success
-  or 1 if none matched.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scans four active entries for one whose key matches
+  a register value, stores two byte arguments in it, and flags it, returning 0 on success or 1 if none matched.
 
-  Earlier reading by a model, judged not quite right: Searches four 0x14-byte entries at byte_203EB50
-  for the first with bit 0 of byte 0 set and word +0xC equal to r5. It stores the low bytes of r0 and
-  r1 at +4 and +5, sets bit 2 of byte 0 and returns 0, or returns 1 if no entry matches.'
+  Earlier reading by a model, judged not quite right: Searches four 0x14-byte entries at byte_203EB50 for the first
+  with bit 0 of byte 0 set and word +0xC equal to r5. It stores the low bytes of r0 and r1 at +4 and +5, sets bit
+  2 of byte 0 and returns 0, or returns 1 if no entry matches.'

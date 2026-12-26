@@ -2,52 +2,49 @@ name: battleObject_spawnChildOnPanel_80C2A4C
 address: '0x080C2A4C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnChildOnPanel_80C2A4C. Spawns type 1 object 0x3C as a child
-  of the object at r5 on panel (r0, r1) with element r2, copying the parent''s alliance and facing and
-  linking it back to the parent. It also gives the child the damage word r6 and the pointer r7, and sets
-  the byte at r7 to 1.'
+summary: 'Proposed name: battleObject_spawnChildOnPanel_80C2A4C. Spawns type 1 object 0x3C as a child of the object
+  at r5 on panel (r0, r1) with element r2, copying the parent''s alliance and facing and linking it back to the
+  parent. It also gives the child the damage word r6 and the pointer r7, and sets the byte at r7 to 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnChildOnPanel_80C2A4C.
-  Spawns a type 1 child battle object on a given panel for a parent object, copying the parent''s alliance
-  and linking it back to the parent.
+  Spawns a type 1 child battle object on a given panel for a parent object, copying the parent''s alliance and linking
+  it back to the parent.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2A4C(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType1 with object index 0x3C. On success it stores the panel X and Y, the
-    element, the parent's alliance and direction flip, the parent pointer, a damage value, and a flag
-    pointer that it sets to 1.
+  detail: It calls object_spawnType1 with object index 0x3C. On success it stores the panel X and Y, the element,
+    the parent's alliance and direction flip, the parent pointer, a damage value, and a flag pointer that it sets
+    to 1.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_802CCAE calls it, and the spawn plus parent link pattern suggests a child effect or attack
-    object created for a parent.
+  detail: sub_802CCAE calls it, and the spawn plus parent link pattern suggests a child effect or attack object
+    created for a parent.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2A4C|battleObject_spawnChildOnPanel_80C2A4C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2A4C|battleObject_spawnChildOnPanel_80C2A4C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnChildOnPanel_80C2A4C
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w4b_r9_c113
-    1
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
     then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 0x3C
@@ -60,8 +57,8 @@ evidence:
     then: after(BattleObject(result(object_spawnType1, 5)).Element) == r2 & 0xFF
     round: 2
   - when: result(object_spawnType1, 5) != 0
-    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType1, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType1,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).RelatedObject1Ptr) == r5
@@ -74,8 +71,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Which attack or effect uses object index 0x3C, and what sub_802CCAE does with the returned object, are
-  not shown in the context.
+- Which attack or effect uses object index 0x3C, and what sub_802CCAE does with the returned object, are not shown
+  in the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -88,10 +85,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnChildOnPanel_80C2A4C. Spawns a type 1 child battle object
-    on a given panel for a parent object, copying the parent''s alliance and linking it back to the parent.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnChildOnPanel_80C2A4C. Spawns a type 1 child battle object on a given panel
+    for a parent object, copying the parent''s alliance and linking it back to the parent.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2A4C

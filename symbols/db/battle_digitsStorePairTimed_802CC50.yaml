@@ -1,0 +1,104 @@
+name: battle_digitsStorePairTimed_802CC50
+address: '0x0802CC50'
+kind: function
+status: probable
+summary: 'Proposed name: battle_digitsStorePairTimed_802CC50. Counts down byte r5+5 (first setting it
+  to 120 and r5+3 to 4 when r5+3 is 0). While it is nonzero, passes halfwords r5+8 and r5+0xA to digits_storePairInByte2036840_801E914,
+  swapped if PlayerSide is nonzero. At zero it sets byte r5+1 to 8 and clears halfword r5+2.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the byte at offset 3 is zero, the routine loads 0x78 (120 frames) into the countdown byte
+    at offset 5 and sets the flag at offset 3 to 4. Each later call decrements the countdown, and when
+    it reaches zero it writes 8 to the state byte at offset 1 and clears the halfword at offset 2.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: While the countdown runs, it reads a coordinate pair from offsets 8 and 0xA, swaps the two values
+    when the battle state's PlayerSide is nonzero, and passes them to sub_801E914.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_802CBF2, so its role is a timed step inside a larger routine that
+    is not named yet.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CC50|battle_countdownTickAndSetNextState_802CC50'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If the byte at +3 is 0, it stores 0x78 at +5 and 4 at +3. It then decrements +5 on every call,
+    including that first one. While the result is nonzero, r0 and r1 are loaded from +8 and +0xA, exchanged
+    when oBattleState_PlayerSide is nonzero, and passed to sub_801E914. Nothing writes to a position.
+    At zero, loc_802CC82 does strb 8 to +1 and strh 0 to +2, without calling sub_801E914.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: ldrb [r5,#3]; when it is zero, stores 0x78 at r5+5 and 4 at r5+3. sub r0,#1; strb [r5,#5]; beq
+    loc_802CC82, which stores 8 at r5+1 and halfword 0 at r5+2. That halfword also covers r5+3. Otherwise
+    it loads r5+8 and r5+0xA into r0 and r1, swaps them when oBattleState_PlayerSide is nonzero, and calls
+    digits_storePairInByte2036840_801E914.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly initialises r5+5 to 0x78 and r5+3 to 4 when r5+3 is zero, then decrements r5+5
+    and branches on zero.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CC50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: While the count is nonzero, it loads r5+8 and r5+0xA, swaps them when oBattleState_PlayerSide
+    is nonzero, and calls the digit pair store.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: On expiry it writes 8 to r5+1 and 0 to the halfword at r5+2. The C comment calling these values
+    a position is not supported by the digit store callee.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+open_questions:
+- The context does not show what the two halfwords represent or what state 8 at r5+1 does.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_802CC50 -> battle_digitsStorePairTimed_802CC50
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Counts down a frame timer in the object
+  struct, moves the object by a coordinate pair (swapped for the player side) while it runs, and on expiry
+  sets the next state and clears the position fields.
+
+  Earlier reading by a model, judged not quite right: Runs a 120-frame countdown, passing the halfwords
+  at r5+8 and r5+0xA to sub_801E914 each frame (swapped if PlayerSide is nonzero); on expiry sets byte
+  r5+1 to 8 and clears halfword r5+2.'
+previous_names:
+- sub_802CC50

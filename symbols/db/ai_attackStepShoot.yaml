@@ -2,52 +2,51 @@ name: ai_attackStepShoot
 address: '0x080EF4D0'
 kind: function
 status: confirmed
-summary: 'AI attack step for a shot: on its first frame it starts animation 0xC with the default counter
-  time and object flag 0x400000 and a countdown from 15, fires one projectile when the countdown reads
-  13, using the attack''s damage plus boost, hit element flags and variant, and when the countdown runs
-  out moves the attack to its next step with the timer set to 5.'
-interface: (r0 = attack element state from oAIAttackVars, working object in r1/r5/r7 registers) -> r0
-  = spawn/hit result from sub_80DE660; no meaningful return to caller
+summary: 'AI attack step for a shot: on its first frame it starts animation 0xC with the default counter time and
+  object flag 0x400000 and a countdown from 15, fires one projectile when the countdown reads 13, using the attack''s
+  damage plus boost, hit element flags and variant, and when the countdown runs out moves the attack to its next
+  step with the timer set to 5.'
+interface: (r0 = attack element state from oAIAttackVars, working object in r1/r5/r7 registers) -> r0 = spawn/hit
+  result from sub_80DE660; no meaningful return to caller
 details: 'Runs each frame on an enemy''s AI attack vars (r7 = oAIAttackVars, r5 = battle object). If AttackElement
-  is 0 it starts animation 0xC, resets the counter timer to default 0x10, sets ObjectFlags1 bit 22, sets
-  StepTimer to 0xF and AttackElement to 4. When StepTimer reaches 0xD it resolves a target position (sub_80ED040,
-  or object PanelX + front direction if that fails) and calls sub_80DE660 with x = PanelX/direction, y
-  = 0, damage = Damage + AttackBoost, element 4, InitFlag and AiDifficultyTier — presumably spawning the
-  attack entity or applying a hit. StepTimer then decrements each frame; when it drops below 0 it is reset
-  to 5 and HitElement is set to 4, scheduling the next shot. The dword_80EF530 constant 0x40201 is likely
-  an attack descriptor/flag word used with this attack.
+  is 0 it starts animation 0xC, resets the counter timer to default 0x10, sets ObjectFlags1 bit 22, sets StepTimer
+  to 0xF and AttackElement to 4. When StepTimer reaches 0xD it resolves a target position (sub_80ED040, or object
+  PanelX + front direction if that fails) and calls sub_80DE660 with x = PanelX/direction, y = 0, damage = Damage
+  + AttackBoost, element 4, InitFlag and AiDifficultyTier — presumably spawning the attack entity or applying a
+  hit. StepTimer then decrements each frame; when it drops below 0 it is reset to 5 and HitElement is set to 4,
+  scheduling the next shot. The dword_80EF530 constant 0x40201 is likely an attack descriptor/flag word used with
+  this attack.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack routine that winds up with a
-  shoot animation and periodically fires a projectile attack using the object''s damage/element settings.
+  The summary before the check on recorded calls (2026-12-25): AI attack routine that winds up with a shoot animation
+  and periodically fires a projectile attack using the object''s damage/element settings.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne gates one-time setup (animation 0xC, flag
-    bit 22, StepTimer=0xF, AttackElement=4); cmp r0,#0xD at loc 0xD triggers the single fire: sub_80ED040/object_getFrontDirection
-    then bl sub_80DE660 with Damage+AttackBoost, element, InitFlag, AiDifficultyTier; sub r0,#1 / strh
-    StepTimer with reset to 5 and HitElement=4 is a repeating fire-cooldown timer; callees object_setAnimation,
-    object_setDefaultCounterTime, object_setFlag1 are all battle-object AI/animation helpers'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne gates one-time setup (animation 0xC, flag bit 22,
+    StepTimer=0xF, AttackElement=4); cmp r0,#0xD at loc 0xD triggers the single fire: sub_80ED040/object_getFrontDirection
+    then bl sub_80DE660 with Damage+AttackBoost, element, InitFlag, AiDifficultyTier; sub r0,#1 / strh StepTimer
+    with reset to 5 and HitElement=4 is a repeating fire-cooldown timer; callees object_setAnimation, object_setDefaultCounterTime,
+    object_setFlag1 are all battle-object AI/animation helpers'
   refs:
   - bn6f/asm/asm31.s:119755
   - 0x0800E2CA object_getFrontDirection
   - 0x0800F2B6 object_setAnimation
   - 0x0800FDB6 object_setDefaultCounterTime
   reproduce: python3 tools/asmcat.py 0x080EF4D0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepShoot
-  result: 8 predictions held on every call that met their condition (17 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (17 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 4 16; scn_c11_3 1 2 3 16 17 19; scn_w4b_r9_c113 1 3 4 17 19 32
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
@@ -66,8 +65,8 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == 14 and after(AIAttackVars(r7).AttackElement) == 4
     round: 2
   - when: calls(object_spawnAttackProjectile) == 1
-    then: arg(object_spawnAttackProjectile, 6) == AIAttackVars(r7).Damage + (AIAttackVars(r7).ExtraDamage
-      << 16) + AIAttackVars(r7).AttackBoost and arg(object_spawnAttackProjectile, 2) == AIAttackVars(r7).HitElementFlags
+    then: arg(object_spawnAttackProjectile, 6) == AIAttackVars(r7).Damage + (AIAttackVars(r7).ExtraDamage << 16)
+      + AIAttackVars(r7).AttackBoost and arg(object_spawnAttackProjectile, 2) == AIAttackVars(r7).HitElementFlags
       and arg(object_spawnAttackProjectile, 4) == AIAttackVars(r7).AttackVariant
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
@@ -78,10 +77,9 @@ evidence:
       == 0
     round: 2
 open_questions:
-- No known caller, so register conventions on entry (which registers hold the object/AI state) are inferred
-  only from structure field usage
-- sub_80DE660 and sub_80ED040 are unnamed; confirming they spawn a projectile/apply damage would raise
-  confidence
+- No known caller, so register conventions on entry (which registers hold the object/AI state) are inferred only
+  from structure field usage
+- sub_80DE660 and sub_80ED040 are unnamed; confirming they spawn a projectile/apply damage would raise confidence
 - The meaning of element value 4 and the 0x40201 descriptor word are unverified
 sources:
 - wf investigate investigate-20261018-230610
@@ -99,10 +97,14 @@ changes:
   where: bn6f dbbeeae4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack routine that winds up with a shoot animation and periodically fires a projectile
-    attack using the object''s damage/element settings.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack routine that winds up with a shoot animation and periodically fires a projectile attack using
+    the object''s damage/element settings.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EF4D0

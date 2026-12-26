@@ -2,52 +2,50 @@ name: ai_attackDispatchStep
 address: '0x08105A96'
 kind: function
 status: confirmed
-summary: 'Step dispatcher of a Falzar AI attack: it uses the HitElement byte of the attack variables (r7)
-  as a byte offset into a table of seven step handlers, calls the selected one with that byte in r0, and
-  returns its result. Offsets 0 to 24 in steps of 4 select: reset target panel then windup, reserve panel,
-  drop object, charge then spawn helper, random panel attack, sub_8105C10, hold timer then exit attack.'
-interface: (r7 = AI attack vars struct) -> calls table[r7->HitElement] with r0 = that element byte; returns
-  handler's result
-details: 'Loads a byte from [r7, oAIAttackVars_HitElement] and indexes off_8105AA8, a 7-entry table of
-  thumb step functions (sub_8105AC4, ai_attackReservePanelStep, ai_attackDropObjectStep, sub_8105B84,
-  ai_falzarAttackRandomPanelStep, sub_8105C10, sub_8105C72). It performs a long-call via ''mov lr, pc;
-  bx r1'' so the handler runs in ARM mode and returns to the pop. r0 passes the element/type byte to the
-  handler as its only visible argument. No other state is touched, so it is purely a keyed dispatcher.
+summary: 'Step dispatcher of a Falzar AI attack: it uses the HitElement byte of the attack variables (r7) as a byte
+  offset into a table of seven step handlers, calls the selected one with that byte in r0, and returns its result.
+  Offsets 0 to 24 in steps of 4 select: reset target panel then windup, reserve panel, drop object, charge then
+  spawn helper, random panel attack, sub_8105C10, hold timer then exit attack.'
+interface: (r7 = AI attack vars struct) -> calls table[r7->HitElement] with r0 = that element byte; returns handler's
+  result
+details: 'Loads a byte from [r7, oAIAttackVars_HitElement] and indexes off_8105AA8, a 7-entry table of thumb step
+  functions (sub_8105AC4, ai_attackReservePanelStep, ai_attackDropObjectStep, sub_8105B84, ai_falzarAttackRandomPanelStep,
+  sub_8105C10, sub_8105C72). It performs a long-call via ''mov lr, pc; bx r1'' so the handler runs in ARM mode and
+  returns to the pop. r0 passes the element/type byte to the handler as its only visible argument. No other state
+  is touched, so it is purely a keyed dispatcher.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches the Falzar AI attack step handler
-  selected by the current attack''s element/type field from a Thumb function table.
+  The summary before the check on recorded calls (2026-12-25): Dispatches the Falzar AI attack step handler selected
+  by the current attack''s element/type field from a Thumb function table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — indexed call keyed by the attack
-    vars' element byte (sub_8105A96); table off_8105AA8 holds only ai_* attack step handlers, e.g. ai_falzarAttackRandomPanelStep,
-    ai_attackDropObjectStep; mov lr,pc; bx r1 with pop {r7,pc} — standard ARM-mode long-call trampoline,
-    handler result passed straight through
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — indexed call keyed by the attack vars'
+    element byte (sub_8105A96); table off_8105AA8 holds only ai_* attack step handlers, e.g. ai_falzarAttackRandomPanelStep,
+    ai_attackDropObjectStep; mov lr,pc; bx r1 with pop {r7,pc} — standard ARM-mode long-call trampoline, handler
+    result passed straight through
   refs:
   - bn6f/asm/asm31.s:168778
   reproduce: python3 tools/asmcat.py 0x08105A96
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal''s mechanics: it loads the HitElement byte, indexes off_8105AA8, and
-    tail-calls the handler with r0=element. However, the proposal incorrectly claims ''mov lr, pc; bx
-    r1'' runs the handler in ARM mode. The entries are stored as function+1 (Thumb bit set) and bx r1
-    switches to Thumb, so the handler runs in Thumb mode, not ARM. The name and summary are otherwise
-    fine.; run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by
-    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal''s mechanics: it loads the HitElement byte, indexes off_8105AA8, and tail-calls the handler
+    with r0=element. However, the proposal incorrectly claims ''mov lr, pc; bx r1'' runs the handler in ARM mode.
+    The entries are stored as function+1 (Thumb bit set) and bx r1 switches to Thumb, so the handler runs in Thumb
+    mode, not ARM. The name and summary are otherwise fine.; run wf investigate investigate-20261019-055111; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackDispatchStep
-  result: 10 predictions held on every call that met their condition (24 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 34 39 44 105 241 246; scn_c11_1 1 34 39 44 105 241 246; scn_w4b_bxa_dustf3 1 34
-    39 44 105 241 246; scn_w4p_cs5 39 241 246
+  result: 10 predictions held on every call that met their condition (24 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 34 39 44 105 241 246; scn_c11_1 1 34 39 44 105 241 246; scn_w4b_bxa_dustf3 1 34 39 44 105
+    241 246; scn_w4p_cs5 39 241 246
   predictions:
   - when: '1'
     then: AIAttackVars(r7).HitElement in [0,4,8,12,16,20,24] and calls(aiAttack_resetTargetPanelThenWindupStep_8105AC4)
@@ -83,13 +81,13 @@ evidence:
     then: calls(aiAttack_holdTimerThenExitAttack_8105C72) == 1
     round: 2
 open_questions:
-- No callers known, so the meaning of oAIAttackVars_HitElement (element vs attack subtype) and what r7's
-  struct is exactly is inferred from field naming
+- No callers known, so the meaning of oAIAttackVars_HitElement (element vs attack subtype) and what r7's struct
+  is exactly is inferred from field naming
 - Purpose of the unnamed table entries sub_8105AC4, sub_8105B84, sub_8105C10, sub_8105C72
-- 'The code matches the proposal''s mechanics: it loads the HitElement byte, indexes off_8105AA8, and
-  tail-calls the handler with r0=element. However, the proposal incorrectly claims ''mov lr, pc; bx r1''
-  runs the handler in ARM mode. The entries are stored as function+1 (Thumb bit set) and bx r1 switches
-  to Thumb, so the handler runs in Thumb mode, not ARM. The name and summary are otherwise fine.'
+- 'The code matches the proposal''s mechanics: it loads the HitElement byte, indexes off_8105AA8, and tail-calls
+  the handler with r0=element. However, the proposal incorrectly claims ''mov lr, pc; bx r1'' runs the handler in
+  ARM mode. The entries are stored as function+1 (Thumb bit set) and bx r1 switches to Thumb, so the handler runs
+  in Thumb mode, not ARM. The name and summary are otherwise fine.'
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -102,10 +100,14 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the Falzar AI attack step handler selected by the current attack''s element/type
-    field from a Thumb function table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the Falzar AI attack step handler selected by the current attack''s element/type field from
+    a Thumb function table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105A96

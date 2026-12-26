@@ -2,10 +2,10 @@ name: rfu_STC_NI_receive_Sender
 address: '0x0814BBA8'
 kind: function
 status: probable
-summary: 'Sender-side NI receive for slot r0: a header (pointed to by r2) matching the slot''s state and
-  2-bit phase sets bit r1 in an ack mask. When all +0x1a bits are set, it steps the phase and clears the
-  mask; in states 0x8021/0x8022 it also advances a data pointer and lowers the remaining size at +0x14,
-  moving to 0x8022/0x8023 when that reaches zero or less, and state 0x8023 goes to 0x8020.'
+summary: 'Sender-side NI receive for slot r0: a header (pointed to by r2) matching the slot''s state and 2-bit phase
+  sets bit r1 in an ack mask. When all +0x1a bits are set, it steps the phase and clears the mask; in states 0x8021/0x8022
+  it also advances a data pointer and lowers the remaining size at +0x14, moving to 0x8022/0x8023 when that reaches
+  zero or less, and state 0x8023 goes to 0x8020.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -37,23 +37,22 @@ evidence:
     from +0x30 and the state becomes 0x8022. On finishing 0x8022, +0x14 is cleared and the state becomes 0x8023.
 - method: caller-analysis
   date: '2026-12-25'
-  detail: Header byte 2 values 1, 2 and 3 must pair with states 0x8021, 0x8022 and 0x8023. Header byte
-    5 must equal the phase at +0x21 (indexed by header byte 4) before bit r1 is set at +0x1b.
+  detail: Header byte 2 values 1, 2 and 3 must pair with states 0x8021, 0x8022 and 0x8023. Header byte 5 must equal
+    the phase at +0x21 (indexed by header byte 4) before bit r1 is set at +0x1b.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_receive_Sender' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-25'
-  detail: When the mask covers +0x1a, the phase steps modulo 4 and the mask is cleared. States 0x8021
-    and 0x8022 advance a pointer at +4 and subtract +0x2e from +0x14, and state 0x8023 is set to 0x8020.
+  detail: When the mask covers +0x1a, the phase steps modulo 4 and the mask is cleared. States 0x8021 and 0x8022
+    advance a pointer at +4 and subtract +0x2e from +0x14, and state 0x8023 is set to 0x8020.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-25'
-  detail: The assembly is cut shortly after loc_814BD48, so what the tail of the function does was not
-    checked. The caller rfu_STC_analyzeLLSF routes received frames to the receive handlers.
+  detail: The assembly is cut shortly after loc_814BD48, so what the tail of the function does was not checked.
+    The caller rfu_STC_analyzeLLSF routes received frames to the receive handlers.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -81,6 +80,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Handles an incoming wireless packet on the sending
   side of a link. It checks the packet type against the slot''s state, sets acknowledgement bits, counts down remaining
   bytes, and moves the slot to its next state when the count reaches zero.

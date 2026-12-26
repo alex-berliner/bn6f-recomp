@@ -2,41 +2,40 @@ name: reqBBS_draw_813E188
 address: '0x0813E188'
 kind: function
 status: confirmed
-summary: 'Per-frame draw step for the request board screen: sets LCD control to 0x1F40, winds down a slide
-  counter by 8 (keeping a sixteenth of it as a step value), saves the cursor position as the previous
-  one and calls the board''s reqBBS helpers. Returns 0.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame draw step for the request
-  board screen: sets the LCD mode, scrolls a counter down, copies cursor and page positions, and refreshes
-  the board display.
+summary: 'Per-frame draw step for the request board screen: sets LCD control to 0x1F40, winds down a slide counter
+  by 8 (keeping a sixteenth of it as a step value), saves the cursor position as the previous one and calls the
+  board''s reqBBS helpers. Returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame draw step for the request board
+  screen: sets the LCD mode, scrolls a counter down, copies cursor and page positions, and refreshes the board display.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: while it is running (behaviour
-  with the counter at 0 was never tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: while it is running (behaviour with
+  the counter at 0 was never tested).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller is reqBBS_cb_draw_813E0A4, so it is one of the per-state steps run by the request
-    board draw callback.
+  detail: Its only caller is reqBBS_cb_draw_813E0A4, so it is one of the per-state steps run by the request board
+    draw callback.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_draw_813E188' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes 0x1F40 to the render info LCD control, copies the GUI cursor position to a read-only
-    copy and the page position to an update field, and calls the board refresh routines reqBBS_813E534
-    and reqBBS_813EDE4. It only calls reqBBS_static_813EC10 when no screen fade is running, and it returns
-    0 so the caller keeps the step active.
+  detail: It writes 0x1F40 to the render info LCD control, copies the GUI cursor position to a read-only copy and
+    the page position to an update field, and calls the board refresh routines reqBBS_813E534 and reqBBS_813EDE4.
+    It only calls reqBBS_static_813EC10 when no screen fade is running, and it returns 0 so the caller keeps the
+    step active.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_draw_813E188
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 9 10
   predictions:
   - when: '1'
@@ -46,8 +45,8 @@ evidence:
     then: calls(SetRenderInfoLCDControl) == 1 and arg(SetRenderInfoLCDControl, 0) == 0x1f40
     round: 3
   - when: u8(u32(r10 + 0x20) + 6) >= 8
-    then: after(u8(u32(r10 + 0x20) + 6)) == u8(u32(r10 + 0x20) + 6) - 8 and after(u8(u32(r10 + 0x20) +
-      4)) == (u8(u32(r10 + 0x20) + 6) - 8) >> 4
+    then: after(u8(u32(r10 + 0x20) + 6)) == u8(u32(r10 + 0x20) + 6) - 8 and after(u8(u32(r10 + 0x20) + 4)) == (u8(u32(r10
+      + 0x20) + 6) - 8) >> 4
     round: 3
   - when: '1'
     then: after(u16(r5 + 0x22)) == u16(r5 + 0x20)
@@ -56,8 +55,8 @@ evidence:
     then: out(r0) == 0
     round: 3
 open_questions:
-- The exact meaning of the counter at Unk2009740 offset 6 and of the reqBBS_static_813EC10 call is not
-  clear from this code alone.
+- The exact meaning of the counter at Unk2009740 offset 6 and of the reqBBS_static_813EC10 call is not clear from
+  this code alone.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -66,10 +65,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame draw step for the request board screen: sets the LCD mode, scrolls a counter
-    down, copies cursor and page positions, and refreshes the board display.; taken out as wrong against
-    the assembly: redraws the board (only calls to two numbered reqBBS helpers are shown, not what they
-    draw)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame draw step for the request board screen: sets the LCD mode, scrolls a counter down, copies cursor
+    and page positions, and refreshes the board display.; taken out as wrong against the assembly: redraws the board
+    (only calls to two numbered reqBBS helpers are shown, not what they draw)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

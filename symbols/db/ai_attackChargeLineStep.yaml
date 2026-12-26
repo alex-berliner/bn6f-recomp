@@ -2,56 +2,52 @@ name: ai_attackChargeLineStep
 address: '0x08112104'
 kind: function
 status: confirmed
-summary: 'AI attack step that charges a line attack: on entry it picks the target row (adjusted from its
-  own if AttackBoost2 is set) and takes the charge pose, then flashes a highlight along that row in front
-  of the attacker while StepTimer counts down. When the timer runs out it takes the firing pose (animation
-  4), opens a counter window of 0x1E and advances the attack to step 4.'
-interface: (r0 unused entry, r5 = battle object, r7 = AI attack vars) -> void; updates oBattleObject_CurAnim,
-  oAIAttackVars_AttackElement/AttackStepIndex/StepTimer/HitElement
-details: 'On first entry (AttackElement==0) it sets AttackElement=1, computes AttackStepIndex from the
-  object''s PanelY and the target''s byte 0x13 (target HP-ish field), and starts CurAnim=3. While CurAnim==2
-  it waits for sprite_getFrameParameters'' 0x80 attribute bit before re-entering anim 3. Every 4th StepTimer
-  tick it iterates x from PanelX+frontDir while 0<=x<=6, calling the panel-highlight helper with a row
-  offset of 1 (or 0x18 when AttackBoost2 is set) to mark the attack''s path on the grid. When StepTimer
-  hits 0 it sets CurAnim=4, arms object_setCounterTime(0x1E), clears the timer, and stores HitElement=4.
-  Uses Alliance^DirectionFlip for facing like other battle code.
+summary: 'AI attack step that charges a line attack: on entry it picks the target row (adjusted from its own if
+  AttackBoost2 is set) and takes the charge pose, then flashes a highlight along that row in front of the attacker
+  while StepTimer counts down. When the timer runs out it takes the firing pose (animation 4), opens a counter window
+  of 0x1E and advances the attack to step 4.'
+interface: (r0 unused entry, r5 = battle object, r7 = AI attack vars) -> void; updates oBattleObject_CurAnim, oAIAttackVars_AttackElement/AttackStepIndex/StepTimer/HitElement
+details: 'On first entry (AttackElement==0) it sets AttackElement=1, computes AttackStepIndex from the object''s
+  PanelY and the target''s byte 0x13 (target HP-ish field), and starts CurAnim=3. While CurAnim==2 it waits for
+  sprite_getFrameParameters'' 0x80 attribute bit before re-entering anim 3. Every 4th StepTimer tick it iterates
+  x from PanelX+frontDir while 0<=x<=6, calling the panel-highlight helper with a row offset of 1 (or 0x18 when
+  AttackBoost2 is set) to mark the attack''s path on the grid. When StepTimer hits 0 it sets CurAnim=4, arms object_setCounterTime(0x1E),
+  clears the timer, and stores HitElement=4. Uses Alliance^DirectionFlip for facing like other battle code.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state step: charge animation,
-  telegraphs a line of panels in front of the attacker, then fires (sets hit element and counter).
+  The summary before the check on recorded calls (2026-12-25): AI attack state step: charge animation, telegraphs
+  a line of panels in front of the attacker, then fires (sets hit element and counter).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the target row is its own
-  when AttackBoost2 is not set.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the target row is its own when AttackBoost2
+  is not set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; cmp #0 / strb #1 — one-shot state latch on first
-    call; bl sprite_getFrameParameters; tst r0,#0x80 — waits for anim-2 frame flag before switching to
-    anim 3; loop loc_8112170: bl highlightPanelIfSomeCondition_8109660 with x+=frontDir, bounded by cmp
-    #6 — telegraphed panel line; StepTimer countdown then mov #4 strb CurAnim + bl object_setCounterTime(0x1E)
-    + HitElement=4 — attack fires when charge ends; AttackBoost2 branches select row offset 1 vs 0x18,
-    and PanelY/target byte 0x13 select AttackStepIndex'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; cmp #0 / strb #1 — one-shot state latch on first call; bl
+    sprite_getFrameParameters; tst r0,#0x80 — waits for anim-2 frame flag before switching to anim 3; loop loc_8112170:
+    bl highlightPanelIfSomeCondition_8109660 with x+=frontDir, bounded by cmp #6 — telegraphed panel line; StepTimer
+    countdown then mov #4 strb CurAnim + bl object_setCounterTime(0x1E) + HitElement=4 — attack fires when charge
+    ends; AttackBoost2 branches select row offset 1 vs 0x18, and PanelY/target byte 0x13 select AttackStepIndex'
   refs:
   - bn6f/asm/asm32.s:8351
   - 0x08109660 highlightPanelIfSomeCondition_8109660
   - 0x0800E2CA object_getFrontDirection
   - 0x08002DEA sprite_getFrameParameters
   reproduce: python3 tools/asmcat.py 0x08112104
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackChargeLineStep
-  result: 9 predictions held on every call that met their condition (20 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (20 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 4 5 18 19 36; beastsp_r6 1 2 3 4 5 36; scn_battles1_virus4 1 2 3 4 5 18
   predictions:
   - when: calls(highlightPanelIfSomeCondition_8109660) > 0
@@ -75,23 +71,21 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 4
     round: 2
   - when: '1'
-    then: calls(object_setCounterTime) == (AIAttackVars(r7).StepTimer == 1) and (calls(object_setCounterTime)
-      == 0 or arg(object_setCounterTime, 0) == 0x1E)
+    then: calls(object_setCounterTime) == (AIAttackVars(r7).StepTimer == 1) and (calls(object_setCounterTime) ==
+      0 or arg(object_setCounterTime, 0) == 0x1E)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
     then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
   - when: calls(highlightPanelIfSomeCondition_8109660) > 0
-    then: arg(highlightPanelIfSomeCondition_8109660, 2) == (0x18 if AIAttackVars(r7).AttackBoost2 != 0
-      else 1)
+    then: arg(highlightPanelIfSomeCondition_8109660, 2) == (0x18 if AIAttackVars(r7).AttackBoost2 != 0 else 1)
     round: 2
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- Which AI attack/enemy uses this state (no callers captured); meaning of AttackStepIndex values 1/2/3
-  and the exact panel-offset encoding (1 vs 0x18) for the highlight helper; what element value 4 in HitElement
-  corresponds to
+- Which AI attack/enemy uses this state (no callers captured); meaning of AttackStepIndex values 1/2/3 and the exact
+  panel-offset encoding (1 vs 0x18) for the highlight helper; what element value 4 in HitElement corresponds to
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -104,10 +98,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state step: charge animation, telegraphs a line of panels in front of the attacker,
-    then fires (sets hit element and counter).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state step: charge animation, telegraphs a line of panels in front of the attacker, then fires
+    (sets hit element and counter).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8112104

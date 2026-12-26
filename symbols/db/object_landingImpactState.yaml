@@ -2,55 +2,51 @@ name: object_landingImpactState
 address: '0x080D5994'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a landing-impact battle object on a 30-frame timer: when the timer reaches
-  25 it spawns the impact region and, on a solid panel, shakes the camera, plays sound 0xC0 and cracks
-  the panel.'
-interface: (r5 = battle object, no register args) -> void; when the timer runs out, writes CUR_STATE_DESTROY
-  into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-details: 'On first run (PhaseInitialized==0) it sets PhaseInitialized=4, selects animation 0x1A, and loads
-  oBattleObject_Timer with 0x1E. Each later frame decrements the timer; when it reaches 0x19 (5 frames
-  in, the ''landing'' moment) it calls sub_80D5A9C, then only if object_isCurrentPanelSolid succeeds it
-  triggers camera shake (magnitude 2, duration 0x14), plays sound effect 0xC0, and cracks the panel at
-  the object''s PanelX/PanelY. Once the timer reaches 0 the object is transitioned to CUR_STATE_DESTROY,
-  making this a one-shot crash-and-vanish behavior for something that falls onto a panel.
+summary: 'Per-frame update of a landing-impact battle object on a 30-frame timer: when the timer reaches 25 it spawns
+  the impact region and, on a solid panel, shakes the camera, plays sound 0xC0 and cracks the panel.'
+interface: (r5 = battle object, no register args) -> void; when the timer runs out, writes CUR_STATE_DESTROY into
+  oBattleObject_CurStateActionPhaseAndPhaseInitialized
+details: 'On first run (PhaseInitialized==0) it sets PhaseInitialized=4, selects animation 0x1A, and loads oBattleObject_Timer
+  with 0x1E. Each later frame decrements the timer; when it reaches 0x19 (5 frames in, the ''landing'' moment) it
+  calls sub_80D5A9C, then only if object_isCurrentPanelSolid succeeds it triggers camera shake (magnitude 2, duration
+  0x14), plays sound effect 0xC0, and cracks the panel at the object''s PanelX/PanelY. Once the timer reaches 0
+  the object is transitioned to CUR_STATE_DESTROY, making this a one-shot crash-and-vanish behavior for something
+  that falls onto a panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
-  plays a brief animation, then shakes the camera, plays a sound, and cracks the panel it lands on before
-  destroying itself.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that plays a
+  brief animation, then shakes the camera, plays a sound, and cracks the panel it lands on before destroying itself.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the panel is solid (the
-  non-solid case); When the timer runs out the object is set to destroy.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the panel is solid (the non-solid
+  case); When the timer runs out the object is set to destroy.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: init branch stores anim 0x1A and 0x1E-frame timer, typical one-shot object setup; impact branch
-    calls camera_initShakeEffect_80302a8(2, 0x14) and PlaySoundEffect(0xC0) — landing impact feedback;
-    object_crackPanel called with oBattleObject_PanelX/PanelY only when object_isCurrentPanelSolid says
-    the panel is crackable; timer reaching 0 writes CUR_STATE_DESTROY, so the object exists only for this
-    30-frame sequence; callees list (shake, sound, crackPanel, isCurrentPanelSolid) matches a falling-object
-    landing handler
+  detail: init branch stores anim 0x1A and 0x1E-frame timer, typical one-shot object setup; impact branch calls
+    camera_initShakeEffect_80302a8(2, 0x14) and PlaySoundEffect(0xC0) — landing impact feedback; object_crackPanel
+    called with oBattleObject_PanelX/PanelY only when object_isCurrentPanelSolid says the panel is crackable; timer
+    reaching 0 writes CUR_STATE_DESTROY, so the object exists only for this 30-frame sequence; callees list (shake,
+    sound, crackPanel, isCurrentPanelSolid) matches a falling-object landing handler
   refs:
   - bn6f/asm/asm31.s:63699
   - 0x080005CC PlaySoundEffect
   - 0x080302A8 camera_initShakeEffect_80302a8
   - 0x0800CCA6 object_isCurrentPanelSolid
   reproduce: python3 tools/asmcat.py 0x080D5994
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_landingImpactState
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 3 6 32 37 62
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
@@ -58,8 +54,8 @@ evidence:
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 26 and result(object_isCurrentPanelSolid,0)
       != 0
-    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and
-      arg(camera_initShakeEffect_80302a8, 1) == 0x14
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and arg(camera_initShakeEffect_80302a8,
+      1) == 0x14
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 26 and result(object_isCurrentPanelSolid,0)
       != 0
@@ -84,8 +80,7 @@ coverage:
 - battlesweep
 - chips
 open_questions:
-- which in-game object/attack uses this state (no caller known); what sub_80D5A9C does before the impact
-  checks
+- which in-game object/attack uses this state (no caller known); what sub_80D5A9C does before the impact checks
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -98,10 +93,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that plays a brief animation, then shakes the camera,
-    plays a sound, and cracks the panel it lands on before destroying itself.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that plays a brief animation, then shakes the camera, plays a sound,
+    and cracks the panel it lands on before destroying itself.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5994

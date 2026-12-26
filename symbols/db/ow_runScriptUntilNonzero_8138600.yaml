@@ -2,73 +2,71 @@ name: ow_runScriptUntilNonzero_8138600
 address: '0x08138600'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_runScriptUntilNonzero_8138600. Overworld script runner: reads the opcode byte
-  at the cursor held at [r5+0x1C] and uses it as a byte offset into the handler table off_8138618 (0:
-  spawn NPC group, 4: set state and wait frames), returning a nonzero value.'
-details: 'Earlier reading by a model, judged not quite right: Runs action-script steps one after another,
-  picking each handler from the opcode byte, until a step reports it is finished.
+summary: 'Proposed name: ow_runScriptUntilNonzero_8138600. Overworld script runner: reads the opcode byte at the
+  cursor held at [r5+0x1C] and uses it as a byte offset into the handler table off_8138618 (0: spawn NPC group,
+  4: set state and wait frames), returning a nonzero value.'
+details: 'Earlier reading by a model, judged not quite right: Runs action-script steps one after another, picking
+  each handler from the opcode byte, until a step reports it is finished.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ow_runScriptUntilNonzero_8138600.
-  Runs script commands from the cursor at [r5+0x1C], using the opcode byte as a byte offset into the handler
-  table off_8138618, until a handler returns nonzero.
+  Runs script commands from the cursor at [r5+0x1C], using the opcode byte as a byte offset into the handler table
+  off_8138618, until a handler returns nonzero.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8: sub_81386E4; keeps running
-  handlers until one returns nonzero (only the nonzero return value was tested, not the repetition).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8: sub_81386E4; keeps running handlers
+  until one returns nonzero (only the nonzero return value was tested, not the repetition).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads an opcode byte through the pointer at [r5+0x1c], indexes a table of handlers,
-    calls the chosen one, and repeats the loop while the handler returns zero.
+  detail: The function loads an opcode byte through the pointer at [r5+0x1c], indexes a table of handlers, calls
+    the chosen one, and repeats the loop while the handler returns zero.
 - method: caller-analysis
   date: '2026-12-11'
   detail: game_dispatchStepThenSubstep_81383F4 calls it as a step handler, and its callees include object_setStateAndWaitFrames,
     which is described as an action-script step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138600|object_runActionScriptStepLoop_8138600'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138600|object_runActionScriptStepLoop_8138600' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r3, [r5,#0x1c]; ldrb r0, [r3]; ldr r0, [r1,r0]; bx r0; cmp r0, #0; beq loc_8138602. The
-    cursor is reloaded on each pass, and the function itself does not advance it. The table holds ow_scriptOpSpawnNpcGroup,
+  detail: 'ldr r3, [r5,#0x1c]; ldrb r0, [r3]; ldr r0, [r1,r0]; bx r0; cmp r0, #0; beq loc_8138602. The cursor is
+    reloaded on each pass, and the function itself does not advance it. The table holds ow_scriptOpSpawnNpcGroup,
     object_setStateAndWaitFrames and sub_81386E4.'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Each pass loads r3 from [r5,#0x1c], reads the byte there, loads a handler from off_8138618 at
-    that byte offset and calls it. It loops while r0 is 0.
+  detail: Each pass loads r3 from [r5,#0x1c], reads the byte there, loads a handler from off_8138618 at that byte
+    offset and calls it. It loops while r0 is 0.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138600' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds ow_scriptOpSpawnNpcGroup, object_setStateAndWaitFrames and sub_81386E4. The
-    last one only returns 1, which ends the loop.
+  detail: The table holds ow_scriptOpSpawnNpcGroup, object_setStateAndWaitFrames and sub_81386E4. The last one only
+    returns 1, which ends the loop.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_runScriptUntilNonzero_8138600
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 3 5 43; beastsp_r2b 1 3 41
   predictions:
   - when: '1'
     then: out(r0) != 0
     round: 2
   - when: '1'
-    then: calls(ow_scriptOpSpawnNpcGroup) + calls(object_setStateAndWaitFrames) + calls(sub_81386E4) >=
-      1
+    then: calls(ow_scriptOpSpawnNpcGroup) + calls(object_setStateAndWaitFrames) + calls(sub_81386E4) >= 1
     round: 2
   - when: u8(u32(r5 + 0x1c)) == 0
     then: calls(ow_scriptOpSpawnNpcGroup) >= 1
@@ -105,11 +103,14 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_runScriptUntilNonzero_8138600. Runs script commands from the cursor
-    at [r5+0x1C], using the opcode byte as a byte offset into the handler table off_8138618, until a handler
-    returns nonzero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_runScriptUntilNonzero_8138600. Runs script commands from the cursor at [r5+0x1C], using
+    the opcode byte as a byte offset into the handler table off_8138618, until a handler returns nonzero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138600

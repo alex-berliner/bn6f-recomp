@@ -3,54 +3,52 @@ address: '0x080C793C'
 kind: function
 status: confirmed
 summary: 'State dispatcher for a type 3 battle object: it runs sub_80C795C when CurState is 0, battleObject_tickAttachedToParent_80C7980
-  (the update while attached to its parent) when CurState is 4, and battle_destroyUnlinkRelated2 when
-  CurState is 8.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle object:
-  it runs the handler for the current state, which is sub_80C795C for state 0, sub_80C7980 for state 1,
-  and battle_destroyUnlinkRelated2 for state 2.
+  (the update while attached to its parent) when CurState is 4, and battle_destroyUnlinkRelated2 when CurState is
+  8.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a battle object: it
+  runs the handler for the current state, which is sub_80C795C for state 0, sub_80C7980 for state 1, and battle_destroyUnlinkRelated2
+  for state 2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in r5, indexes a three-entry pointer
-    table, and calls the selected entry. The table holds sub_80C795C, sub_80C7980, and battle_destroyUnlinkRelated2.
+  detail: The routine loads oBattleObject_CurState from the object in r5, indexes a three-entry pointer table, and
+    calls the selected entry. The table holds sub_80C795C, sub_80C7980, and battle_destroyUnlinkRelated2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: scene_perFrame_paletteGroupRecordInit_8003E98 is the only listed caller, which suggests it runs
-    once per frame. Its listed description covers palette recording, which does not match an object dispatcher,
-    so the link to it is weak.
+  detail: scene_perFrame_paletteGroupRecordInit_8003E98 is the only listed caller, which suggests it runs once per
+    frame. Its listed description covers palette recording, which does not match an object dispatcher, so the link
+    to it is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1b_80C793C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: State 2 goes to battle_destroyUnlinkRelated2, whose description says it clears the partner back
-    reference before the generic destroy. This suggests the state table covers a normal life cycle ending
-    in removal.
+  detail: State 2 goes to battle_destroyUnlinkRelated2, whose description says it clears the partner back reference
+    before the generic destroy. This suggests the state table covers a normal life cycle ending in removal.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The code reads CurState with ldrb and indexes a table of three handler pointers. State 2 goes
-    to battle_destroyUnlinkRelated2, which matches the existing summary's unlink-and-destroy routine.
+  detail: The code reads CurState with ldrb and indexes a table of three handler pointers. State 2 goes to battle_destroyUnlinkRelated2,
+    which matches the existing summary's unlink-and-destroy routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1b_80C793C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80C7980 is described as the attached-object tick that runs its action or destroys itself,
-    so it fits the state 1 role of running the object's current action. Its status is only probable.
+  detail: sub_80C7980 is described as the attached-object tick that runs its action or destroys itself, so it fits
+    the state 1 role of running the object's current action. Its status is only probable.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function does not call the sprite refresh, unlike t3_0x1_80C50B8. The sub_80C795C handler
-    has no entry, so its role is not established by the context.
+  detail: The function does not call the sprite refresh, unlike t3_0x1_80C50B8. The sub_80C795C handler has no entry,
+    so its role is not established by the context.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x1b_80C793C
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 334 335 516
   predictions:
   - when: BattleObject(r5).CurState in [0,4,8]
@@ -68,12 +66,11 @@ evidence:
     then: calls(battle_destroyUnlinkRelated2) == 1
     round: 2
 open_questions:
-- What sub_80C795C and sub_80C7980 do, and which object type uses this table. The table address alone
-  does not give the purpose of states 0 and 1.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The handlers
-  are not chosen for states 1 and 2. CurState is used unscaled as a byte offset into a word table, so
-  sub_80C7980 (now battleObject_tickAttachedToParent_80C7980) runs for CurState 4 and battle_destroyUnlinkRelated2
-  for CurState 8.'
+- What sub_80C795C and sub_80C7980 do, and which object type uses this table. The table address alone does not give
+  the purpose of states 0 and 1.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The handlers are
+  not chosen for states 1 and 2. CurState is used unscaled as a byte offset into a word table, so sub_80C7980 (now
+  battleObject_tickAttachedToParent_80C7980) runs for CurState 4 and battle_destroyUnlinkRelated2 for CurState 8.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,8 +87,12 @@ changes:
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a battle object: it runs the handler for the current state, which
-    is sub_80C795C for state 0, sub_80C7980 for state 1, and battle_destroyUnlinkRelated2 for state 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a battle object: it runs the handler for the current state, which is sub_80C795C for
+    state 0, sub_80C7980 for state 1, and battle_destroyUnlinkRelated2 for state 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

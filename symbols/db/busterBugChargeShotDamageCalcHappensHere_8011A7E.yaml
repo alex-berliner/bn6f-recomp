@@ -2,35 +2,33 @@ name: busterBugChargeShotDamageCalcHappensHere_8011A7E
 address: '0x08011A7E'
 kind: function
 status: confirmed
-summary: 'AI attack setup: sets Damage in the attack variables (r7) to (navi Attack stat + 1) * 10, or
-  10 when the battle emotion is 5, and stores at AttackBoost2 (word) a value based on navi stat 0x4F (6
-  when no random roll is made). It clears the hit element flags, attack variant, charge-ready flag, attack
-  boost, extra damage and chip use delay, and returns 0x16.'
-interface: u32 battle_aiAttackDamageCalcBusterBug_8011A7E(u8 /*ignored*/ r5 /*= battle object (navi)*/,
-  u8 /*ignored*/ r10, aiAttackVars_t *r7 /*inout*/, void (*into) lr); // r0/r1/r2/r3/r5/r6/r7/lr clobbered,
-  NZ set, return value in r0 = 0x16
-details: "Inputs are passed in registers by callers (r5 = battle navi object whose stats drive the formula,\n\
-  r7 = the AI attack-vars struct to fill, r10/lr = extra caller state preserved/clobbered).\n\nDamage\
-  \ formula:\n  damage = ((Attack + 1) * 10)\n  if get_battle_emotion(navi.alliance) == 5 (the \"beast\"\
-  \ transformation) damage *= 2\n  Stored as u16 at ai_vars + 0x08 (oAIAttackVars_Damage).\n\nA second\
-  \ value (oAIAttackVars_Unk_0c, u32 at +0x0C) is computed from a navi stat byte\n(oNaviStats_Unk_4f =\
-  \ 0x4F):\n  - if the stat is 0 or 6, the field is set to 6\n  - else a \"random pick\" mask is chosen:\
-  \ mask = 7 when the stat is 9 or 0x23, else mask = 1\n    and (GetPositiveSignedRNG() & mask) == 0 forces\
-  \ the field to 6; otherwise the raw stat\n    value is kept (or 6 only when the random bit was zero).\
-  \ The mask of 7 only matters if the\n    result is then compared with 0; given the visible code, 7 vs\
-  \ 1 has no observable effect\n    here beyond possibly never being 0, which is curious.\n\nAll other\
-  \ AI attack-vars fields (Unk_02, Unk_03, Unk_04, AttackBoost at +0x06, Unk_0a at +0x0A,\nUnk_05 at +0x05)\
-  \ are cleared to 0.\n\nThe function returns 0x16 (in r0, sets NZ).\n\nQuirks:\n  - The pushed r0 between\
-  \ the Attack+1 read and the emotion check looks like a stub for a\n    possible future damage modifier,\
-  \ but it has no observable effect today.\n  - The \"0x16\" return value is consistent with other AI\
-  \ attack builders and is likely an\n    attack-id or completion sentinel consumed by the caller.\n \
-  \ - r4 is pushed/popped around the function only for alignment with the tail; it is also\n    used as\
-  \ a temporary for the unk_0c computation.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ AI attack-damage calculation for the Buster-bug-style charge shot: fills an AI attack-vars struct\
-  \ with damage derived from Attack (+1 if the user is a beast transformation), a randomized counter field,\
-  \ and zeroes the rest, then returns 0x16.\n\nRead from the code, not shown by the recorded calls tested\
-  \ on 2026-12-25: this is the Buster-bug charge shot; the AttackBoost2 value is the stat 0x4F or, by\
-  \ random roll, 6 when the stat is not 0 or 6.\n"
+summary: 'AI attack setup: sets Damage in the attack variables (r7) to (navi Attack stat + 1) * 10, or 10 when the
+  battle emotion is 5, and stores at AttackBoost2 (word) a value based on navi stat 0x4F (6 when no random roll
+  is made). It clears the hit element flags, attack variant, charge-ready flag, attack boost, extra damage and chip
+  use delay, and returns 0x16.'
+interface: u32 battle_aiAttackDamageCalcBusterBug_8011A7E(u8 /*ignored*/ r5 /*= battle object (navi)*/, u8 /*ignored*/
+  r10, aiAttackVars_t *r7 /*inout*/, void (*into) lr); // r0/r1/r2/r3/r5/r6/r7/lr clobbered, NZ set, return value
+  in r0 = 0x16
+details: "Inputs are passed in registers by callers (r5 = battle navi object whose stats drive the formula,\nr7\
+  \ = the AI attack-vars struct to fill, r10/lr = extra caller state preserved/clobbered).\n\nDamage formula:\n\
+  \  damage = ((Attack + 1) * 10)\n  if get_battle_emotion(navi.alliance) == 5 (the \"beast\" transformation) damage\
+  \ *= 2\n  Stored as u16 at ai_vars + 0x08 (oAIAttackVars_Damage).\n\nA second value (oAIAttackVars_Unk_0c, u32\
+  \ at +0x0C) is computed from a navi stat byte\n(oNaviStats_Unk_4f = 0x4F):\n  - if the stat is 0 or 6, the field\
+  \ is set to 6\n  - else a \"random pick\" mask is chosen: mask = 7 when the stat is 9 or 0x23, else mask = 1\n\
+  \    and (GetPositiveSignedRNG() & mask) == 0 forces the field to 6; otherwise the raw stat\n    value is kept\
+  \ (or 6 only when the random bit was zero). The mask of 7 only matters if the\n    result is then compared with\
+  \ 0; given the visible code, 7 vs 1 has no observable effect\n    here beyond possibly never being 0, which is\
+  \ curious.\n\nAll other AI attack-vars fields (Unk_02, Unk_03, Unk_04, AttackBoost at +0x06, Unk_0a at +0x0A,\n\
+  Unk_05 at +0x05) are cleared to 0.\n\nThe function returns 0x16 (in r0, sets NZ).\n\nQuirks:\n  - The pushed r0\
+  \ between the Attack+1 read and the emotion check looks like a stub for a\n    possible future damage modifier,\
+  \ but it has no observable effect today.\n  - The \"0x16\" return value is consistent with other AI attack builders\
+  \ and is likely an\n    attack-id or completion sentinel consumed by the caller.\n  - r4 is pushed/popped around\
+  \ the function only for alignment with the tail; it is also\n    used as a temporary for the unk_0c computation.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): AI attack-damage calculation for the Buster-bug-style\
+  \ charge shot: fills an AI attack-vars struct with damage derived from Attack (+1 if the user is a beast transformation),\
+  \ a randomized counter field, and zeroes the rest, then returns 0x16.\n\nRead from the code, not shown by the\
+  \ recorded calls tested on 2026-12-25: this is the Buster-bug charge shot; the AttackBoost2 value is the stat\
+  \ 0x4F or, by random roll, 6 when the stat is not 0 or 6.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -38,16 +36,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c
-    busterBugChargeShotDamageCalcHappensHere_8011A7E
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c busterBugChargeShotDamageCalcHappensHere_8011A7E
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function busterBugChargeShotDamageCalcHappensHere_8011A7E
 
     ./wf verify --function busterBugChargeShotDamageCalcHappensHere_8011A7E --snapshots build-snapshots'
-  result: 'captured calls: 19 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-000854-verify-5)'
+  result: 'captured calls: 19 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-000854-verify-5)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -68,19 +65,17 @@ evidence:
   reproduce: grep -l '^08011a7e ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check busterBugChargeShotDamageCalcHappensHere_8011A7E
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r8 1; scn_bl_tom 8; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1
   predictions:
   - when: result(callPossiblyGetBattleEmotion_8015B54, 0) != 5
-    then: after(AIAttackVars(r7).Damage) == (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0)
-      + 1) * 10
+    then: after(AIAttackVars(r7).Damage) == (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) + 1) * 10
     round: 2
   - when: result(callPossiblyGetBattleEmotion_8015B54, 0) == 5
     then: after(AIAttackVars(r7).Damage) == 10
@@ -93,9 +88,9 @@ evidence:
     then: after(u32(r7 + 12)) == 6
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).HitElementFlags) == 0 and after(AIAttackVars(r7).AttackVariant) == 0
-      and after(AIAttackVars(r7).ChargeReadyFlag) == 0 and after(AIAttackVars(r7).AttackBoost) == 0 and
-      after(AIAttackVars(r7).ExtraDamage) == 0 and after(AIAttackVars(r7).ChipUseDelay) == 0
+    then: after(AIAttackVars(r7).HitElementFlags) == 0 and after(AIAttackVars(r7).AttackVariant) == 0 and after(AIAttackVars(r7).ChargeReadyFlag)
+      == 0 and after(AIAttackVars(r7).AttackBoost) == 0 and after(AIAttackVars(r7).ExtraDamage) == 0 and after(AIAttackVars(r7).ChipUseDelay)
+      == 0
     round: 2
   - when: '1'
     then: out(r0) == 0x16
@@ -106,25 +101,28 @@ changes:
   where: recomp df6be1f
   tool: tools/wf convert (minimax/MiniMax-M3)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm00_2.c after review against the assembly (the lifted
-    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that
-    differs from the original: (1) Damage when emotion == 5. Asm: `add r0,#1; push {r0}; ...; cmp r0,#5;
-    pop {r0}; bne loc_8011A98; mov r0,#1` and then `mul r0, #10`, so emotion 5 gives Damage = 10, and
-    otherwise (Attack+1)*10. C: `damage_multiplier = (... == 5) ? 2 : 1; ST16(..., attack_plus_one * damage_multiplier
-    * 10)`, so emotion 5 gives (Attack+1)*20. Example: Attack = 3, emotion 5: original 10, C 80. (2) Unk_0c
-    on the RN...'
+  what: 'readable C taken out of cport/src/game/asm00_2.c after review against the assembly (the lifted original
+    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
+    (1) Damage when emotion == 5. Asm: `add r0,#1; push {r0}; ...; cmp r0,#5; pop {r0}; bne loc_8011A98; mov r0,#1`
+    and then `mul r0, #10`, so emotion 5 gives Damage = 10, and otherwise (Attack+1)*10. C: `damage_multiplier =
+    (... == 5) ? 2 : 1; ST16(..., attack_plus_one * damage_multiplier * 10)`, so emotion 5 gives (Attack+1)*20.
+    Example: Attack = 3, emotion 5: original 10, C 80. (2) Unk_0c on the RN...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 27d1cdb8
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-damage calculation for the Buster-bug-style charge shot: fills an AI attack-vars
-    struct with damage derived from Attack (+1 if the user is a beast transformation), a randomized counter
-    field, and zeroes the rest, then returns 0x16.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-damage calculation for the Buster-bug-style charge shot: fills an AI attack-vars struct with
+    damage derived from Attack (+1 if the user is a beast transformation), a randomized counter field, and zeroes
+    the rest, then returns 0x16.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 coverage:
 - battles1
 - battles2
@@ -136,12 +134,12 @@ coverage:
 - story6
 - story7
 open_questions:
-- What oAIAttackVars_Unk_0c actually represents (hit count? number of hits? frames of charge?) and whether
-  the mask-7 branches (stat == 9 or 0x23) have a hidden effect that the lowered C does not capture.
-- The role of the oNaviStats_Unk_4f stat ("0x4F") - this seems to be a per-navi "hidden" stat not part
-  of the standard Attack/Defense/Rapid/etc. set.
-- Whether 0x16 in r0 is an attack-id or a status sentinel for the caller (other AI damage helpers in the
-  file likely share this convention).
+- What oAIAttackVars_Unk_0c actually represents (hit count? number of hits? frames of charge?) and whether the mask-7
+  branches (stat == 9 or 0x23) have a hidden effect that the lowered C does not capture.
+- The role of the oNaviStats_Unk_4f stat ("0x4F") - this seems to be a per-navi "hidden" stat not part of the standard
+  Attack/Defense/Rapid/etc. set.
+- Whether 0x16 in r0 is an attack-id or a status sentinel for the caller (other AI damage helpers in the file likely
+  share this convention).
 - Why r10 is in the input contract for callers but unused in this function body.
 sources:
 - tools/wf run convert-20261011-000854
@@ -171,8 +169,8 @@ signature:
   - 'r5: captures: 19 calls, struct eT1BattleObject0'
   - 'r7: captures: 19 calls, field eAIData0+0xa0'
   - 'result: captures at exit: r0 int 0x16'
-  - 'model minimax/MiniMax-M3: r4 is only used as a callee-saved scratch and is not in the upper bound,
-    so nothing to drop.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: r4 is only used as a callee-saved scratch and is not in the upper bound, so nothing
+    to drop.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

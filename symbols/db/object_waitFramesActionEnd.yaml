@@ -2,52 +2,49 @@ name: object_waitFramesActionEnd
 address: '0x080D7382'
 kind: function
 status: confirmed
-summary: 'Battle-object action step that waits Param2 frames and then ends the action: on first entry
-  it sets CurAnim to 1, enables the shadow and loads Param2 into Timer. Every call counts Timer down,
-  and when it goes below zero CurAction becomes 8 and CurPhase and PhaseInitialized are cleared.'
+summary: 'Battle-object action step that waits Param2 frames and then ends the action: on first entry it sets CurAnim
+  to 1, enables the shadow and loads Param2 into Timer. Every call counts Timer down, and when it goes below zero
+  CurAction becomes 8 and CurPhase and PhaseInitialized are cleared.'
 interface: (r5 = battle object) -> updates oBattleObject_Timer/CurAction/CurPhase; returns void
-details: 'On first entry (PhaseInitialized == 0) it sets CurAnim to 1, calls sprite_hasShadow to enable
-  the object''s shadow, copies Param2 into Timer as a frame countdown, and sets PhaseInitialized = 4.
-  On every call it decrements Timer; while it is still >= 0 it just returns. Once the countdown expires
-  it sets CurAction = 8 and clears CurPhaseAndPhaseInitialized, handing control back to the object''s
-  action dispatcher, so this is the ''linger for N frames then finish'' step of some battle object''s
-  script.
+details: 'On first entry (PhaseInitialized == 0) it sets CurAnim to 1, calls sprite_hasShadow to enable the object''s
+  shadow, copies Param2 into Timer as a frame countdown, and sets PhaseInitialized = 4. On every call it decrements
+  Timer; while it is still >= 0 it just returns. Once the countdown expires it sets CurAction = 8 and clears CurPhaseAndPhaseInitialized,
+  handing control back to the object''s action dispatcher, so this is the ''linger for N frames then finish'' step
+  of some battle object''s script.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object action step: on first entry
-  sets CurAnim=1 with shadow, loads Param2 as a frame countdown into Timer, then on expiry sets CurAction=8
-  and clears CurPhaseAndPhaseInitialized to end the action.
+  The summary before the check on recorded calls (2026-12-25): Battle-object action step: on first entry sets CurAnim=1
+  with shadow, loads Param2 as a frame countdown into Timer, then on expiry sets CurAction=8 and clears CurPhaseAndPhaseInitialized
+  to end the action.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bne: one-time init block writes CurAnim=1, Param2->Timer,
-    PhaseInitialized=4; bl sprite_hasShadow in the init block turns on the object''s shadow for the wait;
-    ldrh/sub #1/strh on oBattleObject_Timer with bge: plain frame countdown; mov r0,#8; strb [r5,#oBattleObject_CurAction]
-    plus zeroing CurPhase: countdown end terminates the action; Uses only oBattleObject_* fields, no other
-    state: it is a per-object state-machine step'
+    PhaseInitialized=4; bl sprite_hasShadow in the init block turns on the object''s shadow for the wait; ldrh/sub
+    #1/strh on oBattleObject_Timer with bge: plain frame countdown; mov r0,#8; strb [r5,#oBattleObject_CurAction]
+    plus zeroing CurPhase: countdown end terminates the action; Uses only oBattleObject_* fields, no other state:
+    it is a per-object state-machine step'
   refs:
   - bn6f/asm/asm31.s:68455
   - 0x08002E3C sprite_hasShadow
   reproduce: python3 tools/asmcat.py 0x080D7382
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposal correctly describes the control flow (init sets CurAnim=1, calls sprite_hasShadow,
-    copies Param2 to Timer, PhaseInitialized=4; then decrements Timer; on expiry sets CurAction=8 and
-    clears CurPhaseAndPhaseInitialized). However, the name ''object_waitTimerPhase'' is misleading — there
-    is no need for an ''Timer'' prefix; a more idiomatic name reflecting ''wait some frames then finish
-    this action'' is better.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposal
+    correctly describes the control flow (init sets CurAnim=1, calls sprite_hasShadow, copies Param2 to Timer, PhaseInitialized=4;
+    then decrements Timer; on expiry sets CurAction=8 and clears CurPhaseAndPhaseInitialized). However, the name
+    ''object_waitTimerPhase'' is misleading — there is no need for an ''Timer'' prefix; a more idiomatic name reflecting
+    ''wait some frames then finish this action'' is better.; run wf investigate investigate-20261019-022109; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_waitFramesActionEnd
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 11 12 22
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
@@ -56,8 +53,7 @@ evidence:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
-      < 0x8000
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -73,13 +69,12 @@ evidence:
     then: after(BattleObject(r5).PhaseInitialized) == 4
     round: 2
 open_questions:
-- Which battle object type uses this handler (unknown caller/handler table) and what CurAction 8 means
-  for it
+- Which battle object type uses this handler (unknown caller/handler table) and what CurAction 8 means for it
 - Whether Param2 has a specific gameplay meaning (lifetime?) for this object
-- The proposal correctly describes the control flow (init sets CurAnim=1, calls sprite_hasShadow, copies
-  Param2 to Timer, PhaseInitialized=4; then decrements Timer; on expiry sets CurAction=8 and clears CurPhaseAndPhaseInitialized).
-  However, the name 'object_waitTimerPhase' is misleading — there is no need for an 'Timer' prefix; a
-  more idiomatic name reflecting 'wait some frames then finish this action' is better.
+- The proposal correctly describes the control flow (init sets CurAnim=1, calls sprite_hasShadow, copies Param2
+  to Timer, PhaseInitialized=4; then decrements Timer; on expiry sets CurAction=8 and clears CurPhaseAndPhaseInitialized).
+  However, the name 'object_waitTimerPhase' is misleading — there is no need for an 'Timer' prefix; a more idiomatic
+  name reflecting 'wait some frames then finish this action' is better.
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -92,11 +87,14 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object action step: on first entry sets CurAnim=1 with shadow, loads Param2 as
-    a frame countdown into Timer, then on expiry sets CurAction=8 and clears CurPhaseAndPhaseInitialized
-    to end the action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object action step: on first entry sets CurAnim=1 with shadow, loads Param2 as a frame countdown
+    into Timer, then on expiry sets CurAction=8 and clears CurPhaseAndPhaseInitialized to end the action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7382

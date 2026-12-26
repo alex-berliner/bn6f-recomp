@@ -3,54 +3,50 @@ address: '0x080BF97C'
 kind: function
 status: confirmed
 summary: 'Battle object phase handler: on first entry it starts animation 4, calls battle_resetObjectPhaseCounter_80B8E58
-  on the word at object offset 0x60 and sets a 3-frame timer, counting down from that same call. When
-  the timer expires it clears object flag 0x02, sets CurAction to 12 and resets CurPhase and PhaseInitialized.'
-interface: (r0 = ???, r5 = battle object pointer) -> r0 = 0; called as an object update/phase step, return
-  value likely unused
-details: 'Standard two-stage phase handler keyed on oBattleObject_PhaseInitialized: on first entry it
-  sets oBattleObject_CurAnim = 4, calls sub_80B8E58 on the object''s oBattleObject_ExtraVars, loads oBattleObject_Timer
-  = 3, and marks the phase initialized. On every subsequent call it decrements oBattleObject_Timer; once
-  it reaches 0 it clears bit 1 of oObjectHeader_Flags (likely an ''active/busy'' or animation-hold flag),
-  sets oBattleObject_CurAction = 12, and zeroes the combined CurPhaseAndPhaseInitialized field so the
-  object''s action state machine advances. No callers are known, so which object/animation this belongs
-  to is unidentified.
+  on the word at object offset 0x60 and sets a 3-frame timer, counting down from that same call. When the timer
+  expires it clears object flag 0x02, sets CurAction to 12 and resets CurPhase and PhaseInitialized.'
+interface: (r0 = ???, r5 = battle object pointer) -> r0 = 0; called as an object update/phase step, return value
+  likely unused
+details: 'Standard two-stage phase handler keyed on oBattleObject_PhaseInitialized: on first entry it sets oBattleObject_CurAnim
+  = 4, calls sub_80B8E58 on the object''s oBattleObject_ExtraVars, loads oBattleObject_Timer = 3, and marks the
+  phase initialized. On every subsequent call it decrements oBattleObject_Timer; once it reaches 0 it clears bit
+  1 of oObjectHeader_Flags (likely an ''active/busy'' or animation-hold flag), sets oBattleObject_CurAction = 12,
+  and zeroes the combined CurPhaseAndPhaseInitialized field so the object''s action state machine advances. No callers
+  are known, so which object/animation this belongs to is unidentified.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle object phase handler: on first entry
-  starts animation 4 and a 3-frame timer, then clears an object flag and transitions CurAction to 12 when
-  the timer expires.
+  The summary before the check on recorded calls (2026-12-25): Battle object phase handler: on first entry starts
+  animation 4 and a 3-frame timer, then clears an object flag and transitions CurAction to 12 when the timer expires.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst/bne guards a first-entry block setting CurAnim=4
-    and Timer=3; ldr r0,[r5,#oBattleObject_ExtraVars]; bl sub_80B8E58 passes the object''s extra-var pointer
-    to an unknown helper; after Timer expiry: bic bit 2 of oObjectHeader_Flags then strb, clearing an
-    object status flag; mov r0,#0xc; strb r0,[r5,#oBattleObject_CurAction] with phase reset advances the
-    action state machine to action 12; structure: no callers known, callee sub_80B8E58 is itself undocumented'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst/bne guards a first-entry block setting CurAnim=4 and
+    Timer=3; ldr r0,[r5,#oBattleObject_ExtraVars]; bl sub_80B8E58 passes the object''s extra-var pointer to an unknown
+    helper; after Timer expiry: bic bit 2 of oObjectHeader_Flags then strb, clearing an object status flag; mov
+    r0,#0xc; strb r0,[r5,#oBattleObject_CurAction] with phase reset advances the action state machine to action
+    12; structure: no callers known, callee sub_80B8E58 is itself undocumented'
   refs:
   - bn6f/asm/asm31.s:16759
   - 0x080B8E58 sub_80B8E58
   reproduce: python3 tools/asmcat.py 0x080BF97C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the described first-time init (CurAnim=4, call sub_80B8E58 on ExtraVars, Timer=3,
-    mark PhaseInitialized=4) and the post-timer cleanup (clear bit 1 of oObjectHeader_Flags, set CurAction=0xC,
-    zero CurPhaseAndPhaseInitialized). However the proposed name ''battle_objectAnim4Phase'' encodes the
-    literal CurAnim value 4 and a digit run, which the naming rules forbid; a name like battle_objectAnimPhase
-    or battle_objectAdvancePhase is more appropriate.; run wf investigate investigate-20261019-055111;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the described first-time init (CurAnim=4, call sub_80B8E58 on ExtraVars, Timer=3, mark PhaseInitialized=4)
+    and the post-timer cleanup (clear bit 1 of oObjectHeader_Flags, set CurAction=0xC, zero CurPhaseAndPhaseInitialized).
+    However the proposed name ''battle_objectAnim4Phase'' encodes the literal CurAnim value 4 and a digit run, which
+    the naming rules forbid; a name like battle_objectAnimPhase or battle_objectAdvancePhase is more appropriate.;
+    run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectAnimPhase
-  result: 8 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3; scn_w4b_r9_c111 1 2 3
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
@@ -82,11 +78,10 @@ open_questions:
 - which battle object uses this handler (no call sites found)
 - what animation 4 depicts for this object and what sub_80B8E58 does with ExtraVars
 - the exact meaning of oObjectHeader_Flags bit 1 and of CurAction 12
-- The code matches the described first-time init (CurAnim=4, call sub_80B8E58 on ExtraVars, Timer=3, mark
-  PhaseInitialized=4) and the post-timer cleanup (clear bit 1 of oObjectHeader_Flags, set CurAction=0xC,
-  zero CurPhaseAndPhaseInitialized). However the proposed name 'battle_objectAnim4Phase' encodes the literal
-  CurAnim value 4 and a digit run, which the naming rules forbid; a name like battle_objectAnimPhase or
-  battle_objectAdvancePhase is more appropriate.
+- The code matches the described first-time init (CurAnim=4, call sub_80B8E58 on ExtraVars, Timer=3, mark PhaseInitialized=4)
+  and the post-timer cleanup (clear bit 1 of oObjectHeader_Flags, set CurAction=0xC, zero CurPhaseAndPhaseInitialized).
+  However the proposed name 'battle_objectAnim4Phase' encodes the literal CurAnim value 4 and a digit run, which
+  the naming rules forbid; a name like battle_objectAnimPhase or battle_objectAdvancePhase is more appropriate.
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -99,10 +94,14 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object phase handler: on first entry starts animation 4 and a 3-frame timer, then
-    clears an object flag and transitions CurAction to 12 when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object phase handler: on first entry starts animation 4 and a 3-frame timer, then clears an object
+    flag and transitions CurAction to 12 when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF97C

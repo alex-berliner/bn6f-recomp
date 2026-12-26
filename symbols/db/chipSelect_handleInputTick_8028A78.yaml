@@ -2,70 +2,66 @@ name: chipSelect_handleInputTick_8028A78
 address: '0x08028A78'
 kind: function
 status: confirmed
-summary: 'Proposed name: chipSelect_handleInputTick_8028A78. Runs one frame of input for the custom screen''s
-  Cross selection list: until a Cross has been chosen, Up and Down move SelectedColumn with wraparound
-  and A picks a Cross. B (unless a tutorial check blocks it) goes back to chip selection, and R shows
-  the highlighted Cross''s description.'
+summary: 'Proposed name: chipSelect_handleInputTick_8028A78. Runs one frame of input for the custom screen''s Cross
+  selection list: until a Cross has been chosen, Up and Down move SelectedColumn with wraparound and A picks a Cross.
+  B (unless a tutorial check blocks it) goes back to chip selection, and R shows the highlighted Cross''s description.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: chipSelect_handleInputTick_8028A78.
-  Runs one frame of chip select menu input: moves the cursor, chooses a chip, runs the tutorial check
-  on B, cancels, and shows a chip description script.
+  Runs one frame of chip select menu input: moves the cursor, chooses a chip, runs the tutorial check on B, cancels,
+  and shows a chip description script.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_8028A78(' -- cport/src/game
   result: 8c9631ed
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Held buttons 0x40 and 0x80 move the cursor index at offset 0x1B with wraparound, and a sound
-    plays when the list has more than one entry. Pressed button 0x1 calls custMenu_80298F4 and then marks
-    the chip at cursor index as chosen, setting the select sound. A repeat choice plays the can't-jack-in
-    sound.
+  detail: Held buttons 0x40 and 0x80 move the cursor index at offset 0x1B with wraparound, and a sound plays when
+    the list has more than one entry. Pressed button 0x1 calls custMenu_80298F4 and then marks the chip at cursor
+    index as chosen, setting the select sound. A repeat choice plays the can't-jack-in sound.
   refs:
   - cport/src/game/asm03_0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Pressed button 0x2 calls the tutorial check and returns to the main state 0x50 only if it passes.
-    Pressed button 0x8 sets state 0x0A and plays the cursor sound. Pressed button 0x100 looks up the active
-    chip location, runs a chatbox script for the chip description, and sets state 0x58.
+  detail: Pressed button 0x2 calls the tutorial check and returns to the main state 0x50 only if it passes. Pressed
+    button 0x8 sets state 0x0A and plays the cursor sound. Pressed button 0x100 looks up the active chip location,
+    runs a chatbox script for the chip description, and sets state 0x58.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_802794A, and the callees are chip-menu helpers (active chip lookup,
-    chatbox script, tutorial text), so this is the per-frame input handler for the chip select screen.
+  detail: The only listed caller is sub_802794A, and the callees are chip-menu helpers (active chip lookup, chatbox
+    script, tutorial text), so this is the per-frame input handler for the chip select screen.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028A78|chipSelect_handleInputTick_8028A78'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028A78|chipSelect_handleInputTick_8028A78' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chipSelect_handleInputTick_8028A78
-  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 2; beastsp_r2b 5 118 248; beastsp_r3 134; beastsp_r6 1 16 74 133 167 1296; scn_r4_boss2
-    62; scn_r4_boss3 304; scn_r4_boss4 68 526 670 685; scn_w4b_bxa_dustf3 1 38 85; scn_x_r11_2 233 282
+  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2; beastsp_r2b 5 118 248; beastsp_r3 134; beastsp_r6 1 16 74 133 167 1296; scn_r4_boss2 62;
+    scn_r4_boss3 304; scn_r4_boss4 68 526 670 685; scn_w4b_bxa_dustf3 1 38 85; scn_x_r11_2 233 282
   predictions:
   - when: S20364C0.CrossChosen == 0 and (u16(r7+4) & 0x40) != 0
-    then: after(S20364C0.SelectedColumn) == (S20364C0.SelectedColumn - 1 if S20364C0.SelectedColumn >
-      0 else (S20364C0.CrossChoiceCount - 1) & 0xFF) and calls(PlaySoundEffect) == (S20364C0.CrossChoiceCount
-      > 1)
+    then: after(S20364C0.SelectedColumn) == (S20364C0.SelectedColumn - 1 if S20364C0.SelectedColumn > 0 else (S20364C0.CrossChoiceCount
+      - 1) & 0xFF) and calls(PlaySoundEffect) == (S20364C0.CrossChoiceCount > 1)
     round: 3
   - when: S20364C0.CrossChosen == 0 and (u16(r7+4) & 0xC0) == 0x80
-    then: after(S20364C0.SelectedColumn) == (S20364C0.SelectedColumn + 1 if S20364C0.SelectedColumn +
-      1 <= S20364C0.CrossChoiceCount - 1 else 0) and calls(PlaySoundEffect) == (S20364C0.CrossChoiceCount
-      > 1)
+    then: after(S20364C0.SelectedColumn) == (S20364C0.SelectedColumn + 1 if S20364C0.SelectedColumn + 1 <= S20364C0.CrossChoiceCount
+      - 1 else 0) and calls(PlaySoundEffect) == (S20364C0.CrossChoiceCount > 1)
     round: 3
   - when: S20364C0.CrossChosen != 0
     then: unchanged(S20364C0.SelectedColumn, S20364C0.CrossChosen)
@@ -74,10 +70,10 @@ evidence:
       0) == 0 and u8(r5 + 0x55 + S20364C0.SelectedColumn) != 1
     then: after(S20364C0.CrossChosen) == 1 and after(u8(r5 + 0x55 + S20364C0.SelectedColumn)) == 1
     round: 3
-  - when: (S20364C0.CrossChosen != 0 or ((u16(r7+4) & 0xC0) == 0 and (u16(r7+2) & 1) == 0)) and (u16(r7+2)
-      & 2) != 0
-    then: calls(battleTutorial_first_checkTextStep_8029B1C) == 1 and after(S20364C0.CustMenuState) ==
-      (0x50 if result(battleTutorial_first_checkTextStep_8029B1C, 0) == 0 else S20364C0.CustMenuState)
+  - when: (S20364C0.CrossChosen != 0 or ((u16(r7+4) & 0xC0) == 0 and (u16(r7+2) & 1) == 0)) and (u16(r7+2) & 2)
+      != 0
+    then: calls(battleTutorial_first_checkTextStep_8029B1C) == 1 and after(S20364C0.CustMenuState) == (0x50 if result(battleTutorial_first_checkTextStep_8029B1C,
+      0) == 0 else S20364C0.CustMenuState)
     round: 3
   - when: (u16(r7+4) & 0xC0) == 0 and (u16(r7+2) & 0xF) == 0 and (u16(r7+2) & 0x100) != 0
     then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 1) == u8(r5 + 0x50 + S20364C0.SelectedColumn)
@@ -85,8 +81,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm03_0.c
 open_questions:
-- The exact menu screen identity of sub_802794A is not in the context, so the chip select label rests
-  on the callees and sound names.
+- The exact menu screen identity of sub_802794A is not in the context, so the chip select label rests on the callees
+  and sound names.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -99,11 +95,14 @@ changes:
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chipSelect_handleInputTick_8028A78. Runs one frame of chip select menu
-    input: moves the cursor, chooses a chip, runs the tutorial check on B, cancels, and shows a chip description
-    script.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chipSelect_handleInputTick_8028A78. Runs one frame of chip select menu input: moves the
+    cursor, chooses a chip, runs the tutorial check on B, cancels, and shows a chip description script.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8028A78

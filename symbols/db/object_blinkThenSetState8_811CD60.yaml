@@ -1,0 +1,75 @@
+name: object_blinkThenSetState8_811CD60
+address: '0x0811CD60'
+kind: function
+status: probable
+summary: 'Proposed name: object_blinkThenSetState8_811CD60. Timed blink: while r5 byte +9 is 0, a nonzero
+  byte at +0xC is copied to the timer at +0x12 and +9 is set to 1; later calls flip bit 0x02 of r5 byte
+  +0 when timer bit 1 is clear, count the timer down, and at zero set byte +8 to 8.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is one of the 14 state handlers that object_runStateHandler dispatches to by the byte at
+    [r5,#4], so it is a per-object state step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CD60|object_flashToggleStep_811CD60'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the mode byte at [r5,#9] is zero, it copies the countdown from [r5,#0xc] into a counter
+    at [r5,#0x12] and sets the mode to 1. In mode 1 it XORs bit 1 of [r5] each call, decrements the counter,
+    and when the counter hits zero it sets [r5,#8] to 8, which looks like a state change.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If [r5,#9] is 0, a nonzero [r5,#0xc] is stored to [r5,#0x12] and [r5,#9] is set to 1. A zero
+    value returns with no write. r2 is 2 when timer & 2 is 0, else 0. It is XORed into [r5]. The timer
+    is then decremented, and at zero 8 is stored to [r5,#8]. sub_811CC74 uses [r5,#8] as its table offset,
+    where 8 selects sub_811D2E0. sub_811CC26 works on bit 0x02 of [r5], named visible in its readable
+    C.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The first path tests [r5,#9], loads [r5,#0xc], stores it at [r5,#0x12] and writes 1 to [r5,#9].
+    A zero duration returns without changes.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CD60' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: r2 stays 2 only when timer bit 1 is clear, and it is XORed into [r5]. The timer is then decremented,
+    and 8 is stored at [r5,#8] when it reaches zero.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+open_questions:
+- The context does not show who writes the duration at +0xC.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_811CD60 -> object_blinkThenSetState8_811CD60
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs a short timed flash: on first call
+  it loads a frame count, then each call flips a visibility-style flag bit and counts down, moving the
+  object to its next state when the count ends.'
+previous_names:
+- sub_811CD60

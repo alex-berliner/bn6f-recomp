@@ -2,49 +2,47 @@ name: battle_objectWaitPhase
 address: '0x080D2750'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler that makes the object wait: on its first frame it sets PhaseInitialized
-  to 4 and loads Timer with a duration chosen by Param1. Each later frame it counts Timer down, and when
-  it expires it sets CurAction to 8 and clears PhaseInitialized so the next action starts fresh.'
+summary: 'Battle-object phase handler that makes the object wait: on its first frame it sets PhaseInitialized to
+  4 and loads Timer with a duration chosen by Param1. Each later frame it counts Timer down, and when it expires
+  it sets CurAction to 8 and clears PhaseInitialized so the next action starts fresh.'
 interface: (r5 = battle object ptr) -> none; on expiry sets oBattleObject_CurAction = 8 and clears oBattleObject_PhaseInitialized
-details: 'On first invocation (oBattleObject_PhaseInitialized == 0) it marks the phase initialized with
-  state 4, reads oBattleObject_Param1 as an index into the 4-byte table dword_80D277C {0x12,0x12,0x18,0x18},
-  and stores the fetched byte into oBattleObject_Timer as the wait length. On subsequent invocations it
-  decrements the Timer; once it reaches zero it sets oBattleObject_CurAction = 8 (move to the next action)
-  and clears PhaseInitialized so the phase can restart. No other structures or globals are touched; r0-r1
-  only.
+details: 'On first invocation (oBattleObject_PhaseInitialized == 0) it marks the phase initialized with state 4,
+  reads oBattleObject_Param1 as an index into the 4-byte table dword_80D277C {0x12,0x12,0x18,0x18}, and stores the
+  fetched byte into oBattleObject_Timer as the wait length. On subsequent invocations it decrements the Timer; once
+  it reaches zero it sets oBattleObject_CurAction = 8 (move to the next action) and clears PhaseInitialized so the
+  phase can restart. No other structures or globals are touched; r0-r1 only.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that waits
-  a table-driven number of frames, then advances the object to CurAction 8.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that waits a table-driven
+  number of frames, then advances the object to CurAction 8.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 24 for 0 or 1, 18 for 2 or
-  3 (only one first-frame call, so only one of these cases was exercised).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 24 for 0 or 1, 18 for 2 or 3 (only one
+  first-frame call, so only one of these cases was exercised).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub_80D2750 init: ldrb r0,[r5,#Param1]; ldr r1,off_80D2778; ldrb r0,[r1,r0]; strh r0,[r5,#Timer]
-    — Param1 selects wait length from dword_80D277C; sub_80D2750 loop: ldrh r0,[r5,#Timer]; sub r0,#1;
-    strh r0,...; bgt return — frame countdown; sub_80D2750 expiry: mov r0,#8; strb r0,[r5,#CurAction]
-    and PhaseInitialized=0 — signal next action on timeout; dword_80D277C = 0x12121818 — four possible
-    wait durations (18 or 24 frames)'
+  detail: 'sub_80D2750 init: ldrb r0,[r5,#Param1]; ldr r1,off_80D2778; ldrb r0,[r1,r0]; strh r0,[r5,#Timer] — Param1
+    selects wait length from dword_80D277C; sub_80D2750 loop: ldrh r0,[r5,#Timer]; sub r0,#1; strh r0,...; bgt return
+    — frame countdown; sub_80D2750 expiry: mov r0,#8; strb r0,[r5,#CurAction] and PhaseInitialized=0 — signal next
+    action on timeout; dword_80D277C = 0x12121818 — four possible wait durations (18 or 24 frames)'
   refs:
   - bn6f/asm/asm31.s:58500
   reproduce: python3 tools/asmcat.py 0x080D2750
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectWaitPhase
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r3 2 3 20 38; beastsp_r4 1 2 3 19
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
@@ -77,10 +75,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase handler that waits a table-driven number of frames, then advances
-    the object to CurAction 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase handler that waits a table-driven number of frames, then advances the object to CurAction
+    8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D2750

@@ -2,60 +2,57 @@ name: object_updateProjectileFrame
 address: '0x080D4BC0'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a projectile-like battle object: removes its collision data and spawns any
-  hit effect, then, while the battle goes on and its flag test (object_testFlagMask) stays clear, calls
-  sub_80D4C3A and refreshes its coordinates, collision panels and collision data. When the flag test trips,
-  it clears the collision region and switches the object to the destroy state.'
+summary: 'Per-frame update of a projectile-like battle object: removes its collision data and spawns any hit effect,
+  then, while the battle goes on and its flag test (object_testFlagMask) stays clear, calls sub_80D4C3A and refreshes
+  its coordinates, collision panels and collision data. When the flag test trips, it clears the collision region
+  and switches the object to the destroy state.'
 interface: '(r5 = battle object) -> r0 = destroyed (side effects: object state field); flags from tst'
-details: 'Runs for the object in r5 (registers are expected set up by the caller). It first tears down
-  the object''s collision data via object_removeCollisionData and spawns the jittered hit-effect object
-  for the last collision via object_spawnCollisionEffect. If the battle is over (battle_isBattleOver)
-  or sub_80D4C6C reports some end condition (likely lifetime expired/off-field, since its result ORs into
-  the destroy path), it clears the collision region byte and stores CUR_STATE_DESTROY into the object''s
-  combined state/phase field. Otherwise it calls sub_80D4C3A (likely advancing the object along its trajectory),
-  recomputes pixel coordinates from panel coords (object_setCoordinatesFromPanels), updates its collision
-  panel set, and refreshes per-frame collision state (object_presentCollisionData). Effectively a ''collided
-  projectile tick'': pop the collision, show the impact, then continue flying or die.
+details: 'Runs for the object in r5 (registers are expected set up by the caller). It first tears down the object''s
+  collision data via object_removeCollisionData and spawns the jittered hit-effect object for the last collision
+  via object_spawnCollisionEffect. If the battle is over (battle_isBattleOver) or sub_80D4C6C reports some end condition
+  (likely lifetime expired/off-field, since its result ORs into the destroy path), it clears the collision region
+  byte and stores CUR_STATE_DESTROY into the object''s combined state/phase field. Otherwise it calls sub_80D4C3A
+  (likely advancing the object along its trajectory), recomputes pixel coordinates from panel coords (object_setCoordinatesFromPanels),
+  updates its collision panel set, and refreshes per-frame collision state (object_presentCollisionData). Effectively
+  a ''collided projectile tick'': pop the collision, show the impact, then continue flying or die.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
-  has just collided: spawns its hit effect, then either destroys it or advances it one step (move + collision
-  refresh).
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that has just
+  collided: spawns its hit effect, then either destroys it or advances it one step (move + collision refresh).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves it one step (only the
-  call to sub_80D4C3A is tested, not what it moves).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves it one step (only the call to
+  sub_80D4C3A is tested, not what it moves).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_removeCollisionData / object_spawnCollisionEffect back-to-back at entry = resolve
-    a just-ended collision and show its effect; battle_isBattleOver + tst/bne joins sub_80D4C6C''s result
-    into the destroy branch at loc_80D4BEC; Destroy branch does object_clearCollisionRegion then str CUR_STATE_DESTROY,[r5,oBattleObject_...];
-    Non-destroy path chains sub_80D4C3A -> object_setCoordinatesFromPanels -> object_updateCollisionPanels
-    -> object_presentCollisionData, the standard moving-object per-frame sequence; Recorded route: battlesweep;
-    only battle-object routines (object_*/battle_*) are called'
+  detail: 'bl object_removeCollisionData / object_spawnCollisionEffect back-to-back at entry = resolve a just-ended
+    collision and show its effect; battle_isBattleOver + tst/bne joins sub_80D4C6C''s result into the destroy branch
+    at loc_80D4BEC; Destroy branch does object_clearCollisionRegion then str CUR_STATE_DESTROY,[r5,oBattleObject_...];
+    Non-destroy path chains sub_80D4C3A -> object_setCoordinatesFromPanels -> object_updateCollisionPanels -> object_presentCollisionData,
+    the standard moving-object per-frame sequence; Recorded route: battlesweep; only battle-object routines (object_*/battle_*)
+    are called'
   refs:
   - bn6f/asm/asm31.s:61909
   - 0x0800A18E battle_isBattleOver
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A018 object_presentCollisionData
   reproduce: python3 tools/asmcat.py 0x080D4BC0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updateProjectileFrame
-  result: 5 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 142 179; scn_n_r11_ai5 1 119; scn_n_r11_aib 6 7; scn_w4b_r9_c121 1; scn_w4b_r9_c122
-    1 2 14
+  result: 5 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 142 179; scn_n_r11_ai5 1 119; scn_n_r11_aib 6 7; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1 2 14
   predictions:
   - when: result(battle_isBattleOver, 0) == 0 and result(object_testFlagMask, 0) == 0
     then: calls(sub_80D4C3A) == 1 and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
@@ -77,11 +74,10 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What sub_80D4C6C checks (lifetime, off-field, tile reached?) — that would pin down the exact object
-  kind
+- What sub_80D4C6C checks (lifetime, off-field, tile reached?) — that would pin down the exact object kind
 - 'What sub_80D4C3A does (assumed: advance position along trajectory)'
-- Which callers use this and for which objects (no callers recorded), so the 'projectile' wording is inferred
-  from the move+collision pattern
+- Which callers use this and for which objects (no callers recorded), so the 'projectile' wording is inferred from
+  the move+collision pattern
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -94,10 +90,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that has just collided: spawns its hit effect, then
-    either destroys it or advances it one step (move + collision refresh).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that has just collided: spawns its hit effect, then either destroys
+    it or advances it one step (move + collision refresh).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D4BC0

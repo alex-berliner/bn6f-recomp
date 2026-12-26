@@ -2,50 +2,47 @@ name: somethingWriteChipParams_80126E4
 address: '0x080126E4'
 kind: function
 status: confirmed
-summary: Loads the chip with the ID in r0 into the attack variables at r7 (chip ID, damage from the chip
-  effect dispatcher, hit flags, attack variant, use delay and other parameters). It then records one use
-  of the chip for the attacker's side and returns byte +0xB of the chip data.
-details: 'The summary before the check on recorded calls (2026-12-25): Copies a battle chip''s stats into
-  the attacker''s attack variables, starts the chip''s use effect, and when the entry point allows it,
-  bumps the chip''s use counter. It returns a byte from the chip data.
+summary: Loads the chip with the ID in r0 into the attack variables at r7 (chip ID, damage from the chip effect
+  dispatcher, hit flags, attack variant, use delay and other parameters). It then records one use of the chip for
+  the attacker's side and returns byte +0xB of the chip data.
+details: 'The summary before the check on recorded calls (2026-12-25): Copies a battle chip''s stats into the attacker''s
+  attack variables, starts the chip''s use effect, and when the entry point allows it, bumps the chip''s use counter.
+  It returns a byte from the chip data.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: attack boost and charge-ready
-  flag cleared (neither field is seen to change).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: attack boost and charge-ready flag cleared
+  (neither field is seen to change).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function looks up the chip record with getChip8021DA8, then writes the chip ID, AttackBoost2
-    (record offset 0x10), Damage (record byte 0x0A shifted and added to the effect result), ChipUseDelay
-    (record byte 0x14), AiDifficultyTier (record byte 0x0C), and InitFlag (record bytes 4 and 6, merged
-    with a lookup table), and clears ChargeReadyFlag.
+  detail: The function looks up the chip record with getChip8021DA8, then writes the chip ID, AttackBoost2 (record
+    offset 0x10), Damage (record byte 0x0A shifted and added to the effect result), ChipUseDelay (record byte 0x14),
+    AiDifficultyTier (record byte 0x0C), and InitFlag (record bytes 4 and 6, merged with a lookup table), and clears
+    ChargeReadyFlag.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry at 80126E4 sets r4 to 1 and the entry at loc_80126EA sets it to 0. Only when r4 is
-    nonzero does the code call incrementRecordCounterByte_8021D14 for the alliance and chip ID, so the
-    two entries differ in whether the chip use is counted.
+  detail: The entry at 80126E4 sets r4 to 1 and the entry at loc_80126EA sets it to 0. Only when r4 is nonzero does
+    the code call incrementRecordCounterByte_8021D14 for the alliance and chip ID, so the two entries differ in
+    whether the chip use is counted.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Fourteen callers, including the selected-chip use paths such as battle_tryUseSelectedChip and
-    ai_tryUseSelectedChip, all run this when a chip is about to be used, which fits its role as the chip
-    setup step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'somethingWriteChipParams_80126E4' bn6f | grep
-    -v '// symdb:'
+  detail: Fourteen callers, including the selected-chip use paths such as battle_tryUseSelectedChip and ai_tryUseSelectedChip,
+    all run this when a chip is about to be used, which fits its role as the chip setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'somethingWriteChipParams_80126E4' bn6f | grep -v '//
+    symdb:'
   result: '18 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check somethingWriteChipParams_80126E4
-  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8
-    1
+  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
     then: after(AIAttackVars(r7).ChipID) == (r0 & 0xffff) and arg(getChip8021DA8, 0) == r0
@@ -73,15 +70,15 @@ evidence:
       0) + 4)
     round: 2
   - when: '1'
-    then: calls(incrementRecordCounterByte_8021D14) == 1 and arg(incrementRecordCounterByte_8021D14, 0)
-      == BattleObject(r5).Alliance and arg(incrementRecordCounterByte_8021D14, 1) == (r0 & 0xffff)
+    then: calls(incrementRecordCounterByte_8021D14) == 1 and arg(incrementRecordCounterByte_8021D14, 0) == BattleObject(r5).Alliance
+      and arg(incrementRecordCounterByte_8021D14, 1) == (r0 & 0xffff)
     round: 2
   - when: '1'
     then: out(r0) == u8(result(getChip8021DA8, 0) + 0xb)
     round: 2
 open_questions:
-- What the caller-supplied r7 base is, since the block after loc_80126EA loads r7 from r5+0x58 and is
-  never reached directly. Also what the returned byte from chip record offset 0x0B controls.
+- What the caller-supplied r7 base is, since the block after loc_80126EA loads r7 from r5+0x58 and is never reached
+  directly. Also what the returned byte from chip record offset 0x0B controls.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,9 +87,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies a battle chip''s stats into the attacker''s attack variables, starts the chip''s
-    use effect, and when the entry point allows it, bumps the chip''s use counter. It returns a byte from
-    the chip data.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies a battle chip''s stats into the attacker''s attack variables, starts the chip''s use effect, and
+    when the entry point allows it, bumps the chip''s use counter. It returns a byte from the chip data.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

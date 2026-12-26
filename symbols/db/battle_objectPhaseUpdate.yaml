@@ -2,54 +2,51 @@ name: battle_objectPhaseUpdate
 address: '0x080BB00C'
 kind: function
 status: confirmed
-summary: 'Per-tick update of a battle object: it makes the object visible, looks up the player for the
-  object''s own alliance, and runs the handler for the object''s current phase (CurPhase 0, 4, 8 or 12).'
+summary: 'Per-tick update of a battle object: it makes the object visible, looks up the player for the object''s
+  own alliance, and runs the handler for the object''s current phase (CurPhase 0, 4, 8 or 12).'
 interface: (r0 = scratch, r5 = battle object header pointer) -> r0 = handler-dependent; flags preserved
-details: 'First sets bit 2 of oObjectHeader_Flags (likely a ''visible/enabled'' flag) on the object in
-  r5, then calls battle_findPlayerByAlliance with the object''s alliance (flipped to the opposing side);
-  if that returns 0 (an opposing player IS blinded) the flag bit is cleared again, hiding the object from
-  blinded opponents. It then reads oBattleObject_CurPhase as an index into the jump table at off_80BB038
-  and tail-calls that handler via ''mov lr,pc; bx r1''. The four phases are: sub_80BB048, battle_mirrorTimerStateUpdate,
-  sub_80BB0D2, and battle_spawnEnemyFromRelatedAfterTimer, so the object counts down / transitions through
-  phases and eventually spawns something from a related object. Uses r5 for the object rather than r0,
-  so callers must set r5; r4 is saved only as a formality.
+details: 'First sets bit 2 of oObjectHeader_Flags (likely a ''visible/enabled'' flag) on the object in r5, then
+  calls battle_findPlayerByAlliance with the object''s alliance (flipped to the opposing side); if that returns
+  0 (an opposing player IS blinded) the flag bit is cleared again, hiding the object from blinded opponents. It
+  then reads oBattleObject_CurPhase as an index into the jump table at off_80BB038 and tail-calls that handler via
+  ''mov lr,pc; bx r1''. The four phases are: sub_80BB048, battle_mirrorTimerStateUpdate, sub_80BB0D2, and battle_spawnEnemyFromRelatedAfterTimer,
+  so the object counts down / transitions through phases and eventually spawns something from a related object.
+  Uses r5 for the object rather than r0, so callers must set r5; r4 is saved only as a formality.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-tick update dispatcher for a battle
-  object: makes it visible unless the opposing alliance is blinded, then jumps to a handler selected by
-  the object''s current phase.
+  The summary before the check on recorded calls (2026-12-25): Per-tick update dispatcher for a battle object: makes
+  it visible unless the opposing alliance is blinded, then jumps to a handler selected by the object''s current
+  phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: hides it again if the player
-  lookup for the object''s own alliance returns nothing.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: hides it again if the player lookup
+  for the object''s own alliance returns nothing.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb/strb around oObjectHeader_Flags sets and conditionally clears bit 2 based on the blind
-    check; bl battle_findPlayerByAlliance_800EB6C with oBattleObject_Alliance; tst/bne skips the flag
-    clear when the enemy is NOT blinded; ldr r1,[r1,r0] with r0=oBattleObject_CurPhase and bx through
-    off_80BB038 dispatches one of four phase handlers; table entries battle_mirrorTimerStateUpdate and
-    battle_spawnEnemyFromRelatedAfterTimer show this is a timed multi-phase battle object; single caller
-    sub_80BAF74 invokes it as an object update hook
+  detail: ldrb/strb around oObjectHeader_Flags sets and conditionally clears bit 2 based on the blind check; bl
+    battle_findPlayerByAlliance_800EB6C with oBattleObject_Alliance; tst/bne skips the flag clear when the enemy
+    is NOT blinded; ldr r1,[r1,r0] with r0=oBattleObject_CurPhase and bx through off_80BB038 dispatches one of four
+    phase handlers; table entries battle_mirrorTimerStateUpdate and battle_spawnEnemyFromRelatedAfterTimer show
+    this is a timed multi-phase battle object; single caller sub_80BAF74 invokes it as an object update hook
   refs:
   - bn6f/asm/asm31.s:6402
   - 0x080BAF74 sub_80BAF74
   - 0x0800EB6C battle_findPlayerByAlliance_800EB6C
   reproduce: python3 tools/asmcat.py 0x080BB00C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPhaseUpdate
-  result: 6 predictions held on every call that met their condition (19 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (19 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_4 1 18 19 96; scn_c11_5 1 2 3 40 41 57 58; scn_w4b_r9_c114 1 2 3 13 14 30 31 91
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -85,10 +82,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick update dispatcher for a battle object: makes it visible unless the opposing
-    alliance is blinded, then jumps to a handler selected by the object''s current phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick update dispatcher for a battle object: makes it visible unless the opposing alliance is blinded,
+    then jumps to a handler selected by the object''s current phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB00C

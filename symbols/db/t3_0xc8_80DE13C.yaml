@@ -2,56 +2,53 @@ name: t3_0xc8_80DE13C
 address: '0x080DE13C'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a type-3 battle object (0xC8): depending on CurState it sets up its sprite
-  and starts a jump (running its action in the same frame), runs its action, or destroys it. It then updates
-  the sprite with the paused-aware update.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for a battle
-  object that keeps animating while time is stopped. Its states run an unnamed handler, a normal action
-  runner, and a basic destroy.
+summary: 'Per-frame update of a type-3 battle object (0xC8): depending on CurState it sets up its sprite and starts
+  a jump (running its action in the same frame), runs its action, or destroys it. It then updates the sprite with
+  the paused-aware update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for a battle object
+  that keeps animating while time is stopped. Its states run an unnamed handler, a normal action runner, and a basic
+  destroy.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: so the object keeps animating
-  while time is stopped.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: so the object keeps animating while
+  time is stopped.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code selects a handler from a three-entry table by CurState, calls it, and then always calls
-    object_updateSpritePaused rather than object_updateSprite, so the sprite keeps moving while the object
-    logic is paused.
+  detail: The code selects a handler from a three-entry table by CurState, calls it, and then always calls object_updateSpritePaused
+    rather than object_updateSprite, so the sprite keeps moving while the object logic is paused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectRunAction is the per-frame action dispatcher and object_destroyBasic is a destructor
-    wrapper, so the table covers the normal run and removal states. The sibling routine t3_0xc9_80DE404
-    uses the same paused sprite call.
+  detail: battle_objectRunAction is the per-frame action dispatcher and object_destroyBasic is a destructor wrapper,
+    so the table covers the normal run and removal states. The sibling routine t3_0xc9_80DE404 uses the same paused
+    sprite call.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc8_80DE13C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xc8_80DE13C
-  result: 6 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 5 6 192 201; scn_c11_3 1 2 5 6 192 201; scn_w4b_r9_c113 1 2 192 201
   predictions:
   - when: '1'
     then: calls(object_updateSpritePaused) == 1
     round: 2
   - when: BattleObject(r5).CurState == 0
-    then: calls(battleObject_initSpriteAndStartJump_80DE168) == 1 and calls(battle_objectRunAction) ==
-      1
+    then: calls(battleObject_initSpriteAndStartJump_80DE168) == 1 and calls(battle_objectRunAction) == 1
     round: 2
   - when: BattleObject(r5).CurState == 0
     then: after(BattleObject(r5).CurState) == 4
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(battle_objectRunAction) == 1 and calls(battleObject_initSpriteAndStartJump_80DE168) ==
-      0 and calls(object_destroyBasic) == 0
+    then: calls(battle_objectRunAction) == 1 and calls(battleObject_initSpriteAndStartJump_80DE168) == 0 and calls(object_destroyBasic)
+      == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_destroyBasic) == 1
@@ -60,9 +57,8 @@ evidence:
     then: calls(object_destroyBasic) == 0
     round: 2
 open_questions:
-- The handler for state 0 (sub_80DE168) is unknown, so the start state of this object is not confirmed.
-  The shared caller's description concerns a palette count and does not match this dispatch, so it is
-  weak evidence.
+- The handler for state 0 (sub_80DE168) is unknown, so the start state of this object is not confirmed. The shared
+  caller's description concerns a palette count and does not match this dispatch, so it is weak evidence.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,8 +67,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state machine for a battle object that keeps animating while time is stopped.
-    Its states run an unnamed handler, a normal action runner, and a basic destroy.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state machine for a battle object that keeps animating while time is stopped. Its states run
+    an unnamed handler, a normal action runner, and a basic destroy.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

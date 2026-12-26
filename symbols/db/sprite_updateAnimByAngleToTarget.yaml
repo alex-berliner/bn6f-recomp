@@ -2,36 +2,34 @@ name: sprite_updateAnimByAngleToTarget
 address: '0x080A5E08'
 kind: function
 status: confirmed
-summary: 'Turns an object toward a target position (r0 = x, r1 = y): the octant of the angle from the
-  object to the target picks animation 2, 0, 6 or 4 (octants 1 to 4). When that differs from the one cached
-  at r5+0x34, it sets the animation, reloads the sprite''s animation data, turns the shadow off and caches
-  the new value.'
-interface: (r0 = target x, r1 = target y; r5 = object pointer) -> r0 = clobbered; updates object sprite
-  animation, shadow flag, and cached anim index at r5+0x34
+summary: 'Turns an object toward a target position (r0 = x, r1 = y): the octant of the angle from the object to
+  the target picks animation 2, 0, 6 or 4 (octants 1 to 4). When that differs from the one cached at r5+0x34, it
+  sets the animation, reloads the sprite''s animation data, turns the shadow off and caches the new value.'
+interface: (r0 = target x, r1 = target y; r5 = object pointer) -> r0 = clobbered; updates object sprite animation,
+  shadow flag, and cached anim index at r5+0x34
 details: 'Subtracts the object''s position fields at r5+0xc (x) and r5+0x10 (y) from r0/r1 and calls battle_calcAngleOctant_800118A,
-  returning early for octant 0 (zero vector). The octant 1..4 indexes byte_80A5E3C, a LUT {_,2,2,0,6,...}
-  mapping directions to animation indices. The mapped value is compared with the last-chosen index cached
-  at r5+0x34; if unchanged the routine does nothing more. Otherwise it calls sprite_setAnimation (writes
-  the index into the sprite slot), sprite_loadAnimationData, and sprite_noShadow, then stores the new
-  index at r5+0x34. All three callees operate on the object held in r5. The early-out makes it an idempotent
-  per-frame direction/animation refresh.
+  returning early for octant 0 (zero vector). The octant 1..4 indexes byte_80A5E3C, a LUT {_,2,2,0,6,...} mapping
+  directions to animation indices. The mapped value is compared with the last-chosen index cached at r5+0x34; if
+  unchanged the routine does nothing more. Otherwise it calls sprite_setAnimation (writes the index into the sprite
+  slot), sprite_loadAnimationData, and sprite_noShadow, then stores the new index at r5+0x34. All three callees
+  operate on the object held in r5. The early-out makes it an idempotent per-frame direction/animation refresh.
 
 
-  The summary before the check on recorded calls (2026-12-25): Picks an object''s animation from the octant
-  of the angle toward a target position, reapplying sprite state only when the chosen animation changes.
+  The summary before the check on recorded calls (2026-12-25): Picks an object''s animation from the octant of the
+  angle toward a target position, reapplying sprite state only when the chosen animation changes.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: with octant 0 or an unchanged
-  animation the sprite is left as it is.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with octant 0 or an unchanged animation
+  the sprite is left as it is.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: sub r0,r0 / sub r1,r1 vs [r5,#0xc],[r5,#0x10] then bl battle_calcAngleOctant_800118A — angle
-    toward target relative to object position; ldrb r0,[r0,r4] off byte_80A5E3C (values 2,2,0,6) — octant-to-animation
-    lookup; ldr r1,[r5,#0x34]; cmp; beq locret — skip when animation index already cached; bl sprite_setAnimation
-    / sprite_loadAnimationData / sprite_noShadow; str r4,[r5,#0x34] — applies anim and caches it
+  detail: sub r0,r0 / sub r1,r1 vs [r5,#0xc],[r5,#0x10] then bl battle_calcAngleOctant_800118A — angle toward target
+    relative to object position; ldrb r0,[r0,r4] off byte_80A5E3C (values 2,2,0,6) — octant-to-animation lookup;
+    ldr r1,[r5,#0x34]; cmp; beq locret — skip when animation index already cached; bl sprite_setAnimation / sprite_loadAnimationData
+    / sprite_noShadow; str r4,[r5,#0x34] — applies anim and caches it
   refs:
   - bn6f/asm/asm29.s:2178
   - 0x080A5CE4 sub_80A5CE4
@@ -39,28 +37,26 @@ evidence:
   - 0x080026A4 sprite_loadAnimationData
   - 0x08002F90 sprite_noShadow
   reproduce: python3 tools/asmcat.py 0x080A5E08
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_updateAnimByAngleToTarget
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: result(battle_calcAngleOctant_800118A,0) in [1,2,3,4] and calls(sprite_setAnimation) == 1
-    then: arg(sprite_setAnimation,0) == (2 if result(battle_calcAngleOctant_800118A,0) == 1 else (0 if
-      result(battle_calcAngleOctant_800118A,0) == 2 else (6 if result(battle_calcAngleOctant_800118A,0)
-      == 3 else 4)))
+    then: arg(sprite_setAnimation,0) == (2 if result(battle_calcAngleOctant_800118A,0) == 1 else (0 if result(battle_calcAngleOctant_800118A,0)
+      == 2 else (6 if result(battle_calcAngleOctant_800118A,0) == 3 else 4)))
     round: 2
   - when: '1'
-    then: (arg(battle_calcAngleOctant_800118A,0) & 0xFFFFFFFF) == ((r0 - u32(r5 + 0xc)) & 0xFFFFFFFF)
-      and (arg(battle_calcAngleOctant_800118A,1) & 0xFFFFFFFF) == ((r1 - u32(r5 + 0x10)) & 0xFFFFFFFF)
+    then: (arg(battle_calcAngleOctant_800118A,0) & 0xFFFFFFFF) == ((r0 - u32(r5 + 0xc)) & 0xFFFFFFFF) and (arg(battle_calcAngleOctant_800118A,1)
+      & 0xFFFFFFFF) == ((r1 - u32(r5 + 0x10)) & 0xFFFFFFFF)
     round: 2
   - when: result(battle_calcAngleOctant_800118A,0) in [1,2,3,4] and u32(r5 + 0x34) != (2 if result(battle_calcAngleOctant_800118A,0)
       == 1 else (0 if result(battle_calcAngleOctant_800118A,0) == 2 else (6 if result(battle_calcAngleOctant_800118A,0)
@@ -68,19 +64,16 @@ evidence:
     then: calls(sprite_setAnimation) == 1 and after(u32(r5 + 0x34)) == arg(sprite_setAnimation,0)
     round: 2
   - when: calls(sprite_setAnimation) == 1
-    then: calls(sprite_loadAnimationData) == 1 and calls(sprite_noShadow) == 1 and calls(sprite_hasShadow)
-      == 0
+    then: calls(sprite_loadAnimationData) == 1 and calls(sprite_noShadow) == 1 and calls(sprite_hasShadow) == 0
     round: 2
 coverage:
 - beastsp
 open_questions:
-- Which object type and animation set the LUT indices (2,2,0,6) correspond to; only caller sub_80A5CE4
-  is undocumented, so the gameplay context (e.g. Beast Out form facing update) is inferred from the beastsp
-  route
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sets
-  the object''s animation'' is stated without condition, but when the octant helper returns 0 the function
-  returns at once: no table lookup, no animation set, nothing recorded at r5+0x34 and no sprite state
-  reloaded'
+- Which object type and animation set the LUT indices (2,2,0,6) correspond to; only caller sub_80A5CE4 is undocumented,
+  so the gameplay context (e.g. Beast Out form facing update) is inferred from the beastsp route
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sets the object''s
+  animation'' is stated without condition, but when the octant helper returns 0 the function returns at once: no
+  table lookup, no animation set, nothing recorded at r5+0x34 and no sprite state reloaded'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -93,10 +86,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks an object''s animation from the octant of the angle toward a target position, reapplying
-    sprite state only when the chosen animation changes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks an object''s animation from the octant of the angle toward a target position, reapplying sprite state
+    only when the chosen animation changes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A5E08

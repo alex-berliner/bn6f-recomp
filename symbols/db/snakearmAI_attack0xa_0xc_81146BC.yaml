@@ -2,10 +2,10 @@ name: snakearmAI_attack0xa_0xc_81146BC
 address: '0x081146BC'
 kind: function
 status: confirmed
-summary: 'Attack step of the snake arm AI: hides the object by clearing its visible flag (0x02), then
-  runs the generic routine that leaves the attack state after a delay.'
-details: 'The summary before the check on recorded calls (2026-12-25): Ends the snake arm attack state
-  by clearing the attack-active flag and then leaving the attack state after a delay.
+summary: 'Attack step of the snake arm AI: hides the object by clearing its visible flag (0x02), then runs the generic
+  routine that leaves the attack state after a delay.'
+details: 'The summary before the check on recorded calls (2026-12-25): Ends the snake arm attack state by clearing
+  the attack-active flag and then leaving the attack state after a delay.
 
   '
 evidence:
@@ -15,21 +15,20 @@ evidence:
     Clearing the flag and exiting the state after a delay is the usual end-of-attack pattern.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_attack0xa_81144B4 refers to this function, which fits it being one of the sub-steps
-    of attack 0xa rather than a separate attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0xc_81146BC' bn6f | grep
-    -v '// symdb:'
+  detail: snakearmAI_attack0xa_81144B4 refers to this function, which fits it being one of the sub-steps of attack
+    0xa rather than a separate attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0xc_81146BC' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmAI_attack0xa_0xc_81146BC
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2; scn_st2_r11_ed 1 2
   predictions:
   - when: calls(object_exitAttackState) == 0
@@ -43,9 +42,8 @@ evidence:
       == 0
     round: 2
 open_questions:
-- The 0xc in the name probably marks a sub-step number, but the context does not confirm that. The attack
-  table lists a different function for 0xc (snakearmAI_attack0xc_8114E44), so the naming scheme needs
-  checking.
+- The 0xc in the name probably marks a sub-step number, but the context does not confirm that. The attack table
+  lists a different function for 0xc (snakearmAI_attack0xc_8114E44), so the naming scheme needs checking.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,8 +52,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Ends the snake arm attack state by clearing the attack-active flag and then leaving the
-    attack state after a delay.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Ends the snake arm attack state by clearing the attack-active flag and then leaving the attack state after
+    a delay.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,40 +2,37 @@ name: battle_panelTrailStepUpdate
 address: '0x080E2628'
 kind: function
 status: confirmed
-summary: 'Drives a panel trail one step every 8 frames: it walks a list of packed panel positions backwards,
-  runs the per-panel callback (such as breaking the panel) and, if that returns nonzero, shows an effect
-  there (when Param1 is not 2, an effect object with SFX 0x97). When the index runs out the object goes
-  to its destroy state.'
+summary: 'Drives a panel trail one step every 8 frames: it walks a list of packed panel positions backwards, runs
+  the per-panel callback (such as breaking the panel) and, if that returns nonzero, shows an effect there (when
+  Param1 is not 2, an effect object with SFX 0x97). When the index runs out the object goes to its destroy state.'
 interface: (r5 = battle object self) -> r0 = 0/none; flags from timer/subtractions, not meaningful
 details: 'Every 8 frames (Timer reset to 8 after hitting 0) it decrements a counter at oBattleObject_ExtraVars+4
-  which indexes a byte array at object+0x68; when the index goes negative it sets CurState=CUR_STATE_DESTROY.
-  Each byte packs panel coordinates: low nibble = column, high nibble = row. Before spawning, it calls
-  the callback at [[oBattleObject_ExtraVars]+0x14] and only proceeds when that returns nonzero. It converts
-  the panel coords via object_getCoordinatesForPanels, then either calls sub_80E1D7A (if oBattleObject_Param1
-  == 2, playing SFX 0x90) or spawns a type-4 effect object with effect type 2 via spawn_t1_0x0_EffectObject
-  (playing SFX 0x97), so Param1 selects the visual variant.
+  which indexes a byte array at object+0x68; when the index goes negative it sets CurState=CUR_STATE_DESTROY. Each
+  byte packs panel coordinates: low nibble = column, high nibble = row. Before spawning, it calls the callback at
+  [[oBattleObject_ExtraVars]+0x14] and only proceeds when that returns nonzero. It converts the panel coords via
+  object_getCoordinatesForPanels, then either calls sub_80E1D7A (if oBattleObject_Param1 == 2, playing SFX 0x90)
+  or spawns a type-4 effect object with effect type 2 via spawn_t1_0x0_EffectObject (playing SFX 0x97), so Param1
+  selects the visual variant.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-8-frame update that decrements an index
-  into a byte list of packed panel (row/col) coordinates, converting each to screen pixels and spawning
-  a panel-trail effect (Param1=2 uses SFX 0x90 via sub_80E1D7A, otherwise spawns type-2 effect object
-  with SFX 0x97), gated by a callback at oBattleObject_ExtraVars[0]+0x14, then self-destructs when the
-  index underflows.
+  The summary before the check on recorded calls (2026-12-25): Per-8-frame update that decrements an index into
+  a byte list of packed panel (row/col) coordinates, converting each to screen pixels and spawning a panel-trail
+  effect (Param1=2 uses SFX 0x90 via sub_80E1D7A, otherwise spawns type-2 effect object with SFX 0x97), gated by
+  a callback at oBattleObject_ExtraVars[0]+0x14, then self-destructs when the index underflows.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Param1 2: sub_80E1D7A with
-  SFX 0x90.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Param1 2: sub_80E1D7A with SFX 0x90.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh r0,[r5,#oBattleObject_Timer] / sub #1 ... mov r0,#8: 8-frame step cadence typical of per-frame
-    object updates; ldrb r0,[r6,r0] with r6=r5+0x68, then lsr #4 / lsl+lsr 0x1d: unpacks high/low nibbles
-    as panel coords; ldr r7,[r5,#oBattleObject_ExtraVars]; ldr r7,[r7,#0x14]; bx r7; tst r0,r0 / beq:
-    gated spawn via object''s callback table; bl object_getCoordinatesForPanels then bl spawn_t1_0x0_EffectObject
-    / bl sub_80E1D7A with SFX 0x97 or 0x90 depending on oBattleObject_Param1; bmi loc_80E2686: mov r0,#CUR_STATE_DESTROY;
-    strb into oBattleObject_CurState when the list index underflows'
+  detail: 'ldrh r0,[r5,#oBattleObject_Timer] / sub #1 ... mov r0,#8: 8-frame step cadence typical of per-frame object
+    updates; ldrb r0,[r6,r0] with r6=r5+0x68, then lsr #4 / lsl+lsr 0x1d: unpacks high/low nibbles as panel coords;
+    ldr r7,[r5,#oBattleObject_ExtraVars]; ldr r7,[r7,#0x14]; bx r7; tst r0,r0 / beq: gated spawn via object''s callback
+    table; bl object_getCoordinatesForPanels then bl spawn_t1_0x0_EffectObject / bl sub_80E1D7A with SFX 0x97 or
+    0x90 depending on oBattleObject_Param1; bmi loc_80E2686: mov r0,#CUR_STATE_DESTROY; strb into oBattleObject_CurState
+    when the list index underflows'
   refs:
   - bn6f/asm/asm31.s:92037
   - 0x080E25F0 sub_80E25F0
@@ -43,29 +40,26 @@ evidence:
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080E2628
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — Code confirms 8-frame timer, decrementing index into byte array at +0x68 with row/col nibble split,
-    callback gate at ExtraVars+0x14, panel coordinate conversion, and Param1==2 selecting sub_80E1D7A
-    with SFX 0x90 vs spawn_t1_0x0_EffectObject with SFX 0x97. However, spawn_t1_0x0_EffectObject is called
-    with r4=2 in r3 (effect type), not ''type 0'' as the callee description suggests—this is fine but
-    the proposal is otherwise accurate. Name should use a clearer battle-effect prefix.; run wf investigate
-    investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — Code confirms
+    8-frame timer, decrementing index into byte array at +0x68 with row/col nibble split, callback gate at ExtraVars+0x14,
+    panel coordinate conversion, and Param1==2 selecting sub_80E1D7A with SFX 0x90 vs spawn_t1_0x0_EffectObject
+    with SFX 0x97. However, spawn_t1_0x0_EffectObject is called with r4=2 in r3 (effect type), not ''type 0'' as
+    the callee description suggests—this is fine but the proposal is otherwise accurate. Name should use a clearer
+    battle-effect prefix.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_panelTrailStepUpdate
-  result: 7 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 8 80; scn_c12_2 1 8 80; scn_n_r4_ai18 1 8 16; scn_w4b_r9_c122 1 2 8 16 136
   predictions:
   - when: BattleObject(r5).Timer != 1
-    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF and calls(PlaySoundEffect)
-      == 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF and calls(PlaySoundEffect) == 0
     round: 2
   - when: BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).Timer) == 8
@@ -74,13 +68,11 @@ evidence:
     then: after(BattleObject(r5).ExtraWord64) == (BattleObject(r5).ExtraWord64 - 1) & 0xFFFFFFFF
     round: 2
   - when: calls(object_breakPanel_dup3) == 1
-    then: calls(spawn_t1_0x0_EffectObject) + calls(sub_80E1D7A) == (result(object_breakPanel_dup3, 0)
-      != 0)
+    then: calls(spawn_t1_0x0_EffectObject) + calls(sub_80E1D7A) == (result(object_breakPanel_dup3, 0) != 0)
     round: 2
   - when: calls(object_getCoordinatesForPanels) == 1
-    then: arg(object_getCoordinatesForPanels, 0) == u8(r5 + 0x68 + BattleObject(r5).ExtraWord64 - 1) &
-      7 and arg(object_getCoordinatesForPanels, 1) == u8(r5 + 0x68 + BattleObject(r5).ExtraWord64 - 1)
-      >> 4
+    then: arg(object_getCoordinatesForPanels, 0) == u8(r5 + 0x68 + BattleObject(r5).ExtraWord64 - 1) & 7 and arg(object_getCoordinatesForPanels,
+      1) == u8(r5 + 0x68 + BattleObject(r5).ExtraWord64 - 1) >> 4
     round: 2
   - when: calls(object_getCoordinatesForPanels) >= 1 and BattleObject(r5).Param1 != 2
     then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 2 and any_arg(PlaySoundEffect,
@@ -91,13 +83,12 @@ evidence:
     round: 2
 open_questions:
 - What effect type 0 object and what sub_80E1D7A actually spawn (visual identity of the trail)
-- Which attack/chip creates this object and what the callback at [ExtraVars]+0x14 checks (e.g. occupied-panel
-  test)
-- Code confirms 8-frame timer, decrementing index into byte array at +0x68 with row/col nibble split,
-  callback gate at ExtraVars+0x14, panel coordinate conversion, and Param1==2 selecting sub_80E1D7A with
-  SFX 0x90 vs spawn_t1_0x0_EffectObject with SFX 0x97. However, spawn_t1_0x0_EffectObject is called with
-  r4=2 in r3 (effect type), not 'type 0' as the callee description suggests—this is fine but the proposal
-  is otherwise accurate. Name should use a clearer battle-effect prefix.
+- Which attack/chip creates this object and what the callback at [ExtraVars]+0x14 checks (e.g. occupied-panel test)
+- Code confirms 8-frame timer, decrementing index into byte array at +0x68 with row/col nibble split, callback gate
+  at ExtraVars+0x14, panel coordinate conversion, and Param1==2 selecting sub_80E1D7A with SFX 0x90 vs spawn_t1_0x0_EffectObject
+  with SFX 0x97. However, spawn_t1_0x0_EffectObject is called with r4=2 in r3 (effect type), not 'type 0' as the
+  callee description suggests—this is fine but the proposal is otherwise accurate. Name should use a clearer battle-effect
+  prefix.
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -114,12 +105,16 @@ changes:
   where: bn6f e0313809
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-8-frame update that decrements an index into a byte list of packed panel (row/col)
-    coordinates, converting each to screen pixels and spawning a panel-trail effect (Param1=2 uses SFX
-    0x90 via sub_80E1D7A, otherwise spawns type-2 effect object with SFX 0x97), gated by a callback at
-    oBattleObject_ExtraVars[0]+0x14, then self-destructs when the index underflows.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-8-frame update that decrements an index into a byte list of packed panel (row/col) coordinates, converting
+    each to screen pixels and spawning a panel-trail effect (Param1=2 uses SFX 0x90 via sub_80E1D7A, otherwise spawns
+    type-2 effect object with SFX 0x97), gated by a callback at oBattleObject_ExtraVars[0]+0x14, then self-destructs
+    when the index underflows.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2628

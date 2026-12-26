@@ -2,25 +2,23 @@ name: battle_phaseCheckPanelAfterAppear
 address: '0x080BB99C'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler: on entry it advances CurPhase to 4, sets animation 3, plays sound
-  0x94, sets object flag 0x02 and starts a 3-frame timer. When the timer runs out it checks the panel
-  under the object and picks action 4 if both flag bits of mask 0x10010 are set, otherwise action 0xC,
-  resetting the phase.'
+summary: 'Battle-object phase handler: on entry it advances CurPhase to 4, sets animation 3, plays sound 0x94, sets
+  object flag 0x02 and starts a 3-frame timer. When the timer runs out it checks the panel under the object and
+  picks action 4 if both flag bits of mask 0x10010 are set, otherwise action 0xC, resetting the phase.'
 interface: (r5 = battle object) -> void; writes oBattleObject_CurPhase, oBattleObject_CurAnim, oObjectHeader_Flags,
   oBattleObject_TimerAndTimer2, oBattleObject_CurAction, oBattleObject_CurPhaseAndPhaseInitialized
-details: 'Dispatches on oBattleObject_CurPhase. Phase 0 arms the move: sets CurPhase=4, CurAnim=3, plays
-  sound effect 0x94, sets bit 0x2 of oObjectHeader_Flags (likely hides/disables the sprite), and loads
-  3 into the packed TimerAndTimer2 field. Phase 4 decrements oBattleObject_Timer; when it reaches 0 it
-  calls object_getPanelParameters(PanelX, PanelY) and tests the panel status word against mask 0x10010.
-  If (panelFlags & 0x10010) == 0x10010 (both the 0x10 and 0x10000 bits set, i.e. the panel is destroyed/hole-like),
-  it sets CurAction=4 and clears the phase pair; otherwise it sets CurAction=0xC and clears the phase
-  pair, letting the object''s action dispatcher take over. No callers are known, so which enemy/object
-  this belongs to is inferred only from structure usage.
+details: 'Dispatches on oBattleObject_CurPhase. Phase 0 arms the move: sets CurPhase=4, CurAnim=3, plays sound effect
+  0x94, sets bit 0x2 of oObjectHeader_Flags (likely hides/disables the sprite), and loads 3 into the packed TimerAndTimer2
+  field. Phase 4 decrements oBattleObject_Timer; when it reaches 0 it calls object_getPanelParameters(PanelX, PanelY)
+  and tests the panel status word against mask 0x10010. If (panelFlags & 0x10010) == 0x10010 (both the 0x10 and
+  0x10000 bits set, i.e. the panel is destroyed/hole-like), it sets CurAction=4 and clears the phase pair; otherwise
+  it sets CurAction=0xC and clears the phase pair, letting the object''s action dispatcher take over. No callers
+  are known, so which enemy/object this belongs to is inferred only from structure usage.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler: on entry plays
-  a sound, switches to animation 3 and waits 3 frames, then checks the panel under the object and picks
-  action 4 if that panel is gone/hole-like (both mask bits set), otherwise action 0xC.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler: on entry plays a sound,
+  switches to animation 3 and waits 3 frames, then checks the panel under the object and picks action 4 if that
+  panel is gone/hole-like (both mask bits set), otherwise action 0xC.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: after appearing.
@@ -30,28 +28,26 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'Phase-0 branch: sets CurPhase=4, CurAnim=3, PlaySoundEffect(0x94), ORs 0x2 into oObjectHeader_Flags,
-    Timer=3 (asm loc at 80BB99C+0x8..0x18); Phase-4 branch decrements oBattleObject_Timer and falls through
-    only when it hits 0; Calls object_getPanelParameters with oBattleObject_PanelX/PanelY, then ANDs with
-    0x10010 and compares for equality; Two outcomes set oBattleObject_CurAction to 4 or 0xC and clear
-    CurPhaseAndPhaseInitialized; Callee object_getPanelParameters is documented as ''panel status flags
-    at coordinates, 0 if off field'''
+    Timer=3 (asm loc at 80BB99C+0x8..0x18); Phase-4 branch decrements oBattleObject_Timer and falls through only
+    when it hits 0; Calls object_getPanelParameters with oBattleObject_PanelX/PanelY, then ANDs with 0x10010 and
+    compares for equality; Two outcomes set oBattleObject_CurAction to 4 or 0xC and clear CurPhaseAndPhaseInitialized;
+    Callee object_getPanelParameters is documented as ''panel status flags at coordinates, 0 if off field'''
   refs:
   - bn6f/asm/asm31.s:7691
   - 0x080005CC PlaySoundEffect
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080BB99C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_phaseCheckPanelAfterAppear
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c12_1 1 2 3 4; scn_w4b_r9_c121 1 2 3 4
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
@@ -69,8 +65,8 @@ evidence:
     then: after(BattleObject(r5).Timer) == 3 and unchanged(BattleObject(r5).CurAction)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
-    then: after(BattleObject(r5).CurAction) == (4 if (result(object_getPanelParameters, 0) & 0x10010)
-      == 0x10010 else 12)
+    then: after(BattleObject(r5).CurAction) == (4 if (result(object_getPanelParameters, 0) & 0x10010) == 0x10010
+      else 12)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
@@ -91,11 +87,15 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase handler: on entry plays a sound, switches to animation 3 and waits
-    3 frames, then checks the panel under the object and picks action 4 if that panel is gone/hole-like
-    (both mask bits set), otherwise action 0xC.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase handler: on entry plays a sound, switches to animation 3 and waits 3 frames, then checks
+    the panel under the object and picks action 4 if that panel is gone/hole-like (both mask bits set), otherwise
+    action 0xC.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB99C

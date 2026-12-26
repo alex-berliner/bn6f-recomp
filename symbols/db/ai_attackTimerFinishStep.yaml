@@ -2,55 +2,53 @@ name: ai_attackTimerFinishStep
 address: '0x080155CC'
 kind: function
 status: confirmed
-summary: 'Final wait step of an enemy AI attack: once its StepTimer has run out, it sets entry 0xB of
-  the object''s alliance table to 1, clears AI and battle flags and exits the attack state.'
-interface: (r5 = battle object, r7 = object's AI attack vars) -> r0 = 0 or clobbered; called per frame
-  while the attack is active
+summary: 'Final wait step of an enemy AI attack: once its StepTimer has run out, it sets entry 0xB of the object''s
+  alliance table to 1, clears AI and battle flags and exits the attack state.'
+interface: (r5 = battle object, r7 = object's AI attack vars) -> r0 = 0 or clobbered; called per frame while the
+  attack is active
 details: 'On first entry (AttackElement==0) it stores a 0x14-frame timer and writes 4 into oAIAttackVars_AttackElement,
-  which here acts as an attack-state marker. Each later call decrements oAIAttackVars_StepTimer and returns
-  while it is still >= 0. When the timer expires it writes value 1 into byte 0xb of the alliance-indexed
-  entry in the 16-byte-stride table at byte_203EAE0 (setIndexedTableByte), clears AI-data Unk_48 flag
-  bits 0x80 and 0x80000, clears battle-state flag bit 0x20, clears Unk_44 AI flag bits 0x80008600 (a broad
-  mask covering several attack-related conditions), and finally calls object_exitAttackState. So it is
-  the delayed ''wind-up/resolve'' tail of an attack: hold for 20 frames, flag the effect into the table,
-  then clean up all attack state.
+  which here acts as an attack-state marker. Each later call decrements oAIAttackVars_StepTimer and returns while
+  it is still >= 0. When the timer expires it writes value 1 into byte 0xb of the alliance-indexed entry in the
+  16-byte-stride table at byte_203EAE0 (setIndexedTableByte), clears AI-data Unk_48 flag bits 0x80 and 0x80000,
+  clears battle-state flag bit 0x20, clears Unk_44 AI flag bits 0x80008600 (a broad mask covering several attack-related
+  conditions), and finally calls object_exitAttackState. So it is the delayed ''wind-up/resolve'' tail of an attack:
+  hold for 20 frames, flag the effect into the table, then clean up all attack state.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame step of an enemy AI attack: waits
-  20 frames (state 4), then marks a table byte, clears AI/battle flags and exits the attack state.
+  The summary before the check on recorded calls (2026-12-25): Per-frame step of an enemy AI attack: waits 20 frames
+  (state 4), then marks a table byte, clears AI/battle flags and exits the attack state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first run starts a 20-frame
-  StepTimer (AttackElement = 4); each run counts it down.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first run starts a 20-frame StepTimer
+  (AttackElement = 4); each run counts it down.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne — one-shot init: timer 0x14 + state 4;
-    ldrh/sub/strh on oAIAttackVars_StepTimer with bge locret — plain frame countdown gate; ldrb r0,[r5,#oBattleObject_Alliance];
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne — one-shot init: timer 0x14 + state 4; ldrh/sub/strh
+    on oAIAttackVars_StepTimer with bge locret — plain frame countdown gate; ldrb r0,[r5,#oBattleObject_Alliance];
     mov r1,#0xb; mov r2,#1; bl setIndexedTableByte — writes byte 11 of the object''s table entry at byte_203EAE0;
-    bl ClearAIDataUnk0x48Flag / ClearAIData_Unk_44_Flag with masks 0x80,0x80000 and 0x80008600, then bl
-    battle_clearFlags with 0x20 — attack-state cleanup; tail call bl object_exitAttackState confirms this
-    is the end of an attack routine'
+    bl ClearAIDataUnk0x48Flag / ClearAIData_Unk_44_Flag with masks 0x80,0x80000 and 0x80008600, then bl battle_clearFlags
+    with 0x20 — attack-state cleanup; tail call bl object_exitAttackState confirms this is the end of an attack
+    routine'
   refs:
   - bn6f/asm/asm00_2.s:15123
   - 0x0800FFEE ClearAIData_Unk_44_Flag
   - 0x0800A2E4 battle_clearFlags
   - 0x0800AB2E setIndexedTableByte
   reproduce: python3 tools/asmcat.py 0x080155CC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackTimerFinishStep
-  result: 3 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 21; beastsp_r5 2 21; beastsp_r6 21; scn_bx_dust 21; scn_w4b_bxa_dustf3 21; scn_w4b_bxa_tengu
     1
   predictions:
@@ -58,17 +56,17 @@ evidence:
     then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 0)
     round: 2
   - when: calls(object_exitAttackState) > 0
-    then: calls(setIndexedTableByte) == 1 and arg(setIndexedTableByte, 0) == BattleObject(r5).Alliance
-      and arg(setIndexedTableByte, 1) == 0xB and arg(setIndexedTableByte, 2) == 1
+    then: calls(setIndexedTableByte) == 1 and arg(setIndexedTableByte, 0) == BattleObject(r5).Alliance and arg(setIndexedTableByte,
+      1) == 0xB and arg(setIndexedTableByte, 2) == 1
     round: 2
   - when: calls(object_exitAttackState) > 0
-    then: any_arg(ClearAIDataUnk0x48Flag, 0, 0x80) and any_arg(ClearAIDataUnk0x48Flag, 0, 0x80000) and
-      arg(battle_clearFlags, 0) == 0x20 and arg(ClearAIData_Unk_44_Flag, 0) == 0x80008600
+    then: any_arg(ClearAIDataUnk0x48Flag, 0, 0x80) and any_arg(ClearAIDataUnk0x48Flag, 0, 0x80000) and arg(battle_clearFlags,
+      0) == 0x20 and arg(ClearAIData_Unk_44_Flag, 0) == 0x80008600
     round: 2
 open_questions:
-- No callers are known, so the owning enemy/attack and the meaning of table byte 0xb at byte_203EAE0 (e.g.
-  a hit marker, tile effect, or per-enemy attack slot) are unconfirmed; a caller or the table's consumers
-  would pin down what the value 1 triggers.
+- No callers are known, so the owning enemy/attack and the meaning of table byte 0xb at byte_203EAE0 (e.g. a hit
+  marker, tile effect, or per-enemy attack slot) are unconfirmed; a caller or the table's consumers would pin down
+  what the value 1 triggers.
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -81,10 +79,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame step of an enemy AI attack: waits 20 frames (state 4), then marks a table byte,
-    clears AI/battle flags and exits the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame step of an enemy AI attack: waits 20 frames (state 4), then marks a table byte, clears AI/battle
+    flags and exits the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80155CC

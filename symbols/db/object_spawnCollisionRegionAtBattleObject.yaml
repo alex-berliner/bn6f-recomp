@@ -2,21 +2,20 @@ name: object_spawnCollisionRegionAtBattleObject
 address: '0x080DB078'
 kind: function
 status: confirmed
-summary: Spawns a collision region at the battle object's panel (PanelX, PanelY) with the object's Element;
-  when Param1 is nonzero it goes through object_spawnDimmingCollisionRegion.
-interface: (r0 unused on entry; r5 = source battle object) -> r0 = spawned object pointer?; flags from
-  callees
+summary: Spawns a collision region at the battle object's panel (PanelX, PanelY) with the object's Element; when
+  Param1 is nonzero it goes through object_spawnDimmingCollisionRegion.
+interface: (r0 unused on entry; r5 = source battle object) -> r0 = spawned object pointer?; flags from callees
 details: 'Reads PanelX, PanelY and Element from the battle object at r5 and passes them with r3=0, r4=0x6050A01
   (collision-region type/graphics constant) to object_spawnCollisionRegion or object_spawnDimmingCollisionRegion.
-  The branch on oBattleObject_Param1 selects which spawner: nonzero Param1 uses the dimming variant that
-  keeps running during timestop. r6 is copied from the object''s DamageAndStaminaDamageCounterDisabler
-  field in both paths, and r7 is a per-instance value (1 or 3) fetched from a pointer table selected by
-  the same data reference. Pure wrapper: no local state, no flags used directly.
+  The branch on oBattleObject_Param1 selects which spawner: nonzero Param1 uses the dimming variant that keeps running
+  during timestop. r6 is copied from the object''s DamageAndStaminaDamageCounterDisabler field in both paths, and
+  r7 is a per-instance value (1 or 3) fetched from a pointer table selected by the same data reference. Pure wrapper:
+  no local state, no flags used directly.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a collision-region object at the
-  battle object''s panel (PanelX, PanelY, Element), using object_spawnDimmingCollisionRegion when Param1
-  is nonzero and object_spawnCollisionRegion otherwise.
+  The summary before the check on recorded calls (2026-12-25): Spawns a collision-region object at the battle object''s
+  panel (PanelX, PanelY, Element), using object_spawnDimmingCollisionRegion when Param1 is nonzero and object_spawnCollisionRegion
+  otherwise.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: going through object_spawnDimmingCollisionRegion
@@ -27,42 +26,40 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldrb r0/r1/r2 from oBattleObject_PanelX/PanelY/Element then bl object_spawnCollisionRegion (loc_80DB096
-    branch mirrors it with object_spawnDimmingCollisionRegion); tst r0,r0 on oBattleObject_Param1 picks
-    dimming vs normal spawn; r4 constant 0x6050A01 passed as the type/graphics argument in both paths;
-    r6 loaded from oBattleObject_DamageAndStaminaDamageCounterDisabler and forwarded unchanged; only caller
-    sub_80DAF98 and callee summaries match spawning a region object tied to an existing battle object
+    branch mirrors it with object_spawnDimmingCollisionRegion); tst r0,r0 on oBattleObject_Param1 picks dimming
+    vs normal spawn; r4 constant 0x6050A01 passed as the type/graphics argument in both paths; r6 loaded from oBattleObject_DamageAndStaminaDamageCounterDisabler
+    and forwarded unchanged; only caller sub_80DAF98 and callee summaries match spawning a region object tied to
+    an existing battle object
   refs:
   - bn6f/asm/asm31.s:76360
   - 0x080DAF98 sub_80DAF98
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080DB078
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: both paths read PanelX, PanelY, Element, set r3=0, r4=0x6050A01, copy r6 from
-    oBattleObject_DamageAndStaminaDamageCounterDisabler, and select r7 from a pointer table (offset +0
-    for normal, +4 for dimming). The branch on oBattleObject_Param1 picks between object_spawnCollisionRegion
-    and object_spawnDimmingCollisionRegion. However, the proposed name object_spawnCollisionRegionForObject
-    is slightly off; a wrapper that spawns either variant based on a flag is better named for the higher-level
-    intent.; run wf investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: both paths read PanelX, PanelY, Element, set r3=0, r4=0x6050A01, copy r6 from oBattleObject_DamageAndStaminaDamageCounterDisabler,
+    and select r7 from a pointer table (offset +0 for normal, +4 for dimming). The branch on oBattleObject_Param1
+    picks between object_spawnCollisionRegion and object_spawnDimmingCollisionRegion. However, the proposed name
+    object_spawnCollisionRegionForObject is slightly off; a wrapper that spawns either variant based on a flag is
+    better named for the higher-level intent.; run wf investigate investigate-20261019-010606; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnCollisionRegionAtBattleObject
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnCollisionRegion) == 1
     round: 2
   - when: '1'
-    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion, 1)
+      == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: arg(object_spawnCollisionRegion, 2) == BattleObject(r5).Element
@@ -79,9 +76,8 @@ open_questions:
 - Which caller sub_80DAF98 (and hence which game object) invokes this, to confirm the gameplay context
 - 'The code matches: both paths read PanelX, PanelY, Element, set r3=0, r4=0x6050A01, copy r6 from oBattleObject_DamageAndStaminaDamageCounterDisabler,
   and select r7 from a pointer table (offset +0 for normal, +4 for dimming). The branch on oBattleObject_Param1
-  picks between object_spawnCollisionRegion and object_spawnDimmingCollisionRegion. However, the proposed
-  name object_spawnCollisionRegionForObject is slightly off; a wrapper that spawns either variant based
-  on a flag is better named for the higher-level intent.'
+  picks between object_spawnCollisionRegion and object_spawnDimmingCollisionRegion. However, the proposed name object_spawnCollisionRegionForObject
+  is slightly off; a wrapper that spawns either variant based on a flag is better named for the higher-level intent.'
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -94,10 +90,14 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a collision-region object at the battle object''s panel (PanelX, PanelY, Element),
-    using object_spawnDimmingCollisionRegion when Param1 is nonzero and object_spawnCollisionRegion otherwise.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a collision-region object at the battle object''s panel (PanelX, PanelY, Element), using object_spawnDimmingCollisionRegion
+    when Param1 is nonzero and object_spawnCollisionRegion otherwise.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB078

@@ -1,0 +1,75 @@
+name: battle_endRelatedObject2Anim_80F0700
+address: '0x080F0700'
+kind: function
+status: probable
+summary: 'Proposed name: battle_endRelatedObject2Anim_80F0700. If RelatedObject2Ptr of the r5 object is
+  not null, ends that object''s current animation and returns. If it is null, branches into loc_80F073E,
+  whose effects are not shown here.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function tests the RelatedObject2 pointer and, when it is non-null, calls battle_EndObjectCurrentAnim_80C44D2.
+    A null pointer branches to the exit path.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callee's description says a NULL object pointer is a no-op, which matches the null check
+    here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0700|battleObject_endRelatedAnimIfLinked_80F0700'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is nullsub_103, a stub, so the context does not show when this runs in
+    practice.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, [r5,#oBattleObject_RelatedObject2Ptr]; tst r0, r0; beq loc_80F073E. Otherwise bl battle_EndObjectCurrentAnim_80C44D2
+    with that pointer in r0, then pop {pc}.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly loads RelatedObject2Ptr into r0, takes beq loc_80F073E when it is zero, and otherwise
+    calls battle_EndObjectCurrentAnim_80C44D2 and pops pc.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0700' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The null path is not a proven no-op. loc_80F073E is described as an entry at a countdown, and
+    the readable C only assumes an early return there, marked as not verified.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The code at loc_80F073E is not shown, so what happens on a null pointer is unknown. The listing comment
+  says the branch lands mid-routine with a different stack balance. No real caller is shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_80F0700 -> battle_endRelatedObject2Anim_80F0700
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Ends the animation of the linked related
+  object if one is set, and does nothing otherwise.'
+previous_names:
+- sub_80F0700

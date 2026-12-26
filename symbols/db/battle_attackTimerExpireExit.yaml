@@ -2,45 +2,44 @@ name: battle_attackTimerExpireExit
 address: '0x08109EE4'
 kind: function
 status: confirmed
-summary: Counts down the AI attack's StepTimer by one each call and, on the call where it reaches zero,
-  leaves the attack state. It is used to end an attack after a set number of frames.
-interface: (r7 = battle object with oAIAttackVars) -> r0 = decremented StepTimer; flags from the BNE,
-  no return value
-details: 'Loads the halfword oAIAttackVars_StepTimer from the object at r7, decrements it, stores it back,
-  and if the result is nonzero returns immediately; when the timer reaches zero it calls object_exitAttackState
-  to end the object''s attack state. It is a one-shot per-frame tick handler, same pattern as battle_attackTimerTick_8109CBC,
-  so it is a state-handler function invoked via the object''s action dispatch table rather than called
-  directly. No other fields or structures are touched.
+summary: Counts down the AI attack's StepTimer by one each call and, on the call where it reaches zero, leaves the
+  attack state. It is used to end an attack after a set number of frames.
+interface: (r7 = battle object with oAIAttackVars) -> r0 = decremented StepTimer; flags from the BNE, no return
+  value
+details: 'Loads the halfword oAIAttackVars_StepTimer from the object at r7, decrements it, stores it back, and if
+  the result is nonzero returns immediately; when the timer reaches zero it calls object_exitAttackState to end
+  the object''s attack state. It is a one-shot per-frame tick handler, same pattern as battle_attackTimerTick_8109CBC,
+  so it is a state-handler function invoked via the object''s action dispatch table rather than called directly.
+  No other fields or structures are touched.
 
 
-  The summary before the check on recorded calls (2026-12-25): Counts down the object''s AI attack StepTimer
-  and, once it hits zero, leaves the attack state.
+  The summary before the check on recorded calls (2026-12-25): Counts down the object''s AI attack StepTimer and,
+  once it hits zero, leaves the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh/strh on [r7,#oAIAttackVars_StepTimer] with sub #1: it is decrementing a countdown timer;
-    bne locret skips the call, so object_exitAttackState runs only when the timer hits zero; callee object_exitAttackState
-    matches the exit-on-expire behavior; sits next to battle_attackTimerTick_8109CBC (0x24 handler) in
-    the Mettaur action table, both attack-timer handlers; recorded routes battlesweep/beastsp show it
-    runs during battle object updates'
+  detail: 'ldrh/strh on [r7,#oAIAttackVars_StepTimer] with sub #1: it is decrementing a countdown timer; bne locret
+    skips the call, so object_exitAttackState runs only when the timer hits zero; callee object_exitAttackState
+    matches the exit-on-expire behavior; sits next to battle_attackTimerTick_8109CBC (0x24 handler) in the Mettaur
+    action table, both attack-timer handlers; recorded routes battlesweep/beastsp show it runs during battle object
+    updates'
   refs:
   - bn6f/asm/asm31.s:174125
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x08109EE4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_attackTimerExpireExit
-  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 53; beastsp_r2b 1 53; beastsp_r6 1 53; scn_nv_r2_dust2 1 53; scn_st_r11_ed 1 53
   predictions:
   - when: '1'
@@ -59,8 +58,8 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- which CurAction index dispatches to sub_8109EE4 (the Mettaur table shown covers 0x00-0x0C but the entry
-  pointing here is not marked)
+- which CurAction index dispatches to sub_8109EE4 (the Mettaur table shown covers 0x00-0x0C but the entry pointing
+  here is not marked)
 - who sets oAIAttackVars_StepTimer and to what value before this handler runs
 sources:
 - wf investigate investigate-20261018-212108
@@ -74,10 +73,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Counts down the object''s AI attack StepTimer and, once it hits zero, leaves the attack
-    state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Counts down the object''s AI attack StepTimer and, once it hits zero, leaves the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8109EE4

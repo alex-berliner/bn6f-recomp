@@ -1,0 +1,114 @@
+name: object_dispatchByStateByte48_8132764
+address: '0x08132764'
+kind: function
+status: probable
+summary: 'Proposed name: object_dispatchByStateByte48_8132764. Uses the byte at r5+0x48 as a byte offset
+  into jt_8132778 and calls that handler with no range check: 0 = menu_queueSlotIconThenSetState4_813278C,
+  4 = object_setByte48To8IfFadeFlagNot1_81327A0, 8 = battle_setupAndSetState12_81327B0, 12 = battle_customScreenSlideSpriteStep_81327E8,
+  16 = custom_callChipCursorWithDa2_8132810.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table,
+    and calls the selected handler with a blx-style return.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers'
+    purposes are not known from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#0x48], then ldr r0,[jt_8132778,r1] and bx r0 with lr set from pc. The table holds
+    the five handlers and there is no bounds check. The only listed referrer is sub_812A1C4, described
+    as running one step of a link communication state machine.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #0x48; ldrb r1, [r5,r0]; ldr r0, =jt_8132778; ldr r0, [r0,r1]; bx r0. The offset is
+    used unscaled. jt_8132778 lists five Thumb entries in this order: sub_813278C, sub_81327A0, sub_81327B0,
+    sub_81327E8, sub_8132810. The only caller, sub_812A1C4, is described as running one step of the link
+    communication state machine, which supports the elink prefix.'
+  refs:
+  - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: ldrb r1,[r5,#0x48], then ldr r0,[r0,r1] from jt_8132778, then bx r0 with lr set so that the
+    handler returns here. The table holds five code pointers, for 813278C, 81327A0, 81327B0, 81327E8 and
+    8132810 in that order.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: ldrb reads r5+0x48 into r1, ldr r0,[r0,r1] loads from jt_8132778 with no scaling or bounds check,
+    and mov lr, pc with bx r0 calls it.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The table has five entries in the order listed. The neighbour descriptions show handlers setting
+    r5+0x48 to later offsets such as 4, which fits a state byte.
+  refs:
+  - cport/src/game/asm36.c
+open_questions:
+- The context does not show what kind of object r5 points to.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_8132764 -> object_dispatchByStateByte48_8132764
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Calls one of five handler routines chosen
+  by a state byte stored at offset 0x48 of the object.
+
+  Earlier reading by a model, judged not quite right: Dispatcher: uses the byte at r5+0x48 as a byte offset
+  into jt_8132778 (0, 4, 8, 12, 16) and calls sub_813278C, sub_81327A0, sub_81327B0, sub_81327E8 or sub_8132810.
+
+  Earlier reading by a model, judged not quite right: Reads the byte at r5+0x48 as a byte offset into
+  jt_8132778 and calls that entry: 0 = sub_813278C, 4 = sub_81327A0, 8 = sub_81327B0, 12 = sub_81327E8,
+  16 = sub_8132810.'
+previous_names:
+- sub_8132764

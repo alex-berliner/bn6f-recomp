@@ -4345,7 +4345,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_battleObject_stepEraseAndSpa
 }
 
 u32 battle_object_slot_code(u32 object);
-/* generated wrapper: sub_800F806 calls its typed function battle_object_slot_code directly (C values, no guest registers) */
+/* generated wrapper: battle_getObjectListSlotCode_800F806 calls its typed function battle_object_slot_code directly (C values, no guest registers) */
 static inline u32 call_sub_800F806(u32 object) {
     return battle_object_slot_code(object);
 }

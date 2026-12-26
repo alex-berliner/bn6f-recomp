@@ -4,23 +4,23 @@ kind: function
 previous_names:
 - sub_8143314
 status: confirmed
-summary: 'Proposed name: ow_cybercrowTrySpawnAroundPlayer_8143314. Counts down the Cybercrow spawn timer
-  and, on calls that spawn a crow, claims a free one of six crow slots in byte_2000D20 (the first) and
-  sets up its random timers. It picks one of 16 points on a fixed radius around the player, stores it
-  in the slot and spawns the crow object (type 0x18).'
-details: 'Body (asm37_1.s): sub_8143470 gate, sub_814343A cooldown roll, the 8-slot scan (state 0, cap
-  6), the two rolls, SpawnOverworldMapObject(0x18, 0, 0, 0). The doc''s "4 primary calls" is wrong — the
-  body has exactly 2 (verified by grep); the timers come from sub_8143204 / sub_8143220.
+summary: 'Proposed name: ow_cybercrowTrySpawnAroundPlayer_8143314. Counts down the Cybercrow spawn timer and, on
+  calls that spawn a crow, claims a free one of six crow slots in byte_2000D20 (the first) and sets up its random
+  timers. It picks one of 16 points on a fixed radius around the player, stores it in the slot and spawns the crow
+  object (type 0x18).'
+details: 'Body (asm37_1.s): sub_8143470 gate, sub_814343A cooldown roll, the 8-slot scan (state 0, cap 6), the two
+  rolls, SpawnOverworldMapObject(0x18, 0, 0, 0). The doc''s "4 primary calls" is wrong — the body has exactly 2
+  (verified by grep); the timers come from sub_8143204 / sub_8143220.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ow_cybercrowTrySpawnAroundPlayer_8143314.
-  Spawns a crow into the first free slot of byte_2000D20 (max 6 active): 2 primary GetRNG calls , one
-  raw heading stored at +4, one & 0xF0 (<<1) angle on a fixed radius around the player via math_cosTable
-  / math_sinTable , then SpawnOverworldMapObject(type 0x18).
+  Spawns a crow into the first free slot of byte_2000D20 (max 6 active): 2 primary GetRNG calls , one raw heading
+  stored at +4, one & 0xF0 (<<1) angle on a fixed radius around the player via math_cosTable / math_sinTable , then
+  SpawnOverworldMapObject(type 0x18).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when a crow is due (the timer
-  condition for spawning); picks a random one (randomness of the point choice).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when a crow is due (the timer condition
+  for spawning); picks a random one (randomness of the point choice).
 
   '
 evidence:
@@ -39,21 +39,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: assembly-reading
   date: '2026-12-19'
-  detail: When the counter reaches zero, the function reserves the first free slot among six and initializes
-    its timers. It uses a random angle and sine and cosine tables to position the crow around the player
-    before spawning map object 0x18.
+  detail: When the counter reaches zero, the function reserves the first free slot among six and initializes its
+    timers. It uses a random angle and sine and cosine tables to position the crow around the player before spawning
+    map object 0x18.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_cybercrowTrySpawnAroundPlayer_8143314
-  result: 9 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 5 10 15 35 40 870
   predictions:
   - when: calls(SpawnOverworldMapObject) != 0
@@ -64,9 +63,8 @@ evidence:
     then: calls(crow_decrementCounter) == 1
     round: 2
   - when: calls(SpawnOverworldMapObject) == 1
-    then: u8(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4)) == 0 and after(u8(byte_2000D20 + 0x14
-      * arg(SpawnOverworldMapObject, 4))) == 1 and after(u8(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject,
-      4) + 1)) == 0
+    then: u8(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4)) == 0 and after(u8(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject,
+      4))) == 1 and after(u8(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4) + 1)) == 0
     round: 2
   - when: calls(SpawnOverworldMapObject) == 1 and u8(byte_2000D20) == 0
     then: arg(SpawnOverworldMapObject, 4) == 0
@@ -74,31 +72,29 @@ evidence:
   - when: calls(SpawnOverworldMapObject) == 1
     then: arg(SpawnOverworldMapObject, 4) < 6
     round: 2
-  - when: u8(byte_2000D20) != 0 and u8(byte_2000D20 + 0x14) != 0 and u8(byte_2000D20 + 0x28) != 0 and
-      u8(byte_2000D20 + 0x3c) != 0 and u8(byte_2000D20 + 0x50) != 0 and u8(byte_2000D20 + 0x64) != 0
+  - when: u8(byte_2000D20) != 0 and u8(byte_2000D20 + 0x14) != 0 and u8(byte_2000D20 + 0x28) != 0 and u8(byte_2000D20
+      + 0x3c) != 0 and u8(byte_2000D20 + 0x50) != 0 and u8(byte_2000D20 + 0x64) != 0
     then: calls(SpawnOverworldMapObject) == 0
     round: 2
   - when: calls(SpawnOverworldMapObject) == 1
-    then: calls(init_setRandomTimer) >= 1 and arg(init_setRandomTimer, 0) == arg(SpawnOverworldMapObject,
-      4) and calls(ow_cybercrowRearmRandomCountdown_8143220) >= 1
+    then: calls(init_setRandomTimer) >= 1 and arg(init_setRandomTimer, 0) == arg(SpawnOverworldMapObject, 4) and
+      calls(ow_cybercrowRearmRandomCountdown_8143220) >= 1
     round: 2
   - when: calls(SpawnOverworldMapObject) == 1
-    then: signed(OWPlayerObject.X - after(u32(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4) +
-      8)), 32) in [s16(math_cosTable) * 65536, s16(math_cosTable + 32) * 65536, s16(math_cosTable + 64)
-      * 65536, s16(math_cosTable + 96) * 65536, s16(math_cosTable + 128) * 65536, s16(math_cosTable +
-      160) * 65536, s16(math_cosTable + 192) * 65536, s16(math_cosTable + 224) * 65536, s16(math_cosTable
-      + 256) * 65536, s16(math_cosTable + 288) * 65536, s16(math_cosTable + 320) * 65536, s16(math_cosTable
-      + 352) * 65536, s16(math_cosTable + 384) * 65536, s16(math_cosTable + 416) * 65536, s16(math_cosTable
-      + 448) * 65536, s16(math_cosTable + 480) * 65536]
+    then: signed(OWPlayerObject.X - after(u32(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4) + 8)), 32) in
+      [s16(math_cosTable) * 65536, s16(math_cosTable + 32) * 65536, s16(math_cosTable + 64) * 65536, s16(math_cosTable
+      + 96) * 65536, s16(math_cosTable + 128) * 65536, s16(math_cosTable + 160) * 65536, s16(math_cosTable + 192)
+      * 65536, s16(math_cosTable + 224) * 65536, s16(math_cosTable + 256) * 65536, s16(math_cosTable + 288) * 65536,
+      s16(math_cosTable + 320) * 65536, s16(math_cosTable + 352) * 65536, s16(math_cosTable + 384) * 65536, s16(math_cosTable
+      + 416) * 65536, s16(math_cosTable + 448) * 65536, s16(math_cosTable + 480) * 65536]
     round: 2
   - when: calls(SpawnOverworldMapObject) == 1
-    then: signed(OWPlayerObject.Y - after(u32(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4) +
-      12)), 32) in [s16(math_sinTable) * 65536, s16(math_sinTable + 32) * 65536, s16(math_sinTable + 64)
-      * 65536, s16(math_sinTable + 96) * 65536, s16(math_sinTable + 128) * 65536, s16(math_sinTable +
-      160) * 65536, s16(math_sinTable + 192) * 65536, s16(math_sinTable + 224) * 65536, s16(math_sinTable
-      + 256) * 65536, s16(math_sinTable + 288) * 65536, s16(math_sinTable + 320) * 65536, s16(math_sinTable
-      + 352) * 65536, s16(math_sinTable + 384) * 65536, s16(math_sinTable + 416) * 65536, s16(math_sinTable
-      + 448) * 65536, s16(math_sinTable + 480) * 65536]
+    then: signed(OWPlayerObject.Y - after(u32(byte_2000D20 + 0x14 * arg(SpawnOverworldMapObject, 4) + 12)), 32)
+      in [s16(math_sinTable) * 65536, s16(math_sinTable + 32) * 65536, s16(math_sinTable + 64) * 65536, s16(math_sinTable
+      + 96) * 65536, s16(math_sinTable + 128) * 65536, s16(math_sinTable + 160) * 65536, s16(math_sinTable + 192)
+      * 65536, s16(math_sinTable + 224) * 65536, s16(math_sinTable + 256) * 65536, s16(math_sinTable + 288) * 65536,
+      s16(math_sinTable + 320) * 65536, s16(math_sinTable + 352) * 65536, s16(math_sinTable + 384) * 65536, s16(math_sinTable
+      + 416) * 65536, s16(math_sinTable + 448) * 65536, s16(math_sinTable + 480) * 65536]
     round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 9, Cybercrow lesson)
@@ -122,10 +118,13 @@ changes:
   where: bn6f 9a276b6e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_cybercrowTrySpawnAroundPlayer_8143314. Spawns a crow into the first
-    free slot of byte_2000D20 (max 6 active): 2 primary GetRNG calls , one raw heading stored at +4, one
-    & 0xF0 (<<1) angle on a fixed radius around the player via math_cosTable / math_sinTable , then SpawnOverworldMapObject(type
-    0x18).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_cybercrowTrySpawnAroundPlayer_8143314. Spawns a crow into the first free slot of byte_2000D20
+    (max 6 active): 2 primary GetRNG calls , one raw heading stored at +4, one & 0xF0 (<<1) angle on a fixed radius
+    around the player via math_cosTable / math_sinTable , then SpawnOverworldMapObject(type 0x18).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

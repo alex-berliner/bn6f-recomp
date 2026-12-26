@@ -2,53 +2,49 @@ name: battle_spawnLinkedObj27AtOwnPanel
 address: '0x08114170'
 kind: function
 status: confirmed
-summary: Spawns an object of type 0x27 linked to the battle object, after recording the object's panel
-  position in its bytes +0x64/+0x65 and clearing the word at +0x60 and the byte at +0x66. The new object's
-  handle is returned and stored at +0x68.
+summary: Spawns an object of type 0x27 linked to the battle object, after recording the object's panel position
+  in its bytes +0x64/+0x65 and clearing the word at +0x60 and the byte at +0x66. The new object's handle is returned
+  and stored at +0x68.
 interface: (r5 = battle object pointer) -> r0 = spawned object handle (also stored at oBattleObject_ExtraVars+8);
   clobbers r0-r2, r4-r7
-details: 'Zeroes the oBattleObject_ExtraVars area, copies oBattleObject_PanelX/oBattleObject_PanelY into
-  fields 0x64/0x65 of the same object, clears field 0x66, then calls battle_spawnObj27LinkedToR5 which
-  spawns a type-0x27 object inheriting this object''s alignment/flip and linked flag; the returned object
-  pointer is saved at ExtraVars+8 for later access. Field 0x66 being zeroed with the spawn suggests it
-  tracks state of the spawned thing (e.g. charges/timer).
+details: 'Zeroes the oBattleObject_ExtraVars area, copies oBattleObject_PanelX/oBattleObject_PanelY into fields
+  0x64/0x65 of the same object, clears field 0x66, then calls battle_spawnObj27LinkedToR5 which spawns a type-0x27
+  object inheriting this object''s alignment/flip and linked flag; the returned object pointer is saved at ExtraVars+8
+  for later access. Field 0x66 being zeroed with the spawn suggests it tracks state of the spawned thing (e.g. charges/timer).
 
 
-  The summary before the check on recorded calls (2026-12-25): Snapshots the battle object''s panel position
-  into spare fields, then spawns a linked object type 0x27 there and stores its handle.
+  The summary before the check on recorded calls (2026-12-25): Snapshots the battle object''s panel position into
+  spare fields, then spawns a linked object type 0x27 there and stores its handle.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'strb of PanelX/PanelY to offsets 0x64/0x65 before the spawn (sub_8114170 lines 4-9); offset
-    0x66 explicitly cleared to 0 just before the call; bl battle_spawnObj27LinkedToR5 with r5 unchanged;
-    result stored at oBattleObject_ExtraVars+8; callee summary: spawns battle object type 0x27 linked
-    to r5, copying alignment/flip'
+  detail: 'strb of PanelX/PanelY to offsets 0x64/0x65 before the spawn (sub_8114170 lines 4-9); offset 0x66 explicitly
+    cleared to 0 just before the call; bl battle_spawnObj27LinkedToR5 with r5 unchanged; result stored at oBattleObject_ExtraVars+8;
+    callee summary: spawns battle object type 0x27 linked to r5, copying alignment/flip'
   refs:
   - bn6f/asm/asm32.s:12682
   - 0x080C0098 battle_spawnObj27LinkedToR5
   reproduce: python3 tools/asmcat.py 0x08114170
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnLinkedObj27AtOwnPanel
-  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; beastsp_r7 1; beastsp_r8 1
   predictions:
   - when: '1'
     then: calls(battle_spawnObj27LinkedToR5) == 1
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).Index) == 0x27 and after(BattleObject(out(r0)).RelatedObject1Ptr)
-      == r5
+    then: after(BattleObject(out(r0)).Index) == 0x27 and after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
     round: 2
   - when: '1'
     then: after(u8(r5 + 0x64)) == BattleObject(r5).PanelX and after(u8(r5 + 0x65)) == BattleObject(r5).PanelY
@@ -57,8 +53,7 @@ evidence:
     then: after(u32(r5 + 0x60)) == 0 and after(u8(r5 + 0x66)) == 0
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).ExtraWord68) == out(r0) and out(r0) == result(battle_spawnObj27LinkedToR5,
-      0)
+    then: after(BattleObject(r5).ExtraWord68) == out(r0) and out(r0) == result(battle_spawnObj27LinkedToR5, 0)
     round: 2
 coverage:
 - battlesweep
@@ -78,10 +73,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Snapshots the battle object''s panel position into spare fields, then spawns a linked
-    object type 0x27 there and stores its handle.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Snapshots the battle object''s panel position into spare fields, then spawns a linked object type 0x27
+    there and stores its handle.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8114170

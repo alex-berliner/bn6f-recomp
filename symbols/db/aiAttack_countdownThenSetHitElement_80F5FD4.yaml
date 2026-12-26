@@ -2,48 +2,47 @@ name: aiAttack_countdownThenSetHitElement_80F5FD4
 address: '0x080F5FD4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4. A timed wait step of an AI attack:
-  on the first frame (sub-step byte at r7+1 is 0) it sets the sub-step to 4 and starts a 0x14-frame timer,
-  then counts it down on later frames. When the timer runs out it moves the attack to step 0x24 (step
-  byte at r7+0) and resets the sub-step to 0.'
+summary: 'Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4. A timed wait step of an AI attack: on the
+  first frame (sub-step byte at r7+1 is 0) it sets the sub-step to 4 and starts a 0x14-frame timer, then counts
+  it down on later frames. When the timer runs out it moves the attack to step 0x24 (step byte at r7+0) and resets
+  the sub-step to 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4.
-  On the first frame, sets the attack element to 4 and starts a 0x14-frame timer. On later frames, counts
-  the timer down, and once it reaches zero or below, sets the hit element to 0x24.
+  On the first frame, sets the attack element to 4 and starts a 0x14-frame timer. On later frames, counts the timer
+  down, and once it reaches zero or below, sets the hit element to 0x24.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and loads StepTimer with
-    0x14. On later calls it decrements StepTimer and, once it is no longer positive, stores 0x24 into
-    HitElement. This is a timed delay that ends by setting the hit element.
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4 and loads StepTimer with 0x14. On
+    later calls it decrements StepTimer and, once it is no longer positive, stores 0x24 into HitElement. This is
+    a timed delay that ends by setting the hit element.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed referrer is sub_80F5DD2, which also calls the sibling sub_80F602E. The two functions
-    share the same attack-vars layout, so they are probably steps of one attack routine, but the caller
-    is unnamed.
+  detail: Its only listed referrer is sub_80F5DD2, which also calls the sibling sub_80F602E. The two functions share
+    the same attack-vars layout, so they are probably steps of one attack routine, but the caller is unnamed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5FD4|aiAttack_countdownThenSetHitElement_80F5FD4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, the C sets it to ELEMENT_TO_SET (4) and StepTimer to ELEMENT_DURATION
-    (0x14), then returns. This is the first-frame branch.
+  detail: When AttackElement is zero, the C sets it to ELEMENT_TO_SET (4) and StepTimer to ELEMENT_DURATION (0x14),
+    then returns. This is the first-frame branch.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5FD4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On later frames, the C decrements StepTimer and stores the result. When the signed remaining
-    value is 0 or below, it writes HIT_ELEMENT_ON_EXPIRY (0x24) to HitElement. This matches the assembly,
-    where the bgt branch skips the write while the timer is still positive.
+  detail: On later frames, the C decrements StepTimer and stores the result. When the signed remaining value is
+    0 or below, it writes HIT_ELEMENT_ON_EXPIRY (0x24) to HitElement. This matches the assembly, where the bgt branch
+    skips the write while the timer is still positive.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The readable C and the assembly agree on both branches, so the summary's countdown and fixed
-    hit element description is accurate.
+  detail: The readable C and the assembly agree on both branches, so the summary's countdown and fixed hit element
+    description is accurate.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -53,14 +52,14 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_countdownThenSetHitElement_80F5FD4
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r11_erase 1 2 3 21 22 42
   predictions:
   - when: u8(r7 + 1) != 0 and u16(r7 + 0x10) <= 1
@@ -101,11 +100,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4. On the first frame, sets
-    the attack element to 4 and starts a 0x14-frame timer. On later frames, counts the timer down, and
-    once it reaches zero or below, sets the hit element to 0x24.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_countdownThenSetHitElement_80F5FD4. On the first frame, sets the attack element
+    to 4 and starts a 0x14-frame timer. On later frames, counts the timer down, and once it reaches zero or below,
+    sets the hit element to 0x24.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5FD4

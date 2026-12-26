@@ -2,28 +2,28 @@ name: sub_81231BC
 address: '0x081231BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addToHalfword200DCF0Off6_81231BC. Adds r0 to the halfword at word_200DCF0+6 and
-  stores the low 16 bits of the sum back there. On return r1 holds the 32-bit sum, r2 holds the address
-  of word_200DCF0, and r0 is unchanged.'
+summary: 'Proposed name: addToHalfword200DCF0Off6_81231BC. Adds r0 to the halfword at word_200DCF0+6 and stores
+  the low 16 bits of the sum back there. On return r1 holds the 32-bit sum, r2 holds the address of word_200DCF0,
+  and r0 is unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'Same pattern as its neighbours: reads the halfword at offset 6 of word_200DCF0, adds r0, and
-    writes it back.'
+  detail: 'Same pattern as its neighbours: reads the halfword at offset 6 of word_200DCF0, adds r0, and writes it
+    back.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8121198 refers to this function together with the offset 4 and offset 0xA helpers, which
-    points to a common accumulator group.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231BC|battle_addToRecordField6_81231BC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8121198 refers to this function together with the offset 4 and offset 0xA helpers, which points to
+    a common accumulator group.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231BC|battle_addToRecordField6_81231BC' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#6]; add r1, r1, r0; strh r1, [r2,#6]; mov pc, lr.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#6]; add r1, r1, r0; strh r1, [r2,#6]; then it returns.
-    There is no clamp or other write.
+  detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#6]; add r1, r1, r0; strh r1, [r2,#6]; then it returns. There is no
+    clamp or other write.
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#6]; add r1, r1, r0; strh r1, [r2,#6]; mov pc, lr.
@@ -31,13 +31,13 @@ evidence:
   - cport/src/game/asm33.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#6]; add r1, r1, r0; strh r1, [r2,#6]. The function ends
-    with mov pc, lr and never writes r0. It makes no calls.
+  detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#6]; add r1, r1, r0; strh r1, [r2,#6]. The function ends with mov
+    pc, lr and never writes r0. It makes no calls.
   refs:
   - cport/src/game/asm33.c
 open_questions:
-- The context does not show what the halfword at +6 holds. battle_getCurNaviStatDelta_8121198 is listed
-  as referring to this function, but how it uses it is not shown.
+- The context does not show what the halfword at +6 holds. battle_getCurNaviStatDelta_8121198 is listed as referring
+  to this function, but how it uses it is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -69,14 +69,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Adds the value in r0 to the 16-bit field
-  at offset 6 of a shared battle data block.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Adds the value in r0 to the 16-bit field at offset
+  6 of a shared battle data block.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+6 and
-  stores the low 16 bits of the sum back.
+  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+6 and stores the
+  low 16 bits of the sum back.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+6 and stores
-  the low 16 bits of the sum back there.
+  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+6 and stores the low
+  16 bits of the sum back there.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+6 and stores
-  the low 16 bits back, leaving the full 32-bit sum in r1 and the address of word_200DCF0 in r2.'
+  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+6 and stores the low
+  16 bits back, leaving the full 32-bit sum in r1 and the address of word_200DCF0 in r2.'

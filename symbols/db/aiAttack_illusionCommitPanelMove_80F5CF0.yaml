@@ -2,59 +2,55 @@ name: aiAttack_illusionCommitPanelMove_80F5CF0
 address: '0x080F5CF0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_illusionCommitPanelMove_80F5CF0. Counts down the attack''s step timer
-  and, when it runs out, commits the object''s move: sets animation 3, moves it onto its future panel,
-  releases that panel''s reservation and refreshes its coordinates and collision panels. It then restarts
-  the timer at 3 and advances the attack to step 8 (stored in the HitElement field).'
+summary: 'Proposed name: aiAttack_illusionCommitPanelMove_80F5CF0. Counts down the attack''s step timer and, when
+  it runs out, commits the object''s move: sets animation 3, moves it onto its future panel, releases that panel''s
+  reservation and refreshes its coordinates and collision panels. It then restarts the timer at 3 and advances the
+  attack to step 8 (stored in the HitElement field).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_illusionCommitPanelMove_80F5CF0.
-  Counts down the step timer. When it runs out, it moves the attack object onto its future panel, clears
-  the old reservation, refreshes its position and collision, restarts the timer at 3 and sets the hit
-  element to 8.
+  Counts down the step timer. When it runs out, it moves the attack object onto its future panel, clears the old
+  reservation, refreshes its position and collision, restarts the timer at 3 and sets the hit element to 8.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_80F5C66 runs the current state step of an illusion attack, so this routine is
-    one of those state steps.
+  detail: The caller sub_80F5C66 runs the current state step of an illusion attack, so this routine is one of those
+    state steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5CF0|aiAttack_illusionCommitPanelMove_80F5CF0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It decrements oAIAttackVars_StepTimer and returns while the timer is positive. On expiry it
-    sets the animation to 3, copies FuturePanelX/Y into PanelX/Y, releases the panel reservation, and
-    refreshes coordinates and collision panels. It then reloads the timer with 3 and sets HitElement to
-    8.
+  detail: It decrements oAIAttackVars_StepTimer and returns while the timer is positive. On expiry it sets the animation
+    to 3, copies FuturePanelX/Y into PanelX/Y, releases the panel reservation, and refreshes coordinates and collision
+    panels. It then reloads the timer with 3 and sets HitElement to 8.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It decrements the halfword at oAIAttackVars_StepTimer and returns early while the result is
-    still above zero (bgt locret).
+  detail: It decrements the halfword at oAIAttackVars_StepTimer and returns early while the result is still above
+    zero (bgt locret).
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5CF0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On expiry it sets CurAnim to 3, copies FuturePanelX and FuturePanelY into PanelX and PanelY,
-    and calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels,
-    all confirmed.
+  detail: On expiry it sets CurAnim to 3, copies FuturePanelX and FuturePanelY into PanelX and PanelY, and calls
+    object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels, all confirmed.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It then sets StepTimer to 3 and HitElement to 8. The summary says it resets the hit element,
-    but the code sets it to a fixed value of 8.
+  detail: It then sets StepTimer to 3 and HitElement to 8. The summary says it resets the hit element, but the code
+    sets it to a fixed value of 8.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The name says illusion, but that rests on the caller sub_80F5C66, which is still a hypothesis.
-    The code itself only shows an attack object.
+  detail: The name says illusion, but that rests on the caller sub_80F5C66, which is still a hypothesis. The code
+    itself only shows an attack object.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_illusionCommitPanelMove_80F5CF0
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 6; scn_w4b_r11_erase 1 2 3 6
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer < 0x8000
@@ -62,8 +58,8 @@ evidence:
       == 0 and unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY, AIAttackVars(r7).HitElement)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
     then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == BattleObject(r5).FuturePanelX
@@ -104,11 +100,15 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_illusionCommitPanelMove_80F5CF0. Counts down the step timer.
-    When it runs out, it moves the attack object onto its future panel, clears the old reservation, refreshes
-    its position and collision, restarts the timer at 3 and sets the hit element to 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_illusionCommitPanelMove_80F5CF0. Counts down the step timer. When it runs out,
+    it moves the attack object onto its future panel, clears the old reservation, refreshes its position and collision,
+    restarts the timer at 3 and sets the hit element to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5CF0

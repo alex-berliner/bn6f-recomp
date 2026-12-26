@@ -3,27 +3,25 @@ address: '0x0800951E'
 kind: function
 status: confirmed
 summary: 'Battle-tutorial step for Full Synchro: on the first visit it starts script 0xA of TextScriptBattleTutFullSynchro
-  and sets SubPhaseInitFlag to 4. Once chatbox flag 0x80 is clear, it sets PhaseIndex to 0x10 or 0x14
-  according to GetBattleEffects, and clears StatePhase and SubPhaseInitFlag.'
+  and sets SubPhaseInitFlag to 4. Once chatbox flag 0x80 is clear, it sets PhaseIndex to 0x10 or 0x14 according
+  to GetBattleEffects, and clears StatePhase and SubPhaseInitFlag.'
 interface: (r5 = *BattleState) -> void; writes oBattleState_PhaseIndex (0x10/0x14), sets oBattleState_SubPhaseInitFlag
   = 4, zeroes oBattleState_StatePhaseAndInitFlag; flags set by callee branches
-details: 'Uses r5 as a battle-state struct (fields oBattleState_SubPhaseInitFlag, oBattleState_PhaseIndex,
-  oBattleState_StatePhaseAndInitFlag). First pass runs chatbox_runScript with TextScriptBattleTutFullSynchro
-  index 0xA and stores 4 into the init flag; subsequent passes first poll chatbox flag 0x80 (script still
-  active/box open) and bail while set. Once the box is free, GetBattleEffects is consulted: bit 1 of the
-  mask selects 0x10 (synchro done) vs 0x14 (not done), which is stored in oBattleState_PhaseIndex as the
-  value the tutorial logic later reads. Finally StatePhaseAndInitFlag is cleared to 0, moving the tutorial
-  to its next phase. Only meaningful during the Full Synchro battle tutorial.
+details: 'Uses r5 as a battle-state struct (fields oBattleState_SubPhaseInitFlag, oBattleState_PhaseIndex, oBattleState_StatePhaseAndInitFlag).
+  First pass runs chatbox_runScript with TextScriptBattleTutFullSynchro index 0xA and stores 4 into the init flag;
+  subsequent passes first poll chatbox flag 0x80 (script still active/box open) and bail while set. Once the box
+  is free, GetBattleEffects is consulted: bit 1 of the mask selects 0x10 (synchro done) vs 0x14 (not done), which
+  is stored in oBattleState_PhaseIndex as the value the tutorial logic later reads. Finally StatePhaseAndInitFlag
+  is cleared to 0, moving the tutorial to its next phase. Only meaningful during the Full Synchro battle tutorial.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-tutorial step: shows the Full Synchro
-  tutorial text once, waits for the chatbox to close, then records whether Full Synchro was achieved and
-  advances the tutorial state.
+  The summary before the check on recorded calls (2026-12-25): Battle-tutorial step: shows the Full Synchro tutorial
+  text once, waits for the chatbox to close, then records whether Full Synchro was achieved and advances the tutorial
+  state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: both outcomes of the choice
-  0x10 if bit value 2 of GetBattleEffects is set, else 0x14 (only one call reached it, so only one outcome
-  ran).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: both outcomes of the choice 0x10 if
+  bit value 2 of GetBattleEffects is set, else 0x14 (only one call reached it, so only one outcome ran).
 
   '
 evidence:
@@ -31,32 +29,31 @@ evidence:
   date: '2026-10-18'
   detail: ldrb r0,[r5,#oBattleState_SubPhaseInitFlag]; tst/bne = one-time init vs poll pattern; bl chatbox_runScript
     with =TextScriptBattleTutFullSynchro and r1=#0xa names the tutorial message; chatbox_mask_eFlags2009F38(0x80)
-    bne exit = waits for the chatbox to be dismissed; GetBattleEffects + tst r0,#2 picking 0x10 vs 0x14
-    ties the branch to a battle-effect outcome (Full Synchro); strb r2,[r5,#oBattleState_PhaseIndex] then
-    StatePhaseAndInitFlag=0 = advance tutorial state
+    bne exit = waits for the chatbox to be dismissed; GetBattleEffects + tst r0,#2 picking 0x10 vs 0x14 ties the
+    branch to a battle-effect outcome (Full Synchro); strb r2,[r5,#oBattleState_PhaseIndex] then StatePhaseAndInitFlag=0
+    = advance tutorial state
   refs:
   - bn6f/asm/asm00_1.s:13941
   - 0x0802D246 GetBattleEffects
   - 0x08045F3C chatbox_mask_eFlags2009F38
   - 0x08040384 chatbox_runScript
   reproduce: python3 tools/asmcat.py 0x0800951E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_tutFullSynchroTextStep
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 112; menus2 1 2 3 183
   predictions:
   - when: u8(r5 + 3) == 0
-    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 0) == TextScriptBattleTutFullSynchro
-      and arg(chatbox_runScript, 1) == 0xA
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 0) == TextScriptBattleTutFullSynchro and arg(chatbox_runScript,
+      1) == 0xA
     round: 2
   - when: u8(r5 + 3) == 0
     then: after(u8(r5 + 3)) == 4 and after(u8(r5 + 1)) == u8(r5 + 1)
@@ -91,10 +88,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-tutorial step: shows the Full Synchro tutorial text once, waits for the chatbox
-    to close, then records whether Full Synchro was achieved and advances the tutorial state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-tutorial step: shows the Full Synchro tutorial text once, waits for the chatbox to close, then records
+    whether Full Synchro was achieved and advances the tutorial state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_800951E

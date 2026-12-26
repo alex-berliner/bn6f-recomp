@@ -2,30 +2,29 @@ name: battle_objectTimedSelfDestructPhase
 address: '0x080BDE58'
 kind: function
 status: confirmed
-summary: 'Timed battle-object phase: on its first update it sets Timer to 10, then counts it down once
-  per update; on the update that finds Timer at 0, an object with a nonzero FuturePanelX moves to action
-  0xC. Otherwise it is torn down: flag 0x02 is cleared, CurState is set to 8 (destroy), and its linked
-  object (RelatedObject1Ptr) is killed with battle_killObjectWithDependents.'
+summary: 'Timed battle-object phase: on its first update it sets Timer to 10, then counts it down once per update;
+  on the update that finds Timer at 0, an object with a nonzero FuturePanelX moves to action 0xC. Otherwise it is
+  torn down: flag 0x02 is cleared, CurState is set to 8 (destroy), and its linked object (RelatedObject1Ptr) is
+  killed with battle_killObjectWithDependents.'
 interface: (r0 = unused, r5 = battle object ptr (callee-saved convention)) -> r0 = destroyed? ; sets oBattleObject_CurState
   to CUR_STATE_DESTROY
-details: 'On PhaseInitialized==0 it resets CurAnim, calls sub_80B8E58 on ExtraVars+8 and +0xC (likely
-  freeing/spawning attached sub-objects), stores Timer=0xA and sets PhaseInitialized=4. Each run decrements
-  Timer and returns until it goes negative. On expiry: if FuturePanelX != 0 it sets CurAction=0xC, CurPhase=0
-  and returns; else it unpacks NameID via unpackVerActorTyAndAIIdx_800F29C, calls sub_8011044, clears
-  bit 1 of oObjectHeader_Flags, stores CUR_STATE_DESTROY into the packed state/phase word, and calls battle_killObjectWithDependents
-  on RelatedObject1Ptr so any linked object dies too.
+details: 'On PhaseInitialized==0 it resets CurAnim, calls sub_80B8E58 on ExtraVars+8 and +0xC (likely freeing/spawning
+  attached sub-objects), stores Timer=0xA and sets PhaseInitialized=4. Each run decrements Timer and returns until
+  it goes negative. On expiry: if FuturePanelX != 0 it sets CurAction=0xC, CurPhase=0 and returns; else it unpacks
+  NameID via unpackVerActorTyAndAIIdx_800F29C, calls sub_8011044, clears bit 1 of oObjectHeader_Flags, stores CUR_STATE_DESTROY
+  into the packed state/phase word, and calls battle_killObjectWithDependents on RelatedObject1Ptr so any linked
+  object dies too.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase that waits ~10 frames,
-  then either transitions to action 0xC (if positioned on a panel) or kills the object together with its
-  linked object via battle_killObjectWithDependents.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase that waits ~10 frames, then either
+  transitions to action 0xC (if positioned on a panel) or kills the object together with its linked object via battle_killObjectWithDependents.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'Timer initialized to 0xA and decremented each tick until negative (strh #0xA / sub r0,#1 /
-    bge); loc_80BDEA6 branch on FuturePanelX reroutes to CurAction=0xC, CurPhase=0 instead of dying; unpackVerActorTyAndAIIdx_800F29C
+  detail: 'Timer initialized to 0xA and decremented each tick until negative (strh #0xA / sub r0,#1 / bge); loc_80BDEA6
+    branch on FuturePanelX reroutes to CurAction=0xC, CurPhase=0 instead of dying; unpackVerActorTyAndAIIdx_800F29C
     on oBattleObject_NameID then bl sub_8011044 before teardown; mov r0,#CUR_STATE_DESTROY; str -> oBattleObject_CurStateActionPhaseAndPhaseInitialized;
     ldr RelatedObject1Ptr; bl battle_killObjectWithDependents — kills self plus linked/dependent object'
   refs:
@@ -34,27 +33,24 @@ evidence:
   - 0x0800F29C unpackVerActorTyAndAIIdx_800F29C
   - 0x08011044 sub_8011044
   reproduce: python3 tools/asmcat.py 0x080BDE58
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal''s behavior: PhaseInitialized==0 reset, Timer=0xA, decrement until
-    negative, then either CurAction=0xC (fallback) or destroy path via sub_8011044 and battle_killObjectWithDependents
-    on RelatedObject1Ptr. However, the proposal''s interface claims r0 is unused and r5 is callee-saved;
-    in fact the function uses r5 throughout and ends with pop {r4,pc} (no r5 pop), confirming r5 is the
-    standard battle-object callee-saved register. The name ''battle_objectTimedSelfDestructState'' is
-    acceptable but ''battle_objectTimedSelfDestructPhase'' fits better since it manipulates PhaseInitialized.;
-    run wf investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal''s behavior: PhaseInitialized==0 reset, Timer=0xA, decrement until negative, then either
+    CurAction=0xC (fallback) or destroy path via sub_8011044 and battle_killObjectWithDependents on RelatedObject1Ptr.
+    However, the proposal''s interface claims r0 is unused and r5 is callee-saved; in fact the function uses r5
+    throughout and ends with pop {r4,pc} (no r5 pop), confirming r5 is the standard battle-object callee-saved register.
+    The name ''battle_objectTimedSelfDestructState'' is acceptable but ''battle_objectTimedSelfDestructPhase'' fits
+    better since it manipulates PhaseInitialized.; run wf investigate investigate-20261019-010606; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectTimedSelfDestructPhase
-  result: 5 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_1 1 11; scn_c12_1 2 11; scn_co_r11_own 1 2 11; scn_w4b_r9_c111 1 2 11; scn_w4b_r9_c121
-    1 3 11
+  result: 5 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 11; scn_c12_1 2 11; scn_co_r11_own 1 2 11; scn_w4b_r9_c111 1 2 11; scn_w4b_r9_c121 1 3 11
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) == 9 and after(BattleObject(r5).PhaseInitialized) == 4 and unchanged(BattleObject(r5).CurAction,
@@ -76,20 +72,18 @@ evidence:
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).FuturePanelX
       == 0
-    then: calls(battle_killObjectWithDependents) >= 1 and any_arg(battle_killObjectWithDependents, 0,
-      BattleObject(r5).RelatedObject1Ptr)
+    then: calls(battle_killObjectWithDependents) >= 1 and any_arg(battle_killObjectWithDependents, 0, BattleObject(r5).RelatedObject1Ptr)
     round: 2
 open_questions:
 - What sub_8011044 does exactly (despawn call vs. event dispatch)
 - Meaning of the FuturePanelX check / what action 0xC does next
-- Which in-game object uses this state — no callers known, so the state-table entry pointing here wasn't
-  seen
-- 'The code matches the proposal''s behavior: PhaseInitialized==0 reset, Timer=0xA, decrement until negative,
-  then either CurAction=0xC (fallback) or destroy path via sub_8011044 and battle_killObjectWithDependents
-  on RelatedObject1Ptr. However, the proposal''s interface claims r0 is unused and r5 is callee-saved;
-  in fact the function uses r5 throughout and ends with pop {r4,pc} (no r5 pop), confirming r5 is the
-  standard battle-object callee-saved register. The name ''battle_objectTimedSelfDestructState'' is acceptable
-  but ''battle_objectTimedSelfDestructPhase'' fits better since it manipulates PhaseInitialized.'
+- Which in-game object uses this state — no callers known, so the state-table entry pointing here wasn't seen
+- 'The code matches the proposal''s behavior: PhaseInitialized==0 reset, Timer=0xA, decrement until negative, then
+  either CurAction=0xC (fallback) or destroy path via sub_8011044 and battle_killObjectWithDependents on RelatedObject1Ptr.
+  However, the proposal''s interface claims r0 is unused and r5 is callee-saved; in fact the function uses r5 throughout
+  and ends with pop {r4,pc} (no r5 pop), confirming r5 is the standard battle-object callee-saved register. The
+  name ''battle_objectTimedSelfDestructState'' is acceptable but ''battle_objectTimedSelfDestructPhase'' fits better
+  since it manipulates PhaseInitialized.'
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -102,10 +96,14 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase that waits ~10 frames, then either transitions to action 0xC (if
-    positioned on a panel) or kills the object together with its linked object via battle_killObjectWithDependents.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase that waits ~10 frames, then either transitions to action 0xC (if positioned on a panel)
+    or kills the object together with its linked object via battle_killObjectWithDependents.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BDE58

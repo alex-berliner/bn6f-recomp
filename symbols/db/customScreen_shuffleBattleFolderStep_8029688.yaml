@@ -4,23 +4,22 @@ kind: function
 previous_names:
 - sub_8029688
 status: confirmed
-summary: 'Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffles the battle folder once
-  for the custom screen: gathers chips from the folder into dword_2033000, shuffles that list with the
-  secondary RNG and writes it back into eBattleFolder.'
-details: 'Body (asm03_0.s:7105-7248): same eligible-chip selection as sub_8029788 (count [r5+6], skip
-  used and disabled chips, tag-pair skip via BattleState+0x44), copy eBattleFolder -> dword_2033000, ShuffleHwordList_SecondaryRNG(dword_2033000,
+summary: 'Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffles the battle folder once for the custom
+  screen: gathers chips from the folder into dword_2033000, shuffles that list with the secondary RNG and writes
+  it back into eBattleFolder.'
+details: 'Body (asm03_0.s:7105-7248): same eligible-chip selection as sub_8029788 (count [r5+6], skip used and disabled
+  chips, tag-pair skip via BattleState+0x44), copy eBattleFolder -> dword_2033000, ShuffleHwordList_SecondaryRNG(dword_2033000,
   count), copy back into eBattleFolder.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: customScreen_shuffleBattleFolderStep_8029688.
-  Shuffle-once, per-tick step: copies the hand''s eligible chips into dword_2033000, shuffles them with
-  ShuffleHwordList_SecondaryRNG and writes them back into eBattleFolder , one secondary-RNG shuffle per
-  tick (8 ticks, from sub_802723A).
+  Shuffle-once, per-tick step: copies the hand''s eligible chips into dword_2033000, shuffles them with ShuffleHwordList_SecondaryRNG
+  and writes them back into eBattleFolder , one secondary-RNG shuffle per tick (8 ticks, from sub_802723A).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: leaving a tag chip pair in
-  place; exactly which chips are gathered (eligible hand chips and the rest of the folder); writes it
-  back into the same positions (only the last position was checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: leaving a tag chip pair in place; exactly
+  which chips are gathered (eligible hand chips and the rest of the folder); writes it back into the same positions
+  (only the last position was checked).
 
   '
 evidence:
@@ -32,8 +31,8 @@ evidence:
     at 7185 and the write-back loop at 7189-7214'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: customScreen_shuffleAnimationTick calls it on every 4th frame to perform one shuffle step of
-    the Custom screen, so it is the per-step worker of that animation.
+  detail: customScreen_shuffleAnimationTick calls it on every 4th frame to perform one shuffle step of the Custom
+    screen, so it is the per-step worker of that animation.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029688|customScreen_shuffleBattleFolderStep_8029688'
@@ -41,29 +40,28 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It walks the active chip locations, skips chips whose byte 7 is 2 or whose byte 4 bit 0 is set,
-    copies the eligible folder entries into dword_2033000, calls ShuffleHwordList_SecondaryRNG, and copies
-    the list back into eBattleFolder.
+  detail: It walks the active chip locations, skips chips whose byte 7 is 2 or whose byte 4 bit 0 is set, copies
+    the eligible folder entries into dword_2033000, calls ShuffleHwordList_SecondaryRNG, and copies the list back
+    into eBattleFolder.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check customScreen_shuffleBattleFolderStep_8029688
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: u8(r5 + 5) > u8(r5 + 6) + 2
     then: calls(ShuffleHwordList_SecondaryRNG) == 1 and arg(ShuffleHwordList_SecondaryRNG, 0) == dword_2033000
     round: 2
   - when: BattleState.HasTagChipPair == 0 and u8(r5 + 5) > u8(r5 + 6)
-    then: arg(ShuffleHwordList_SecondaryRNG, 1) <= u8(r5 + 5) and arg(ShuffleHwordList_SecondaryRNG, 1)
-      >= u8(r5 + 5) - u8(r5 + 6)
+    then: arg(ShuffleHwordList_SecondaryRNG, 1) <= u8(r5 + 5) and arg(ShuffleHwordList_SecondaryRNG, 1) >= u8(r5
+      + 5) - u8(r5 + 6)
     round: 2
   - when: BattleState.HasTagChipPair == 0 and u8(r5 + 5) > u8(r5 + 6)
     then: after(u16(eBattleFolder + 2 * (u8(r5 + 5) - 1))) == after(u16(dword_2033000 + 2 * (arg(ShuffleHwordList_SecondaryRNG,
@@ -98,9 +96,13 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffle-once, per-tick step:
-    copies the hand''s eligible chips into dword_2033000, shuffles them with ShuffleHwordList_SecondaryRNG
-    and writes them back into eBattleFolder , one secondary-RNG shuffle per tick (8 ticks, from sub_802723A).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffle-once, per-tick step: copies the hand''s
+    eligible chips into dword_2033000, shuffles them with ShuffleHwordList_SecondaryRNG and writes them back into
+    eBattleFolder , one secondary-RNG shuffle per tick (8 ticks, from sub_802723A).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

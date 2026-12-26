@@ -2,27 +2,25 @@ name: ai_startAttack
 address: '0x0810BCBC'
 kind: function
 status: confirmed
-summary: 'Starts an enemy attack: it sets the attack duration, damage and extra damage, picks a target
-  column and attack animation, sets the step timer to 10, sets an object flag and switches to attack action
-  10. It returns 0.'
-interface: (r0..r7 = battle object / AI context in fixed registers) -> r0 = 0; sets oAIState_ScriptId
-  = 0
-details: 'When object_canMove says the enemy is free to act, it reads the AI version byte (oAIData_Version_16)
-  and indexes three byte tables (byte_810BBF0 -> AttackDuration, byte_810BBC8 -> Damage, byte_810BBD0
-  -> ExtraDamage), storing them into the oAIAttackVars fields of the object. It then calls sub_810BD94
-  to fill AttackBoost2 and sub_810BD5E, sets StepTimer to 10, calls sub_810B9EC, ORs OBJECT_FLAGS_CANNOT_SLIDE
-  into the object flags, and calls object_setAttack0 with attack id 0xA. Finally it clears oAIState_ScriptId
-  to 0 whether or not the attack started, so the AI script state machine restarts. The version-indexed
-  tables suggest the same AI serves both game versions (Gregar/Falzar) with different attack stats.
+summary: 'Starts an enemy attack: it sets the attack duration, damage and extra damage, picks a target column and
+  attack animation, sets the step timer to 10, sets an object flag and switches to attack action 10. It returns
+  0.'
+interface: (r0..r7 = battle object / AI context in fixed registers) -> r0 = 0; sets oAIState_ScriptId = 0
+details: 'When object_canMove says the enemy is free to act, it reads the AI version byte (oAIData_Version_16) and
+  indexes three byte tables (byte_810BBF0 -> AttackDuration, byte_810BBC8 -> Damage, byte_810BBD0 -> ExtraDamage),
+  storing them into the oAIAttackVars fields of the object. It then calls sub_810BD94 to fill AttackBoost2 and sub_810BD5E,
+  sets StepTimer to 10, calls sub_810B9EC, ORs OBJECT_FLAGS_CANNOT_SLIDE into the object flags, and calls object_setAttack0
+  with attack id 0xA. Finally it clears oAIState_ScriptId to 0 whether or not the attack started, so the AI script
+  state machine restarts. The version-indexed tables suggest the same AI serves both game versions (Gregar/Falzar)
+  with different attack stats.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI routine that begins a version-dependent
-  enemy attack: loads duration/damage from per-version tables, sets step timer, blocks sliding, and selects
-  attack 10.
+  The summary before the check on recorded calls (2026-12-25): AI routine that begins a version-dependent enemy
+  attack: loads duration/damage from per-version tables, sets step timer, blocks sliding, and selects attack 10.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: version-dependent; if the
-  object can move; from per-version tables; blocks sliding (which flag is set); resets the AI script id.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: version-dependent; if the object can
+  move; from per-version tables; blocks sliding (which flag is set); resets the AI script id.
 
   '
 evidence:
@@ -30,27 +28,26 @@ evidence:
   date: '2026-10-18'
   detail: ldrb r1,[r4,#oAIData_Version_16] + byte table loads strh into oAIAttackVars_AttackDuration/Damage/ExtraDamage;
     bl object_canMove / beq skip gates the whole setup on the object being free to act; mov r0,#OBJECT_FLAGS_CANNOT_SLIDE;
-    bl object_setFlag1 disables sliding during the attack; mov r0,#0xa; bl object_setAttack0 selects attack
-    10 before resetting state; mov r0,#0; strb r0,[r6,#oAIState_ScriptId] runs unconditionally at the
-    end, resetting the AI script index
+    bl object_setFlag1 disables sliding during the attack; mov r0,#0xa; bl object_setAttack0 selects attack 10 before
+    resetting state; mov r0,#0; strb r0,[r6,#oAIState_ScriptId] runs unconditionally at the end, resetting the AI
+    script index
   refs:
   - bn6f/asm/asm31.s:177137
   - 0x0800E5E2 object_canMove
   - 0x0801A152 object_setFlag1
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x0810BCBC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_startAttack
-  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; beastsp_r9 1; scn_battles1_virus2 1; scn_st_r11_ke 1 2
   predictions:
   - when: result(object_canMove, 0) != 0
@@ -58,9 +55,8 @@ evidence:
       == 10
     round: 2
   - when: result(object_canMove, 0) != 0
-    then: after(AIAttackVars(r7).AttackDuration) > 0 and after(AIAttackVars(r7).AttackDuration) < 256
-      and after(AIAttackVars(r7).Damage) > 0 and after(AIAttackVars(r7).Damage) < 256 and after(AIAttackVars(r7).ExtraDamage)
-      < 256
+    then: after(AIAttackVars(r7).AttackDuration) > 0 and after(AIAttackVars(r7).AttackDuration) < 256 and after(AIAttackVars(r7).Damage)
+      > 0 and after(AIAttackVars(r7).Damage) < 256 and after(AIAttackVars(r7).ExtraDamage) < 256
     round: 2
   - when: result(object_canMove, 0) != 0
     then: after(AIAttackVars(r7).StepTimer) == 10
@@ -79,8 +75,8 @@ coverage:
 - battlesweep
 open_questions:
 - What sub_810BD94, sub_810BD5E and sub_810B9EC do (likely boost/effect setup and movement start)
-- Which enemy/attack this belongs to and what attack id 10 is, needs the AI script table entry that dispatches
-  to it
+- Which enemy/attack this belongs to and what attack id 10 is, needs the AI script table entry that dispatches to
+  it
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -93,10 +89,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI routine that begins a version-dependent enemy attack: loads duration/damage from per-version
-    tables, sets step timer, blocks sliding, and selects attack 10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI routine that begins a version-dependent enemy attack: loads duration/damage from per-version tables,
+    sets step timer, blocks sliding, and selects attack 10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810BCBC

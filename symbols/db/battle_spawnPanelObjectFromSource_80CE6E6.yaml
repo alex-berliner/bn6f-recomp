@@ -2,9 +2,9 @@ name: battle_spawnPanelObjectFromSource_80CE6E6
 address: '0x080CE6E6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnPanelObjectFromSource_80CE6E6. Spawns a type 3 object with index
-  0x50 on the panel given in r0 and r1, with the element from r2 and the damage word from r6. The new
-  object takes the alliance and direction flip of the source object in r5.'
+summary: 'Proposed name: battle_spawnPanelObjectFromSource_80CE6E6. Spawns a type 3 object with index 0x50 on the
+  panel given in r0 and r1, with the element from r2 and the damage word from r6. The new object takes the alliance
+  and direction flip of the source object in r5.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnPanelObjectFromSource_80CE6E6.
   Spawns a type 0x50 object on a panel and copies the alliance and direction flags from a source object.
 
@@ -12,22 +12,22 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE6E6(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_spawnType3 with type 0x50, stores panel X, panel Y and element into the new
-    object, copies the source's AllianceAndDirectionFlip halfword, and stores the damage disabler word.
+  detail: It calls object_spawnType3 with type 0x50, stores panel X, panel Y and element into the new object, copies
+    the source's AllianceAndDirectionFlip halfword, and stores the damage disabler word.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_scriptedEffectTick repeatedly spawns sub-effects from a script stream, which matches
-    a helper that builds one effect object per call from a source object.
+  detail: object_scriptedEffectTick repeatedly spawns sub-effects from a script stream, which matches a helper that
+    builds one effect object per call from a source object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE6E6|battle_spawnPanelObjectFromSource_80CE6E6'
@@ -35,16 +35,14 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnPanelObjectFromSource_80CE6E6
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2b 1; scn_n_r11_ai18 1; scn_st_r11_ed 1; scn_st_r11_gs 1; scn_w4p_cs5
-    1
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; scn_n_r11_ai18 1; scn_st_r11_ed 1; scn_st_r11_gs 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x50
@@ -70,10 +68,9 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- What the type 0x50 object represents, and whether the returned r1, r3 and r5 values are used by the
-  callers.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''type
-  0x50 object'': it calls object_spawnType3 with r0=0x50, so it spawns a type 3 object with ID/index 0x50'
+- What the type 0x50 object represents, and whether the returned r1, r3 and r5 values are used by the callers.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''type 0x50 object'':
+  it calls object_spawnType3 with r0=0x50, so it spawns a type 3 object with ID/index 0x50'
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,10 +83,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnPanelObjectFromSource_80CE6E6. Spawns a type 0x50 object on
-    a panel and copies the alliance and direction flags from a source object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnPanelObjectFromSource_80CE6E6. Spawns a type 0x50 object on a panel and copies
+    the alliance and direction flags from a source object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE6E6

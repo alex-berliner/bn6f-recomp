@@ -2,66 +2,62 @@ name: aiAttackStepDiveToPanel
 address: '0x080FF322'
 kind: function
 status: confirmed
-summary: 'AI attack step in which the enemy dives onto its target panel: on first entry it moves to that
-  panel at height 0x780000 with animation 0xE, no shadow, a fall speed of 0xC0000 and a 10-frame timer.
-  Each later call lowers it by that speed, and when the timer runs out it is put on the ground and the
-  attack moves on to step 0xC.'
-interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value, updates object Z/panel/anim
-  and AI vars
-details: 'Two-phase step routine keyed off oAIAttackVars_AttackElement: zero means ''start dive'' — element
-  is set to 4, anim 0xE is selected, the object is moved to TargetPanelX/Y (fields copied into oBattleObject_PanelX/Y,
-  pixel coords and collision panels refreshed via callees), Z is set to 0x780000 with sprite_noShadow
-  applied, ZVelocity to 0xC0000 and StepTimer to 10. Each later frame subtracts ZVelocity from Z (0x780000/0xC0000
-  divides exactly into the 10-frame timer), so the object descends linearly onto the panel. When StepTimer
-  reaches 0, Z is clamped to 0 and 0xC is written to oAIAttackVars_HitElement, which presumably triggers
-  the attack''s damage application elsewhere. No shadow while airborne keeps the dive visually clear of
-  the ground.
+summary: 'AI attack step in which the enemy dives onto its target panel: on first entry it moves to that panel at
+  height 0x780000 with animation 0xE, no shadow, a fall speed of 0xC0000 and a 10-frame timer. Each later call lowers
+  it by that speed, and when the timer runs out it is put on the ground and the attack moves on to step 0xC.'
+interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value, updates object Z/panel/anim and AI
+  vars
+details: 'Two-phase step routine keyed off oAIAttackVars_AttackElement: zero means ''start dive'' — element is set
+  to 4, anim 0xE is selected, the object is moved to TargetPanelX/Y (fields copied into oBattleObject_PanelX/Y,
+  pixel coords and collision panels refreshed via callees), Z is set to 0x780000 with sprite_noShadow applied, ZVelocity
+  to 0xC0000 and StepTimer to 10. Each later frame subtracts ZVelocity from Z (0x780000/0xC0000 divides exactly
+  into the 10-frame timer), so the object descends linearly onto the panel. When StepTimer reaches 0, Z is clamped
+  to 0 and 0xC is written to oAIAttackVars_HitElement, which presumably triggers the attack''s damage application
+  elsewhere. No shadow while airborne keeps the dive visually clear of the ground.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack step: enemy teleports above the
-  target panel, dives down over 10 frames, and signals a hit when it lands.
+  The summary before the check on recorded calls (2026-12-25): AI attack step: enemy teleports above the target
+  panel, dives down over 10 frames, and signals a hit when it lands.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'setup branch: strb #4 AttackElement, anim 0xE, copy TargetPanelX/Y to oBattleObject_PanelX/Y
-    then bl object_setCoordinatesFromPanels / object_updateCollisionPanels; Z=0x780000 with ZVelocity=0xC0000
-    and StepTimer=10: 0x780000/0xC0000 = exactly 10 descent frames; fall branch: ldr Z, ldr ZVelocity,
-    sub, str — linear descent each frame until timer expires; landing: when StepTimer hits 0, Z is set
-    to 0 and 0xC stored to oAIAttackVars_HitElement (strike flag); bl sprite_noShadow on entry to the
-    dive confirms airborne state'
+  detail: 'setup branch: strb #4 AttackElement, anim 0xE, copy TargetPanelX/Y to oBattleObject_PanelX/Y then bl
+    object_setCoordinatesFromPanels / object_updateCollisionPanels; Z=0x780000 with ZVelocity=0xC0000 and StepTimer=10:
+    0x780000/0xC0000 = exactly 10 descent frames; fall branch: ldr Z, ldr ZVelocity, sub, str — linear descent each
+    frame until timer expires; landing: when StepTimer hits 0, Z is set to 0 and 0xC stored to oAIAttackVars_HitElement
+    (strike flag); bl sprite_noShadow on entry to the dive confirms airborne state'
   refs:
   - bn6f/asm/asm31.s:151212
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0801A04C object_updateCollisionPanels
   - 0x08002F90 sprite_noShadow
   reproduce: python3 tools/asmcat.py 0x080FF322
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttackStepDiveToPanel
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 11 12 22; scn_n_r11_aie 1 2 3 11 12 22
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
     then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) % 0x100000000
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY)
-      == AIAttackVars(r7).TargetPanelY and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
+    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY) ==
+      AIAttackVars(r7).TargetPanelY and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
       == 1
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).ZCoord) == 0x780000 and after(BattleObject(r5).ZVelocity) == 0xC0000
-      and after(BattleObject(r5).CurAnim) == 0xE and calls(sprite_noShadow) == 1
+    then: after(BattleObject(r5).ZCoord) == 0x780000 and after(BattleObject(r5).ZVelocity) == 0xC0000 and after(BattleObject(r5).CurAnim)
+      == 0xE and calls(sprite_noShadow) == 1
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).StepTimer) == 10 and after(AIAttackVars(r7).AttackElement) == 4
@@ -76,8 +72,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- what AttackElement=4 and HitElement=0xC mean downstream (no caller of sub_80FF322 or reader of HitElement
-  was shown)
+- what AttackElement=4 and HitElement=0xC mean downstream (no caller of sub_80FF322 or reader of HitElement was
+  shown)
 - which enemy/attack uses this step (route context only says 'battlesweep')
 sources:
 - wf investigate investigate-20261018-182231
@@ -91,10 +87,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step: enemy teleports above the target panel, dives down over 10 frames, and
-    signals a hit when it lands.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step: enemy teleports above the target panel, dives down over 10 frames, and signals a hit when
+    it lands.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF322

@@ -798,8 +798,8 @@ Next sprite_decompress(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8002ADE ── */
-/* Sprite-queue pop for sub_8002ADE (bn6f sprite.s:783).
+/* ── sprite_popLastEntryIfBit31_8002ADE ── */
+/* Sprite-queue pop for sprite_popLastEntryIfBit31_8002ADE (bn6f sprite.s:783).
  * Queue at A_byte_200DCA0: byte count at +0, 16-bit entries from +4,
  * 32-bit slots from +0x1C, running 32-bit total at +0x4C. */
 #define SPRITE_QUEUE          A_byte_200DCA0
@@ -846,7 +846,7 @@ SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     return res;
 }
 
-Next sub_8002ADE(void) {
+Next sprite_popLastEntryIfBit31_8002ADE(void) {
     SpriteQueuePopResult res = pop_sprite_queue_entry(R2, R8);
     R2 = res.r2;
     R3 = res.r3;

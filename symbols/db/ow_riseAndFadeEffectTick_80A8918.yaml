@@ -2,65 +2,63 @@ name: ow_riseAndFadeEffectTick_80A8918
 address: '0x080A8918'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_riseAndFadeEffectTick_80A8918. Per-frame update of a rising, fading overworld
-  effect object: while Timer is below 30 it raises Z by a Timer-dependent amount and sets an equal-RGB
-  color shader computed from Timer. When Timer/2 reaches 15 it frees the object instead; every call also
-  advances Timer and updates the sprite.'
+summary: 'Proposed name: ow_riseAndFadeEffectTick_80A8918. Per-frame update of a rising, fading overworld effect
+  object: while Timer is below 30 it raises Z by a Timer-dependent amount and sets an equal-RGB color shader computed
+  from Timer. When Timer/2 reaches 15 it frees the object instead; every call also advances Timer and updates the
+  sprite.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_riseAndFadeEffectTick_80A8918.
-  Per-frame update of an overworld effect object that rises along a movement table while its color shader
-  ramps to gray, and frees itself when the table ends.
+  Per-frame update of an overworld effect object that rises along a movement table while its color shader ramps
+  to gray, and frees itself when the table ends.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: an amount that tapers from
-  4 pixels to nothing (one Timer value only); climbs with Timer from 4 up to 31 (one Timer value only).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: an amount that tapers from 4 pixels
+  to nothing (one Timer value only); climbs with Timer from 4 up to 31 (one Timer value only).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8918(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code adds a table value shifted by 16 to the position word at +0x14 each two frames, then
-    writes a gray intensity to the color shader via sprite_setColorShader. When the table byte is 0xFF
-    it calls FreeOverworldMapObject.
+  detail: The code adds a table value shifted by 16 to the position word at +0x14 each two frames, then writes a
+    gray intensity to the color shader via sprite_setColorShader. When the table byte is 0xFF it calls FreeOverworldMapObject.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached through dispatchTableCall, which picks one of several overworld object handlers
-    by a byte at +8, so it acts as one state of an overworld map object. It ends by calling sprite_update
-    to refresh the sprite.
+  detail: It is reached through dispatchTableCall, which picks one of several overworld object handlers by a byte
+    at +8, so it acts as one state of an overworld map object. It ends by calling sprite_update to refresh the sprite.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8918|ow_riseAndFadeEffectTick_80A8918'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8918|ow_riseAndFadeEffectTick_80A8918' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_riseAndFadeEffectTick_80A8918
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 31 62
   predictions:
   - when: OverworldMapObject(r5).Timer < 30
     then: after(OverworldMapObject(r5).Z) == (OverworldMapObject(r5).Z + 65536 * (4 if OverworldMapObject(r5).Timer
-      < 6 else 3 if OverworldMapObject(r5).Timer < 8 else 2 if OverworldMapObject(r5).Timer < 10 else
-      1 if OverworldMapObject(r5).Timer < 12 else 0)) & 0xffffffff
+      < 6 else 3 if OverworldMapObject(r5).Timer < 8 else 2 if OverworldMapObject(r5).Timer < 10 else 1 if OverworldMapObject(r5).Timer
+      < 12 else 0)) & 0xffffffff
     round: 3
   - when: OverworldMapObject(r5).Timer < 30
-    then: calls(sprite_setColorShader) == 1 and (arg(sprite_setColorShader, 0) & 0xffff) == 1057 * min(4
-      + 2 * (OverworldMapObject(r5).Timer // 2), 31)
+    then: calls(sprite_setColorShader) == 1 and (arg(sprite_setColorShader, 0) & 0xffff) == 1057 * min(4 + 2 * (OverworldMapObject(r5).Timer
+      // 2), 31)
     round: 3
   - when: OverworldMapObject(r5).Timer < 32
     then: calls(FreeOverworldMapObject) == (OverworldMapObject(r5).Timer // 2 == 15)
@@ -89,11 +87,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_riseAndFadeEffectTick_80A8918. Per-frame update of an overworld effect
-    object that rises along a movement table while its color shader ramps to gray, and frees itself when
-    the table ends.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_riseAndFadeEffectTick_80A8918. Per-frame update of an overworld effect object that rises
+    along a movement table while its color shader ramps to gray, and frees itself when the table ends.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A8918

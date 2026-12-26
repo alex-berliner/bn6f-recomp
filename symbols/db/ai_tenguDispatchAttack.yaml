@@ -2,51 +2,48 @@ name: ai_tenguDispatchAttack
 address: '0x080F93C2'
 kind: function
 status: confirmed
-summary: 'TenguMan''s attack dispatcher: the HitElement byte of the AI attack vars (r7), a byte offset
-  0, 4, 8, 12 or 16, selects aiAttack_pickPanelNearTargetAndReserve_80F93E8, sub_80F945C, ai_attackChargePhase,
-  ai_tenguWindupForwardLineAttack_80F94D8 or ai_tenguIdleAttackDurationThenExit_80F9518. The handler is
-  called with that offset in r0, and r7 is preserved.'
-interface: (r7 = AI attack vars struct) -> calls handler table[HitElement]; r0 passed through as first
-  argument to handler
-details: 'Loads the HitElement byte from the AI attack-vars struct at r7 (offset oAIAttackVars_HitElement),
-  uses it to index a 5-entry table at off_80F93D4, then tail-invokes the selected Thumb handler with `mov
-  lr, pc; bx r1`, which preserves the caller''s r7 frame and returns here before popping {r7,pc}. The
-  callee receives r7 unchanged and whatever r0 the caller had set. All five targets are Thumb (addresses
-  stored +1). It is purely a jump-table dispatcher with no state of its own.
+summary: 'TenguMan''s attack dispatcher: the HitElement byte of the AI attack vars (r7), a byte offset 0, 4, 8,
+  12 or 16, selects aiAttack_pickPanelNearTargetAndReserve_80F93E8, sub_80F945C, ai_attackChargePhase, ai_tenguWindupForwardLineAttack_80F94D8
+  or ai_tenguIdleAttackDurationThenExit_80F9518. The handler is called with that offset in r0, and r7 is preserved.'
+interface: (r7 = AI attack vars struct) -> calls handler table[HitElement]; r0 passed through as first argument
+  to handler
+details: 'Loads the HitElement byte from the AI attack-vars struct at r7 (offset oAIAttackVars_HitElement), uses
+  it to index a 5-entry table at off_80F93D4, then tail-invokes the selected Thumb handler with `mov lr, pc; bx
+  r1`, which preserves the caller''s r7 frame and returns here before popping {r7,pc}. The callee receives r7 unchanged
+  and whatever r0 the caller had set. All five targets are Thumb (addresses stored +1). It is purely a jump-table
+  dispatcher with no state of its own.
 
 
-  The summary before the check on recorded calls (2026-12-25): TenguMan attack dispatcher: tail-calls
-  one of five handler routines selected by the HitElement byte in the AI attack-vars struct.
+  The summary before the check on recorded calls (2026-12-25): TenguMan attack dispatcher: tail-calls one of five
+  handler routines selected by the HitElement byte in the AI attack-vars struct.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] indexes the 5-entry handler table by
-    element; off_80F93D4 holds five +1 Thumb addresses (sub_80F93E8..sub_80F9518), one per element value;
-    mov lr,pc; bx r1 is the classic Thumb far-call idiom, so control returns to pop {r7,pc}; only known
-    caller ai_tenguInitAttack (TenguMan attack init) sets up the attack vars before this dispatch
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] indexes the 5-entry handler table by element; off_80F93D4
+    holds five +1 Thumb addresses (sub_80F93E8..sub_80F9518), one per element value; mov lr,pc; bx r1 is the classic
+    Thumb far-call idiom, so control returns to pop {r7,pc}; only known caller ai_tenguInitAttack (TenguMan attack
+    init) sets up the attack vars before this dispatch
   refs:
   - bn6f/asm/asm31.s:139136
   - 0x080F9168 ai_tenguInitAttack
   reproduce: python3 tools/asmcat.py 0x080F93C2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The dispatcher pattern and table at off_80F93D4 with five Thumb entries match the proposal''s structure.
-    However, the name ''ai_tenguDispatchElementAttack'' embeds ''Element'' which isn''t verifiable from
-    the code—we don''t know those sub_ functions are element-specific; only the parent ai_tenguInitAttack
-    confirms Tengu AI context. A safer name is ai_tenguDispatchAttack.; run wf investigate investigate-20261018-203615;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The dispatcher
+    pattern and table at off_80F93D4 with five Thumb entries match the proposal''s structure. However, the name
+    ''ai_tenguDispatchElementAttack'' embeds ''Element'' which isn''t verifiable from the code—we don''t know those
+    sub_ functions are element-specific; only the parent ai_tenguInitAttack confirms Tengu AI context. A safer name
+    is ai_tenguDispatchAttack.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tenguDispatchAttack
-  result: 8 predictions held on every call that met their condition (20 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (20 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 5 6 9 10 34 35 55 56; scn_n_r11_ai8 1 2 5 6 9 10 34 35 55 56
   predictions:
   - when: '1'
@@ -76,13 +73,13 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- the five handler bodies (sub_80F93E8, sub_80F945C, sub_80F94A2, sub_80F94D8, sub_80F9518) are unexamined,
-  so the exact per-element attack behaviors are unconfirmed
+- the five handler bodies (sub_80F93E8, sub_80F945C, sub_80F94A2, sub_80F94D8, sub_80F9518) are unexamined, so the
+  exact per-element attack behaviors are unconfirmed
 - whether r0 carries a meaningful argument into the handlers is unverified
-- The dispatcher pattern and table at off_80F93D4 with five Thumb entries match the proposal's structure.
-  However, the name 'ai_tenguDispatchElementAttack' embeds 'Element' which isn't verifiable from the code—we
-  don't know those sub_ functions are element-specific; only the parent ai_tenguInitAttack confirms Tengu
-  AI context. A safer name is ai_tenguDispatchAttack.
+- The dispatcher pattern and table at off_80F93D4 with five Thumb entries match the proposal's structure. However,
+  the name 'ai_tenguDispatchElementAttack' embeds 'Element' which isn't verifiable from the code—we don't know those
+  sub_ functions are element-specific; only the parent ai_tenguInitAttack confirms Tengu AI context. A safer name
+  is ai_tenguDispatchAttack.
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -95,10 +92,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: TenguMan attack dispatcher: tail-calls one of five handler routines selected by the HitElement
-    byte in the AI attack-vars struct.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: TenguMan attack dispatcher: tail-calls one of five handler routines selected by the HitElement byte in
+    the AI attack-vars struct.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F93C2

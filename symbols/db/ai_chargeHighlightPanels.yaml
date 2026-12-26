@@ -2,56 +2,53 @@ name: ai_chargeHighlightPanels
 address: '0x080F4DF8'
 kind: function
 status: confirmed
-summary: 'Per-frame charge step of an AI attack: on its first frame (AttackElement 0) it sets AttackElement=4,
-  animation 0xF, StepTimer from AttackBoost2 and ChargeCycles=0. Later frames count StepTimer down while
-  blinking a panel highlight in front of the object (4 frames on, 4 off).'
-interface: (r5 = battle object ptr, r7 = oAIAttackVars struct) -> r0 = undefined; updates oAIAttackVars
-  fields and draws panel highlight
+summary: 'Per-frame charge step of an AI attack: on its first frame (AttackElement 0) it sets AttackElement=4, animation
+  0xF, StepTimer from AttackBoost2 and ChargeCycles=0. Later frames count StepTimer down while blinking a panel
+  highlight in front of the object (4 frames on, 4 off).'
+interface: (r5 = battle object ptr, r7 = oAIAttackVars struct) -> r0 = undefined; updates oAIAttackVars fields and
+  draws panel highlight
 details: 'On the first call (AttackElement==0) it starts the attack: writes element 4 into oAIAttackVars_AttackElement,
-  sets the object''s current animation to 0xF, loads the charge duration from oAIAttackVars_AttackBoost2
-  into StepTimer, and zeroes ChargeCycles. On subsequent frames it decrements StepTimer; when it reaches
-  0 it writes 0xC into oAIAttackVars_HitElement and stops. While the timer is still counting, ChargeCycles
-  is incremented and every 8th cycle (carry out of lsr #3) it calls object_getFrontDirection and object_highlightPanelRegion
-  with x=PanelX+frontDir, y=PanelY, count 4, and r3 = (DirectionFlip<<8)|Alliance, i.e. a periodic flashing
-  highlight of the panels about to be hit. r7 is the AI attack-variable struct and r5 the oBattleObject;
-  callers must supply both.
+  sets the object''s current animation to 0xF, loads the charge duration from oAIAttackVars_AttackBoost2 into StepTimer,
+  and zeroes ChargeCycles. On subsequent frames it decrements StepTimer; when it reaches 0 it writes 0xC into oAIAttackVars_HitElement
+  and stops. While the timer is still counting, ChargeCycles is incremented and every 8th cycle (carry out of lsr
+  #3) it calls object_getFrontDirection and object_highlightPanelRegion with x=PanelX+frontDir, y=PanelY, count
+  4, and r3 = (DirectionFlip<<8)|Alliance, i.e. a periodic flashing highlight of the panels about to be hit. r7
+  is the AI attack-variable struct and r5 the oBattleObject; callers must supply both.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack charge: initializes
-  the attack (element 4, anim 0xF, timer from AttackBoost2), then while charging highlights the panel
-  region in front of the object every 8 frames and sets HitElement=0xC when the charge timer expires.
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack charge: initializes the attack
+  (element 4, anim 0xF, timer from AttackBoost2), then while charging highlights the panel region in front of the
+  object every 8 frames and sets HitElement=0xC when the charge timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out it
-  sets HitElement=0xC and clears AttackElement.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the timer runs out it sets HitElement=0xC
+  and clears AttackElement.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne branches between init (sets element 4, anim
-    0xF, StepTimer=AttackBoost2) and the charge loop; charge loop: StepTimer decrement, on zero ''mov
-    r0,#0xc; strh r0,[r7,#oAIAttackVars_HitElement]''; ChargeCycles lsr #3 + bcs gates the highlight to
-    every 8th frame; bl object_getFrontDirection then object_highlightPanelRegion(r0=x+dir, r1=PanelY,
-    r2=4, r3=(DirectionFlip<<8)|Alliance); route ''battlesweep'' and callee object_getFrontDirection show
-    this is an enemy AI battle attack telegraph'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne branches between init (sets element 4, anim 0xF, StepTimer=AttackBoost2)
+    and the charge loop; charge loop: StepTimer decrement, on zero ''mov r0,#0xc; strh r0,[r7,#oAIAttackVars_HitElement]'';
+    ChargeCycles lsr #3 + bcs gates the highlight to every 8th frame; bl object_getFrontDirection then object_highlightPanelRegion(r0=x+dir,
+    r1=PanelY, r2=4, r3=(DirectionFlip<<8)|Alliance); route ''battlesweep'' and callee object_getFrontDirection
+    show this is an enemy AI battle attack telegraph'
   refs:
   - bn6f/asm/asm31.s:130268
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CCD4 object_highlightPanelRegion
   reproduce: python3 tools/asmcat.py 0x080F4DF8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargeHighlightPanels
-  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 5 6 31 32 62
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -91,11 +88,15 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame AI attack charge: initializes the attack (element 4, anim 0xF, timer from AttackBoost2),
-    then while charging highlights the panel region in front of the object every 8 frames and sets HitElement=0xC
-    when the charge timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame AI attack charge: initializes the attack (element 4, anim 0xF, timer from AttackBoost2), then
+    while charging highlights the panel region in front of the object every 8 frames and sets HitElement=0xC when
+    the charge timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4DF8

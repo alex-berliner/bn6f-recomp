@@ -2,55 +2,51 @@ name: battle_moveLinearStepHandler
 address: '0x080D7186'
 kind: function
 status: confirmed
-summary: 'Battle-object state handler that moves an object in up to 3 timed steps: phase 0 sets phase
-  4 and starts a step (sub_80D71FE), later frames add the velocity to X and Y, refresh panel and collision
-  data and count Timer down. Each time Timer runs out it counts the step in ExtraWord64, then snaps the
-  object to its panel and restarts at phase 0, or after the third step clears its collision region and
-  sets the destroy state.'
-interface: (r0 = unused, r5 = battle object ptr) -> r0 = clobbered; sets CurPhase, Timer, ExtraVars+4,
-  X/Y, panel fields, and CurState=DESTROY on the object
-details: 'On entry with CurPhase==0 it sets phase 4 and calls the unknown sub_80D71FE (likely per-object
-  init of velocity/timer). Otherwise it integrates XVelocity/YVelocity into X/Y, recomputes the object''s
-  panel coords from pixels and syncs its collision panels/facing, then decrements Timer. When the timer
-  expires it increments ExtraVars+4 as a panel-step counter: for the first 2 steps it snaps pixels back
-  to panel centers via object_setCoordinatesFromPanels and resets the phase to run again; after the 3rd
-  step it clears the collision region and sets CurState to DESTROY, ending the object. The 3-step count
-  is hard-coded, so this is a fixed-range straight-line mover typical of a projectile or wave-type attack.
+summary: 'Battle-object state handler that moves an object in up to 3 timed steps: phase 0 sets phase 4 and starts
+  a step (sub_80D71FE), later frames add the velocity to X and Y, refresh panel and collision data and count Timer
+  down. Each time Timer runs out it counts the step in ExtraWord64, then snaps the object to its panel and restarts
+  at phase 0, or after the third step clears its collision region and sets the destroy state.'
+interface: (r0 = unused, r5 = battle object ptr) -> r0 = clobbered; sets CurPhase, Timer, ExtraVars+4, X/Y, panel
+  fields, and CurState=DESTROY on the object
+details: 'On entry with CurPhase==0 it sets phase 4 and calls the unknown sub_80D71FE (likely per-object init of
+  velocity/timer). Otherwise it integrates XVelocity/YVelocity into X/Y, recomputes the object''s panel coords from
+  pixels and syncs its collision panels/facing, then decrements Timer. When the timer expires it increments ExtraVars+4
+  as a panel-step counter: for the first 2 steps it snaps pixels back to panel centers via object_setCoordinatesFromPanels
+  and resets the phase to run again; after the 3rd step it clears the collision region and sets CurState to DESTROY,
+  ending the object. The 3-step count is hard-coded, so this is a fixed-range straight-line mover typical of a projectile
+  or wave-type attack.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that moves
-  an object along its velocity, stepping it one panel at a time for 3 steps, then destroys it.
+  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that moves an object
+  along its velocity, stepping it one panel at a time for 3 steps, then destroys it.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: integrates oBattleObject_XVelocity/YVelocity into X/Y then calls object_setPanelsFromCoordinates
-    and object_updateCollisionPanels (movement + collision sync); decrements oBattleObject_Timer with
-    bgt to loop until the per-step delay elapses; increments ExtraVars+4 and compares to 3, giving exactly
-    three panel steps before despawn; on final step calls object_clearCollisionRegion then writes CUR_STATE_DESTROY
-    to oBattleObject_CurState; intermediate steps call object_setCoordinatesFromPanels and zero CurPhaseAndPhaseInitialized
-    to re-enter the step phase
+  detail: integrates oBattleObject_XVelocity/YVelocity into X/Y then calls object_setPanelsFromCoordinates and object_updateCollisionPanels
+    (movement + collision sync); decrements oBattleObject_Timer with bgt to loop until the per-step delay elapses;
+    increments ExtraVars+4 and compares to 3, giving exactly three panel steps before despawn; on final step calls
+    object_clearCollisionRegion then writes CUR_STATE_DESTROY to oBattleObject_CurState; intermediate steps call
+    object_setCoordinatesFromPanels and zero CurPhaseAndPhaseInitialized to re-enter the step phase
   refs:
   - bn6f/asm/asm31.s:66848
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0800E2AC object_setPanelsFromCoordinates
   reproduce: python3 tools/asmcat.py 0x080D7186
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_moveLinearStepHandler
-  result: 7 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 1 2 3 51 52 64 125 340; beastsp_r2b 1 2 3 45 46 61 169 220; beastsp_r6 1 2 3 41 42
-    51 149 200
+  result: 7 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 51 52 64 125 340; beastsp_r2b 1 2 3 45 46 61 169 220; beastsp_r6 1 2 3 41 42 51 149 200
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and calls(object_setCoordinatesFromPanels) == 0
     then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff
@@ -61,23 +57,21 @@ evidence:
       == 0
     round: 2
   - when: BattleObject(r5).CurPhase != 0
-    then: calls(object_setPanelsFromCoordinates) >= 1 and calls(object_updateCollisionPanels) >= 1 and
-      calls(sub_80D71FE) == 0
+    then: calls(object_setPanelsFromCoordinates) >= 1 and calls(object_updateCollisionPanels) >= 1 and calls(sub_80D71FE)
+      == 0
     round: 2
   - when: BattleObject(r5).CurPhase != 0
     then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) % 65536
     round: 2
   - when: BattleObject(r5).CurPhase != 0
-    then: after(BattleObject(r5).ExtraWord64) == (BattleObject(r5).ExtraWord64 + (1 if BattleObject(r5).Timer
-      <= 1 else 0)) & 0xffffffff
+    then: after(BattleObject(r5).ExtraWord64) == (BattleObject(r5).ExtraWord64 + (1 if BattleObject(r5).Timer <=
+      1 else 0)) & 0xffffffff
     round: 2
-  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1 and BattleObject(r5).ExtraWord64
-      < 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1 and BattleObject(r5).ExtraWord64 < 2
     then: calls(object_setCoordinatesFromPanels) == 1 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
       == 0 and unchanged(BattleObject(r5).CurState)
     round: 2
-  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1 and BattleObject(r5).ExtraWord64
-      == 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1 and BattleObject(r5).ExtraWord64 == 2
     then: calls(object_clearCollisionRegion) == 1 and after(BattleObject(r5).CurState) == 8 and calls(object_setCoordinatesFromPanels)
       == 0
     round: 2
@@ -98,10 +92,14 @@ changes:
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state handler that moves an object along its velocity, stepping it one
-    panel at a time for 3 steps, then destroys it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state handler that moves an object along its velocity, stepping it one panel at a time for
+    3 steps, then destroys it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7186

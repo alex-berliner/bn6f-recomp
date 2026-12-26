@@ -29,8 +29,8 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-25'
-  detail: soundInit is listed only as referring to it. The context does not show how or why, so no purpose
-    follows from that.
+  detail: soundInit is listed only as referring to it. The context does not show how or why, so no purpose follows
+    from that.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -55,5 +55,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
   number; no meaning recorded yet.'

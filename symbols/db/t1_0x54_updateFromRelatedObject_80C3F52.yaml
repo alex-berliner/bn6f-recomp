@@ -4,86 +4,79 @@ kind: function
 previous_names:
 - sub_80C3F52
 status: confirmed
-summary: 'Update handler of the t1_0x54 follower object: it re-anchors to its parent (RelatedObject1Ptr),
-  taking its X, and its Y and Z with a matching offset and an extra height (ExtraWord6c), and mirrors
-  its visibility, colour shader and flip. It does not advance its sprite while time is stopped, or, when
-  ExtraWord74 is set, while the parent''s HP is zero.'
+summary: 'Update handler of the t1_0x54 follower object: it re-anchors to its parent (RelatedObject1Ptr), taking
+  its X, and its Y and Z with a matching offset and an extra height (ExtraWord6c), and mirrors its visibility, colour
+  shader and flip. It does not advance its sprite while time is stopped, or, when ExtraWord74 is set, while the
+  parent''s HP is zero.'
 interface: 'void t1_0x54_updateFromRelatedObject(u32 r5 /* battle object */) : r5 -> [r5 r10]'
 details: 'UPDATE (state-4) handler of the t1_0x54 object type''s jumptable. Each frame it reads oBattleObject_RelatedObject1Ptr
-  (the parent), copies the parent''s pixel X/Y/Z and panel coordinates onto itself, reapplies the parent''s
-  flip and animation-derived fields, updates its own collision panel mapping, and re-presents collision
-  data; when the parent is gone the object frees itself. Reached both as the .word jumptable entry and
-  via one direct bl from the family''s shared per-frame routine.
+  (the parent), copies the parent''s pixel X/Y/Z and panel coordinates onto itself, reapplies the parent''s flip
+  and animation-derived fields, updates its own collision panel mapping, and re-presents collision data; when the
+  parent is gone the object frees itself. Reached both as the .word jumptable entry and via one direct bl from the
+  family''s shared per-frame routine.
 
 
-  The summary before the check on recorded calls (2026-12-25): UPDATE handler of the t1_0x54 follower
-  object type: copies position/animation state from its related (parent) object and re-anchors itself
-  each frame.
+  The summary before the check on recorded calls (2026-12-25): UPDATE handler of the t1_0x54 follower object type:
+  copies position/animation state from its related (parent) object and re-anchors itself each frame.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: palette mirroring; mosaic/alpha
-  mirroring; the value of the fixed depth offset; per-object words and Param3 able to keep some of these
-  independent; advances its sprite when nothing forbids it; not advancing while the battle is paused.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: palette mirroring; mosaic/alpha mirroring;
+  the value of the fixed depth offset; per-object words and Param3 able to keep some of these independent; advances
+  its sprite when nothing forbids it; not advancing while the battle is paused.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the RelatedObject1Ptr load, the parent field copies (pixel and panel
-    coordinates, flip, animation state), the collision panel update, and the self-free path when the parent
-    is gone.'
+  detail: 'Body read line by line: the RelatedObject1Ptr load, the parent field copies (pixel and panel coordinates,
+    flip, animation state), the collision panel update, and the self-free path when the parent is gone.'
   refs:
   - bn6f/asm/asm31.s
-  reproduce: 'awk ''/t1_0x54_updateFromRelatedObject_80C3F52:/{f=1} f{print} f&&/thumb_func_end/{exit}''
-    bn6f/asm/asm31.s
+  reproduce: 'awk ''/t1_0x54_updateFromRelatedObject_80C3F52:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm31.s
 
     '
   result: the body read as described above
 - method: caller-analysis
   date: '2026-10-14'
-  detail: One .word entry (+1) in the type's state jumptable plus one direct bl site from the shared per-frame
-    routine of the family.
+  detail: One .word entry (+1) in the type's state jumptable plus one direct bl site from the shared per-frame routine
+    of the family.
   reproduce: 'grep -n ''t1_0x54_updateFromRelatedObject_80C3F52'' bn6f/asm/asm31.s | grep -v thumb_func
 
     '
   result: bn6f/asm/asm31.s:26032 (.word entry) and 26070 (direct bl)
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles2, battlesweep, beastsp, chips, fuzz, menus3, story2, story4, story6, story8,
-    story9'
+  detail: 'Executed by: battles2, battlesweep, beastsp, chips, fuzz, menus3, story2, story4, story6, story8, story9'
   reproduce: 'grep -l ''^080c3f52 '' tools/traces/coverage/*.prof
 
     '
   result: battles2, battlesweep, beastsp, chips, fuzz, menus3, story2, story4, story6, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x54_updateFromRelatedObject_80C3F52
-  result: 7 predictions held on every call that met their condition (22 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (22 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 390 4771; beastsp_r6 181 193 376 4522 9868 9869 10304 10306; menus3 323; scn_battles2_virus2
-    1 700; scn_n_r11_ai3 1; scn_st2_r11_gn 64; scn_st_r11_gs 1 416 1554; scn_vm_1 1; scn_w5b_r11_life
-    19; story8 17
+    1 700; scn_n_r11_ai3 1; scn_st2_r11_gn 64; scn_st_r11_gs 1 416 1554; scn_vm_1 1; scn_w5b_r11_life 19; story8
+    17
   predictions:
   - when: BattleObject(r5).RelatedObject1Ptr != 0
     then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0 and BattleObject(r5).ExtraWord70 == 0
-    then: ((after(BattleObject(r5).YCoord) - BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord)
-      - (after(BattleObject(r5).ZCoord) - BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord - BattleObject(r5).ExtraWord6c))
-      & 0xFFFFFFFF == 0
+    then: ((after(BattleObject(r5).YCoord) - BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord) - (after(BattleObject(r5).ZCoord)
+      - BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord - BattleObject(r5).ExtraWord6c)) & 0xFFFFFFFF ==
+      0
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0 and BattleObject(r5).ExtraWord78 == 0
-    then: (after(BattleObject(r5).Flags) & 2) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
-      & 2)
+    then: (after(BattleObject(r5).Flags) & 2) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags & 2)
     round: 2
   - when: BattleObject(r5).ExtraWord78 == 0
-    then: calls(sprite_setColorShader) == 1 and arg(sprite_setColorShader, 0) == result(sprite_getColorShader,
-      0)
+    then: calls(sprite_setColorShader) == 1 and arg(sprite_setColorShader, 0) == result(sprite_getColorShader, 0)
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0 and BattleObject(r5).ExtraWord60 == 0
     then: after(BattleObject(r5).DirectionFlip) == BattleObject(BattleObject(r5).RelatedObject1Ptr).DirectionFlip
@@ -92,8 +85,7 @@ evidence:
   - when: result(battle_isTimeStop, 0) != 0
     then: calls(object_updateSprite) == 0
     round: 2
-  - when: BattleObject(r5).ExtraWord74 != 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).HP ==
-      0
+  - when: BattleObject(r5).ExtraWord74 != 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
     then: calls(object_updateSprite) == 0
     round: 2
 related:
@@ -113,8 +105,12 @@ changes:
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: UPDATE handler of the t1_0x54 follower object type: copies position/animation state from
-    its related (parent) object and re-anchors itself each frame.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: UPDATE handler of the t1_0x54 follower object type: copies position/animation state from its related (parent)
+    object and re-anchors itself each frame.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

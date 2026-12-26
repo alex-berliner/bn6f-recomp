@@ -2,45 +2,44 @@ name: ai_delayedElementAttackStep
 address: '0x081083E8'
 kind: function
 status: confirmed
-summary: AI attack step that waits before moving the attack on. On the first call (sub-step byte AttackElement
-  is 0) it sets the sub-step to 4 and loads StepTimer from AttackBoost2; later calls count StepTimer down,
-  and when it runs out it sets the attack's step byte HitElement to 4 and resets the sub-step to 0.
-interface: (r7 = pointer to oAIAttackVars struct, no args) -> r0 = element value 4 or remaining timer;
-  sets HitElement when timer expires
-details: 'State-machine tick for one enemy AI attack. If oAIAttackVars_AttackElement is zero, it initializes
-  it to 4 and copies oAIAttackVars_AttackBoost2 into oAIAttackVars_StepTimer as a countdown (arm phase).
-  Otherwise it decrements StepTimer each call; when it reaches 0 it writes element 4 into oAIAttackVars_HitElement,
-  presumably causing the attack''s hit to use that element. No other state is touched and no callees are
-  invoked; the element value 4 likely corresponds to the Wood element in the project''s element enum.
+summary: AI attack step that waits before moving the attack on. On the first call (sub-step byte AttackElement is
+  0) it sets the sub-step to 4 and loads StepTimer from AttackBoost2; later calls count StepTimer down, and when
+  it runs out it sets the attack's step byte HitElement to 4 and resets the sub-step to 0.
+interface: (r7 = pointer to oAIAttackVars struct, no args) -> r0 = element value 4 or remaining timer; sets HitElement
+  when timer expires
+details: 'State-machine tick for one enemy AI attack. If oAIAttackVars_AttackElement is zero, it initializes it
+  to 4 and copies oAIAttackVars_AttackBoost2 into oAIAttackVars_StepTimer as a countdown (arm phase). Otherwise
+  it decrements StepTimer each call; when it reaches 0 it writes element 4 into oAIAttackVars_HitElement, presumably
+  causing the attack''s hit to use that element. No other state is touched and no callees are invoked; the element
+  value 4 likely corresponds to the Wood element in the project''s element enum.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack step: on first invocation sets
-  the attack element to 4 and a delay timer, then after the timer expires marks the hit with that element.
+  The summary before the check on recorded calls (2026-12-25): AI attack step: on first invocation sets the attack
+  element to 4 and a delay timer, then after the timer expires marks the hit with that element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/beq: element unset triggers init path at 81083E8-81083F6;
-    strb #4 to AttackElement plus strh AttackBoost2 to StepTimer: element and countdown are set together
-    (arm phase); StepTimer decrement with bgt loop, then strh #4 to oAIAttackVars_HitElement at 81083FA-8108402:
-    hit element applied on timer expiry; Only r7 struct fields are touched, no calls: pure per-frame state
-    step of an AI attack handler'
+    strb #4 to AttackElement plus strh AttackBoost2 to StepTimer: element and countdown are set together (arm phase);
+    StepTimer decrement with bgt loop, then strh #4 to oAIAttackVars_HitElement at 81083FA-8108402: hit element
+    applied on timer expiry; Only r7 struct fields are touched, no calls: pure per-frame state step of an AI attack
+    handler'
   refs:
   - bn6f/asm/asm31.s:174361
   reproduce: python3 tools/asmcat.py 0x081083E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_delayedElementAttackStep
-  result: 6 predictions held on every call that met their condition (18 different calls from 5 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (18 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r10 1 2 13; beastsp_r2b 1 2 3 17 18 34; beastsp_r9 1 2 13; scn_n_r11_ai18 1 2 17; scn_n_r4_ai18
     1 2 17
   predictions:
@@ -64,10 +63,10 @@ evidence:
     then: after(AIAttackVars(r7).AttackElement) == 0
     round: 2
 open_questions:
-- Which enemy/attack this AI attack belongs to — no callers are known, so the owning AI table and preceding
-  attack state are unidentified
-- What element value 4 means in oAIAttackVars_AttackElement/HitElement (assumed Wood from the element
-  enum) and what AttackBoost2 holds (delay length source)
+- Which enemy/attack this AI attack belongs to — no callers are known, so the owning AI table and preceding attack
+  state are unidentified
+- What element value 4 means in oAIAttackVars_AttackElement/HitElement (assumed Wood from the element enum) and
+  what AttackBoost2 holds (delay length source)
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -80,10 +79,14 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step: on first invocation sets the attack element to 4 and a delay timer, then
-    after the timer expires marks the hit with that element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step: on first invocation sets the attack element to 4 and a delay timer, then after the timer
+    expires marks the hit with that element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81083E8

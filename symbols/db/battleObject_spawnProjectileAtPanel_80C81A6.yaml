@@ -2,29 +2,26 @@ name: battleObject_spawnProjectileAtPanel_80C81A6
 address: '0x080C81A6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a projectile battle object
-  (type-3 spawn id 0x1F) on the panel given by r0 (column) and r1 (row), with element r2, damage word
-  r6, the source object''s (r5) Alliance and DirectionFlip, and flag 0x10 set. It returns the new object
-  in r0 and leaves the source object in r5.'
-interface: void battleSpawnProjectile_80C81A6(u8 panelX /* r0 */, u8 panelY /* r1 */, u8 element /* r2
-  */, struct BattleObject* spawned /* r5 out */, struct BattleObject* source /* r5 in */, u32 damageCounter
-  /* r6 */);  clobbers r0,r2,r3,lr; preserves r4,r6,r7; NZCV clobbered; r1 returns 0x10 on success else
-  original r0
-details: 'Calls object_spawnType3 with spawn type 0x1F. On success, writes panelX/panelY/element/damageCounter
-  into the new battle object''s PanelX, PanelY, Element, and DamageAndStaminaDamageCounterDisabler fields,
-  copies the AllianceAndDirectionFlip halfword from the source object, and ORs 0x10 into oObjectHeader_Flags
-  (object active / initialized). The return address is stored via pop {pc}, so this is a tail-call-style
-  leaf wrapping object_spawnType3. Spawn type 0x1F in MMBN battlefields corresponds to projectiles/effects
-  spawned by attacks.
+summary: 'Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a projectile battle object (type-3
+  spawn id 0x1F) on the panel given by r0 (column) and r1 (row), with element r2, damage word r6, the source object''s
+  (r5) Alliance and DirectionFlip, and flag 0x10 set. It returns the new object in r0 and leaves the source object
+  in r5.'
+interface: void battleSpawnProjectile_80C81A6(u8 panelX /* r0 */, u8 panelY /* r1 */, u8 element /* r2 */, struct
+  BattleObject* spawned /* r5 out */, struct BattleObject* source /* r5 in */, u32 damageCounter /* r6 */);  clobbers
+  r0,r2,r3,lr; preserves r4,r6,r7; NZCV clobbered; r1 returns 0x10 on success else original r0
+details: 'Calls object_spawnType3 with spawn type 0x1F. On success, writes panelX/panelY/element/damageCounter into
+  the new battle object''s PanelX, PanelY, Element, and DamageAndStaminaDamageCounterDisabler fields, copies the
+  AllianceAndDirectionFlip halfword from the source object, and ORs 0x10 into oObjectHeader_Flags (object active
+  / initialized). The return address is stored via pop {pc}, so this is a tail-call-style leaf wrapping object_spawnType3.
+  Spawn type 0x1F in MMBN battlefields corresponds to projectiles/effects spawned by attacks.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnProjectileAtPanel_80C81A6.
-  Spawns a type 0x1F battle object at a panel through object_spawnType3. On success it copies element
-  and damage counter from the arguments, copies the alliance and flip halfword from the source object,
-  and sets flag bit 0x10 on the new object.
+  Spawns a type 0x1F battle object at a panel through object_spawnType3. On success it copies element and damage
+  counter from the arguments, copies the alliance and flip halfword from the source object, and sets flag bit 0x10
+  on the new object.
 
   '
 evidence:
@@ -42,8 +39,8 @@ evidence:
   reproduce: './wf capture --function sub_80C81A6
 
     ./wf verify --function sub_80C81A6 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,8 +61,8 @@ evidence:
   reproduce: grep -l '^080c81a6 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80FD6A6 is a battle AI attack step machine that launches a hit at the panel in front of
-    the object, which matches spawning a projectile at a panel from a source object.
+  detail: sub_80FD6A6 is a battle AI attack step machine that launches a hit at the panel in front of the object,
+    which matches spawning a projectile at a panel from a source object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C81A6|battleObject_spawnProjectileAtPanel_80C81A6'
@@ -73,30 +70,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType3 with spawn type 0x1F, then on success writes panel X, panel
-    Y, element and damage counter into the new object, copies the AllianceAndDirectionFlip halfword from
-    the source, and sets flag bit 0x10.
+  detail: The function calls object_spawnType3 with spawn type 0x1F, then on success writes panel X, panel Y, element
+    and damage counter into the new object, copies the AllianceAndDirectionFlip halfword from the source, and sets
+    flag bit 0x10.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly pushes r0 to r2 and r5, calls object_spawnType3 with r0 = 0x1F, then pops them
-    back. If the spawn succeeded, it stores the panel X, panel Y and element into the new object.
+  detail: The assembly pushes r0 to r2 and r5, calls object_spawnType3 with r0 = 0x1F, then pops them back. If the
+    spawn succeeded, it stores the panel X, panel Y and element into the new object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C81A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It stores r6, the value returned by object_spawnType3, as the DamageAndStaminaDamageCounterDisabler
-    field. It copies AllianceAndDirectionFlip from the source object and ORs 0x10 into the new object's
-    flags.
+  detail: It stores r6, the value returned by object_spawnType3, as the DamageAndStaminaDamageCounterDisabler field.
+    It copies AllianceAndDirectionFlip from the source object and ORs 0x10 into the new object's flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The readable C matches this. On the failure path (newObj == 0) it returns with r1 set to the
-    panel X and writes nothing else.
+  detail: The readable C matches this. On the failure path (newObj == 0) it returns with r1 set to the panel X and
+    writes nothing else.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -107,22 +103,20 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnProjectileAtPanel_80C81A6
-  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2; scn_r4_boss3 1; story7 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3,0) == 0x1F
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
@@ -168,13 +162,16 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a type 0x1F battle
-    object at a panel through object_spawnType3. On success it copies element and damage counter from
-    the arguments, copies the alliance and flip halfword from the source object, and sets flag bit 0x10
-    on the new object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnProjectileAtPanel_80C81A6. Spawns a type 0x1F battle object at a panel
+    through object_spawnType3. On success it copies element and damage counter from the arguments, copies the alliance
+    and flip halfword from the source object, and sets flag bit 0x10 on the new object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battlesweep
@@ -183,14 +180,13 @@ open_questions:
 - What is spawn type 0x1F (projectile class, status effect class, etc.)?
 - Is the damage value stored here used as raw damage or as a damage-and-stamina-damage counter pair?
 - Does 0x10 in oObjectHeader_Flags denote 'initialized', 'active', or something else?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
 signature:
-  c: void sub_80C81A6(u8 panelX, u8 panelY, u8 element, u8 arg3, u32 arg4, T1BattleObject *parent, u32
-    damageFlags)
+  c: void sub_80C81A6(u8 panelX, u8 panelY, u8 element, u8 arg3, u32 arg4, T1BattleObject *parent, u32 damageFlags)
   params:
   - reg: r0
     type: u8
@@ -230,10 +226,10 @@ signature:
   - 'r4: captures: 2 calls, int 0xe00'
   - 'r5: captures: 2 calls, struct eT1BattleObject1'
   - 'r6: captures: 2 calls, int 0xa000a'
-  - 'model minimax/MiniMax-M3: Dropped nothing from upper bound: all of r0-r6 are read by own code or
-    the object_spawnType3 callee before being written.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Dropped nothing from upper bound: all of r0-r6 are read by own code or the object_spawnType3
+    callee before being written.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e55d54f25c8a0ada

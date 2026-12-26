@@ -3,57 +3,54 @@ address: '0x080BE0FA'
 kind: function
 status: confirmed
 summary: 'Delayed-removal phase of a battle object: it counts down its Timer, then runs battle_runObjectTeardownByNameID
-  for the actor identified by the object''s NameID, clears bit 1 (value 2) of the object''s flags and
-  puts the object in the destroy state.'
+  for the actor identified by the object''s NameID, clears bit 1 (value 2) of the object''s flags and puts the object
+  in the destroy state.'
 interface: (r5 = battle object) -> sets object state to CUR_STATE_DESTROY; r0 clobbered
 details: 'On first entry (PhaseInitialized clear) it loads the object timer with 10 and sets PhaseInitialized=4,
-  so it acts as a one-frame-delay/counter setup. Each frame it decrements oBattleObject_Timer and returns
-  until it hits 0. When the timer expires it calls unpackVerActorTyAndAIIdx_800F29C with the object''s
-  oBattleObject_NameID to get {version, actor type, AI index}, then calls sub_8011044 with those values
-  plus r2=1, evidently spawning the enemy actor. It then clears bit 1 of oObjectHeader_Flags and writes
-  CUR_STATE_DESTROY into the combined state/phase field, ending the object. This is the phase body of
-  a one-shot enemy-spawner object in the battle engine.
+  so it acts as a one-frame-delay/counter setup. Each frame it decrements oBattleObject_Timer and returns until
+  it hits 0. When the timer expires it calls unpackVerActorTyAndAIIdx_800F29C with the object''s oBattleObject_NameID
+  to get {version, actor type, AI index}, then calls sub_8011044 with those values plus r2=1, evidently spawning
+  the enemy actor. It then clears bit 1 of oObjectHeader_Flags and writes CUR_STATE_DESTROY into the combined state/phase
+  field, ending the object. This is the phase body of a one-shot enemy-spawner object in the battle engine.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase that waits ~10 frames,
-  spawns an enemy actor from the object''s NameID, then destroys itself.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase that waits ~10 frames, spawns
+  an enemy actor from the object''s NameID, then destroys itself.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts down 10 frames (the
-  starting value of the timer).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts down 10 frames (the starting
+  value of the timer).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb/tst on oBattleObject_PhaseInitialized with timer=0xa, PhaseInitialized=4 is standard first-run
-    init (sub_80BE0FA lines 2-8); timer decrement with 'bgt locret' gates the whole spawn block until
-    the 10-frame delay elapses; ldrh r0,[r5,#oBattleObject_NameID]; bl unpackVerActorTyAndAIIdx_800F29C
-    feeds spawn parameters from the object's ID; bl sub_8011044 with r2=1 right after unpacking is the
-    spawn call; mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
-    marks the object for destruction after spawning
+  detail: ldrb/tst on oBattleObject_PhaseInitialized with timer=0xa, PhaseInitialized=4 is standard first-run init
+    (sub_80BE0FA lines 2-8); timer decrement with 'bgt locret' gates the whole spawn block until the 10-frame delay
+    elapses; ldrh r0,[r5,#oBattleObject_NameID]; bl unpackVerActorTyAndAIIdx_800F29C feeds spawn parameters from
+    the object's ID; bl sub_8011044 with r2=1 right after unpacking is the spawn call; mov r0,#CUR_STATE_DESTROY;
+    str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized] marks the object for destruction after spawning
   refs:
   - bn6f/asm/asm31.s:13178
   - 0x0800F29C unpackVerActorTyAndAIIdx_800F29C
   - 0x08011044 sub_8011044
   reproduce: python3 tools/asmcat.py 0x080BE0FA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnEnemyAndDestroy
-  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 10; scn_co_r11_own 1 2 3 10; scn_w4b_r9_c121 1 2 3 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState,
-      BattleObject(r5).Flags) and calls(battle_runObjectTeardownByNameID) == 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState, BattleObject(r5).Flags)
+      and calls(battle_runObjectTeardownByNameID) == 0
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(r5).NameID and calls(battle_runObjectTeardownByNameID)
@@ -80,10 +77,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase that waits ~10 frames, spawns an enemy actor from the object''s NameID,
-    then destroys itself.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase that waits ~10 frames, spawns an enemy actor from the object''s NameID, then destroys
+    itself.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BE0FA

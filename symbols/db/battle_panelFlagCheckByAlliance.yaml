@@ -2,64 +2,60 @@ name: battle_panelFlagCheckByAlliance
 address: '0x080DABE8'
 kind: function
 status: confirmed
-summary: 'Picks a panel according to team: gets the panel-flag masks for the alliance of the object in
-  r5 (GetAllianceDependentPanelParamArgs), passes them with the caller''s r0 and r1 to the panel search
-  panelFlagCheck_8015D80, and returns its result. The search tests panels with object_checkPanelParameters
-  using those masks.'
-interface: (r0 = battle object ptr, r1 = panel/arg for panelFlagCheck) -> r0 = panelFlagCheck result;
-  r2/r3 = param + args from the alliance-indexed table, r4 = candidate list
+summary: 'Picks a panel according to team: gets the panel-flag masks for the alliance of the object in r5 (GetAllianceDependentPanelParamArgs),
+  passes them with the caller''s r0 and r1 to the panel search panelFlagCheck_8015D80, and returns its result. The
+  search tests panels with object_checkPanelParameters using those masks.'
+interface: (r0 = battle object ptr, r1 = panel/arg for panelFlagCheck) -> r0 = panelFlagCheck result; r2/r3 = param
+  + args from the alliance-indexed table, r4 = candidate list
 details: 'It is a thin two-call wrapper. It saves the caller''s r0/r1, calls GetAllianceDependentPanelParamArgs
-  with r3 = off_80DABFC, an 8-byte-per-entry table with two entries {0x4000000, NULL} and {0x8000000,
-  NULL} indexed by the object''s alliance field, so each team gets a different flag mask word (both with
-  a NULL args pointer). It then restores the original r0/r1, sets r4 = byte_80DACC0 (the relative-offset
-  candidate panel list, 0x7F-terminated), and tail-calls panelFlagCheck_8015D80, which filters/validates
-  candidate panels against the returned flag mask. The differing masks per alliance suggest a ''panel
-  belongs to my side vs. the enemy side'' or team-specific panel-state test for the Cornfiesta chip attack''s
-  target panel.
+  with r3 = off_80DABFC, an 8-byte-per-entry table with two entries {0x4000000, NULL} and {0x8000000, NULL} indexed
+  by the object''s alliance field, so each team gets a different flag mask word (both with a NULL args pointer).
+  It then restores the original r0/r1, sets r4 = byte_80DACC0 (the relative-offset candidate panel list, 0x7F-terminated),
+  and tail-calls panelFlagCheck_8015D80, which filters/validates candidate panels against the returned flag mask.
+  The differing masks per alliance suggest a ''panel belongs to my side vs. the enemy side'' or team-specific panel-state
+  test for the Cornfiesta chip attack''s target panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): Cornfiesta helper: runs the panel-flag
-  candidate check on a panel, using a panel-flag mask that depends on the attacker''s alliance (team).
+  The summary before the check on recorded calls (2026-12-25): Cornfiesta helper: runs the panel-flag candidate
+  check on a panel, using a panel-flag mask that depends on the attacker''s alliance (team).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: uses the random number generator
-  to choose; Helps an attacker (that the caller is an attacker).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: uses the random number generator to
+  choose; Helps an attacker (that the caller is an attacker).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl GetAllianceDependentPanelParamArgs with r3 = off_80DABFC, whose two 8-byte entries hold distinct
-    flag words 0x4000000 and 0x8000000; pop {r0,r1} before the second call shows the original arguments
-    are forwarded unchanged to panelFlagCheck_8015D80; ldr r4, =byte_80DACC0 supplies the relative-offset
-    candidate panel list consumed by panelFlagCheck_8015D80; sole caller chooseCornfiestaPanelXY_80DABC4
-    is the Cornfiesta chip-attack panel chooser, so the flag check gates that attack's chosen panel
+  detail: bl GetAllianceDependentPanelParamArgs with r3 = off_80DABFC, whose two 8-byte entries hold distinct flag
+    words 0x4000000 and 0x8000000; pop {r0,r1} before the second call shows the original arguments are forwarded
+    unchanged to panelFlagCheck_8015D80; ldr r4, =byte_80DACC0 supplies the relative-offset candidate panel list
+    consumed by panelFlagCheck_8015D80; sole caller chooseCornfiestaPanelXY_80DABC4 is the Cornfiesta chip-attack
+    panel chooser, so the flag check gates that attack's chosen panel
   refs:
   - bn6f/asm/asm31.s:75302
   - 0x080DABC4 chooseCornfiestaPanelXY_80DABC4
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x08015D80 panelFlagCheck_8015D80
   reproduce: python3 tools/asmcat.py 0x080DABE8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_panelFlagCheckByAlliance
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
     then: calls(panelFlagCheck_8015D80) == 1 and out(r0) == result(panelFlagCheck_8015D80, 0)
     round: 2
   - when: '1'
-    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 5)
-      == r5
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 5) == r5
     round: 2
   - when: '1'
     then: arg(panelFlagCheck_8015D80, 2) == result(GetAllianceDependentPanelParamArgs, 2) and arg(panelFlagCheck_8015D80,
@@ -73,8 +69,7 @@ evidence:
       3) == result(GetAllianceDependentPanelParamArgs, 3)
     round: 2
 open_questions:
-- exact meaning of the 0x4000000/0x8000000 panel flag bits (needs the panel-status flag definitions used
-  by panelFlagCheck_8015D80)
+- exact meaning of the 0x4000000/0x8000000 panel flag bits (needs the panel-status flag definitions used by panelFlagCheck_8015D80)
 - what r1 and the panelFlagCheck return value precisely represent (coordinates vs. success flag)
 sources:
 - wf investigate investigate-20261018-230610
@@ -88,10 +83,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cornfiesta helper: runs the panel-flag candidate check on a panel, using a panel-flag
-    mask that depends on the attacker''s alliance (team).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cornfiesta helper: runs the panel-flag candidate check on a panel, using a panel-flag mask that depends
+    on the attacker''s alliance (team).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DABE8

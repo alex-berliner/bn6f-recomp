@@ -2,14 +2,12 @@ name: battleObject_initEmergeSprite_80DAEC4
 address: '0x080DAEC4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object that is about
-  to emerge: snaps it to its panel, sinks it below the floor according to Param2, and loads its sprite
-  without a shadow, with animation 0 and palette 0. It then puts the object into the update state, at
-  action 0 when Param1 is nonzero.'
+summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object that is about to emerge:
+  snaps it to its panel, sinks it below the floor according to Param2, and loads its sprite without a shadow, with
+  animation 0 and palette 0. It then puts the object into the update state, at action 0 when Param1 is nonzero.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initEmergeSprite_80DAEC4.
-  Sets up a battle object before it emerges: snaps it to its panel, sinks it below the floor, loads its
-  sprite and palette, then sets it to update either paused on the panel (Param1 is 0) or animating (Param1
-  is nonzero).
+  Sets up a battle object before it emerges: snaps it to its panel, sinks it below the floor, loads its sprite and
+  palette, then sets it to update either paused on the panel (Param1 is 0) or animating (Param1 is nonzero).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: at action 4 if Param1 is 0.
@@ -18,62 +16,60 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xac_80DAE94 is a per-frame dispatcher that waits on a related action and then steps the
-    sprite, so this function looks like its one time setup step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAEC4|battleObject_initEmergeSprite_80DAEC4'
-    bn6f | grep -v '// symdb:'
+  detail: t3_0xac_80DAE94 is a per-frame dispatcher that waits on a related action and then steps the sprite, so
+    this function looks like its one time setup step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAEC4|battleObject_initEmergeSprite_80DAEC4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It snaps the object to its panel coordinates, clears Z, calls battle_sinkObjectByParam2 (described
-    as starting the object below the floor before an emerge animation), loads sprite 0x54, and sets the
-    animation and palette.
+  detail: It snaps the object to its panel coordinates, clears Z, calls battle_sinkObjectByParam2 (described as
+    starting the object below the floor before an emerge animation), loads sprite 0x54, and sets the animation and
+    palette.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It branches on Param1 to set CurAction to 4 or 0 and sets CurState to update, which fits a choice
-    between a normal emerge and a paused one.
+  detail: It branches on Param1 to set CurAction to 4 or 0 and sets CurState to update, which fits a choice between
+    a normal emerge and a paused one.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls object_setCoordinatesFromPanels first, which places the object on its panel,
-    then zeroes its Z16 field before calling battle_sinkObjectByParam2, which lowers it below the floor.
+  detail: The assembly calls object_setCoordinatesFromPanels first, which places the object on its panel, then zeroes
+    its Z16 field before calling battle_sinkObjectByParam2, which lowers it below the floor.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DAEC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sprite_load is called with 0x80, 0x10 and 0x54, followed by sprite_noShadow, sprite_setAnimation,
-    sprite_loadAnimationData, sprite_setPalette and sprite_setFlip, so the sprite and palette are loaded
-    as the summary says.
+  detail: sprite_load is called with 0x80, 0x10 and 0x54, followed by sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData,
+    sprite_setPalette and sprite_setFlip, so the sprite and palette are loaded as the summary says.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: If Param1 is 0, the code sets CurAction to 4 (paused). Otherwise it sets CurAction to 0 (animate).
-    Both paths set CurState to UPDATE, which matches the Param1 split in the meaning.
+  detail: If Param1 is 0, the code sets CurAction to 4 (paused). Otherwise it sets CurAction to 0 (animate). Both
+    paths set CurState to UPDATE, which matches the Param1 split in the meaning.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The readable C enum names EMERGE_ACTION_PAUSED = 4 and EMERGE_ACTION_ANIMATE = 0, which agrees
-    with the assembly.
+  detail: The readable C enum names EMERGE_ACTION_PAUSED = 4 and EMERGE_ACTION_ANIMATE = 0, which agrees with the
+    assembly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initEmergeSprite_80DAEC4
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: BattleObject(r5).Param1 != 0
-    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(u16(r5
-      + 10)) == 0
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(u16(r5 + 10))
+      == 0
     round: 2
   - when: '1'
     then: calls(object_setCoordinatesFromPanels) == 1 and arg(object_setCoordinatesFromPanels, 5) == r5
@@ -82,8 +78,8 @@ evidence:
     then: calls(battle_sinkObjectByParam2) == 1 and signed(after(BattleObject(r5).ZCoord), 32) <= 0
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x54
-      and calls(sprite_noShadow) == 1
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x54 and calls(sprite_noShadow)
+      == 1
     round: 2
   - when: '1'
     then: arg(sprite_setAnimation, 0) == 0 and arg(sprite_setPalette, 0) == 0 and after(BattleObject(r5).CurAnim)
@@ -115,11 +111,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before
-    it emerges: snaps it to its panel, sinks it below the floor, loads its sprite and palette, then sets
-    it to update either paused on the panel (Param1 is 0) or animating (Param1 is nonzero).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before it emerges: snaps
+    it to its panel, sinks it below the floor, loads its sprite and palette, then sets it to update either paused
+    on the panel (Param1 is 0) or animating (Param1 is nonzero).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DAEC4

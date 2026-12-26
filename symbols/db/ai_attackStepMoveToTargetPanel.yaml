@@ -2,66 +2,60 @@ name: ai_attackStepMoveToTargetPanel
 address: '0x08109998'
 kind: function
 status: confirmed
-summary: 'Movement step of an AI attack: when it does not exit the attack state, it has a future panel
-  on the grid, reserves it, sets an object flag, copies ScratchVar into StepTimer and advances the step
-  (HitElement = 4, AttackElement = 0), also taking CurAnim from SubStepIndex when bit 0 of AttackVariant
-  is set.'
-interface: (uses oAIAttackVars frame at r7, object at r5) -> void; sets HasMoved=0 and exits attack state
-  on failure
+summary: 'Movement step of an AI attack: when it does not exit the attack state, it has a future panel on the grid,
+  reserves it, sets an object flag, copies ScratchVar into StepTimer and advances the step (HitElement = 4, AttackElement
+  = 0), also taking CurAnim from SubStepIndex when bit 0 of AttackVariant is set.'
+interface: (uses oAIAttackVars frame at r7, object at r5) -> void; sets HasMoved=0 and exits attack state on failure
 details: 'First checks object_canMove; if blocked, it clears oAIAttackVars_AttackSucceeded and calls object_exitAttackState
-  to bail out. Otherwise it invokes the PanelChooseCallback (called via bx with LR=PC, returning panel
-  X in r0 and Y in r1); if the callback returns X==0 it also aborts the same way. On success it stores
-  the chosen X/Y into oBattleObject_FuturePanelX/Y, calls object_reservePanel to claim the destination
-  panel, and ORs OBJECT_FLAGS_CANNOT_SLIDE into the object''s flags so it can''t be pushed off course.
-  If the low bit of AiDifficultyTier is set, it also sets the object''s CurAnim from oAIAttackVars_SubStepIndex
-  (a difficulty-gated animation, e.g. a wind-up or dash pose). Finally it copies ScratchVar into StepTimer
-  and stores 4 into oAIAttackVars_HitElement before returning, keeping the attack state machine on this
-  step until movement completes.
+  to bail out. Otherwise it invokes the PanelChooseCallback (called via bx with LR=PC, returning panel X in r0 and
+  Y in r1); if the callback returns X==0 it also aborts the same way. On success it stores the chosen X/Y into oBattleObject_FuturePanelX/Y,
+  calls object_reservePanel to claim the destination panel, and ORs OBJECT_FLAGS_CANNOT_SLIDE into the object''s
+  flags so it can''t be pushed off course. If the low bit of AiDifficultyTier is set, it also sets the object''s
+  CurAnim from oAIAttackVars_SubStepIndex (a difficulty-gated animation, e.g. a wind-up or dash pose). Finally it
+  copies ScratchVar into StepTimer and stores 4 into oAIAttackVars_HitElement before returning, keeping the attack
+  state machine on this step until movement completes.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state-machine step: pick a target
-  panel via callback, reserve it, and mark the object as moving there, or abort the attack if it cannot
-  move.
+  The summary before the check on recorded calls (2026-12-25): AI attack state-machine step: pick a target panel
+  via callback, reserve it, and mark the object as moving there, or abort the attack if it cannot move.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the object can move and
-  the PanelChooseCallback yields a panel; the stored future panel is the one the callback yields; Otherwise
-  it clears AttackSucceeded and exits the attack state.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the object can move and the PanelChooseCallback
+  yields a panel; the stored future panel is the one the callback yields; Otherwise it clears AttackSucceeded and
+  exits the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_canMove / beq loc_81099D0: abort path clears HasMoved and calls object_exitAttackState;
-    bx r1 with PanelChooseCallback then strb r0/r1 to FuturePanelX/Y: callback supplies destination panel
-    coordinates; bl object_reservePanel + object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE): claims the panel
-    and pins the object to it; AiDifficultyTier bit0 gate on SubStepIndex -> CurAnim: difficulty-dependent
-    attack animation; ScratchVar -> StepTimer and HitElement=4 written: sets up the next phase''s timer/element
-    in the AI attack vars'
+  detail: 'bl object_canMove / beq loc_81099D0: abort path clears HasMoved and calls object_exitAttackState; bx
+    r1 with PanelChooseCallback then strb r0/r1 to FuturePanelX/Y: callback supplies destination panel coordinates;
+    bl object_reservePanel + object_setFlag1(OBJECT_FLAGS_CANNOT_SLIDE): claims the panel and pins the object to
+    it; AiDifficultyTier bit0 gate on SubStepIndex -> CurAnim: difficulty-dependent attack animation; ScratchVar
+    -> StepTimer and HitElement=4 written: sets up the next phase''s timer/element in the AI attack vars'
   refs:
   - bn6f/asm/asm31.s:172258
   - 0x0800E5E2 object_canMove
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x08109998
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepMoveToTargetPanel
-  result: 6 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 22; beastsp_r2b 1 3 6 8 9 14 15; beastsp_r4 43; beastsp_r6 1 19 28 49 52 54 124 127
-    128; beastsp_r9 1; scn_battles1_virus4 1 2 3; scn_st2_r11_sw 1 2
+  result: 6 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 22; beastsp_r2b 1 3 6 8 9 14 15; beastsp_r4 43; beastsp_r6 1 19 28 49 52 54 124 127 128; beastsp_r9
+    1; scn_battles1_virus4 1 2 3; scn_st2_r11_sw 1 2
   predictions:
   - when: calls(object_exitAttackState) == 0
-    then: after(BattleObject(r5).FuturePanelX) >= 1 and after(BattleObject(r5).FuturePanelX) <= 6 and
-      after(BattleObject(r5).FuturePanelY) >= 1 and after(BattleObject(r5).FuturePanelY) <= 3
+    then: after(BattleObject(r5).FuturePanelX) >= 1 and after(BattleObject(r5).FuturePanelX) <= 6 and after(BattleObject(r5).FuturePanelY)
+      >= 1 and after(BattleObject(r5).FuturePanelY) <= 3
     round: 2
   - when: calls(object_exitAttackState) == 0
     then: calls(object_reservePanel) >= 1
@@ -97,10 +91,14 @@ changes:
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state-machine step: pick a target panel via callback, reserve it, and mark
-    the object as moving there, or abort the attack if it cannot move.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state-machine step: pick a target panel via callback, reserve it, and mark the object as moving
+    there, or abort the attack if it cannot move.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8109998

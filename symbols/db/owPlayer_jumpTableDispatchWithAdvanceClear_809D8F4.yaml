@@ -4,41 +4,39 @@ kind: function
 previous_names:
 - sub_809D8F4
 status: confirmed
-summary: 'Runs one frame of the overworld player''s forced advance-forward action, choosing the step by
-  ActionSubState: 0 sets facing and state (ow_playerSetFacingAndState, moving on to 4), 4 does the forced
-  walk (ow_playerForcedWalkStep), 8 does ow_playerAdvanceForwardStep. It also calls owPlayer_isJumptableIndex09At0x10.'
-interface: '(r5 = OWPlayerObjectPtr, r10 = ToolkitPtr) -> none ; side effects: writes OWPlayerObject+0x0b,
-  clears a story-progress event flag, writes OWPlayerObject->JumptableIndex_09 (or its pending slot)'
-details: "- Reads OWPlayerObject byte at offset 0x0a (asm: `ldrb r0, [r5,#oOWPlayerObject_Unk_0a]`).\n\
-  \  - Uses an in-function jump table `off_809D91C = {sub_809D92C+1, sub_809D964+1, sub_809D9A0+1}` indexed\
-  \ by that byte to call into one of three sub-handlers (`bx r7` via `mov lr, pc`).\n  - Calls `sub_809DF28`\
-  \ (sub_809DF28 summary already says it bypasses the per-frame handler when player substate jumptable\
-  \ index is 0x10, otherwise falls through to `eStruct200ace0`).\n  - If `sub_809DF28` returns a value\
-  \ whose low byte is zero (`tst r0, r0; beq locret_809D91A`), the function returns immediately with no\
-  \ side effects beyond what the dispatch handler did.\n  - On a non-zero return: writes 0 to `[r7+1]`\
-  \ (i.e., the second byte of the dispatched function pointer/word at `off_809D928[r0]` — clears a \"\
-  queued\" sub-handler slot), then macro-clears `EVENT_1717_PLAYER_ADVANCE_FORWARD` via `ClearEventFlagFromImmediate`,\
-  \ then calls `owPlayer_setJumptableIndex09AndOthers_809e004(r0=0x10)` to push 0x10 into the player's\
-  \ main jumptable index (or its pending slot, depending on its current value).\n  - Per captured call,\
-  \ `r1` points into IWRAM (ff380000..ff600000 region) — values appear to be VRAM/heap pointers; the function\
-  \ only consumes r2/r5/r10/lr and returns nothing of interest to the caller.\n\nThe summary before the\
-  \ check on recorded calls (2026-12-25): Overworld-player secondary jumptable dispatcher for `OWPlayerObject.Unk_0a`;\
+summary: 'Runs one frame of the overworld player''s forced advance-forward action, choosing the step by ActionSubState:
+  0 sets facing and state (ow_playerSetFacingAndState, moving on to 4), 4 does the forced walk (ow_playerForcedWalkStep),
+  8 does ow_playerAdvanceForwardStep. It also calls owPlayer_isJumptableIndex09At0x10.'
+interface: '(r5 = OWPlayerObjectPtr, r10 = ToolkitPtr) -> none ; side effects: writes OWPlayerObject+0x0b, clears
+  a story-progress event flag, writes OWPlayerObject->JumptableIndex_09 (or its pending slot)'
+details: "- Reads OWPlayerObject byte at offset 0x0a (asm: `ldrb r0, [r5,#oOWPlayerObject_Unk_0a]`).\n  - Uses an\
+  \ in-function jump table `off_809D91C = {sub_809D92C+1, sub_809D964+1, sub_809D9A0+1}` indexed by that byte to\
+  \ call into one of three sub-handlers (`bx r7` via `mov lr, pc`).\n  - Calls `sub_809DF28` (sub_809DF28 summary\
+  \ already says it bypasses the per-frame handler when player substate jumptable index is 0x10, otherwise falls\
+  \ through to `eStruct200ace0`).\n  - If `sub_809DF28` returns a value whose low byte is zero (`tst r0, r0; beq\
+  \ locret_809D91A`), the function returns immediately with no side effects beyond what the dispatch handler did.\n\
+  \  - On a non-zero return: writes 0 to `[r7+1]` (i.e., the second byte of the dispatched function pointer/word\
+  \ at `off_809D928[r0]` — clears a \"queued\" sub-handler slot), then macro-clears `EVENT_1717_PLAYER_ADVANCE_FORWARD`\
+  \ via `ClearEventFlagFromImmediate`, then calls `owPlayer_setJumptableIndex09AndOthers_809e004(r0=0x10)` to push\
+  \ 0x10 into the player's main jumptable index (or its pending slot, depending on its current value).\n  - Per\
+  \ captured call, `r1` points into IWRAM (ff380000..ff600000 region) — values appear to be VRAM/heap pointers;\
+  \ the function only consumes r2/r5/r10/lr and returns nothing of interest to the caller.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Overworld-player secondary jumptable dispatcher for `OWPlayerObject.Unk_0a`;\
   \ on a successful per-frame tick it clears the 0x10-locked pending slot and the EVENT_1717_PLAYER_ADVANCE_FORWARD\
-  \ flag, then advances the player's main jumptable index to 0x10.\n\nRead from the code, not shown by\
-  \ the recorded calls tested on 2026-12-25: After the step (order of the check); whether the action is\
-  \ to be wrapped up (what is done with the check's result).\n"
+  \ flag, then advances the player's main jumptable index to 0x10.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: After the step (order of the check); whether the action is to be wrapped up (what\
+  \ is done with the check's result).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldrb r0, [r5,#0xa]` reads the OWPlayerObject byte at the named offset (matches `oOWPlayerObject_Unk_0a`).
-    - Jump table at `off_809D91C` with three Thumb+1 entries resolves as a jumptable dispatch (`bx r7`
-    after `mov lr, pc`). - `tst r0, r0; beq locret_809D91A` shows the per-tick check on the inner state.
-    - `movflag EVENT_1717_PLAYER_ADVANCE_FORWARD` immediately followed by `bl ClearEventFlagFromImmediate`
-    clears that story-progress event flag on success. - `mov r0, #0x10; bl owPlayer_setJumptableIndex09AndOthers_809e004`
-    writes 0x10 into the OWPlayerObject main jumptable index per the callee''s contract. - `strb r0, [r7,#1]`
-    with `r0 = 0` zeroes the "next dispatch slot" byte of the handler pointer fetched at the top of the
-    function. - Captured callers all show `r5` as the OWPlayerObject base and `r3 = 020047cc` (S20047CC)
-    at entry; the function discards that input.'
+    - Jump table at `off_809D91C` with three Thumb+1 entries resolves as a jumptable dispatch (`bx r7` after `mov
+    lr, pc`). - `tst r0, r0; beq locret_809D91A` shows the per-tick check on the inner state. - `movflag EVENT_1717_PLAYER_ADVANCE_FORWARD`
+    immediately followed by `bl ClearEventFlagFromImmediate` clears that story-progress event flag on success. -
+    `mov r0, #0x10; bl owPlayer_setJumptableIndex09AndOthers_809e004` writes 0x10 into the OWPlayerObject main jumptable
+    index per the callee''s contract. - `strb r0, [r7,#1]` with `r0 = 0` zeroes the "next dispatch slot" byte of
+    the handler pointer fetched at the top of the function. - Captured callers all show `r5` as the OWPlayerObject
+    base and `r3 = 020047cc` (S20047CC) at entry; the function discards that input.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0809D8F4
@@ -54,16 +52,15 @@ evidence:
   result: beastsp, maps
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_jumpTableDispatchWithAdvanceClear_809D8F4
-  result: 6 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 9; beastsp_r2b 1 2 10; beastsp_r6 1 2 11; beastsp_r8 1 2 11; scn_w4b_r2_dust_b
-    1 2 11; scn_w4m_unl 1 2 11
+  result: 6 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 9; beastsp_r2b 1 2 10; beastsp_r6 1 2 11; beastsp_r8 1 2 11; scn_w4b_r2_dust_b 1 2 11; scn_w4m_unl
+    1 2 11
   predictions:
   - when: '1'
     then: calls(ow_playerSetFacingAndState) + calls(ow_playerForcedWalkStep) + calls(ow_playerAdvanceForwardStep)
@@ -85,11 +82,10 @@ evidence:
     then: calls(owPlayer_isJumptableIndex09At0x10_0809DF28) >= 1
     round: 2
 open_questions:
-- The exact three sub-handler functions (`sub_809D92C`, `sub_809D964`, `sub_809D9A0`) and the meaning
-  of `Unk_0a` (looks like a queued-anim/queued-handler index, since the function clears `[r7+1]` after
-  success).
-- Whether `sub_809DF28`'s r0 result is actually a one-bit "did we just advance forward" status, or a more
-  nuanced value; only the low bit is tested.
+- The exact three sub-handler functions (`sub_809D92C`, `sub_809D964`, `sub_809D9A0`) and the meaning of `Unk_0a`
+  (looks like a queued-anim/queued-handler index, since the function clears `[r7+1]` after success).
+- Whether `sub_809DF28`'s r0 result is actually a one-bit "did we just advance forward" status, or a more nuanced
+  value; only the low bit is tested.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -102,9 +98,13 @@ changes:
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Overworld-player secondary jumptable dispatcher for `OWPlayerObject.Unk_0a`; on a successful
-    per-frame tick it clears the 0x10-locked pending slot and the EVENT_1717_PLAYER_ADVANCE_FORWARD flag,
-    then advances the player''s main jumptable index to 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Overworld-player secondary jumptable dispatcher for `OWPlayerObject.Unk_0a`; on a successful per-frame
+    tick it clears the 0x10-locked pending slot and the EVENT_1717_PLAYER_ADVANCE_FORWARD flag, then advances the
+    player''s main jumptable index to 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

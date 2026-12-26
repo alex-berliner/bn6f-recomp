@@ -2,57 +2,55 @@ name: ai_dispatchBLeftAbility
 address: '0x08011790'
 kind: function
 status: confirmed
-summary: Runs the handler for the AI's B+Left ability, picked from table off_80117D4 by AIData.BLeftAbility,
-  with r7 pointing at the AI's attack variables at AIData+0xA0 so the handler can set up that ability's
-  attack; the caller's r6 and r7 are kept.
+summary: Runs the handler for the AI's B+Left ability, picked from table off_80117D4 by AIData.BLeftAbility, with
+  r7 pointing at the AI's attack variables at AIData+0xA0 so the handler can set up that ability's attack; the caller's
+  r6 and r7 are kept.
 interface: (r6 = AIData struct) -> tail-calls handler from table off_80117D4 indexed by [r6,#oAIData_BLeftAbility]*4,
   r7 = r6+oAIData_AttackVars; returns via pop {r6,r7,pc}
 details: 'The function is a small trampoline/dispatcher: it computes r7 = r6 + oAIData_AttackVars (a scratch/attack-variable
   area inside the AIData struct the caller works with), then reads the byte at oAIData_BLeftAbility, multiplies
-  it by 4, and loads a function pointer from the table at off_80117D4. It sets lr = pc and branches to
-  that handler with bx r1, so the handler runs with r6 (AIData) and r7 (attack vars) already set up and
-  returns directly to the pop instruction, restoring r6/r7 and returning to the caller. This is a classic
-  switch-on-id dispatch over up to N handlers, keeping the caller (playerAI code) small.
+  it by 4, and loads a function pointer from the table at off_80117D4. It sets lr = pc and branches to that handler
+  with bx r1, so the handler runs with r6 (AIData) and r7 (attack vars) already set up and returns directly to the
+  pop instruction, restoring r6/r7 and returning to the caller. This is a classic switch-on-id dispatch over up
+  to N handlers, keeping the caller (playerAI code) small.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches to a per-ability handler via
-  a jump table indexed by the AI data''s BLeftAbility field, with r7 pointing at the AI''s attack vars.
+  The summary before the check on recorded calls (2026-12-25): Dispatches to a per-ability handler via a jump table
+  indexed by the AI data''s BLeftAbility field, with r7 pointing at the AI''s attack vars.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r6,#oAIData_BLeftAbility]; lsl r0,#2; ldr r1,[r1,r0] — index*4 into a pointer table;
-    mov lr,pc; bx r1 — tail-call trick so the handler returns into pop {r6,r7,pc}; add r7,r7,r6 with r7=#oAIData_AttackVars
-    — passes the AIData attack-vars sub-area in r7; sole caller 0x080F0354 playerAI_sub_80F0354 — used
-    from the player-AI routine
+  detail: ldrb r0,[r6,#oAIData_BLeftAbility]; lsl r0,#2; ldr r1,[r1,r0] — index*4 into a pointer table; mov lr,pc;
+    bx r1 — tail-call trick so the handler returns into pop {r6,r7,pc}; add r7,r7,r6 with r7=#oAIData_AttackVars
+    — passes the AIData attack-vars sub-area in r7; sole caller 0x080F0354 playerAI_sub_80F0354 — used from the
+    player-AI routine
   refs:
   - bn6f/asm/asm00_2.s:6167
   - 0x080F0354 playerAI_sub_80F0354
   reproduce: python3 tools/asmcat.py 0x08011790
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-05'
-  detail: B+LEFT held together in a cross turn runs the dispatcher. scn_dc_5 (beastsp_r11 boss battle,
-    scn_x_r11_2's pile, the 5th cross window entry on turn 1 (DustCross, TF 0xA), 12 turns of B+LEFT and
-    B holds mixed in by chip_use bleft) enters 18 never-run target functions that none of the entries
-    1-4 reach (the 0x58 action and its handlers).
-  reproduce: ./wf scenario build scn_dc_5 && ./wf scenario map scn_dc_5 && python3 tools/verify/coverage.py
-    target --by-route
+  detail: B+LEFT held together in a cross turn runs the dispatcher. scn_dc_5 (beastsp_r11 boss battle, scn_x_r11_2's
+    pile, the 5th cross window entry on turn 1 (DustCross, TF 0xA), 12 turns of B+LEFT and B holds mixed in by chip_use
+    bleft) enters 18 never-run target functions that none of the entries 1-4 reach (the 0x58 action and its handlers).
+  reproduce: ./wf scenario build scn_dc_5 && ./wf scenario map scn_dc_5 && python3 tools/verify/coverage.py target
+    --by-route
   result: 18 new functions; entries 1-4 as the first cross add 0
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchBLeftAbility
-  result: 5 predictions held on every call that met their condition (11 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bl_tom 1; scn_bx_dust 4 5; scn_dc_5 3; scn_nc_2 1; scn_nc_3 1 2; scn_nc_4 1; scn_w4b_bxa_tengu
-    1 4 5
+  result: 5 predictions held on every call that met their condition (11 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_bx_dust 4 5; scn_dc_5 3; scn_nc_2 1; scn_nc_3 1 2; scn_nc_4 1; scn_w4b_bxa_tengu 1 4
+    5
   predictions:
   - when: u32(off_80117D4 + 4 * AIData(r6).BLeftAbility) == aiAttack_resetAttackVarsTier3_801216E + 1
     then: calls(aiAttack_resetAttackVarsTier3_801216E) == 1
@@ -84,10 +82,14 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches to a per-ability handler via a jump table indexed by the AI data''s BLeftAbility
-    field, with r7 pointing at the AI''s attack vars.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches to a per-ability handler via a jump table indexed by the AI data''s BLeftAbility field, with
+    r7 pointing at the AI''s attack vars.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8011790

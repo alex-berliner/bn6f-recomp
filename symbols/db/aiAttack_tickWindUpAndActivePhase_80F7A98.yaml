@@ -2,33 +2,33 @@ name: aiAttack_tickWindUpAndActivePhase_80F7A98
 address: '0x080F7A98'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickWindUpAndActivePhase_80F7A98. Runs one frame of an enemy AI attack''s
-  two timed phases, using the AI attack variables'' AttackElement byte as the phase (0 = wind-up) and
-  counting StepTimer down. When the wind-up runs out it sets the object''s animation to 0, clears object
-  flag 0x40, sets an object flag, reloads StepTimer from AttackDuration and sets the phase to 4; when
-  the active phase runs out it exits the attack.'
+summary: 'Proposed name: aiAttack_tickWindUpAndActivePhase_80F7A98. Runs one frame of an enemy AI attack''s two
+  timed phases, using the AI attack variables'' AttackElement byte as the phase (0 = wind-up) and counting StepTimer
+  down. When the wind-up runs out it sets the object''s animation to 0, clears object flag 0x40, sets an object
+  flag, reloads StepTimer from AttackDuration and sets the phase to 4; when the active phase runs out it exits the
+  attack.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickWindUpAndActivePhase_80F7A98.
-  Advances an enemy AI attack by one frame, handling the wind-up phase and then the active phase until
-  the attack is exited.
+  Advances an enemy AI attack by one frame, handling the wind-up phase and then the active phase until the attack
+  is exited.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets a moving flag (which
-  flag is set is not tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets a moving flag (which flag is set
+  is not tested).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7A98(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ai_attackStepDispatch_80F79F0 dispatches to this function as one of three attack-step handlers
-    chosen by the state byte, which places it in the per-frame attack update.
+  detail: ai_attackStepDispatch_80F79F0 dispatches to this function as one of three attack-step handlers chosen
+    by the state byte, which places it in the per-frame attack update.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7A98|aiAttack_tickWindUpAndActivePhase_80F7A98'
@@ -36,22 +36,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the attack element is 0, the function counts down the step timer, then clears the animation,
-    clears flag 0x40, sets the currently-moving flag, loads the attack duration, and moves the element
-    to 4. For any other element it counts down the timer and calls object_exitAttackState when it reaches
-    zero.
+  detail: When the attack element is 0, the function counts down the step timer, then clears the animation, clears
+    flag 0x40, sets the currently-moving flag, loads the attack duration, and moves the element to 4. For any other
+    element it counts down the timer and calls object_exitAttackState when it reaches zero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickWindUpAndActivePhase_80F7A98
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2 8 9 10 76; beastsp_r6 1 2 9 10 34 52
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer < 0x8000
@@ -61,8 +59,8 @@ evidence:
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer <= 1
-    then: after(BattleObject(r5).CurAnim) == 0 and arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1)
-      == 1
+    then: after(BattleObject(r5).CurAnim) == 0 and arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1) ==
+      1
     round: 2
   - when: '1'
     then: calls(object_exitAttackState) == (1 if AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
@@ -73,8 +71,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact game meaning of attack element 0 (wind-up) and element 4 (active) is inferred from the code
-  and not from a documented name.
+- The exact game meaning of attack element 0 (wind-up) and element 4 (active) is inferred from the code and not
+  from a documented name.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,10 +85,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickWindUpAndActivePhase_80F7A98. Advances an enemy AI attack
-    by one frame, handling the wind-up phase and then the active phase until the attack is exited.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickWindUpAndActivePhase_80F7A98. Advances an enemy AI attack by one frame, handling
+    the wind-up phase and then the active phase until the attack is exited.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F7A98

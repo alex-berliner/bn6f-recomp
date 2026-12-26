@@ -2,62 +2,58 @@ name: sub_810DC4C
 address: '0x0810DC4C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_initVarsFromVersionTable_810DC4C. Sets up an AI attack: loads damage
-  (plus 10 extra damage), step timer and attack duration from per-version tables, sets two counter values
-  (AttackBoost2 and TimerOrCycles), stores pointers to the object''s words at 0x68 and 0x6c in the attack
-  variables, then starts attack state 0xB.'
+summary: 'Proposed name: aiAttack_initVarsFromVersionTable_810DC4C. Sets up an AI attack: loads damage (plus 10
+  extra damage), step timer and attack duration from per-version tables, sets two counter values (AttackBoost2 and
+  TimerOrCycles), stores pointers to the object''s words at 0x68 and 0x6c in the attack variables, then starts attack
+  state 0xB.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_initVarsFromVersionTable_810DC4C.
-  Sets up an enemy AI attack''s damage, timers and callbacks from per-version tables, then starts attack
-  state 0xB
+  Sets up an enemy AI attack''s damage, timers and callbacks from per-version tables, then starts attack state 0xB
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: duration forced to 120 for
-  certain object flags; picks two counters by object flags (the dependence on the flags).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: duration forced to 120 for certain object
+  flags; picks two counters by object flags (the dependence on the flags).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_clearScriptId runs this routine as part of AI state handling, which fits a setup step that
-    runs before an attack starts.
+  detail: ai_clearScriptId runs this routine as part of AI state handling, which fits a setup step that runs before
+    an attack starts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DC4C|aiAttack_initVarsFromVersionTable_810DC4C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It indexes four byte tables by the AI data version field, writes damage, extra damage, step
-    timer and attack duration into the AI attack vars, and then calls object_setAttack0 with action 0xB.
+  detail: It indexes four byte tables by the AI data version field, writes damage, extra damage, step timer and
+    attack duration into the AI attack vars, and then calls object_setAttack0 with action 0xB.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: object_getFlag tests a flag mask that overrides the attack duration to 0x78, and another flag
-    selects the boost and cycle bytes. The two callbacks are set to fields at offsets 0x68 and 0x6C of
-    the object.
+  detail: object_getFlag tests a flag mask that overrides the attack duration to 0x78, and another flag selects
+    the boost and cycle bytes. The two callbacks are set to fields at offsets 0x68 and 0x6C of the object.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story4 (first executed at game frame 14417; null deterministic): return:0:
-    oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14419 x852,
-    sound_io@14419 x300, screen@84 x59; return:1: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117,
-    vram_obj@14420 x117, display_io@14419 x852, sound_io@14419 x300, screen@84 x59; skip: oam@14420 x117,
-    palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14418 x864, sound_io@14418
-    x302, screen@84 x59. Screenshots: Baseline shows a flame hit effect in front of the attacker that
-    is missing or changed in the patched frames, while the 80 damage labels stay the same. Verdict probable:
-    The attack effect changes, which fits initializing attack timers and callbacks and starting an attack
-    state, but that does not single out the proposed meaning.'
+  detail: 'interventions on story4 (first executed at game frame 14417; null deterministic): return:0: oam@14420
+    x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14419 x852, sound_io@14419 x300,
+    screen@84 x59; return:1: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14419
+    x852, sound_io@14419 x300, screen@84 x59; skip: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420
+    x117, display_io@14418 x864, sound_io@14418 x302, screen@84 x59. Screenshots: Baseline shows a flame hit effect
+    in front of the attacker that is missing or changed in the patched frames, while the 80 damage labels stay the
+    same. Verdict probable: The attack effect changes, which fits initializing attack timers and callbacks and starting
+    an attack state, but that does not single out the proposed meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810DC4C --intervention skip --route story4 --frames 120
-  result: 'skip: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14418
-    x864, sound_io@14418 x302, screen@84 x59'
+  result: 'skip: oam@14420 x117, palette@14457 x80, vram_bg@14420 x117, vram_obj@14420 x117, display_io@14418 x864,
+    sound_io@14418 x302, screen@84 x59'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810DC4C
-  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1
   predictions:
   - when: '1'
@@ -75,14 +71,13 @@ evidence:
     then: after(AIAttackVars(r7).AttackDuration) in [u8(0x810DCC8 + u8(r4 + 0x16)), 120]
     round: 2
   - when: '1'
-    then: (after(AIAttackVars(r7).AttackBoost2) == 1 and after(AIAttackVars(r7).TimerOrCycles) == 1) or
-      (after(AIAttackVars(r7).AttackBoost2) == 3 and after(AIAttackVars(r7).TimerOrCycles) == 6) or (after(AIAttackVars(r7).AttackBoost2)
-      == (BattleObject(r5).ExtraWord60 & 0xff) and after(AIAttackVars(r7).TimerOrCycles) == (BattleObject(r5).ExtraWord64
-      & 0xff))
+    then: (after(AIAttackVars(r7).AttackBoost2) == 1 and after(AIAttackVars(r7).TimerOrCycles) == 1) or (after(AIAttackVars(r7).AttackBoost2)
+      == 3 and after(AIAttackVars(r7).TimerOrCycles) == 6) or (after(AIAttackVars(r7).AttackBoost2) == (BattleObject(r5).ExtraWord60
+      & 0xff) and after(AIAttackVars(r7).TimerOrCycles) == (BattleObject(r5).ExtraWord64 & 0xff))
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).PanelChooseCallback) == r5 + 0x68 and after(AIAttackVars(r7).ScratchVarWord)
-      == r5 + 0x6c
+    then: after(AIAttackVars(r7).PanelChooseCallback) == r5 + 0x68 and after(AIAttackVars(r7).ScratchVarWord) ==
+      r5 + 0x6c
     round: 2
 open_questions:
 - The exact meaning of action 0xB and of the individual table values is not given in the context.
@@ -100,8 +95,12 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_initVarsFromVersionTable_810DC4C. Sets up an enemy AI attack''s
-    damage, timers and callbacks from per-version tables, then starts attack state 0xB'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_initVarsFromVersionTable_810DC4C. Sets up an enemy AI attack''s damage, timers
+    and callbacks from per-version tables, then starts attack state 0xB'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,74 +2,72 @@ name: ai_pickAttackTargetIndex_80F4658
 address: '0x080F4658'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_pickAttackTargetIndex_80F4658. Picks an attack target row for an AI: it rolls
-  0 to 3, and if the roll is at least 3 (at least 1 when the HP of the object in r5 is at most a quarter
-  of its max HP) it returns the result of sub_80F4728, which is given the word that r1 points to. Otherwise,
-  or if that gives 0, it checks the panel (+0x12, +0x13) of the object passed in r0 for validity and returns
-  its panel row (+0x13) when valid.'
+summary: 'Proposed name: ai_pickAttackTargetIndex_80F4658. Picks an attack target row for an AI: it rolls 0 to 3,
+  and if the roll is at least 3 (at least 1 when the HP of the object in r5 is at most a quarter of its max HP)
+  it returns the result of sub_80F4728, which is given the word that r1 points to. Otherwise, or if that gives 0,
+  it checks the panel (+0x12, +0x13) of the object passed in r0 for validity and returns its panel row (+0x13) when
+  valid.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_pickAttackTargetIndex_80F4658.
-  Picks an attack target row. It rolls a random value masked to 0 to 3 and compares it with a threshold
-  of 3 or 1, chosen by comparing a halfword counter at +0x26 shifted right 2 against a limit at +0x24.
-  If the roll reaches the threshold, it takes a random occupied row from sub_80F4728. Otherwise, or if
-  that returns 0, it returns the row (+0x13) of the panel at +0x12 and +0x13 when that panel is valid,
-  and 0 when it is not.
+  Picks an attack target row. It rolls a random value masked to 0 to 3 and compares it with a threshold of 3 or
+  1, chosen by comparing a halfword counter at +0x26 shifted right 2 against a limit at +0x24. If the roll reaches
+  the threshold, it takes a random occupied row from sub_80F4728. Otherwise, or if that returns 0, it returns the
+  row (+0x13) of the panel at +0x12 and +0x13 when that panel is valid, and 0 when it is not.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the row from sub_80F4728 is
-  a ''random occupied'' row; returns 0 when the r0 object''s panel is not valid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the row from sub_80F4728 is a ''random
+  occupied'' row; returns 0 when the r0 object''s panel is not valid.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A random value masked to 0 to 3 is compared with a threshold computed from halfwords at +0x24
-    and +0x26 of the acting object. If the roll is in range, sub_80F4728 is called on the three-object
-    array to get a value. Otherwise the function checks the panel at +0x12 and +0x13 with object_isValidPanel
-    and returns the second coordinate, or 0 if no panel is valid.
+  detail: A random value masked to 0 to 3 is compared with a threshold computed from halfwords at +0x24 and +0x26
+    of the acting object. If the roll is in range, sub_80F4728 is called on the three-object array to get a value.
+    Otherwise the function checks the panel at +0x12 and +0x13 with object_isValidPanel and returns the second coordinate,
+    or 0 if no panel is valid.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from ai_selectAttackBranch, the enemy per-turn decision routine, which uses it
-    to set the attack target for the move.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4658|ai_pickAttackTargetIndex_80F4658'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from ai_selectAttackBranch, the enemy per-turn decision routine, which uses it to set the
+    attack target for the move.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4658|ai_pickAttackTargetIndex_80F4658' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly calls GetPositiveSignedRNG, masks the result with 3, and stores it in r4. The threshold
-    starts at 3 and drops to 1 when the ratio is not less than the limit. The roll is compared with the
-    threshold, which is the random roll and ratio check described in the summary.
+  detail: The assembly calls GetPositiveSignedRNG, masks the result with 3, and stores it in r4. The threshold starts
+    at 3 and drops to 1 when the ratio is not less than the limit. The roll is compared with the threshold, which
+    is the random roll and ratio check described in the summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4658' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When the roll is at or above the threshold, the routine calls sub_80F4728 with the target pointer.
-    A nonzero result is returned directly, which matches the random occupied row picker.
+  detail: When the roll is at or above the threshold, the routine calls sub_80F4728 with the target pointer. A nonzero
+    result is returned directly, which matches the random occupied row picker.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The fallback reads the panel bytes at +0x12 and +0x13, calls object_isValidPanel, and on success
-    moves r1 (the Y value) into r0 and returns it. On failure it returns 0. So the returned value is a
-    row, not an object index.
+  detail: The fallback reads the panel bytes at +0x12 and +0x13, calls object_isValidPanel, and on success moves
+    r1 (the Y value) into r0 and returns it. On failure it returns 0. So the returned value is a row, not an object
+    index.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickAttackTargetIndex_80F4658
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 4
   predictions:
   - when: '1'
-    then: calls(sub_80F4728) == (1 if (result(GetPositiveSignedRNG) & 3) >= (1 if u16(r5 + 0x24) <= (u16(r5
-      + 0x26) >> 2) else 3) else 0)
+    then: calls(sub_80F4728) == (1 if (result(GetPositiveSignedRNG) & 3) >= (1 if u16(r5 + 0x24) <= (u16(r5 + 0x26)
+      >> 2) else 3) else 0)
     round: 2
   - when: calls(sub_80F4728) == 1
     then: arg(sub_80F4728, 0) == u32(r1)
@@ -88,8 +86,8 @@ evidence:
     then: out(r0) == result(sub_80F4728)
     round: 2
 open_questions:
-- The meaning of the +0x24 and +0x26 halfwords (likely HP or a related stat) and of the two selection
-  modes is not confirmed.
+- The meaning of the +0x24 and +0x26 halfwords (likely HP or a related stat) and of the two selection modes is not
+  confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -115,13 +113,17 @@ changes:
   where: bn6f 0332261a
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_pickAttackTargetIndex_80F4658. Picks an attack target row. It rolls
-    a random value masked to 0 to 3 and compares it with a threshold of 3 or 1, chosen by comparing a
-    halfword counter at +0x26 shifted right 2 against a limit at +0x24. If the roll reaches the threshold,
-    it takes a random occupied row from sub_80F4728. Otherwise, or if that returns 0, it returns the row
-    (+0x13) of the panel at +0x12 and +0x13 when that panel is valid, and 0 when it is not.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_pickAttackTargetIndex_80F4658. Picks an attack target row. It rolls a random value masked
+    to 0 to 3 and compares it with a threshold of 3 or 1, chosen by comparing a halfword counter at +0x26 shifted
+    right 2 against a limit at +0x24. If the roll reaches the threshold, it takes a random occupied row from sub_80F4728.
+    Otherwise, or if that returns 0, it returns the row (+0x13) of the panel at +0x12 and +0x13 when that panel
+    is valid, and 0 when it is not.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4658

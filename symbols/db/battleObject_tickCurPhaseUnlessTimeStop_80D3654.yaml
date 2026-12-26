@@ -2,30 +2,28 @@ name: battleObject_tickCurPhaseUnlessTimeStop_80D3654
 address: '0x080D3654'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Per-frame update of a battle
-  object that checks for time stop and runs the handler for its current phase (phase 0 runs sub_80D3678,
-  phase 4 the panel spawner tick).'
+summary: 'Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Per-frame update of a battle object that
+  checks for time stop and runs the handler for its current phase (phase 0 runs sub_80D3678, phase 4 the panel spawner
+  tick).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654.
   Runs the battle object''s current phase handler each frame, but skips it while time is stopped.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: does nothing while time is
-  stopped.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: does nothing while time is stopped.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 8b1ec2f0f; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 8b1ec2f0f; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80D3654(' -- cport/src/game
   result: 8b1ec2f0f
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The per-frame update battle_objectUpdateSetFlag2 runs this function as part of its standard
-    tick chain.
+  detail: The per-frame update battle_objectUpdateSetFlag2 runs this function as part of its standard tick chain.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D3654|battleObject_tickCurPhaseUnlessTimeStop_80D3654'
@@ -33,35 +31,35 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls battle_isTimeStop and returns early if the result is nonzero. Otherwise it reads CurPhase,
-    indexes a handler table at off_80D3670, and calls the handler through its address.
+  detail: It calls battle_isTimeStop and returns early if the result is nonzero. Otherwise it reads CurPhase, indexes
+    a handler table at off_80D3670, and calls the handler through its address.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The table entries are sub_80D3678 and battleObject_tickPanelSpawner_80D369E, which are phase
-    handlers for a timed phase and a spawner.
+  detail: The table entries are sub_80D3678 and battleObject_tickPanelSpawner_80D369E, which are phase handlers
+    for a timed phase and a spawner.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickCurPhaseUnlessTimeStop_80D3654
-  result: 3 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_3 1 2 3; scn_c11_4 1 2 3
   predictions:
   - when: '1'
-    then: calls(battleObject_tickPanelSpawner_80D369E) == (1 if result(battle_isTimeStop, 0) == 0 and
-      BattleObject(r5).CurPhase == 4 else 0)
+    then: calls(battleObject_tickPanelSpawner_80D369E) == (1 if result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase
+      == 4 else 0)
     round: 3
   - when: '1'
-    then: calls(sub_80D3678) == (1 if result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase
-      == 0 else 0)
+    then: calls(sub_80D3678) == (1 if result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurPhase == 0 else
+      0)
     round: 3
   - when: '1'
     then: calls(battle_isTimeStop) >= 1
@@ -81,10 +79,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Runs the battle object''s
-    current phase handler each frame, but skips it while time is stopped.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickCurPhaseUnlessTimeStop_80D3654. Runs the battle object''s current phase
+    handler each frame, but skips it while time is stopped.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D3654

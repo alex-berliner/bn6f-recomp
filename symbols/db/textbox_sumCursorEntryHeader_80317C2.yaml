@@ -2,72 +2,70 @@ name: textbox_sumCursorEntryHeader_80317C2
 address: '0x080317C2'
 kind: function
 status: confirmed
-summary: 'Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s relative position, feeds
-  it into the cursor blink step (with r2 = 0, r3 = 0x10, r4 = 8, r5 = 8), looks up the current table entry
-  header using that step''s result, and returns the sum of the header''s two values in r0, with r1 = 0.'
+summary: 'Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s relative position, feeds it into
+  the cursor blink step (with r2 = 0, r3 = 0x10, r4 = 8, r5 = 8), looks up the current table entry header using
+  that step''s result, and returns the sum of the header''s two values in r0, with r1 = 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: textbox_sumCursorEntryHeader_80317C2.
-  Gets the target''s position relative to a reference, feeds it into the cursor blink step, uses that
-  step as the index for the current table entry header, and returns the sum of the header''s first two
-  bytes in r0, with r1 set to 0.
+  Gets the target''s position relative to a reference, feeds it into the cursor blink step, uses that step as the
+  index for the current table entry header, and returns the sum of the header''s first two bytes in r0, with r1
+  set to 0.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_802F2C8.c, installed by recomp d7d53ba2; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: git log -1 --format=%h -S'Next sub_80317C2(' -- cport/src/game
   result: d7d53ba2
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battle_calcRelPosToTarget_803172E, then textbox_computeCursorBlinkAdvance_80315B8
-    with fixed cursor parameters, then table_GetCurrentEntryHeader_8031760, and finally adds the returned
-    header values r0 and r1.
+  detail: The function calls battle_calcRelPosToTarget_803172E, then textbox_computeCursorBlinkAdvance_80315B8 with
+    fixed cursor parameters, then table_GetCurrentEntryHeader_8031760, and finally adds the returned header values
+    r0 and r1.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is checkZCoordModifiers_8031612, which refers to this function. The textbox
-    cursor blink callee suggests a cursor-related table lookup.
+  detail: The only listed caller is checkZCoordModifiers_8031612, which refers to this function. The textbox cursor
+    blink callee suggests a cursor-related table lookup.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317C2|textbox_sumCursorEntryHeader_80317C2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317C2|textbox_sumCursorEntryHeader_80317C2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls battle_calcRelPosToTarget_803172E, then textbox_computeCursorBlinkAdvance_80315B8
-    with r2=0, r3=0x10, r4=8, r5=8, then table_GetCurrentEntryHeader_8031760, then adds r0 and r1 and
-    sets r1 to 0. The C matches this order exactly.
+  detail: The assembly calls battle_calcRelPosToTarget_803172E, then textbox_computeCursorBlinkAdvance_80315B8 with
+    r2=0, r3=0x10, r4=8, r5=8, then table_GetCurrentEntryHeader_8031760, then adds r0 and r1 and sets r1 to 0. The
+    C matches this order exactly.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80317C2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee table_GetCurrentEntryHeader_8031760 returns the count at +0 and a byte at +1 in r0
-    and r1. The sum of these two is the 'first two header bytes' the name refers to.
+  detail: The callee table_GetCurrentEntryHeader_8031760 returns the count at +0 and a byte at +1 in r0 and r1.
+    The sum of these two is the 'first two header bytes' the name refers to.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The blink step is passed as r0 into the header lookup, so the blink result selects the entry.
-    The summary's description of the blink step as a step value is therefore an index, not only a timing
-    flag.
+  detail: The blink step is passed as r0 into the header lookup, so the blink result selects the entry. The summary's
+    description of the blink step as a step value is therefore an index, not only a timing flag.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check textbox_sumCursorEntryHeader_80317C2
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; scn_w4m_bc 1; story3 1; story5 1; story8 1
   predictions:
   - when: '1'
@@ -75,13 +73,12 @@ evidence:
       1)) & 0xFFFFFFFF
     round: 2
   - when: '1'
-    then: calls(battle_calcRelPosToTarget_803172E) == 1 and calls(textbox_computeCursorBlinkAdvance_80315B8)
-      == 1
+    then: calls(battle_calcRelPosToTarget_803172E) == 1 and calls(textbox_computeCursorBlinkAdvance_80315B8) ==
+      1
     round: 2
   - when: '1'
-    then: arg(textbox_computeCursorBlinkAdvance_80315B8, 0) == result(battle_calcRelPosToTarget_803172E,
-      0) and arg(textbox_computeCursorBlinkAdvance_80315B8, 1) == result(battle_calcRelPosToTarget_803172E,
-      1)
+    then: arg(textbox_computeCursorBlinkAdvance_80315B8, 0) == result(battle_calcRelPosToTarget_803172E, 0) and
+      arg(textbox_computeCursorBlinkAdvance_80315B8, 1) == result(battle_calcRelPosToTarget_803172E, 1)
     round: 2
   - when: '1'
     then: arg(textbox_computeCursorBlinkAdvance_80315B8, 2) == 0 and arg(textbox_computeCursorBlinkAdvance_80315B8,
@@ -89,8 +86,7 @@ evidence:
       5) == 8
     round: 2
   - when: '1'
-    then: arg(table_GetCurrentEntryHeader_8031760, 0) == result(textbox_computeCursorBlinkAdvance_80315B8,
-      0)
+    then: arg(table_GetCurrentEntryHeader_8031760, 0) == result(textbox_computeCursorBlinkAdvance_80315B8, 0)
     round: 2
   - when: '1'
     then: out(r1) == 0
@@ -118,11 +114,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s position relative
-    to a reference, feeds it into the cursor blink step, uses that step as the index for the current table
-    entry header, and returns the sum of the header''s first two bytes in r0, with r1 set to 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s position relative to a reference,
+    feeds it into the cursor blink step, uses that step as the index for the current table entry header, and returns
+    the sum of the header''s first two bytes in r0, with r1 set to 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80317C2

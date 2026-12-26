@@ -2,58 +2,56 @@ name: ai_dispatchAttackHitElementTick_80F20F8
 address: '0x080F20F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_dispatchAttackHitElementTick_80F20F8. Per-frame step dispatcher of an AI attack:
-  uses the HitElement byte of the attack variables as the step offset (0, 4, ... 20) into a six-entry
-  handler table and calls that handler. Offset 0 starts the attack step, 4 runs the charge attack update,
-  12 activates the hitbox and 20 ends the attack returning to idle.'
+summary: 'Proposed name: ai_dispatchAttackHitElementTick_80F20F8. Per-frame step dispatcher of an AI attack: uses
+  the HitElement byte of the attack variables as the step offset (0, 4, ... 20) into a six-entry handler table and
+  calls that handler. Offset 0 starts the attack step, 4 runs the charge attack update, 12 activates the hitbox
+  and 20 ends the attack returning to idle.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_dispatchAttackHitElementTick_80F20F8.
-  Per-frame dispatcher: reads the hit element byte and uses it as a byte offset into a six-entry table
-  of attack handlers, then calls the matching handler.
+  Per-frame dispatcher: reads the hit element byte and uses it as a byte offset into a six-entry table of attack
+  handlers, then calls the matching handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: step offset 8 calls sub_80F2180;
-  step offset 16 ticks the hit element.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: step offset 8 calls sub_80F2180; step
+  offset 16 ticks the hit element.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: playerObject_update_80EA484 runs the attack action each frame, and this function is the step
-    that picks the handler from the attack's hit element.
+  detail: playerObject_update_80EA484 runs the attack action each frame, and this function is the step that picks
+    the handler from the attack's hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F20F8|ai_dispatchAttackHitElementTick_80F20F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads HitElement from the AI attack variables, indexes a six-entry table of handler pointers,
-    and calls the chosen one with a bx through lr. The handlers are charge update, hit-frame damage, hitbox
-    activation, element tick, and return to idle.
+  detail: It loads HitElement from the AI attack variables, indexes a six-entry table of handler pointers, and calls
+    the chosen one with a bx through lr. The handlers are charge update, hit-frame damage, hitbox activation, element
+    tick, and return to idle.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads the handler table address, reads the hit element byte, and uses it as the offset
-    in a register-offset load. It then calls the handler with bx r1, so the handler is chosen by the hit
-    element value.
+  detail: The code loads the handler table address, reads the hit element byte, and uses it as the offset in a register-offset
+    load. It then calls the handler with bx r1, so the handler is chosen by the hit element value.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F20F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table has six word entries, one for each handler listed in the callees. The hit element
-    values written elsewhere (4 in sub_80F1A60 and 8 in ai_tickAttackHitElem) are multiples of 4, so they
-    act as byte offsets into the table.
+  detail: The table has six word entries, one for each handler listed in the callees. The hit element values written
+    elsewhere (4 in sub_80F1A60 and 8 in ai_tickAttackHitElem) are multiples of 4, so they act as byte offsets into
+    the table.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: playerObject_update_80EA484 is the caller in the neighbour list, which fits a per-frame attack
-    tick that runs the current handler.
+  detail: playerObject_update_80EA484 is the caller in the neighbour list, which fits a per-frame attack tick that
+    runs the current handler.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchAttackHitElementTick_80F20F8
-  result: 5 predictions held on every call that met their condition (9 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 19 20 21 22 30 47 48 65
   predictions:
   - when: '1'
@@ -72,8 +70,8 @@ evidence:
     then: calls(battle_endAttackReturnToIdle) >= 1
     round: 2
 open_questions:
-- It is unclear whether this is the same dispatcher as the one for the step-based attack path in sub_80F2ED4,
-  or a separate player-side table.
+- It is unclear whether this is the same dispatcher as the one for the step-based attack path in sub_80F2ED4, or
+  a separate player-side table.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -95,11 +93,14 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_dispatchAttackHitElementTick_80F20F8. Per-frame dispatcher: reads the
-    hit element byte and uses it as a byte offset into a six-entry table of attack handlers, then calls
-    the matching handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_dispatchAttackHitElementTick_80F20F8. Per-frame dispatcher: reads the hit element byte
+    and uses it as a byte offset into a six-entry table of attack handlers, then calls the matching handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F20F8

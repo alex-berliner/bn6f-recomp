@@ -2,27 +2,27 @@ name: sub_813D848
 address: '0x0813D848'
 kind: function
 status: hypothesis
-summary: 'Proposed name: t1SetFlag8AndAddNibbles_813D848. Sets bit 0x8 in the word at r5+0x1c, stores
-  bit 16 of the word at [r7+4] to r5+9, and adds the nibbles of its low halfword, lowest first, to the
-  bytes from r5+4 up, stopping once the remaining value is zero (1 to 4 bytes).'
+summary: 'Proposed name: t1SetFlag8AndAddNibbles_813D848. Sets bit 0x8 in the word at r5+0x1c, stores bit 16 of
+  the word at [r7+4] to r5+9, and adds the nibbles of its low halfword, lowest first, to the bytes from r5+4 up,
+  stopping once the remaining value is zero (1 to 4 bytes).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from t1StepSequence, the 21-state sequence stepper. The caller passes in a packed value
-    through r7, so this function is the data-feeding step of that sequence.
+  detail: Called from t1StepSequence, the 21-state sequence stepper. The caller passes in a packed value through
+    r7, so this function is the data-feeding step of that sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813D848|t1_setFlag0x8AndAddPackedDigits_813D848'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: ORs 0x8 into [r5,#0x1c]. Then it stores bit 16 of the input word into byte [r5,#9]. Finally
-    it loops over the four nibbles of the low halfword and adds each one to the byte at [r5,r3] starting
-    at r3=4, which looks like packed digit accumulation.
+  detail: ORs 0x8 into [r5,#0x1c]. Then it stores bit 16 of the input word into byte [r5,#9]. Finally it loops over
+    the four nibbles of the low halfword and adds each one to the byte at [r5,r3] starting at r3=4, which looks
+    like packed digit accumulation.
 - method: assembly-reading
   date: '2026-12-25'
-  detail: '`orr r1, r0` with r0 = 0x8 is stored back to [r5,#0x1c]. `lsr r1, r0, #0x10` and `and r1, #1`
-    give the byte written to [r5,#9]. loc_813D864 adds `r0 & 0xf` to [r5,r3] with r3 starting at 4. It
-    then does `lsr r0, r0, #4` and loops while `tst r0, r0` is nonzero.'
+  detail: '`orr r1, r0` with r0 = 0x8 is stored back to [r5,#0x1c]. `lsr r1, r0, #0x10` and `and r1, #1` give the
+    byte written to [r5,#9]. loc_813D864 adds `r0 & 0xf` to [r5,r3] with r3 starting at 4. It then does `lsr r0,
+    r0, #4` and loops while `tst r0, r0` is nonzero.'
 open_questions:
 - What the flag, the byte at +9 and the bytes at +4 to +7 stand for is not shown.
 sources:
@@ -36,6 +36,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets bit 0x8 in the status word, copies
-  one bit from a packed input into byte 9, and adds the nibbles of the low 16-bit value into consecutive
-  bytes starting at offset 4.'
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets bit 0x8 in the status word, copies one bit from
+  a packed input into byte 9, and adds the nibbles of the low 16-bit value into consecutive bytes starting at offset
+  4.'

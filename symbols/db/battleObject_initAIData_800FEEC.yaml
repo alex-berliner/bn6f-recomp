@@ -2,25 +2,24 @@ name: battleObject_initAIData_800FEEC
 address: '0x0800FEEC'
 kind: function
 status: confirmed
-summary: Initializes a battle object's AI data with its attack and button settings (navi bonus index,
-  A power attack, B button, Beast Out power attack, B+Left ability, Beast Out A power attack). With no
-  transformation it reads the live Navi stats of the object's alliance, setting the Beast Out A power
-  attack to 0xFF and, outside battle mode 9, the navi bonus index to 0xFF; otherwise the values come from
-  the 6-byte row of a ROM template table selected by the transformation.
-interface: void sub_800FEEC(u32 r5_battleObject, u32 r10_unused, void* lr); /* returns u32 r6_aidata;
-  clobbers nz c v r0 r1 r2 r4 lr */
+summary: Initializes a battle object's AI data with its attack and button settings (navi bonus index, A power attack,
+  B button, Beast Out power attack, B+Left ability, Beast Out A power attack). With no transformation it reads the
+  live Navi stats of the object's alliance, setting the Beast Out A power attack to 0xFF and, outside battle mode
+  9, the navi bonus index to 0xFF; otherwise the values come from the 6-byte row of a ROM template table selected
+  by the transformation.
+interface: void sub_800FEEC(u32 r5_battleObject, u32 r10_unused, void* lr); /* returns u32 r6_aidata; clobbers nz
+  c v r0 r1 r2 r4 lr */
 details: "Reads the AIData pointer from r5_battleObject+oBattleObject_AIDataPtr into r4. Calls\nGetBattleNaviStatsByte_AllianceFromBattleObject\
-  \ with stat index 0x2C to fetch the alliance byte.\nIf that byte is 0, populates the AIData block from\
-  \ live Navi stats:\n  - oAIData_Unk_04           <- stats[0x44] when GetBattleMode()==9, else 0xFF\n\
-  \  - oAIData_BButton          <- stats[4]\n  - calls ai_setBeastOutPwrAtk_800FFAA(stats[5])\n  - oAIData_APwrAtk\
-  \          <- stats[0x39]\n  - oAIData_BLeftAbility     <- stats[7]\n  - oAIData_BeastOutAPwrAtk  <-\
-  \ 0xFF\nIf the alliance byte is non-zero, multiplies it by 6 and indexes into byte_8020354 (a\nsix-byte\
-  \ per-row template: oAIData_Unk_04, oAIData_APwrAtk, oAIData_BButton,\npwrAtkFor ai_setBeastOutPwrAtk_800FFAA,\
-  \ oAIData_BLeftAbility, oAIData_BeastOutAPwrAtk).\nReturns the AIData pointer in r6 (and leaves a copy\
-  \ in r4 across calls).\n\nThe summary before the check on recorded calls (2026-12-25): Initialize the\
-  \ battle object's AI data block, picking values from the live Navi stats or from a per-alliance template\
-  \ table based on the alliance byte.\n\nRead from the code, not shown by the recorded calls tested on\
-  \ 2026-12-25: with no transformation, the stored A power attack, B button and B+Left ability values\
+  \ with stat index 0x2C to fetch the alliance byte.\nIf that byte is 0, populates the AIData block from live Navi\
+  \ stats:\n  - oAIData_Unk_04           <- stats[0x44] when GetBattleMode()==9, else 0xFF\n  - oAIData_BButton\
+  \          <- stats[4]\n  - calls ai_setBeastOutPwrAtk_800FFAA(stats[5])\n  - oAIData_APwrAtk          <- stats[0x39]\n\
+  \  - oAIData_BLeftAbility     <- stats[7]\n  - oAIData_BeastOutAPwrAtk  <- 0xFF\nIf the alliance byte is non-zero,\
+  \ multiplies it by 6 and indexes into byte_8020354 (a\nsix-byte per-row template: oAIData_Unk_04, oAIData_APwrAtk,\
+  \ oAIData_BButton,\npwrAtkFor ai_setBeastOutPwrAtk_800FFAA, oAIData_BLeftAbility, oAIData_BeastOutAPwrAtk).\n\
+  Returns the AIData pointer in r6 (and leaves a copy in r4 across calls).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Initialize the battle object's AI data block, picking values from the live Navi stats or\
+  \ from a per-alliance template table based on the alliance byte.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: with no transformation, the stored A power attack, B button and B+Left ability values\
   \ come from the live Navi stats.\n"
 evidence:
 - method: readable-c
@@ -29,16 +28,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c
-    battleObject_initAIData_800FEEC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c battleObject_initAIData_800FEEC
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function battleObject_initAIData_800FEEC
 
     ./wf verify --function battleObject_initAIData_800FEEC --snapshots build-snapshots'
-  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-000854-verify-5)'
+  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-000854-verify-5)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -55,37 +53,34 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-000854-verify-5)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, maps, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^0800feec ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initAIData_800FEEC
-  result: 8 predictions held on every call that met their condition (11 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 4 61; beastsp_r6 2; scn_n_r11_ai3 1; scn_r4_boss1 2; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
-    1 2; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  result: 8 predictions held on every call that met their condition (11 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 4 61; beastsp_r6 2; scn_n_r11_ai3 1; scn_r4_boss1 2; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1
+    2; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
-    then: only(AIData(BattleObject(r5).AIDataPtr), NaviBonusIndex, APwrAtk, BButton, BPwrAtk, BLeftAbility,
-      BeastOutAPwrAtk)
+    then: only(AIData(BattleObject(r5).AIDataPtr), NaviBonusIndex, APwrAtk, BButton, BPwrAtk, BLeftAbility, BeastOutAPwrAtk)
     round: 2
   - when: '1'
-    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x2c and calls(GetBattleMode) ==
-      (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0)
+    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x2c and calls(GetBattleMode) == (result(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      0) == 0)
     round: 2
   - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0
     then: after(AIData(BattleObject(r5).AIDataPtr).BeastOutAPwrAtk) == 0xff and any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
       1, 4) and any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1, 0x39) and any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
       1, 7)
     round: 2
-  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0 and result(GetBattleMode, 0)
-      != 9
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0 and result(GetBattleMode, 0) != 9
     then: after(AIData(BattleObject(r5).AIDataPtr).NaviBonusIndex) == 0xff
     round: 2
   - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0
@@ -96,8 +91,8 @@ evidence:
     round: 2
   - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0
     then: after(AIData(BattleObject(r5).AIDataPtr).BLeftAbility) == u8(u32(off_800FFE0) + 6 * result(GetBattleNaviStatsByte_AllianceFromBattleObject,
-      0) + 4) and after(AIData(BattleObject(r5).AIDataPtr).BeastOutAPwrAtk) == u8(u32(off_800FFE0) + 6
-      * result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) + 5)
+      0) + 4) and after(AIData(BattleObject(r5).AIDataPtr).BeastOutAPwrAtk) == u8(u32(off_800FFE0) + 6 * result(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      0) + 5)
     round: 2
   - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0
     then: calls(ai_setBeastOutPwrAtk_800FFAA) == 1 and arg(ai_setBeastOutPwrAtk_800FFAA, 0) == u8(u32(off_800FFE0)
@@ -113,13 +108,12 @@ changes:
   where: recomp df6be1f
   tool: tools/wf convert (minimax/MiniMax-M3)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm00_2.c after review against the assembly (the lifted
-    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that
-    differs from the original: R4 is never set to the AIData pointer before ai_setBeastOutPwrAtk_800FFAA.
-    The original starts with `ldr r4, [r5,#oBattleObject_AIDataPtr]`, and ai_setBeastOutPwrAtk_800FFAA
-    reads r4 as the AIData pointer (contract inputs r0 r4 lr: `ldrb r1, [r4,#oAIData_BPwrAtk]`, `strb
-    r0, [r4,#oAIData_BPwrAtk]`, `strb r2, [r4,#oAIData_BButton]`; the readable version does `u32 ai =
-    R4;`). The C keeps ai_data onl...'
+  what: 'readable C taken out of cport/src/game/asm00_2.c after review against the assembly (the lifted original
+    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
+    R4 is never set to the AIData pointer before ai_setBeastOutPwrAtk_800FFAA. The original starts with `ldr r4,
+    [r5,#oBattleObject_AIDataPtr]`, and ai_setBeastOutPwrAtk_800FFAA reads r4 as the AIData pointer (contract inputs
+    r0 r4 lr: `ldrb r1, [r4,#oAIData_BPwrAtk]`, `strb r0, [r4,#oAIData_BPwrAtk]`, `strb r2, [r4,#oAIData_BButton]`;
+    the readable version does `u32 ai = R4;`). The C keeps ai_data onl...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
@@ -134,11 +128,15 @@ changes:
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initialize the battle object''s AI data block, picking values from the live Navi stats
-    or from a per-alliance template table based on the alliance byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initialize the battle object''s AI data block, picking values from the live Navi stats or from a per-alliance
+    template table based on the alliance byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 coverage:
 - battle
 - battles1
@@ -158,8 +156,8 @@ coverage:
 - story9
 open_questions:
 - What oAIData_Unk_04 actually represents (one-byte AI flag of some kind).
-- Which modes beyond 9 trigger the "live stats" path (only mode 9 is handled explicitly; everything else
-  uses 0xFF for oAIData_Unk_04 and still reads the same stat indices).
+- Which modes beyond 9 trigger the "live stats" path (only mode 9 is handled explicitly; everything else uses 0xFF
+  for oAIData_Unk_04 and still reads the same stat indices).
 - Which side of the battle (player vs enemy Navi) drives r5's alliance byte; the GetBattleNaviStatsByte_AllianceFromBattleObject
   indirection selects the per-side stat block.
 sources:
@@ -184,6 +182,6 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 8 calls, struct eT1BattleObject0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

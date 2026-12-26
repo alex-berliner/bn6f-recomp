@@ -4,31 +4,31 @@ kind: function
 previous_names:
 - sub_8003E98
 status: confirmed
-summary: Scene step that records the current queued-sprite palette count into sprite palette group slot
-  1 by calling sprite_recordPaletteCountToGroupSlot_80028C0 with 1.
-interface: '() -> r0 = 1 ; side effects: writes byte_200F389 + 1 to sprite group counter; tail-only dead
-  init branch is unreachable'
-details: "Entry is push {lr}; mov r0, #1; bl sprite_recordPaletteCountToGroupSlot_80028C0; pop {pc}.\n\
-  \  The callee copies dword_200F340 (current queued-sprite palette count) into byte array byte_200F389\
-  \ at slot r0 (=1), so this is \"record palette count into group 1 for this frame\".\n  The contract\
-  \ returns no caller-visible result; the post-pop 'mov r0, #0' / clear-loop / 'mov pc, lr' sequence (0x8003EA6..0x8003EB6)\
-  \ is unreachable tail code (after the function has already returned via pop {pc}). The tail would have\
-  \ iterated 0x20 T1BattleObject entries starting at eT1BattleObject0 and zeroed object_sprite+0x24 of\
-  \ each, but no caller reaches it because of the pop {pc}.\n  Lives across all the overworld/PET/battle\
-  \ per-frame handlers that pass lr through.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Records the current queued-sprite palette count into group slot 1 once per frame, then returns.\n\n\
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the slot is the byte at 0x200F38A.\n"
+summary: Scene step that records the current queued-sprite palette count into sprite palette group slot 1 by calling
+  sprite_recordPaletteCountToGroupSlot_80028C0 with 1.
+interface: '() -> r0 = 1 ; side effects: writes byte_200F389 + 1 to sprite group counter; tail-only dead init branch
+  is unreachable'
+details: "Entry is push {lr}; mov r0, #1; bl sprite_recordPaletteCountToGroupSlot_80028C0; pop {pc}.\n  The callee\
+  \ copies dword_200F340 (current queued-sprite palette count) into byte array byte_200F389 at slot r0 (=1), so\
+  \ this is \"record palette count into group 1 for this frame\".\n  The contract returns no caller-visible result;\
+  \ the post-pop 'mov r0, #0' / clear-loop / 'mov pc, lr' sequence (0x8003EA6..0x8003EB6) is unreachable tail code\
+  \ (after the function has already returned via pop {pc}). The tail would have iterated 0x20 T1BattleObject entries\
+  \ starting at eT1BattleObject0 and zeroed object_sprite+0x24 of each, but no caller reaches it because of the\
+  \ pop {pc}.\n  Lives across all the overworld/PET/battle per-frame handlers that pass lr through.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Records the current queued-sprite palette count into group\
+  \ slot 1 once per frame, then returns.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the slot is the byte at 0x200F38A.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- asm: `push {lr}`; `mov r0, #1`; `bl sprite_recordPaletteCountToGroupSlot_80028C0`; `pop {pc}`
-    at 0x8003E98..0x8003EA4 - callee summary: `sprite_recordPaletteCountToGroupSlot_80028C0` writes dword_200F340
-    into byte_200F389[r0] - 40 captured callers all enter with r0=0, r1=1, r2 pointing into the byte_200F389
-    area (used/cleared by the callee) - exit state in all 40 samples: r0=1, flags --C-, consistent with
-    the constant mov r0,#1 before the call surviving the callee - struct BattleObject/object_sprite+0x24
-    corresponds to oObjectSprite_Unk_24 in the ObjectSprite struct, an internally-indexed sprite field
-    - tail code: `mov r0,#0; ldr r3,=eT1BattleObject0; ... cmp r0,#0x20; blt loc_8003EA6; mov pc,lr` immediately
-    after `pop {pc}` -- a dead path because lr was already popped'
+  detail: '- asm: `push {lr}`; `mov r0, #1`; `bl sprite_recordPaletteCountToGroupSlot_80028C0`; `pop {pc}` at 0x8003E98..0x8003EA4
+    - callee summary: `sprite_recordPaletteCountToGroupSlot_80028C0` writes dword_200F340 into byte_200F389[r0]
+    - 40 captured callers all enter with r0=0, r1=1, r2 pointing into the byte_200F389 area (used/cleared by the
+    callee) - exit state in all 40 samples: r0=1, flags --C-, consistent with the constant mov r0,#1 before the
+    call surviving the callee - struct BattleObject/object_sprite+0x24 corresponds to oObjectSprite_Unk_24 in the
+    ObjectSprite struct, an internally-indexed sprite field - tail code: `mov r0,#0; ldr r3,=eT1BattleObject0; ...
+    cmp r0,#0x20; blt loc_8003EA6; mov pc,lr` immediately after `pop {pc}` -- a dead path because lr was already
+    popped'
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: 'python3 tools/asmcat.py 0x08003E98
@@ -40,14 +40,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check scene_perFrame_paletteGroupRecordInit_8003E98
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -58,11 +57,10 @@ evidence:
     then: stores() <= 1 and unchanged(u8(0x200F389))
     round: 2
 open_questions:
-- Why this palette group count needs recording on every per-frame pipeline step (battle, overworld, PET,
-  scenario, chatbox) -- looks like a per-frame sprite palette bookkeeping sweep across all of these subsystems.
-  Whether byte slot 1 is genuinely "group 1" or some other agreed slot is not provable from this function
-  alone. The dead tail's clear-loop purpose (zeroing oObjectSprite+0x24 across 0x20 T1 battle objects)
-  is also unknown.
+- Why this palette group count needs recording on every per-frame pipeline step (battle, overworld, PET, scenario,
+  chatbox) -- looks like a per-frame sprite palette bookkeeping sweep across all of these subsystems. Whether byte
+  slot 1 is genuinely "group 1" or some other agreed slot is not provable from this function alone. The dead tail's
+  clear-loop purpose (zeroing oObjectSprite+0x24 across 0x20 T1 battle objects) is also unknown.
 sources:
 - discovery session 2026-10-14 batch 39 (outside model minimax/MiniMax-M3)
 changes:
@@ -75,11 +73,14 @@ changes:
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Records the current queued-sprite palette count into group slot 1 once per frame, then
-    returns.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Records the current queued-sprite palette count into group slot 1 once per frame, then returns.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 stamp:
   rom: rom:4cce9cad1ba7ea3c
   range: 0x08003E98-0x08004218

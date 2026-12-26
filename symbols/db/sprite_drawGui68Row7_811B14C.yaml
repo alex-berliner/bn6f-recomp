@@ -1,0 +1,67 @@
+name: sprite_drawGui68Row7_811B14C
+address: '0x0811B14C'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_drawGui68Row7_811B14C. For GUI sprite 0x68, queues a row of seven 16x16
+  OAM entries at the sprite position plus (-2, -5), with r2 = 1 and an r5 attribute value of 0x410 or
+  0x450 picked by the byte at r5+3.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_updateGui68 calls this function alongside its sibling sub_811B104, so both are parts
+    of the same GUI sprite 0x68.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B14C|sprite_drawGui68SubIconB_811B14C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'It mirrors sub_811B104: it reads the sprite coordinates, adds a different offset (-2, -5),
+    picks a graphics pointer by a sprite field, then calls sub_81329C8 with mode 1 and part type 9.'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: sprite_getCoordinates returns x and y. The signed halfwords at word_811B190 (0xFFFE = -2, 0xFFFB
+    = -5) are added to them. ldrb r2,[r5,#3] indexes the words at byte_811B184 (0x410, 0x450) into r5.
+    Then r2 = 1, r4 = 9 and sprite_queueOamRow16x16_81329C8 is called. The callee queues (12*r4)/16+1
+    entries, which is 7 for r4 = 9. The only listed caller is sprite_updateGui68.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The halfwords at word_811B190 are 0xFFFE (-2) and 0xFFFB (-5). They are added to the X and Y
+    from sprite_getCoordinates.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811B14C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: r4 = 9 gives (12*9)/16+1 = 7 entries, by the callee's probable description. r2 = 1, and r5 is
+    loaded from byte_811B184 (0x410 or 0x450) using the byte at r5+3 as the index.
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The only listed caller is sprite_updateGui68, which supports the tie to GUI sprite 0x68.
+open_questions:
+- The context does not show what the row depicts on screen or what the byte at r5+3 stands for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_811B14C -> sprite_drawGui68Row7_811B14C
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Draws a second fixed-offset icon part for
+  GUI sprite 0x68, positioned from the sprite coordinates'
+previous_names:
+- sub_811B14C

@@ -2,41 +2,38 @@ name: battle_updateStaticActor
 address: '0x080D774C'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a static-actor battle object: handles collision reactions, its timer and
-  action state machine, keeps HP at 3001 or more, commits damage, then updates its sprite and collision
-  data. When ExtraWord64 is nonzero, HP is instead set to MaxHP minus the low 12 bits of Damage, and that
-  value is also stored in ExtraWord6c.'
-interface: (r5 = battle object pointer, globals/flags set by caller) -> r0 = final HP value written to
-  ExtraVars+0xC when drain active; no meaningful return otherwise
-details: 'Runs each frame as the CUR_STATE_UPDATE step after battleObject_initStaticActor_80D761C. It
-  ORs bit 0x2 into oObjectHeader_Flags, then calls object_finishCollisionHitReaction_801AD12, object_spawnCollisionEffect,
-  and sub_800F672 before dispatching the object''s action-state machine via battleObject_runCurActionState_801B878
-  with the handler table at off_80D7798. It clamps oBattleObject_HP: if HP <= 0xBB9 (3001), HP is set
-  to 3001, so this object effectively cannot drop below that value. If oBattleObject_ExtraVars+4 is nonzero,
-  HP is recomputed as MaxHP - (Damage & 0xFFF) — the Damage field is repurposed as a drain amount — and
-  also stored into ExtraVars+0xC. Finally it calls object_updateSprite and object_presentCollisionData.
-  The constants 0x8000/0x7000/0xFA0 nearby belong to the sibling handlers (e.g. sub_80D77D4/sub_80D787C),
-  not this function.
+summary: 'Per-frame update of a static-actor battle object: handles collision reactions, its timer and action state
+  machine, keeps HP at 3001 or more, commits damage, then updates its sprite and collision data. When ExtraWord64
+  is nonzero, HP is instead set to MaxHP minus the low 12 bits of Damage, and that value is also stored in ExtraWord6c.'
+interface: (r5 = battle object pointer, globals/flags set by caller) -> r0 = final HP value written to ExtraVars+0xC
+  when drain active; no meaningful return otherwise
+details: 'Runs each frame as the CUR_STATE_UPDATE step after battleObject_initStaticActor_80D761C. It ORs bit 0x2
+  into oObjectHeader_Flags, then calls object_finishCollisionHitReaction_801AD12, object_spawnCollisionEffect, and
+  sub_800F672 before dispatching the object''s action-state machine via battleObject_runCurActionState_801B878 with
+  the handler table at off_80D7798. It clamps oBattleObject_HP: if HP <= 0xBB9 (3001), HP is set to 3001, so this
+  object effectively cannot drop below that value. If oBattleObject_ExtraVars+4 is nonzero, HP is recomputed as
+  MaxHP - (Damage & 0xFFF) — the Damage field is repurposed as a drain amount — and also stored into ExtraVars+0xC.
+  Finally it calls object_updateSprite and object_presentCollisionData. The constants 0x8000/0x7000/0xFA0 nearby
+  belong to the sibling handlers (e.g. sub_80D77D4/sub_80D787C), not this function.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update handler for the static-actor
-  battle object: runs its action state machine, keeps HP at a 3001 floor, and drains HP toward MaxHP minus
-  a masked counter when a mode flag is set.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update handler for the static-actor battle
+  object: runs its action state machine, keeps HP at a 3001 floor, and drains HP toward MaxHP minus a masked counter
+  when a mode flag is set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: before committing damage (the
-  order of raising HP and committing damage).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: before committing damage (the order
+  of raising HP and committing damage).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'caller battleObject_initStaticActor_80D761C sets up sprite/HP/position and transitions to the
-    update state that this function implements; first instructions set oObjectHeader_Flags |= 0x2 before
-    the per-frame teardown/present calls; HP floor: cmp HP, 0xBB9 / bgt skip / strh 0xBB9 -> HP refilled
-    to 3001; drain: when ExtraVars+4 != 0, HP = MaxHP - (Damage & 0xFFF), also written to ExtraVars+0xC;
-    jump table off_80D7798 passed to battleObject_runCurActionState_801B878 is object-local, showing this
-    is a per-object state dispatch'
+  detail: 'caller battleObject_initStaticActor_80D761C sets up sprite/HP/position and transitions to the update
+    state that this function implements; first instructions set oObjectHeader_Flags |= 0x2 before the per-frame
+    teardown/present calls; HP floor: cmp HP, 0xBB9 / bgt skip / strh 0xBB9 -> HP refilled to 3001; drain: when
+    ExtraVars+4 != 0, HP = MaxHP - (Damage & 0xFFF), also written to ExtraVars+0xC; jump table off_80D7798 passed
+    to battleObject_runCurActionState_801B878 is object-local, showing this is a per-object state dispatch'
   refs:
   - bn6f/asm/asm31.s:67580
   - 0x080D761C battleObject_initStaticActor_80D761C
@@ -44,25 +41,23 @@ evidence:
   - 0x0801AD12 object_finishCollisionHitReaction_801AD12
   - 0x0801A018 object_presentCollisionData
   reproduce: python3 tools/asmcat.py 0x080D774C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateStaticActor
-  result: 6 predictions held on every call that met their condition (17 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (17 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_l_r11_f13_2 137 138; scn_n_r11_ai17 1 28; scn_n_r11_ai18 719; scn_n_r11_ai3 1 137 138; scn_n_r11_ai5
     1 718 719; scn_n_r11_aib 1 137 138; scn_n_r11_aie 1 427 428
   predictions:
   - when: '1'
-    then: calls(object_finishCollisionHitReaction_801AD12) == 1 and calls(object_spawnCollisionEffect)
-      == 1 and calls(battle_objectTimerCountdown) == 1 and calls(battleObject_runCurActionState_801B878)
-      == 1
+    then: calls(object_finishCollisionHitReaction_801AD12) == 1 and calls(object_spawnCollisionEffect) == 1 and
+      calls(battle_objectTimerCountdown) == 1 and calls(battleObject_runCurActionState_801B878) == 1
     round: 2
   - when: '1'
     then: calls(battle_commitStaticActorDamage) == 1
@@ -71,8 +66,8 @@ evidence:
     then: after(BattleObject(r5).HP) >= 3001
     round: 2
   - when: after(BattleObject(r5).ExtraWord64) != 0
-    then: after(BattleObject(r5).HP) == (after(BattleObject(r5).MaxHP) - (after(BattleObject(r5).Damage)
-      & 0xFFF)) & 0xFFFF
+    then: after(BattleObject(r5).HP) == (after(BattleObject(r5).MaxHP) - (after(BattleObject(r5).Damage) & 0xFFF))
+      & 0xFFFF
     round: 2
   - when: after(BattleObject(r5).ExtraWord64) != 0
     then: after(BattleObject(r5).ExtraWord6c) & 0xFFFF == after(BattleObject(r5).HP)
@@ -83,11 +78,10 @@ evidence:
 coverage:
 - chips
 open_questions:
-- which boss/actor this static actor is (the 3001 HP floor and drain mechanic suggest a specific boss,
-  but the identity isn't in this code)
+- which boss/actor this static actor is (the 3001 HP floor and drain mechanic suggest a specific boss, but the identity
+  isn't in this code)
 - what bit 0x2 of oObjectHeader_Flags means exactly
-- what sub_80D7A2A and the sibling handlers sub_80D77D4/sub_80D787C do, which would clarify the drain
-  state machine
+- what sub_80D7A2A and the sibling handlers sub_80D77D4/sub_80D787C do, which would clarify the drain state machine
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -100,10 +94,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update handler for the static-actor battle object: runs its action state machine,
-    keeps HP at a 3001 floor, and drains HP toward MaxHP minus a masked counter when a mode flag is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update handler for the static-actor battle object: runs its action state machine, keeps HP at
+    a 3001 floor, and drains HP toward MaxHP minus a masked counter when a mode flag is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D774C

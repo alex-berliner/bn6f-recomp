@@ -33497,13 +33497,13 @@ Next object_updateWithExtras(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C006A ── */
+/* ── object_syncSpriteNoop_80C006A ── */
 /* An empty routine in the original game: it does nothing and returns at once. */
 void sub_80C006A_noop(void) {
 }
 
-/* sub_80C006A() */
-Next sub_80C006A(void) {
+/* object_syncSpriteNoop_80C006A() */
+Next object_syncSpriteNoop_80C006A(void) {
     sub_80C006A_noop();
     RETURN_TO_CALLER();
 }
@@ -38846,7 +38846,7 @@ Next loc_80C1014(void) {
     RETURN_POP_FRAME(0);
 }
 
-/* ── sub_80C1078 ── */
+/* ── battle_objectAttachAndCheckStateBit1_80C1078 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 posX, posY, posZ; bool overflowFlag; } call_sub_80C10FE_result;
 /* register form: generated wrapper: battleObject_attachToParentPosition_80C10FE has no typed C interface yet */
@@ -38868,13 +38868,13 @@ typedef struct {
     u32 scratch8, scratch9, scratch10, scratch11, scratch12;
     bool zeroFlag, negativeFlag, carryFlag, overflowFlag;
 } call_sub_80C1094_result;
-/* register form: generated wrapper: sub_80C1094 has no typed C interface yet */
+/* register form: generated wrapper: battle_objectCheckRelatedDefeatThenRefresh_80C1094 has no typed C interface yet */
 static inline call_sub_80C1094_result call_sub_80C1094(u32 r1, u32 r2, u32 r3, u32 r5) {
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_80C1094);
+    GUEST_CALL(battle_objectCheckRelatedDefeatThenRefresh_80C1094);
     return (call_sub_80C1094_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -38883,7 +38883,7 @@ static const u32 S32_SIGN_BIT = 0x80000000;
 static const u32 S32_MAX = 0x7FFFFFFF;
 static const u32 U32_ALL_ONES = 0xFFFFFFFF;
 
-/* Exit state of sub_80C1078: the return value, plus operand values that recreate the flags
+/* Exit state of battle_objectAttachAndCheckStateBit1_80C1078: the return value, plus operand values that recreate the flags
  * (cvLhs + cvRhs gives C and V; nzValue gives N and Z). */
 typedef struct {
     u32 returnValue;
@@ -38929,8 +38929,8 @@ static Sub80C1078Result update_and_check_battle_signal(BattleObject *object, u32
     return result;
 }
 
-/* sub_80C1078(r5 = battle object) */
-Next sub_80C1078(void) {
+/* battle_objectAttachAndCheckStateBit1_80C1078(r5 = battle object) */
+Next battle_objectAttachAndCheckStateBit1_80C1078(void) {
     Sub80C1078Result result = update_and_check_battle_signal(G(BattleObject, R5), R5);
     R0 = result.returnValue;
     SET_FLAGS_ADD(result.cvLhs, result.cvRhs);
@@ -38938,7 +38938,7 @@ Next sub_80C1078(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C1094 ── */
+/* ── battle_objectCheckRelatedDefeatThenRefresh_80C1094 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_spawnOnRelatedDefeat_80C1182_result;
 /* register form: generated wrapper: battleObject_spawnOnRelatedDefeat_80C1182 has no typed C interface yet */
@@ -39012,10 +39012,10 @@ RelatedSpawnResult spawn_related_object_and_refresh(u32 r1, u32 r2, u32 r3, u32 
     return result;
 }
 
-/* sub_80C1094(r1, r2, r3, r5) -> r0, flags nz c v.
+/* battle_objectCheckRelatedDefeatThenRefresh_80C1094(r1, r2, r3, r5) -> r0, flags nz c v.
  * C and V are left by the last call made (the spawn call, or the render call), as in the
  * original. SET_FLAGS_NZ only sets N and Z. */
-Next sub_80C1094(void) {
+Next battle_objectCheckRelatedDefeatThenRefresh_80C1094(void) {
     RelatedSpawnResult result = spawn_related_object_and_refresh(R1, R2, R3, R5);
     R0 = result.r0;
     SET_FLAGS_NZ(result.nz_value);
@@ -49583,7 +49583,7 @@ Next battleObject_spawnOnFrameFlagThenSetPhase10_80C3852(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80C38A0 ── */
+/* ── battle_objectCountdownToPhase14_80C38A0 ── */
 /* Phase the object enters once its countdown has run out. */
 enum { PHASE_AFTER_COUNTDOWN = 0x14 };
 
@@ -49630,8 +49630,8 @@ static CountdownResult_sub_80C38A0 tick_phase_timer_sub_80C38A0(BattleObject *ob
     return result;
 }
 
-/* sub_80C38A0(r5 = battle object) -> r0, nz, c, v */
-Next sub_80C38A0(void) {
+/* battle_objectCountdownToPhase14_80C38A0(r5 = battle object) -> r0, nz, c, v */
+Next battle_objectCountdownToPhase14_80C38A0(void) {
     CountdownResult_sub_80C38A0 result = tick_phase_timer_sub_80C38A0(G(BattleObject, R5), CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.value;
     SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);

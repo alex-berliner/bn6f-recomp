@@ -2,37 +2,34 @@ name: riskyHoneyObject_update_0x4_80D3240
 address: '0x080D3240'
 kind: function
 status: confirmed
-summary: 'Per-frame phase dispatcher for a Risky Honey battle object, selected by CurPhase: phase 0 runs
-  the setup handler, which moves to phase 4 and also runs the phase 4 handler on the same frame; phase
-  4 runs the phase 4 handler alone.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame dispatcher for a Risky
-  Honey battle object. It reads the object''s current phase byte and jumps to the matching phase handler
-  (phase 0 or phase 4).
+summary: 'Per-frame phase dispatcher for a Risky Honey battle object, selected by CurPhase: phase 0 runs the setup
+  handler, which moves to phase 4 and also runs the phase 4 handler on the same frame; phase 4 runs the phase 4
+  handler alone.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame dispatcher for a Risky Honey battle
+  object. It reads the object''s current phase byte and jumps to the matching phase handler (phase 0 or phase 4).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads oBattleObject_CurPhase, uses it as a byte offset into a two-entry word table, and calls
-    the handler through bx r1. The table entries are offsets 0 and 4, so the valid phase values are 0
-    and 4.
+  detail: It loads oBattleObject_CurPhase, uses it as a byte offset into a two-entry word table, and calls the handler
+    through bx r1. The table entries are offsets 0 and 4, so the valid phase values are 0 and 4.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller riskyHoneyObject_update_80D317C is the object's update routine. This dispatcher only
-    selects a phase, so it fits as the per-frame entry point for the object's state machine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_80D3240' bn6f |
-    grep -v '// symdb:'
+  detail: The caller riskyHoneyObject_update_80D317C is the object's update routine. This dispatcher only selects
+    a phase, so it fits as the per-frame entry point for the object's state machine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x4_80D3240' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check riskyHoneyObject_update_0x4_80D3240
-  result: 3 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_2 1 2 3; scn_w4b_r9_c113 1 2 3; scn_w4b_r9_c122 1 2 3 23
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -56,8 +53,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame dispatcher for a Risky Honey battle object. It reads the object''s current
-    phase byte and jumps to the matching phase handler (phase 0 or phase 4).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame dispatcher for a Risky Honey battle object. It reads the object''s current phase byte and jumps
+    to the matching phase handler (phase 0 or phase 4).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

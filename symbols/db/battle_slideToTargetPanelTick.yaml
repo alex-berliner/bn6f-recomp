@@ -2,78 +2,72 @@ name: battle_slideToTargetPanelTick
 address: '0x080D1610'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle object sliding across panels: it moves by its velocity, snaps to
-  its panel''s center and advances its waypoint when it crosses that center, and highlights the panel
-  it is on. If Param2 is 0 and it is over a hole panel it plays sound 0xBD and spawns a linked object;
-  otherwise, on an invalid panel, it destroys itself.'
+summary: 'Per-frame update of a battle object sliding across panels: it moves by its velocity, snaps to its panel''s
+  center and advances its waypoint when it crosses that center, and highlights the panel it is on. If Param2 is
+  0 and it is over a hole panel it plays sound 0xBD and spawns a linked object; otherwise, on an invalid panel,
+  it destroys itself.'
 interface: (r5 = battle object ptr) -> r0 = 0/void; sets CurPhase, XVelocity/YVelocity, X/Y, CurState
 details: 'Runs on r5 = battle object. In phase 0 it sets CurPhase=4, computes XVelocity = object_getFrontDirection()
-  * ExtraVars+4 (speed) and zeroes YVelocity. Each tick it moves X/Y by the velocity; ExtraVars bit0 selects
-  which axis is the travel axis and thus which coordinate (X or Y from object_getCoordinatesForPanels)
-  is compared against the target; when the previous coordinate equals the target it snaps via object_setCoordinatesFromPanels
-  and calls sub_80D172C. Every tick it updates its panel via object_setPanelsFromCoordinates and marks
-  the current panel highlighted. If Param2 is zero it polls sub_80D1700; a nonzero result means arrival:
-  play SFX 0xBD and battle_spawnLinkedObject31 with argument (Alliance<<8)|8, coords r0/r1 = the new panel''s
-  pixel position. Otherwise, if the current panel is invalid, it clears ExtraVars+8 and sets CurState
-  = CUR_STATE_DESTROY.
+  * ExtraVars+4 (speed) and zeroes YVelocity. Each tick it moves X/Y by the velocity; ExtraVars bit0 selects which
+  axis is the travel axis and thus which coordinate (X or Y from object_getCoordinatesForPanels) is compared against
+  the target; when the previous coordinate equals the target it snaps via object_setCoordinatesFromPanels and calls
+  sub_80D172C. Every tick it updates its panel via object_setPanelsFromCoordinates and marks the current panel highlighted.
+  If Param2 is zero it polls sub_80D1700; a nonzero result means arrival: play SFX 0xBD and battle_spawnLinkedObject31
+  with argument (Alliance<<8)|8, coords r0/r1 = the new panel''s pixel position. Otherwise, if the current panel
+  is invalid, it clears ExtraVars+8 and sets CurState = CUR_STATE_DESTROY.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
-  slides along one panel axis toward a target coordinate, highlighting panels it passes, then plays SFX
-  0xBD and spawns a linked effect object on arrival (or destroys itself on invalid panels).
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that slides
+  along one panel axis toward a target coordinate, highlighting panels it passes, then plays SFX 0xBD and spawns
+  a linked effect object on arrival (or destroys itself on invalid panels).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'phase-0 block: strb #4 CurPhase, mul of object_getFrontDirection result by ExtraVars+4 stored
-    to XVelocity; lsr r6,r6,#1 / bcs picks X vs Y target coordinate and comparison operand around loc_80D163E;
-    arrival path: object_setCoordinatesFromPanels, PlaySoundEffect(0xBD), battle_spawnLinkedObject31 with
-    (Alliance<<8)|8 and panel pixel coords; failure path loc_80D16CA: zero ExtraVars+8 and strb CUR_STATE_DESTROY
-    to CurState; every tick calls object_setPanelsFromCoordinates then object_highlightPanel on the occupied
-    panel'
+  detail: 'phase-0 block: strb #4 CurPhase, mul of object_getFrontDirection result by ExtraVars+4 stored to XVelocity;
+    lsr r6,r6,#1 / bcs picks X vs Y target coordinate and comparison operand around loc_80D163E; arrival path: object_setCoordinatesFromPanels,
+    PlaySoundEffect(0xBD), battle_spawnLinkedObject31 with (Alliance<<8)|8 and panel pixel coords; failure path
+    loc_80D16CA: zero ExtraVars+8 and strb CUR_STATE_DESTROY to CurState; every tick calls object_setPanelsFromCoordinates
+    then object_highlightPanel on the occupied panel'
   refs:
   - bn6f/asm/asm31.s:55132
   - 0x080005CC PlaySoundEffect
   - 0x080E3FB4 battle_spawnLinkedObject31
   - 0x0800E276 object_getCoordinatesForPanels
   reproduce: python3 tools/asmcat.py 0x080D1610
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_slideToTargetPanelTick
-  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai4 9 41 54 59 188; scn_w4b_r11_erase 1 2 8 9 41 42 45 48 49 50 51 52 58 94 139 140
-    234 319 323
+  result: 7 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 9 41 54 59 188; scn_w4b_r11_erase 1 2 8 9 41 42 45 48 49 50 51 52 58 94 139 140 234 319 323
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and calls(object_setCoordinatesFromPanels) == 0
     then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
       and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xFFFFFFFF
     round: 2
   - when: '1'
-    then: arg(object_highlightPanel, 0) == after(BattleObject(r5).PanelX) and arg(object_highlightPanel,
-      1) == after(BattleObject(r5).PanelY)
+    then: arg(object_highlightPanel, 0) == after(BattleObject(r5).PanelX) and arg(object_highlightPanel, 1) == after(BattleObject(r5).PanelY)
     round: 2
-  - when: calls(battleObject_advanceSlideWaypoint_80D172C) > 0 and BattleObject(r5).CurPhase != 0 and
-      BattleObject(r5).ExtraWord60 & 1 == 0
-    then: calls(object_setCoordinatesFromPanels) >= 1 and signed(result(object_getCoordinatesForPanels,
-      0), 32) != signed(BattleObject(r5).XCoord, 32) and min(signed(BattleObject(r5).XCoord, 32), signed(BattleObject(r5).XCoord,
-      32) + signed(BattleObject(r5).XVelocity, 32)) <= signed(result(object_getCoordinatesForPanels, 0),
-      32) <= max(signed(BattleObject(r5).XCoord, 32), signed(BattleObject(r5).XCoord, 32) + signed(BattleObject(r5).XVelocity,
+  - when: calls(battleObject_advanceSlideWaypoint_80D172C) > 0 and BattleObject(r5).CurPhase != 0 and BattleObject(r5).ExtraWord60
+      & 1 == 0
+    then: calls(object_setCoordinatesFromPanels) >= 1 and signed(result(object_getCoordinatesForPanels, 0), 32)
+      != signed(BattleObject(r5).XCoord, 32) and min(signed(BattleObject(r5).XCoord, 32), signed(BattleObject(r5).XCoord,
+      32) + signed(BattleObject(r5).XVelocity, 32)) <= signed(result(object_getCoordinatesForPanels, 0), 32) <=
+      max(signed(BattleObject(r5).XCoord, 32), signed(BattleObject(r5).XCoord, 32) + signed(BattleObject(r5).XVelocity,
       32))
     round: 2
   - when: BattleObject(r5).Param2 != 0
     then: calls(battle_checkPanelIsHoleForAlliance) == 0 and not any_arg(PlaySoundEffect, 0, 0xBD)
     round: 2
-  - when: calls(battle_checkPanelIsHoleForAlliance) > 0 and result(battle_checkPanelIsHoleForAlliance,
-      0) != 0
+  - when: calls(battle_checkPanelIsHoleForAlliance) > 0 and result(battle_checkPanelIsHoleForAlliance, 0) != 0
     then: any_arg(PlaySoundEffect, 0, 0xBD) and calls(battle_spawnLinkedObject31) == 1
     round: 2
   - when: calls(object_isCurrentPanelValid) > 0 and result(object_isCurrentPanelValid, 0) == 0
@@ -84,8 +78,8 @@ evidence:
     round: 2
 open_questions:
 - What sub_80D1700 (arrival/trigger check), sub_80D172C and sub_80D1784 do, to confirm the arrival behavior
-- Which attack/object this is (what linked object id 0x31 renders as) and what ExtraVars bit0, +4, +8
-  are set to by the spawner
+- Which attack/object this is (what linked object id 0x31 renders as) and what ExtraVars bit0, +4, +8 are set to
+  by the spawner
 - No caller known, so the spawn context and the meaning of Param2 are unconfirmed
 sources:
 - wf investigate investigate-20261018-223614
@@ -99,11 +93,15 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that slides along one panel axis toward a target
-    coordinate, highlighting panels it passes, then plays SFX 0xBD and spawns a linked effect object on
-    arrival (or destroys itself on invalid panels).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that slides along one panel axis toward a target coordinate, highlighting
+    panels it passes, then plays SFX 0xBD and spawns a linked effect object on arrival (or destroys itself on invalid
+    panels).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D1610

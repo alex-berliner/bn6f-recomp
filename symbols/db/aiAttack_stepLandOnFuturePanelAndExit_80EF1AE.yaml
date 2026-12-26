@@ -2,68 +2,66 @@ name: aiAttack_stepLandOnFuturePanelAndExit_80EF1AE
 address: '0x080EF1AE'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_stepLandOnFuturePanelAndExit_80EF1AE. Final attack step: counts StepTimer
-  down and, when it runs out, clears object flags 0x400000 and 0x40, sets collision region 1, moves the
-  object to its future panel, removes that panel''s reservation, updates its coordinates and collision
-  panels, and exits the attack state.'
-details: 'Earlier reading by a model, judged not quite right: Ends an attack by clearing its flags, moving
-  the object onto its planned future panel, releasing the panel reservation and leaving the attack state.
+summary: 'Proposed name: aiAttack_stepLandOnFuturePanelAndExit_80EF1AE. Final attack step: counts StepTimer down
+  and, when it runs out, clears object flags 0x400000 and 0x40, sets collision region 1, moves the object to its
+  future panel, removes that panel''s reservation, updates its coordinates and collision panels, and exits the attack
+  state.'
+details: 'Earlier reading by a model, judged not quite right: Ends an attack by clearing its flags, moving the object
+  onto its planned future panel, releasing the panel reservation and leaving the attack state.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_stepLandOnFuturePanelAndExit_80EF1AE.
-  Final attack step: when StepTimer runs out, clears object flags bit 22 and 0x40, sets collision region
-  1, moves the object to its future panel, removes that panel''s reservation, updates its coordinates
-  and collision panels, and exits the attack state.
+  Final attack step: when StepTimer runs out, clears object flags bit 22 and 0x40, sets collision region 1, moves
+  the object to its future panel, removes that panel''s reservation, updates its coordinates and collision panels,
+  and exits the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After a countdown on the step timer it clears two flag bits and sets the collision region to
-    1. It copies the future panel X and Y into the current panel X and Y.
+  detail: After a countdown on the step timer it clears two flag bits and sets the collision region to 1. It copies
+    the future panel X and Y into the current panel X and Y.
 - method: assembly-reading
   date: '2026-12-11'
   detail: It then calls object_removePanelReserve, object_setCoordinatesFromPanels, object_updateCollisionPanels
     and object_exitAttackState, which together finish the move and leave the attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80EEFDC. The callees match the end of a panel-based attack state,
-    and the set of reservation and exit calls matches the other stages in this group.
+  detail: Its only listed caller is sub_80EEFDC. The callees match the end of a panel-based attack state, and the
+    set of reservation and exit calls matches the other stages in this group.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1AE|aiAttack_finishAndLandOnFuturePanel_80EF1AE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: StepTimer is decremented and `bgt` returns while it is positive. It calls `object_clearFlag`
-    with 1<<0x16 and then 0x40, and `object_setCollisionRegion` with 1. FuturePanelX/Y are stored to PanelX/Y,
-    followed by `object_removePanelReserve`, `object_setCoordinatesFromPanels`, `object_updateCollisionPanels`
-    and `object_exitAttackState`.
+  detail: StepTimer is decremented and `bgt` returns while it is positive. It calls `object_clearFlag` with 1<<0x16
+    and then 0x40, and `object_setCollisionRegion` with 1. FuturePanelX/Y are stored to PanelX/Y, followed by `object_removePanelReserve`,
+    `object_setCoordinatesFromPanels`, `object_updateCollisionPanels` and `object_exitAttackState`.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function returns early while the decremented StepTimer is above zero. Otherwise it clears
-    flags 1 << 22 and 0x40 and sets collision region 1.
+  detail: The function returns early while the decremented StepTimer is above zero. Otherwise it clears flags 1
+    << 22 and 0x40 and sets collision region 1.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF1AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, removes the reservation on that
-    panel, updates coordinates and collision panels, and calls object_exitAttackState.
+  detail: It copies FuturePanelX and FuturePanelY into PanelX and PanelY, removes the reservation on that panel,
+    updates coordinates and collision panels, and calls object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_stepLandOnFuturePanelAndExit_80EF1AE
-  result: 8 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 3; beastsp_r4 1 3; beastsp_r5 3; beastsp_r6 1 3; beastsp_r9 3; scn_dc_5 3
   predictions:
   - when: '1'
@@ -83,8 +81,8 @@ evidence:
     then: arg(object_setCollisionRegion, 0) == 1
     round: 2
   - when: AIAttackVars(r7).StepTimer <= 1
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: AIAttackVars(r7).StepTimer <= 1
     then: arg(object_removePanelReserve, 0) == BattleObject(r5).FuturePanelX and arg(object_removePanelReserve,
@@ -119,12 +117,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_stepLandOnFuturePanelAndExit_80EF1AE. Final attack step: when
-    StepTimer runs out, clears object flags bit 22 and 0x40, sets collision region 1, moves the object
-    to its future panel, removes that panel''s reservation, updates its coordinates and collision panels,
-    and exits the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_stepLandOnFuturePanelAndExit_80EF1AE. Final attack step: when StepTimer runs out,
+    clears object flags bit 22 and 0x40, sets collision region 1, moves the object to its future panel, removes
+    that panel''s reservation, updates its coordinates and collision panels, and exits the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EF1AE

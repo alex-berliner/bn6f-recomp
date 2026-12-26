@@ -2,57 +2,54 @@ name: battle_lobbedBombUpdate
 address: '0x080D5DF4'
 kind: function
 status: confirmed
-summary: 'Updates a lobbed bomb: on the first frame it aims a 45-frame arc at its target panel, then flies
-  under gravity while blinking a panel highlight. When the time runs out it explodes if the queried panel''s
-  flags pass its alliance''s test, and the bomb is destroyed.'
+summary: 'Updates a lobbed bomb: on the first frame it aims a 45-frame arc at its target panel, then flies under
+  gravity while blinking a panel highlight. When the time runs out it explodes if the queried panel''s flags pass
+  its alliance''s test, and the bomb is destroyed.'
 interface: (r5 = battle object pointer) -> r0 = 0 or CUR_STATE_DESTROY stored to oBattleObject_CurStateActionPhaseAndPhaseInitialized;
   uses Timer/Timer2
-details: 'On phase 0 it switches to phase 4, converts the object''s FuturePanelX/Y to screen coordinates
-  and calls math_getThrowSpeeds (with r4=0x2D and gravity constant 0xFFFFC000) to fill X/Y/ZVelocity,
-  then sets Timer=0x2D frames of flight. During flight it applies the velocities each frame, adds -0x400
-  to ZVelocity (gravity), calls object_setPanelsFromCoordinates to keep PanelX/Y in sync, and blinks object_highlightPanel
-  on the target panel every 8 Timer2 frames (Timer>>3 bit0). When Timer runs out it reads the landing
-  panel''s status flags via object_getPanelParameters and tests them against a per-alliance word mask
-  from byte_80D5EA0 (0x15800010 / 0x2A800010 — panels the bomb can detonate on). If the mask matches it
-  plays SOUND_HIT_BOMB_1, copies the velocity triple as effect params into spawn_t1_0x0_EffectObject,
-  calls sub_80D5EDE, and always transitions to CUR_STATE_DESTROY.
+details: 'On phase 0 it switches to phase 4, converts the object''s FuturePanelX/Y to screen coordinates and calls
+  math_getThrowSpeeds (with r4=0x2D and gravity constant 0xFFFFC000) to fill X/Y/ZVelocity, then sets Timer=0x2D
+  frames of flight. During flight it applies the velocities each frame, adds -0x400 to ZVelocity (gravity), calls
+  object_setPanelsFromCoordinates to keep PanelX/Y in sync, and blinks object_highlightPanel on the target panel
+  every 8 Timer2 frames (Timer>>3 bit0). When Timer runs out it reads the landing panel''s status flags via object_getPanelParameters
+  and tests them against a per-alliance word mask from byte_80D5EA0 (0x15800010 / 0x2A800010 — panels the bomb can
+  detonate on). If the mask matches it plays SOUND_HIT_BOMB_1, copies the velocity triple as effect params into
+  spawn_t1_0x0_EffectObject, calls sub_80D5EDE, and always transitions to CUR_STATE_DESTROY.
 
 
-  The summary before the check on recorded calls (2026-12-25): State handler for a lobbed bomb battle
-  object: arcs toward a target panel under gravity, marks the landing panel, and explodes there.
+  The summary before the check on recorded calls (2026-12-25): State handler for a lobbed bomb battle object: arcs
+  toward a target panel under gravity, marks the landing panel, and explodes there.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: blinking a highlight ''on
-  that panel'' (which panel is highlighted); ''the panel under it'' (which panel is tested for the explosion).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: blinking a highlight ''on that panel''
+  (which panel is highlighted); ''the panel under it'' (which panel is tested for the explosion).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; phase 0 branch computes throw via math_getThrowSpeeds
-    into oBattleObject_X/Y/ZVelocity; flight branch: adds X/YVelocity to position, ZVelocity += 0xffffc000,
-    then object_setPanelsFromCoordinates; Timer expiry path: object_getPanelParameters + alliance<<2 mask
-    table byte_80D5EA0, then PlaySoundEffect(SOUND_HIT_BOMB_1); spawn_t1_0x0_EffectObject called with
-    {r1-r3} loaded from r5+0x34 (the velocity fields) as effect parameters; both exit paths write CUR_STATE_DESTROY
-    to oBattleObject_CurStateActionPhaseAndPhaseInitialized'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; phase 0 branch computes throw via math_getThrowSpeeds into oBattleObject_X/Y/ZVelocity;
+    flight branch: adds X/YVelocity to position, ZVelocity += 0xffffc000, then object_setPanelsFromCoordinates;
+    Timer expiry path: object_getPanelParameters + alliance<<2 mask table byte_80D5EA0, then PlaySoundEffect(SOUND_HIT_BOMB_1);
+    spawn_t1_0x0_EffectObject called with {r1-r3} loaded from r5+0x34 (the velocity fields) as effect parameters;
+    both exit paths write CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized'
   refs:
   - bn6f/asm/asm31.s:64286
   - 0x080005CC PlaySoundEffect
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080D5DF4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_lobbedBombUpdate
-  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 5 6 47 48 147
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -79,17 +76,15 @@ evidence:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).Timer2) == 0
     round: 2
-  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Alliance
-      <= 1
-    then: calls(battle_spawnBombLandingBlast) == ((result(object_getPanelParameters, 0) & (0x2A800010
-      if BattleObject(r5).Alliance else 0x15800010)) != 0)
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Alliance <= 1
+    then: calls(battle_spawnBombLandingBlast) == ((result(object_getPanelParameters, 0) & (0x2A800010 if BattleObject(r5).Alliance
+      else 0x15800010)) != 0)
     round: 2
 coverage:
 - battlesweep
 open_questions:
 - What sub_80D5EDE does (likely applies area damage or marks the blast); not shown
-- Exact meaning of the per-alliance panel flag masks in byte_80D5EA0 (which panel states block/allow the
-  explosion)
+- Exact meaning of the per-alliance panel flag masks in byte_80D5EA0 (which panel states block/allow the explosion)
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -102,10 +97,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State handler for a lobbed bomb battle object: arcs toward a target panel under gravity,
-    marks the landing panel, and explodes there.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State handler for a lobbed bomb battle object: arcs toward a target panel under gravity, marks the landing
+    panel, and explodes there.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5DF4

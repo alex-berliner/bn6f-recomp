@@ -2,52 +2,49 @@ name: battle_objectWaitTimerThenSetAction1C
 address: '0x080BEC40'
 kind: function
 status: confirmed
-summary: Battle-object update step that moves the object at r5 straight on to action 0x1C, clearing CurPhase
-  and PhaseInitialized. On a first visit it also leaves Timer at 1.
+summary: Battle-object update step that moves the object at r5 straight on to action 0x1C, clearing CurPhase and
+  PhaseInitialized. On a first visit it also leaves Timer at 1.
 interface: (r5 = battle object) -> void; writes oBattleObject_Timer, oBattleObject_PhaseInitialized, oBattleObject_CurAction,
   oBattleObject_CurPhaseAndPhaseInitialized
 details: 'On first invocation (PhaseInitialized == 0) it zeroes the 16-bit Timer and stores 4 to PhaseInitialized,
-  the usual one-shot init pattern. Every call it increments the halfword Timer in place. Because the follow-up
-  compare is signed (cmp r0,#0 / ble), the branch fires only when the counter has climbed past 0x7FFF
-  (about 32768 frames, ~9 minutes) or if something else forced Timer non-positive; at that point it writes
-  CurAction = 0x1C and clears CurPhaseAndPhaseInitialized so the object''s action handler table is re-entered
-  at the new action. The .word byte_80BEC38 after the body looks like the next entry of a handler/data
-  table, not data this routine dereferences.
+  the usual one-shot init pattern. Every call it increments the halfword Timer in place. Because the follow-up compare
+  is signed (cmp r0,#0 / ble), the branch fires only when the counter has climbed past 0x7FFF (about 32768 frames,
+  ~9 minutes) or if something else forced Timer non-positive; at that point it writes CurAction = 0x1C and clears
+  CurPhaseAndPhaseInitialized so the object''s action handler table is re-entered at the new action. The .word byte_80BEC38
+  after the body looks like the next entry of a handler/data table, not data this routine dereferences.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update handler that counts
-  frames in the object''s Timer and, once the halfword count overflows into negative, switches the object
-  to action 0x1C with phase 0.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update handler that counts frames in
+  the object''s Timer and, once the halfword count overflows into negative, switches the object to action 0x1C with
+  phase 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts Timer up by one on
-  visits other than the first.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts Timer up by one on visits other
+  than the first.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'init block: ldrb PhaseInitialized / strh 0 to Timer / strb 4 to PhaseInitialized — standard
-    first-run object-handler prologue; ldrh Timer; add #1; strh — plain per-frame frame counter; cmp r0,#0;
-    ble locret — signed check, so it triggers only on wrap to 0x8000 or an externally preset negative
-    Timer; on trigger: mov 0x1C -> CurAction and 0 -> CurPhaseAndPhaseInitialized, handing control to
-    another action; trailing .word byte_80BEC38 at off_80BEC64 is table data following the handler, untouched
-    by the code'
+  detail: 'init block: ldrb PhaseInitialized / strh 0 to Timer / strb 4 to PhaseInitialized — standard first-run
+    object-handler prologue; ldrh Timer; add #1; strh — plain per-frame frame counter; cmp r0,#0; ble locret — signed
+    check, so it triggers only on wrap to 0x8000 or an externally preset negative Timer; on trigger: mov 0x1C ->
+    CurAction and 0 -> CurPhaseAndPhaseInitialized, handing control to another action; trailing .word byte_80BEC38
+    at off_80BEC64 is table data following the handler, untouched by the code'
   refs:
   - bn6f/asm/asm31.s:14856
   reproduce: python3 tools/asmcat.py 0x080BEC40
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectWaitTimerThenSetAction1C
-  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
@@ -60,10 +57,9 @@ evidence:
     then: after(BattleObject(r5).Timer) == 1
     round: 2
 open_questions:
-- 'No callers/table references known: which action-table slot selects this handler, and what action 0x1C
-  does'
-- Whether any code presets Timer to a negative countdown (which would make this a normal finite wait)
-  or the ~32768-frame overflow is the real trigger
+- 'No callers/table references known: which action-table slot selects this handler, and what action 0x1C does'
+- Whether any code presets Timer to a negative countdown (which would make this a normal finite wait) or the ~32768-frame
+  overflow is the real trigger
 - What byte_80BEC38 / off_80BEC64 belong to
 sources:
 - wf investigate investigate-20261019-055111
@@ -77,10 +73,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update handler that counts frames in the object''s Timer and, once the
-    halfword count overflows into negative, switches the object to action 0x1C with phase 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update handler that counts frames in the object''s Timer and, once the halfword count overflows
+    into negative, switches the object to action 0x1C with phase 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BEC40

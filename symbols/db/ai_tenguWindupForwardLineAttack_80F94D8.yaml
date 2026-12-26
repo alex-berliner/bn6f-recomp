@@ -2,16 +2,16 @@ name: ai_tenguWindupForwardLineAttack_80F94D8
 address: '0x080F94D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Wind-up and strike step of a forward
-  line attack: while the step byte at AIAttackVars.AttackElement is 0, it sets that byte to 4, sets animation
-  0x16, plays sound 0xFB, sets counter time 6 and sets StepTimer to 0x14. Later calls highlight the panels
-  in front and count StepTimer down, spawn the forward collision line when it reaches 0x11, and when it
-  reaches 0 move the attack to step 0x10 (byte HitElement = 0x10, byte AttackElement = 0).'
+summary: 'Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Wind-up and strike step of a forward line attack:
+  while the step byte at AIAttackVars.AttackElement is 0, it sets that byte to 4, sets animation 0x16, plays sound
+  0xFB, sets counter time 6 and sets StepTimer to 0x14. Later calls highlight the panels in front and count StepTimer
+  down, spawn the forward collision line when it reaches 0x11, and when it reaches 0 move the attack to step 0x10
+  (byte HitElement = 0x10, byte AttackElement = 0).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguWindupForwardLineAttack_80F94D8.
-  Forward attack state machine for a TenguMan-style attack. The first call sets the attack element, sets
-  wind-up animation 0x16, plays sound 0xFB, sets the counter time to 6 and starts the step timer at 0x14.
-  Later calls highlight the panels ahead and count the timer down, spawn the forward collision line at
-  timer 0x11, and set the hit element to 0x10 when the timer runs out.
+  Forward attack state machine for a TenguMan-style attack. The first call sets the attack element, sets wind-up
+  animation 0x16, plays sound 0xFB, sets the counter time to 6 and starts the step timer at 0x14. Later calls highlight
+  the panels ahead and count the timer down, spawn the forward collision line at timer 0x11, and set the hit element
+  to 0x10 when the timer runs out.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: TenguMan-style.
@@ -20,8 +20,8 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_tenguDispatchAttack selects this routine through the HitElement byte, placing it among the
-    TenguMan attack handlers.
+  detail: ai_tenguDispatchAttack selects this routine through the HitElement byte, placing it among the TenguMan
+    attack handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F94D8|ai_tenguWindupForwardLineAttack_80F94D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -31,9 +31,9 @@ evidence:
     at timer value 0x11, then sets HitElement to 0x10 when the timer runs out.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The first-frame branch (AttackElement == 0) in both the C and the assembly sets AttackElement,
-    writes 0x16 to CurAnim, calls PlaySoundEffect with 0xFB, calls object_setCounterTime with 6, and sets
-    StepTimer to 0x14.
+  detail: The first-frame branch (AttackElement == 0) in both the C and the assembly sets AttackElement, writes
+    0x16 to CurAnim, calls PlaySoundEffect with 0xFB, calls object_setCounterTime with 6, and sets StepTimer to
+    0x14.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F94D8' bn6f | grep -v '// symdb:'
@@ -41,14 +41,13 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: Later frames call aiAttack_highlightPanelsInFront_80F99FC, decrement StepTimer, and call ai_spawnForwardCollisionLine
-    when the timer equals 0x11. This matches the 'spawns a forward collision line' part of the existing
-    summary.
+    when the timer equals 0x11. This matches the 'spawns a forward collision line' part of the existing summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When the timer is 0 or below, the code writes 0x10 to HitElement. The existing summary does
-    not mention this arming step, and the meaning above adds it.
+  detail: When the timer is 0 or below, the code writes 0x10 to HitElement. The existing summary does not mention
+    this arming step, and the meaning above adds it.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -59,22 +58,20 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tenguWindupForwardLineAttack_80F94D8
-  result: 10 predictions held on every call that met their condition (15 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (15 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 3 4 21 22 25 42; scn_n_r11_ai8 1 2 3 4 21 22 25 42
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
     then: calls(ai_spawnForwardCollisionLine) == (AIAttackVars(r7).StepTimer == 0x12)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).AttackElement) == 4 and calls(aiAttack_highlightPanelsInFront_80F99FC)
-      == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and calls(aiAttack_highlightPanelsInFront_80F99FC) == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(BattleObject(r5).CurAnim) == 0x16
@@ -123,13 +120,16 @@ changes:
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Forward attack state machine
-    for a TenguMan-style attack. The first call sets the attack element, sets wind-up animation 0x16,
-    plays sound 0xFB, sets the counter time to 6 and starts the step timer at 0x14. Later calls highlight
-    the panels ahead and count the timer down, spawn the forward collision line at timer 0x11, and set
-    the hit element to 0x10 when the timer runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tenguWindupForwardLineAttack_80F94D8. Forward attack state machine for a TenguMan-style
+    attack. The first call sets the attack element, sets wind-up animation 0x16, plays sound 0xFB, sets the counter
+    time to 6 and starts the step timer at 0x14. Later calls highlight the panels ahead and count the timer down,
+    spawn the forward collision line at timer 0x11, and set the hit element to 0x10 when the timer runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F94D8

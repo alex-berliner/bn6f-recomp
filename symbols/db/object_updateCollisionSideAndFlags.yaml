@@ -2,55 +2,51 @@ name: object_updateCollisionSideAndFlags
 address: '0x080DFCE0'
 kind: function
 status: confirmed
-summary: 'Keeps a battle object''s hitbox in front of its related object and drives it by the request
-  in ExtraWord60: 1 or 2 turns on collision region 1 with collision type flags set and then consumes the
-  request, while 0 clears the region. It then highlights the panels the collision covers.'
-interface: (r5 = battle object) -> r0 = collision data pointer from object_setCollisionRegion; no meaningful
-  flags
+summary: 'Keeps a battle object''s hitbox in front of its related object and drives it by the request in ExtraWord60:
+  1 or 2 turns on collision region 1 with collision type flags set and then consumes the request, while 0 clears
+  the region. It then highlights the panels the collision covers.'
+interface: (r5 = battle object) -> r0 = collision data pointer from object_setCollisionRegion; no meaningful flags
 details: 'Works on the battle object in r5. It first clears bits 0x3000 of CollisionData_SelfCollisionTypeFlags
-  (so both 0x1000 and 0x2000 subtypes are removed) and calls sub_80DFDAC. It then branches on ExtraVars:
-  0 clears the object''s collision region entirely (removes it from the grid); 1 sets collision region
-  1 and sets flag 0x1000; 2 sets region 1 and sets flag 0x2000; any other value changes nothing. Cases
-  1 and 2 reset ExtraVars to 0, making this a one-shot state transition. Finally it calls object_highlightCurrentCollisionPanels,
-  typical for objects whose panel occupancy must be redrawn, e.g. a trap/panel-effect object moving onto
-  the enemy side.
+  (so both 0x1000 and 0x2000 subtypes are removed) and calls sub_80DFDAC. It then branches on ExtraVars: 0 clears
+  the object''s collision region entirely (removes it from the grid); 1 sets collision region 1 and sets flag 0x1000;
+  2 sets region 1 and sets flag 0x2000; any other value changes nothing. Cases 1 and 2 reset ExtraVars to 0, making
+  this a one-shot state transition. Finally it calls object_highlightCurrentCollisionPanels, typical for objects
+  whose panel occupancy must be redrawn, e.g. a trap/panel-effect object moving onto the enemy side.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update that repositions the
-  object''s collision region and rewrites its self-collision type flags based on a stored sub-state in
-  ExtraVars.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update that repositions the object''s
+  collision region and rewrites its self-collision type flags based on a stored sub-state in ExtraVars.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: with that request''s collision
-  type flags (only that the flags are non-zero afterwards was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with that request''s collision type
+  flags (only that the flags are non-zero afterwards was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bic r1, 0x3000 on oCollisionData_SelfCollisionTypeFlags clears both type bits before the switch;
-    ExtraVars==0 path calls object_clearCollisionRegion, i.e. leaves the collision grid; ExtraVars==1/2
-    paths call object_setCollisionRegion with region 1 and OR in 0x1000 vs 0x2000; both region-setting
-    paths store 0 back into oBattleObject_ExtraVars (one-shot transition); tail call object_highlightCurrentCollisionPanels
-    matches other battle objects that change occupied panels
+  detail: bic r1, 0x3000 on oCollisionData_SelfCollisionTypeFlags clears both type bits before the switch; ExtraVars==0
+    path calls object_clearCollisionRegion, i.e. leaves the collision grid; ExtraVars==1/2 paths call object_setCollisionRegion
+    with region 1 and OR in 0x1000 vs 0x2000; both region-setting paths store 0 back into oBattleObject_ExtraVars
+    (one-shot transition); tail call object_highlightCurrentCollisionPanels matches other battle objects that change
+    occupied panels
   refs:
   - bn6f/asm/asm31.s:85431
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A07C object_setCollisionRegion
   - 0x0800CCBE object_highlightCurrentCollisionPanels
   reproduce: python3 tools/asmcat.py 0x080DFCE0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updateCollisionSideAndFlags
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 46 47 585 586
   predictions:
   - when: '1'
@@ -78,8 +74,8 @@ coverage:
 - battlesweep
 open_questions:
 - what sub_80DFDAC does (called before the state switch, possibly animation/state bookkeeping)
-- which game object uses this (no caller known); a caller would show the object type and meaning of the
-  0x1000/0x2000 collision flags
+- which game object uses this (no caller known); a caller would show the object type and meaning of the 0x1000/0x2000
+  collision flags
 - why region index 1 specifically — presumably the enemy-side region, but unconfirmed
 sources:
 - wf investigate investigate-20261018-182231
@@ -93,10 +89,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update that repositions the object''s collision region and rewrites its
-    self-collision type flags based on a stored sub-state in ExtraVars.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update that repositions the object''s collision region and rewrites its self-collision type
+    flags based on a stored sub-state in ExtraVars.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DFCE0

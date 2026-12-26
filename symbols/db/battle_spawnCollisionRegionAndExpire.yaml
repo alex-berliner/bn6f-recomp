@@ -2,79 +2,76 @@ name: battle_spawnCollisionRegionAndExpire
 address: '0x080CFDB0'
 kind: function
 status: confirmed
-summary: 'Short-lived battle object that places a collision region on its own panel: the first call spawns
-  it through object_spawnCollisionRegion, sets object flag 0x2, sets CurAnim 0 and CurAnimCopy 0xFF, and
-  starts a 0x25 countdown that already ticks once in that call. Each later call counts down, and the call
-  that finds the timer at 0 puts the object into the destroy state (CurState 8).'
-interface: (r0 = ??? (clobbered by early-exit check), r5 = battle object) -> sets object PhaseInitialized=4,
-  flags |= 2, timer = 0x25; destroys object when timer expires
-details: 'On the first invocation (PhaseInitialized == 0) it reads its own PanelX/PanelY/Element and calls
-  object_spawnCollisionRegion with r3 = 0x100000 and the constant 0x4050101 (dword_80CFEC0) loaded into
-  r4, placing a region at the object''s own tile. It then sets oObjectHeader_Flags bit 1 (likely ''invisible/no
-  render''), zeroes CurAnim and sets CurAnimCopy = 0xFF (no animation), stores timer = 0x25 (37 frames)
-  and PhaseInitialized = 4 so the spawn never repeats. Each later frame it decrements oBattleObject_Timer
-  and, once it underflows below 0, writes CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized
-  so the object deletes itself. This is the classic ''spawn attack region, linger, self-destruct'' pattern
-  used by boss/trap AI states; r4 = 0x4050101 is presumably handed to the callee (or a register-based
-  extra argument not visible without the callee''s signature).
+summary: 'Short-lived battle object that places a collision region on its own panel: the first call spawns it through
+  object_spawnCollisionRegion, sets object flag 0x2, sets CurAnim 0 and CurAnimCopy 0xFF, and starts a 0x25 countdown
+  that already ticks once in that call. Each later call counts down, and the call that finds the timer at 0 puts
+  the object into the destroy state (CurState 8).'
+interface: (r0 = ??? (clobbered by early-exit check), r5 = battle object) -> sets object PhaseInitialized=4, flags
+  |= 2, timer = 0x25; destroys object when timer expires
+details: 'On the first invocation (PhaseInitialized == 0) it reads its own PanelX/PanelY/Element and calls object_spawnCollisionRegion
+  with r3 = 0x100000 and the constant 0x4050101 (dword_80CFEC0) loaded into r4, placing a region at the object''s
+  own tile. It then sets oObjectHeader_Flags bit 1 (likely ''invisible/no render''), zeroes CurAnim and sets CurAnimCopy
+  = 0xFF (no animation), stores timer = 0x25 (37 frames) and PhaseInitialized = 4 so the spawn never repeats. Each
+  later frame it decrements oBattleObject_Timer and, once it underflows below 0, writes CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized
+  so the object deletes itself. This is the classic ''spawn attack region, linger, self-destruct'' pattern used
+  by boss/trap AI states; r4 = 0x4050101 is presumably handed to the callee (or a register-based extra argument
+  not visible without the callee''s signature).
 
 
-  The summary before the check on recorded calls (2026-12-25): One-shot: on first call, spawns a collision
-  region on the object''s own panel via object_spawnCollisionRegion, hides the object (flags|=2) and disables
-  its animation, sets a 0x25-frame countdown (PhaseInitialized=4), and self-destructs when the timer underflows.
+  The summary before the check on recorded calls (2026-12-25): One-shot: on first call, spawns a collision region
+  on the object''s own panel via object_spawnCollisionRegion, hides the object (flags|=2) and disables its animation,
+  sets a 0x25-frame countdown (PhaseInitialized=4), and self-destructs when the timer underflows.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'bne loc_80CFDE4 after tst on PhaseInitialized: spawn block runs only once; ldrb PanelX/PanelY/Element
-    then bl object_spawnCollisionRegion: region spawned at object''s own tile with its element; orr Flags,#2
-    and CurAnim=0/CurAnimCopy=0xFF: object hidden and unanimated after spawning; timer init 0x25 then
-    sub #1 / bge: fixed ~37-frame delay before state change; mov r0,#CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized:
+    then bl object_spawnCollisionRegion: region spawned at object''s own tile with its element; orr Flags,#2 and
+    CurAnim=0/CurAnimCopy=0xFF: object hidden and unanimated after spawning; timer init 0x25 then sub #1 / bge:
+    fixed ~37-frame delay before state change; mov r0,#CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized:
     self-destruct on timeout'
   refs:
   - bn6f/asm/asm31.s:52413
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CFDB0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The flow matches: first-call spawns a collision region via object_spawnCollisionRegion with r3=0x100000
-    and the constant 0x4050101 in r4, sets PhaseInitialized=4, hides rendering (flags|=2) and clears anim,
-    sets timer=0x25, then self-destructs on timer underflow. However, the proposal''s ''sets oObjectHeader_Flags
-    bit 1'' is wrong; the code does ''orr r0, #2'' which sets bit 1 (value 2), so that''s consistent —
-    but the timer underflow branch uses signed bge, and the initial PhaseInitialized value is 0 so the
-    test tst r0,r0 / bne correctly skips on subsequent calls. The name ''battle_spawnPanelRegionAndCountdown''
-    is reasonable but a more descriptive battle_-prefixed verb pairing would be ''battle_spawnCollisionRegionAndExpire''.;
-    run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The flow
+    matches: first-call spawns a collision region via object_spawnCollisionRegion with r3=0x100000 and the constant
+    0x4050101 in r4, sets PhaseInitialized=4, hides rendering (flags|=2) and clears anim, sets timer=0x25, then
+    self-destructs on timer underflow. However, the proposal''s ''sets oObjectHeader_Flags bit 1'' is wrong; the
+    code does ''orr r0, #2'' which sets bit 1 (value 2), so that''s consistent — but the timer underflow branch
+    uses signed bge, and the initial PhaseInitialized value is 0 so the test tst r0,r0 / bne correctly skips on
+    subsequent calls. The name ''battle_spawnPanelRegionAndCountdown'' is reasonable but a more descriptive battle_-prefixed
+    verb pairing would be ''battle_spawnCollisionRegionAndExpire''.; run wf investigate investigate-20261019-030611;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnCollisionRegionAndExpire
-  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 2 38; scn_c11_5 1 2; scn_co_r11_own 1 2 3; scn_w4p_cs4 1 39 76
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: calls(object_spawnCollisionRegion) == 1 and arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX
-      and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY and arg(object_spawnCollisionRegion,
-      2) == BattleObject(r5).Element and arg(object_spawnCollisionRegion, 3) == 0x100000 and arg(object_spawnCollisionRegion,
+      and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY and arg(object_spawnCollisionRegion, 2)
+      == BattleObject(r5).Element and arg(object_spawnCollisionRegion, 3) == 0x100000 and arg(object_spawnCollisionRegion,
       6) == u32(r5 + 0x2c) and arg(object_spawnCollisionRegion, 7) == BattleObject(r5).Param2
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: after(BattleObject(r5).Flags) == (BattleObject(r5).Flags | 2) and after(BattleObject(r5).CurAnim)
-      == 0 and after(BattleObject(r5).CurAnimCopy) == 0xff
+    then: after(BattleObject(r5).Flags) == (BattleObject(r5).Flags | 2) and after(BattleObject(r5).CurAnim) == 0
+      and after(BattleObject(r5).CurAnimCopy) == 0xff
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).PhaseInitialized) == 4 and after(BattleObject(r5).Timer) == 0x24
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
-      < 0x8000
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_spawnCollisionRegion)
-      == 0 and unchanged(BattleObject(r5).CurState, BattleObject(r5).PhaseInitialized)
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_spawnCollisionRegion) ==
+      0 and unchanged(BattleObject(r5).CurState, BattleObject(r5).PhaseInitialized)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
@@ -82,15 +79,15 @@ evidence:
     round: 2
 open_questions:
 - No known caller, so the object this belongs to (which boss/attack uses it) is unidentified
-- object_spawnCollisionRegion's parameter meaning for r3 = 0x100000 and r4 = 0x4050101 (lifetime? damage?
-  hit flags?) needs the callee's analysis
-- 'The flow matches: first-call spawns a collision region via object_spawnCollisionRegion with r3=0x100000
-  and the constant 0x4050101 in r4, sets PhaseInitialized=4, hides rendering (flags|=2) and clears anim,
-  sets timer=0x25, then self-destructs on timer underflow. However, the proposal''s ''sets oObjectHeader_Flags
-  bit 1'' is wrong; the code does ''orr r0, #2'' which sets bit 1 (value 2), so that''s consistent — but
-  the timer underflow branch uses signed bge, and the initial PhaseInitialized value is 0 so the test
-  tst r0,r0 / bne correctly skips on subsequent calls. The name ''battle_spawnPanelRegionAndCountdown''
-  is reasonable but a more descriptive battle_-prefixed verb pairing would be ''battle_spawnCollisionRegionAndExpire''.'
+- object_spawnCollisionRegion's parameter meaning for r3 = 0x100000 and r4 = 0x4050101 (lifetime? damage? hit flags?)
+  needs the callee's analysis
+- 'The flow matches: first-call spawns a collision region via object_spawnCollisionRegion with r3=0x100000 and the
+  constant 0x4050101 in r4, sets PhaseInitialized=4, hides rendering (flags|=2) and clears anim, sets timer=0x25,
+  then self-destructs on timer underflow. However, the proposal''s ''sets oObjectHeader_Flags bit 1'' is wrong;
+  the code does ''orr r0, #2'' which sets bit 1 (value 2), so that''s consistent — but the timer underflow branch
+  uses signed bge, and the initial PhaseInitialized value is 0 so the test tst r0,r0 / bne correctly skips on subsequent
+  calls. The name ''battle_spawnPanelRegionAndCountdown'' is reasonable but a more descriptive battle_-prefixed
+  verb pairing would be ''battle_spawnCollisionRegionAndExpire''.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -103,11 +100,15 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: One-shot: on first call, spawns a collision region on the object''s own panel via object_spawnCollisionRegion,
-    hides the object (flags|=2) and disables its animation, sets a 0x25-frame countdown (PhaseInitialized=4),
-    and self-destructs when the timer underflows.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: One-shot: on first call, spawns a collision region on the object''s own panel via object_spawnCollisionRegion,
+    hides the object (flags|=2) and disables its animation, sets a 0x25-frame countdown (PhaseInitialized=4), and
+    self-destructs when the timer underflows.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CFDB0

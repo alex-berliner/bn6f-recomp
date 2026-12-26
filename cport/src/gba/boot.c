@@ -27,7 +27,7 @@ static void call_init(GuestFn fn) {
 }
 
 /* GameEntryPoint (start.s, ARM) sets the BIOS IRQ vector and WAITCNT with
- *   080000F4 ldr r0, =0x03007FFC; ldr r1, =sub_3005B00; 080000FC str r1, [r0]
+ *   080000F4 ldr r0, =0x03007FFC; ldr r1, =irq_mainHandler_3005B00; 080000FC str r1, [r0]
  *   08000100 ldr r0, =WAITCNT;    ldr r1, =0x45B4;      08000108 str r1, [r0]
  * Flashcart firmware patches these in the ROM image, and this port must
  * follow: SuperFW's database replaces the WAITCNT store with a no-op (the

@@ -4,52 +4,52 @@ kind: function
 previous_names:
 - sub_8126818
 status: confirmed
-summary: Sets up the window-effect settings (window edge positions and inside/outside layer masks) in
-  the structure at Toolkit.Unk200f3a0_Ptr and returns its pointer. The second window's edges depend on
-  whether r0 is zero and, if it is not, on whether the object's halfword at +0x3A is zero.
-interface: (r0 = stageBuffer base ptr OR 0 to default, r5 = linked BattleObject, r10 = Toolkit) -> r0
-  = oToolkit_Unk200f3a0_Ptr ; no caller-visible side effects beyond the buffer and the two shared sprite
-  halfword slots at offset 0x10/0x14 of that buffer.
-details: '- r4 (caller''s r0) is a flag: 0 = use "no owner" branch (loc_812686A, places 0x50 at offset
-  2 and 0x10 at offset 7); non-zero = use the linked-object branch.
+summary: Sets up the window-effect settings (window edge positions and inside/outside layer masks) in the structure
+  at Toolkit.Unk200f3a0_Ptr and returns its pointer. The second window's edges depend on whether r0 is zero and,
+  if it is not, on whether the object's halfword at +0x3A is zero.
+interface: (r0 = stageBuffer base ptr OR 0 to default, r5 = linked BattleObject, r10 = Toolkit) -> r0 = oToolkit_Unk200f3a0_Ptr
+  ; no caller-visible side effects beyond the buffer and the two shared sprite halfword slots at offset 0x10/0x14
+  of that buffer.
+details: '- r4 (caller''s r0) is a flag: 0 = use "no owner" branch (loc_812686A, places 0x50 at offset 2 and 0x10
+  at offset 7); non-zero = use the linked-object branch.
 
   - Always writes a fixed header into the buffer pointed to by Toolkit->Unk200f3a0_Ptr (r0 from r7+oToolkit_Unk200f3a0_Ptr):
-  byte 8 = 0x3F, 9 = 0x22, 0xA = 0x32, 1 = 0x58, 5 = 0, 0 = 0xF0, 4 = 0x9A. These are the standard sprite
-  staging bytes (mosaic=0, shape/size nibble, palette row, x/y, etc.) used by `battle_updateChipSprite_8126630`
-  for the same sprite id 0x2F.
+  byte 8 = 0x3F, 9 = 0x22, 0xA = 0x32, 1 = 0x58, 5 = 0, 0 = 0xF0, 4 = 0x9A. These are the standard sprite staging
+  bytes (mosaic=0, shape/size nibble, palette row, x/y, etc.) used by `battle_updateChipSprite_8126630` for the
+  same sprite id 0x2F.
 
-  - Reads `ldrh r2, [r5,#0x3a]` — in `battle_object_struct`, `oUnk_1e_Unk_1f` is at 0x1E and `oUnk_30/oUnk_32`
-  are 0x30/0x32; 0x3A is just past the named Unk_32 fields and matches the AIData offset `Unk_3a` and
-  the same offset in many battle sprite stages. Its zero-ness picks between two x-positions (0x50 default
-  vs 0x47 when the field is non-zero) written at offset 2 of the buffer.
+  - Reads `ldrh r2, [r5,#0x3a]` — in `battle_object_struct`, `oUnk_1e_Unk_1f` is at 0x1E and `oUnk_30/oUnk_32` are
+  0x30/0x32; 0x3A is just past the named Unk_32 fields and matches the AIData offset `Unk_3a` and the same offset
+  in many battle sprite stages. Its zero-ness picks between two x-positions (0x50 default vs 0x47 when the field
+  is non-zero) written at offset 2 of the buffer.
 
-  - All three branches write the same trailing bytes 3 = 0xE, 7 = 0x11, 6 = 0x12 (the no-owner branch
-  writes byte 7 = 0x10 instead of 0x11). Bytes 3/6 are the duration/durationUpdate halfword pair used
-  by `battle_updateChipSprite_8126630` (kind-4 slot path).
+  - All three branches write the same trailing bytes 3 = 0xE, 7 = 0x11, 6 = 0x12 (the no-owner branch writes byte
+  7 = 0x10 instead of 0x11). Bytes 3/6 are the duration/durationUpdate halfword pair used by `battle_updateChipSprite_8126630`
+  (kind-4 slot path).
 
-  - Return value r0 = `Toolkit->Unk200f3a0_Ptr`; all callers ignore r0 in the captured traces (always
-  0200F3A0 at exit), matching the function''s role as a pure "write this staging buffer now" helper.
+  - Return value r0 = `Toolkit->Unk200f3a0_Ptr`; all callers ignore r0 in the captured traces (always 0200F3A0 at
+  exit), matching the function''s role as a pure "write this staging buffer now" helper.
 
 
   The summary before the check on recorded calls (2026-12-25): Initialises a small buffer at oToolkit_Unk200f3a0
-  (chip-sprite slot staging area) for an idle chip-frame sprite: writes fixed tile-index/palette bytes,
-  picks left/right slot positions from the linked battle object''s Unk_3a, then writes the final frame-and-duration
-  slots (id 0x2F, y=0x58).
+  (chip-sprite slot staging area) for an idle chip-frame sprite: writes fixed tile-index/palette bytes, picks left/right
+  slot positions from the linked battle object''s Unk_3a, then writes the final frame-and-duration slots (id 0x2F,
+  y=0x58).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r0, [r7,#oToolkit_Unk200f3a0_Ptr]` at 0x0812681E loads the toolkit slot whose pointer
-    is stored at +0x1C of the Toolkit struct (matches `oToolkit_Unk200f3a0_Ptr = 0x1c`). - Captured-call
-    exit r0 = 0x0200F3A0 across all 40 samples — exactly the address the toolkit slot points to and what
-    the function returns. - All three branches end with `strb r1, [r0,#0x3]` (0x0E) and `strb r1, [r0,#0x6]`
-    (0x12), the halfword-pair slots whose `oUnk_14`/`oUnk_16` match `battle_updateChipSprite_8126630`''s
-    slot-frame path: id 0x2F, y=0x58, fixed-position chip-frame sprite. - The "branch on `ldrh r2,[r5,#0x3a]`"
-    check is the standard "object idle pose busy" test the same routine uses elsewhere (compare with `battle_runIntro_812508C_812509C`
-    and `battle_objTickTimerAndRefreshSpritePairs_8124D30`, which read the same offset 0x3a to choose
-    between two layouts). - 17 of 18 callers are in the `battle_obj*` / `sprite_*` / `battle_updateChipSprite_8126630`
-    family — i.e. routine per-frame "now write the chip-frame sprite slot" entry points.'
+  detail: '- `ldr r0, [r7,#oToolkit_Unk200f3a0_Ptr]` at 0x0812681E loads the toolkit slot whose pointer is stored
+    at +0x1C of the Toolkit struct (matches `oToolkit_Unk200f3a0_Ptr = 0x1c`). - Captured-call exit r0 = 0x0200F3A0
+    across all 40 samples — exactly the address the toolkit slot points to and what the function returns. - All
+    three branches end with `strb r1, [r0,#0x3]` (0x0E) and `strb r1, [r0,#0x6]` (0x12), the halfword-pair slots
+    whose `oUnk_14`/`oUnk_16` match `battle_updateChipSprite_8126630`''s slot-frame path: id 0x2F, y=0x58, fixed-position
+    chip-frame sprite. - The "branch on `ldrh r2,[r5,#0x3a]`" check is the standard "object idle pose busy" test
+    the same routine uses elsewhere (compare with `battle_runIntro_812508C_812509C` and `battle_objTickTimerAndRefreshSpritePairs_8124D30`,
+    which read the same offset 0x3a to choose between two layouts). - 17 of 18 callers are in the `battle_obj*`
+    / `sprite_*` / `battle_updateChipSprite_8126630` family — i.e. routine per-frame "now write the chip-frame sprite
+    slot" entry points.'
   refs:
   - bn6f/asm/asm33.s
   reproduce: 'python3 tools/asmcat.py 0x08126818
@@ -61,23 +61,22 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initChipSpriteSlotBuffer_8126818
-  result: 6 predictions held on every call that met their condition (9 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (9 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 189 190; scn_lib_r11 2 408 409; story2 1 2 1653 1654
   predictions:
   - when: '1'
-    then: after(u8(Toolkit.Unk200f3a0_Ptr + 8)) == 0x3F and after(u8(Toolkit.Unk200f3a0_Ptr + 9)) == 0x22
-      and after(u8(Toolkit.Unk200f3a0_Ptr + 10)) == 0x32
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 8)) == 0x3F and after(u8(Toolkit.Unk200f3a0_Ptr + 9)) == 0x22 and after(u8(Toolkit.Unk200f3a0_Ptr
+      + 10)) == 0x32
     round: 2
   - when: '1'
-    then: after(u8(Toolkit.Unk200f3a0_Ptr)) == 0xF0 and after(u8(Toolkit.Unk200f3a0_Ptr + 1)) == 0x58
-      and after(u8(Toolkit.Unk200f3a0_Ptr + 4)) == 0x9A and after(u8(Toolkit.Unk200f3a0_Ptr + 5)) == 0
+    then: after(u8(Toolkit.Unk200f3a0_Ptr)) == 0xF0 and after(u8(Toolkit.Unk200f3a0_Ptr + 1)) == 0x58 and after(u8(Toolkit.Unk200f3a0_Ptr
+      + 4)) == 0x9A and after(u8(Toolkit.Unk200f3a0_Ptr + 5)) == 0
     round: 2
   - when: '1'
     then: after(u8(Toolkit.Unk200f3a0_Ptr + 3)) == 0x0E and after(u8(Toolkit.Unk200f3a0_Ptr + 6)) == 0x12
@@ -86,19 +85,18 @@ evidence:
     then: after(u8(Toolkit.Unk200f3a0_Ptr + 7)) == 0x10 and after(u8(Toolkit.Unk200f3a0_Ptr + 2)) == 0x50
     round: 2
   - when: r0 != 0
-    then: after(u8(Toolkit.Unk200f3a0_Ptr + 7)) == 0x11 and after(u8(Toolkit.Unk200f3a0_Ptr + 2)) == (0x47
-      if u16(r5 + 0x3A) != 0 else 0x50)
+    then: after(u8(Toolkit.Unk200f3a0_Ptr + 7)) == 0x11 and after(u8(Toolkit.Unk200f3a0_Ptr + 2)) == (0x47 if u16(r5
+      + 0x3A) != 0 else 0x50)
     round: 2
   - when: '1'
     then: out(r0) == Toolkit.Unk200f3a0_Ptr
     round: 2
 open_questions:
-- What exactly `Unk200f3a0` is named in the project (the struct at 0x0200F3A0 is referenced via the toolkit
-  slot but no struct definition is supplied here; the function clearly writes a 0x10-byte sprite staging
-  buffer).
-- The semantics of the linked-object flag in r0 (non-zero meaning "linked to a battle object whose Unk_3a
-  is busy"), and what `oUnk_3a` of `oBattleObject` represents — likely a "pose/animation in progress"
-  counter consistent with the sprite-finalising call sites.
+- What exactly `Unk200f3a0` is named in the project (the struct at 0x0200F3A0 is referenced via the toolkit slot
+  but no struct definition is supplied here; the function clearly writes a 0x10-byte sprite staging buffer).
+- The semantics of the linked-object flag in r0 (non-zero meaning "linked to a battle object whose Unk_3a is busy"),
+  and what `oUnk_3a` of `oBattleObject` represents — likely a "pose/animation in progress" counter consistent with
+  the sprite-finalising call sites.
 - Which byte pair at offset 2/3 vs 6/7 corresponds to which `oUnk_16` halfword slot in `battle_updateChipSprite_8126630`'s
   kind-4 path.
 sources:
@@ -113,10 +111,13 @@ changes:
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initialises a small buffer at oToolkit_Unk200f3a0 (chip-sprite slot staging area) for
-    an idle chip-frame sprite: writes fixed tile-index/palette bytes, picks left/right slot positions
-    from the linked battle object''s Unk_3a, then writes the final frame-and-duration slots (id 0x2F,
-    y=0x58).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initialises a small buffer at oToolkit_Unk200f3a0 (chip-sprite slot staging area) for an idle chip-frame
+    sprite: writes fixed tile-index/palette bytes, picks left/right slot positions from the linked battle object''s
+    Unk_3a, then writes the final frame-and-duration slots (id 0x2F, y=0x58).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

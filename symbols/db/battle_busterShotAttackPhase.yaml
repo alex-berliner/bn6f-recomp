@@ -2,30 +2,27 @@ name: battle_busterShotAttackPhase
 address: '0x080BCF7A'
 kind: function
 status: confirmed
-summary: 'Runs an attack phase of a battle object: on first entry it sets animation 0x0E and Timer 15,
-  plays sound 0x6A, spawns the attack''s objects and collision regions and an effect on a random enemy
-  panel, then counts Timer down, spawning that effect again when Timer is 10 and 5. When Timer runs out
-  it counts Timer2 down and restarts the phase by clearing PhaseInitialized, and once Timer2 runs out
-  too it moves to CurPhase 8.'
+summary: 'Runs an attack phase of a battle object: on first entry it sets animation 0x0E and Timer 15, plays sound
+  0x6A, spawns the attack''s objects and collision regions and an effect on a random enemy panel, then counts Timer
+  down, spawning that effect again when Timer is 10 and 5. When Timer runs out it counts Timer2 down and restarts
+  the phase by clearing PhaseInitialized, and once Timer2 runs out too it moves to CurPhase 8.'
 interface: (r5 = battle object) -> updates object fields (CurAnim, Timer, Timer2, PhaseInitialized, CurPhaseAndPhaseInitialized);
   no return value
 details: 'Standard phase-handler pattern: on first run (PhaseInitialized==0) it sets CurAnim=0xE and CurAnimCopy=0xFF,
-  loads Timer=15, plays SOUND_BUSTER_6A, and calls sub_80B8E58 on the pointers at oBattleObject_ExtraVars+4
-  and +0xC. It calls sub_80EB572 with r5+0x64 and r1=1 (some per-object flag/state at offset 0x64), then
-  spawns a temp attack object via spawn_t1_0x5_tempAttackObject with r4=0x10005 and r7=r5+0x6C as parameters,
-  ending the related object''s current animation. It then spawns an effect on a random enemy-occupied
-  panel immediately and again when Timer hits 10 and 5, i.e. up to three hit visuals across the attack.
-  Timer decrements each frame; when it expires Timer2 decrements, and when Timer2 runs out the object''s
-  CurPhaseAndPhaseInitialized is set to 8 (attack finished); otherwise PhaseInitialized is cleared so
-  setup re-runs on the next cycle.
+  loads Timer=15, plays SOUND_BUSTER_6A, and calls sub_80B8E58 on the pointers at oBattleObject_ExtraVars+4 and
+  +0xC. It calls sub_80EB572 with r5+0x64 and r1=1 (some per-object flag/state at offset 0x64), then spawns a temp
+  attack object via spawn_t1_0x5_tempAttackObject with r4=0x10005 and r7=r5+0x6C as parameters, ending the related
+  object''s current animation. It then spawns an effect on a random enemy-occupied panel immediately and again when
+  Timer hits 10 and 5, i.e. up to three hit visuals across the attack. Timer decrements each frame; when it expires
+  Timer2 decrements, and when Timer2 runs out the object''s CurPhaseAndPhaseInitialized is set to 8 (attack finished);
+  otherwise PhaseInitialized is cleared so setup re-runs on the next cycle.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object attack phase: on first entry
-  sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58 on ExtraVars+4 and +0xC plus sub_80EB572(r5+0x64,1),
-  spawns a t1/0x5 temp attack object (param 0x10005, r7=r5+0x6C), ends the related object''s animation,
-  calls sub_80BD24C, and spawns an enemy-panel effect immediately and again when Timer reaches 10 and
-  5; on Timer expiry decrements Timer2, looping back until it also expires, then advances CurPhaseAndPhaseInitialized
-  to 8.
+  The summary before the check on recorded calls (2026-12-25): Battle-object attack phase: on first entry sets CurAnim=0xE,
+  Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58 on ExtraVars+4 and +0xC plus sub_80EB572(r5+0x64,1), spawns
+  a t1/0x5 temp attack object (param 0x10005, r7=r5+0x6C), ends the related object''s animation, calls sub_80BD24C,
+  and spawns an enemy-panel effect immediately and again when Timer reaches 10 and 5; on Timer expiry decrements
+  Timer2, looping back until it also expires, then advances CurPhaseAndPhaseInitialized to 8.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: buster shot.
@@ -34,37 +31,37 @@ details: 'Standard phase-handler pattern: on first run (PhaseInitialized==0) it 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb PhaseInitialized / bne loc_80BCFC6 with mov #4 strb PhaseInitialized is the standard one-shot
-    phase-setup pattern; bl PlaySoundEffect with r0=SOUND_BUSTER_6A and CurAnim=0xE indicate a buster-style
-    attack animation; bl spawn_t1_0x5_tempAttackObject_80B8E30 with r4=0x10005 spawns the damaging attack
-    object linked to this object; bl battle_spawnEffectOnRandomEnemyPanel at init and at Timer==10 and
-    Timer==5 gives repeated hit effects on enemy panels; Timer/Timer2 countdown ending with strh #8, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]
-    is the phase-exit-to-8 transition'
+  detail: 'ldrb PhaseInitialized / bne loc_80BCFC6 with mov #4 strb PhaseInitialized is the standard one-shot phase-setup
+    pattern; bl PlaySoundEffect with r0=SOUND_BUSTER_6A and CurAnim=0xE indicate a buster-style attack animation;
+    bl spawn_t1_0x5_tempAttackObject_80B8E30 with r4=0x10005 spawns the damaging attack object linked to this object;
+    bl battle_spawnEffectOnRandomEnemyPanel at init and at Timer==10 and Timer==5 gives repeated hit effects on
+    enemy panels; Timer/Timer2 countdown ending with strh #8, [r5,#oBattleObject_CurPhaseAndPhaseInitialized] is
+    the phase-exit-to-8 transition'
   refs:
   - bn6f/asm/asm31.s:10641
   - 0x080005CC PlaySoundEffect
   - 0x080C44D2 battle_EndObjectCurrentAnim_80C44D2
   - 0x080BD2D8 battle_spawnEffectOnRandomEnemyPanel
   reproduce: python3 tools/asmcat.py 0x080BCF7A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is largely accurate: it sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58
-    on ExtraVars+4 and +0xC, calls sub_80EB572(r5+0x64, 1), spawns a t1/0x5 attack (param 0x10005, r7=r5+0x6C),
-    and emits enemy-panel effects at Timer==10 and Timer==5. However, it misses that sub_80BD24C is called
-    separately between the spawn and the first battle_spawnEffectOnRandomEnemyPanel, and the initial CurPhaseAndPhaseInitialized
-    is set to 4 (not 8); 8 is only written when both timers expire. The ''buster shot attack'' intent
-    fits well, but ''battle_Phase'' prefix is redundant with a phase-handler; ''battle_busterShotAttackPhase''
-    is more precise.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is largely accurate: it sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58 on ExtraVars+4
+    and +0xC, calls sub_80EB572(r5+0x64, 1), spawns a t1/0x5 attack (param 0x10005, r7=r5+0x6C), and emits enemy-panel
+    effects at Timer==10 and Timer==5. However, it misses that sub_80BD24C is called separately between the spawn
+    and the first battle_spawnEffectOnRandomEnemyPanel, and the initial CurPhaseAndPhaseInitialized is set to 4
+    (not 8); 8 is only written when both timers expire. The ''buster shot attack'' intent fits well, but ''battle_Phase''
+    prefix is redundant with a phase-handler; ''battle_busterShotAttackPhase'' is more precise.; run wf investigate
+    investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_busterShotAttackPhase
-  result: 7 predictions held on every call that met their condition (22 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (22 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 6 11 15 16 21 26 30 150; scn_w4b_r9_c111 1 2 3 6 11 15 16 21 26 30 150
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
@@ -78,34 +75,31 @@ evidence:
     then: any_arg(PlaySoundEffect, 0, 0x6A)
     round: 3
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: calls(battle_spawnThreeDimmingCollisionRegions) == 1 and calls(battle_spawnTempAttackFromActorState)
-      >= 1 and calls(spawn_t1_0x5_tempAttackObject_80B8E30) >= 1 and calls(battle_spawnEffectOnRandomEnemyPanel)
-      == 1
+    then: calls(battle_spawnThreeDimmingCollisionRegions) == 1 and calls(battle_spawnTempAttackFromActorState) >=
+      1 and calls(spawn_t1_0x5_tempAttackObject_80B8E30) >= 1 and calls(battle_spawnEffectOnRandomEnemyPanel) ==
+      1
     round: 3
   - when: BattleObject(r5).PhaseInitialized != 0
-    then: calls(battle_spawnEffectOnRandomEnemyPanel) == (1 if BattleObject(r5).Timer in [10, 5] else
-      0)
+    then: calls(battle_spawnEffectOnRandomEnemyPanel) == (1 if BattleObject(r5).Timer in [10, 5] else 0)
     round: 3
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2
-      > 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2 > 1
     then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1 and after(BattleObject(r5).PhaseInitialized)
       == 0 and unchanged(BattleObject(r5).CurPhase)
     round: 3
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2
-      == 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and BattleObject(r5).Timer2 ==
+      1
     then: after(BattleObject(r5).CurPhase) == 8 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 3
 open_questions:
 - Which enemy/Navi uses this phase (no known caller), so a more specific name is not yet justified
 - What sub_80B8E58 does with the ExtraVars+4/+0xC pointers and what sub_80EB572 writes at offset 0x64
 - Exact meaning of the 0x10005 parameter (element/type flags?) and of sub_80BD24C
-- 'The summary is largely accurate: it sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58
-  on ExtraVars+4 and +0xC, calls sub_80EB572(r5+0x64, 1), spawns a t1/0x5 attack (param 0x10005, r7=r5+0x6C),
-  and emits enemy-panel effects at Timer==10 and Timer==5. However, it misses that sub_80BD24C is called
-  separately between the spawn and the first battle_spawnEffectOnRandomEnemyPanel, and the initial CurPhaseAndPhaseInitialized
-  is set to 4 (not 8); 8 is only written when both timers expire. The ''buster shot attack'' intent fits
-  well, but ''battle_Phase'' prefix is redundant with a phase-handler; ''battle_busterShotAttackPhase''
-  is more precise.'
+- 'The summary is largely accurate: it sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58 on ExtraVars+4
+  and +0xC, calls sub_80EB572(r5+0x64, 1), spawns a t1/0x5 attack (param 0x10005, r7=r5+0x6C), and emits enemy-panel
+  effects at Timer==10 and Timer==5. However, it misses that sub_80BD24C is called separately between the spawn
+  and the first battle_spawnEffectOnRandomEnemyPanel, and the initial CurPhaseAndPhaseInitialized is set to 4 (not
+  8); 8 is only written when both timers expire. The ''buster shot attack'' intent fits well, but ''battle_Phase''
+  prefix is redundant with a phase-handler; ''battle_busterShotAttackPhase'' is more precise.'
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -126,13 +120,17 @@ changes:
   where: bn6f c38aec27
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object attack phase: on first entry sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A,
-    calls sub_80B8E58 on ExtraVars+4 and +0xC plus sub_80EB572(r5+0x64,1), spawns a t1/0x5 temp attack
-    object (param 0x10005, r7=r5+0x6C), ends the related object''s animation, calls sub_80BD24C, and spawns
-    an enemy-panel effect immediately and again when Timer reaches 10 and 5; on Timer expiry decrements
-    Timer2, looping back until it also expires, then advances CurPhaseAndPhaseInitialized to 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object attack phase: on first entry sets CurAnim=0xE, Timer=15, plays SOUND_BUSTER_6A, calls sub_80B8E58
+    on ExtraVars+4 and +0xC plus sub_80EB572(r5+0x64,1), spawns a t1/0x5 temp attack object (param 0x10005, r7=r5+0x6C),
+    ends the related object''s animation, calls sub_80BD24C, and spawns an enemy-panel effect immediately and again
+    when Timer reaches 10 and 5; on Timer expiry decrements Timer2, looping back until it also expires, then advances
+    CurPhaseAndPhaseInitialized to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BCF7A

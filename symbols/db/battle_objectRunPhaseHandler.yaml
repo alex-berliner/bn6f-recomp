@@ -2,44 +2,42 @@ name: battle_objectRunPhaseHandler
 address: '0x080BF4D0'
 kind: function
 status: confirmed
-summary: 'Runs the handler for the current phase of the battle object in r5, chosen by CurPhase from a
-  two-entry table: CurPhase 0 runs the flash phase (battleObject_runFlashPhase_80BF4EC) and CurPhase 4
-  runs the wait phase (battle_waitPhase).'
+summary: 'Runs the handler for the current phase of the battle object in r5, chosen by CurPhase from a two-entry
+  table: CurPhase 0 runs the flash phase (battleObject_runFlashPhase_80BF4EC) and CurPhase 4 runs the wait phase
+  (battle_waitPhase).'
 interface: (r5 = battle object) -> returns from the selected phase handler; r1 = handler address
-details: 'Reads the byte at r5+oBattleObject_CurPhase and uses it to index off_80BF4E4, a two-entry Thumb
-  handler table (entry 0 = sub_80BF4EC, entry 1 = sub_80BF548). It sets LR = PC and branches to the handler
-  so control returns to pop {pc} on exit. The object pointer is not passed as an argument; the handlers
-  presumably also receive/assume it in a register (likely r5). The table covers only phases 0 and 1, so
-  higher phase values would call garbage — callers must guarantee the phase is in range.
+details: 'Reads the byte at r5+oBattleObject_CurPhase and uses it to index off_80BF4E4, a two-entry Thumb handler
+  table (entry 0 = sub_80BF4EC, entry 1 = sub_80BF548). It sets LR = PC and branches to the handler so control returns
+  to pop {pc} on exit. The object pointer is not passed as an argument; the handlers presumably also receive/assume
+  it in a register (likely r5). The table covers only phases 0 and 1, so higher phase values would call garbage
+  — callers must guarantee the phase is in range.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches the battle object''s current-phase
-  handler (phase 0 or 1) for the object at r5
+  The summary before the check on recorded calls (2026-12-25): Dispatches the battle object''s current-phase handler
+  (phase 0 or 1) for the object at r5
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0, [r5,#oBattleObject_CurPhase] then ldr r1, [r1,r0] indexes the handler table by the
-    object's phase field; off_80BF4E4 holds exactly two Thumb entry points, sub_80BF4EC+1 and sub_80BF548+1,
-    for phases 0 and 1; mov lr, pc; bx r1 plus pop {pc} makes each handler run and return straight back
-    to this function's caller
+  detail: ldrb r0, [r5,#oBattleObject_CurPhase] then ldr r1, [r1,r0] indexes the handler table by the object's phase
+    field; off_80BF4E4 holds exactly two Thumb entry points, sub_80BF4EC+1 and sub_80BF548+1, for phases 0 and 1;
+    mov lr, pc; bx r1 plus pop {pc} makes each handler run and return straight back to this function's caller
   refs:
   - bn6f/asm/asm31.s:16073
   reproduce: python3 tools/asmcat.py 0x080BF4D0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectRunPhaseHandler
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 31 32; scn_w4b_r9_c111 1 2 31 32
   predictions:
   - when: '1'
@@ -53,8 +51,8 @@ evidence:
     round: 2
 open_questions:
 - No callers known, so which object type and when it runs are unconfirmed
-- sub_80BF4EC and sub_80BF548 are unnamed, so what phase 0 vs phase 1 actually do (e.g. init vs per-frame
-  logic) is unknown
+- sub_80BF4EC and sub_80BF548 are unnamed, so what phase 0 vs phase 1 actually do (e.g. init vs per-frame logic)
+  is unknown
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -67,10 +65,13 @@ changes:
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the battle object''s current-phase handler (phase 0 or 1) for the object at
-    r5'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the battle object''s current-phase handler (phase 0 or 1) for the object at r5'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF4D0

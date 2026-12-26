@@ -2,14 +2,12 @@ name: t3_0x91_80D7278
 address: '0x080D7278'
 kind: function
 status: confirmed
-summary: 'Per-frame handler of a battle object that is destroyed when hit: CurState 0 initializes its
-  sprite and collision and goes on into the destroy-on-hit update in the same call, CurState 4 runs that
-  update and CurState 8 destroys it. Every call then updates the sprite with the time-stop-aware sprite
-  routine.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
-  object that reacts to hits. It runs a main routine, a destroy-on-hit update or destruction, based on
-  the current state, then advances the sprite. Unlike the other two, the sprite stops while a time stop
-  is active.
+summary: 'Per-frame handler of a battle object that is destroyed when hit: CurState 0 initializes its sprite and
+  collision and goes on into the destroy-on-hit update in the same call, CurState 4 runs that update and CurState
+  8 destroys it. Every call then updates the sprite with the time-stop-aware sprite routine.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle object
+  that reacts to hits. It runs a main routine, a destroy-on-hit update or destruction, based on the current state,
+  then advances the sprite. Unlike the other two, the sprite stops while a time stop is active.
 
   '
 evidence:
@@ -19,35 +17,31 @@ evidence:
     and object_genericDestroy. The sprite step is object_updateSpriteTimestop instead of the paused variant.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: object_updateDestroyOnHit spawns a hit effect, plays a sound and clears the object on a hit,
-    so state 1 is a hit-triggered removal path. object_updateSpriteTimestop skips animation while a time
-    stop is active, so this object freezes under time stop, unlike the other two.
+  detail: object_updateDestroyOnHit spawns a hit effect, plays a sound and clears the object on a hit, so state
+    1 is a hit-triggered removal path. object_updateSpriteTimestop skips animation while a time stop is active,
+    so this object freezes under time stop, unlike the other two.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It shares the caller scene_perFrame_paletteGroupRecordInit_8003E98 with the other two handlers,
-    which suggests it is part of the same per-frame object loop. The caller description does not directly
-    confirm this.
+  detail: It shares the caller scene_perFrame_paletteGroupRecordInit_8003E98 with the other two handlers, which
+    suggests it is part of the same per-frame object loop. The caller description does not directly confirm this.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x91_80D7278' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x91_80D7278
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 19 284 338
   predictions:
   - when: BattleObject(r5).CurState == 4
-    then: calls(object_updateDestroyOnHit) == 1 and calls(battle_initForwardSpriteAndCollision_80D729C)
-      == 0
+    then: calls(object_updateDestroyOnHit) == 1 and calls(battle_initForwardSpriteAndCollision_80D729C) == 0
     round: 2
   - when: BattleObject(r5).CurState == 0
-    then: calls(battle_initForwardSpriteAndCollision_80D729C) == 1 and calls(object_updateDestroyOnHit)
-      == 1
+    then: calls(battle_initForwardSpriteAndCollision_80D729C) == 1 and calls(object_updateDestroyOnHit) == 1
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_genericDestroy) == 1 and calls(object_updateDestroyOnHit) == 0 and calls(object_freeMemory)
@@ -67,9 +61,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state handler for a battle object that reacts to hits. It runs a main routine,
-    a destroy-on-hit update or destruction, based on the current state, then advances the sprite. Unlike
-    the other two, the sprite stops while a time stop is active.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state handler for a battle object that reacts to hits. It runs a main routine, a destroy-on-hit
+    update or destruction, based on the current state, then advances the sprite. Unlike the other two, the sprite
+    stops while a time stop is active.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

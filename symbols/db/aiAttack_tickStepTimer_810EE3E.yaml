@@ -2,49 +2,47 @@ name: aiAttack_tickStepTimer_810EE3E
 address: '0x0810EE3E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickStepTimer_810EE3E. Counts down an AI attack''s step timer; when
-  it goes below zero, spends one repeat from AttackBoost2 and sends the attack back to step 4. When no
-  repeats are left, it instead sets the animation to SubStepIndex * 4 and ends the attack state.'
+summary: 'Proposed name: aiAttack_tickStepTimer_810EE3E. Counts down an AI attack''s step timer; when it goes below
+  zero, spends one repeat from AttackBoost2 and sends the attack back to step 4. When no repeats are left, it instead
+  sets the animation to SubStepIndex * 4 and ends the attack state.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickStepTimer_810EE3E.
-  Counts down an AI attack step timer, spends one attack boost when it runs out, and ends the attack state
-  once no boosts are left.
+  Counts down an AI attack step timer, spends one attack boost when it runs out, and ends the attack state once
+  no boosts are left.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm32.c
   reproduce: git log -1 --format=%h -S'Next sub_810EE3E(' -- cport/src/game
   result: 21a582d5
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiAttackDispatch_810ED70 jumps through a table that includes sub_810EE3E, indexed by
-    the AI attack vars, so this is one of the per-step attack handlers of that dispatcher.
+  detail: battle_aiAttackDispatch_810ED70 jumps through a table that includes sub_810EE3E, indexed by the AI attack
+    vars, so this is one of the per-step attack handlers of that dispatcher.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EE3E|aiAttack_tickStepTimer_810EE3E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EE3E|aiAttack_tickStepTimer_810EE3E' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements oAIAttackVars_StepTimer and returns while it is still positive. At zero it decrements
-    AttackBoost2. If boosts remain, it sets HitElement to 4. Otherwise it sets CurAnim from SubStepIndex
-    and calls object_exitAttackState_801171C.
+  detail: It decrements oAIAttackVars_StepTimer and returns while it is still positive. At zero it decrements AttackBoost2.
+    If boosts remain, it sets HitElement to 4. Otherwise it sets CurAnim from SubStepIndex and calls object_exitAttackState_801171C.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickStepTimer_810EE3E
-  result: 5 predictions held on every call that met their condition (16 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 15 45; beastsp_r2a 1 15; beastsp_r2b 1 2 21 36 51; beastsp_r6 1 2 15 30 60 135
   predictions:
   - when: AIAttackVars(r7).StepTimer >= 1
@@ -80,10 +78,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickStepTimer_810EE3E. Counts down an AI attack step timer, spends
-    one attack boost when it runs out, and ends the attack state once no boosts are left.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickStepTimer_810EE3E. Counts down an AI attack step timer, spends one attack boost
+    when it runs out, and ends the attack state once no boosts are left.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810EE3E

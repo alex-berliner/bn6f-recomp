@@ -2,53 +2,51 @@ name: ai_attackStepMeleeWindup
 address: '0x080FC26A'
 kind: function
 status: confirmed
-summary: 'AI melee attack wind-up step: its first call starts the attack animation, sound and counter
-  window and sets a 30-frame timer, and later calls count the timer down. When the timer reaches 20 it
-  places the attack''s hit area on the panel in front and spawns an effect there.'
-interface: (r5 = battle object, r7 = AI attack vars) -> r0 = clobbered; updates oAIAttackVars_AttackElement,
-  CurAnim, StepTimer, HitElement
-details: 'A per-frame AI attack state machine keyed off oAIAttackVars_AttackElement: on entry (element
-  0) it sets element 4, switches the object to animation 5, plays sound 0xB0, calls sub_80FCF90 with oAIAttackVars_ScratchVar,
-  sets object counter time to 12, and loads StepTimer with 0x1E. While the timer runs it decrements StepTimer;
-  when it reaches 0x14 it calls sub_80FCE40(x+frontDir, y, 6) to register the attack on the panel directly
-  in front of the object, then calls object_getFrontDirection/object_getFlip and object_getCoordinatesForPanels
-  to spawn effect object 0x25 (+0x100*flip) at that panel''s pixel position. When the timer hits 0 it
-  writes 0x14 into oAIAttackVars_HitElement and returns, leaving the attack armed for the damage-resolution
-  path.
+summary: 'AI melee attack wind-up step: its first call starts the attack animation, sound and counter window and
+  sets a 30-frame timer, and later calls count the timer down. When the timer reaches 20 it places the attack''s
+  hit area on the panel in front and spawns an effect there.'
+interface: (r5 = battle object, r7 = AI attack vars) -> r0 = clobbered; updates oAIAttackVars_AttackElement, CurAnim,
+  StepTimer, HitElement
+details: 'A per-frame AI attack state machine keyed off oAIAttackVars_AttackElement: on entry (element 0) it sets
+  element 4, switches the object to animation 5, plays sound 0xB0, calls sub_80FCF90 with oAIAttackVars_ScratchVar,
+  sets object counter time to 12, and loads StepTimer with 0x1E. While the timer runs it decrements StepTimer; when
+  it reaches 0x14 it calls sub_80FCE40(x+frontDir, y, 6) to register the attack on the panel directly in front of
+  the object, then calls object_getFrontDirection/object_getFlip and object_getCoordinatesForPanels to spawn effect
+  object 0x25 (+0x100*flip) at that panel''s pixel position. When the timer hits 0 it writes 0x14 into oAIAttackVars_HitElement
+  and returns, leaving the attack armed for the damage-resolution path.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack step handler: winds up for 30
-  frames, marks the panel in front as the hit area at frame 20, spawns its effect sprite, and resolves
-  the attack when the timer expires.
+  The summary before the check on recorded calls (2026-12-25): AI attack step handler: winds up for 30 frames, marks
+  the panel in front as the hit area at frame 20, spawns its effect sprite, and resolves the attack when the timer
+  expires.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards a first-entry init block setting
-    element 4, anim 5, timer 0x1E; PlaySoundEffect(0xb0) and object_setCounterTime(0xc) in the init block;
-    at timer==0x14: object_getFrontDirection + PanelX/PanelY feed sub_80FCE40(x+dir, y, 6); object_getFlip<<8
-    + 0x25 passed as effect kind to spawn_t1_0x0_EffectObject at the front panel''s screen coords; timer
-    0 path stores 0x14 to oAIAttackVars_HitElement and returns without further work'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards a first-entry init block setting element 4,
+    anim 5, timer 0x1E; PlaySoundEffect(0xb0) and object_setCounterTime(0xc) in the init block; at timer==0x14:
+    object_getFrontDirection + PanelX/PanelY feed sub_80FCE40(x+dir, y, 6); object_getFlip<<8 + 0x25 passed as effect
+    kind to spawn_t1_0x0_EffectObject at the front panel''s screen coords; timer 0 path stores 0x14 to oAIAttackVars_HitElement
+    and returns without further work'
   refs:
   - bn6f/asm/asm31.s:144347
   - 0x080005CC PlaySoundEffect
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x0800E456 object_getFlip
   reproduce: python3 tools/asmcat.py 0x080FC26A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepMeleeWindup
-  result: 6 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1 11; scn_pa_r9_2 31; scn_w4b_r9_c111 1 2 11 31; scn_w4b_r9_c121 1 2 11 31; scn_w4b_r9_c122
     1 2 11; scn_w4b_r9_tier 1 2 11 31
   predictions:
@@ -60,13 +58,13 @@ evidence:
       == 30
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(battle_spawnTempAttackB11) == 1 and arg(battle_spawnTempAttackB11, 0) == u32(r7 + 0x30)
-      and any_arg(PlaySoundEffect, 0, 0xB0) and arg(object_setCounterTime, 0) == 0xC
+    then: calls(battle_spawnTempAttackB11) == 1 and arg(battle_spawnTempAttackB11, 0) == u32(r7 + 0x30) and any_arg(PlaySoundEffect,
+      0, 0xB0) and arg(object_setCounterTime, 0) == 0xC
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 21
     then: calls(ai_spawnAttackCollision) == 1 and (arg(ai_spawnAttackCollision, 0) & 0xFF) == ((BattleObject(r5).PanelX
-      + signed(result(object_getFrontDirection, 0), 32)) & 0xFF) and (arg(ai_spawnAttackCollision, 1)
-      & 0xFF) == BattleObject(r5).PanelY and arg(ai_spawnAttackCollision, 2) == 6
+      + signed(result(object_getFrontDirection, 0), 32)) & 0xFF) and (arg(ai_spawnAttackCollision, 1) & 0xFF) ==
+      BattleObject(r5).PanelY and arg(ai_spawnAttackCollision, 2) == 6
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer != 21
     then: calls(ai_spawnAttackCollision) == 0 and calls(spawn_t1_0x0_EffectObject) == 0
@@ -82,9 +80,9 @@ open_questions:
 - what sub_80FCE40 (panel + 6) and sub_80FCF90(ScratchVar) do exactly
 - which enemy/attack this handler belongs to and what element 4 / HitElement 0x14 map to
 - what sound 0xB0 and effect 0x25 are named as
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''At
-  frame 20 spawns'': the timer counts down from 30 and the spawn happens when it reads 20 (20 frames remaining),
-  which is 10 frames after setup, not at elapsed frame 20.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''At frame 20 spawns'':
+  the timer counts down from 30 and the spawn happens when it reads 20 (20 frames remaining), which is 10 frames
+  after setup, not at elapsed frame 20.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -97,10 +95,14 @@ changes:
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step handler: winds up for 30 frames, marks the panel in front as the hit area
-    at frame 20, spawns its effect sprite, and resolves the attack when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step handler: winds up for 30 frames, marks the panel in front as the hit area at frame 20, spawns
+    its effect sprite, and resolves the attack when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC26A

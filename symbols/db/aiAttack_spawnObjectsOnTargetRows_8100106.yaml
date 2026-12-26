@@ -2,58 +2,55 @@ name: aiAttack_spawnObjectsOnTargetRows_8100106
 address: '0x08100106'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnObjectsOnTargetRows_8100106. Attack step that covers rows 1 and
-  3 of the target column: for each row it checks the panel with object_checkPanelParameters (required
-  flags 0x10, forbidden flags 0x0F880080) and calls battle_spawnObject6dOnPanel for the panel with the
-  attack''s element flags, variant, damage and target object.'
+summary: 'Proposed name: aiAttack_spawnObjectsOnTargetRows_8100106. Attack step that covers rows 1 and 3 of the
+  target column: for each row it checks the panel with object_checkPanelParameters (required flags 0x10, forbidden
+  flags 0x0F880080) and calls battle_spawnObject6dOnPanel for the panel with the attack''s element flags, variant,
+  damage and target object.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnObjectsOnTargetRows_8100106.
-  Loops over target rows 1 and 3. For each row it calls object_checkPanelParameters at the target panel
-  X and that row, and when the check passes it calls battle_spawnObject6dOnPanel with the attack parameters.
+  Loops over target rows 1 and 3. For each row it calls object_checkPanelParameters at the target panel X and that
+  row, and when the check passes it calls battle_spawnObject6dOnPanel with the attack parameters.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: calls the spawn only where
-  the check passes (a failing check was never seen).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: calls the spawn only where the check
+  passes (a failing check was never seen).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FFEC0 calls this function on its first step to spawn the attack, so it is part of the
-    attack spawn sequence.
+  detail: sub_80FFEC0 calls this function on its first step to spawn the attack, so it is part of the attack spawn
+    sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100106|aiAttack_spawnObjectsOnTargetRows_8100106'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop steps r6 from 1 to 3 in steps of 2. For each row it calls object_checkPanelParameters
-    on the target column and, if the check passes, calls battle_spawnObject6dOnPanel with the attack's
-    element, damage, and target object fields.
+  detail: The loop steps r6 from 1 to 3 in steps of 2. For each row it calls object_checkPanelParameters on the
+    target column and, if the check passes, calls battle_spawnObject6dOnPanel with the attack's element, damage,
+    and target object fields.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The loop counter r6 starts at 1 and increases by 2 while it is at most 3, so it visits rows
-    1 and 3 only.
+  detail: The loop counter r6 starts at 1 and increases by 2 while it is at most 3, so it visits rows 1 and 3 only.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100106' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Each iteration loads TargetPanelX into r0, the row into r1, and the mask pair from dword_810013C
-    and dword_8100140 into r2 and r3, then calls object_checkPanelParameters. The beq skips the spawn
-    when the check returns 0.
+  detail: Each iteration loads TargetPanelX into r0, the row into r1, and the mask pair from dword_810013C and dword_8100140
+    into r2 and r3, then calls object_checkPanelParameters. The beq skips the spawn when the check returns 0.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the check passes, the spawn call takes InitFlag, AiDifficultyTier, Damage and TargetObjectPtr
-    from the AI attack variables. The push and pop of r6 and r7 around it keep the loop counter and the
-    saved pointer intact.
+  detail: When the check passes, the spawn call takes InitFlag, AiDifficultyTier, Damage and TargetObjectPtr from
+    the AI attack variables. The push and pop of r6 and r7 around it keep the loop counter and the saved pointer
+    intact.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnObjectsOnTargetRows_8100106
-  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r3 1 2; beastsp_r4 1
   predictions:
   - when: '1'
@@ -78,16 +75,14 @@ evidence:
       4) == AIAttackVars(r7).AttackVariant
     round: 2
   - when: calls(battle_spawnObject6dOnPanel) >= 1
-    then: arg(battle_spawnObject6dOnPanel, 6) == u32(r7 + 8) and arg(battle_spawnObject6dOnPanel, 7) ==
-      AIAttackVars(r7).TargetObjectPtr
+    then: arg(battle_spawnObject6dOnPanel, 6) == u32(r7 + 8) and arg(battle_spawnObject6dOnPanel, 7) == AIAttackVars(r7).TargetObjectPtr
     round: 2
 open_questions:
 - The meaning of the panel flag masks used by object_checkPanelParameters is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''calls
-  battle_spawnObject6dOnPanel ..., the first time for row 1'': each spawn happens only if object_checkPanelParameters
-  returns nonzero for that row (beq skips it). If row 1 fails, the first spawn is for row 3, and there
-  may be none'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''calls battle_spawnObject6dOnPanel
+  ..., the first time for row 1'': each spawn happens only if object_checkPanelParameters returns nonzero for that
+  row (beq skips it). If row 1 fails, the first spawn is for row 3, and there may be none'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -108,11 +103,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnObjectsOnTargetRows_8100106. Loops over target rows 1 and
-    3. For each row it calls object_checkPanelParameters at the target panel X and that row, and when
-    the check passes it calls battle_spawnObject6dOnPanel with the attack parameters.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnObjectsOnTargetRows_8100106. Loops over target rows 1 and 3. For each row
+    it calls object_checkPanelParameters at the target panel X and that row, and when the check passes it calls
+    battle_spawnObject6dOnPanel with the attack parameters.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100106

@@ -1,0 +1,131 @@
+name: submenu_linkCheckFedbFedcRecords_812E280
+address: '0x0812E280'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_linkCheckFedbFedcRecords_812E280. Link submenu step: runs the link mode
+  handler and checks two link records; if both hold 0xFEDB and e_compareLinkStates returns 4 it sets r5+2=0x18,
+  otherwise a 0xFEDC in the selected record can start a screen fade and rebuild the submenu (r5+3=4).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E280 sits at 0x0812E280 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E280::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812E264 /  / thumb_local_start / sub_812E280::
+    / push {r4-r7,lr} / mov r0, #0x13'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812E278, dword_812E36C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E280' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Result 4 from link_dispatchModeHandler_803EAE4 calls sub_812ED58 and result 1 returns. With
+    bit 0x10 clear, r5+0x26 and r5+0x2a are copied to +8 and +0xa of the camera_copyLinkStateToEnd result.
+    Bit 8 set returns. The loop requires, for both records from sub_81323B0, word +4 equal to link state
+    +0x1c and halfword +2 equal to link state +0xa. A return of 0xFFFFFFFF exits. sub_803DD60 nonzero
+    selects the second record for the 0xFEDC test. The success path calls SetScreenFade(8,0x10), stores
+    4 at r5+3, calls sub_812EE78 with 0 and 1, then the battle reset, submenu and background tile routines.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: mov r0,#0x13; strb r0,[r5,#0x10]; bl link_dispatchModeHandler_803EAE4; cmp r0,#4 goes to bl
+    sub_812ED58; cmp r0,#1 returns. If bit 0x10 of the result is clear, r5+0x26 and r5+0x2a are copied
+    to +8 and +0xa of the camera_copyLinkStateToEnd result. sub_81323B0 returns the record pointer (-1
+    exits). For both records, +4 must equal link state +0x1c and +2 must equal link state +0xa. loc_812E342
+    calls e_compareLinkStates and writes r5+2, +0x14 and +0x28. loc_812E2FC adds 0x10 to the pointer if
+    sub_803DD60 is nonzero, compares +0xa with 0xFEDC, then calls SetScreenFade(8,0x10), sets r5+3=4,
+    calls sub_812EE78 twice and the submenu routines.
+  refs:
+  - cport/src/game/dat34.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: After loc_812E2A8 the loop compares word +4 with [r6+0x1c] and halfword +2 with [r6+0xa] for
+    r4 and r4+0x10, and any mismatch or a 0xFFFFFFFF pointer returns. loc_812E342 is reached only when
+    both records have 0xFEDB at +0xA. r0 is then r4+0x10, and a result of 4 from e_compareLinkStates writes
+    r5+2, r5+0x14 and r5+0x28. loc_812E2FC adds 0x10 to r4 if link_checkModeByteOrStateBits_803DD60 is
+    non-zero, then tests +0xA for 0xFEDC before SetScreenFade(8, 0x10), strb 4 to r5+3 and the redraw
+    calls.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It writes 0x13 to r5+0x10 and calls the link handler. Result 4 calls submenu_setState1cAndRunScript_812ED58
+    and result 1 returns. With bit 0x10 clear it copies r5+0x26 and r5+0x2A to +8 and +0xA of the camera_copyLinkStateToEnd
+    pointer, and bit 8 ends the step.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E280' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Both 0x10-byte records must match the link state at +4 and +2. If both have 0xFEDB at +0xA and
+    the compare returns 4, it sets r5+2=0x18, r5+0x14=0 and r5+0x28=0x78.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: If the two are not both 0xFEDB, it picks a record by link_checkModeByteOrStateBits_803DD60 and
+    tests it for 0xFEDC. When the fade check also passes, it calls SetScreenFade, sets r5+3=4 and rebuilds
+    the submenu entries and graphics.
+  refs:
+  - cport/src/game/dat34.c
+open_questions:
+- What the record values 0xFEDB and 0xFEDC stand for, and what handler results 1, 4 and bits 8 and 0x10
+  mean.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_812E280 -> submenu_linkCheckFedbFedcRecords_812E280
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Offset 0 handler: sets r5+0x10 to 0x13 and
+  checks the link result and two 0x10-byte records; if both +0xa are 0xFEDB and e_compareLinkStates returns
+  4, sets r5+2=0x18, r5+0x14=0, r5+0x28=0x78; else, on 0xFEDC in the selected record and passing the fade
+  check, starts a screen fade, sets r5+3=4 and rebuilds submenu records and graphics.
+
+  Earlier reading by a model, judged not quite right: Sets r5+0x10 to 0x13 and polls the link mode handler
+  (4 calls sub_812ED58, 1 returns); otherwise, unless result bit 8 is set, checks two 0x10-byte records
+  against the link state: if both have 0xFEDB at +0xa and e_compareLinkStates returns 4, sets r5+2=0x18,
+  r5+0x14=0, r5+0x28=0x78; else, if the selected record has 0xFEDC there and the fade check passes, starts
+  a screen fade, sets r5+3=4 and rebuilds submenu entries and graphics.'
+previous_names:
+- sub_812E280

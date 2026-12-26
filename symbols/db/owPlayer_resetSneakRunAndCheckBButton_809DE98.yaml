@@ -4,32 +4,30 @@ kind: function
 previous_names:
 - sub_809DE98
 status: confirmed
-summary: 'Overworld player helper for SlipRun (sneak run) state: while event flag 0x1716 is clear, it
-  clears three event flags, including 0x173E and 0x173F. While 0x1716 is set, it clears only flag 0x173F,
-  and only when the B button is not held.'
+summary: 'Overworld player helper for SlipRun (sneak run) state: while event flag 0x1716 is clear, it clears three
+  event flags, including 0x173E and 0x173F. While 0x1716 is set, it clears only flag 0x173F, and only when the B
+  button is not held.'
 interface: '() -> ; side effects: clears story/event flags via ClearEventFlagFromImmediate'
-details: "Pushes {lr} only. Tests EVENT_1716 with TestEventFlagFromImmediate; if zero (guard\n  story\
-  \ flag NOT set), clears three flags: EVENT_IN_SLIPRUN_STATE, EVENT_173E,\n  EVENT_173F, then returns.\
-  \ If EVENT_1716 is set, falls through to read the\n  Toolkit (r10) -> oToolkit_JoypadPtr -> oJoypad_Held\
-  \ (u16) and test JOYPAD_B. If\n  B is held, returns immediately; otherwise clears EVENT_173F and returns.\n\
-  \  Net effect: when not in the guarded \"slip run\" cutscene path, always wipe the\n  slip-run state;\
-  \ when in that path, only wipe EVENT_173F unless the player is\n  holding B (which presumably cancels\
-  \ the slip run early).\n  Captured-call exit r0=0x80 across all 40 frames is the return address upper\n\
-  \  byte being observed after restoring pc; the function itself writes no caller-\n  visible r0 (contract\
-  \ out=[]).\n\nThe summary before the check on recorded calls (2026-12-25): Overworld player helper that\
-  \ clears SlipRun/related story flags when a guard story flag is set, otherwise only clears the SlipRun\
-  \ cancel flag unless B is held\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
-  \ that the third flag cleared is the in-SlipRun event flag.\n"
+details: "Pushes {lr} only. Tests EVENT_1716 with TestEventFlagFromImmediate; if zero (guard\n  story flag NOT set),\
+  \ clears three flags: EVENT_IN_SLIPRUN_STATE, EVENT_173E,\n  EVENT_173F, then returns. If EVENT_1716 is set, falls\
+  \ through to read the\n  Toolkit (r10) -> oToolkit_JoypadPtr -> oJoypad_Held (u16) and test JOYPAD_B. If\n  B\
+  \ is held, returns immediately; otherwise clears EVENT_173F and returns.\n  Net effect: when not in the guarded\
+  \ \"slip run\" cutscene path, always wipe the\n  slip-run state; when in that path, only wipe EVENT_173F unless\
+  \ the player is\n  holding B (which presumably cancels the slip run early).\n  Captured-call exit r0=0x80 across\
+  \ all 40 frames is the return address upper\n  byte being observed after restoring pc; the function itself writes\
+  \ no caller-\n  visible r0 (contract out=[]).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Overworld player helper that clears SlipRun/related story flags when a guard story flag is set, otherwise only\
+  \ clears the SlipRun cancel flag unless B is held\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: that the third flag cleared is the in-SlipRun event flag.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- asm line `movflag EVENT_1716` / `bl TestEventFlagFromImmediate` / `bne loc_809DEBE` (the
-    only event test) drives the branch. - asm lines `ClearEventFlagFromImmediate` called for EVENT_IN_SLIPRUN_STATE,
-    EVENT_173E, EVENT_173F in the not-set path; only EVENT_173F in the set path. - asm `mov r0, r10` ;
-    `ldr r0, [r0,#oToolkit_JoypadPtr]` ; `ldrh r0, [r0,#oJoypad_Held]` ; `mov r1, #JOYPAD_B` ; `tst r0,
-    r1` ; `bne locret_809DED2` reads held B and bails out. - callee summaries match: ClearEventFlagFromImmediate
-    "Clear one event flag", TestEventFlagFromImmediate "Test one event flag". - contract in=[''r10'',''lr'']
-    confirms only the toolkit pointer is needed.'
+  detail: '- asm line `movflag EVENT_1716` / `bl TestEventFlagFromImmediate` / `bne loc_809DEBE` (the only event
+    test) drives the branch. - asm lines `ClearEventFlagFromImmediate` called for EVENT_IN_SLIPRUN_STATE, EVENT_173E,
+    EVENT_173F in the not-set path; only EVENT_173F in the set path. - asm `mov r0, r10` ; `ldr r0, [r0,#oToolkit_JoypadPtr]`
+    ; `ldrh r0, [r0,#oJoypad_Held]` ; `mov r1, #JOYPAD_B` ; `tst r0, r1` ; `bne locret_809DED2` reads held B and
+    bails out. - callee summaries match: ClearEventFlagFromImmediate "Clear one event flag", TestEventFlagFromImmediate
+    "Test one event flag". - contract in=[''r10'',''lr''] confirms only the toolkit pointer is needed.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0809DE98
@@ -38,36 +36,35 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^0809de98 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_resetSneakRunAndCheckBButton_809DE98
-  result: 5 predictions held on every call that met their condition (14 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 21040 21154; beastsp_r6 1954 2017; beastsp_r8 4118 4119; scn_r4_boss1 1 14; scn_r4_boss4
-    1 8; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  result: 5 predictions held on every call that met their condition (14 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 21040 21154; beastsp_r6 1954 2017; beastsp_r8 4118 4119; scn_r4_boss1 1 14; scn_r4_boss4 1
+    8; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: not event_flag(0x1716)
     then: calls(ClearEventFlagFromImmediate) == 3
     round: 2
   - when: not event_flag(0x1716)
-    then: any_arg(ClearEventFlagFromImmediate, 1, 0x3E) and any_arg(ClearEventFlagFromImmediate, 1, 0x3F)
-      and arg(ClearEventFlagFromImmediate, 0) == 0x17
+    then: any_arg(ClearEventFlagFromImmediate, 1, 0x3E) and any_arg(ClearEventFlagFromImmediate, 1, 0x3F) and arg(ClearEventFlagFromImmediate,
+      0) == 0x17
     round: 2
   - when: event_flag(0x1716) and (Joypad.Held & 2) == 0
-    then: calls(ClearEventFlagFromImmediate) == 1 and arg(ClearEventFlagFromImmediate, 0) == 0x17 and
-      arg(ClearEventFlagFromImmediate, 1) == 0x3F
+    then: calls(ClearEventFlagFromImmediate) == 1 and arg(ClearEventFlagFromImmediate, 0) == 0x17 and arg(ClearEventFlagFromImmediate,
+      1) == 0x3F
     round: 2
   - when: event_flag(0x1716) and (Joypad.Held & 2) != 0
     then: calls(ClearEventFlagFromImmediate) == 0 and stores() == 0
@@ -76,8 +73,8 @@ evidence:
     then: arg(TestEventFlagFromImmediate, 0) == 0x17 and arg(TestEventFlagFromImmediate, 1) == 0x16
     round: 2
 open_questions:
-- Exact meaning of EVENT_1716 / EVENT_173E / EVENT_173F / EVENT_IN_SLIPRUN_STATE — only their names from
-  constants, not their story meaning. Settled by flag-doc tables or by chasing the callers' call sites.
+- Exact meaning of EVENT_1716 / EVENT_173E / EVENT_173F / EVENT_IN_SLIPRUN_STATE — only their names from constants,
+  not their story meaning. Settled by flag-doc tables or by chasing the callers' call sites.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -90,8 +87,12 @@ changes:
   where: bn6f 57429803
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Overworld player helper that clears SlipRun/related story flags when a guard story flag
-    is set, otherwise only clears the SlipRun cancel flag unless B is held'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Overworld player helper that clears SlipRun/related story flags when a guard story flag is set, otherwise
+    only clears the SlipRun cancel flag unless B is held'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

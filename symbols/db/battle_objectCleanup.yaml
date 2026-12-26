@@ -2,39 +2,37 @@ name: battle_objectCleanup
 address: '0x080E1352'
 kind: function
 status: confirmed
-summary: 'Tears down a battle object''s transient state before removal: it clears flag bit 0x2 of the
-  object, calls SetAIDataUnk0x48Flag, and then runs further cleanup steps unless their bit in the r1 mask
-  is set, including those for the subordinate object, the alliance effect and the subordinate AI object.'
+summary: 'Tears down a battle object''s transient state before removal: it clears flag bit 0x2 of the object, calls
+  SetAIDataUnk0x48Flag, and then runs further cleanup steps unless their bit in the r1 mask is set, including those
+  for the subordinate object, the alliance effect and the subordinate AI object.'
 interface: (r0 = battle object, r1 = option bitmask) -> r0 = destroyed; flags clobbered
-details: 'r1 is a bitmask of independent cleanup steps (tested by successive lsr/bcs pairs). Unconditionally
-  it clears bit 0x2 of the object header flags and calls SetAIDataUnk0x48Flag with value 0 (clearing a
-  flag in AIData+0x48). Bit 0: recursively clean the AIData SubordinateObjectPtr via sub_80E0DCA. Bit
-  1: clear bit 0x2 of the flags of CollisionData_LastHitObjectPtr; bit 2: same for the object pointer
-  at CollisionData+0x4C, so hitters stop tracking this object. Bit 3: if battle_networkInvert(Alliance)
-  != 1 (i.e. not the inverted side), dispatch_801DACC(2) — likely a vanish/delete effect for the player''s
-  side. Bit 4: clear field 0x64 of the SubordinateAIObjectPtr (sub_80E0F22); bit 5: if AIData AIScriptOffset
-  is nonzero, run sub_80C4C46. This matches the caller sub_80C0EE2, a one-shot sub-state that waits 4
-  frames, performs this teardown, then triggers a NameID-tied effect and queues its own destruction.
+details: 'r1 is a bitmask of independent cleanup steps (tested by successive lsr/bcs pairs). Unconditionally it
+  clears bit 0x2 of the object header flags and calls SetAIDataUnk0x48Flag with value 0 (clearing a flag in AIData+0x48).
+  Bit 0: recursively clean the AIData SubordinateObjectPtr via sub_80E0DCA. Bit 1: clear bit 0x2 of the flags of
+  CollisionData_LastHitObjectPtr; bit 2: same for the object pointer at CollisionData+0x4C, so hitters stop tracking
+  this object. Bit 3: if battle_networkInvert(Alliance) != 1 (i.e. not the inverted side), dispatch_801DACC(2) —
+  likely a vanish/delete effect for the player''s side. Bit 4: clear field 0x64 of the SubordinateAIObjectPtr (sub_80E0F22);
+  bit 5: if AIData AIScriptOffset is nonzero, run sub_80C4C46. This matches the caller sub_80C0EE2, a one-shot sub-state
+  that waits 4 frames, performs this teardown, then triggers a NameID-tied effect and queues its own destruction.
 
 
-  The summary before the check on recorded calls (2026-12-25): Tears down a battle object''s transient
-  state before removal: unconditionally clears flag bit 0x2, then per-bit (0=skip) optionally resets subordinate
-  object, hit-source flags, alliance effect, subordinate AI field, and AI script; no return value.
+  The summary before the check on recorded calls (2026-12-25): Tears down a battle object''s transient state before
+  removal: unconditionally clears flag bit 0x2, then per-bit (0=skip) optionally resets subordinate object, hit-source
+  flags, alliance effect, subordinate AI field, and AI script; no return value.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: cleanup of the two linked
-  collision-data objects; cleanup of the AI script (the helper was never entered).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: cleanup of the two linked collision-data
+  objects; cleanup of the AI script (the helper was never entered).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_80E1352 head: bic r2,#2 on oObjectHeader_Flags then SetAIDataUnk0x48Flag(0) clears the
-    object''s own transient flags; lsr r6/bcs chain tests six independent option bits, each gating one
-    teardown action; bits 1-2 clear bit 0x2 of LastHitObjectPtr and CollisionData+0x4C object flags, unlinking
-    hitters; bit 3: battle_networkInvert(Alliance)!=1 gates dispatch_801DACC(2), a side-dependent effect
-    call; caller sub_80C0EE2''s summary (one-shot setup/teardown before effect + self-destruct) matches
-    this teardown role'
+  detail: 'sub_80E1352 head: bic r2,#2 on oObjectHeader_Flags then SetAIDataUnk0x48Flag(0) clears the object''s
+    own transient flags; lsr r6/bcs chain tests six independent option bits, each gating one teardown action; bits
+    1-2 clear bit 0x2 of LastHitObjectPtr and CollisionData+0x4C object flags, unlinking hitters; bit 3: battle_networkInvert(Alliance)!=1
+    gates dispatch_801DACC(2), a side-dependent effect call; caller sub_80C0EE2''s summary (one-shot setup/teardown
+    before effect + self-destruct) matches this teardown role'
   refs:
   - bn6f/asm/asm31.s:88101
   - 0x080C0EE2 sub_80C0EE2
@@ -44,25 +42,23 @@ evidence:
   - 0x0800A9EC battle_networkInvert
   - 0x080E0F22 sub_80E0F22
   reproduce: python3 tools/asmcat.py 0x080E1352
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The name and per-bit descriptions match the lsr/bcs chain correctly (bit0→sub_80E0DCA, bits1/2→clear
-    flag0x2 on hit-object/CollisionData+0x4C, bit3→dispatch_801DACC(2) when networkInvert≠1, bit4→sub_80E0F22,
-    bit5→sub_80C4C46). However, the proposal claims SetAIDataUnk0x48Flag with value 0 ''clears a flag
-    in AIData+0x48'', but that callee ORs flags in (read-modify-write OR); passing 0 is a no-op. Also,
-    the interface says ''r0 = destroyed'' but the function never sets r0 before pop, so there is no return
-    value. The bitmask is more accurately a ''skip'' mask: a CLEAR bit enables the step, not a set bit.;
-    run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The name
+    and per-bit descriptions match the lsr/bcs chain correctly (bit0→sub_80E0DCA, bits1/2→clear flag0x2 on hit-object/CollisionData+0x4C,
+    bit3→dispatch_801DACC(2) when networkInvert≠1, bit4→sub_80E0F22, bit5→sub_80C4C46). However, the proposal claims
+    SetAIDataUnk0x48Flag with value 0 ''clears a flag in AIData+0x48'', but that callee ORs flags in (read-modify-write
+    OR); passing 0 is a no-op. Also, the interface says ''r0 = destroyed'' but the function never sets r0 before
+    pop, so there is no return value. The bitmask is more accurately a ''skip'' mask: a CLEAR bit enables the step,
+    not a set bit.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by
+    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectCleanup
-  result: 7 predictions held on every call that met their condition (18 different calls from 14 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (18 different calls from 14 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r6 1; scn_c11_1 1 7; scn_c11_5 1; scn_c12_1 9; scn_co_r11_own 1 2; scn_n_r11_ai3
     1; scn_n_r11_ai5 1; scn_n_r11_aie 1; scn_w4b_r9_c111 1 3; scn_w4b_r9_c113 1; scn_w4b_r9_c114 2; scn_w4b_r9_c121
     10 11; scn_w4b_r9_c122 1
@@ -97,12 +93,12 @@ open_questions:
 - What dispatch_801DACC(2) actually triggers (effect id 2 semantics)
 - exact meaning of each option bit as named by original callers
 - what sub_80C4C46 does with the AI script offset
-- 'The name and per-bit descriptions match the lsr/bcs chain correctly (bit0→sub_80E0DCA, bits1/2→clear
-  flag0x2 on hit-object/CollisionData+0x4C, bit3→dispatch_801DACC(2) when networkInvert≠1, bit4→sub_80E0F22,
-  bit5→sub_80C4C46). However, the proposal claims SetAIDataUnk0x48Flag with value 0 ''clears a flag in
-  AIData+0x48'', but that callee ORs flags in (read-modify-write OR); passing 0 is a no-op. Also, the
-  interface says ''r0 = destroyed'' but the function never sets r0 before pop, so there is no return value.
-  The bitmask is more accurately a ''skip'' mask: a CLEAR bit enables the step, not a set bit.'
+- 'The name and per-bit descriptions match the lsr/bcs chain correctly (bit0→sub_80E0DCA, bits1/2→clear flag0x2
+  on hit-object/CollisionData+0x4C, bit3→dispatch_801DACC(2) when networkInvert≠1, bit4→sub_80E0F22, bit5→sub_80C4C46).
+  However, the proposal claims SetAIDataUnk0x48Flag with value 0 ''clears a flag in AIData+0x48'', but that callee
+  ORs flags in (read-modify-write OR); passing 0 is a no-op. Also, the interface says ''r0 = destroyed'' but the
+  function never sets r0 before pop, so there is no return value. The bitmask is more accurately a ''skip'' mask:
+  a CLEAR bit enables the step, not a set bit.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -115,11 +111,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tears down a battle object''s transient state before removal: unconditionally clears
-    flag bit 0x2, then per-bit (0=skip) optionally resets subordinate object, hit-source flags, alliance
-    effect, subordinate AI field, and AI script; no return value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tears down a battle object''s transient state before removal: unconditionally clears flag bit 0x2, then
+    per-bit (0=skip) optionally resets subordinate object, hit-source flags, alliance effect, subordinate AI field,
+    and AI script; no return value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E1352

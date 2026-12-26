@@ -2,53 +2,52 @@ name: aiAttack_pickTargetPanelValue_80F82E2
 address: '0x080F82E2'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_pickTargetPanelValue_80F82E2. Picks the panel column an attack aims
-  at: it returns the column of the target object (TargetObjectPtr in the attack variables) when that target
-  is at least one column ahead of the attacker in its facing direction, changing no memory.'
+summary: 'Proposed name: aiAttack_pickTargetPanelValue_80F82E2. Picks the panel column an attack aims at: it returns
+  the column of the target object (TargetObjectPtr in the attack variables) when that target is at least one column
+  ahead of the attacker in its facing direction, changing no memory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickTargetPanelValue_80F82E2.
-  Works out the target panel value for an enemy attack from the facing direction and the target panel,
-  with a fallback of 6 or 1 by alliance.
+  Works out the target panel value for an enemy attack from the facing direction and the target panel, with a fallback
+  of 6 or 1 by alliance.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Otherwise it returns the far
-  column for the attacker''s side: 6 for alliance 0, else 1; enemy (attack).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Otherwise it returns the far column
+  for the attacker''s side: 6 for alliance 0, else 1; enemy (attack).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F82E2(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, ai_stepChargeAttack, is the enemy AI charge-then-fire state machine, so the
-    returned panel value is the target panel used when the attack fires.
+  detail: Its only caller, ai_stepChargeAttack, is the enemy AI charge-then-fire state machine, so the returned
+    panel value is the target panel used when the attack fires.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F82E2|aiAttack_pickTargetPanelValue_80F82E2'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F82E2|aiAttack_pickTargetPanelValue_80F82E2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the attack target object from AIAttackVars, takes the target panel byte, and combines
-    the battle object's panel X with its facing direction. If the product is not positive it returns the
-    target panel, otherwise 6 for alliance 0 and 1 for others.
+  detail: It reads the attack target object from AIAttackVars, takes the target panel byte, and combines the battle
+    object's panel X with its facing direction. If the product is not positive it returns the target panel, otherwise
+    6 for alliance 0 and 1 for others.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_pickTargetPanelValue_80F82E2
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r6 1 2
   predictions:
   - when: (BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0), 32) - BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX)
@@ -76,10 +75,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickTargetPanelValue_80F82E2. Works out the target panel value
-    for an enemy attack from the facing direction and the target panel, with a fallback of 6 or 1 by alliance.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickTargetPanelValue_80F82E2. Works out the target panel value for an enemy attack
+    from the facing direction and the target panel, with a fallback of 6 or 1 by alliance.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F82E2

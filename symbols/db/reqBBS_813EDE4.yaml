@@ -2,71 +2,67 @@ name: reqBBS_813EDE4
 address: '0x0813EDE4'
 kind: function
 status: confirmed
-summary: 'Draws the animated selector sprite of the BBS list: uploads the current animation frame''s graphic,
-  queues a 16x16 sprite at x 3 on the current row (16 pixels per row from y 0x18), and advances the frame
-  counter at +9.'
-details: 'The summary before the check on recorded calls (2026-12-25): Draws the animated selector sprite
-  for the current BBS list row by uploading a frame graphic and queueing an OAM entry at the cursor row.
+summary: 'Draws the animated selector sprite of the BBS list: uploads the current animation frame''s graphic, queues
+  a 16x16 sprite at x 3 on the current row (16 pixels per row from y 0x18), and advances the frame counter at +9.'
+details: 'The summary before the check on recorded calls (2026-12-25): Draws the animated selector sprite for the
+  current BBS list row by uploading a frame graphic and queueing an OAM entry at the cursor row.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the frame counter wraps to
-  1 at the table''s 0xFF end.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the frame counter wraps to 1 at the
+  table''s 0xFF end.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called from reqBBS_draw_813E188, which is the BBS draw routine, so this runs as part of the
-    screen drawing.
+  detail: Called from reqBBS_draw_813E188, which is the BBS draw routine, so this runs as part of the screen drawing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813EDE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads a frame index from [r5+9], looks it up in a byte table at dword_813EE40+2, and uses the
-    value times 0x80 as the source for QueueEightWordAlignedGFXTransfer. The destination is VRAM at 0x6017F80.
+  detail: Reads a frame index from [r5+9], looks it up in a byte table at dword_813EE40+2, and uses the value times
+    0x80 as the source for QueueEightWordAlignedGFXTransfer. The destination is VRAM at 0x6017F80.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Advances the frame index and wraps it back to 1 when the table reaches 0xFF (loc_813EE18). The
-    table shows a sequence of frames with repeated entries, which looks like an animation cycle.
+  detail: Advances the frame index and wraps it back to 1 when the table reaches 0xFF (loc_813EE18). The table shows
+    a sequence of frames with repeated entries, which looks like an animation cycle.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Builds the OAM position from the cursor at [r5+0x20]: row times 16 plus 0x18. It then calls
-    sprite_queueOamEntryThunk_802FE28 with the fixed attribute word 0xC3FC, so the sprite sits on the
-    selected row.'
+  detail: 'Builds the OAM position from the cursor at [r5+0x20]: row times 16 plus 0x18. It then calls sprite_queueOamEntryThunk_802FE28
+    with the fixed attribute word 0xC3FC, so the sprite sits on the selected row.'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_813EDE4
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 18 35
   predictions:
   - when: '1'
-    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 0) ==
-      0x201AA04 + u8(0x813EE42 + u8(r5 + 9)) * 128
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 0) == 0x201AA04
+      + u8(0x813EE42 + u8(r5 + 9)) * 128
     round: 2
   - when: '1'
-    then: arg(QueueEightWordAlignedGFXTransfer, 1) == 0x6017F80 and arg(QueueEightWordAlignedGFXTransfer,
-      2) == 0x80
+    then: arg(QueueEightWordAlignedGFXTransfer, 1) == 0x6017F80 and arg(QueueEightWordAlignedGFXTransfer, 2) ==
+      0x80
     round: 2
   - when: '1'
-    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0)
-      == (0x40030000 | (u16(r5 + 0x20) * 16 + 0x18))
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0) == (0x40030000
+      | (u16(r5 + 0x20) * 16 + 0x18))
     round: 2
   - when: '1'
-    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xC3FC and arg(sprite_queueOamEntryThunk_802FE28,
-      2) == 0 and arg(sprite_queueOamEntryThunk_802FE28, 3) == 3
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xC3FC and arg(sprite_queueOamEntryThunk_802FE28, 2) == 0
+      and arg(sprite_queueOamEntryThunk_802FE28, 3) == 3
     round: 2
   - when: u8(0x813EE42 + u8(r5 + 9) + 1) != 0xFF
     then: after(u8(r5 + 9)) == u8(r5 + 9) + 1
     round: 2
 open_questions:
-- The exact sprite is not named in the context. The description of it as a selector is inferred from its
-  placement by the cursor row.
+- The exact sprite is not named in the context. The description of it as a selector is inferred from its placement
+  by the cursor row.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,8 +71,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws the animated selector sprite for the current BBS list row by uploading a frame
-    graphic and queueing an OAM entry at the cursor row.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws the animated selector sprite for the current BBS list row by uploading a frame graphic and queueing
+    an OAM entry at the cursor row.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

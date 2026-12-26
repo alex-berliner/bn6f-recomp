@@ -2,50 +2,49 @@ name: ow_placeObjectNextToPlayer_8084214
 address: '0x08084214'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_placeObjectNextToPlayer_8084214. Positions an overworld object at a fixed
-  distance of 200 units (0xC80000 in 16.16) from the player, on the side chosen by its direction byte
-  at offset 5 (0: lower X, 1: lower Y, 2: higher X, otherwise higher Y). The resulting X and Y are stored
-  at offsets 0x18 and 0x1C of the object.'
+summary: 'Proposed name: ow_placeObjectNextToPlayer_8084214. Positions an overworld object at a fixed distance of
+  200 units (0xC80000 in 16.16) from the player, on the side chosen by its direction byte at offset 5 (0: lower
+  X, 1: lower Y, 2: higher X, otherwise higher Y). The resulting X and Y are stored at offsets 0x18 and 0x1C of
+  the object.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_placeObjectNextToPlayer_8084214.
-  Places an overworld object one step away from the player, on the side set by its direction byte, and
-  stores the result in its X and Y fields.
+  Places an overworld object one step away from the player, on the side set by its direction byte, and stores the
+  result in its X and Y fields.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8084214(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls ReadOWPlayerObjectCoords to get the player position, then picks one of four
-    directions from the byte at object+5 and adds or subtracts 0xC8 in 16.16 fixed point. It stores the
-    results at object+0x18 and object+0x1C.
+  detail: The function calls ReadOWPlayerObjectCoords to get the player position, then picks one of four directions
+    from the byte at object+5 and adds or subtracts 0xC8 in 16.16 fixed point. It stores the results at object+0x18
+    and object+0x1C.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is loc_8083E6C, which calls this routine directly. The context gives
-    no further detail on that caller's purpose.
+  detail: The only listed caller is loc_8083E6C, which calls this routine directly. The context gives no further
+    detail on that caller's purpose.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084214|ow_placeObjectNextToPlayer_8084214'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084214|ow_placeObjectNextToPlayer_8084214' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_placeObjectNextToPlayer_8084214
-  result: 6 predictions held on every call that met their condition (21 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (21 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 4 5 8 11; beastsp_r2b 1 2 3 4 5 7; story5 1 2 3 4 5; story6 1 2 4
   predictions:
   - when: '1'
@@ -73,8 +72,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/dat21.c
 open_questions:
-- Which overworld object type uses this placement, and what the direction byte means in the game's own
-  terms.
+- Which overworld object type uses this placement, and what the direction byte means in the game's own terms.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,11 +85,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_placeObjectNextToPlayer_8084214. Places an overworld object one step
-    away from the player, on the side set by its direction byte, and stores the result in its X and Y
-    fields.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_placeObjectNextToPlayer_8084214. Places an overworld object one step away from the player,
+    on the side set by its direction byte, and stores the result in its X and Y fields.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8084214

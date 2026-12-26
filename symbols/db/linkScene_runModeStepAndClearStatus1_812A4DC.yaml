@@ -1,0 +1,63 @@
+name: linkScene_runModeStepAndClearStatus1_812A4DC
+address: '0x0812A4DC'
+kind: function
+status: probable
+summary: 'Proposed name: linkScene_runModeStepAndClearStatus1_812A4DC. Calls startCompanionInit or sub_812A540,
+  picked from a two-entry table by the byte offset at r5+3 (0 or 4), then clears mask 1 in the status
+  word at 0x200BC5C.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the sub-mode byte at [r5+3], indexes a two-entry pointer table that holds startCompanionInit
+    and sub_812A540, calls the chosen routine, and then calls clearStatusBits with mask 1.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The caller sub_812A1D4 refers to it. The callee startCompanionInit initializes companion-link
+    mode, which fits a link-mode dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A4DC|ow_dispatchLinkModeStepAndClear_812A4DC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: '`ldrb r1, [r5,#3]` then `ldr r0, [r0,r1]` indexes off_812A4F4, which holds startCompanionInit
+    and sub_812A540. `mov lr, pc` and `bx r0` call the entry. `mov r0, #1` then `bl clearStatusBits` passes
+    mask 1, which is bit 0.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The byte at r5+3 is used as a byte offset into off_812A4F4, which holds startCompanionInit and
+    sub_812A540. The target is called with bx.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A4DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: After the call returns, r0=1 is passed to clearStatusBits, which clears that mask in the status
+    word at 0x200BC5C.
+open_questions:
+- The context does not show who writes r5+3 or what status mask 1 means.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_812A4DC -> linkScene_runModeStepAndClearStatus1_812A4DC
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the link mode step picked by a sub-mode
+  byte, then clears status bit 1.'
+previous_names:
+- sub_812A4DC

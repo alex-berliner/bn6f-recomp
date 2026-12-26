@@ -2,59 +2,57 @@ name: chatbox_8043A5C
 address: '0x08043A5C'
 kind: function
 status: confirmed
-summary: 'Chatbox script command handler that gives the player NaviCust programs: for command sub-type
-  0x1B it plays a sound and calls GiveNaviCustPrograms with the program (script byte 2 plus 0x90), a second
-  argument (byte 4) and a third (byte 3). It then advances the script pointer (r4) by 5 and returns 1.'
-details: 'The summary before the check on recorded calls (2026-12-25): Chatbox script opcode handler that
-  acts on the NaviCust side: a sub-type of 0 gives NaviCust programs, 1 takes them away, 2 runs a second
-  NaviCust action, and any other sub-type checks whether the player holds a key item and branches the
-  script accordingly. It returns 1 and moves the script pointer forward.
+summary: 'Chatbox script command handler that gives the player NaviCust programs: for command sub-type 0x1B it plays
+  a sound and calls GiveNaviCustPrograms with the program (script byte 2 plus 0x90), a second argument (byte 4)
+  and a third (byte 3). It then advances the script pointer (r4) by 5 and returns 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Chatbox script opcode handler that acts on
+  the NaviCust side: a sub-type of 0 gives NaviCust programs, 1 takes them away, 2 runs a second NaviCust action,
+  and any other sub-type checks whether the player holds a key item and branches the script accordingly. It returns
+  1 and moves the script pointer forward.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: where 0xFF in byte 2 or byte
-  4 takes chatbox TextParam3 or TextParam4 instead (no evidence that a 0xFF case occurred).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: where 0xFF in byte 2 or byte 4 takes
+  chatbox TextParam3 or TextParam4 instead (no evidence that a 0xFF case occurred).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches script opcode handlers through the jump table jt_ctrl_8041580,
-    and this function is one of those handlers, so it runs when the script reaches its opcode.
+  detail: chatbox_EF_checkflag dispatches script opcode handlers through the jump table jt_ctrl_8041580, and this
+    function is one of those handlers, so it runs when the script reaches its opcode.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8043A5C' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sub-type byte at script offset 1, minus 0x1b, selects the branch. Branch 0 plays sound 0x73
-    and calls GiveNaviCustPrograms with an ID from script offset 2 (or a stored value when that byte is
-    0xff) and a count from offset 3. Branch 1 calls TakeNaviCustPrograms with the same kind of arguments,
-    with no sound.
+  detail: The sub-type byte at script offset 1, minus 0x1b, selects the branch. Branch 0 plays sound 0x73 and calls
+    GiveNaviCustPrograms with an ID from script offset 2 (or a stored value when that byte is 0xff) and a count
+    from offset 3. Branch 1 calls TakeNaviCustPrograms with the same kind of arguments, with no sound.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Branch 2 plays sound 0x73 and calls sub_803D118 with the same argument pattern. The default
-    branch calls npc_checkKeyItemTrampoline_803D138 to test a key item and compares the result with the
-    byte at script offset 3 to choose one of three jump paths.
+  detail: Branch 2 plays sound 0x73 and calls sub_803D118 with the same argument pattern. The default branch calls
+    npc_checkKeyItemTrampoline_803D138 to test a key item and compares the result with the byte at script offset
+    3 to choose one of three jump paths.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After a give, take or sub call the function adds 5 to the script pointer. The key item branch
-    either calls chatbox_config_80408D0 with a script ID or adds 8 to the script pointer.
+  detail: After a give, take or sub call the function adds 5 to the script pointer. The key item branch either calls
+    chatbox_config_80408D0 with a script ID or adds 8 to the script pointer.
   refs:
   - cport/src/game/chatbox.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_8043A5C
-  result: 7 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 4 5; beastsp_r2a 1 3 4; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: u8(r4 + 1) == 0x1B
@@ -80,9 +78,9 @@ evidence:
     round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- The readable C above the assembly calls run_navi_cust_command with register arguments, but the assembly
-  never calls it, so that C does not match this code and should not be trusted. The exact game meaning
-  of the sub-types 0 to 2 (which programs or which action sub_803D118 performs) is not shown in the context.
+- The readable C above the assembly calls run_navi_cust_command with register arguments, but the assembly never
+  calls it, so that C does not match this code and should not be trusted. The exact game meaning of the sub-types
+  0 to 2 (which programs or which action sub_803D118 performs) is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -91,10 +89,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Chatbox script opcode handler that acts on the NaviCust side: a sub-type of 0 gives NaviCust
-    programs, 1 takes them away, 2 runs a second NaviCust action, and any other sub-type checks whether
-    the player holds a key item and branches the script accordingly. It returns 1 and moves the script
-    pointer forward.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Chatbox script opcode handler that acts on the NaviCust side: a sub-type of 0 gives NaviCust programs,
+    1 takes them away, 2 runs a second NaviCust action, and any other sub-type checks whether the player holds a
+    key item and branches the script accordingly. It returns 1 and moves the script pointer forward.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,72 +2,67 @@ name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C
 address: '0x080F6A5C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C. Charge-up phase of an AI
-  attack: the first run sets animation 0x10, plays sound 0xE3 and starts StepTimer from AttackDuration.
-  Later runs flash a highlight on the panels in front of the object (4 frames in every 8), play a sound
-  every 0x20 frames, and go to step 0x14 after StepTimer reaches zero.'
+summary: 'Proposed name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C. Charge-up phase of an AI attack: the
+  first run sets animation 0x10, plays sound 0xE3 and starts StepTimer from AttackDuration. Later runs flash a highlight
+  on the panels in front of the object (4 frames in every 8), play a sound every 0x20 frames, and go to step 0x14
+  after StepTimer reaches zero.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C.
-  Runs the charge-up phase of an AI attack. On first entry it sets the attack element, animation 0x10,
-  sound 0xE3, the step timer and the counters. Later frames highlight the panels in front of the object
-  on some frames, replay the sound on a timer, and when the step timer runs out it sets the hit element
-  to 0x14.
+  Runs the charge-up phase of an AI attack. On first entry it sets the attack element, animation 0x10, sound 0xE3,
+  the step timer and the counters. Later frames highlight the panels in front of the object on some frames, replay
+  the sound on a timer, and when the step timer runs out it sets the hit element to 0x14.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: which sound is replayed on
-  later runs.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: which sound is replayed on later runs.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_attackDispatchStateUpdate_80F68C4 is a per-frame dispatcher that calls state handlers
-    by hit element, so this function is one of those state steps.
+  detail: The caller ai_attackDispatchStateUpdate_80F68C4 is a per-frame dispatcher that calls state handlers by
+    hit element, so this function is one of those state steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6A5C|aiAttack_highlightFrontPanelsWhileCharging_80F6A5C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls object_getFrontDirection and object_highlightPanelRegion with a shape of
-    7 every eighth cycle, so it highlights the panels ahead of the object while it charges.
+  detail: The function calls object_getFrontDirection and object_highlightPanelRegion with a shape of 7 every eighth
+    cycle, so it highlights the panels ahead of the object while it charges.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry it sets the attack element to 4, sets the animation, plays a sound, and loads
-    the step timer from the attack duration. When the step timer goes negative it sets the hit element
-    to 0x14, which marks the end of the phase.
+  detail: On first entry it sets the attack element to 4, sets the animation, plays a sound, and loads the step
+    timer from the attack duration. When the step timer goes negative it sets the hit element to 0x14, which marks
+    the end of the phase.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On first entry (AttackElement is zero), the code sets AttackElement to 4, CurAnim to 0x10, plays
-    sound 0xE3, copies AttackDuration into StepTimer, clears ChargeCycles and sets AiAttackParam to 0x20.
+  detail: On first entry (AttackElement is zero), the code sets AttackElement to 4, CurAnim to 0x10, plays sound
+    0xE3, copies AttackDuration into StepTimer, clears ChargeCycles and sets AiAttackParam to 0x20.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6A5C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later frames increment ChargeCycles and shift it right by 3. The carry from that shift skips
-    the highlight, so the highlight runs on only part of the frames, not on every few frames in a fixed
-    pattern.
+  detail: Later frames increment ChargeCycles and shift it right by 3. The carry from that shift skips the highlight,
+    so the highlight runs on only part of the frames, not on every few frames in a fixed pattern.
 - method: caller-analysis
   date: '2026-12-15'
   detail: When the highlight runs, it calls object_getFrontDirection, adds it to PanelX, and calls object_highlightPanelRegion
     with PanelY, shape 7 and the alliance/flip word.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AiAttackParam counts down to zero, the sound plays again and the counter resets to 0x20.
-    When StepTimer goes negative after its decrement, the code sets HitElement to 0x14, which moves the
-    attack on.
+  detail: When AiAttackParam counts down to zero, the sound plays again and the counter resets to 0x20. When StepTimer
+    goes negative after its decrement, the code sets HitElement to 0x14, which moves the attack on.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The dispatcher ai_attackDispatchStateUpdate_80F68C4 is the caller, and the callees match the
-    charge and highlight behaviour described.
+  detail: The dispatcher ai_attackDispatchStateUpdate_80F68C4 is the caller, and the callees match the charge and
+    highlight behaviour described.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_highlightFrontPanelsWhileCharging_80F6A5C
-  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 5 6 33 62
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
@@ -75,14 +70,14 @@ evidence:
       == (((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0)
     round: 2
   - when: calls(object_highlightPanelRegion) > 0
-    then: arg(object_highlightPanelRegion, 0) == (BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFFFFFFFF and arg(object_highlightPanelRegion, 1) == BattleObject(r5).PanelY and arg(object_highlightPanelRegion,
+    then: arg(object_highlightPanelRegion, 0) == (BattleObject(r5).PanelX + result(object_getFrontDirection, 0))
+      & 0xFFFFFFFF and arg(object_highlightPanelRegion, 1) == BattleObject(r5).PanelY and arg(object_highlightPanelRegion,
       2) == 7
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0
     then: calls(PlaySoundEffect) == (signed(AIAttackVars(r7).AiAttackParamWord, 32) <= 1) and after(AIAttackVars(r7).AiAttackParamWord)
-      == (0x20 if signed(AIAttackVars(r7).AiAttackParamWord, 32) <= 1 else AIAttackVars(r7).AiAttackParamWord
-      - 1)
+      == (0x20 if signed(AIAttackVars(r7).AiAttackParamWord, 32) <= 1 else AIAttackVars(r7).AiAttackParamWord -
+      1)
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0
     then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF and (after(AIAttackVars(r7).HitElement)
@@ -116,12 +111,16 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C. Runs the charge-up
-    phase of an AI attack. On first entry it sets the attack element, animation 0x10, sound 0xE3, the
-    step timer and the counters. Later frames highlight the panels in front of the object on some frames,
-    replay the sound on a timer, and when the step timer runs out it sets the hit element to 0x14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_highlightFrontPanelsWhileCharging_80F6A5C. Runs the charge-up phase of an AI attack.
+    On first entry it sets the attack element, animation 0x10, sound 0xE3, the step timer and the counters. Later
+    frames highlight the panels in front of the object on some frames, replay the sound on a timer, and when the
+    step timer runs out it sets the hit element to 0x14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F6A5C

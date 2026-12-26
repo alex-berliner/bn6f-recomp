@@ -1,0 +1,92 @@
+name: chipTrader_runScriptAndDraw_809A3EC
+address: '0x0809A3EC'
+kind: function
+status: probable
+summary: 'Proposed name: chipTrader_runScriptAndDraw_809A3EC. Runs the script of TextScriptChipTrader86C580C
+  whose index comes from the word at r5+8, calls the trader tile and text drawing routine with r0 set
+  to the word at r5+0x74, and returns 0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads the TextScriptChipTrader archive, reads the script index from [r5,#8], and
+    calls chatbox_runScript. It then calls sub_809A80C and returns 0.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: mysteryData_gatherForNavi calls this as one step of a sequence, and chatbox_runScript is the
+    callee that displays the text.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3EC|mysteryData_showTextScriptStep_809A3EC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0,=TextScriptChipTrader86C580C; ldr r1,[r5,#8]; bl chatbox_runScript. ldr r0,[r5,#0x74];
+    bl menu_drawTraderTilesAndText_809A80C; mov r0,#0.
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'ldr r0, =TextScriptChipTrader86C580C; ldr r1, [r5,#8]; bl chatbox_runScript. The 8 is the offset
+    the index is read from, not the index itself. ldr r0, [r5,#0x74]; bl menu_drawTraderTilesAndText_809A80C;
+    mov r0, #0; pop {r4-r7,pc}.'
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The assembly loads r0 with TextScriptChipTrader86C580C and r1 with [r5,#8], then calls chatbox_runScript,
+    which takes an archive and a script index.
+  refs:
+  - cport/src/game/asm28_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A3EC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: It then loads r0 from [r5,#0x74], calls menu_drawTraderTilesAndText_809A80C and sets r0 to 0
+    before returning.
+  refs:
+  - cport/src/game/asm28_0.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The readable C calls r5 a battle object, but nothing in the assembly or the neighbours shows
+    what structure r5 points to.
+  refs:
+  - cport/src/game/asm28_0.c
+open_questions:
+- The context does not show what structure r5 points to or what the word at +0x74 holds. The only referrer
+  listed is mysteryData_gatherForNavi, and how it uses this function is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_809A3EC -> chipTrader_runScriptAndDraw_809A3EC
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Opens a chatbox text script from the chip
+  trader archive, using the index stored in the work structure, then finishes the step.
+
+  Earlier reading by a model, judged not quite right: Runs the script of TextScriptChipTrader86C580C whose
+  index is taken from r5+8, redraws the chip trader tiles and text using the word at r5+0x74, and returns
+  0.'
+previous_names:
+- sub_809A3EC

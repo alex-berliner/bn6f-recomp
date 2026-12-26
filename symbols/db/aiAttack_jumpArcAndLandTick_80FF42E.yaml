@@ -2,63 +2,61 @@ name: aiAttack_jumpArcAndLandTick_80FF42E
 address: '0x080FF42E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_jumpArcAndLandTick_80FF42E. Runs an AI attack''s jump: the first frame
-  sets the init step byte (AttackElement) to 4, animation 0x12, Z velocity 0xC0000 and a 10-frame step
-  timer; each later frame adds the Z velocity to Z and counts the timer down, and when it runs out moves
-  the attack to step 0x20 if AttackStepIndex is nonzero, else 0x1C, clearing the init step byte.'
+summary: 'Proposed name: aiAttack_jumpArcAndLandTick_80FF42E. Runs an AI attack''s jump: the first frame sets the
+  init step byte (AttackElement) to 4, animation 0x12, Z velocity 0xC0000 and a 10-frame step timer; each later
+  frame adds the Z velocity to Z and counts the timer down, and when it runs out moves the attack to step 0x20 if
+  AttackStepIndex is nonzero, else 0x1C, clearing the init step byte.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_jumpArcAndLandTick_80FF42E.
-  Runs a jump. On the first frame it marks the attack active, sets the current animation to 0x12, gives
-  the object an upward Z velocity of 0xC0000, and loads a 10-frame step timer. Each later frame it adds
-  the Z velocity to Z and counts the timer down. When the timer runs out it sets the hit element to 0x20
-  if the attack step index is nonzero, otherwise to 0x1C.
+  Runs a jump. On the first frame it marks the attack active, sets the current animation to 0x12, gives the object
+  an upward Z velocity of 0xC0000, and loads a 10-frame step timer. Each later frame it adds the Z velocity to Z
+  and counts the timer down. When the timer runs out it sets the hit element to 0x20 if the attack step index is
+  nonzero, otherwise to 0x1C.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80FF248, so it is one step of the attack dispatch sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF42E|aiAttack_jumpArcAndLandTick_80FF42E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF42E|aiAttack_jumpArcAndLandTick_80FF42E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets CurAnim to 0x12, loads a fixed upward ZVelocity, and sets StepTimer
-    to 10, which matches the start of a jump.
+  detail: On the first call it sets CurAnim to 0x12, loads a fixed upward ZVelocity, and sets StepTimer to 10, which
+    matches the start of a jump.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later calls add ZVelocity to Z each frame and count down StepTimer, then set HitElement to 0x20
-    or 0x1C depending on AttackStepIndex, which matches a landing branch.
+  detail: Later calls add ZVelocity to Z each frame and count down StepTimer, then set HitElement to 0x20 or 0x1C
+    depending on AttackStepIndex, which matches a landing branch.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The first-frame branch (AttackElement equal to zero) stores 4 into AttackElement, 0x12 into
-    CurAnim, 0xC0000 into ZVelocity, and 10 into StepTimer, then returns.
+  detail: The first-frame branch (AttackElement equal to zero) stores 4 into AttackElement, 0x12 into CurAnim, 0xC0000
+    into ZVelocity, and 10 into StepTimer, then returns.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF42E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Later frames add ZVelocity to Z, decrement StepTimer, and return while the timer is positive.
-    When it reaches zero, the branch on AttackStepIndex chooses hit element 0x20 or 0x1C.
+  detail: Later frames add ZVelocity to Z, decrement StepTimer, and return while the timer is positive. When it
+    reaches zero, the branch on AttackStepIndex chooses hit element 0x20 or 0x1C.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C names animation 0x12 as CUR_ANIM_PANEL_MOVE, which is a plausible jump animation but is
-    not confirmed by the context. The caller sub_80FF248 dispatches on the hit element, consistent with
-    the landing step selection.
+  detail: The C names animation 0x12 as CUR_ANIM_PANEL_MOVE, which is a plausible jump animation but is not confirmed
+    by the context. The caller sub_80FF248 dispatches on the hit element, consistent with the landing step selection.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_jumpArcAndLandTick_80FF42E
-  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 11; scn_n_r11_aie 1 2 3 11 12 22
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
@@ -108,13 +106,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_jumpArcAndLandTick_80FF42E. Runs a jump. On the first frame it
-    marks the attack active, sets the current animation to 0x12, gives the object an upward Z velocity
-    of 0xC0000, and loads a 10-frame step timer. Each later frame it adds the Z velocity to Z and counts
-    the timer down. When the timer runs out it sets the hit element to 0x20 if the attack step index is
-    nonzero, otherwise to 0x1C.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_jumpArcAndLandTick_80FF42E. Runs a jump. On the first frame it marks the attack
+    active, sets the current animation to 0x12, gives the object an upward Z velocity of 0xC0000, and loads a 10-frame
+    step timer. Each later frame it adds the Z velocity to Z and counts the timer down. When the timer runs out
+    it sets the hit element to 0x20 if the attack step index is nonzero, otherwise to 0x1C.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF42E

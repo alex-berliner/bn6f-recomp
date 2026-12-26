@@ -1,0 +1,53 @@
+name: linkScene_dispatchStateHandler_812A224
+address: '0x0812A224'
+kind: function
+status: probable
+summary: 'Proposed name: linkScene_dispatchStateHandler_812A224. Calls the link scene handler chosen by
+  the state byte at r5+3, used as a byte offset into a two-entry table: 0 is the scene initializer, 4
+  is the wireless state machine tick.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a byte from r5 offset 3 and uses it as an index into a two-entry table of
+    handler pointers. Entry 0 is initLinkSceneState and entry 1 is sub_812A27C, so it is a simple state
+    dispatcher.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 'The handlers it calls belong to the link scene: initLinkSceneState is a one-shot scene setup,
+    and sub_812A27C runs the wireless (RFU) link state machine. This fits a dispatcher for a link scene.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A224|linkScene_dispatchStateHandler_812A224'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The code loads the byte at [r5,#3], reads the word at off_812A238 plus that byte and calls it.
+    The table holds initLinkSceneState and linkScene_tickWirelessStateMachine_812A27C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A224' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: sub_812A1D4 refers to this function. initLinkSceneState is described as a one-shot initializer.
+open_questions:
+- The meaning of the state byte at r5 offset 3 and the exact role of caller sub_812A1D4 are not shown.
+- 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-210128)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_812A224 -> linkScene_dispatchStateHandler_812A224
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812A224

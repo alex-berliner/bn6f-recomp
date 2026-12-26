@@ -2,40 +2,38 @@ name: t3_0x26_80C8C74
 address: '0x080C8C74'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for battle object type 3, id 0x26: runs the init, update or destroy
-  handler for CurState 0, 4 or 8, then animates the sprite, using the time-stop update when Param1 is
-  4 and the pause-aware update otherwise.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  battle object type 4 (id 0x26). It runs the handler for the current state, then animates the sprite,
-  using a time-stop-aware update when Param1 is 4.
+summary: 'Per-frame state dispatcher for battle object type 3, id 0x26: runs the init, update or destroy handler
+  for CurState 0, 4 or 8, then animates the sprite, using the time-stop update when Param1 is 4 and the pause-aware
+  update otherwise.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for battle object
+  type 4 (id 0x26). It runs the handler for the current state, then animates the sprite, using a time-stop-aware
+  update when Param1 is 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function dispatches on oBattleObject_CurState through a three-entry table: sub_80C8CA4,
-    object_updateCollisionStateParam1Gated, and object_genericDestroy.'
+  detail: 'The function dispatches on oBattleObject_CurState through a three-entry table: sub_80C8CA4, object_updateCollisionStateParam1Gated,
+    and object_genericDestroy.'
 - method: assembly-reading
   date: '2026-12-09'
   detail: After the dispatch it compares oBattleObject_Param1 with 4. If equal it calls object_updateSpriteTimestop,
-    which freezes during a time stop. Otherwise it calls object_updateSpritePaused, which ignores time
-    stop.
+    which freezes during a time stop. Otherwise it calls object_updateSpritePaused, which ignores time stop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which fits a per-frame
-    update. The collision and destroy handlers in the table match the pattern of t3_0x25_80C8AA4.
+  detail: Its only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which fits a per-frame update.
+    The collision and destroy handlers in the table match the pattern of t3_0x25_80C8AA4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x26_80C8C74' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x26_80C8C74
-  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 5 6 145 146; scn_n_r11_ai1 1 2 3 4 109 110; scn_w4b_r9_c114 1 2 5 6 145 146
   predictions:
   - when: '1'
@@ -66,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for battle object type 4 (id 0x26). It runs the handler for
-    the current state, then animates the sprite, using a time-stop-aware update when Param1 is 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for battle object type 4 (id 0x26). It runs the handler for the current state,
+    then animates the sprite, using a time-stop-aware update when Param1 is 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

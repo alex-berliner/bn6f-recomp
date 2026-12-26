@@ -4,12 +4,12 @@ kind: function
 previous_names:
 - sub_80A97F4
 status: confirmed
-summary: 'Weather orb: records the orb''s current place, in whole pixels, as a point of a 25-entry ring
-  chosen by the object''s byte at +4 (Param1) modulo 25. With k that index, X is stored as a halfword
-  at 0x2011B30 + 2k and Y at 0x2011B30 + 0x3C + 2k.'
+summary: 'Weather orb: records the orb''s current place, in whole pixels, as a point of a 25-entry ring chosen by
+  the object''s byte at +4 (Param1) modulo 25. With k that index, X is stored as a halfword at 0x2011B30 + 2k and
+  Y at 0x2011B30 + 0x3C + 2k.'
 interface: r5 = the orb map object
-details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp orb: records its
-  place (s16 px) as ring point (index % 25): X at 0x2011B30 + 2k, Y at 0x2011B30 + 0x3C + 2k.
+details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp orb: records its place (s16
+  px) as ring point (index % 25): X at 0x2011B30 + 2k, Y at 0x2011B30 + 0x3C + 2k.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: Mr. Weather comp.
@@ -22,19 +22,18 @@ evidence:
   reproduce: awk 'index($0,"sub_80A97F4:")==1{p=1} p{print} p&&/thumb_func_end/{exit}' bn6f/asm/asm29.s
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_weatherOrb_recordPlace_80A97F4
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: after(u16(0x2011B30 + 2 * (OverworldMapObject(r5).Param1 % 25))) == ((OverworldMapObject(r5).X
-      >> 16) & 0xFFFF)
+    then: after(u16(0x2011B30 + 2 * (OverworldMapObject(r5).Param1 % 25))) == ((OverworldMapObject(r5).X >> 16)
+      & 0xFFFF)
     round: 2
   - when: '1'
     then: after(u16(0x2011B30 + 0x3C + 2 * (OverworldMapObject(r5).Param1 % 25))) == ((OverworldMapObject(r5).Y
@@ -48,9 +47,9 @@ related:
 - weatherComp_pickScript_8090104
 - sub_80A9658
 open_questions:
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''index
-  in r0'': the index is not passed in r0. It is read from the object''s byte at [r5,#4] into r4, and r0
-  is only used as a scratch register (for the division and for the X/Y values).'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''index in r0'':
+  the index is not passed in r0. It is read from the object''s byte at [r5,#4] into r4, and r0 is only used as a
+  scratch register (for the division and for the X/Y values).'
 sources:
 - 'Claude session_01MV9x1XXyanCy3FkvpEo7b7 (vidsync loss 435876: the Mr. Weather comp 2 tornado captures)'
 changes:
@@ -63,8 +62,12 @@ changes:
   where: bn6f 0b2a8a49
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Mr. Weather comp orb: records its place (s16 px) as ring point (index % 25): X at 0x2011B30
-    + 2k, Y at 0x2011B30 + 0x3C + 2k.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Mr. Weather comp orb: records its place (s16 px) as ring point (index % 25): X at 0x2011B30 + 2k, Y at
+    0x2011B30 + 0x3C + 2k.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

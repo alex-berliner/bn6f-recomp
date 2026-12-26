@@ -4,37 +4,35 @@ kind: function
 previous_names:
 - sub_8117110
 status: confirmed
-summary: 'Runs the beast-out effect of the object in r5 according to its state byte at offset 8: 0 initializes
-  it and also sets the beast-out animation, 4 sets the beast-out animation and returns that handler''s
-  result, 8 clears the sprite scale.'
-interface: '(r5 = AIData pointer) -> r0/r1/r2/r3 = whatever the chosen handler returns ; side effects:
-  jumps to a routine via the function pointer table at off_8117124, returns its result'
-details: "Function merely loads the pointer table at off_8117120 -> off_8117124, indexes it by\n  `ldrb\
-  \ r1, [r5,#8]` (byte 0x08 of the AIData struct that `r5` points at, i.e. AIData.BLeftAbility\n  per\
-  \ `ai_data_struct`), loads the function address, sets `lr = pc` and `bx r0` to call it with\n  Thumb\
-  \ bit pre-set (the table entries are stored as `target+1`). The `push {lr}` / `pop {pc}`\n  prologue/epilogue\
-  \ make this a one-instruction tail-call dispatcher.\n  Three targets are encoded in the literal pool:\
-  \ sub_8117130, sub_81171B4, sub_81171CC. So the\n  selector byte selects one of three beast-out behaviours\
-  \ for the current AI's AIData.\n  r0/r1 are *not* written by this function itself (no explicit writes\
-  \ between the prologue and the\n  `bx`) - the `out` registers come entirely from the dispatched target.\
-  \ The function preserves\n  nothing; the callee-saved `lr` is on the stack and the caller pops it back\
-  \ via `pop {pc}`.\n  The captured snapshots all show entry r0=08117111 (return site), r5 holding the\
-  \ AIData pointer,\n  consistent with this dispatcher being called from a beast-out action handler in\
-  \ the AI loop.\n\nThe summary before the check on recorded calls (2026-12-25): Beast-out action dispatcher:\
-  \ jumps to one of three handlers selected by `AIData.Unk_08` (the B-Left ability) on the current battle\
-  \ object\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: returns the handler's\
-  \ result for states 0 and 8.\n"
+summary: 'Runs the beast-out effect of the object in r5 according to its state byte at offset 8: 0 initializes it
+  and also sets the beast-out animation, 4 sets the beast-out animation and returns that handler''s result, 8 clears
+  the sprite scale.'
+interface: '(r5 = AIData pointer) -> r0/r1/r2/r3 = whatever the chosen handler returns ; side effects: jumps to
+  a routine via the function pointer table at off_8117124, returns its result'
+details: "Function merely loads the pointer table at off_8117120 -> off_8117124, indexes it by\n  `ldrb r1, [r5,#8]`\
+  \ (byte 0x08 of the AIData struct that `r5` points at, i.e. AIData.BLeftAbility\n  per `ai_data_struct`), loads\
+  \ the function address, sets `lr = pc` and `bx r0` to call it with\n  Thumb bit pre-set (the table entries are\
+  \ stored as `target+1`). The `push {lr}` / `pop {pc}`\n  prologue/epilogue make this a one-instruction tail-call\
+  \ dispatcher.\n  Three targets are encoded in the literal pool: sub_8117130, sub_81171B4, sub_81171CC. So the\n\
+  \  selector byte selects one of three beast-out behaviours for the current AI's AIData.\n  r0/r1 are *not* written\
+  \ by this function itself (no explicit writes between the prologue and the\n  `bx`) - the `out` registers come\
+  \ entirely from the dispatched target. The function preserves\n  nothing; the callee-saved `lr` is on the stack\
+  \ and the caller pops it back via `pop {pc}`.\n  The captured snapshots all show entry r0=08117111 (return site),\
+  \ r5 holding the AIData pointer,\n  consistent with this dispatcher being called from a beast-out action handler\
+  \ in the AI loop.\n\nThe summary before the check on recorded calls (2026-12-25): Beast-out action dispatcher:\
+  \ jumps to one of three handlers selected by `AIData.Unk_08` (the B-Left ability) on the current battle object\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: returns the handler's result for states\
+  \ 0 and 8.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {lr}` followed by `pop {pc}` is the classic Thumb tail-call trampoline pattern. - `ldr
-    r0, off_8117120` then `[r0,r1]` loads from the table at off_8117124 indexed by `ldrb r1, [r5,#8]`,
-    confirming r5 points at AIData and byte 0x08 (BLeftAbility) is the selector. - The literal pool `off_8117124`
-    contains exactly three words (sub_8117130+1, sub_81171B4+1, sub_81171CC+1), so the dispatch is a 3-way
-    switch over BLeftAbility. - The `+1` on each entry plus `mov lr, pc; bx r0` is the standard Thumb-via-Arm-bridge
-    trick used elsewhere in this ROM. - Captured entry registers: r0=08117111 (a return-site pattern),
-    r1=0x14, r2=02035014, r3=02034ba0, sp=03007db0, lr=080465e0 - matches an AI update caller (0x080465e0)
-    that loops over actors.'
+  detail: '- `push {lr}` followed by `pop {pc}` is the classic Thumb tail-call trampoline pattern. - `ldr r0, off_8117120`
+    then `[r0,r1]` loads from the table at off_8117124 indexed by `ldrb r1, [r5,#8]`, confirming r5 points at AIData
+    and byte 0x08 (BLeftAbility) is the selector. - The literal pool `off_8117124` contains exactly three words
+    (sub_8117130+1, sub_81171B4+1, sub_81171CC+1), so the dispatch is a 3-way switch over BLeftAbility. - The `+1`
+    on each entry plus `mov lr, pc; bx r0` is the standard Thumb-via-Arm-bridge trick used elsewhere in this ROM.
+    - Captured entry registers: r0=08117111 (a return-site pattern), r1=0x14, r2=02035014, r3=02034ba0, sp=03007db0,
+    lr=080465e0 - matches an AI update caller (0x080465e0) that loops over actors.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08117110
@@ -50,14 +48,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchBeastOutAction_8117110
-  result: 4 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1513; beastsp_r4 1 2; beastsp_r6 3 54 6955 7800; beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -88,8 +85,12 @@ changes:
   where: bn6f 7ad99d5e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Beast-out action dispatcher: jumps to one of three handlers selected by `AIData.Unk_08`
-    (the B-Left ability) on the current battle object'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Beast-out action dispatcher: jumps to one of three handlers selected by `AIData.Unk_08` (the B-Left ability)
+    on the current battle object'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

@@ -2,78 +2,75 @@ name: aiAttack_frontPanelStrikeStep_8107518
 address: '0x08107518'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_frontPanelStrikeStep_8107518. AI attack step for a front-panel strike:
-  on entry it sets AttackElement to 4 and anim 0xC, plays sound 0x1C5, spawns a front panel effect and
-  starts a 0x14 timer; when the timer counts down to 0x11 it spawns a front panel collision region, and
-  at expiry it writes the halfword at HitElement (clearing AttackElement) as 0x14 if SubStepIndex is nonzero,
-  else 0x28.'
-details: 'Earlier reading by a model, judged not quite right: Runs the windup of an attack: on first entry
-  it sets the attack element, plays a sound and spawns a front panel effect, then after a countdown it
-  spawns a hitbox on the panel in front and sets the hit element.
+summary: 'Proposed name: aiAttack_frontPanelStrikeStep_8107518. AI attack step for a front-panel strike: on entry
+  it sets AttackElement to 4 and anim 0xC, plays sound 0x1C5, spawns a front panel effect and starts a 0x14 timer;
+  when the timer counts down to 0x11 it spawns a front panel collision region, and at expiry it writes the halfword
+  at HitElement (clearing AttackElement) as 0x14 if SubStepIndex is nonzero, else 0x28.'
+details: 'Earlier reading by a model, judged not quite right: Runs the windup of an attack: on first entry it sets
+  the attack element, plays a sound and spawns a front panel effect, then after a countdown it spawns a hitbox on
+  the panel in front and sets the hit element.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_frontPanelStrikeStep_8107518.
-  AI attack step: on entry sets anim 0xC, plays sound 0x1C5, spawns a front panel effect and starts a
-  0x14 timer; at 0x11 spawns a front panel hit region and records whether the target is within two panels
-  ahead; at expiry sets HitElement (the dispatcher''s next step selector) to 0x14 if it was, else 0x28.
+  AI attack step: on entry sets anim 0xC, plays sound 0x1C5, spawns a front panel effect and starts a 0x14 timer;
+  at 0x11 spawns a front panel hit region and records whether the target is within two panels ahead; at expiry sets
+  HitElement (the dispatcher''s next step selector) to 0x14 if it was, else 0x28.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: stores in SubStepIndex whether
-  the target is within two panels ahead.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: stores in SubStepIndex whether the target
+  is within two panels ahead.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the attack element to 4, sets the animation to 0x0c, plays a sound
-    effect, calls object_spawnFrontPanelEffect and loads a 20-frame step timer. Later ticks count the
-    timer down, and at the value 0x11 they call ai_spawnFrontPanelCollisionRegion and ai_isTargetWithinTwoPanelsAhead.
+  detail: On the first call it sets the attack element to 4, sets the animation to 0x0c, plays a sound effect, calls
+    object_spawnFrontPanelEffect and loads a 20-frame step timer. Later ticks count the timer down, and at the value
+    0x11 they call ai_spawnFrontPanelCollisionRegion and ai_isTargetWithinTwoPanelsAhead.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_81073F6 calls this step alongside two sibling steps that use the same AI attack variables,
-    so it is one stage of a multi-step attack sequence.
+  detail: sub_81073F6 calls this step alongside two sibling steps that use the same AI attack variables, so it is
+    one stage of a multi-step attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107518|aiAttack_windupFrontPanelHitTick_8107518'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When AttackElement is 0 it stores 4 there, sets CurAnim to 0xC, calls PlaySoundEffect with
-    0xC6+0xFF, calls object_spawnFrontPanelEffect(0) and sets StepTimer to 0x14. Later calls decrement
-    StepTimer. `cmp r0, #0x11; beq loc_810755C` calls ai_spawnFrontPanelCollisionRegion and ai_isTargetWithinTwoPanelsAhead,
-    and stores the result in SubStepIndex. When the timer is 0 or less, a nonzero SubStepIndex writes
-    0x14 to HitElement with strh, and zero writes 0x28.'
+  detail: 'When AttackElement is 0 it stores 4 there, sets CurAnim to 0xC, calls PlaySoundEffect with 0xC6+0xFF,
+    calls object_spawnFrontPanelEffect(0) and sets StepTimer to 0x14. Later calls decrement StepTimer. `cmp r0,
+    #0x11; beq loc_810755C` calls ai_spawnFrontPanelCollisionRegion and ai_isTargetWithinTwoPanelsAhead, and stores
+    the result in SubStepIndex. When the timer is 0 or less, a nonzero SubStepIndex writes 0x14 to HitElement with
+    strh, and zero writes 0x28.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first pass is gated on AttackElement being 0, then sets it to 4, sets CurAnim 0xC, plays
-    0xC6+0xFF = 0x1C5, calls the effect spawner with 0 and sets StepTimer to 0x14.
+  detail: The first pass is gated on AttackElement being 0, then sets it to 4, sets CurAnim 0xC, plays 0xC6+0xFF
+    = 0x1C5, calls the effect spawner with 0 and sets StepTimer to 0x14.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107518' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: At timer 0x11 it spawns the collision region and stores the target check result in SubStepIndex.
-    At 0 or below, that byte selects HitElement 0x14 or 0x28.
+  detail: At timer 0x11 it spawns the collision region and stores the target check result in SubStepIndex. At 0
+    or below, that byte selects HitElement 0x14 or 0x28.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller picks a handler from a jump table using HitElement, so the final write chooses the
-    next step.
+  detail: The caller picks a handler from a jump table using HitElement, so the final write chooses the next step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_frontPanelStrikeStep_8107518
-  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 4 21 22 25 42
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -95,12 +92,11 @@ evidence:
     then: calls(ai_spawnFrontPanelCollisionRegion) == (AIAttackVars(r7).StepTimer == 0x12)
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
-    then: after(AIAttackVars(r7).HitElement) == (0x14 if AIAttackVars(r7).SubStepIndex != 0 else 0x28)
-      and after(AIAttackVars(r7).AttackElement) == 0
+    then: after(AIAttackVars(r7).HitElement) == (0x14 if AIAttackVars(r7).SubStepIndex != 0 else 0x28) and after(AIAttackVars(r7).AttackElement)
+      == 0
     round: 2
 open_questions:
-- The context does not show which states the HitElement values 0x14 and 0x28 select, or which enemy uses
-  this step.
+- The context does not show which states the HitElement values 0x14 and 0x28 select, or which enemy uses this step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -125,12 +121,16 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_frontPanelStrikeStep_8107518. AI attack step: on entry sets anim
-    0xC, plays sound 0x1C5, spawns a front panel effect and starts a 0x14 timer; at 0x11 spawns a front
-    panel hit region and records whether the target is within two panels ahead; at expiry sets HitElement
-    (the dispatcher''s next step selector) to 0x14 if it was, else 0x28.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_frontPanelStrikeStep_8107518. AI attack step: on entry sets anim 0xC, plays sound
+    0x1C5, spawns a front panel effect and starts a 0x14 timer; at 0x11 spawns a front panel hit region and records
+    whether the target is within two panels ahead; at expiry sets HitElement (the dispatcher''s next step selector)
+    to 0x14 if it was, else 0x28.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8107518

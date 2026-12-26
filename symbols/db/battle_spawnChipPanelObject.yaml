@@ -2,68 +2,64 @@ name: battle_spawnChipPanelObject
 address: '0x080CD2B4'
 kind: function
 status: confirmed
-summary: Spawns type-3 battle object 0x48 at panel column r0 and row r1 with side and facing r2, giving
-  it the damage word in r6 and setting object flag 0x10. It registers the object as a field object of
-  that side in the battle state and returns it in r0.
+summary: Spawns type-3 battle object 0x48 at panel column r0 and row r1 with side and facing r2, giving it the damage
+  word in r6 and setting object flag 0x10. It registers the object as a field object of that side in the battle
+  state and returns it in r0.
 interface: '(r0-r3 = spawn args passed through to object_spawnType3: id/type word, panel X, panel Y, alliance/direction)
   -> r0 = pointer to new battle object, or unchanged-on-fail path; flags set on object header'
-details: 'The routine saves its incoming arguments, calls object_spawnType3 with a fixed value 0x48 as
-  the object identifier, and on success writes the caller''s arguments into the new object: byte oBattleObject_PanelX,
-  byte oBattleObject_PanelY, halfword oBattleObject_AllianceAndDirectionFlip, and word oBattleObject_DamageAndStaminaDamageCounterDisabler.
-  It then ORs 0x10 into oObjectHeader_Flags (a state/attribute bit) and calls setFieldBattleObject_800F614
-  with (r3 & 0xFF, 1), tying an object field to the low byte of the direction/alliance argument. Given
-  it runs on the recorded ''chips'' routes, this is a chip effect that places an object on a specific
-  panel facing a specific direction; the exact identity of object 0x48 (e.g. a boulder or other placed
-  entity) is not shown here.
+details: 'The routine saves its incoming arguments, calls object_spawnType3 with a fixed value 0x48 as the object
+  identifier, and on success writes the caller''s arguments into the new object: byte oBattleObject_PanelX, byte
+  oBattleObject_PanelY, halfword oBattleObject_AllianceAndDirectionFlip, and word oBattleObject_DamageAndStaminaDamageCounterDisabler.
+  It then ORs 0x10 into oObjectHeader_Flags (a state/attribute bit) and calls setFieldBattleObject_800F614 with
+  (r3 & 0xFF, 1), tying an object field to the low byte of the direction/alliance argument. Given it runs on the
+  recorded ''chips'' routes, this is a chip effect that places an object on a specific panel facing a specific direction;
+  the exact identity of object 0x48 (e.g. a boulder or other placed entity) is not shown here.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns battle object 0x48 (a chip-effect
-  entity) at a given panel with a direction, flags it, and sets one of its byte attributes.
+  The summary before the check on recorded calls (2026-12-25): Spawns battle object 0x48 (a chip-effect entity)
+  at a given panel with a direction, flags it, and sets one of its byte attributes.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a chip''s panel object; returns
-  0 if the spawn fails.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a chip''s panel object; returns 0 if
+  the spawn fails.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mov r0, #0x48; bl object_spawnType3 — spawns a fixed object id via the type-3 battle spawner;
-    strb r1/r2 to oBattleObject_PanelX/PanelY and strh r3 to oBattleObject_AllianceAndDirectionFlip —
-    places the object at a panel with a facing; ldrb r2,[r0,#oObjectHeader_Flags]; orr 0x10; strb — sets
-    header flag 0x10 on the spawned object; bl setFieldBattleObject_800F614 with r1 = r3 & 0xFF, r2 =
-    1 — sets an object field from the direction argument; Caller sub_80E30E0 and route tag ''chips'' indicate
-    this is invoked as part of a chip effect'
+  detail: 'mov r0, #0x48; bl object_spawnType3 — spawns a fixed object id via the type-3 battle spawner; strb r1/r2
+    to oBattleObject_PanelX/PanelY and strh r3 to oBattleObject_AllianceAndDirectionFlip — places the object at
+    a panel with a facing; ldrb r2,[r0,#oObjectHeader_Flags]; orr 0x10; strb — sets header flag 0x10 on the spawned
+    object; bl setFieldBattleObject_800F614 with r1 = r3 & 0xFF, r2 = 1 — sets an object field from the direction
+    argument; Caller sub_80E30E0 and route tag ''chips'' indicate this is invoked as part of a chip effect'
   refs:
   - bn6f/asm/asm31.s:45904
   - 0x080E30E0 sub_80E30E0
   - 0x08003358 object_spawnType3
   - 0x0800F614 setFieldBattleObject_800F614
   reproduce: python3 tools/asmcat.py 0x080CD2B4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnChipPanelObject
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x48
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(out(r0)).Alliance) == (r2 & 0xFF) and after(BattleObject(out(r0)).DirectionFlip)
-      == ((r2 >> 8) & 0xFF)
+    then: after(BattleObject(out(r0)).Alliance) == (r2 & 0xFF) and after(BattleObject(out(r0)).DirectionFlip) ==
+      ((r2 >> 8) & 0xFF)
     round: 2
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF) and after(BattleObject(out(r0)).StaminaDamageCounterDisabler)
@@ -74,8 +70,7 @@ evidence:
     round: 2
   - when: result(object_spawnType3, 5) != 0
     then: calls(setFieldBattleObject_800F614) == 1 and arg(setFieldBattleObject_800F614, 0) == result(object_spawnType3,
-      5) and arg(setFieldBattleObject_800F614, 1) == (r2 & 0xFF) and arg(setFieldBattleObject_800F614,
-      2) == 1
+      5) and arg(setFieldBattleObject_800F614, 1) == (r2 & 0xFF) and arg(setFieldBattleObject_800F614, 2) == 1
     round: 2
   - when: '1'
     then: out(r0) == result(object_spawnType3, 5)
@@ -85,8 +80,7 @@ coverage:
 open_questions:
 - What object id 0x48 is (which chip/entity the spawner resolves it to) — needs the object table or sub_80E30E0's
   context
-- What flag 0x10 on oObjectHeader_Flags means and what setFieldBattleObject_800F614 sets (field index
-  semantics)
+- What flag 0x10 on oObjectHeader_Flags means and what setFieldBattleObject_800F614 sets (field index semantics)
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -99,10 +93,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns battle object 0x48 (a chip-effect entity) at a given panel with a direction, flags
-    it, and sets one of its byte attributes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns battle object 0x48 (a chip-effect entity) at a given panel with a direction, flags it, and sets
+    one of its byte attributes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CD2B4

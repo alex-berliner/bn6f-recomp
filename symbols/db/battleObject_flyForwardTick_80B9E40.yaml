@@ -2,77 +2,72 @@ name: battleObject_flyForwardTick_80B9E40
 address: '0x080B9E40'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a moving battle object:
-  the first call places it on its alliance''s start panel (column 2 or 5), sets a non-zero X velocity
-  and a timer and plays sound 0x13C. Each later frame moves it, updates its panels and collision (setting
-  collision region 4 on entering a new column), highlights a panel region in alternating 4-frame stretches
-  and counts the timer down.'
+summary: 'Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a moving battle object: the first
+  call places it on its alliance''s start panel (column 2 or 5), sets a non-zero X velocity and a timer and plays
+  sound 0x13C. Each later frame moves it, updates its panels and collision (setting collision region 4 on entering
+  a new column), highlights a panel region in alternating 4-frame stretches and counts the timer down.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_flyForwardTick_80B9E40.
-  Per-frame tick for a flying battle object: on the first call it sets forward velocity, a timer and the
-  start panel, then each frame it moves the object, updates its panels and collision, and highlights panels
-  on a periodic schedule until the timer runs out, when it clears the collision region and sets the state
-  to destroy.
+  Per-frame tick for a flying battle object: on the first call it sets forward velocity, a timer and the start panel,
+  then each frame it moves the object, updates its panels and collision, and highlights panels on a periodic schedule
+  until the timer runs out, when it clears the collision region and sets the state to destroy.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: flies forward (velocity is
-  only tested as non-zero, not its direction); lifetime timer (nothing tests what happens when it runs
-  out).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: flies forward (velocity is only tested
+  as non-zero, not its direction); lifetime timer (nothing tests what happens when it runs out).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B9E40(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On phase 0 it sets the phase to 4, the animation to 0x14, a Z height of 0x10, and X and Y velocities
-    scaled by the front direction, then plays a sound. Later frames add the velocities to X and Y, so
-    the object travels in a straight line over panels.
+  detail: On phase 0 it sets the phase to 4, the animation to 0x14, a Z height of 0x10, and X and Y velocities scaled
+    by the front direction, then plays a sound. Later frames add the velocities to X and Y, so the object travels
+    in a straight line over panels.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it calls object_highlightPanelRegion on a timer-gated step and, when the timer reaches
-    zero, clears the collision region and sets the state to DESTROY. This matches a projectile that flies,
-    marks its path and then disappears.
+  detail: Each frame it calls object_highlightPanelRegion on a timer-gated step and, when the timer reaches zero,
+    clears the collision region and sets the state to DESTROY. This matches a projectile that flies, marks its path
+    and then disappears.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80B9C9C, which has no name or description, so the exact attack
-    it belongs to is not confirmed.
+  detail: Its only listed caller is sub_80B9C9C, which has no name or description, so the exact attack it belongs
+    to is not confirmed.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9E40|battleObject_flyForwardTick_80B9E40'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9E40|battleObject_flyForwardTick_80B9E40' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On the first call the assembly sets CurPhase to 4, CurAnim to 0x14 and Z16 to 0x10. It then
-    sets PanelX and PanelY from a table indexed by alliance, and calls object_getFrontDirection to scale
-    the X velocity by 0xC0000. The Y velocity is set to 0x73333, and a timer is computed with a division
-    (svc 6). PlaySoundEffect is called with 0x13C. This matches the setup branch.
+  detail: On the first call the assembly sets CurPhase to 4, CurAnim to 0x14 and Z16 to 0x10. It then sets PanelX
+    and PanelY from a table indexed by alliance, and calls object_getFrontDirection to scale the X velocity by 0xC0000.
+    The Y velocity is set to 0x73333, and a timer is computed with a division (svc 6). PlaySoundEffect is called
+    with 0x13C. This matches the setup branch.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B9E40' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On later frames the assembly adds the velocities to X and Y, recomputes panels and collision,
-    and sets collision region 4 when PanelX changes. This is the movement and panel update the summary
-    describes.
+  detail: On later frames the assembly adds the velocities to X and Y, recomputes panels and collision, and sets
+    collision region 4 when PanelX changes. This is the movement and panel update the summary describes.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Highlighting is gated on bit 2 of Timer2 (the lsr by 3 sets carry from that bit), so it runs
-    on a periodic schedule rather than every frame. The summary does not claim every frame, so the meaning
-    still holds.
+  detail: Highlighting is gated on bit 2 of Timer2 (the lsr by 3 sets carry from that bit), so it runs on a periodic
+    schedule rather than every frame. The summary does not claim every frame, so the meaning still holds.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -83,14 +78,13 @@ evidence:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_flyForwardTick_80B9E40
-  result: 9 predictions held on every call that met their condition (15 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 9 predictions held on every call that met their condition (15 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_2 1 2 3 4 5 6 7 10 17 34; scn_x_r11_2 2 7 10 13 18
   predictions:
   - when: BattleObject(r5).CurPhase != 0
@@ -147,12 +141,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a flying battle
-    object: on the first call it sets forward velocity, a timer and the start panel, then each frame it
-    moves the object, updates its panels and collision, and highlights panels on a periodic schedule until
-    the timer runs out, when it clears the collision region and sets the state to destroy.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_flyForwardTick_80B9E40. Per-frame tick for a flying battle object: on the first
+    call it sets forward velocity, a timer and the start panel, then each frame it moves the object, updates its
+    panels and collision, and highlights panels on a periodic schedule until the timer runs out, when it clears
+    the collision region and sets the state to destroy.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9E40

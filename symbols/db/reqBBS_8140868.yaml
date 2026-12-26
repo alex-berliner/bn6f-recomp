@@ -2,61 +2,57 @@ name: reqBBS_8140868
 address: '0x08140868'
 kind: function
 status: confirmed
-summary: Returns 1 if the story event flag of a request BBS entry is set and 0 otherwise, as a yes or
-  no check. The flag number is the entry index in r0 plus a base read from the request BBS text pointer
-  table (its word at offset 0x14).
-details: 'The summary before the check on recorded calls (2026-12-25): Returns 1 if a story event flag
-  is set, where the flag number is a text index plus a value read from the BBS text table. Used as a yes
-  or no check.
+summary: Returns 1 if the story event flag of a request BBS entry is set and 0 otherwise, as a yes or no check.
+  The flag number is the entry index in r0 plus a base read from the request BBS text pointer table (its word at
+  offset 0x14).
+details: 'The summary before the check on recorded calls (2026-12-25): Returns 1 if a story event flag is set, where
+  the flag number is a text index plus a value read from the BBS text table. Used as a yes or no check.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code adds the caller's r0 to a word at reqBBS_textualPointers+0x14, passes the result to
-    TestEventFlag, and returns 1 when the zero flag is clear and 0 when it is set.
+  detail: The code adds the caller's r0 to a word at reqBBS_textualPointers+0x14, passes the result to TestEventFlag,
+    and returns 1 when the zero flag is clear and 0 when it is set.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_81408F0 is a BBS request that validates slot availability and chatbox state before it
-    sets flags. It uses this check as one of its gates, which fits a yes or no story-progress test.
+  detail: reqBBS_81408F0 is a BBS request that validates slot availability and chatbox state before it sets flags.
+    It uses this check as one of its gates, which fits a yes or no story-progress test.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140868' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_813F65C also calls this function, so it is a shared test used in more than one place
-    in the request BBS code.
+  detail: reqBBS_813F65C also calls this function, so it is a shared test used in more than one place in the request
+    BBS code.
   refs:
   - cport/src/game/reqBBS.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_8140868
-  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
     then: out(r0) == event_flag((r0 + u32(reqBBS_textualPointers + 0x14)) & 0xFFFFFFFF)
     round: 2
   - when: '1'
-    then: calls(TestEventFlag) == 1 and arg(TestEventFlag, 0) == (r0 + u32(reqBBS_textualPointers + 0x14))
-      & 0xFFFFFFFF
+    then: calls(TestEventFlag) == 1 and arg(TestEventFlag, 0) == (r0 + u32(reqBBS_textualPointers + 0x14)) & 0xFFFFFFFF
     round: 2
   - when: '1'
     then: stores() == 0
     round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- Which story flags the text indexes map to, and what the flag values mean in the game, is not shown in
-  this context.
+- Which story flags the text indexes map to, and what the flag values mean in the game, is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if a story event flag is set, where the flag number is a text index plus a
-    value read from the BBS text table. Used as a yes or no check.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if a story event flag is set, where the flag number is a text index plus a value read from the
+    BBS text table. Used as a yes or no check.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

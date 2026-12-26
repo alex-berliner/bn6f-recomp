@@ -2,28 +2,28 @@ name: ai_judgeMan_getTierByte_80FFAC4
 address: '0x080FFAC4'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_judgeMan_getTierByte_80FFAC4. Returns in r0, unadjusted, the byte that sub_800FE28
-  picks from the table 0x24, 0x1E, 0x18, 0x12 by the enemy AI difficulty tier of the object in r5.'
-interface: 'u32 checkEventFlagList_80FFAC4(u32 r5) // in: r5 (argument forwarded to sub_800FE28), lr;
-  out: r0 = result of sub_800FE28; clobbers r1, r2, flags'
-details: 'Thin wrapper. It loads the address of dword_80FFAD4, a 4-byte constant containing the packed
-  value "0x12181E24" (four bytes 0x12, 0x18, 0x1E, 0x24, which look like event/flag or scenario-step IDs),
-  puts that pointer in r0, forwards the caller''s r5 unchanged, and tail-calls sub_800FE28, returning
-  that call''s r0 (r2 is also produced by the callee but discarded here). sub_800FE28 is presumably the
-  generic "check a list of flags" routine used by scene/script code; this instance is a hardcoded flag-list
-  check specific to one scene or trigger. No state is modified in this function itself.
+summary: 'Proposed name: ai_judgeMan_getTierByte_80FFAC4. Returns in r0, unadjusted, the byte that sub_800FE28 picks
+  from the table 0x24, 0x1E, 0x18, 0x12 by the enemy AI difficulty tier of the object in r5.'
+interface: 'u32 checkEventFlagList_80FFAC4(u32 r5) // in: r5 (argument forwarded to sub_800FE28), lr; out: r0 =
+  result of sub_800FE28; clobbers r1, r2, flags'
+details: 'Thin wrapper. It loads the address of dword_80FFAD4, a 4-byte constant containing the packed value "0x12181E24"
+  (four bytes 0x12, 0x18, 0x1E, 0x24, which look like event/flag or scenario-step IDs), puts that pointer in r0,
+  forwards the caller''s r5 unchanged, and tail-calls sub_800FE28, returning that call''s r0 (r2 is also produced
+  by the callee but discarded here). sub_800FE28 is presumably the generic "check a list of flags" routine used
+  by scene/script code; this instance is a hardcoded flag-list check specific to one scene or trigger. No state
+  is modified in this function itself.
 
-  Earlier reading by a model, judged not quite right: Passes a packed list of four event/flag IDs (0x12,
-  0x18, 0x1E, 0x24) to the flag-check helper sub_800FE28 and returns its result.
+  Earlier reading by a model, judged not quite right: Passes a packed list of four event/flag IDs (0x12, 0x18, 0x1E,
+  0x24) to the flag-check helper sub_800FE28 and returns its result.
 
-  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with r0 pointing to the 4 constant
-  bytes 0x24, 0x1E, 0x18, 0x12 (memory order) and returns its result, which per that callee''s entry is
-  one byte picked from the table by AI difficulty tier; called from JudgeMan''s next-attack picker.
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with r0 pointing to the 4 constant bytes
+  0x24, 0x1E, 0x18, 0x12 (memory order) and returns its result, which per that callee''s entry is one byte picked
+  from the table by AI difficulty tier; called from JudgeMan''s next-attack picker.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_judgeMan_getTierByte_80FFAC4.
-  Returns in r0 the byte that sub_800FE28 picks from the table 0x24, 0x1E, 0x18, 0x12 by the enemy AI
-  difficulty tier of the object in r5.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_judgeMan_getTierByte_80FFAC4. Returns
+  in r0 the byte that sub_800FE28 picks from the table 0x24, 0x1E, 0x18, 0x12 by the enemy AI difficulty tier of
+  the object in r5.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: JudgeMan''s AI.
@@ -36,16 +36,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80FFAC4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFAC4
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FFAC4
 
     ./wf verify --function sub_80FFAC4 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,66 +65,64 @@ evidence:
   reproduce: grep -l '^080ffac4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of a constant word 0x12181E24 (four bytes 0x12, 0x18, 0x1E, 0x24),
-    passes it with r5 to sub_800FE28, and returns that result. It does no other work.
+  detail: The function loads the address of a constant word 0x12181E24 (four bytes 0x12, 0x18, 0x1E, 0x24), passes
+    it with r5 to sub_800FE28, and returns that result. It does no other work.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller, sub_80FF904, is a JudgeMan AI step that rolls random numbers and gates an attack
-    branch on the result, which fits a difficulty value being read here. The callee sub_800FE28 is described
-    as a lookup of one byte from the AI difficulty tier table, indexed by the caller's value.
+  detail: The only caller, sub_80FF904, is a JudgeMan AI step that rolls random numbers and gates an attack branch
+    on the result, which fits a difficulty value being read here. The callee sub_800FE28 is described as a lookup
+    of one byte from the AI difficulty tier table, indexed by the caller's value.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAC4|ai_judgeManReadDifficultyTier_80FFAC4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAC4|ai_judgeManReadDifficultyTier_80FFAC4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80FFAD4 followed by bl sub_800FE28 and pop {pc}; r0 is not changed after the
-    call. dword_80FFAD4 is .word 0x12181E24, so the bytes in memory are 0x24, 0x1E, 0x18, 0x12. sub_800FE28
-    is described as looking up one byte from the AI difficulty tier table by index. The only caller is
-    ai_judgeMan_pickNextAttack_80FF904.
+  detail: ldr r0, =dword_80FFAD4 followed by bl sub_800FE28 and pop {pc}; r0 is not changed after the call. dword_80FFAD4
+    is .word 0x12181E24, so the bytes in memory are 0x24, 0x1E, 0x18, 0x12. sub_800FE28 is described as looking
+    up one byte from the AI difficulty tier table by index. The only caller is ai_judgeMan_pickNextAttack_80FF904.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0 loads the address of dword_80FFAD4 (.word 0x12181E24, so bytes 24 1E 18 12 in memory),
-    then bl sub_800FE28 and pop {pc}. The sub_800FE28 entry says it gets the AI difficulty tier for r5
-    and returns the table byte at that tier. The only listed caller is ai_judgeMan_pickNextAttack_80FF904.
+  detail: ldr r0 loads the address of dword_80FFAD4 (.word 0x12181E24, so bytes 24 1E 18 12 in memory), then bl
+    sub_800FE28 and pop {pc}. The sub_800FE28 entry says it gets the AI difficulty tier for r5 and returns the table
+    byte at that tier. The only listed caller is ai_judgeMan_pickNextAttack_80FF904.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of dword_80FFAD4 (0x12181E24, so bytes 0x24, 0x1E, 0x18, 0x12
-    in memory), calls sub_800FE28 and returns with r0 unchanged.
+  detail: The assembly loads the address of dword_80FFAD4 (0x12181E24, so bytes 0x24, 0x1E, 0x18, 0x12 in memory),
+    calls sub_800FE28 and returns with r0 unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFAC4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The entry for sub_800FE28 says it returns the table byte at the difficulty tier of the object
-    in r5. The only caller shown is the JudgeMan attack picker, which supports the ai_judgeMan prefix.
+  detail: The entry for sub_800FE28 says it returns the table byte at the difficulty tier of the object in r5. The
+    only caller shown is the JudgeMan attack picker, which supports the ai_judgeMan prefix.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Nothing supports the older details about event flags or scenario step IDs, and they should be
-    dropped. The C comment that calls r5 a tier index also disagrees with the callee entry, which treats
-    r5 as the object. What the caller uses the byte for is not shown.
+  detail: Nothing supports the older details about event flags or scenario step IDs, and they should be dropped.
+    The C comment that calls r5 a tier index also disagrees with the callee entry, which treats r5 as the object.
+    What the caller uses the byte for is not shown.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_judgeMan_getTierByte_80FFAC4
-  result: 5 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r3 2; beastsp_r4 1
   predictions:
   - when: '1'
@@ -181,11 +178,15 @@ changes:
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_judgeMan_getTierByte_80FFAC4. Returns in r0 the byte that sub_800FE28
-    picks from the table 0x24, 0x1E, 0x18, 0x12 by the enemy AI difficulty tier of the object in r5.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_judgeMan_getTierByte_80FFAC4. Returns in r0 the byte that sub_800FE28 picks from the
+    table 0x24, 0x1E, 0x18, 0x12 by the enemy AI difficulty tier of the object in r5.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

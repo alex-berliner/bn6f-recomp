@@ -2,19 +2,18 @@ name: battleObject_spawnLinkedCopyOnce_80E7070
 address: '0x080E7070'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnLinkedCopyOnce_80E7070. Battle-object action that launches
-  a type 0x13 linked copy and waits for it: on its first run (PhaseInitialized 0) it spawns the copy at
-  the object''s panel with its element, handing the spawn routine the address of Param2, which is then
-  nonzero, and sets PhaseInitialized to 4. When Param2 is 0 it moves on to CurAction 0xC with PhaseInitialized
-  cleared.'
-details: 'Earlier reading by a model, judged not quite right: On its first frame, spawns a linked copy
-  of the object at its panel with its element and alliance, then sets the action to 0xC and resets the
-  phase when no param blocks it.
+summary: 'Proposed name: battleObject_spawnLinkedCopyOnce_80E7070. Battle-object action that launches a type 0x13
+  linked copy and waits for it: on its first run (PhaseInitialized 0) it spawns the copy at the object''s panel
+  with its element, handing the spawn routine the address of Param2, which is then nonzero, and sets PhaseInitialized
+  to 4. When Param2 is 0 it moves on to CurAction 0xC with PhaseInitialized cleared.'
+details: 'Earlier reading by a model, judged not quite right: On its first frame, spawns a linked copy of the object
+  at its panel with its element and alliance, then sets the action to 0xC and resets the phase when no param blocks
+  it.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnLinkedCopyOnce_80E7070.
-  If PhaseInitialized is 0, spawns a type 0x13 linked copy of the battle object and sets PhaseInitialized
-  to 4. Then, if Param2 is 0, sets CurAction to 0xC and clears CurPhase and PhaseInitialized.
+  If PhaseInitialized is 0, spawns a type 0x13 linked copy of the battle object and sets PhaseInitialized to 4.
+  Then, if Param2 is 0, sets CurAction to 0xC and clears CurPhase and PhaseInitialized.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: with CurPhase cleared.
@@ -23,28 +22,28 @@ details: 'Earlier reading by a model, judged not quite right: On its first frame
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_execCurActionState dispatches the current action to a per-state handler, and this function
-    is one such state. The linked copy spawner is the only real work it performs.
+  detail: object_execCurActionState dispatches the current action to a per-state handler, and this function is one
+    such state. The linked copy spawner is the only real work it performs.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7070|battleObject_spawnLinkedCopyState_80E7070'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When PhaseInitialized is zero, it reads panel X, panel Y, element, and the damage and Z values,
-    calls battle_spawnType13LinkedCopy, and sets PhaseInitialized to 4. It then checks Param2 and, if
-    zero, sets CurAction to 0xC and clears the phase.
+  detail: When PhaseInitialized is zero, it reads panel X, panel Y, element, and the damage and Z values, calls
+    battle_spawnType13LinkedCopy, and sets PhaseInitialized to 4. It then checks Param2 and, if zero, sets CurAction
+    to 0xC and clears the phase.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb PhaseInitialized; tst; bne skips the call to battle_spawnType13LinkedCopy. After the call,
-    mov r0, #4 and strb to PhaseInitialized. ldrb Param2; cmp #0; bne returns. Otherwise it stores 0xC
-    to CurAction and halfword 0 to CurPhaseAndPhaseInitialized. The spawn gets PanelX, PanelY, Element,
-    Z16Save, the entry r4, RelatedObject1Ptr in r5, a word field plus Z16Save in r6, and object+5 in r7.'
+  detail: 'ldrb PhaseInitialized; tst; bne skips the call to battle_spawnType13LinkedCopy. After the call, mov r0,
+    #4 and strb to PhaseInitialized. ldrb Param2; cmp #0; bne returns. Otherwise it stores 0xC to CurAction and
+    halfword 0 to CurPhaseAndPhaseInitialized. The spawn gets PanelX, PanelY, Element, Z16Save, the entry r4, RelatedObject1Ptr
+    in r5, a word field plus Z16Save in r6, and object+5 in r7.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly skips the spawn when PhaseInitialized is not 0. Otherwise it loads PanelX, PanelY,
-    Element, Z16Save and RelatedObject1Ptr, calls battle_spawnType13LinkedCopy, and stores 4 in PhaseInitialized.
+  detail: The assembly skips the spawn when PhaseInitialized is not 0. Otherwise it loads PanelX, PanelY, Element,
+    Z16Save and RelatedObject1Ptr, calls battle_spawnType13LinkedCopy, and stores 4 in PhaseInitialized.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7070' bn6f | grep -v '// symdb:'
@@ -57,14 +56,14 @@ evidence:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnLinkedCopyOnce_80E7070
-  result: 7 predictions held on every call that met their condition (9 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (9 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 2 96 97; scn_c11_5 1 2; scn_w4b_r9_c114 1 91 92
   predictions:
   - when: '1'
@@ -115,11 +114,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnLinkedCopyOnce_80E7070. If PhaseInitialized is 0, spawns
-    a type 0x13 linked copy of the battle object and sets PhaseInitialized to 4. Then, if Param2 is 0,
-    sets CurAction to 0xC and clears CurPhase and PhaseInitialized.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnLinkedCopyOnce_80E7070. If PhaseInitialized is 0, spawns a type 0x13 linked
+    copy of the battle object and sets PhaseInitialized to 4. Then, if Param2 is 0, sets CurAction to 0xC and clears
+    CurPhase and PhaseInitialized.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7070

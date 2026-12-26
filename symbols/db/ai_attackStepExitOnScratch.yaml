@@ -2,46 +2,44 @@ name: ai_attackStepExitOnScratch
 address: '0x0810B058'
 kind: function
 status: confirmed
-summary: 'Per-frame AI attack step: runs the attack''s current sub-step, then ends the attack state once
-  the sub-step has left the attack''s scratch variable nonzero.'
-interface: (r7 = battle object with AI attack vars) -> r0 = undefined; calls object_exitAttackState when
-  ScratchVar != 0
-details: 'First calls sub_810AF30, presumably the per-frame body of some enemy attack routine. It then
-  loads oAIAttackVars_ScratchVar from the object''s AI attack variable struct via r7 and compares it to
-  0; if it is nonzero it tails into object_exitAttackState to end the attack state, otherwise it returns
-  with the attack still active. The scratch var thus acts as a completion/end flag set by the attack logic
-  (likely inside sub_810AF30). Only 9 instructions; no other state is touched. Actual caller context and
-  the identity of sub_810AF30 are unknown.
+summary: 'Per-frame AI attack step: runs the attack''s current sub-step, then ends the attack state once the sub-step
+  has left the attack''s scratch variable nonzero.'
+interface: (r7 = battle object with AI attack vars) -> r0 = undefined; calls object_exitAttackState when ScratchVar
+  != 0
+details: 'First calls sub_810AF30, presumably the per-frame body of some enemy attack routine. It then loads oAIAttackVars_ScratchVar
+  from the object''s AI attack variable struct via r7 and compares it to 0; if it is nonzero it tails into object_exitAttackState
+  to end the attack state, otherwise it returns with the attack still active. The scratch var thus acts as a completion/end
+  flag set by the attack logic (likely inside sub_810AF30). Only 9 instructions; no other state is touched. Actual
+  caller context and the identity of sub_810AF30 are unknown.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack step: runs the attack''s
-  update routine, then leaves the attack state if its scratch flag/var is set.
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack step: runs the attack''s update
+  routine, then leaves the attack state if its scratch flag/var is set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl sub_810AF30 runs the attack-specific update before the check; ldr r0,[r7,#oAIAttackVars_ScratchVar];
-    cmp r0,#0; beq skip tests the AI attack struct scratch field; bl object_exitAttackState on nonzero
-    scratch var shows it ends an attack state; naming of oAIAttackVars_ScratchVar indicates r7 is a battle
-    object with AI attack variables
+    cmp r0,#0; beq skip tests the AI attack struct scratch field; bl object_exitAttackState on nonzero scratch var
+    shows it ends an attack state; naming of oAIAttackVars_ScratchVar indicates r7 is a battle object with AI attack
+    variables
   refs:
   - bn6f/asm/asm31.s:175973
   - 0x08011714 object_exitAttackState
   - 0x0810AF30 sub_810AF30
   reproduce: python3 tools/asmcat.py 0x0810B058
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepExitOnScratch
-  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_st_r11_gs 1 2 127; scn_w5b_r11_life 1 2 127 254
   predictions:
   - when: '1'
@@ -71,10 +69,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame AI attack step: runs the attack''s update routine, then leaves the attack state
-    if its scratch flag/var is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame AI attack step: runs the attack''s update routine, then leaves the attack state if its scratch
+    flag/var is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810B058

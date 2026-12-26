@@ -1,0 +1,109 @@
+name: battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32
+address: '0x080D0F32'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32. Calls object_spawnDimmingCollisionRegion
+  once for each of the 8 panels around the object''s panel (not its own, no bounds check here), passing
+  the object''s Element and damage word with fixed values r3=0, r4=0x0A050301 and r7=0x1201.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'A loop runs eight times over a table of signed (dx, dy) byte pairs. The pairs are the eight
+    neighbour offsets: (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). Each offset is added
+    to PanelX and PanelY, then object_spawnDimmingCollisionRegion is called with the element and damage
+    fields.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_80D0E9E calls it only when Param1 equals 2, which suggests a special panel attack that hits
+    the ring around the impact point.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F32|battleObject_spawnSurroundingPanelHits_80D0F32'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r6 counts 0 to 7 and reads signed (dx, dy) pairs from byte_80D0F74. The pairs are every offset
+    from -1 to 1 except (0,0), added to PanelX and PanelY. Each pass loads r2 from Element, r6 from DamageAndStaminaDamageCounterDisabler,
+    and the constants into r3, r4 and r7 before the call. No panel bounds check is made here.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r6 counts from 0 while below 8. Each pass reads a signed (dx, dy) pair from byte_80D0F74 and
+    adds it to PanelX for r0 and to PanelY for r1. The pairs cover every combination of -1, 0 and 1 except
+    (0, 0). Before the bl: r2 = byte Element, r3 = 0, r4 = 0x0A050301, r6 = word at oBattleObject_DamageAndStaminaDamageCounterDisabler,
+    r7 = 0x1201, and r5 is still the object. The function has no compare on the panel coordinates.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: The loop runs r6 from 0 to 7 and reads signed (dx, dy) pairs from byte_80D0F74. The pairs are
+    the eight neighbours, without (0,0). Each pass adds dx to PanelX and dy to PanelY, loads Element,
+    the damage word and the fixed values, then calls object_spawnDimmingCollisionRegion. There is no range
+    test on the panel.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: The loop runs 8 times over the offset pairs at byte_80D0F74, which are every (dx, dy) in -1..1
+    except (0,0). Each pair is added to PanelX and PanelY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F32' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: Before each call r2 is Element, r3 is 0, r4 is 0x0A050301, r6 is DamageAndStaminaDamageCounterDisabler
+    and r7 is 0x1201. The loop counter is saved around the call.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+open_questions:
+- The context does not show what the fixed values 0x0A050301 and 0x1201 encode.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_80D0F32 -> battle_spawnDimmingRegionsOnSurroundingPanels_80D0F32
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Spawns dimming collision regions on the
+  eight panels that surround the object''s own panel, passing along its element, damage, and alliance.
+
+  Earlier reading by a model, judged not quite right: Calls object_spawnDimmingCollisionRegion once for
+  each of the eight panels around this object''s panel, passing the object''s element and damage word
+  with fixed values r3=0, r4=0x0A050301 and r7=0x1201.
+
+  Earlier reading by a model, judged not quite right: Calls object_spawnDimmingCollisionRegion for each
+  of the 8 panels around the object''s PanelX/PanelY (own panel skipped, no bounds check here), passing
+  its element and the damage word, with r3=0, r4=0x0A050301, r7=0x1201.'
+previous_names:
+- sub_80D0F32

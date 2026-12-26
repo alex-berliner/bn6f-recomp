@@ -2,60 +2,57 @@ name: object_landAndClaimPanel
 address: '0x080C64A0'
 kind: function
 status: confirmed
-summary: Lets an airborne battle object (r5) fall by its Z velocity; on touchdown it sets Z to 0, spawns
-  a collision region on its panel, runs panel checks made for its alliance and, when they pass, gives
-  that panel to the side named by the object's Param1 with a long ownership timer. Landing moves the object
-  to action state 4.
+summary: Lets an airborne battle object (r5) fall by its Z velocity; on touchdown it sets Z to 0, spawns a collision
+  region on its panel, runs panel checks made for its alliance and, when they pass, gives that panel to the side
+  named by the object's Param1 with a long ownership timer. Landing moves the object to action state 4.
 interface: (no args; r5 = battle object) -> r0 = 0/1 whether the panel-claim checks passed; sets oBattleObject_CurAction
   = 4 when landed, returns early while still airborne
-details: 'Each call subtracts oBattleObject_ZVelocity from oBattleObject_Z; if Z is still positive the
-  object is still falling and the function returns immediately. On touchdown it clamps Z to 0 and calls
-  object_spawnCollisionRegion with the object''s PanelX/PanelY, Element, Z and DamageAndStaminaDamageCounterDisabler
-  fields, setting flag bit 0x10 in the spawned region''s oObjectHeader_Flags. It then reads an 8-byte-per-alliance
-  table at byte_80C6514 (indexed by Alliance<<3) and calls object_checkPanelParameters with the panel
-  coordinates, requiring the landed panel to match that alliance''s mask; additionally sub_800D668 must
-  pass for the panel with the alliance inverted (Alliance eor 1). If both checks pass, the panel is claimed
-  for the object via object_setPanelAlliance (using Param1) and its ownership timer is set to the long
-  0x708 duration. Finally oBattleObject_CurAction is set to 4, the landed/next action state. The table
-  bytes (0x80,0x88F,0x20 / 0xA0,0x88F,0) suggest the panel must be in a specific state (e.g. not broken/hole)
-  for the claim to apply.
+details: 'Each call subtracts oBattleObject_ZVelocity from oBattleObject_Z; if Z is still positive the object is
+  still falling and the function returns immediately. On touchdown it clamps Z to 0 and calls object_spawnCollisionRegion
+  with the object''s PanelX/PanelY, Element, Z and DamageAndStaminaDamageCounterDisabler fields, setting flag bit
+  0x10 in the spawned region''s oObjectHeader_Flags. It then reads an 8-byte-per-alliance table at byte_80C6514
+  (indexed by Alliance<<3) and calls object_checkPanelParameters with the panel coordinates, requiring the landed
+  panel to match that alliance''s mask; additionally sub_800D668 must pass for the panel with the alliance inverted
+  (Alliance eor 1). If both checks pass, the panel is claimed for the object via object_setPanelAlliance (using
+  Param1) and its ownership timer is set to the long 0x708 duration. Finally oBattleObject_CurAction is set to 4,
+  the landed/next action state. The table bytes (0x80,0x88F,0x20 / 0xA0,0x88F,0) suggest the panel must be in a
+  specific state (e.g. not broken/hole) for the claim to apply.
 
 
-  The summary before the check on recorded calls (2026-12-25): Processes an airborne battle object''s
-  landing: applies gravity, and on touchdown spawns its collision region and claims the panel it lands
-  on, then moves to the landed action state.
+  The summary before the check on recorded calls (2026-12-25): Processes an airborne battle object''s landing: applies
+  gravity, and on touchdown spawns its collision region and claims the panel it lands on, then moves to the landed
+  action state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the panel passes the checks
-  (that a failing panel is not given away).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the panel passes the checks (that
+  a failing panel is not given away).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: sub r0,r1 on Z/ZVelocity with early return while bgt shows gravity-then-landing structure; bl
-    object_spawnCollisionRegion with Element and Damage fields, then setting flag 0x10 on the returned
-    header; off_80C6510 -> byte_80C6514 indexed by Alliance<<3 feeding object_checkPanelParameters; bl
-    object_setPanelAlliance followed by object_setPanelAllianceTimerLong claims the panel for a long duration;
-    mov r0,#4; strb r0,[r5,#oBattleObject_CurAction] transitions the object to the landed action
+  detail: sub r0,r1 on Z/ZVelocity with early return while bgt shows gravity-then-landing structure; bl object_spawnCollisionRegion
+    with Element and Damage fields, then setting flag 0x10 on the returned header; off_80C6510 -> byte_80C6514 indexed
+    by Alliance<<3 feeding object_checkPanelParameters; bl object_setPanelAlliance followed by object_setPanelAllianceTimerLong
+    claims the panel for a long duration; mov r0,#4; strb r0,[r5,#oBattleObject_CurAction] transitions the object
+    to the landed action
   refs:
   - bn6f/asm/asm31.s:30923
   - 0x0800CC86 object_checkPanelParameters
   - 0x0800CC14 object_setPanelAlliance
   - 0x0800CC36 object_setPanelAllianceTimerLong
   reproduce: python3 tools/asmcat.py 0x080C64A0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_landAndClaimPanel
-  result: 6 predictions held on every call that met their condition (7 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: menus3 1 94; scn_nc_3 1 32; scn_nc_4 1 32; story2 94
   predictions:
   - when: signed((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) & 0xFFFFFFFF, 32) > 0
@@ -67,20 +64,20 @@ evidence:
     round: 2
   - when: signed((BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) & 0xFFFFFFFF, 32) <= 0
     then: calls(object_spawnCollisionRegion) == 1 and arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX
-      and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY and arg(object_spawnCollisionRegion,
-      2) == BattleObject(r5).Element
+      and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY and arg(object_spawnCollisionRegion, 2)
+      == BattleObject(r5).Element
     round: 2
   - when: calls(object_checkPanelParameters) == 1
-    then: arg(object_checkPanelParameters, 2) == u32(byte_80C6514 + 8 * BattleObject(r5).Alliance + 4)
-      and arg(object_checkPanelParameters, 3) == u32(byte_80C6514 + 8 * BattleObject(r5).Alliance)
+    then: arg(object_checkPanelParameters, 2) == u32(byte_80C6514 + 8 * BattleObject(r5).Alliance + 4) and arg(object_checkPanelParameters,
+      3) == u32(byte_80C6514 + 8 * BattleObject(r5).Alliance)
     round: 2
   - when: calls(sub_800D668) == 1
     then: arg(sub_800D668, 2) == BattleObject(r5).Alliance ^ 1
     round: 2
   - when: calls(sub_800D668) == 1 and result(sub_800D668, 0) != 0
-    then: calls(object_setPanelAlliance) == 1 and arg(object_setPanelAlliance, 0) == BattleObject(r5).PanelX
-      and arg(object_setPanelAlliance, 1) == BattleObject(r5).PanelY and arg(object_setPanelAlliance,
-      2) == BattleObject(r5).Param1 and calls(object_setPanelAllianceTimerLong) == 1
+    then: calls(object_setPanelAlliance) == 1 and arg(object_setPanelAlliance, 0) == BattleObject(r5).PanelX and
+      arg(object_setPanelAlliance, 1) == BattleObject(r5).PanelY and arg(object_setPanelAlliance, 2) == BattleObject(r5).Param1
+      and calls(object_setPanelAllianceTimerLong) == 1
     round: 2
 coverage:
 - beastsp
@@ -90,8 +87,8 @@ coverage:
 open_questions:
 - Exact meaning of the byte_80C6514 mask table (which panel states each alliance requires)
 - What sub_800D668 checks about the panel with the inverted alliance
-- Which callers use this (e.g. which falling/airborne attacks) — none are captured, so the specific attack
-  or movement that lands this way is unknown
+- Which callers use this (e.g. which falling/airborne attacks) — none are captured, so the specific attack or movement
+  that lands this way is unknown
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -104,10 +101,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Processes an airborne battle object''s landing: applies gravity, and on touchdown spawns
-    its collision region and claims the panel it lands on, then moves to the landed action state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Processes an airborne battle object''s landing: applies gravity, and on touchdown spawns its collision
+    region and claims the panel it lands on, then moves to the landed action state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C64A0

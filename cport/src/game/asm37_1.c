@@ -1422,7 +1422,7 @@ Next scenarioEffect_isEntryRegistered_81421E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8142204 ── */
+/* ── scenarioEffect_appendByteTableValue_8142204 ── */
 /* Table of 4 bytes stored little-endian at dword_8142220: 0x00, 0x0A, 0x14, 0x1E. */
 
 /* Scenario effect state, layout as this function uses it: the log's words
@@ -1442,9 +1442,9 @@ void append_scenario_effect_entry(u32 index) {
     log->Entries[slot] = dword_8142220[index];
 }
 
-/* sub_8142204: append the table entry chosen by the caller to the scenario
+/* scenarioEffect_appendByteTableValue_8142204: append the table entry chosen by the caller to the scenario
  * effect log. */
-Next sub_8142204(void) {
+Next scenarioEffect_appendByteTableValue_8142204(void) {
     append_scenario_effect_entry(R0);
     RETURN_TO_CALLER();
 }
@@ -3068,7 +3068,7 @@ Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8142BF4 ── */
+/* ── battle_enterLoc8142BFEWithR7Of20_8142BF4 ── */
 /* The value this entry point hands to the shared routine in r7. */
 #define SUB_8142BF4_R7 0x14
 
@@ -3098,7 +3098,7 @@ void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 sav
     run_loc_8142BFE(saved_r4, saved_r5, saved_r6, saved_r7, saved_lr, SUB_8142BF4_R7);
 }
 
-Next sub_8142BF4(void) {
+Next battle_enterLoc8142BFEWithR7Of20_8142BF4(void) {
     enter_loc_8142BFE_with_20(R4, R5, R6, R7, LR);
     RETURN_TO_CALLER();
 }

@@ -2,52 +2,49 @@ name: spawn_initBattleObject
 address: '0x080C471C'
 kind: function
 status: confirmed
-summary: 'Spawn-time initializer for a battle object: sets its panel from its coordinates, loads its sprite
-  with no shadow and starts the animation given by Param1, takes the palette of its related object, applies
-  its own flip, sets the update state, and runs the related-sprite mirror tick.'
+summary: 'Spawn-time initializer for a battle object: sets its panel from its coordinates, loads its sprite with
+  no shadow and starts the animation given by Param1, takes the palette of its related object, applies its own flip,
+  sets the update state, and runs the related-sprite mirror tick.'
 interface: (r0 = battle object ptr, r5 = same object/header ptr) -> r0 = sub_80C4766 result; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   = CUR_STATE_UPDATE
-details: 'Recomputes PanelX/PanelY from the object''s world position, then loads a fixed sprite (args
-  0x80/0x10/0x5A) plus its animation data and clears its shadow. Sets oObjectHeader_Flags bit 1 (likely
-  ''initialized/active''). The starting animation index is copied from oBattleObject_Param1 into CurAnim
-  and CurAnimCopy, so the caller selects the initial pose via Param1. Palette and horizontal flip are
-  inherited from oBattleObject_RelatedObject1Ptr, indicating this object is a palette/facing-mirrored
-  counterpart of a parent entity. Finally marks the object''s state as CUR_STATE_UPDATE and tail-calls
-  sub_80C4766.
+details: 'Recomputes PanelX/PanelY from the object''s world position, then loads a fixed sprite (args 0x80/0x10/0x5A)
+  plus its animation data and clears its shadow. Sets oObjectHeader_Flags bit 1 (likely ''initialized/active'').
+  The starting animation index is copied from oBattleObject_Param1 into CurAnim and CurAnimCopy, so the caller selects
+  the initial pose via Param1. Palette and horizontal flip are inherited from oBattleObject_RelatedObject1Ptr, indicating
+  this object is a palette/facing-mirrored counterpart of a parent entity. Finally marks the object''s state as
+  CUR_STATE_UPDATE and tail-calls sub_80C4766.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawn-time initializer for a battle object:
-  places it on the field from its coordinates, loads its sprite and starting animation, copies palette/facing
-  from its related object, and enters the update state.
+  The summary before the check on recorded calls (2026-12-25): Spawn-time initializer for a battle object: places
+  it on the field from its coordinates, loads its sprite and starting animation, copies palette/facing from its
+  related object, and enters the update state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'object_setPanelsFromCoordinates + sprite_load/sprite_loadAnimationData/sprite_noShadow sequence
-    = standard battle-object sprite spawn block; ldrb Param1 / strb CurAnim,CurAnimCopy: initial animation
-    comes from Param1; sprite_getPalette on oBattleObject_RelatedObject1Ptr + sprite_setPalette: palette
-    inherited from a related/parent object; object_getFlip + sprite_setFlip: facing mirrors the related
-    object; mov r0,#CUR_STATE_UPDATE; str [CurStateActionPhaseAndPhaseInitialized]; bl sub_80C4766: hands
-    off to the per-state update handler'
+  detail: 'object_setPanelsFromCoordinates + sprite_load/sprite_loadAnimationData/sprite_noShadow sequence = standard
+    battle-object sprite spawn block; ldrb Param1 / strb CurAnim,CurAnimCopy: initial animation comes from Param1;
+    sprite_getPalette on oBattleObject_RelatedObject1Ptr + sprite_setPalette: palette inherited from a related/parent
+    object; object_getFlip + sprite_setFlip: facing mirrors the related object; mov r0,#CUR_STATE_UPDATE; str [CurStateActionPhaseAndPhaseInitialized];
+    bl sub_80C4766: hands off to the per-state update handler'
   refs:
   - bn6f/asm/asm31.s:27145
   - 0x0800E456 object_getFlip
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x08002D8C sprite_getPalette
   reproduce: python3 tools/asmcat.py 0x080C471C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_initBattleObject
-  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -63,8 +60,8 @@ evidence:
     then: arg(sprite_setAnimation, 0) == BattleObject(r5).Param1
     round: 2
   - when: '1'
-    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0)
-      == result(sprite_getPalette, 0)
+    then: arg(sprite_getPalette, 0) == BattleObject(r5).RelatedObject1Ptr and arg(sprite_setPalette, 0) == result(sprite_getPalette,
+      0)
     round: 2
   - when: '1'
     then: calls(object_getFlip) >= 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
@@ -81,9 +78,9 @@ open_questions:
 - Identity of the sprite resource passed to sprite_load (0x80/0x10/0x5A) — which entity this spawns
 - What sub_80C4766 does (its update handler would confirm the entity type)
 - 'No known callers: who allocates the object and sets Param1/RelatedObject1Ptr before this runs'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Facing
-  is not copied from the related object: only the palette lookup is passed RelatedObject1Ptr. The flip
-  comes from object_getFlip on the object itself (r5) and goes to sprite_setFlip.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Facing is not copied
+  from the related object: only the palette lookup is passed RelatedObject1Ptr. The flip comes from object_getFlip
+  on the object itself (r5) and goes to sprite_setFlip.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -100,11 +97,14 @@ changes:
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawn-time initializer for a battle object: places it on the field from its coordinates,
-    loads its sprite and starting animation, copies palette/facing from its related object, and enters
-    the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawn-time initializer for a battle object: places it on the field from its coordinates, loads its sprite
+    and starting animation, copies palette/facing from its related object, and enters the update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C471C

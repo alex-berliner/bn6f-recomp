@@ -2,25 +2,24 @@ name: owPlayer_startMoveToTileAheadOnTimer_8093054
 address: '0x08093054'
 kind: function
 status: confirmed
-summary: 'Proposed name: owPlayer_startMoveToTileAheadOnTimer_8093054. Timed step of a scripted overworld
-  sequence: counts down the halfword timer at r5+0x18 and, when it expires, calls sub_8093074 to set up
-  the next step, turns off the player''s wall collision, plays sound 0x1C7 and moves the sequence to state
-  0x24 (byte at r5). It always returns 1.'
+summary: 'Proposed name: owPlayer_startMoveToTileAheadOnTimer_8093054. Timed step of a scripted overworld sequence:
+  counts down the halfword timer at r5+0x18 and, when it expires, calls sub_8093074 to set up the next step, turns
+  off the player''s wall collision, plays sound 0x1C7 and moves the sequence to state 0x24 (byte at r5). It always
+  returns 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: owPlayer_startMoveToTileAheadOnTimer_8093054.
-  When the countdown at [r5,#0x18] expires, starts the player''s motion to the tile ahead, turns off wall
-  collision, plays sound 0x1C7 and stores 0x24 in the byte at [r5]. It always returns 1.
+  When the countdown at [r5,#0x18] expires, starts the player''s motion to the tile ahead, turns off wall collision,
+  plays sound 0x1C7 and stores 0x24 in the byte at [r5]. It always returns 1.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8093054 sits at 0x08093054 in bn6f/data/dat26.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8093054 sits at 0x08093054 in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_8093054::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_8093026 /  / thumb_local_start / sub_8093054::
-    / push {r4-r7,lr} / bl e_countdownExpired'
+  result: 'definition and lines around it: thumb_func_end sub_8093026 /  / thumb_local_start / sub_8093054:: / push
+    {r4-r7,lr} / bl e_countdownExpired'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, loc_8093070.
@@ -29,28 +28,27 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: beq loc_8093070 skips the body while e_countdownExpired returns 0. bl sub_8093074 and bl owPlayer_disableWallCollision_809e254.
-    The known meaning of sub_8093074 is that it records the tile one step ahead and starts a 10-step motion.
-    mov r0,#0xc8; add r0,#0xff gives 0x1C7 for PlaySoundEffect. Then mov r0,#0x24; strb r0,[r5].
+    The known meaning of sub_8093074 is that it records the tile one step ahead and starts a 10-step motion. mov
+    r0,#0xc8; add r0,#0xff gives 0x1C7 for PlaySoundEffect. Then mov r0,#0x24; strb r0,[r5].
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the expiry check it calls sub_8093074, described as starting a 10-step motion to the tile
-    one step ahead, and then the wall collision disable routine.
+  detail: After the expiry check it calls sub_8093074, described as starting a 10-step motion to the tile one step
+    ahead, and then the wall collision disable routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8093054' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is 0xC8 plus 0xFF, which is 0x1C7, for PlaySoundEffect. It then writes 0x24 to [r5], and
-    both paths return 1.
+  detail: r0 is 0xC8 plus 0xFF, which is 0x1C7, for PlaySoundEffect. It then writes 0x24 to [r5], and both paths
+    return 1.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_startMoveToTileAheadOnTimer_8093054
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 61 122
   predictions:
   - when: calls(sub_8093074) == 1
@@ -75,8 +73,8 @@ evidence:
     then: out(r0) == 1
     round: 2
 open_questions:
-- The context does not show which scene or minigame this step belongs to, what sound 0x1C7 is, or what
-  state 0x24 does.
+- The context does not show which scene or minigame this step belongs to, what sound 0x1C7 is, or what state 0x24
+  does.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -101,11 +99,15 @@ changes:
   where: bn6f 03e3bab7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: owPlayer_startMoveToTileAheadOnTimer_8093054. When the countdown at [r5,#0x18]
-    expires, starts the player''s motion to the tile ahead, turns off wall collision, plays sound 0x1C7
-    and stores 0x24 in the byte at [r5]. It always returns 1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: owPlayer_startMoveToTileAheadOnTimer_8093054. When the countdown at [r5,#0x18] expires,
+    starts the player''s motion to the tile ahead, turns off wall collision, plays sound 0x1C7 and stores 0x24 in
+    the byte at [r5]. It always returns 1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8093054

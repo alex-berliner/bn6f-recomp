@@ -3516,7 +3516,7 @@ static inline void call_sub_8030B0C(u32 *arg) {
 }
 
 void text_printer_queue_end_command(const u32 *command, u32 cursor, u16 *operand, u32 *next_cursor, u8 *first_marker, u8 *second_marker);
-/* generated wrapper: sub_8031600 calls its typed function text_printer_queue_end_command directly (C values, no guest registers) */
+/* generated wrapper: coordEvent_setHalfwordAndDataPointer_8031600 calls its typed function text_printer_queue_end_command directly (C values, no guest registers) */
 static inline void call_sub_8031600(u32 *arg) {
     text_printer_queue_end_command(arg, (u32)(uintptr_t)arg, G(u16, A_word_2011A24), G(u32, A_dword_2011A20), G(u8, A_byte_2011A26), G(u8, A_byte_2011A27));
 }
@@ -6388,7 +6388,7 @@ Next math_pointLeftOfLineTest_80315DC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8031600 ── */
+/* ── coordEvent_setHalfwordAndDataPointer_8031600 ── */
 enum {
     TEXT_COMMAND_SIZE = 4,
     TEXT_PRINTER_END_BYTE = 0xFE
@@ -6406,7 +6406,7 @@ void text_printer_queue_end_command(const u32 *command, u32 cursor,
     *second_marker = TEXT_PRINTER_END_BYTE;
 }
 
-Next sub_8031600(void) {
+Next coordEvent_setHalfwordAndDataPointer_8031600(void) {
     text_printer_queue_end_command(G(u32, R0), R0,
                                    G(u16, A_word_2011A24),
                                    G(u32, A_dword_2011A20),

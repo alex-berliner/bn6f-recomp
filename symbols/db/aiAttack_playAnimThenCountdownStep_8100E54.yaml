@@ -2,45 +2,45 @@ name: aiAttack_playAnimThenCountdownStep_8100E54
 address: '0x08100E54'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step: the
-  first call marks the step as started (byte +1 of the attack variables = 4), sets animation 7 and starts
-  a 16-frame timer. Later calls count the timer down, and when it runs out they set the attack''s state
-  byte at +0 to 0xC and clear the started marker, so the dispatcher moves on to the next phase.'
+summary: 'Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step: the first call
+  marks the step as started (byte +1 of the attack variables = 4), sets animation 7 and starts a 16-frame timer.
+  Later calls count the timer down, and when it runs out they set the attack''s state byte at +0 to 0xC and clear
+  the started marker, so the dispatcher moves on to the next phase.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_playAnimThenCountdownStep_8100E54.
-  Two-phase timed attack step: on first call it marks the step as started, sets animation 7 and starts
-  a 16-frame timer. Later calls count the timer down, and when it runs out they write hit element 0xC
-  and clear the started marker so the dispatcher can move to the next phase.
+  Two-phase timed attack step: on first call it marks the step as started, sets animation 7 and starts a 16-frame
+  timer. Later calls count the timer down, and when it runs out they write hit element 0xC and clear the started
+  marker so the dispatcher can move to the next phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the attack element to 4, writes animation 7 to the battle object CurAnim
-    field, and loads the step timer with 0x10.
+  detail: On the first call it sets the attack element to 4, writes animation 7 to the battle object CurAnim field,
+    and loads the step timer with 0x10.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On later calls it decrements the step timer. When the timer reaches zero, it sets the hit element
-    to 0xC, which moves the dispatcher to the next phase.
+  detail: On later calls it decrements the step timer. When the timer reaches zero, it sets the hit element to 0xC,
+    which moves the dispatcher to the next phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8100DD6 selects this function through the hit element table. Its structure matches sub_8100E26,
-    which is the other phase in the same table.
+  detail: sub_8100DD6 selects this function through the hit element table. Its structure matches sub_8100E26, which
+    is the other phase in the same table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E54|aiAttack_playAnimThenCountdownStep_8100E54'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C shows the first call sets AttackElement to 4 (the started marker), sets CurAnim to 7 and
-    sets StepTimer to 16. The assembly matches these values.
+  detail: The C shows the first call sets AttackElement to 4 (the started marker), sets CurAnim to 7 and sets StepTimer
+    to 16. The assembly matches these values.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later calls decrement StepTimer and, once it is zero or below, store 0xC to HitElement. The
-    C also clears AttackElement, which relies on the halfword store overlapping that byte. This layout
-    detail is not confirmed by the context shown.
+  detail: Later calls decrement StepTimer and, once it is zero or below, store 0xC to HitElement. The C also clears
+    AttackElement, which relies on the halfword store overlapping that byte. This layout detail is not confirmed
+    by the context shown.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -51,14 +51,13 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_playAnimThenCountdownStep_8100E54
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 17; beastsp_r6 1 2 3 17
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -80,8 +79,8 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 12 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
 open_questions:
-- What animation 7 looks like in game is not visible in this context. The sibling ai_beginWoodStrikeAttack
-  uses animations 5 and 6, so 7 may be a different action.
+- What animation 7 looks like in game is not visible in this context. The sibling ai_beginWoodStrikeAttack uses
+  animations 5 and 6, so 7 may be a different action.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,12 +102,16 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step:
-    on first call it marks the step as started, sets animation 7 and starts a 16-frame timer. Later calls
-    count the timer down, and when it runs out they write hit element 0xC and clear the started marker
-    so the dispatcher can move to the next phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step: on first call it
+    marks the step as started, sets animation 7 and starts a 16-frame timer. Later calls count the timer down, and
+    when it runs out they write hit element 0xC and clear the started marker so the dispatcher can move to the next
+    phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100E54

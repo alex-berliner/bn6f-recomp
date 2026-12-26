@@ -2,39 +2,38 @@ name: battleObject_runLinkedPhaseUpdate_80BB35C
 address: '0x080BB35C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a battle object
-  tied to its side''s player: it looks up the player of its alliance, sets its visible flag when one is
-  found, and runs the handler for its CurPhase (including panel-attack wait, field-break windup and timed
-  despawn).'
+summary: 'Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a battle object tied to
+  its side''s player: it looks up the player of its alliance, sets its visible flag when one is found, and runs
+  the handler for its CurPhase (including panel-attack wait, field-break windup and timed despawn).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C.
-  Per-frame update of a linked battle object: shows it only while its side''s player exists, then runs
-  the handler for its current phase.
+  Per-frame update of a linked battle object: shows it only while its side''s player exists, then runs the handler
+  for its current phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the visible flag is taken
-  away again if no player of its alliance is found; the periodic-sound wait handler runs for its CurPhase.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the visible flag is taken away again
+  if no player of its alliance is found; the periodic-sound wait handler runs for its CurPhase.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB35C(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function sets the visible flag (0x02) on the object header. It clears the flag again when
-    battle_findPlayerByAlliance_800EB6C returns 0 for the object's alliance. This matches the stated purpose
-    of showing the object only while the player exists.
+  detail: The function sets the visible flag (0x02) on the object header. It clears the flag again when battle_findPlayerByAlliance_800EB6C
+    returns 0 for the object's alliance. This matches the stated purpose of showing the object only while the player
+    exists.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads CurPhase, looks up a handler in the table off_80BB388, and calls it through
-    a register jump. The table entries are sub_80BB398, battle_phasePeriodicSoundWait, battleObject_tickFieldBreakWindup_80BB42E,
+  detail: The function reads CurPhase, looks up a handler in the table off_80BB388, and calls it through a register
+    jump. The table entries are sub_80BB398, battle_phasePeriodicSoundWait, battleObject_tickFieldBreakWindup_80BB42E,
     and battle_decrementAndDespawnObjectOnTimerExpiry.
   refs:
   - cport/src/game/asm31.c
@@ -49,26 +48,23 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runLinkedPhaseUpdate_80BB35C
-  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 18 19 35 36
   predictions:
   - when: '1'
-    then: calls(battle_findPlayerByAlliance_800EB6C) == 1 and arg(battle_findPlayerByAlliance_800EB6C,
-      0) == BattleObject(r5).Alliance
+    then: calls(battle_findPlayerByAlliance_800EB6C) == 1 and arg(battle_findPlayerByAlliance_800EB6C, 0) == BattleObject(r5).Alliance
     round: 2
   - when: result(battle_findPlayerByAlliance_800EB6C, 0) != 0 and BattleObject(r5).CurPhase in [4, 8]
     then: after(BattleObject(r5).Flags) & 2 == 2
     round: 2
   - when: BattleObject(r5).CurPhase == 8
-    then: calls(battleObject_tickFieldBreakWindup_80BB42E) == 1 and calls(battle_phasePeriodicSoundWait)
-      == 0
+    then: calls(battleObject_tickFieldBreakWindup_80BB42E) == 1 and calls(battle_phasePeriodicSoundWait) == 0
     round: 2
   - when: BattleObject(r5).CurPhase == 0xc
     then: calls(battle_decrementAndDespawnObjectOnTimerExpiry) == 1
@@ -78,8 +74,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The handler table has four entries. Only the first and the last are fully described in the context.
-  The exact meaning of the player lookup result is not confirmed.
+- The handler table has four entries. Only the first and the last are fully described in the context. The exact
+  meaning of the player lookup result is not confirmed.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -92,11 +88,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a linked
-    battle object: shows it only while its side''s player exists, then runs the handler for its current
-    phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_runLinkedPhaseUpdate_80BB35C. Per-frame update of a linked battle object: shows
+    it only while its side''s player exists, then runs the handler for its current phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB35C

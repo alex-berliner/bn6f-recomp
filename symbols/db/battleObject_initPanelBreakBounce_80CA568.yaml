@@ -4,41 +4,38 @@ kind: function
 previous_names:
 - sub_80CA568
 status: confirmed
-summary: 'Init handler of a bouncing panel-break attack object: it spawns an effect object and then breaks
-  or cracks the panel under it. After a break it plays SFX 0xDA, sets up its sprite, hopping trajectory
-  and collision data and runs the bounce updater; it frees itself after only cracking the panel.'
+summary: 'Init handler of a bouncing panel-break attack object: it spawns an effect object and then breaks or cracks
+  the panel under it. After a break it plays SFX 0xDA, sets up its sprite, hopping trajectory and collision data
+  and runs the bounce updater; it frees itself after only cracking the panel.'
 interface: 'void battleObject_initPanelBreakBounce(u32 r5 /* battle object */) : r5 -> [r5 r8 r10]'
 details: 'Recomputes pixel coords from panel coords, spawns a dust effect at the object''s X/Y/Z (spawn_t1_0x0_EffectObject
-  with r4=0x30), then reads the panel''s status word (object_getPanelParameters): when bit 0x10 is CLEAR,
-  or any of the mask 0xF880080 bits is set (panel already damaged/occupied), it only calls sub_8109794
-  (crack the tile if allowed) and frees the object. Otherwise: object_breakPanel, PlaySoundEffect(0xDA),
-  sprite_load(0x80, 0xC, 0x33) + animation + shadow, CurAnim=0/CurAnimCopy=0xFF, palette 0, ObjectFlags
-  |= 2 (visible), flip per alliance, XVelocity = object_getFrontDirection() * 0x80000, Timer = 2, ZVelocity
-  = 0x80000 (upward hop); allocates collision data (frees the object on failure), object_setupCollisionData(4,5,1),
-  hit effect 5, object_presentCollisionData once, CurState = CUR_STATE_UPDATE, and tail-calls the bounce
-  physics updater sub_80CA61A.
+  with r4=0x30), then reads the panel''s status word (object_getPanelParameters): when bit 0x10 is CLEAR, or any
+  of the mask 0xF880080 bits is set (panel already damaged/occupied), it only calls sub_8109794 (crack the tile
+  if allowed) and frees the object. Otherwise: object_breakPanel, PlaySoundEffect(0xDA), sprite_load(0x80, 0xC,
+  0x33) + animation + shadow, CurAnim=0/CurAnimCopy=0xFF, palette 0, ObjectFlags |= 2 (visible), flip per alliance,
+  XVelocity = object_getFrontDirection() * 0x80000, Timer = 2, ZVelocity = 0x80000 (upward hop); allocates collision
+  data (frees the object on failure), object_setupCollisionData(4,5,1), hit effect 5, object_presentCollisionData
+  once, CurState = CUR_STATE_UPDATE, and tail-calls the bounce physics updater sub_80CA61A.
 
 
-  The summary before the check on recorded calls (2026-12-25): Init handler of a bouncing panel-break
-  attack object: breaks the panel it spawns on (or only cracks it when the panel is already damaged or
-  occupied), plays SFX 0xDA, sets up sprite and a hopping trajectory, and hands off to the bounce updater
-  sub_80CA61A.
+  The summary before the check on recorded calls (2026-12-25): Init handler of a bouncing panel-break attack object:
+  breaks the panel it spawns on (or only cracks it when the panel is already damaged or occupied), plays SFX 0xDA,
+  sets up sprite and a hopping trajectory, and hands off to the bounce updater sub_80CA61A.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: frees itself if no collision
-  data can be created.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: frees itself if no collision data can
+  be created.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the effect spawn, the panel-parameter branch (bit 0x10 clear -> crack
-    path via sub_8109794; bit set and mask 0xF880080 clear -> break), object_breakPanel + SFX 0xDA, the
-    0x80000 velocities, and the sub_80CA61A tail call.'
+  detail: 'Body read line by line: the effect spawn, the panel-parameter branch (bit 0x10 clear -> crack path via
+    sub_8109794; bit set and mask 0xF880080 clear -> break), object_breakPanel + SFX 0xDA, the 0x80000 velocities,
+    and the sub_80CA61A tail call.'
   refs:
   - bn6f/asm/asm31.s
-  reproduce: 'awk ''/battleObject_initPanelBreakBounce_80CA568:/{f=1} f{print} f&&/thumb_func_end/{exit}''
-    bn6f/asm/asm31.s
+  reproduce: 'awk ''/battleObject_initPanelBreakBounce_80CA568:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm31.s
 
     '
   result: the body read as described above
@@ -58,17 +55,15 @@ evidence:
   result: battles1, battles2, beastsp, fuzz, story2, story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initPanelBreakBounce_80CA568
-  result: 8 predictions held on every call that met their condition (18 different calls from 13 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 27; beastsp_r2a 11; beastsp_r2b 1 2 3; beastsp_r4 2; beastsp_r6 1; scn_bx_dust 6;
-    scn_n_r11_ai3 1 2; scn_n_r11_ai5 1 2; scn_n_r11_aib 1; scn_nc_3 1; scn_w4b_bxa_dustf3 1 6; story8
-    1; story9 1
+  result: 8 predictions held on every call that met their condition (18 different calls from 13 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 27; beastsp_r2a 11; beastsp_r2b 1 2 3; beastsp_r4 2; beastsp_r6 1; scn_bx_dust 6; scn_n_r11_ai3
+    1 2; scn_n_r11_ai5 1 2; scn_n_r11_aib 1; scn_nc_3 1; scn_w4b_bxa_dustf3 1 6; story8 1; story9 1
   predictions:
   - when: '1'
     then: calls(object_breakPanel) + calls(object_crackPanelIfAllowed_8109794) == 1
@@ -87,8 +82,8 @@ evidence:
       2) == 0x33 and after(BattleObject(r5).ZVelocity) != 0
     round: 2
   - when: calls(object_breakPanel) == 1 and result(object_createCollisionData, 0) != 0
-    then: calls(object_setupCollisionData) == 1 and calls(battleObject_updatePanelBreakBounce_80CA61A)
-      == 1 and arg(object_setCollisionHitEffect, 0) == 5
+    then: calls(object_setupCollisionData) == 1 and calls(battleObject_updatePanelBreakBounce_80CA61A) == 1 and
+      arg(object_setCollisionHitEffect, 0) == 5
     round: 2
   - when: calls(object_crackPanelIfAllowed_8109794) == 1
     then: calls(battleObject_updatePanelBreakBounce_80CA61A) == 0
@@ -118,9 +113,13 @@ changes:
   where: bn6f 2472d785
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Init handler of a bouncing panel-break attack object: breaks the panel it spawns on (or
-    only cracks it when the panel is already damaged or occupied), plays SFX 0xDA, sets up sprite and
-    a hopping trajectory, and hands off to the bounce updater sub_80CA61A.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Init handler of a bouncing panel-break attack object: breaks the panel it spawns on (or only cracks it
+    when the panel is already damaged or occupied), plays SFX 0xDA, sets up sprite and a hopping trajectory, and
+    hands off to the bounce updater sub_80CA61A.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

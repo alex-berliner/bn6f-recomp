@@ -2,57 +2,55 @@ name: object_stepMoveX
 address: '0x080DD4E8'
 kind: function
 status: confirmed
-summary: 'Per-frame horizontal movement step for a battle object: spawns afterimages, adds XVelocity to
-  X, updates the velocity, and resyncs panel and collision data. It tests whether the current panel''s
-  X lies between the new X and that X minus the updated XVelocity; when it does not, or Param4 is zero,
-  it checks the panel under the object and ticks the jump launch.'
+summary: 'Per-frame horizontal movement step for a battle object: spawns afterimages, adds XVelocity to X, updates
+  the velocity, and resyncs panel and collision data. It tests whether the current panel''s X lies between the new
+  X and that X minus the updated XVelocity; when it does not, or Param4 is zero, it checks the panel under the object
+  and ticks the jump launch.'
 interface: (r5 = battle object) -> void; sets object fields on arrival
-details: 'Reads oBattleObject_XVelocity and adds it to oBattleObject_X, bracketed by calls to sub_80DD6F4
-  and sub_80DD738 (likely target/velocity setup and update). It then calls object_setPanelsFromCoordinates
-  and object_updateCollisionPanels to sync the object''s panel position and facing. It converts the object''s
-  PanelX/PanelY to pixel coordinates via object_getCoordinatesForPanels and uses IsR2BetweenR0AndR1 to
-  test whether that pixel x lies between the new X and X - XVelocity, i.e. whether the object crossed/reached
-  its destination this step. On arrival, if oBattleObject_Param4 is nonzero, it stores Param4 into oBattleObject_Timer,
-  sets oBattleObject_CurAction = 8 and zeroes CurPhaseAndPhaseInitialized, switching to a timed next action.
-  Otherwise it falls through to sub_80DD5C8 and sub_80DD5E2, presumably to continue the move animation
-  or advance intermediate step logic.
+details: 'Reads oBattleObject_XVelocity and adds it to oBattleObject_X, bracketed by calls to sub_80DD6F4 and sub_80DD738
+  (likely target/velocity setup and update). It then calls object_setPanelsFromCoordinates and object_updateCollisionPanels
+  to sync the object''s panel position and facing. It converts the object''s PanelX/PanelY to pixel coordinates
+  via object_getCoordinatesForPanels and uses IsR2BetweenR0AndR1 to test whether that pixel x lies between the new
+  X and X - XVelocity, i.e. whether the object crossed/reached its destination this step. On arrival, if oBattleObject_Param4
+  is nonzero, it stores Param4 into oBattleObject_Timer, sets oBattleObject_CurAction = 8 and zeroes CurPhaseAndPhaseInitialized,
+  switching to a timed next action. Otherwise it falls through to sub_80DD5C8 and sub_80DD5E2, presumably to continue
+  the move animation or advance intermediate step logic.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame horizontal movement step for
-  a battle object: advances X by its velocity, resyncs panel/collision data, and detects arrival at the
-  target X to trigger the next action state.
+  The summary before the check on recorded calls (2026-12-25): Per-frame horizontal movement step for a battle object:
+  advances X by its velocity, resyncs panel/collision data, and detects arrival at the target X to trigger the next
+  action state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the panel X is crossed
-  and Param4 is nonzero, it loads Timer with Param4 and goes to action 8 with the phase reset.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the panel X is crossed and Param4
+  is nonzero, it loads Timer with Param4 and goes to action 8 with the phase reset.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: adds oBattleObject_XVelocity into oBattleObject_X then calls object_setPanelsFromCoordinates/object_updateCollisionPanels;
-    IsR2BetweenR0AndR1(X, X-XVelocity, pixelX) after object_getCoordinatesForPanels is a crossing/arrival
-    test along X; on arrival stores Param4 into Timer and sets CurAction=8 with CurPhase=0, an action-state
-    transition; non-arrival path calls the two local helpers sub_80DD5C8/sub_80DD5E2, consistent with
-    continuing a multi-step move
+    IsR2BetweenR0AndR1(X, X-XVelocity, pixelX) after object_getCoordinatesForPanels is a crossing/arrival test along
+    X; on arrival stores Param4 into Timer and sets CurAction=8 with CurPhase=0, an action-state transition; non-arrival
+    path calls the two local helpers sub_80DD5C8/sub_80DD5E2, consistent with continuing a multi-step move
   refs:
   - bn6f/asm/asm31.s:80788
   - 0x0800E6E8 IsR2BetweenR0AndR1
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x0800E2AC object_setPanelsFromCoordinates
   reproduce: python3 tools/asmcat.py 0x080DD4E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_stepMoveX
-  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 2 9; scn_n_r11_aie 1 2 3 9
   predictions:
   - when: '1'
@@ -65,9 +63,9 @@ evidence:
     then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
     round: 3
   - when: '1'
-    then: arg(IsR2BetweenR0AndR1, 2) == result(object_getCoordinatesForPanels, 0) and arg(IsR2BetweenR0AndR1,
-      0) == after(BattleObject(r5).XCoord) and arg(IsR2BetweenR0AndR1, 1) == (after(BattleObject(r5).XCoord)
-      - after(BattleObject(r5).XVelocity)) & 0xffffffff
+    then: arg(IsR2BetweenR0AndR1, 2) == result(object_getCoordinatesForPanels, 0) and arg(IsR2BetweenR0AndR1, 0)
+      == after(BattleObject(r5).XCoord) and arg(IsR2BetweenR0AndR1, 1) == (after(BattleObject(r5).XCoord) - after(BattleObject(r5).XVelocity))
+      & 0xffffffff
     round: 3
   - when: result(IsR2BetweenR0AndR1, 0) == 0 or BattleObject(r5).Param4 == 0
     then: calls(battleObject_checkPanelUnderObject_80DD5C8) == 1 and calls(battle_jumpLaunchTick) == 1
@@ -87,10 +85,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame horizontal movement step for a battle object: advances X by its velocity, resyncs
-    panel/collision data, and detects arrival at the target X to trigger the next action state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame horizontal movement step for a battle object: advances X by its velocity, resyncs panel/collision
+    data, and detects arrival at the target X to trigger the next action state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD4E8

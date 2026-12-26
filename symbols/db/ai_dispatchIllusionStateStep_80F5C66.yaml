@@ -2,69 +2,67 @@ name: ai_dispatchIllusionStateStep_80F5C66
 address: '0x080F5C66'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion attack:
-  the HitElement byte of the attack variables selects a handler (0 move onto target panel, 4 commit the
-  illusion''s panel move, 8 step timer expiry, 16 spawn effect, 20 seed duration and exit); for the panel-move
-  commit, the handler''s r0 is returned.'
+summary: 'Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion attack: the
+  HitElement byte of the attack variables selects a handler (0 move onto target panel, 4 commit the illusion''s
+  panel move, 8 step timer expiry, 16 spawn effect, 20 seed duration and exit); for the panel-move commit, the handler''s
+  r0 is returned.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_dispatchIllusionStateStep_80F5C66.
-  Runs the current step of an illusion attack. It loads the handler at the HitElement byte offset (0 to
-  0x14) from a 6-entry table, calls it, and returns its R0. R7 is preserved.
+  Runs the current step of an illusion attack. It loads the handler at the HitElement byte offset (0 to 0x14) from
+  a 6-entry table, calls it, and returns its R0. R7 is preserved.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 charge countdown; that
-  handler''s r0 is returned, for handlers other than 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 charge countdown; that handler''s
+  r0 is returned, for handlers other than 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function uses oAIAttackVars_HitElement to index a six-entry jump table and branches to the
-    chosen handler.
+  detail: The function uses oAIAttackVars_HitElement to index a six-entry jump table and branches to the chosen
+    handler.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees cover moving onto a target panel, a timer expiry, a charge countdown, spawning an
-    attack effect and exiting attack state. Its only listed caller is ai_spawnIllusionOfSelf, which spawns
-    the illusion.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5C66|ai_dispatchIllusionStateStep_80F5C66'
-    bn6f | grep -v '// symdb:'
+  detail: The callees cover moving onto a target panel, a timer expiry, a charge countdown, spawning an attack effect
+    and exiting attack state. Its only listed caller is ai_spawnIllusionOfSelf, which spawns the illusion.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5C66|ai_dispatchIllusionStateStep_80F5C66' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly loads HitElement with ldrb and uses it unscaled as the index into off_80F5C78
-    (ldr r1, [r1,r0]). The C comment says the same: the table is indexed by the byte, unscaled.'
+  detail: 'The assembly loads HitElement with ldrb and uses it unscaled as the index into off_80F5C78 (ldr r1, [r1,r0]).
+    The C comment says the same: the table is indexed by the byte, unscaled.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5C66' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The table has six handler entries at byte offsets 0, 4, 8, 0xC, 0x10 and 0x14. These match
-    the handlers listed as callees: move onto target panel, illusion commit panel move, timer expire,
-    charge countdown, effect spawn, and duration seed/exit.'
+  detail: 'The table has six handler entries at byte offsets 0, 4, 8, 0xC, 0x10 and 0x14. These match the handlers
+    listed as callees: move onto target panel, illusion commit panel move, timer expire, charge countdown, effect
+    spawn, and duration seed/exit.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The stored element values written by the handlers (0xC from timer expire, 0x10 from charge)
-    are multiples of 4 and fall on table offsets, which supports the byte-offset reading.
+  detail: The stored element values written by the handlers (0xC from timer expire, 0x10 from charge) are multiples
+    of 4 and fall on table offsets, which supports the byte-offset reading.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The only caller is ai_spawnIllusionOfSelf, which is what places the illusion meaning on this
-    dispatcher. The dispatch itself is generic: several handlers (move, charge) are not illusion-specific.'
+  detail: 'The only caller is ai_spawnIllusionOfSelf, which is what places the illusion meaning on this dispatcher.
+    The dispatch itself is generic: several handlers (move, charge) are not illusion-specific.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchIllusionStateStep_80F5C66
-  result: 6 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 4 5 7 8 10 11 51 52 62 63; scn_w4b_r11_erase 1 2 6 7 9 10 12 13 53 54 64 65
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -86,8 +84,8 @@ evidence:
     then: out(r0) == result(aiAttack_illusionCommitPanelMove_80F5CF0, 0)
     round: 2
 open_questions:
-- The entry at index 1 (sub_80F5CF0) has no description, so its role is unknown. It is also unclear whether
-  this table drives only the illusion or the enemy's general attack.
+- The entry at index 1 (sub_80F5CF0) has no description, so its role is unknown. It is also unclear whether this
+  table drives only the illusion or the enemy's general attack.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -109,11 +107,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion
-    attack. It loads the handler at the HitElement byte offset (0 to 0x14) from a 6-entry table, calls
-    it, and returns its R0. R7 is preserved.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_dispatchIllusionStateStep_80F5C66. Runs the current step of an illusion attack. It loads
+    the handler at the HitElement byte offset (0 to 0x14) from a 6-entry table, calls it, and returns its R0. R7
+    is preserved.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5C66

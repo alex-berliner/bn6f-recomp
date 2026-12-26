@@ -1,0 +1,72 @@
+name: elink_handleLinkResultOrRunStep_812A1D4
+address: '0x0812A1D4'
+kind: function
+status: probable
+summary: 'Proposed name: elink_handleLinkResultOrRunStep_812A1D4. Calls dispatch_803C620. If r1 is 0 and
+  r0 is 2, it calls rfu_setStateEnded and t3_runScript2fSetState. If r1 is 0 and r0 is another nonzero
+  value, it runs text script 0x30 and sets r5+1 to 0x48 and r5+2 to 0. Otherwise it calls sub_812A224
+  (offset 4) or sub_812A4DC (offset 8), using the offset from eStruct200BC30_getJumpOffset00.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls dispatch_803C620, which is described as the wireless link state dispatcher. If the
+    result is 2, it calls rfu_setStateEnded and t3_runScript2fSetState and returns. Otherwise it jumps
+    through a table indexed by eStruct200BC30_getJumpOffset00.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On the other branch it runs chatbox text script 0x30 and sets two state bytes, which fits a
+    handler that ends a link exchange and advances the screen.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is called by sub_812A1C4 and sub_812A134. Both are in the same link screen routine family,
+    so the name matches the per-step dispatch role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A1D4|rfu_tickLinkStateMachine_812A1D4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-25'
+  detail: 'tst r1, r1; bne loc_812A200; tst r0, r0; beq loc_812A200; cmp r0, #2; beq loc_812A1F6. The
+    fall-through path calls chatbox_runScript_803FD9C_on_eTextScript201BA20 with r0 = 0x30, then stores
+    0x48 at [r5,#1] and 0 at [r5,#2]. loc_812A1F6 calls rfu_setStateEnded and t3_runScript2fSetState.
+    loc_812A200 indexes dword_812A214 with the returned byte offset: 4 is sub_812A224, 8 is sub_812A4DC,
+    and entry 0 is a zero word.'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: 'tst r1, r1 and tst r0, r0 send a nonzero r1 or a zero r0 to loc_812A200. cmp r0, #2 selects
+    loc_812A1F6. Any other value runs script 0x30 and writes 0x48 to r5+1 and 0 to r5+2.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812A1D4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-25'
+  detail: At loc_812A200 the returned offset indexes dword_812A214, which holds 0, sub_812A224 and sub_812A4DC
+    in that order. Offset 0 is a null entry and the code does not check for it.
+open_questions:
+- The context does not show what the r0 and r1 results of dispatch_803C620 stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-25'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261225-212008)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+- date: '2026-12-26'
+  what: rename sub_812A1D4 -> elink_handleLinkResultOrRunStep_812A1D4
+  where: bn6f b5e4ff77
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Advances the wireless link state machine:
+  runs the current link step, or ends the link and starts the follow-up text script when the step reports
+  completion.'
+previous_names:
+- sub_812A1D4

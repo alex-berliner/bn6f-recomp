@@ -2,46 +2,44 @@ name: chip_advanceStateIfChatFlagClear
 address: '0x08026FAA'
 kind: function
 status: confirmed
-summary: 'Custom (chip selection) screen step that waits on the chatbox: once chatbox_mask_eFlags2009F38(0x80)
-  returns 0, it sets the custom menu state (r5+1) to 4 and clears the two step bytes at r5+2; while the
-  flag is set it changes nothing.'
+summary: 'Custom (chip selection) screen step that waits on the chatbox: once chatbox_mask_eFlags2009F38(0x80) returns
+  0, it sets the custom menu state (r5+1) to 4 and clears the two step bytes at r5+2; while the flag is set it changes
+  nothing.'
 interface: (no args; uses r5 = chip state struct) -> no return; branch only
-details: 'Calls chatbox_mask_eFlags2009F38 with the 0x80 bit mask. If that bit is clear (NZ not set in
-  the comparison), it writes 4 to r5+1 (likely a state/stage field of a chip in the chip-use pipeline)
-  and 0 to r5+2 (likely a sub-counter or timer). If the flag is set, execution returns immediately with
-  r5 untouched. Runs from the chip-use code path recorded in the route table.
+details: 'Calls chatbox_mask_eFlags2009F38 with the 0x80 bit mask. If that bit is clear (NZ not set in the comparison),
+  it writes 4 to r5+1 (likely a state/stage field of a chip in the chip-use pipeline) and 0 to r5+2 (likely a sub-counter
+  or timer). If the flag is set, execution returns immediately with r5 untouched. Runs from the chip-use code path
+  recorded in the route table.
 
 
-  The summary before the check on recorded calls (2026-12-25): Advances a chip''s execution state to 4
-  (and clears its sub-field) once chatbox/cutscene flag 0x80 is no longer set; otherwise leaves state
-  untouched.
+  The summary before the check on recorded calls (2026-12-25): Advances a chip''s execution state to 4 (and clears
+  its sub-field) once chatbox/cutscene flag 0x80 is no longer set; otherwise leaves state untouched.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: mov r0,#0x80 + bl chatbox_mask_eFlags2009F38 tests the 0x80 bit of the chatbox event flags;
-    cmp r0,#0 / bne locret_8026FBE makes the body conditional on that bit being clear; strb r0,#4 / strb
-    to [r5+1] sets the chip struct's state byte to 4; strh r0,#0 to [r5+2] clears the chip struct's halfword
-    field; Executed by recorded route 'chips' places it on the chip-use pipeline path
+  detail: mov r0,#0x80 + bl chatbox_mask_eFlags2009F38 tests the 0x80 bit of the chatbox event flags; cmp r0,#0
+    / bne locret_8026FBE makes the body conditional on that bit being clear; strb r0,#4 / strb to [r5+1] sets the
+    chip struct's state byte to 4; strh r0,#0 to [r5+2] clears the chip struct's halfword field; Executed by recorded
+    route 'chips' places it on the chip-use pipeline path
   refs:
   - bn6f/asm/asm03_0.s:1637
   - 0x08045F3C chatbox_mask_eFlags2009F38
   reproduce: python3 tools/asmcat.py 0x08026FAA
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-024121'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-024121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chip_advanceStateIfChatFlagClear
-  result: 4 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_battles1_virus 1 68; scn_r4_boss4 60; scn_st2_r11_gn 1 105; scn_st_r11_ed 108; scn_st_r11_gs
-    1 84; scn_w4b_bxa_dustf3 1
+  result: 4 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_battles1_virus 1 68; scn_r4_boss4 60; scn_st2_r11_gn 1 105; scn_st_r11_ed 108; scn_st_r11_gs 1 84;
+    scn_w4b_bxa_dustf3 1
   predictions:
   - when: result(chatbox_mask_eFlags2009F38, 0) == 0
     then: after(u8(r5 + 1)) == 4
@@ -73,10 +71,14 @@ changes:
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances a chip''s execution state to 4 (and clears its sub-field) once chatbox/cutscene
-    flag 0x80 is no longer set; otherwise leaves state untouched.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances a chip''s execution state to 4 (and clears its sub-field) once chatbox/cutscene flag 0x80 is no
+    longer set; otherwise leaves state untouched.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8026FAA

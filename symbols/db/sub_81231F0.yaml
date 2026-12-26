@@ -2,19 +2,19 @@ name: sub_81231F0
 address: '0x081231F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setHalfword200DCF0At10To1_81231F0. Stores the halfword 1 at word_200DCF0+0x10
-  and returns, leaving r1 = 1 and r2 = the address of word_200DCF0.'
+summary: 'Proposed name: setHalfword200DCF0At10To1_81231F0. Stores the halfword 1 at word_200DCF0+0x10 and returns,
+  leaving r1 = 1 and r2 = the address of word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It
-    has no other effects.
+  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It has no other
+    effects.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value
-    at offset 0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0'
-    bn6f | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value at offset
+    0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -33,8 +33,8 @@ evidence:
   refs:
   - cport/src/game/asm33.c
 open_questions:
-- The context does not show what the halfword at +0x10 is for or who reads it. The one listed referrer
-  only 'refers to' this function, and no direct call is shown.
+- The context does not show what the halfword at +0x10 is for or who reads it. The one listed referrer only 'refers
+  to' this function, and no direct call is shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -66,13 +66,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the
-  battle stat block to 1.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the battle
+  stat block to 1.
 
   Earlier reading by a model, judged not quite right: Writes 1 to the halfword at word_200DCF0+0x10.
 
-  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0x10, then
-  returns.
+  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0x10, then returns.
 
-  Earlier reading by a model, judged not quite right: Writes the halfword 1 to word_200DCF0 + 0x10, leaving
-  r1 = 1 and r2 = the address of word_200DCF0.'
+  Earlier reading by a model, judged not quite right: Writes the halfword 1 to word_200DCF0 + 0x10, leaving r1 =
+  1 and r2 = the address of word_200DCF0.'

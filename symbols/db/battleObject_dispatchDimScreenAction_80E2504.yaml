@@ -2,73 +2,72 @@ name: battleObject_dispatchDimScreenAction_80E2504
 address: '0x080E2504'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchDimScreenAction_80E2504. Runs the current step of a battle
-  object''s screen-dim sequence: CurAction (0, 4, 8 or 0xC) selects exactly one handler, for dimming the
-  screen, drawing the chip name, reserving and releasing a panel, or undimming the screen. The dim and
-  chip-name handlers are passed the object in r5.'
-details: 'Earlier reading by a model, judged not quite right: Runs the current step of a second time freeze
-  effect for a battle object, using the same state table layout as its sibling.
+summary: 'Proposed name: battleObject_dispatchDimScreenAction_80E2504. Runs the current step of a battle object''s
+  screen-dim sequence: CurAction (0, 4, 8 or 0xC) selects exactly one handler, for dimming the screen, drawing the
+  chip name, reserving and releasing a panel, or undimming the screen. The dim and chip-name handlers are passed
+  the object in r5.'
+details: 'Earlier reading by a model, judged not quite right: Runs the current step of a second time freeze effect
+  for a battle object, using the same state table layout as its sibling.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchDimScreenAction_80E2504.
-  Runs the current step of the battle object''s screen-dim sequence: CurAction is a byte offset into a
-  4-entry table (object_dimScreen, object_drawChipName, battleObject_reserveAndReleasePanel_80E2528, object_undimScreen),
-  and the chosen handler is called.
+  Runs the current step of the battle object''s screen-dim sequence: CurAction is a byte offset into a 4-entry table
+  (object_dimScreen, object_drawChipName, battleObject_reserveAndReleasePanel_80E2528, object_undimScreen), and
+  the chosen handler is called.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: calls that one handler for
-  the object in r5 (for the panel reserve/release and undim handlers).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: calls that one handler for the object
+  in r5 (for the panel reserve/release and undim handlers).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t4_0x1d_80E24E4 is described as the same three-state time freeze dispatcher as its
-    sibling, so this is the paired variant for another object type.
+  detail: The caller t4_0x1d_80E24E4 is described as the same three-state time freeze dispatcher as its sibling,
+    so this is the paired variant for another object type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2504|battleObject_dispatchTimeFreezeAltState_80E2504'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a copy of sub_80E23C4 that dispatches on CurAction through a jump table, with
-    the third entry being sub_80E2528 instead of object_setHazeCoverGfx.
+  detail: The function is a copy of sub_80E23C4 that dispatches on CurAction through a jump table, with the third
+    entry being sub_80E2528 instead of object_setHazeCoverGfx.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0] with r1 = off_80E2518; mov lr, pc; bx
-    r1. off_80E2518 holds object_dimScreen, object_drawChipName, battleObject_reserveAndReleasePanel_80E2528
-    and object_undimScreen, in that order. t4_0x1d_80E24E4 refers to this function.
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0] with r1 = off_80E2518; mov lr, pc; bx r1. off_80E2518
+    holds object_dimScreen, object_drawChipName, battleObject_reserveAndReleasePanel_80E2528 and object_undimScreen,
+    in that order. t4_0x1d_80E24E4 refers to this function.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads CurAction from r5, uses it as a byte offset into off_80E2518 and calls that
-    address with bx.
+  detail: The assembly loads CurAction from r5, uses it as a byte offset into off_80E2518 and calls that address
+    with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2504' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds dim screen, draw chip name, the panel step and undim screen, in that order.
-    t4_0x1d_80E24E4 refers to this function as part of its state dispatch.
+  detail: The table holds dim screen, draw chip name, the panel step and undim screen, in that order. t4_0x1d_80E24E4
+    refers to this function as part of its state dispatch.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchDimScreenAction_80E2504
-  result: 7 predictions held on every call that met their condition (19 different calls from 4 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: scn_c11_6 1 18 78; scn_c12_2 1 18 78 160; scn_n_r4_ai18 1 2 18 78 79 224; scn_w4b_r9_c122 1 2
-    18 19 78 217
+  result: 7 predictions held on every call that met their condition (19 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: scn_c11_6 1 18 78; scn_c12_2 1 18 78 160; scn_n_r4_ai18 1 2 18 78 79 224; scn_w4b_r9_c122 1 2 18 19 78
+    217
   predictions:
   - when: '1'
-    then: BattleObject(r5).CurAction in [0, 4, 8, 12] and calls(object_dimScreen) + calls(object_drawChipName)
-      + calls(battleObject_reserveAndReleasePanel_80E2528) + calls(object_undimScreen) == 1
+    then: BattleObject(r5).CurAction in [0, 4, 8, 12] and calls(object_dimScreen) + calls(object_drawChipName) +
+      calls(battleObject_reserveAndReleasePanel_80E2528) + calls(object_undimScreen) == 1
     round: 2
   - when: '1'
     then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
@@ -114,12 +113,15 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchDimScreenAction_80E2504. Runs the current step of
-    the battle object''s screen-dim sequence: CurAction is a byte offset into a 4-entry table (object_dimScreen,
-    object_drawChipName, battleObject_reserveAndReleasePanel_80E2528, object_undimScreen), and the chosen
-    handler is called.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchDimScreenAction_80E2504. Runs the current step of the battle object''s
+    screen-dim sequence: CurAction is a byte offset into a 4-entry table (object_dimScreen, object_drawChipName,
+    battleObject_reserveAndReleasePanel_80E2528, object_undimScreen), and the chosen handler is called.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2504

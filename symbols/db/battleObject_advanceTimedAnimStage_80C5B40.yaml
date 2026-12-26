@@ -2,31 +2,31 @@ name: battleObject_advanceTimedAnimStage_80C5B40
 address: '0x080C5B40'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_advanceTimedAnimStage_80C5B40. Switches a battle object''s animation
-  at set points of its Timer: at Timer == Param1 - 0x28 it sets collision region 1, shifts Y, zeroes Z
-  and selects animation 1; at Timer == Param1 - 0x2A it selects animation 2.'
+summary: 'Proposed name: battleObject_advanceTimedAnimStage_80C5B40. Switches a battle object''s animation at set
+  points of its Timer: at Timer == Param1 - 0x28 it sets collision region 1, shifts Y, zeroes Z and selects animation
+  1; at Timer == Param1 - 0x2A it selects animation 2.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_advanceTimedAnimStage_80C5B40.
-  Steps a battle object through timed animation stages keyed on its timer and Param1, and on the first
-  stage sets its collision region and shifts its Y position.
+  Steps a battle object through timed animation stages keyed on its timer and Param1, and on the first stage sets
+  its collision region and shifts its Y position.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise at Timer == 2 it
-  selects animation 1.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise at Timer == 2 it selects animation
+  1.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C5B40(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only listed caller, battleObject_tickCollisionHitStep_80C5AD4, is a per-frame step for a
-    battle object that has been hit, so this timed staging fits that hit-handling flow.
+  detail: Its only listed caller, battleObject_tickCollisionHitStep_80C5AD4, is a per-frame step for a battle object
+    that has been hit, so this timed staging fits that hit-handling flow.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5B40|battleObject_advanceTimedAnimStage_80C5B40'
@@ -34,35 +34,33 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It compares Timer against Param1 minus 0x28 and sets collision region 1, adds 0x10000 to Y,
-    zeroes Z and sets CurAnim to 1. Other timer values set CurAnim to 2 or 1 and return the next stage
-    time.
+  detail: It compares Timer against Param1 minus 0x28 and sets collision region 1, adds 0x10000 to Y, zeroes Z and
+    sets CurAnim to 1. Other timer values set CurAnim to 2 or 1 and return the next stage time.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The only callee that is a named game function is object_setCollisionRegion, which stores a region
-    index into the collision data.
+  detail: The only callee that is a named game function is object_setCollisionRegion, which stores a region index
+    into the collision data.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_advanceTimedAnimStage_80C5B40
-  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 95 96 99 100; beastsp_r6 1 2 118 119
   predictions:
   - when: BattleObject(r5).Timer == BattleObject(r5).Param1 - 0x28
     then: after(BattleObject(r5).CurAnim) == 1
     round: 2
   - when: '1'
-    then: calls(object_setCollisionRegion) == (BattleObject(r5).Timer == BattleObject(r5).Param1 - 0x28)
-      and (calls(object_setCollisionRegion) == 0 or arg(object_setCollisionRegion, 0) == 1)
+    then: calls(object_setCollisionRegion) == (BattleObject(r5).Timer == BattleObject(r5).Param1 - 0x28) and (calls(object_setCollisionRegion)
+      == 0 or arg(object_setCollisionRegion, 0) == 1)
     round: 2
   - when: BattleObject(r5).Timer == BattleObject(r5).Param1 - 0x28
     then: changed(BattleObject(r5).YCoord)
@@ -73,8 +71,8 @@ evidence:
   - when: BattleObject(r5).Timer == BattleObject(r5).Param1 - 0x2A
     then: after(BattleObject(r5).CurAnim) == 2 and unchanged(BattleObject(r5).YCoord, BattleObject(r5).ZCoord)
     round: 2
-  - when: BattleObject(r5).Timer != 2 and BattleObject(r5).Timer != BattleObject(r5).Param1 - 0x28 and
-      BattleObject(r5).Timer != BattleObject(r5).Param1 - 0x2A
+  - when: BattleObject(r5).Timer != 2 and BattleObject(r5).Timer != BattleObject(r5).Param1 - 0x28 and BattleObject(r5).Timer
+      != BattleObject(r5).Param1 - 0x2A
     then: stores() == 0
     round: 2
 readable_c: cport/src/game/asm31.c
@@ -92,11 +90,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_advanceTimedAnimStage_80C5B40. Steps a battle object through
-    timed animation stages keyed on its timer and Param1, and on the first stage sets its collision region
-    and shifts its Y position.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_advanceTimedAnimStage_80C5B40. Steps a battle object through timed animation
+    stages keyed on its timer and Param1, and on the first stage sets its collision region and shifts its Y position.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C5B40

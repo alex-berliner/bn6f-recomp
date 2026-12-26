@@ -2,54 +2,53 @@ name: object_runPhaseHandler
 address: '0x080D7928'
 kind: function
 status: confirmed
-summary: 'Runs a battle object''s handler for its current phase (CurPhase 0: vanish from field, 4: init
-  recoverable phase, 8: update chip panel attack object, 0xC: sub_80D7A0E), checking whether time is stopped,
-  and sets bit 0x20 of the object''s Timer.'
-interface: (r5 = battle object ptr, no register args) -> r0 = phase handler's return; when time-stop is
-  active, sets Timer bit 0x20 and returns without dispatching
-details: 'Reads oBattleObject_CurPhase from the object at r5 and indexes a 4-entry jump table (off_80D794C:
-  battle_objectVanishFromField, sub_80D7996, sub_80D79AC, sub_80D7A0E), then tail-calls that handler via
-  blx-style ''mov lr,pc; bx r1''. If battle_isTimeStop says the battle is frozen, it skips the dispatch
-  and instead sets bit 0x20 in oBattleObject_Timer, deferring the phase step until unfreeze. Phase 0 routes
-  to battle_objectVanishFromField, so the phase enum starts with the object leaving the field. The routine
-  is a plain dispatcher: it holds no state of its own, everything lives in the object struct and handlers.
+summary: 'Runs a battle object''s handler for its current phase (CurPhase 0: vanish from field, 4: init recoverable
+  phase, 8: update chip panel attack object, 0xC: sub_80D7A0E), checking whether time is stopped, and sets bit 0x20
+  of the object''s Timer.'
+interface: (r5 = battle object ptr, no register args) -> r0 = phase handler's return; when time-stop is active,
+  sets Timer bit 0x20 and returns without dispatching
+details: 'Reads oBattleObject_CurPhase from the object at r5 and indexes a 4-entry jump table (off_80D794C: battle_objectVanishFromField,
+  sub_80D7996, sub_80D79AC, sub_80D7A0E), then tail-calls that handler via blx-style ''mov lr,pc; bx r1''. If battle_isTimeStop
+  says the battle is frozen, it skips the dispatch and instead sets bit 0x20 in oBattleObject_Timer, deferring the
+  phase step until unfreeze. Phase 0 routes to battle_objectVanishFromField, so the phase enum starts with the object
+  leaving the field. The routine is a plain dispatcher: it holds no state of its own, everything lives in the object
+  struct and handlers.
 
 
-  The summary before the check on recorded calls (2026-12-25): Runs the current-phase handler of a battle
-  object, or just marks its timer ''frozen'' while time-stop is active.
+  The summary before the check on recorded calls (2026-12-25): Runs the current-phase handler of a battle object,
+  or just marks its timer ''frozen'' while time-stop is active.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: skipping the handler while
-  time is stopped; in both cases (bit 0x20 of Timer is set when time is stopped too).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: skipping the handler while time is stopped;
+  in both cases (bit 0x20 of Timer is set when time is stopped too).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_isTimeStop + tst r0,r0 / bne loc_80D793C gates dispatch on the battle freeze flag;
-    ldr r1,[r1,r0] with r0 = [r5,#oBattleObject_CurPhase] is a phase-indexed handler table call (off_80D794C);
-    loc_80D793C: ldrh/strh on [r5,#oBattleObject_Timer] ORRs 0x20 when time-stopped instead of advancing
-    the phase; first table entry is battle_objectVanishFromField+1, tying phase 0 to the vanish/despawn
-    step; caller sub_80D787C is the only known caller, invoked from recorded chip routes'
+  detail: 'bl battle_isTimeStop + tst r0,r0 / bne loc_80D793C gates dispatch on the battle freeze flag; ldr r1,[r1,r0]
+    with r0 = [r5,#oBattleObject_CurPhase] is a phase-indexed handler table call (off_80D794C); loc_80D793C: ldrh/strh
+    on [r5,#oBattleObject_Timer] ORRs 0x20 when time-stopped instead of advancing the phase; first table entry is
+    battle_objectVanishFromField+1, tying phase 0 to the vanish/despawn step; caller sub_80D787C is the only known
+    caller, invoked from recorded chip routes'
   refs:
   - bn6f/asm/asm31.s:68061
   - 0x080D787C sub_80D787C
   - 0x0800A098 battle_isTimeStop
   reproduce: python3 tools/asmcat.py 0x080D7928
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_runPhaseHandler
-  result: 6 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_l_r11_f13_2 1 2 3 36; scn_n_r11_ai18 1 2; scn_n_r11_ai3 1 2 36; scn_n_r11_ai5 1 36; scn_n_r11_aib
-    1 36; scn_n_r11_aie 1 2 3 36
+  result: 6 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_l_r11_f13_2 1 2 3 36; scn_n_r11_ai18 1 2; scn_n_r11_ai3 1 2 36; scn_n_r11_ai5 1 36; scn_n_r11_aib 1
+    36; scn_n_r11_aie 1 2 3 36
   predictions:
   - when: '1'
     then: (after(BattleObject(r5).Timer) & 0x20) == 0x20
@@ -87,10 +86,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs the current-phase handler of a battle object, or just marks its timer ''frozen''
-    while time-stop is active.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs the current-phase handler of a battle object, or just marks its timer ''frozen'' while time-stop is
+    active.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7928

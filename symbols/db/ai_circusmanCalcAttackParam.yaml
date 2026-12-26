@@ -2,56 +2,53 @@ name: ai_circusmanCalcAttackParam
 address: '0x080FEA74'
 kind: function
 status: confirmed
-summary: 'Computes an attack parameter for CircusMan and returns it in r0: a base value that sub_800FE28
-  picks from the table at 0x80FEAA0, plus 16 (looked up from the table 4 bytes later) times the object''s
-  word at offset 0x68, when the object''s flags do not match the mask at 0x80FEC80. It changes no memory.'
+summary: 'Computes an attack parameter for CircusMan and returns it in r0: a base value that sub_800FE28 picks from
+  the table at 0x80FEAA0, plus 16 (looked up from the table 4 bytes later) times the object''s word at offset 0x68,
+  when the object''s flags do not match the mask at 0x80FEC80. It changes no memory.'
 interface: (r5 = battle object, oBattleObject_ExtraVars+8 read) -> r0 = computed parameter; flags clobbered
-details: 'Loads the table byte_80FEAA0 (per-tier values 0x16,0x10,0xA,0x8 followed by 0x10 x4) and calls
-  sub_800FE28 twice, once with the table base and once with base+4, suggesting the callee indexes the
-  table by the current difficulty tier to return two values. The first value becomes the base (r4); the
-  second is multiplied by the object''s ExtraVars+8 field and added. It then reads the object''s flag
-  word via object_getFlag and, if bits 0xA000 (bits 15 and 13) are set, adds 0x3C (60) to the result before
-  returning it. Given the only caller (ai_circusmanInitAttackState) fills attack parameters from helpers
-  before launching attack id 0xC, the return value is very likely a timing/distance parameter for that
-  attack, with the +60 extending it under the flagged condition.
+details: 'Loads the table byte_80FEAA0 (per-tier values 0x16,0x10,0xA,0x8 followed by 0x10 x4) and calls sub_800FE28
+  twice, once with the table base and once with base+4, suggesting the callee indexes the table by the current difficulty
+  tier to return two values. The first value becomes the base (r4); the second is multiplied by the object''s ExtraVars+8
+  field and added. It then reads the object''s flag word via object_getFlag and, if bits 0xA000 (bits 15 and 13)
+  are set, adds 0x3C (60) to the result before returning it. Given the only caller (ai_circusmanInitAttackState)
+  fills attack parameters from helpers before launching attack id 0xC, the return value is very likely a timing/distance
+  parameter for that attack, with the +60 extending it under the flagged condition.
 
 
-  The summary before the check on recorded calls (2026-12-25): Computes one of CircusMan''s attack parameters
-  by combining two difficulty-tier table values with a battle-object variable and a flag-conditioned +60
-  adjustment.
+  The summary before the check on recorded calls (2026-12-25): Computes one of CircusMan''s attack parameters by
+  combining two difficulty-tier table values with a battle-object variable and a flag-conditioned +60 adjustment.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: It adds 60 more when the object''s
-  flags match the mask stored at 0x80FEC80; base value picked by difficulty tier.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: It adds 60 more when the object''s flags
+  match the mask stored at 0x80FEC80; base value picked by difficulty tier.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r0,=byte_80FEAA0 / bl sub_800FE28 twice (base and +4) then mul by [r5,ExtraVars+8] builds
-    a value from two table entries and an object field; tst r0, #0xa000 on object_getFlag''s return gates
-    an add #0x3c, so a battle-object status/flag modifies the result; sole caller ai_circusmanInitAttackState
-    is described as filling attack parameters from helpers and launching attack 0xC, matching a parameter-computation
-    helper; table bytes 0x16,0x10,0xA,0x8 look like four difficulty-tier values, consistent with the caller
-    reading the difficulty tier'
+  detail: 'ldr r0,=byte_80FEAA0 / bl sub_800FE28 twice (base and +4) then mul by [r5,ExtraVars+8] builds a value
+    from two table entries and an object field; tst r0, #0xa000 on object_getFlag''s return gates an add #0x3c,
+    so a battle-object status/flag modifies the result; sole caller ai_circusmanInitAttackState is described as
+    filling attack parameters from helpers and launching attack 0xC, matching a parameter-computation helper; table
+    bytes 0x16,0x10,0xA,0x8 look like four difficulty-tier values, consistent with the caller reading the difficulty
+    tier'
   refs:
   - bn6f/asm/asm31.s:150323
   - 0x080FEB9E ai_circusmanInitAttackState
   - 0x0801A166 object_getFlag
   - 0x0800FE28 sub_800FE28
   reproduce: python3 tools/asmcat.py 0x080FEA74
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_circusmanCalcAttackParam
-  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1 2; scn_n_r11_aie 1 2
   predictions:
   - when: '1'
@@ -84,10 +81,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes one of CircusMan''s attack parameters by combining two difficulty-tier table
-    values with a battle-object variable and a flag-conditioned +60 adjustment.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes one of CircusMan''s attack parameters by combining two difficulty-tier table values with a battle-object
+    variable and a flag-conditioned +60 adjustment.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FEA74

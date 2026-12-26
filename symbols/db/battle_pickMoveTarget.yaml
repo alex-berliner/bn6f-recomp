@@ -2,74 +2,70 @@ name: battle_pickMoveTarget
 address: '0x08115FCE'
 kind: function
 status: confirmed
-summary: Picks the panel an AI object should move to and returns its column and row, reserving and releasing
-  the object's current panel in the process. When the closest-enemy picker finds a target, that target
-  is used; when the object is turned toward the closest enemy, the returned target is also saved at offsets
-  0x69/0x6A.
-interface: (r0 = object PanelX, r1 = object PanelY, r5 = battle object) -> r0 = target X, r1 = target
-  Y; writes fields 0x69/0x6A (target X/Y) and oBattleObject_DirectionFlip
-details: 'Reserves the panel under the object via object_reservePanel, then reads the object''s collision
-  flag word with object_getFlag. If flag bits 0xA000 are set it calls sub_81160B0 (kept if nonzero, otherwise
-  reuses the current 0x69/0x6A values) and clears oBattleObject_DirectionFlip. Otherwise it runs sub_8116044/811606A/8116090
-  as directional checks; if any passes, sub_81161B0 and sub_8116210 produce the new target coordinates,
-  else the old 0x69/0x6A values are kept. The chosen X/Y is written to [r5,#0x69]/[r5,#0x6A], the panel
-  reserve is released, and the target X/Y is returned in r0/r1 (saved across the release call). Fields
-  0x69/0x6A appear to be the object''s move-target coordinates used by the movement executor.
+summary: Picks the panel an AI object should move to and returns its column and row, reserving and releasing the
+  object's current panel in the process. When the closest-enemy picker finds a target, that target is used; when
+  the object is turned toward the closest enemy, the returned target is also saved at offsets 0x69/0x6A.
+interface: (r0 = object PanelX, r1 = object PanelY, r5 = battle object) -> r0 = target X, r1 = target Y; writes
+  fields 0x69/0x6A (target X/Y) and oBattleObject_DirectionFlip
+details: 'Reserves the panel under the object via object_reservePanel, then reads the object''s collision flag word
+  with object_getFlag. If flag bits 0xA000 are set it calls sub_81160B0 (kept if nonzero, otherwise reuses the current
+  0x69/0x6A values) and clears oBattleObject_DirectionFlip. Otherwise it runs sub_8116044/811606A/8116090 as directional
+  checks; if any passes, sub_81161B0 and sub_8116210 produce the new target coordinates, else the old 0x69/0x6A
+  values are kept. The chosen X/Y is written to [r5,#0x69]/[r5,#0x6A], the panel reserve is released, and the target
+  X/Y is returned in r0/r1 (saved across the release call). Fields 0x69/0x6A appear to be the object''s move-target
+  coordinates used by the movement executor.
 
 
-  The summary before the check on recorded calls (2026-12-25): Reserves the object''s current panel, tests
-  directional candidates against flag 0xA000 to pick the object''s next movement target panel X/Y, stores
-  them at offset 0x69/0x6A, releases the reserve, and returns the target coordinates.
+  The summary before the check on recorded calls (2026-12-25): Reserves the object''s current panel, tests directional
+  candidates against flag 0xA000 to pick the object''s next movement target panel X/Y, stores them at offset 0x69/0x6A,
+  releases the reserve, and returns the target coordinates.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a target found by the second
-  enemy-based picker is handled like one from the first; if all pickers fail, the previously saved target
-  is returned; the reservation is held while it searches (only the reserve and release calls are tested,
-  not their order).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a target found by the second enemy-based
+  picker is handled like one from the first; if all pickers fail, the previously saved target is returned; the reservation
+  is held while it searches (only the reserve and release calls are tested, not their order).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_reservePanel / object_removePanelReserve around the body: claims then frees the panel
-    the object occupies; tst r0, #0xA000 on object_getFlag result picks between forced-move path and the
-    three-check normal path; strb r0/r1 to [r5,#0x69]/[r5,#0x6A] with the same fields read back as fallback:
-    stores move-target coords; push {r0,r1} around bl object_removePanelReserve and pop before return:
-    r0/r1 are the function''s return values (target X/Y); push {r0,r1}; mov r0,#0; strb [r5,#oBattleObject_DirectionFlip]:
-    one path resets the facing/flip field'
+  detail: 'bl object_reservePanel / object_removePanelReserve around the body: claims then frees the panel the object
+    occupies; tst r0, #0xA000 on object_getFlag result picks between forced-move path and the three-check normal
+    path; strb r0/r1 to [r5,#0x69]/[r5,#0x6A] with the same fields read back as fallback: stores move-target coords;
+    push {r0,r1} around bl object_removePanelReserve and pop before return: r0/r1 are the function''s return values
+    (target X/Y); push {r0,r1}; mov r0,#0; strb [r5,#oBattleObject_DirectionFlip]: one path resets the facing/flip
+    field'
   refs:
   - bn6f/asm/asm32.s:15864
   - 0x0801A166 object_getFlag
   - 0x0801BB46 object_removePanelReserve
   - 0x0801BB1C object_reservePanel
   reproduce: python3 tools/asmcat.py 0x08115FCE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code reads oBattleObject_PanelX/Y into r0/r1 then immediately calls object_reservePanel — r0/r1
-    are inputs to the reserve call, not ''object PanelX'' parameters held across. The function reserves
-    the panel, picks target X/Y (writing 0x69/0x6A), then releases and returns the chosen coordinates.
-    The proposed summary and name are essentially correct, but ''planMoveTarget'' implies intent beyond
-    what the code shows — it more directly ''selects the object''s next movement target panel''. A name
-    like ''battle_pickMoveTarget'' (object-select prefix also works) fits better.; run wf investigate
-    investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    reads oBattleObject_PanelX/Y into r0/r1 then immediately calls object_reservePanel — r0/r1 are inputs to the
+    reserve call, not ''object PanelX'' parameters held across. The function reserves the panel, picks target X/Y
+    (writing 0x69/0x6A), then releases and returns the chosen coordinates. The proposed summary and name are essentially
+    correct, but ''planMoveTarget'' implies intent beyond what the code shows — it more directly ''selects the object''s
+    next movement target panel''. A name like ''battle_pickMoveTarget'' (object-select prefix also works) fits better.;
+    run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickMoveTarget
-  result: 6 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 20; beastsp_r4 1 2; beastsp_r6 1 2 5 6 7
   predictions:
   - when: '1'
     then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
     round: 2
   - when: '1'
-    then: calls(object_reservePanel) >= 1 and arg(object_reservePanel,0) == BattleObject(r5).PanelX and
-      arg(object_reservePanel,1) == BattleObject(r5).PanelY
+    then: calls(object_reservePanel) >= 1 and arg(object_reservePanel,0) == BattleObject(r5).PanelX and arg(object_reservePanel,1)
+      == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: calls(object_removePanelReserve) >= 1 and arg(object_removePanelReserve,0) == BattleObject(r5).PanelX
@@ -82,22 +78,20 @@ evidence:
     then: calls(battle_setDirectionFlipFromClosestObject) >= 1 and out(r0) == result(ai_pickPanelNearClosestEnemy,0)
     round: 2
   - when: calls(ai_pickPanelNearClosestEnemy) > 0 and result(ai_pickPanelNearClosestEnemy,0) != 0
-    then: calls(battle_pickFilteredPanelNearEnemy_811606A) == 0 and calls(battle_pickPanelNearClosestEnemy)
-      == 0
+    then: calls(battle_pickFilteredPanelNearEnemy_811606A) == 0 and calls(battle_pickPanelNearClosestEnemy) == 0
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- What sub_8116044/811606A/8116090 test (likely panel-occupancy or boundary checks per direction) and
-  what sub_81160B0 computes
+- What sub_8116044/811606A/8116090 test (likely panel-occupancy or boundary checks per direction) and what sub_81160B0
+  computes
 - Meaning of collision-flag bits 0xA000 (slide/ice/hole?) — needs the flag bit definitions for object_getFlag
 - Which AI or entity routine calls this (no known callers); field names for offsets 0x69/0x6A
-- The code reads oBattleObject_PanelX/Y into r0/r1 then immediately calls object_reservePanel — r0/r1
-  are inputs to the reserve call, not 'object PanelX' parameters held across. The function reserves the
-  panel, picks target X/Y (writing 0x69/0x6A), then releases and returns the chosen coordinates. The proposed
-  summary and name are essentially correct, but 'planMoveTarget' implies intent beyond what the code shows
-  — it more directly 'selects the object's next movement target panel'. A name like 'battle_pickMoveTarget'
-  (object-select prefix also works) fits better.
+- The code reads oBattleObject_PanelX/Y into r0/r1 then immediately calls object_reservePanel — r0/r1 are inputs
+  to the reserve call, not 'object PanelX' parameters held across. The function reserves the panel, picks target
+  X/Y (writing 0x69/0x6A), then releases and returns the chosen coordinates. The proposed summary and name are essentially
+  correct, but 'planMoveTarget' implies intent beyond what the code shows — it more directly 'selects the object's
+  next movement target panel'. A name like 'battle_pickMoveTarget' (object-select prefix also works) fits better.
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -110,11 +104,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Reserves the object''s current panel, tests directional candidates against flag 0xA000
-    to pick the object''s next movement target panel X/Y, stores them at offset 0x69/0x6A, releases the
-    reserve, and returns the target coordinates.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Reserves the object''s current panel, tests directional candidates against flag 0xA000 to pick the object''s
+    next movement target panel X/Y, stores them at offset 0x69/0x6A, releases the reserve, and returns the target
+    coordinates.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8115FCE

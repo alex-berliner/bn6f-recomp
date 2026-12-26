@@ -4,44 +4,42 @@ kind: function
 previous_names:
 - sub_801C168
 status: confirmed
-summary: 'Per-frame update of the four battle HP meters (0x14-byte entries at byte_203EB50): for each
-  active one, a shown value that differs from the actor''s HP is eased toward it by one of two easing
-  routines, stored back, and the word at +0x10 is reset from dword_801C364. When the values match, a running
-  timer on the actor sets the byte at +8 and a 2-frame hold at +9; otherwise the hold counts down, and
-  when it runs out +8 is cleared and +0x10 reset.'
+summary: 'Per-frame update of the four battle HP meters (0x14-byte entries at byte_203EB50): for each active one,
+  a shown value that differs from the actor''s HP is eased toward it by one of two easing routines, stored back,
+  and the word at +0x10 is reset from dword_801C364. When the values match, a running timer on the actor sets the
+  byte at +8 and a 2-frame hold at +9; otherwise the hold counts down, and when it runs out +8 is cleared and +0x10
+  reset.'
 interface: '() -> r0 = 1 ; side effects: writes 4 * 0x14-byte meter entries at `byte_203EB50`'
-details: "- Saves r4, r6, lr; r4 = `byte_203EB50` (a table of 4 meter entries, 0x14 bytes each, see `r6\
-  \ = 4` and `add r4, #0x14`); r6 = iteration counter.\n  - For each entry: tests `byte_00 & 1`; if clear,\
-  \ just advance and continue.\n  - If active: r2 = `[r4+0xC]` (pointer to a battle object — offsets match\
-  \ `BattleObject.HP` at 0x24, `CurState` at 0x8, etc.); r0 = `[r4+2]` (last sampled HP, u16); r1 = `object->HP`\
-  \ (ldrh [r2,#0x24]).\n  - If HP == 0: clear active flag (`[r4] = 0`) and store r0 back at `[r4+2]`,\
-  \ then advance.\n  - Else compare last sampled HP r0 to current HP r1: pick branch index 0 (r0<r1, \"\
-  gained HP\" — would play a \"heal\" effect), index 2 (r0>r1, \"lost HP\" — damage path), or index 4\
-  \ (equal) and `bx [pc,r2]` via the `off_801C33C` thunk table at `dword_801C338`.\n  - On the equal branch\
-  \ (`loc_801C19E`): if `object->AIDataPtr+0x54 -> [byte] + 8` is non-zero, mark a 2-frame \"flash\" via\
-  \ `[r4+8]=1`, `[r4+9]=2` and exit; otherwise if `[r4+9]>0` decrement it, and when it hits 0 clear `[r4+8]`\
-  \ and write `0x0B0B0B0B` (gray) to `[r4+0x10]`.\n  - The `off_801C33C` table dispatches the \"HP changed\"\
-  \ cases into dedicated update functions; the captured-call `r0=0801c169` (the function's own Thumb bit-set\
-  \ address) strongly suggests `r0` on entry is ignored and only the `lr`/`pc` thunk dispatch matters.\n\
-  \  - Constant `0x0B0B0B0B` is the gray \"no-change\" tint written into a colour field at offset 0x10\
-  \ of the meter entry.\n  - Always exits with r0 = 1 and ZC flags set (the contract's \"out\" is just\
-  \ r4/r6 restoration; r0 happens to be 1, but the contract is otherwise void-like — keep `_ADDRESS` suffix).\n\
-  \nThe summary before the check on recorded calls (2026-12-25): Per-frame update loop that drives the\
-  \ 4 battle HP/Damage meter UI bars (read actor HP, dispatch into one of two update paths, store current\
-  \ HP back)\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: actor HP 0 switches\
-  \ the meter off and zeroes the shown value; which of the two routines handles rising and which falling;\
-  \ that the timer is a poison panel timer.\n"
+details: "- Saves r4, r6, lr; r4 = `byte_203EB50` (a table of 4 meter entries, 0x14 bytes each, see `r6 = 4` and\
+  \ `add r4, #0x14`); r6 = iteration counter.\n  - For each entry: tests `byte_00 & 1`; if clear, just advance and\
+  \ continue.\n  - If active: r2 = `[r4+0xC]` (pointer to a battle object — offsets match `BattleObject.HP` at 0x24,\
+  \ `CurState` at 0x8, etc.); r0 = `[r4+2]` (last sampled HP, u16); r1 = `object->HP` (ldrh [r2,#0x24]).\n  - If\
+  \ HP == 0: clear active flag (`[r4] = 0`) and store r0 back at `[r4+2]`, then advance.\n  - Else compare last\
+  \ sampled HP r0 to current HP r1: pick branch index 0 (r0<r1, \"gained HP\" — would play a \"heal\" effect), index\
+  \ 2 (r0>r1, \"lost HP\" — damage path), or index 4 (equal) and `bx [pc,r2]` via the `off_801C33C` thunk table\
+  \ at `dword_801C338`.\n  - On the equal branch (`loc_801C19E`): if `object->AIDataPtr+0x54 -> [byte] + 8` is non-zero,\
+  \ mark a 2-frame \"flash\" via `[r4+8]=1`, `[r4+9]=2` and exit; otherwise if `[r4+9]>0` decrement it, and when\
+  \ it hits 0 clear `[r4+8]` and write `0x0B0B0B0B` (gray) to `[r4+0x10]`.\n  - The `off_801C33C` table dispatches\
+  \ the \"HP changed\" cases into dedicated update functions; the captured-call `r0=0801c169` (the function's own\
+  \ Thumb bit-set address) strongly suggests `r0` on entry is ignored and only the `lr`/`pc` thunk dispatch matters.\n\
+  \  - Constant `0x0B0B0B0B` is the gray \"no-change\" tint written into a colour field at offset 0x10 of the meter\
+  \ entry.\n  - Always exits with r0 = 1 and ZC flags set (the contract's \"out\" is just r4/r6 restoration; r0\
+  \ happens to be 1, but the contract is otherwise void-like — keep `_ADDRESS` suffix).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Per-frame update loop that drives the 4 battle HP/Damage meter UI bars\
+  \ (read actor HP, dispatch into one of two update paths, store current HP back)\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: actor HP 0 switches the meter off and zeroes the shown value; which\
+  \ of the two routines handles rising and which falling; that the timer is a poison panel timer.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldr r4, off_801C334 // byte_203EB50` and `add r4, #0x14` with `r6 = 4` iteration count establishes
-    4 x 0x14-byte entries. - `ldrb r1, [r4]` / `tst r1, #1` / `beq loc_801C1C8` is the standard "active
-    flag in byte 0" pattern. - `ldr r2, [r4,#0xc]` followed by `ldrh r1, [r2,#0x24]` matches `BattleObject.HP`
-    exactly. - `ldrh r0, [r4,#2]` (last HP) vs current HP; `cmp r0, r1; bgt/blt/beq` drives the 3-way
-    branch into a thunk table (`ldr r3, off_801C338; ldr r2, [r3,r2]; bx r2`). - `strh r0, [r4,#2]` at
-    the bottom stores the new last-HP value. - The "0x0B0B0B0B" tint at `[r4+0x10]` plus the 2-frame counter
-    at `[r4+8]/[r4+9]` is consistent with a UI meter "flash" that decays back to grey. - `r0 = 1` on exit
-    across all 40 captured calls is the function''s return value (caller-discardable per the contract).'
+    4 x 0x14-byte entries. - `ldrb r1, [r4]` / `tst r1, #1` / `beq loc_801C1C8` is the standard "active flag in
+    byte 0" pattern. - `ldr r2, [r4,#0xc]` followed by `ldrh r1, [r2,#0x24]` matches `BattleObject.HP` exactly.
+    - `ldrh r0, [r4,#2]` (last HP) vs current HP; `cmp r0, r1; bgt/blt/beq` drives the 3-way branch into a thunk
+    table (`ldr r3, off_801C338; ldr r2, [r3,r2]; bx r2`). - `strh r0, [r4,#2]` at the bottom stores the new last-HP
+    value. - The "0x0B0B0B0B" tint at `[r4+0x10]` plus the 2-frame counter at `[r4+8]/[r4+9]` is consistent with
+    a UI meter "flash" that decays back to grey. - `r0 = 1` on exit across all 40 captured calls is the function''s
+    return value (caller-discardable per the contract).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801C168
@@ -50,65 +48,63 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801c168 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updateHPMeters_801C168
-  result: 6 predictions held on every call that met their condition (24 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 55556; beastsp_r6 5018 5068 36317 75366 75519 80622 80628 80642 80645 80646 80652
-    80854 80855; scn_n_r11_ai3 50 565 588; scn_st_r11_gs 547 1687 2254 4897; scn_vm_1 1074 1085 1087
+  result: 6 predictions held on every call that met their condition (24 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 55556; beastsp_r6 5018 5068 36317 75366 75519 80622 80628 80642 80645 80646 80652 80854 80855;
+    scn_n_r11_ai3 50 565 588; scn_st_r11_gs 547 1687 2254 4897; scn_vm_1 1074 1085 1087
   predictions:
-  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50
-      + 12) + 0x24) != u16(byte_203EB50 + 2)
+  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50 + 12) + 0x24)
+      != u16(byte_203EB50 + 2)
     then: after(u16(byte_203EB50 + 2)) != u16(byte_203EB50 + 2) and min(u16(byte_203EB50 + 2), u16(u32(byte_203EB50
-      + 12) + 0x24)) <= after(u16(byte_203EB50 + 2)) <= max(u16(byte_203EB50 + 2), u16(u32(byte_203EB50
-      + 12) + 0x24))
+      + 12) + 0x24)) <= after(u16(byte_203EB50 + 2)) <= max(u16(byte_203EB50 + 2), u16(u32(byte_203EB50 + 12) +
+      0x24))
     round: 3
   - when: '1'
     then: calls(easeValueTowardTarget_801C1EA) + calls(easeStepTowardTarget_801C1D0) == (1 if ((u8(byte_203EB50)
       & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50 + 12) + 0x24) != u16(byte_203EB50
-      + 2)) else 0) + (1 if ((u8(byte_203EB50 + 20) & 1) and u16(u32(byte_203EB50 + 32) + 0x24) != 0 and
-      u16(u32(byte_203EB50 + 32) + 0x24) != u16(byte_203EB50 + 22)) else 0) + (1 if ((u8(byte_203EB50
-      + 40) & 1) and u16(u32(byte_203EB50 + 52) + 0x24) != 0 and u16(u32(byte_203EB50 + 52) + 0x24) !=
-      u16(byte_203EB50 + 42)) else 0) + (1 if ((u8(byte_203EB50 + 60) & 1) and u16(u32(byte_203EB50 +
-      72) + 0x24) != 0 and u16(u32(byte_203EB50 + 72) + 0x24) != u16(byte_203EB50 + 62)) else 0)
+      + 2)) else 0) + (1 if ((u8(byte_203EB50 + 20) & 1) and u16(u32(byte_203EB50 + 32) + 0x24) != 0 and u16(u32(byte_203EB50
+      + 32) + 0x24) != u16(byte_203EB50 + 22)) else 0) + (1 if ((u8(byte_203EB50 + 40) & 1) and u16(u32(byte_203EB50
+      + 52) + 0x24) != 0 and u16(u32(byte_203EB50 + 52) + 0x24) != u16(byte_203EB50 + 42)) else 0) + (1 if ((u8(byte_203EB50
+      + 60) & 1) and u16(u32(byte_203EB50 + 72) + 0x24) != 0 and u16(u32(byte_203EB50 + 72) + 0x24) != u16(byte_203EB50
+      + 62)) else 0)
     round: 3
-  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50
-      + 12) + 0x24) != u16(byte_203EB50 + 2)
+  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50 + 12) + 0x24)
+      != u16(byte_203EB50 + 2)
     then: after(u32(byte_203EB50 + 16)) == u32(dword_801C364)
     round: 3
-  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50
-      + 12) + 0x24) == u16(byte_203EB50 + 2) and u8(u32(u32(byte_203EB50 + 12) + 0x54) + 8) != 0
+  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50 + 12) + 0x24)
+      == u16(byte_203EB50 + 2) and u8(u32(u32(byte_203EB50 + 12) + 0x54) + 8) != 0
     then: after(u8(byte_203EB50 + 8)) == 1 and after(u8(byte_203EB50 + 9)) == 2
     round: 3
-  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50
-      + 12) + 0x24) == u16(byte_203EB50 + 2) and u8(u32(u32(byte_203EB50 + 12) + 0x54) + 8) == 0 and u8(byte_203EB50
-      + 9) > 0
+  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50 + 12) + 0x24)
+      == u16(byte_203EB50 + 2) and u8(u32(u32(byte_203EB50 + 12) + 0x54) + 8) == 0 and u8(byte_203EB50 + 9) > 0
     then: after(u8(byte_203EB50 + 9)) == u8(byte_203EB50 + 9) - 1
     round: 3
-  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50
-      + 12) + 0x24) == u16(byte_203EB50 + 2) and u8(u32(u32(byte_203EB50 + 12) + 0x54) + 8) == 0 and u8(byte_203EB50
-      + 9) == 1
+  - when: (u8(byte_203EB50) & 1) and u16(u32(byte_203EB50 + 12) + 0x24) != 0 and u16(u32(byte_203EB50 + 12) + 0x24)
+      == u16(byte_203EB50 + 2) and u8(u32(u32(byte_203EB50 + 12) + 0x54) + 8) == 0 and u8(byte_203EB50 + 9) == 1
     then: after(u8(byte_203EB50 + 8)) == 0 and after(u32(byte_203EB50 + 16)) == u32(dword_801C364)
     round: 3
 open_questions:
-- The two dispatch functions (HP-rose vs HP-fell) and what UI element `byte_203EB50` actually backs (HP
-  bars, Custom Gauge, damage numbers?) — would be settled by reading the thunk table at `off_801C33C`
-  and looking at one entry's 0x14 layout in `byte_203EB50`.
-- Why a captured call's `r0` is the function's own address +1 — looks like a Thumb-bit artifact from the
-  calling convention, not a real argument.
+- The two dispatch functions (HP-rose vs HP-fell) and what UI element `byte_203EB50` actually backs (HP bars, Custom
+  Gauge, damage numbers?) — would be settled by reading the thunk table at `off_801C33C` and looking at one entry's
+  0x14 layout in `byte_203EB50`.
+- Why a captured call's `r0` is the function's own address +1 — looks like a Thumb-bit artifact from the calling
+  convention, not a real argument.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -121,8 +117,12 @@ changes:
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update loop that drives the 4 battle HP/Damage meter UI bars (read actor HP,
-    dispatch into one of two update paths, store current HP back)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update loop that drives the 4 battle HP/Damage meter UI bars (read actor HP, dispatch into one
+    of two update paths, store current HP back)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

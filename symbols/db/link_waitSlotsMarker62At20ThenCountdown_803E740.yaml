@@ -2,74 +2,72 @@ name: link_waitSlotsMarker62At20ThenCountdown_803E740
 address: '0x0803E740'
 kind: function
 status: confirmed
-summary: 'Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740. A link-play wait step: while
-  the byte at r6+8 is 0, it checks the r7 slots and waits for their halfwords at r5+0x20+2*i to be 0x62,
-  then sets that byte to 1. Once the byte is set, it counts down the halfword at r6+0xC; it returns 0.'
-details: 'Earlier reading by a model, judged not quite right: Scans link player slots for the 0x62 ready
-  marker and counts down a wait timer when the slot timer is enabled.
+summary: 'Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740. A link-play wait step: while the byte
+  at r6+8 is 0, it checks the r7 slots and waits for their halfwords at r5+0x20+2*i to be 0x62, then sets that byte
+  to 1. Once the byte is set, it counts down the halfword at r6+0xC; it returns 0.'
+details: 'Earlier reading by a model, judged not quite right: Scans link player slots for the 0x62 ready marker
+  and counts down a wait timer when the slot timer is enabled.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740.
-  While the byte at r6+8 is 0, returns early unless every enabled slot among r7 slots has 0x62 in its
-  halfword at r5+0x20+2*i, then sets that byte to 1. Once the byte is set (including on the same call),
-  decrements the nonzero halfword at r6+0xC. Always returns 0.
+  While the byte at r6+8 is 0, returns early unless every enabled slot among r7 slots has 0x62 in its halfword at
+  r5+0x20+2*i, then sets that byte to 1. Once the byte is set (including on the same call), decrements the nonzero
+  halfword at r6+0xC. Always returns 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only enabled slots are required
-  to hold 0x62 (disabled-slot case never tested); when the byte is already set on entry, the slot check
-  is skipped and counting continues; the countdown stops at zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only enabled slots are required to hold
+  0x62 (disabled-slot case never tested); when the byte is already set on entry, the slot check is skipped and counting
+  continues; the countdown stops at zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loops over a count in r7, calls sub_803E78C on each slot index, and compares the halfword at
-    the slot entry against 0x62, matching the marker that e_checkLinkStateTable uses for found players.
+  detail: Loops over a count in r7, calls sub_803E78C on each slot index, and compares the halfword at the slot
+    entry against 0x62, matching the marker that e_checkLinkStateTable uses for found players.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass it sets a done byte at [r6,#8], and on later passes it decrements a halfword
-    counter at [r6,#0xc] toward zero, which reads as a countdown.
+  detail: On the first pass it sets a done byte at [r6,#8], and on later passes it decrements a halfword counter
+    at [r6,#0xc] toward zero, which reads as a countdown.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only listed caller is sub_803E200, and it calls sub_803E78C, which the link functions link_syncInputs
     and e_checkLinkStateTable also use, so the link subsystem is the likely context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740|link_scanSlotsAndCountdown_803E740'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740|link_scanSlotsAndCountdown_803E740' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r1,#8 / mov r0,#4 / mul r1,r0 gives 0x20, then ldrh r0,[r2,r1] / cmp r0,#0x62 / bne loc_803E786.
-    r5 advances by 2 and r7 counts down per slot. After the loop, strb 1 to [r6,#8]. ldrh r0,[r6,#0xc]
-    is decremented only if nonzero, and mov r0,#0 comes before the return.
+  detail: mov r1,#8 / mov r0,#4 / mul r1,r0 gives 0x20, then ldrh r0,[r2,r1] / cmp r0,#0x62 / bne loc_803E786. r5
+    advances by 2 and r7 counts down per slot. After the loop, strb 1 to [r6,#8]. ldrh r0,[r6,#0xc] is decremented
+    only if nonzero, and mov r0,#0 comes before the return.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r1 is built as 8*4 = 0x20 and ldrh [r2,r1] is compared with 0x62. A mismatch on an enabled slot
-    exits through loc_803E786.
+  detail: r1 is built as 8*4 = 0x20 and ldrh [r2,r1] is compared with 0x62. A mismatch on an enabled slot exits
+    through loc_803E786.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E740' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The loop, the done byte at r6+8, the countdown at r6+0xC and the zero return match the shape
-    of sub_803E6F8, with only the 0x20 offset added.
+  detail: The loop, the done byte at r6+8, the countdown at r6+0xC and the zero return match the shape of sub_803E6F8,
+    with only the 0x20 offset added.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_803E200 refers to it as part of a link state dispatch. link_isSlotTimerEnabled_803E78C decides
-    which slots are checked.
+  detail: sub_803E200 refers to it as part of a link state dispatch. link_isSlotTimerEnabled_803E78C decides which
+    slots are checked.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check link_waitSlotsMarker62At20ThenCountdown_803E740
-  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1 3; link_compare.a 0 3
   predictions:
   - when: u8(r6 + 8) == 0 and result(link_isSlotTimerEnabled_803E78C, 0) != 0 and u16(r5 + 0x20) != 0x62
-    then: after(u8(r6 + 8)) == 0 and unchanged(u16(r6 + 0xC)) and calls(link_isSlotTimerEnabled_803E78C)
-      == 1
+    then: after(u8(r6 + 8)) == 0 and unchanged(u16(r6 + 0xC)) and calls(link_isSlotTimerEnabled_803E78C) == 1
     round: 2
   - when: u8(r6 + 8) == 0 and after(u8(r6 + 8)) != 0
     then: after(u8(r6 + 8)) == 1 and calls(link_isSlotTimerEnabled_803E78C) == r7
@@ -109,12 +107,16 @@ changes:
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740. While the byte at r6+8
-    is 0, returns early unless every enabled slot among r7 slots has 0x62 in its halfword at r5+0x20+2*i,
-    then sets that byte to 1. Once the byte is set (including on the same call), decrements the nonzero
-    halfword at r6+0xC. Always returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: link_waitSlotsMarker62At20ThenCountdown_803E740. While the byte at r6+8 is 0, returns early
+    unless every enabled slot among r7 slots has 0x62 in its halfword at r5+0x20+2*i, then sets that byte to 1.
+    Once the byte is set (including on the same call), decrements the nonzero halfword at r6+0xC. Always returns
+    0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_803E740

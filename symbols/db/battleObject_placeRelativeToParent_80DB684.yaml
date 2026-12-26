@@ -2,32 +2,31 @@ name: battleObject_placeRelativeToParent_80DB684
 address: '0x080DB684'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_placeRelativeToParent_80DB684. Places a battle object on the same
-  row as its parent (RelatedObject1), in front of it in the facing direction: X is the parent''s X plus
-  facing times Param1 times 0x3A0000 (58 pixels per unit of Param1), and Y is the parent''s Y.'
+summary: 'Proposed name: battleObject_placeRelativeToParent_80DB684. Places a battle object on the same row as its
+  parent (RelatedObject1), in front of it in the facing direction: X is the parent''s X plus facing times Param1
+  times 0x3A0000 (58 pixels per unit of Param1), and Y is the parent''s Y.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_placeRelativeToParent_80DB684.
-  Places a battle object one step in front of its related parent object, on the same row. The offset is
-  the facing multiplier times Param1 times 0x3A0000 (58 pixels per step), added to the parent''s X. The
-  object''s Y is copied from the parent''s Y.
+  Places a battle object one step in front of its related parent object, on the same row. The offset is the facing
+  multiplier times Param1 times 0x3A0000 (58 pixels per step), added to the parent''s X. The object''s Y is copied
+  from the parent''s Y.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It multiplies the facing direction from object_getFrontDirection by Param1 and a fixed-point
-    step of 0x3A0000, then adds the result to the parent's X. The Y value is copied directly from the
-    parent's Y.
+  detail: It multiplies the facing direction from object_getFrontDirection by Param1 and a fixed-point step of 0x3A0000,
+    then adds the result to the parent's X. The Y value is copied directly from the parent's Y.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_80DB590 and sub_80DB5E8 call it, and both are part of the same collision and position
-    update path.
+  detail: Both sub_80DB590 and sub_80DB5E8 call it, and both are part of the same collision and position update
+    path.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB684|battleObject_placeRelativeToParent_80DB684'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls object_getFrontDirection, multiplies its result by Param1 times the constant
-    0x3A0000, adds the parent's X and stores the sum into the object's X.
+  detail: The assembly calls object_getFrontDirection, multiplies its result by Param1 times the constant 0x3A0000,
+    adds the parent's X and stores the sum into the object's X.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB684' bn6f | grep -v '// symdb:'
@@ -44,25 +43,24 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_getFrontDirection is confirmed and the callers sub_80DB590 and sub_80DB5E8 both use this
-    placement step.
+  detail: object_getFrontDirection is confirmed and the callers sub_80DB590 and sub_80DB5E8 both use this placement
+    step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_placeRelativeToParent_80DB684
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r5 1; beastsp_r9 1
   predictions:
   - when: '1'
-    then: after(BattleObject(r5).XCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord +
-      signed(result(object_getFrontDirection, 0), 32) * BattleObject(r5).Param1 * 0x3A0000) & 0xFFFFFFFF
+    then: after(BattleObject(r5).XCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord + signed(result(object_getFrontDirection,
+      0), 32) * BattleObject(r5).Param1 * 0x3A0000) & 0xFFFFFFFF
     round: 2
   - when: '1'
     then: after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
@@ -76,9 +74,8 @@ evidence:
 open_questions:
 - The units of the 0x3A0000 step and the exact meaning of Param1 are not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''One
-  step in front of its parent'': the X offset is facing × Param1 × 0x3A0000, so the object is Param1 steps
-  away, not always one'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''One step in front
+  of its parent'': the X offset is facing × Param1 × 0x3A0000, so the object is Param1 steps away, not always one'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -99,12 +96,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_placeRelativeToParent_80DB684. Places a battle object one
-    step in front of its related parent object, on the same row. The offset is the facing multiplier times
-    Param1 times 0x3A0000 (58 pixels per step), added to the parent''s X. The object''s Y is copied from
-    the parent''s Y.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_placeRelativeToParent_80DB684. Places a battle object one step in front of
+    its related parent object, on the same row. The offset is the facing multiplier times Param1 times 0x3A0000
+    (58 pixels per step), added to the parent''s X. The object''s Y is copied from the parent''s Y.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB684

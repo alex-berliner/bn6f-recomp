@@ -2,91 +2,87 @@ name: ai_spawnArrivalEffectAtPanel
 address: '0x081141E8'
 kind: function
 status: confirmed
-summary: Spawns effect variant 0x14 at the coordinates of the panel given in r0 (column) and r1 (row),
-  with height 0. The spawn parameter carries the battle object's (r5) Alliance XOR DirectionFlip in bits
-  8-15.
+summary: Spawns effect variant 0x14 at the coordinates of the panel given in r0 (column) and r1 (row), with height
+  0. The spawn parameter carries the battle object's (r5) Alliance XOR DirectionFlip in bits 8-15.
 interface: (r0 = panel column, r1 = panel row; r5 = battle object) -> r0 = spawned effect object pointer
-details: 'Saves the panel column/row args, computes (oBattleObject_Alliance ^ oBattleObject_DirectionFlip)
-  << 8 from the object in r5, then calls object_getCoordinatesForPanels to turn the column/row into 16.16
-  screen x/y. It then calls spawn_t1_0x0_EffectObject with r0 = the shifted side flag, r1 = x, r2 = y,
-  r3 = 0, and r4 = 0x14 | side flag << 8 (0x14 being a fixed effect parameter, likely a draw sort/z value).
-  The side flag XORed into the high byte presumably mirrors or re-colors the effect for the enemy''s side.
-  Returns whatever the spawn wrapper returns (the new effect object pointer).
+details: 'Saves the panel column/row args, computes (oBattleObject_Alliance ^ oBattleObject_DirectionFlip) << 8
+  from the object in r5, then calls object_getCoordinatesForPanels to turn the column/row into 16.16 screen x/y.
+  It then calls spawn_t1_0x0_EffectObject with r0 = the shifted side flag, r1 = x, r2 = y, r3 = 0, and r4 = 0x14
+  | side flag << 8 (0x14 being a fixed effect parameter, likely a draw sort/z value). The side flag XORed into the
+  high byte presumably mirrors or re-colors the effect for the enemy''s side. Returns whatever the spawn wrapper
+  returns (the new effect object pointer).
 
 
-  The summary before the check on recorded calls (2026-12-25): Plays the type-0 arrival/teleport effect
-  on the panel (r0=col, r1=row) of the enemy battle object in r5, tagged with the object''s alliance value
-  (with DirectionFlip XORed in) shifted into the high byte of the spawn flags.
+  The summary before the check on recorded calls (2026-12-25): Plays the type-0 arrival/teleport effect on the panel
+  (r0=col, r1=row) of the enemy battle object in r5, tagged with the object''s alliance value (with DirectionFlip
+  XORed in) shifted into the high byte of the spawn flags.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: used as an arrival/teleport
-  effect.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used as an arrival/teleport effect.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'eor of oBattleObject_Alliance and oBattleObject_DirectionFlip shifted <<8 is stashed and passed
-    as r0/r4-high to the effect spawn; object_getCoordinatesForPanels is called with the saved r0/r1 panel
-    coords to get screen x/y for the effect; r4 = 0x14 | flag<<8: fixed constant ORed with the side flag
-    as the effect''s parameter word; caller ai_moveToTargetPanelStartAttack teleports the enemy onto its
-    saved target panel and arms the attack, matching an arrival effect at that panel'
+  detail: 'eor of oBattleObject_Alliance and oBattleObject_DirectionFlip shifted <<8 is stashed and passed as r0/r4-high
+    to the effect spawn; object_getCoordinatesForPanels is called with the saved r0/r1 panel coords to get screen
+    x/y for the effect; r4 = 0x14 | flag<<8: fixed constant ORed with the side flag as the effect''s parameter word;
+    caller ai_moveToTargetPanelStartAttack teleports the enemy onto its saved target panel and arms the attack,
+    matching an arrival effect at that panel'
   refs:
   - bn6f/asm/asm32.s:12421
   - 0x08113AB8 ai_moveToTargetPanelStartAttack
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x081141E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The XOR of oBattleObject_Alliance with oBattleObject_DirectionFlip isn''t a meaningful ''side flag'';
-    DirectionFlip is just a mirror bit and XORing it in only possibly flips one bit of the alliance value.
-    The high byte passed to spawn_t1_0x0_EffectObject is simply that shifted alliance byte (likely a palette/side
-    tag), and 0x14 is one spawn parameter, not a z/sort value. The function is specifically called by
-    ai_moveToTargetPanelStartAttack to play the arrival/teleport effect when the enemy reaches its target
-    panel, so the summary is close but the name should reflect that.; run wf investigate investigate-20261018-182231;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The XOR
+    of oBattleObject_Alliance with oBattleObject_DirectionFlip isn''t a meaningful ''side flag''; DirectionFlip
+    is just a mirror bit and XORing it in only possibly flips one bit of the alliance value. The high byte passed
+    to spawn_t1_0x0_EffectObject is simply that shifted alliance byte (likely a palette/side tag), and 0x14 is one
+    spawn parameter, not a z/sort value. The function is specifically called by ai_moveToTargetPanelStartAttack
+    to play the arrival/teleport effect when the enemy reaches its target panel, so the summary is close but the
+    name should reflect that.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnArrivalEffectAtPanel
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1 and (arg(spawn_t1_0x0_EffectObject, 4) & 0xFF) == 0x14
     round: 2
   - when: '1'
-    then: calls(object_getCoordinatesForPanels) == 1 and arg(object_getCoordinatesForPanels, 0) == r0
-      and arg(object_getCoordinatesForPanels, 1) == r1
+    then: calls(object_getCoordinatesForPanels) == 1 and arg(object_getCoordinatesForPanels, 0) == r0 and arg(object_getCoordinatesForPanels,
+      1) == r1
     round: 2
   - when: '1'
     then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
       2) == result(object_getCoordinatesForPanels, 1) and arg(spawn_t1_0x0_EffectObject, 3) == 0
     round: 2
   - when: '1'
-    then: arg(spawn_t1_0x0_EffectObject, 4) == (((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
-      << 8) | 0x14)
+    then: arg(spawn_t1_0x0_EffectObject, 4) == (((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip) <<
+      8) | 0x14)
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- exact meaning of effect type 0 and the 0x14 parameter word in spawn_t1_0x0_EffectObject (teleport flash
-  vs. generic spawn puff) needs the spawn wrapper's internals
+- exact meaning of effect type 0 and the 0x14 parameter word in spawn_t1_0x0_EffectObject (teleport flash vs. generic
+  spawn puff) needs the spawn wrapper's internals
 - The XOR of oBattleObject_Alliance with oBattleObject_DirectionFlip isn't a meaningful 'side flag'; DirectionFlip
-  is just a mirror bit and XORing it in only possibly flips one bit of the alliance value. The high byte
-  passed to spawn_t1_0x0_EffectObject is simply that shifted alliance byte (likely a palette/side tag),
-  and 0x14 is one spawn parameter, not a z/sort value. The function is specifically called by ai_moveToTargetPanelStartAttack
-  to play the arrival/teleport effect when the enemy reaches its target panel, so the summary is close
-  but the name should reflect that.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Alliance
-  XOR DirectionFlip is not in the high byte of the spawn flags: it is shifted left by 8 (bits 8-15 of
-  the 32-bit r4) and ORed with 0x14.'
+  is just a mirror bit and XORing it in only possibly flips one bit of the alliance value. The high byte passed
+  to spawn_t1_0x0_EffectObject is simply that shifted alliance byte (likely a palette/side tag), and 0x14 is one
+  spawn parameter, not a z/sort value. The function is specifically called by ai_moveToTargetPanelStartAttack to
+  play the arrival/teleport effect when the enemy reaches its target panel, so the summary is close but the name
+  should reflect that.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Alliance XOR DirectionFlip
+  is not in the high byte of the spawn flags: it is shifted left by 8 (bits 8-15 of the 32-bit r4) and ORed with
+  0x14.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -99,11 +95,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Plays the type-0 arrival/teleport effect on the panel (r0=col, r1=row) of the enemy battle
-    object in r5, tagged with the object''s alliance value (with DirectionFlip XORed in) shifted into
-    the high byte of the spawn flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Plays the type-0 arrival/teleport effect on the panel (r0=col, r1=row) of the enemy battle object in r5,
+    tagged with the object''s alliance value (with DirectionFlip XORed in) shifted into the high byte of the spawn
+    flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81141E8

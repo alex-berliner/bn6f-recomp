@@ -2,22 +2,21 @@ name: ai_attackHandlerDispatch
 address: '0x080FB206'
 kind: function
 status: confirmed
-summary: 'Runs the current step of an AI attack: AIAttackVars HitElement (with r7 pointing at the attack
-  variables) selects and calls one of six step handlers: 0 sub_80FB230, 8 aiAttack_holdAnimForBoostTimer_80FB2EA,
-  12 ai_attackCountdownTick, 16 battle_aiAttackQuakeState, 20 ai_attackHoldState; the sixth is ai_attackPanelLockInStep.
-  r7 is preserved across the call.'
+summary: 'Runs the current step of an AI attack: AIAttackVars HitElement (with r7 pointing at the attack variables)
+  selects and calls one of six step handlers: 0 sub_80FB230, 8 aiAttack_holdAnimForBoostTimer_80FB2EA, 12 ai_attackCountdownTick,
+  16 battle_aiAttackQuakeState, 20 ai_attackHoldState; the sixth is ai_attackPanelLockInStep. r7 is preserved across
+  the call.'
 interface: (r7 = AI state struct) -> tail-calls handler from off_80FB218 indexed by [r7,#oAIAttackVars_HitElement];
   returns via callee's bx lr
-details: 'Reads the HitElement byte from the AI struct at r7, uses it as an index into a 6-entry Thumb
-  handler table at off_80FB218, and tail-jumps to the selected routine by setting lr to pc+4 and doing
-  bx r1. Handlers include ai_attackCountdownTick and ai_attackHoldState plus four unnamed routines (sub_80FB230,
-  sub_80FB2A4, sub_80FB2EA, sub_80FB366), all part of the AI attack system. r0 is passed through unmodified,
-  so it likely carries whatever argument the handler expects. The mov lr, pc / bx r1 pattern is a standard
-  Thumb dispatch, not a plain call.
+details: 'Reads the HitElement byte from the AI struct at r7, uses it as an index into a 6-entry Thumb handler table
+  at off_80FB218, and tail-jumps to the selected routine by setting lr to pc+4 and doing bx r1. Handlers include
+  ai_attackCountdownTick and ai_attackHoldState plus four unnamed routines (sub_80FB230, sub_80FB2A4, sub_80FB2EA,
+  sub_80FB366), all part of the AI attack system. r0 is passed through unmodified, so it likely carries whatever
+  argument the handler expects. The mov lr, pc / bx r1 pattern is a standard Thumb dispatch, not a plain call.
 
 
-  The summary before the check on recorded calls (2026-12-25): Thumb dispatcher that reads AI HitElement
-  and jumps to one of six attack handlers from table off_80FB218, preserving r7 via pop {r7,pc}.
+  The summary before the check on recorded calls (2026-12-25): Thumb dispatcher that reads AI HitElement and jumps
+  to one of six attack handlers from table off_80FB218, preserving r7 via pop {r7,pc}.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: HitElement 4 selects ai_attackPanelLockInStep.
@@ -26,38 +25,34 @@ details: 'Reads the HitElement byte from the AI struct at r7, uses it as an inde
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] indexes off_80FB218 by the AI struct's
-    element field; off_80FB218 lists six Thumb pointers, two already named ai_attackCountdownTick and
-    ai_attackHoldState; mov lr, pc; bx r1 tail-dispatches to the selected handler, so this is a switch
-    not a wrapper; Both known callees are AI attack-state routines, placing this inside the AI attack
-    state machine
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] indexes off_80FB218 by the AI struct's element
+    field; off_80FB218 lists six Thumb pointers, two already named ai_attackCountdownTick and ai_attackHoldState;
+    mov lr, pc; bx r1 tail-dispatches to the selected handler, so this is a switch not a wrapper; Both known callees
+    are AI attack-state routines, placing this inside the AI attack state machine
   refs:
   - bn6f/asm/asm31.s:146295
   reproduce: python3 tools/asmcat.py 0x080FB206
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code confirms a Thumb dispatch via a 6-entry handler table at off_80FB218, but the table has
-    exactly 6 entries and r7 is not restored/popped until the final pop (so this is not a tail call in
-    the standard sense — r7 is preserved across the bx). The pop {r7,pc} on the unusual return path means
-    handlers may return here only in edge cases; calling it a pure tail-jump dispatcher is overstated.
-    The ''ai_'' prefix fits and a slightly more accurate name is warranted.; run wf investigate investigate-20261019-055111;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    confirms a Thumb dispatch via a 6-entry handler table at off_80FB218, but the table has exactly 6 entries and
+    r7 is not restored/popped until the final pop (so this is not a tail call in the standard sense — r7 is preserved
+    across the bx). The pop {r7,pc} on the unusual return path means handlers may return here only in edge cases;
+    calling it a pure tail-jump dispatcher is overstated. The ''ai_'' prefix fits and a slightly more accurate name
+    is warranted.; run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackHandlerDispatch
-  result: 7 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 6 7 17 18 20 21 69 70 92 93
   predictions:
   - when: '1'
-    then: calls(sub_80FB230) + calls(ai_attackPanelLockInStep) + calls(aiAttack_holdAnimForBoostTimer_80FB2EA)
-      + calls(ai_attackCountdownTick) + calls(battle_aiAttackQuakeState) + calls(ai_attackHoldState) ==
-      1
+    then: calls(sub_80FB230) + calls(ai_attackPanelLockInStep) + calls(aiAttack_holdAnimForBoostTimer_80FB2EA) +
+      calls(ai_attackCountdownTick) + calls(battle_aiAttackQuakeState) + calls(ai_attackHoldState) == 1
     round: 2
   - when: AIAttackVars(r7).HitElement == 0
     then: calls(sub_80FB230) == 1
@@ -79,13 +74,13 @@ evidence:
     round: 2
 open_questions:
 - What argument r0 carries into the handlers (set by the caller, which is unknown)
-- Whether oAIAttackVars_HitElement truly is an element or a generic attack-mode index whose 6 values map
-  to the six handlers
-- The code confirms a Thumb dispatch via a 6-entry handler table at off_80FB218, but the table has exactly
-  6 entries and r7 is not restored/popped until the final pop (so this is not a tail call in the standard
-  sense — r7 is preserved across the bx). The pop {r7,pc} on the unusual return path means handlers may
-  return here only in edge cases; calling it a pure tail-jump dispatcher is overstated. The 'ai_' prefix
-  fits and a slightly more accurate name is warranted.
+- Whether oAIAttackVars_HitElement truly is an element or a generic attack-mode index whose 6 values map to the
+  six handlers
+- The code confirms a Thumb dispatch via a 6-entry handler table at off_80FB218, but the table has exactly 6 entries
+  and r7 is not restored/popped until the final pop (so this is not a tail call in the standard sense — r7 is preserved
+  across the bx). The pop {r7,pc} on the unusual return path means handlers may return here only in edge cases;
+  calling it a pure tail-jump dispatcher is overstated. The 'ai_' prefix fits and a slightly more accurate name
+  is warranted.
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -98,10 +93,14 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thumb dispatcher that reads AI HitElement and jumps to one of six attack handlers from
-    table off_80FB218, preserving r7 via pop {r7,pc}.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thumb dispatcher that reads AI HitElement and jumps to one of six attack handlers from table off_80FB218,
+    preserving r7 via pop {r7,pc}.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FB206

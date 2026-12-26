@@ -10147,7 +10147,7 @@ Next battleObject_beastSpDispatchSubState_80A7F58(void) {
 /* ── battleObject_beastSpBeginTargetAnim_80A7F78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void append_scenario_effect_entry(u32 index);
-/* generated wrapper: sub_8142204 calls its typed function append_scenario_effect_entry directly (C values, no guest registers) */
+/* generated wrapper: scenarioEffect_appendByteTableValue_8142204 calls its typed function append_scenario_effect_entry directly (C values, no guest registers) */
 static inline void call_sub_8142204(u32 index) {
     append_scenario_effect_entry(index);
 }

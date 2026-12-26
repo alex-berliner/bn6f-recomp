@@ -2,33 +2,33 @@ name: battle_dispatchCursorStateHandler_802ABF4
 address: '0x0802ABF4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s
-  current cursor state, chosen by the state byte at offset 2 from a two-entry table: 0 runs the tick that
-  spawns the enemy for a slot, and 4 runs the panel target cursor update.'
+summary: 'Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s current cursor
+  state, chosen by the state byte at offset 2 from a two-entry table: 0 runs the tick that spawns the enemy for
+  a slot, and 4 runs the panel target cursor update.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_dispatchCursorStateHandler_802ABF4.
-  Runs the handler for the object''s current cursor state, picking it from a two-entry table by the state
-  byte at offset 2.
+  Runs the handler for the object''s current cursor state, picking it from a two-entry table by the state byte at
+  offset 2.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 0cfcd2565; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802ABF4(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the byte at r5+2, uses it as an offset into the table off_802AC08 (0 gives sub_802AC10,
-    4 gives battle_panelTargetCursorUpdate), and calls the selected handler through a register.
+  detail: Loads the byte at r5+2, uses it as an offset into the table off_802AC08 (0 gives sub_802AC10, 4 gives
+    battle_panelTargetCursorUpdate), and calls the selected handler through a register.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802A974, which passes a state block, so this is a small dispatch
-    step inside a larger state routine.
+  detail: Its only listed caller is sub_802A974, which passes a state block, so this is a small dispatch step inside
+    a larger state routine.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802ABF4|battle_dispatchCursorStateHandler_802ABF4'
@@ -36,20 +36,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The two handlers it can reach are a slot spawner (sub_802AC10) and the panel target cursor input
-    handler (battle_panelTargetCursorUpdate), so the object alternates between spawning and cursor selection.
+  detail: The two handlers it can reach are a slot spawner (sub_802AC10) and the panel target cursor input handler
+    (battle_panelTargetCursorUpdate), so the object alternates between spawning and cursor selection.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_dispatchCursorStateHandler_802ABF4
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_vm_1 1 2; scn_vm_pc 5 6
   predictions:
   - when: '1'
@@ -63,8 +63,7 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- The exact game flow that calls sub_802A974 is not shown, so the higher-level meaning of the two states
-  is unconfirmed.
+- The exact game flow that calls sub_802A974 is not shown, so the higher-level meaning of the two states is unconfirmed.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -77,10 +76,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s
-    current cursor state, picking it from a two-entry table by the state byte at offset 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_dispatchCursorStateHandler_802ABF4. Runs the handler for the object''s current cursor
+    state, picking it from a two-entry table by the state byte at offset 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_802ABF4

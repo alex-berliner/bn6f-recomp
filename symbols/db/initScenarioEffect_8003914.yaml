@@ -2,50 +2,47 @@ name: initScenarioEffect_8003914
 address: '0x08003914'
 kind: function
 status: confirmed
-summary: 'Starts the scenario effect with the given id: zeroes the 0x48-byte effect state block at 0x02000780,
-  stores the id in byte 1, copies the effect table entry''s starting word and byte into offsets 4 and
-  2, and sets bytes 0 and 3 to 1.'
-details: 'The summary before the check on recorded calls (2026-12-25): Resets the scenario effect state
-  block and starts the effect with the given id, copying its starting values from the effect table.
+summary: 'Starts the scenario effect with the given id: zeroes the 0x48-byte effect state block at 0x02000780, stores
+  the id in byte 1, copies the effect table entry''s starting word and byte into offsets 4 and 2, and sets bytes
+  0 and 3 to 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Resets the scenario effect state block and
+  starts the effect with the given id, copying its starting values from the effect table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It zero-fills 0x48 bytes of the effect state, stores the effect id, and computes a table entry
-    at jt_80038E8 plus id times 0x10. It copies a word and a byte from that entry into the state, then
-    sets the active flag and a second flag to 1.
+  detail: It zero-fills 0x48 bytes of the effect state, stores the effect id, and computes a table entry at jt_80038E8
+    plus id times 0x10. It copies a word and a byte from that entry into the state, then sets the active flag and
+    a second flag to 1.
   refs:
   - cport/src/game/asm00_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: MapScriptCutsceneCmd_init_scenario_effect reads a one-byte effect id from a map script and passes
-    it here, so the function starts a scripted cutscene effect. weatherComp_init_808FDC0 also calls it
-    during weather setup, which hints that some effects are weather related, but the context does not
-    confirm this.
+  detail: MapScriptCutsceneCmd_init_scenario_effect reads a one-byte effect id from a map script and passes it here,
+    so the function starts a scripted cutscene effect. weatherComp_init_808FDC0 also calls it during weather setup,
+    which hints that some effects are weather related, but the context does not confirm this.
   refs:
   - cport/src/game/asm00_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initScenarioEffect_8003914' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initScenarioEffect_8003914' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm25.s, bn6f/asm/chatbox.s, bn6f/asm/map_script_cutscene.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check initScenarioEffect_8003914
-  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
     then: after(u8(0x02000781)) == r0 & 0xFF
     round: 3
   - when: '1'
-    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == 0x02000780 and arg(ZeroFillByWord,
-      1) == 0x48
+    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == 0x02000780 and arg(ZeroFillByWord, 1) == 0x48
     round: 3
   - when: '1'
     then: after(u32(0x02000788)) == 0 and after(u32(0x020007C4)) == 0
@@ -61,8 +58,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm00_1.c
 open_questions:
-- The contents of the effect table and what each effect id does on screen are not known. The meaning of
-  the state bytes beyond the active flag is also unclear.
+- The contents of the effect table and what each effect id does on screen are not known. The meaning of the state
+  bytes beyond the active flag is also unclear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,8 +68,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets the scenario effect state block and starts the effect with the given id, copying
-    its starting values from the effect table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets the scenario effect state block and starts the effect with the given id, copying its starting values
+    from the effect table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

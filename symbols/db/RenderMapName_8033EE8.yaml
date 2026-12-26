@@ -2,16 +2,16 @@ name: RenderMapName_8033EE8
 address: '0x08033EE8'
 kind: function
 status: confirmed
-summary: 'Draws the current map''s name banner: renders the name from TextScriptMapNames, loads the map-name
-  palette, and places the 12 by 2 tile text on the background at row 18, at column 30 minus the value
-  the text renderer returns. It checks event flag 0x1731, and draws without consulting IsCutsceneScriptNonNull
-  or, when it does consult it, if that returns at most 1.'
-details: 'The summary before the check on recorded calls (2026-12-25): Draws the current map''s name banner
-  into the text layer, with a border of tiles under the text, unless a cutscene script is running.
+summary: 'Draws the current map''s name banner: renders the name from TextScriptMapNames, loads the map-name palette,
+  and places the 12 by 2 tile text on the background at row 18, at column 30 minus the value the text renderer returns.
+  It checks event flag 0x1731, and draws without consulting IsCutsceneScriptNonNull or, when it does consult it,
+  if that returns at most 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Draws the current map''s name banner into
+  the text layer, with a border of tiles under the text, unless a cutscene script is running.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: it does not draw when event
-  flag 0x1731 is clear and IsCutsceneScriptNonNull returns more than 1.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it does not draw when event flag 0x1731
+  is clear and IsCutsceneScriptNonNull returns more than 1.
 
   '
 evidence:
@@ -23,30 +23,29 @@ evidence:
   - cport/src/game/asm03_1_0.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It gets the map's BGM id, passes it with the map name text script to renderTextGfx, and copies
-    the map name palette. It then places a border of tiles at row 0x1E minus the number of text rows returned.
+  detail: It gets the map's BGM id, passes it with the map name text script to renderTextGfx, and copies the map
+    name palette. It then places a border of tiles at row 0x1E minus the number of text rows returned.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Six HUD redraw and update functions call it, both in the real-world overworld and in the Internet
-    overworld. That fits a per-frame map name display.
+  detail: Six HUD redraw and update functions call it, both in the real-world overworld and in the Internet overworld.
+    That fits a per-frame map name display.
   refs:
   - cport/src/game/asm03_1_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'RenderMapName_8033EE8' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check RenderMapName_8033EE8
-  result: 7 predictions held on every call that met their condition (17 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 4890; beastsp_r6 314; scn_c11_1 7; scn_n_r11_ai3 1; scn_r4_boss1 1; scn_vm_1 1;
-    scn_w4b_bxa_dustf3 1 87 88; scn_w4m_bc 1; scn_w4m_cs_ug 1; scn_w4m_unl 1 10 993; story8 1 87
+  result: 7 predictions held on every call that met their condition (17 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4890; beastsp_r6 314; scn_c11_1 7; scn_n_r11_ai3 1; scn_r4_boss1 1; scn_vm_1 1; scn_w4b_bxa_dustf3
+    1 87 88; scn_w4m_bc 1; scn_w4m_cs_ug 1; scn_w4m_unl 1 10 993; story8 1 87
   predictions:
   - when: calls(renderTextGfx_8045F8C) >= 1
     then: arg(renderTextGfx_8045F8C, 0) == TextScriptMapNames and arg(renderTextGfx_8045F8C, 1) == result(getCurrentMapBgm_811F290,
@@ -56,8 +55,8 @@ evidence:
     then: arg(CopyByEightWords, 0) == mapNamePalette and arg(CopyByEightWords, 2) == 0x20
     round: 2
   - when: calls(renderTextGfx_8045F8C) >= 1
-    then: signed(arg(CopyBackgroundTiles, 0), 32) == 30 - signed(result(renderTextGfx_8045F8C, 0), 32)
-      and arg(CopyBackgroundTiles, 1) == 18
+    then: signed(arg(CopyBackgroundTiles, 0), 32) == 30 - signed(result(renderTextGfx_8045F8C, 0), 32) and arg(CopyBackgroundTiles,
+      1) == 18
     round: 2
   - when: calls(CopyBackgroundTiles) >= 1
     then: arg(CopyBackgroundTiles, 4) == 12 and arg(CopyBackgroundTiles, 5) == 2
@@ -73,8 +72,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_1_0.c
 open_questions:
-- The meaning of the event flag EVENT_1731 and of the text script arguments (the BGM id and the buffer
-  at unk_2027400) is not shown in this context.
+- The meaning of the event flag EVENT_1731 and of the text script arguments (the BGM id and the buffer at unk_2027400)
+  is not shown in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -83,8 +82,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws the current map''s name banner into the text layer, with a border of tiles under
-    the text, unless a cutscene script is running.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws the current map''s name banner into the text layer, with a border of tiles under the text, unless
+    a cutscene script is running.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

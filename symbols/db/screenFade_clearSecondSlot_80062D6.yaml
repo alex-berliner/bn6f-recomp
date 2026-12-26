@@ -2,14 +2,14 @@ name: screenFade_clearSecondSlot_80062D6
 address: '0x080062D6'
 kind: function
 status: confirmed
-summary: 'Proposed name: screenFade_clearSecondSlot_80062D6. Clears the second screen-fade slot (0x20
-  bytes into eScreenFade): stops it and frees its palettes, then zero-fills its 0x20 bytes.'
+summary: 'Proposed name: screenFade_clearSecondSlot_80062D6. Clears the second screen-fade slot (0x20 bytes into
+  eScreenFade): stops it and frees its palettes, then zero-fills its 0x20 bytes.'
 interface: () -> void; r0/r1 clobbered by calls
-details: 'Loads the eScreenFade base address, adds 0x20 to select the second of two 0x20-byte fade slots,
-  then calls screenFade_StopAndFreePalettes_8006330, which stops the fade and frees its palettes at base+0x12
-  and base+0x13. It then zero-fills the whole 0x20-byte slot with ZeroFillByWord. It is the companion
-  of sub_80062D0, which presumably does the same for the first slot at offset 0; the caller sub_80062EC
-  just runs both back to back to fully reset the fade system.
+details: 'Loads the eScreenFade base address, adds 0x20 to select the second of two 0x20-byte fade slots, then calls
+  screenFade_StopAndFreePalettes_8006330, which stops the fade and frees its palettes at base+0x12 and base+0x13.
+  It then zero-fills the whole 0x20-byte slot with ZeroFillByWord. It is the companion of sub_80062D0, which presumably
+  does the same for the first slot at offset 0; the caller sub_80062EC just runs both back to back to fully reset
+  the fade system.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: screenFade_clearSecondSlot_80062D6.
@@ -20,58 +20,55 @@ evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: ldr r5, off_80063BC (=eScreenFade) with r0=0x20 selects the second 0x20-byte fade slot; bl screenFade_StopAndFreePalettes_8006330
-    stops the fade and frees palettes base+0x12/base+0x13; bl ZeroFillByWord with r1=0x20 zeroes exactly
-    one slot-sized block; caller sub_80062EC chains sub_80062D0 then this, implying slot 0 + slot 1 reset
+    stops the fade and frees palettes base+0x12/base+0x13; bl ZeroFillByWord with r1=0x20 zeroes exactly one slot-sized
+    block; caller sub_80062EC chains sub_80062D0 then this, implying slot 0 + slot 1 reset
   refs:
   - bn6f/asm/asm00_1.s:6832
   - 0x080062EC sub_80062EC
   - 0x080008E0 ZeroFillByWord
   - 0x08006330 screenFade_StopAndFreePalettes_8006330
   reproduce: python3 tools/asmcat.py 0x080062D6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: screenFade_resetSecondSlot_80062EC calls sub_80062D0 and then sub_80062D6 in a fixed order,
-    so this function is the second half of a full fade-slot reset. The name follows that pair.
+  detail: screenFade_resetSecondSlot_80062EC calls sub_80062D0 and then sub_80062D6 in a fixed order, so this function
+    is the second half of a full fade-slot reset. The name follows that pair.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D6|screenFade_clearSecondSlot_80062D6'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80062D6|screenFade_clearSecondSlot_80062D6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The function sets r0 to 0x20, which is the offset of the second slot in eScreenFade. It then
-    calls screenFade_StopAndFreePalettes_8006330 on that slot and calls ZeroFillByWord on the 0x20-byte
-    block at the same address.
+  detail: The function sets r0 to 0x20, which is the offset of the second slot in eScreenFade. It then calls screenFade_StopAndFreePalettes_8006330
+    on that slot and calls ZeroFillByWord on the 0x20-byte block at the same address.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check screenFade_clearSecondSlot_80062D6
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
-    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == eScreenFade + 0x20 and arg(ZeroFillByWord,
-      1) == 0x20
+    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == eScreenFade + 0x20 and arg(ZeroFillByWord, 1)
+      == 0x20
     round: 2
   - when: '1'
     then: after(u32(eScreenFade + 0x20)) == 0 and after(u32(eScreenFade + 0x24)) == 0 and after(u32(eScreenFade
-      + 0x28)) == 0 and after(u32(eScreenFade + 0x2C)) == 0 and after(u32(eScreenFade + 0x30)) == 0 and
-      after(u32(eScreenFade + 0x34)) == 0 and after(u32(eScreenFade + 0x38)) == 0 and after(u32(eScreenFade
-      + 0x3C)) == 0
+      + 0x28)) == 0 and after(u32(eScreenFade + 0x2C)) == 0 and after(u32(eScreenFade + 0x30)) == 0 and after(u32(eScreenFade
+      + 0x34)) == 0 and after(u32(eScreenFade + 0x38)) == 0 and after(u32(eScreenFade + 0x3C)) == 0
     round: 2
   - when: '1'
-    then: calls(screenFade_StopAndFreePalettes_8006330) == 1 and arg(screenFade_StopAndFreePalettes_8006330,
-      5) == eScreenFade + 0x20
+    then: calls(screenFade_StopAndFreePalettes_8006330) == 1 and arg(screenFade_StopAndFreePalettes_8006330, 5)
+      == eScreenFade + 0x20
     round: 2
 coverage:
 - battle
@@ -111,10 +108,14 @@ changes:
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: screenFade_clearSecondSlot_80062D6. Stops, frees the palettes of, and
-    zero-fills the second screen-fade slot in eScreenFade.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: screenFade_clearSecondSlot_80062D6. Stops, frees the palettes of, and zero-fills the second
+    screen-fade slot in eScreenFade.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80062D6

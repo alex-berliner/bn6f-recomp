@@ -3,49 +3,46 @@ address: '0x0800AF34'
 kind: function
 status: confirmed
 summary: 'Fills the custom gauge: when battle flag 0x40 is clear it sets it to 0x4000 (full) through SetCustGauge.'
-interface: (r5 = battle object) -> r0 = gauge result path; calls SetCustGauge(0x4000) or sub_802E032(alliance,
-  0x1555)
-details: 'Reads battle flag 0x40 via battle_testFlag0x40_800A8F8. If the flag is clear, it calls SetCustGauge
-  with 0x4000, the standard per-turn/period custom-gauge increment. If the flag is set, it instead calls
-  sub_802E032 with the battle object''s Alliance field (r5+oBattleObject_Alliance) and constant 0x1555
-  (5461, ~1/12 of 0x10000), suggesting a fractional fixed-point gauge fill rate. The r5 use implies this
-  runs inside an object context with a battle object pointer in r5, likely the per-frame battle update.
-  The two paths presumably implement a modified gauge-speed rule (e.g., a NaviCust part or debuff) selected
-  by flag 0x40.
+interface: (r5 = battle object) -> r0 = gauge result path; calls SetCustGauge(0x4000) or sub_802E032(alliance, 0x1555)
+details: 'Reads battle flag 0x40 via battle_testFlag0x40_800A8F8. If the flag is clear, it calls SetCustGauge with
+  0x4000, the standard per-turn/period custom-gauge increment. If the flag is set, it instead calls sub_802E032
+  with the battle object''s Alliance field (r5+oBattleObject_Alliance) and constant 0x1555 (5461, ~1/12 of 0x10000),
+  suggesting a fractional fixed-point gauge fill rate. The r5 use implies this runs inside an object context with
+  a battle object pointer in r5, likely the per-frame battle update. The two paths presumably implement a modified
+  gauge-speed rule (e.g., a NaviCust part or debuff) selected by flag 0x40.
 
 
-  The summary before the check on recorded calls (2026-12-25): Adds to the custom gauge each tick: normally
-  0x4000 via SetCustGauge, or an alliance-scaled amount when battle flag 0x40 is set
+  The summary before the check on recorded calls (2026-12-25): Adds to the custom gauge each tick: normally 0x4000
+  via SetCustGauge, or an alliance-scaled amount when battle flag 0x40 is set
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when battle flag 0x40 is set
-  it adds 0x1555, about a third, to the capped counter of the object''s alliance.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when battle flag 0x40 is set it adds
+  0x1555, about a third, to the capped counter of the object''s alliance.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl battle_testFlag0x40_800A8F8 + tst/bne branches between two fill behaviors; ldr r0,=0x4000;
-    bl SetCustGauge — standard gauge increment path; ldrb r0,[r5,#oBattleObject_Alliance]; ldr r1,=0x1555;
-    bl sub_802E032 — alliance-dependent alternate fill
+  detail: bl battle_testFlag0x40_800A8F8 + tst/bne branches between two fill behaviors; ldr r0,=0x4000; bl SetCustGauge
+    — standard gauge increment path; ldrb r0,[r5,#oBattleObject_Alliance]; ldr r1,=0x1555; bl sub_802E032 — alliance-dependent
+    alternate fill
   refs:
   - bn6f/asm/asm00_1.s:18245
   - 0x0800A8F8 battle_testFlag0x40_800A8F8
   - 0x0801DFA2 SetCustGauge
   - 0x0802E032 sub_802E032
   reproduce: python3 tools/asmcat.py 0x0800AF34
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_fillCustGauge
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
@@ -77,10 +74,14 @@ changes:
   where: bn6f 48b0d0f5
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Adds to the custom gauge each tick: normally 0x4000 via SetCustGauge, or an alliance-scaled
-    amount when battle flag 0x40 is set'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Adds to the custom gauge each tick: normally 0x4000 via SetCustGauge, or an alliance-scaled amount when
+    battle flag 0x40 is set'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_800AF34

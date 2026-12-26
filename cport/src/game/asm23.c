@@ -1845,18 +1845,18 @@ static inline call_battle_tickChipLockout_8089CB4_result_sub_80899D8 call_battle
 }
 
 typedef struct { u32 r1, r2, r3; u8 *r5; bool c, v; } call_sub_8142BF4_result;
-/* register form: generated wrapper: sub_8142BF4 has no typed C interface yet */
+/* register form: generated wrapper: battle_enterLoc8142BFEWithR7Of20_8142BF4 has no typed C interface yet */
 static inline call_sub_8142BF4_result call_sub_8142BF4(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_8142BF4);
+    GUEST_CALL(battle_enterLoc8142BFEWithR7Of20_8142BF4);
     return (call_sub_8142BF4_result){ R1, R2, R3, G(u8, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Once the screen fade has finished and the chip lockout is clear, call
- * sub_8142BF4 and set the byte at r5 to 0x58. */
+ * battle_enterLoc8142BFEWithR7Of20_8142BF4 and set the byte at r5 to 0x58. */
 static void check_fade_and_chip_lockout(u32 arg_r4, u32 arg_r5, u32 arg_r6, u32 arg_r7) {
     /* Z set means the fade is not active, so skip the rest */
     if (call_IsScreenFadeActive_sub_80899D8().z)
@@ -1866,7 +1866,7 @@ static void check_fade_and_chip_lockout(u32 arg_r4, u32 arg_r5, u32 arg_r6, u32 
     if (call_battle_tickChipLockout_8089CB4_sub_80899D8(arg_r5).z)
         return;
 
-    /* sub_8142BF4 may change r5, so store to the address it returns */
+    /* battle_enterLoc8142BFEWithR7Of20_8142BF4 may change r5, so store to the address it returns */
     call_sub_8142BF4_result res = call_sub_8142BF4(arg_r4, arg_r5, arg_r6, arg_r7);
     *res.r5 = 0x58;
 }

@@ -2,51 +2,48 @@ name: ai_attackStepTimerExpire
 address: '0x080F5D1C'
 kind: function
 status: confirmed
-summary: Counts down the AI attack's StepTimer; when it expires, resets the object's animation to 0, clears
-  object flag 0x40, sets another object flag, and moves the attack on to step 0xC (the HitElement byte,
-  used as the step index, with the following byte cleared).
+summary: Counts down the AI attack's StepTimer; when it expires, resets the object's animation to 0, clears object
+  flag 0x40, sets another object flag, and moves the attack on to step 0xC (the HitElement byte, used as the step
+  index, with the following byte cleared).
 interface: () -> void; uses r5 = battle object, r7 = AI attack vars; flags not meaningful
-details: 'Decrements oAIAttackVars_StepTimer at r7 and returns immediately unless it reaches 0. On expiry
-  it writes 0 to oBattleObject_CurAnim (r5), clears ObjectFlags1 bit 0x40 via object_clearFlag, sets the
-  OBJECT_FLAGS_CURRENTLY_MOVING_1 bit via object_setFlag1, and stores 0xC into oAIAttackVars_HitElement
-  (r7). This looks like the tail of an AI attack state: the charged/attack pose ends, normal movement
-  resumes, and the hitbox element id for the attack is chosen. All state lives in the caller-provided
-  r5/r7 structures; the function takes no arguments.
+details: 'Decrements oAIAttackVars_StepTimer at r7 and returns immediately unless it reaches 0. On expiry it writes
+  0 to oBattleObject_CurAnim (r5), clears ObjectFlags1 bit 0x40 via object_clearFlag, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1
+  bit via object_setFlag1, and stores 0xC into oAIAttackVars_HitElement (r7). This looks like the tail of an AI
+  attack state: the charged/attack pose ends, normal movement resumes, and the hitbox element id for the attack
+  is chosen. All state lives in the caller-provided r5/r7 structures; the function takes no arguments.
 
 
-  The summary before the check on recorded calls (2026-12-25): When the AI attack step timer reaches zero,
-  resets the object''s animation, clears the 0x40 attack flag, re-sets the currently-moving flag, and
-  sets the attack hit element to 0xC.
+  The summary before the check on recorded calls (2026-12-25): When the AI attack step timer reaches zero, resets
+  the object''s animation, clears the 0x40 attack flag, re-sets the currently-moving flag, and sets the attack hit
+  element to 0xC.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag set on expiry is
-  the currently-moving flag (only that a single flag other than 0x40 is set).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag set on expiry is the currently-moving
+  flag (only that a single flag other than 0x40 is set).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh/strh on r7 StepTimer with ''bgt locret'' gates everything after on timer hitting zero;
-    strb #0 to r5+oBattleObject_CurAnim resets the object''s animation on expiry; object_clearFlag(0x40)
-    then object_setFlag1(1<<CURRENTLY_MOVING_1) toggles collision flags; strh #0xc into r7+oAIAttackVars_HitElement
-    assigns the attack''s element id'
+  detail: 'ldrh/strh on r7 StepTimer with ''bgt locret'' gates everything after on timer hitting zero; strb #0 to
+    r5+oBattleObject_CurAnim resets the object''s animation on expiry; object_clearFlag(0x40) then object_setFlag1(1<<CURRENTLY_MOVING_1)
+    toggles collision flags; strh #0xc into r7+oAIAttackVars_HitElement assigns the attack''s element id'
   refs:
   - bn6f/asm/asm31.s:132013
   - 0x0801A15C object_clearFlag
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080F5D1C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepTimerExpire
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 6; scn_w4b_r11_erase 1 2 3 6
   predictions:
   - when: AIAttackVars(r7).StepTimer == 1
@@ -66,9 +63,9 @@ evidence:
     then: calls(object_clearFlag) == 1 and arg(object_clearFlag, 0) == 0x40
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
-    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0)
-      & (arg(object_setFlag1, 0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
-      & arg(object_setFlag1, 0)) != 0
+    then: calls(object_setFlag1) == 1 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0) & (arg(object_setFlag1,
+      0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1,
+      0)) != 0
     round: 2
 coverage:
 - battlesweep
@@ -88,10 +85,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: When the AI attack step timer reaches zero, resets the object''s animation, clears the
-    0x40 attack flag, re-sets the currently-moving flag, and sets the attack hit element to 0xC.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: When the AI attack step timer reaches zero, resets the object''s animation, clears the 0x40 attack flag,
+    re-sets the currently-moving flag, and sets the attack hit element to 0xC.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5D1C

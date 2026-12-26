@@ -2,58 +2,55 @@ name: ai_attackLeapToTargetPanel
 address: '0x0810349C'
 kind: function
 status: confirmed
-summary: 'Enemy AI attack step that starts a move to another panel: after checking whether the object
-  can move, it sets a future panel, reserves a panel, sets an object flag, plays animation 4, sets StepTimer
-  to 3, marks the attack successful and advances the attack to step 4.'
-interface: (r0 = battle object (r5), r7 = AI attack vars) -> r0 = ?; sets oAIAttackVars_AttackSucceeded,
-  StepTimer, HitElement and object anim/flags
-details: 'First checks object_canMove; if the object is blocked it clears HasMoved and exits the attack
-  state via object_exitAttackState. Otherwise it indexes byte_81034EC by Alliance*8 to fetch two words
-  passed to the oAIAttackVars_PanelChooseCallback, called with r0 = oAIAttackVars_TargetObjectPtr; the
-  callback returns success flag plus panel X in r0 and Y in r1. On success it stores FuturePanelX/FuturePanelY,
-  claims the panel with object_reservePanel, sets OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1, switches
-  CurAnim to 4 (the lunge/jump anim), and primes the state machine: StepTimer=3, HasMoved=1, HitElement=4.
-  The per-alliance table words (0x10/0x0F8800A0 for alliance 0, 0x30/0x0F880080 for alliance 1) are callback
-  parameters, likely attack variant or speed data.
+summary: 'Enemy AI attack step that starts a move to another panel: after checking whether the object can move,
+  it sets a future panel, reserves a panel, sets an object flag, plays animation 4, sets StepTimer to 3, marks the
+  attack successful and advances the attack to step 4.'
+interface: (r0 = battle object (r5), r7 = AI attack vars) -> r0 = ?; sets oAIAttackVars_AttackSucceeded, StepTimer,
+  HitElement and object anim/flags
+details: 'First checks object_canMove; if the object is blocked it clears HasMoved and exits the attack state via
+  object_exitAttackState. Otherwise it indexes byte_81034EC by Alliance*8 to fetch two words passed to the oAIAttackVars_PanelChooseCallback,
+  called with r0 = oAIAttackVars_TargetObjectPtr; the callback returns success flag plus panel X in r0 and Y in
+  r1. On success it stores FuturePanelX/FuturePanelY, claims the panel with object_reservePanel, sets OBJECT_FLAGS_CANNOT_SLIDE
+  via object_setFlag1, switches CurAnim to 4 (the lunge/jump anim), and primes the state machine: StepTimer=3, HasMoved=1,
+  HitElement=4. The per-alliance table words (0x10/0x0F8800A0 for alliance 0, 0x30/0x0F880080 for alliance 1) are
+  callback parameters, likely attack variant or speed data.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state step: has the enemy lunge/jump
-  onto a panel chosen by a per-alliance callback, reserving it and playing the lunge animation, or aborts
-  the attack.
+  The summary before the check on recorded calls (2026-12-25): AI attack-state step: has the enemy lunge/jump onto
+  a panel chosen by a per-alliance callback, reserving it and playing the lunge animation, or aborts the attack.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the panel comes from the attack''s
-  panel-choosing callback and that returned panel is what is stored; Otherwise it marks the attack failed
-  and exits the attack state; the movement is a leap.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the panel comes from the attack''s panel-choosing
+  callback and that returned panel is what is stored; Otherwise it marks the attack failed and exits the attack
+  state; the movement is a leap.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_canMove gates the action; failure path only sets HasMoved=0 and bl object_exitAttackState;
-    ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — callback returns panel x/y which
-    are stored to FuturePanelX/Y; bl object_reservePanel after storing FuturePanel coords, then OBJECT_FLAGS_CANNOT_SLIDE
-    via object_setFlag1; CurAnim=4, StepTimer=3, HasMoved=1, HitElement=4 all written to oAIAttackVars/oBattleObject
-    on success; table byte_81034EC indexed by lsl r0,#3 (Alliance*8) supplies the two words passed to
-    the panel-choose callback
+  detail: bl object_canMove gates the action; failure path only sets HasMoved=0 and bl object_exitAttackState; ldr
+    r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — callback returns panel x/y which are stored to
+    FuturePanelX/Y; bl object_reservePanel after storing FuturePanel coords, then OBJECT_FLAGS_CANNOT_SLIDE via
+    object_setFlag1; CurAnim=4, StepTimer=3, HasMoved=1, HitElement=4 all written to oAIAttackVars/oBattleObject
+    on success; table byte_81034EC indexed by lsl r0,#3 (Alliance*8) supplies the two words passed to the panel-choose
+    callback
   refs:
   - bn6f/asm/asm31.s:159239
   - 0x0800E5E2 object_canMove
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x0810349C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackLeapToTargetPanel
-  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: calls(object_reservePanel) > 0
@@ -67,8 +64,8 @@ evidence:
     then: calls(object_canMove) >= 1
     round: 2
   - when: calls(object_reservePanel) > 0
-    then: after(BattleObject(r5).FuturePanelX) >= 1 and after(BattleObject(r5).FuturePanelX) <= 6 and
-      after(BattleObject(r5).FuturePanelY) >= 1 and after(BattleObject(r5).FuturePanelY) <= 3
+    then: after(BattleObject(r5).FuturePanelX) >= 1 and after(BattleObject(r5).FuturePanelX) <= 6 and after(BattleObject(r5).FuturePanelY)
+      >= 1 and after(BattleObject(r5).FuturePanelY) <= 3
     round: 2
   - when: calls(object_reservePanel) > 0
     then: calls(object_setFlag1) >= 1
@@ -82,8 +79,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- what the callback parameters in byte_81034EC mean (attack id? speed?) and which enemy attack uses this
-  step — needs the caller in the AI state machine
+- what the callback parameters in byte_81034EC mean (attack id? speed?) and which enemy attack uses this step —
+  needs the caller in the AI state machine
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -96,10 +93,14 @@ changes:
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state step: has the enemy lunge/jump onto a panel chosen by a per-alliance
-    callback, reserving it and playing the lunge animation, or aborts the attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state step: has the enemy lunge/jump onto a panel chosen by a per-alliance callback, reserving
+    it and playing the lunge animation, or aborts the attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810349C

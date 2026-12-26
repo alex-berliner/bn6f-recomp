@@ -2,32 +2,31 @@ name: battle_aiInitAttackPanelSelect
 address: '0x08101652'
 kind: function
 status: confirmed
-summary: 'Sets up an AI enemy''s panel-targeting attack: it stores the difficulty tier, loads Colonel
-  attack parameter set 1, sets the duration, cycle count and panel-choose callback, targets the opposing
-  player and starts attack 0xA.'
+summary: 'Sets up an AI enemy''s panel-targeting attack: it stores the difficulty tier, loads Colonel attack parameter
+  set 1, sets the duration, cycle count and panel-choose callback, targets the opposing player and starts attack
+  0xA.'
 interface: (r7 = AI attack state struct, r5 = attacker BattleObject) -> r0 = clobbered; initializes oAIAttackVars
   fields and starts attack 0xA
 details: 'Sets oAIAttackVars_AttackBoost2 to 4 and stores the enemy''s AI difficulty tier (battle_getAiDifficultyTier)
-  into oAIAttackVars_AttackVariant, then clears the InitFlag. Calls sub_810176E with 1 (likely phase/mode
-  select), then sub_81014C0 and sub_81014D4 whose results are stored as AttackDuration and TimerOrCycles
-  (difficulty-dependent timing). Installs sub_81038A4 as the PanelChooseCallback, resolves the target
-  by calling battle_findPlayer with the attacker''s Alliance XOR 1 (i.e., the opposing player object),
-  and finally invokes object_setAttack0 with id 0xA to kick off the attack.
+  into oAIAttackVars_AttackVariant, then clears the InitFlag. Calls sub_810176E with 1 (likely phase/mode select),
+  then sub_81014C0 and sub_81014D4 whose results are stored as AttackDuration and TimerOrCycles (difficulty-dependent
+  timing). Installs sub_81038A4 as the PanelChooseCallback, resolves the target by calling battle_findPlayer with
+  the attacker''s Alliance XOR 1 (i.e., the opposing player object), and finally invokes object_setAttack0 with
+  id 0xA to kick off the attack.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes one AI-driven enemy attack
-  state: per-difficulty timing, a panel-choose callback, and the opposing player as target.
+  The summary before the check on recorded calls (2026-12-25): Initializes one AI-driven enemy attack state: per-difficulty
+  timing, a panel-choose callback, and the opposing player as target.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 stores
-    the tier in the AI attack state struct; bl battle_findPlayer with alliance eor 1 and str into oAIAttackVars_TargetObjectPtr
-    targets the opposing player; ldr r0,=sub_81038A4+1; str into oAIAttackVars_PanelChooseCallback installs
-    the per-attack panel chooser; mov r0,#0xa; bl object_setAttack0 launches the attack as the final step;
-    results of sub_81014C0/81014D4 stored as AttackDuration/TimerOrCycles show difficulty-scaled attack
-    timing setup
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 stores the tier
+    in the AI attack state struct; bl battle_findPlayer with alliance eor 1 and str into oAIAttackVars_TargetObjectPtr
+    targets the opposing player; ldr r0,=sub_81038A4+1; str into oAIAttackVars_PanelChooseCallback installs the
+    per-attack panel chooser; mov r0,#0xa; bl object_setAttack0 launches the attack as the final step; results of
+    sub_81014C0/81014D4 stored as AttackDuration/TimerOrCycles show difficulty-scaled attack timing setup
   refs:
   - bn6f/asm/asm31.s:155821
   - 0x0810144A sub_810144A
@@ -35,18 +34,17 @@ evidence:
   - 0x080103BC battle_findPlayer
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x08101652
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiInitAttackPanelSelect
-  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2; beastsp_r5 2; beastsp_r6 1
   predictions:
   - when: '1'
@@ -91,10 +89,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes one AI-driven enemy attack state: per-difficulty timing, a panel-choose callback,
-    and the opposing player as target.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes one AI-driven enemy attack state: per-difficulty timing, a panel-choose callback, and the opposing
+    player as target.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8101652

@@ -2,22 +2,20 @@ name: battleObject_countdownPanelHitPhase_810E9D4
 address: '0x0810E9D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_countdownPanelHitPhase_810E9D4. Timed panel-hit step of a battle
-  object: it counts Timer down once per call; when Timer is 8 it spawns a collision region and panel effects
-  on its panel, passes the object pointer at r5+0x64 to battle_ResetObjectTimerTo8_80C4072 and clears
-  that pointer; at 0x14 it plays sound 0x185; when Timer is 0 it passes the object pointer at r5+0x60
-  to the same helper (that object goes to CurState 8) and sets CurPhase to 0x10 with PhaseInitialized
-  0. It always ends by calling sub_810EB5C.'
-details: 'Earlier reading by a model, judged not quite right: Spawns a collision region and panel effects
-  on the object''s panel, then counts down a timer, playing a sound near the end, before moving to the
-  next phase.
+summary: 'Proposed name: battleObject_countdownPanelHitPhase_810E9D4. Timed panel-hit step of a battle object: it
+  counts Timer down once per call; when Timer is 8 it spawns a collision region and panel effects on its panel,
+  passes the object pointer at r5+0x64 to battle_ResetObjectTimerTo8_80C4072 and clears that pointer; at 0x14 it
+  plays sound 0x185; when Timer is 0 it passes the object pointer at r5+0x60 to the same helper (that object goes
+  to CurState 8) and sets CurPhase to 0x10 with PhaseInitialized 0. It always ends by calling sub_810EB5C.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a collision region and panel effects on the
+  object''s panel, then counts down a timer, playing a sound near the end, before moving to the next phase.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_countdownPanelHitPhase_810E9D4.
-  Counts down the object''s Timer once per call. At 8 it spawns a collision region and panel effects on
-  its panel, sets the timer of the object at ExtraVars+4 to 8 and clears that pointer. At 0x14 it plays
-  sound 0x185. Below zero it sets the timer of the object at ExtraVars to 8 and writes 0x10 to CurPhaseAndPhaseInitialized.
-  It always ends by calling sub_810EB5C to flash the panel.
+  Counts down the object''s Timer once per call. At 8 it spawns a collision region and panel effects on its panel,
+  sets the timer of the object at ExtraVars+4 to 8 and clears that pointer. At 0x14 it plays sound 0x185. Below
+  zero it sets the timer of the object at ExtraVars to 8 and writes 0x10 to CurPhaseAndPhaseInitialized. It always
+  ends by calling sub_810EB5C to flash the panel.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: to flash the panel.
@@ -26,29 +24,28 @@ details: 'Earlier reading by a model, judged not quite right: Spawns a collision
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only battle_objectRunPhaseHandlerTable calls it, as one phase handler in the object's state
-    machine.
+  detail: Only battle_objectRunPhaseHandlerTable calls it, as one phase handler in the object's state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E9D4|battleObject_runHazardCountdownPhase_810E9D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the timer equals 8 it calls object_spawnCollisionRegion at the object's panel and battleObject_spawnPanelEffects_801BD3C,
-    then resets the timer with battle_ResetObjectTimerTo8_80C4072. It plays a sound when the timer reaches
-    0x14, decrements the timer, and advances the phase to 0x10 when the timer goes negative.
+    then resets the timer with battle_ResetObjectTimerTo8_80C4072. It plays a sound when the timer reaches 0x14,
+    decrements the timer, and advances the phase to 0x10 when the timer goes negative.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When Timer == 8 it calls object_spawnCollisionRegion with r6 = byte_810E7E4[AIData Version_16]
-    | 0x800000, then battleObject_spawnPanelEffects_801BD3C with r2=0x32 and r3=0x10. It then calls battle_ResetObjectTimerTo8_80C4072
-    on ExtraVars+4 and zeroes that word. When Timer == 0x14 it calls PlaySoundEffect with 0x86+0xFF. Timer
-    is then decremented, and if negative it calls the reset helper on ExtraVars and stores halfword 0x10
-    at CurPhaseAndPhaseInitialized. sub_810EB5C is called unconditionally before the return.
+  detail: When Timer == 8 it calls object_spawnCollisionRegion with r6 = byte_810E7E4[AIData Version_16] | 0x800000,
+    then battleObject_spawnPanelEffects_801BD3C with r2=0x32 and r3=0x10. It then calls battle_ResetObjectTimerTo8_80C4072
+    on ExtraVars+4 and zeroes that word. When Timer == 0x14 it calls PlaySoundEffect with 0x86+0xFF. Timer is then
+    decremented, and if negative it calls the reset helper on ExtraVars and stores halfword 0x10 at CurPhaseAndPhaseInitialized.
+    sub_810EB5C is called unconditionally before the return.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When Timer == 8 it calls object_spawnCollisionRegion and battleObject_spawnPanelEffects_801BD3C
-    with PanelX and PanelY. It then passes ExtraVars+4 to the timer reset helper and stores 0 there.
+  detail: When Timer == 8 it calls object_spawnCollisionRegion and battleObject_spawnPanelEffects_801BD3C with PanelX
+    and PanelY. It then passes ExtraVars+4 to the timer reset helper and stores 0 there.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E9D4' bn6f | grep -v '// symdb:'
@@ -60,22 +57,20 @@ evidence:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Timer is decremented and stored. If the result is negative it resets the ExtraVars object's
-    timer and writes 0x10 to CurPhaseAndPhaseInitialized. sub_810EB5C is called on every path.
+  detail: Timer is decremented and stored. If the result is negative it resets the ExtraVars object's timer and
+    writes 0x10 to CurPhaseAndPhaseInitialized. sub_810EB5C is called on every path.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_countdownPanelHitPhase_810E9D4
-  result: 10 predictions held on every call that met their condition (23 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 13 25 33 58 66; beastsp_r4 1 2 13 25 33 46 58 66; beastsp_r6 1 2 13 25 33 46
-    58 66
+  result: 10 predictions held on every call that met their condition (23 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 13 25 33 58 66; beastsp_r4 1 2 13 25 33 46 58 66; beastsp_r6 1 2 13 25 33 46 58 66
   predictions:
   - when: '1'
     then: after(BattleObject(r5).Timer) == ((BattleObject(r5).Timer - 1) & 0xFFFF)
@@ -84,12 +79,12 @@ evidence:
     then: calls(object_spawnCollisionRegion) == (1 if BattleObject(r5).Timer == 8 else 0)
     round: 2
   - when: BattleObject(r5).Timer == 8
-    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion, 1)
+      == BattleObject(r5).PanelY
     round: 2
   - when: BattleObject(r5).Timer == 8
-    then: calls(battleObject_spawnPanelEffects_801BD3C) == 1 and arg(battleObject_spawnPanelEffects_801BD3C,
-      0) == BattleObject(r5).PanelX and arg(battleObject_spawnPanelEffects_801BD3C, 1) == BattleObject(r5).PanelY
+    then: calls(battleObject_spawnPanelEffects_801BD3C) == 1 and arg(battleObject_spawnPanelEffects_801BD3C, 0)
+      == BattleObject(r5).PanelX and arg(battleObject_spawnPanelEffects_801BD3C, 1) == BattleObject(r5).PanelY
     round: 2
   - when: BattleObject(r5).Timer == 8
     then: arg(battle_ResetObjectTimerTo8_80C4072, 0) == u32(r5 + 0x64) and after(u32(r5 + 0x64)) == 0
@@ -98,8 +93,8 @@ evidence:
     then: any_arg(PlaySoundEffect, 0, 0x185) == (BattleObject(r5).Timer == 0x14)
     round: 2
   - when: BattleObject(r5).Timer == 0
-    then: calls(battle_ResetObjectTimerTo8_80C4072) == 1 and arg(battle_ResetObjectTimerTo8_80C4072, 0)
-      == u32(r5 + 0x60)
+    then: calls(battle_ResetObjectTimerTo8_80C4072) == 1 and arg(battle_ResetObjectTimerTo8_80C4072, 0) == u32(r5
+      + 0x60)
     round: 2
   - when: BattleObject(r5).Timer == 0 and u32(r5 + 0x60) != 0
     then: after(BattleObject(u32(r5 + 0x60)).CurState) == 8
@@ -136,13 +131,16 @@ changes:
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_countdownPanelHitPhase_810E9D4. Counts down the object''s
-    Timer once per call. At 8 it spawns a collision region and panel effects on its panel, sets the timer
-    of the object at ExtraVars+4 to 8 and clears that pointer. At 0x14 it plays sound 0x185. Below zero
-    it sets the timer of the object at ExtraVars to 8 and writes 0x10 to CurPhaseAndPhaseInitialized.
-    It always ends by calling sub_810EB5C to flash the panel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_countdownPanelHitPhase_810E9D4. Counts down the object''s Timer once per call.
+    At 8 it spawns a collision region and panel effects on its panel, sets the timer of the object at ExtraVars+4
+    to 8 and clears that pointer. At 0x14 it plays sound 0x185. Below zero it sets the timer of the object at ExtraVars
+    to 8 and writes 0x10 to CurPhaseAndPhaseInitialized. It always ends by calling sub_810EB5C to flash the panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E9D4

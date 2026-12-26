@@ -2,22 +2,21 @@ name: battleObject_hpLanternFrameUpdate
 address: '0x080DA108'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle object: marks it visible, clears its hit-flash palette, finishes
-  its collision hit reaction and counts down its timer, runs the handler for its current action from its
-  table (off_80DA134), then updates its sprite and presents its collision data.'
+summary: 'Per-frame update of a battle object: marks it visible, clears its hit-flash palette, finishes its collision
+  hit reaction and counts down its timer, runs the handler for its current action from its table (off_80DA134),
+  then updates its sprite and presents its collision data.'
 interface: (r0 = scratch, r5 = object header pointer) -> r0 = clobbered; flags set by callees
-details: 'Standard battle-object tick body: it first ORs bit 2 into the object header''s Flags byte, then
-  calls sprite_clearFinalPalette to strip the palette-flash high nibble left by a hit. object_finishCollisionHitReaction_801AD12
-  finalizes any pending hit, and sub_800F672 is called with no arguments (likely a shared per-frame helper).
-  It then loads the handler table at off_80DA134 (ten entries: custom lantern handlers interleaved with
-  shared ones like battle_ResetObjectActionState and battleObject_initAndRunAI) and passes it to battleObject_dispatchActionHandler_801B394,
-  finishing with object_updateSprite and object_presentCollisionData. This matches the common ''object
-  on-frame update'' shape used across battle objects, here specialized for the HP lantern spawned by battleObject_hpLanternInit_80DA07C.
+details: 'Standard battle-object tick body: it first ORs bit 2 into the object header''s Flags byte, then calls
+  sprite_clearFinalPalette to strip the palette-flash high nibble left by a hit. object_finishCollisionHitReaction_801AD12
+  finalizes any pending hit, and sub_800F672 is called with no arguments (likely a shared per-frame helper). It
+  then loads the handler table at off_80DA134 (ten entries: custom lantern handlers interleaved with shared ones
+  like battle_ResetObjectActionState and battleObject_initAndRunAI) and passes it to battleObject_dispatchActionHandler_801B394,
+  finishing with object_updateSprite and object_presentCollisionData. This matches the common ''object on-frame
+  update'' shape used across battle objects, here specialized for the HP lantern spawned by battleObject_hpLanternInit_80DA07C.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update routine for the HP-recovering
-  lantern battle object: unsets its hit-flash, resolves collision, runs its action-state AI, and ticks
-  its sprite.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update routine for the HP-recovering lantern
+  battle object: unsets its hit-flash, resolves collision, runs its action-state AI, and ticks its sprite.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: HP-recovering lantern.
@@ -26,13 +25,12 @@ details: 'Standard battle-object tick body: it first ORs bit 2 into the object h
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_80DA108+0x4: ORs flag bit 2 into [r5,#oObjectHeader_Flags] then bl sprite_clearFinalPalette
-    — clears the hit white-flash each frame; sub_80DA108+0x14: ldr r0, off_80DA130 loads a 10-entry action-handler
-    table and bl battleObject_dispatchActionHandler_801B394; Table mixes lantern-specific handlers (sub_80DA15C,
-    sub_80DA2EC, sub_80DA37A, sub_80DA172, sub_80DA266) with shared battle object states; Tail sequence
-    bl object_updateSprite / bl object_presentCollisionData is the canonical per-frame object tick tail;
-    Only caller is battleObject_hpLanternInit_80DA07C, which sets up the HP lantern object this routine
-    runs for (route: chips)'
+  detail: 'sub_80DA108+0x4: ORs flag bit 2 into [r5,#oObjectHeader_Flags] then bl sprite_clearFinalPalette — clears
+    the hit white-flash each frame; sub_80DA108+0x14: ldr r0, off_80DA130 loads a 10-entry action-handler table
+    and bl battleObject_dispatchActionHandler_801B394; Table mixes lantern-specific handlers (sub_80DA15C, sub_80DA2EC,
+    sub_80DA37A, sub_80DA172, sub_80DA266) with shared battle object states; Tail sequence bl object_updateSprite
+    / bl object_presentCollisionData is the canonical per-frame object tick tail; Only caller is battleObject_hpLanternInit_80DA07C,
+    which sets up the HP lantern object this routine runs for (route: chips)'
   refs:
   - bn6f/asm/asm31.s:73007
   - 0x080DA07C battleObject_hpLanternInit_80DA07C
@@ -40,19 +38,18 @@ evidence:
   - 0x0801AD12 object_finishCollisionHitReaction_801AD12
   - 0x0801A018 object_presentCollisionData
   reproduce: python3 tools/asmcat.py 0x080DA108
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_hpLanternFrameUpdate
-  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_5 1 2; scn_c12_2 1 2; scn_w4b_r9_c122 1 2
   predictions:
   - when: '1'
@@ -81,8 +78,8 @@ coverage:
 - chips
 open_questions:
 - Purpose of sub_800F672 called mid-sequence
-- Exact semantics of the five lantern-specific handler entries (sub_80DA15C etc.) and which action indices
-  they map to
+- Exact semantics of the five lantern-specific handler entries (sub_80DA15C etc.) and which action indices they
+  map to
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -95,10 +92,14 @@ changes:
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update routine for the HP-recovering lantern battle object: unsets its hit-flash,
-    resolves collision, runs its action-state AI, and ticks its sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update routine for the HP-recovering lantern battle object: unsets its hit-flash, resolves collision,
+    runs its action-state AI, and ticks its sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DA108

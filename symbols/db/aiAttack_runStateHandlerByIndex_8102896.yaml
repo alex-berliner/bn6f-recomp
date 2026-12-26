@@ -6,49 +6,47 @@ summary: 'Proposed name: aiAttack_runStateHandlerByIndex_8102896. Step dispatche
   used as a byte offset into the handler table, selects ai_attackColumnHighlightStep (0), aiAttack_spawnCrackPanelTick_81028FE
   (4) or ai_attackWaitTimerEnd (8).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runStateHandlerByIndex_8102896.
-  Dispatches to one of three step handlers chosen by the attack''s HitElement value (0, 4 or 8), which
-  is used directly as a byte offset into the handler table.
+  Dispatches to one of three step handlers chosen by the attack''s HitElement value (0, 4 or 8), which is used directly
+  as a byte offset into the handler table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads HitElement from the attack vars, uses it as an offset into a three-entry table,
-    and calls the entry through a register. The three targets are ai_attackColumnHighlightStep, sub_81028FE
-    and ai_attackWaitTimerEnd.
+  detail: The routine loads HitElement from the attack vars, uses it as an offset into a three-entry table, and
+    calls the entry through a register. The three targets are ai_attackColumnHighlightStep, sub_81028FE and ai_attackWaitTimerEnd.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_dispatchDifficultyAttackHandler chooses this handler by AI difficulty tier, so
-    the table is a state-indexed step dispatcher inside one tier. The callee names suggest the states
-    are highlight, middle step and wait-end.
+  detail: The caller ai_dispatchDifficultyAttackHandler chooses this handler by AI difficulty tier, so the table
+    is a state-indexed step dispatcher inside one tier. The callee names suggest the states are highlight, middle
+    step and wait-end.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102896|aiAttack_runStateHandlerByIndex_8102896'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads the table address, then reads the word at table plus HitElement, then calls it
-    with mov lr, pc and bx r1. This is a jump table dispatch.
+  detail: The code loads the table address, then reads the word at table plus HitElement, then calls it with mov
+    lr, pc and bx r1. This is a jump table dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102896' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds ai_attackColumnHighlightStep, sub_81028FE and ai_attackWaitTimerEnd. The index
-    is the raw HitElement value, so the usable values are 0, 4 and 8 and the fourth table slot is not
-    used by the normal range.
+  detail: The table holds ai_attackColumnHighlightStep, sub_81028FE and ai_attackWaitTimerEnd. The index is the
+    raw HitElement value, so the usable values are 0, 4 and 8 and the fourth table slot is not used by the normal
+    range.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_81028FE sets HitElement to 8 and ai_attackWaitTimerEnd is the handler for 8, which fits
-    the hit element acting as the state index.
+  detail: sub_81028FE sets HitElement to 8 and ai_attackWaitTimerEnd is the handler for 8, which fits the hit element
+    acting as the state index.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runStateHandlerByIndex_8102896
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2 14 15 29 30
   predictions:
   - when: '1'
@@ -65,8 +63,8 @@ evidence:
     then: calls(ai_attackWaitTimerEnd) == (AIAttackVars(r7).HitElement == 8)
     round: 2
 open_questions:
-- The name of the unnamed handler sub_81028FE and the exact role of each table entry are unknown. The
-  dispatch by difficulty may mean the table is shared between tiers.
+- The name of the unnamed handler sub_81028FE and the exact role of each table entry are unknown. The dispatch by
+  difficulty may mean the table is shared between tiers.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -88,11 +86,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runStateHandlerByIndex_8102896. Dispatches to one of three step
-    handlers chosen by the attack''s HitElement value (0, 4 or 8), which is used directly as a byte offset
-    into the handler table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runStateHandlerByIndex_8102896. Dispatches to one of three step handlers chosen
+    by the attack''s HitElement value (0, 4 or 8), which is used directly as a byte offset into the handler table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8102896

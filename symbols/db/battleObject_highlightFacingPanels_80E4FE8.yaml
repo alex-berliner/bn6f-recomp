@@ -2,52 +2,51 @@ name: battleObject_highlightFacingPanels_80E4FE8
 address: '0x080E4FE8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights panels for a battle object''s
-  attack telegraph: passes its current panel position, the value 4 and its facing side (Alliance XOR DirectionFlip)
-  to the conditional panel-highlight helper.'
+summary: 'Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights panels for a battle object''s attack
+  telegraph: passes its current panel position, the value 4 and its facing side (Alliance XOR DirectionFlip) to
+  the conditional panel-highlight helper.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_highlightFacingPanels_80E4FE8.
-  Highlights the panels around the object''s current panel position, using its alliance XOR direction
-  flip as the facing side.
+  Highlights the panels around the object''s current panel position, using its alliance XOR direction flip as the
+  facing side.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the object's PanelX, PanelY, Alliance and DirectionFlip. It XORs alliance with direction
-    flip, sets a range value of 4, and passes these to highlightPanelIfSomeCondition_8109660.
+  detail: It reads the object's PanelX, PanelY, Alliance and DirectionFlip. It XORs alliance with direction flip,
+    sets a range value of 4, and passes these to highlightPanelIfSomeCondition_8109660.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_hopUpdate, battle_updateSlideAttackObject and sub_80E4FB6 all call it during per-frame
-    updates. highlightPanelIfSomeCondition_8109660 highlights panels using a panel-offset list on the
-    6x3 grid, which matches the name.
+  detail: battle_hopUpdate, battle_updateSlideAttackObject and sub_80E4FB6 all call it during per-frame updates.
+    highlightPanelIfSomeCondition_8109660 highlights panels using a panel-offset list on the 6x3 grid, which matches
+    the name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FE8|battleObject_highlightFacingPanels_80E4FE8'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It loads PanelX and PanelY from the object, then computes r3 as Alliance XOR DirectionFlip.
-    This combined value is the facing or side term that the callee uses.
+  detail: It loads PanelX and PanelY from the object, then computes r3 as Alliance XOR DirectionFlip. This combined
+    value is the facing or side term that the callee uses.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FE8' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: It passes the panel coordinates, the side value and the constant 4 to highlightPanelIfSomeCondition_8109660.
-    That callee highlights panels at offsets from the base position, scaled by a side sign, which matches
-    the highlight-around-the-panel behaviour.
+    That callee highlights panels at offsets from the base position, scaled by a side sign, which matches the highlight-around-the-panel
+    behaviour.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its callers include the timer function sub_80E4FB6 and two per-frame battle object updates,
-    which is consistent with it being a shared highlight helper.
+  detail: Its callers include the timer function sub_80E4FB6 and two per-frame battle object updates, which is consistent
+    with it being a shared highlight helper.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_highlightFacingPanels_80E4FE8
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r4 1 2; beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -86,10 +85,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights the panels around
-    the object''s current panel position, using its alliance XOR direction flip as the facing side.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_highlightFacingPanels_80E4FE8. Highlights the panels around the object''s current
+    panel position, using its alliance XOR direction flip as the facing side.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E4FE8

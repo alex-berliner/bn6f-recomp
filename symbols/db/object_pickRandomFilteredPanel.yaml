@@ -2,57 +2,53 @@ name: object_pickRandomFilteredPanel
 address: '0x08103808'
 kind: function
 status: confirmed
-summary: Picks a random panel matching the required (r2) and forbidden (r3) masks, other than the object's
-  own, and returns its x and y. It first tries to leave out the four orthogonally adjacent panels by reserving
-  them temporarily, and searches again if that finds nothing.
-interface: (r5 = object ptr, r2 = required panel-attr bitmask, r3 = forbidden attr bitmask) -> r0 = chosen
-  panel x (low 3 bits), r1 = chosen panel y (byte>>4); flags clobbered
-details: 'First it walks a 4-entry (dx,dy) signed-byte table at byte_810389C — panels around the object
-  at r5+0x12/x, r5+0x13/y — calling object_reservePanel on each, then collects candidate panels via object_getPanelsExceptCurrentFiltered
-  into a 0x18-byte stack buffer (r7), then releases those same 4 reservations via object_removePanelReserve,
-  so the surrounding panels are momentarily marked and excluded from the candidate pool. If the filtered
-  list is empty it retries once; if still empty it returns the object''s own coordinates unchanged. Otherwise
-  it calls GetPositiveSignedRNG and uses BIOS SWI 6 (Div) to take rand % count as an index into the panel
-  list. Each list entry is a packed byte: x = entry & 7, y = entry >> 4. The chosen coordinates are returned
-  in r0 (x) and r1 (y).
+summary: Picks a random panel matching the required (r2) and forbidden (r3) masks, other than the object's own,
+  and returns its x and y. It first tries to leave out the four orthogonally adjacent panels by reserving them temporarily,
+  and searches again if that finds nothing.
+interface: (r5 = object ptr, r2 = required panel-attr bitmask, r3 = forbidden attr bitmask) -> r0 = chosen panel
+  x (low 3 bits), r1 = chosen panel y (byte>>4); flags clobbered
+details: 'First it walks a 4-entry (dx,dy) signed-byte table at byte_810389C — panels around the object at r5+0x12/x,
+  r5+0x13/y — calling object_reservePanel on each, then collects candidate panels via object_getPanelsExceptCurrentFiltered
+  into a 0x18-byte stack buffer (r7), then releases those same 4 reservations via object_removePanelReserve, so
+  the surrounding panels are momentarily marked and excluded from the candidate pool. If the filtered list is empty
+  it retries once; if still empty it returns the object''s own coordinates unchanged. Otherwise it calls GetPositiveSignedRNG
+  and uses BIOS SWI 6 (Div) to take rand % count as an index into the panel list. Each list entry is a packed byte:
+  x = entry & 7, y = entry >> 4. The chosen coordinates are returned in r0 (x) and r1 (y).
 
 
-  The summary before the check on recorded calls (2026-12-25): Picks a random battle panel matching attribute
-  filters (excluding the object''s own panel) and returns its x/y coordinates, falling back to the object''s
-  current position.
+  The summary before the check on recorded calls (2026-12-25): Picks a random battle panel matching attribute filters
+  (excluding the object''s own panel) and returns its x/y coordinates, falling back to the object''s current position.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: falls back to the object''s
-  own panel if there is still no match.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: falls back to the object''s own panel
+  if there is still no match.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'loc_8103812/8103842: loops 4 table pairs from byte_810389C added to r5+0x12/0x13 into object_reservePanel
-    then object_removePanelReserve; bl object_getPanelsExceptCurrentFiltered with r7 = sp+8 buffer and
-    stored r2/r3 masks, result count in r6, retried once if zero; GetPositiveSignedRNG + svc 6 with r1
-    = count, then ldrb [sp+8 + r1] indexes the list by rand % count; lsr r1,r0,#4 / lsl r0,#0x1d+lsr #0x1d
-    unpacks y (high nibble) and x (&7) from the list byte; loc_810388C fallback returns r5+0x12 (x) and
-    r5+0x13 (y) when no candidate panel exists'
+    then object_removePanelReserve; bl object_getPanelsExceptCurrentFiltered with r7 = sp+8 buffer and stored r2/r3
+    masks, result count in r6, retried once if zero; GetPositiveSignedRNG + svc 6 with r1 = count, then ldrb [sp+8
+    + r1] indexes the list by rand % count; lsr r1,r0,#4 / lsl r0,#0x1d+lsr #0x1d unpacks y (high nibble) and x
+    (&7) from the list byte; loc_810388C fallback returns r5+0x12 (x) and r5+0x13 (y) when no candidate panel exists'
   refs:
   - bn6f/asm/asm31.s:159721
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800CE64 object_getPanelsExceptCurrentFiltered
   - 0x0801BB46 object_removePanelReserve
   reproduce: python3 tools/asmcat.py 0x08103808
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_pickRandomFilteredPanel
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: calls(GetPositiveSignedRNG) == 1
@@ -60,28 +56,27 @@ evidence:
       or out(r1) != BattleObject(r5).PanelY)
     round: 2
   - when: '1'
-    then: arg(object_getPanelsExceptCurrentFiltered, 2) == r2 and arg(object_getPanelsExceptCurrentFiltered,
-      3) == r3
+    then: arg(object_getPanelsExceptCurrentFiltered, 2) == r2 and arg(object_getPanelsExceptCurrentFiltered, 3)
+      == r3
     round: 2
   - when: '1'
     then: calls(object_reservePanel) == 4 and calls(object_removePanelReserve) == 4
     round: 2
   - when: '1'
-    then: signed(arg(object_reservePanel, 0), 32) == BattleObject(r5).PanelX - 1 and arg(object_reservePanel,
-      1) == BattleObject(r5).PanelY and any_arg(object_removePanelReserve, 0, BattleObject(r5).PanelX
-      + 1)
+    then: signed(arg(object_reservePanel, 0), 32) == BattleObject(r5).PanelX - 1 and arg(object_reservePanel, 1)
+      == BattleObject(r5).PanelY and any_arg(object_removePanelReserve, 0, BattleObject(r5).PanelX + 1)
     round: 2
   - when: '1'
-    then: calls(object_getPanelsExceptCurrentFiltered) == (1 if result(object_getPanelsExceptCurrentFiltered,
-      0) != 0 else 2)
+    then: calls(object_getPanelsExceptCurrentFiltered) == (1 if result(object_getPanelsExceptCurrentFiltered, 0)
+      != 0 else 2)
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- exact meaning of the reservation round-trip (whether filtered matching skips reserved panels) and what
-  panel attributes r2/r3 mask bits correspond to
-- which caller/AI routine invokes this (no caller known) and whether r5 is a documented object-register
-  convention or an argument
+- exact meaning of the reservation round-trip (whether filtered matching skips reserved panels) and what panel attributes
+  r2/r3 mask bits correspond to
+- which caller/AI routine invokes this (no caller known) and whether r5 is a documented object-register convention
+  or an argument
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -94,10 +89,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks a random battle panel matching attribute filters (excluding the object''s own panel)
-    and returns its x/y coordinates, falling back to the object''s current position.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks a random battle panel matching attribute filters (excluding the object''s own panel) and returns
+    its x/y coordinates, falling back to the object''s current position.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8103808

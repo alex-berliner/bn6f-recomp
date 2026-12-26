@@ -2,23 +2,22 @@ name: battle_beastOutTransformAdvanceTimers
 address: '0x08118794'
 kind: function
 status: confirmed
-summary: Moves the two halfwords at offsets 0xC and 0xE of its sub-record a step toward 0xB6 and 0x2F
-  using calc_stepHalfwayToTarget_8118320. Returns how many of the two have reached their target (0-2),
-  with flags from comparing that count with 2, so Z is set once both have arrived.
-interface: (r0 = unused/0) -> r0 = count (0-2) of timers that reached their target; flags clobbered by
-  calls
-details: 'Fetches the transform effect''s work struct via sub_81187DC, then twice calls sub_8118320(target,
-  counter): first with target 0xB6 (182) against the halfword at +0xC, then target 0x2F (47) against +0xE,
-  storing each result back as a halfword. sub_8118320 evidently increments/wraps the counter toward the
-  target, so equality after the call means the timer finished; each finished timer bumps a local counter
-  on the stack. The return value is that count (0-2), letting the caller (battle_beastOutTransformUpdate)
-  know when both the long scroll timer and the short timer have expired. Note the return value is the
-  raw count in r0, not a boolean; no flag-setting compare before the pop.
+summary: Moves the two halfwords at offsets 0xC and 0xE of its sub-record a step toward 0xB6 and 0x2F using calc_stepHalfwayToTarget_8118320.
+  Returns how many of the two have reached their target (0-2), with flags from comparing that count with 2, so Z
+  is set once both have arrived.
+interface: (r0 = unused/0) -> r0 = count (0-2) of timers that reached their target; flags clobbered by calls
+details: 'Fetches the transform effect''s work struct via sub_81187DC, then twice calls sub_8118320(target, counter):
+  first with target 0xB6 (182) against the halfword at +0xC, then target 0x2F (47) against +0xE, storing each result
+  back as a halfword. sub_8118320 evidently increments/wraps the counter toward the target, so equality after the
+  call means the timer finished; each finished timer bumps a local counter on the stack. The return value is that
+  count (0-2), letting the caller (battle_beastOutTransformUpdate) know when both the long scroll timer and the
+  short timer have expired. Note the return value is the raw count in r0, not a boolean; no flag-setting compare
+  before the pop.
 
 
-  The summary before the check on recorded calls (2026-12-25): Advances the two frame timers (0xB6 and
-  0x2F) of the beast-out transform effect toward their targets via sub_8118320, and returns the count
-  of timers that reached it (0-2) with flags set by a final cmp against #2.
+  The summary before the check on recorded calls (2026-12-25): Advances the two frame timers (0xB6 and 0x2F) of
+  the beast-out transform effect toward their targets via sub_8118320, and returns the count of timers that reached
+  it (0-2) with flags set by a final cmp against #2.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: beast-out transform effect.
@@ -27,43 +26,39 @@ details: 'Fetches the transform effect''s work struct via sub_81187DC, then twic
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl sub_81187DC then ldrh r1,[r7,#0xC] / bl sub_8118320 / strh r0,[r7,#0xC] — read-modify-write
-    of a timer field; cmp r0,#0xB6 / bne skip / increment [sp,#4] — equality with target marks that timer
-    done; second block repeats the pattern with 0x2F against [r7,#0xE]; final ldr r0,[sp,#4]; cmp r0,#2;
-    pop — returns how many of the two timers completed; sole caller battle_beastOutTransformUpdate is
-    the per-frame beast-out transform effect, matching a timing/wait helper
+  detail: bl sub_81187DC then ldrh r1,[r7,#0xC] / bl sub_8118320 / strh r0,[r7,#0xC] — read-modify-write of a timer
+    field; cmp r0,#0xB6 / bne skip / increment [sp,#4] — equality with target marks that timer done; second block
+    repeats the pattern with 0x2F against [r7,#0xE]; final ldr r0,[sp,#4]; cmp r0,#2; pop — returns how many of
+    the two timers completed; sole caller battle_beastOutTransformUpdate is the per-frame beast-out transform effect,
+    matching a timing/wait helper
   refs:
   - bn6f/asm/asm32.s:21694
   - 0x08118510 battle_beastOutTransformUpdate
   - 0x08118320 sub_8118320
   - 0x081187DC sub_81187DC
   reproduce: python3 tools/asmcat.py 0x08118794
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal''s mechanics: it calls sub_81187DC, then sub_8118320 twice with targets
-    0xB6 (+0xC) and 0x2F (+0xE), bumping a stack counter on equality. However, the function does not simply
-    return the count: at loc_81187D2 it loads the count, subtracts/compares against #2 (which is a flag-setting
-    test), and then pops, so it returns via pop {pc} with r0 = count and flags set from cmp r0,#2. The
-    proposal overstates the interface (''count 0-2 returned, not boolean, no flag-setting compare'');
-    the final cmp r0,#2 before the pop does set flags. The name and summary are otherwise accurate.; run
-    wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal''s mechanics: it calls sub_81187DC, then sub_8118320 twice with targets 0xB6 (+0xC) and
+    0x2F (+0xE), bumping a stack counter on equality. However, the function does not simply return the count: at
+    loc_81187D2 it loads the count, subtracts/compares against #2 (which is a flag-setting test), and then pops,
+    so it returns via pop {pc} with r0 = count and flags set from cmp r0,#2. The proposal overstates the interface
+    (''count 0-2 returned, not boolean, no flag-setting compare''); the final cmp r0,#2 before the pop does set
+    flags. The name and summary are otherwise accurate.; run wf investigate investigate-20261019-030611; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastOutTransformAdvanceTimers
-  result: 6 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 4; beastsp_r2b 1 4 7; beastsp_r4 1 6; beastsp_r6 11; beastsp_r8 1 6; beastsp_r9
-    5
+  result: 6 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 4; beastsp_r2b 1 4 7; beastsp_r4 1 6; beastsp_r6 11; beastsp_r8 1 6; beastsp_r9 5
   predictions:
   - when: '1'
-    then: calls(calc_stepHalfwayToTarget_8118320) == 2 and arg(calc_stepHalfwayToTarget_8118320, 0) ==
-      0xb6 and arg(calc_stepHalfwayToTarget_8118320, 1) == u16(result(battle_getSubRecordByNibbleSelector_81187DC,
-      0) + 12)
+    then: calls(calc_stepHalfwayToTarget_8118320) == 2 and arg(calc_stepHalfwayToTarget_8118320, 0) == 0xb6 and
+      arg(calc_stepHalfwayToTarget_8118320, 1) == u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 12)
     round: 2
   - when: '1'
     then: after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 12)) == (result(calc_stepHalfwayToTarget_8118320,
@@ -77,22 +72,21 @@ evidence:
       0) + 14) - 0x2f)
     round: 2
   - when: '1'
-    then: out(r0) == (after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 12)) == 0xb6)
-      + (after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 14)) == 0x2f)
+    then: out(r0) == (after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 12)) == 0xb6) + (after(u16(result(battle_getSubRecordByNibbleSelector_81187DC,
+      0) + 14)) == 0x2f)
     round: 2
   - when: '1'
     then: out(Z) == (out(r0) == 2) and out(C) == (out(r0) >= 2)
     round: 2
 open_questions:
 - sub_8118320's exact semantics (increment toward target vs countdown) are inferred, not read
-- what sub_81187DC returns (work-struct pointer vs object pointer) and which structure offsets 0xC/0xE
-  belong to
-- 'The code matches the proposal''s mechanics: it calls sub_81187DC, then sub_8118320 twice with targets
-  0xB6 (+0xC) and 0x2F (+0xE), bumping a stack counter on equality. However, the function does not simply
-  return the count: at loc_81187D2 it loads the count, subtracts/compares against #2 (which is a flag-setting
-  test), and then pops, so it returns via pop {pc} with r0 = count and flags set from cmp r0,#2. The proposal
-  overstates the interface (''count 0-2 returned, not boolean, no flag-setting compare''); the final cmp
-  r0,#2 before the pop does set flags. The name and summary are otherwise accurate.'
+- what sub_81187DC returns (work-struct pointer vs object pointer) and which structure offsets 0xC/0xE belong to
+- 'The code matches the proposal''s mechanics: it calls sub_81187DC, then sub_8118320 twice with targets 0xB6 (+0xC)
+  and 0x2F (+0xE), bumping a stack counter on equality. However, the function does not simply return the count:
+  at loc_81187D2 it loads the count, subtracts/compares against #2 (which is a flag-setting test), and then pops,
+  so it returns via pop {pc} with r0 = count and flags set from cmp r0,#2. The proposal overstates the interface
+  (''count 0-2 returned, not boolean, no flag-setting compare''); the final cmp r0,#2 before the pop does set flags.
+  The name and summary are otherwise accurate.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -109,11 +103,14 @@ changes:
   where: bn6f 3f3b85fc
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the two frame timers (0xB6 and 0x2F) of the beast-out transform effect toward
-    their targets via sub_8118320, and returns the count of timers that reached it (0-2) with flags set
-    by a final cmp against #2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the two frame timers (0xB6 and 0x2F) of the beast-out transform effect toward their targets via
+    sub_8118320, and returns the count of timers that reached it (0-2) with flags set by a final cmp against #2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8118794

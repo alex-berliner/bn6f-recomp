@@ -2,46 +2,45 @@ name: sub_8029488
 address: '0x08029488'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_folderRotateTripleStep_8029488. If BattleState byte +0x44 is nonzero and
-  byte +0x45 equals r5[6]-1, rotates the three eBattleFolder halfwords from index +0x45 (third to front)
-  and adds 1 to +0x45; clears +0x44 instead if the third is -1 or +0x45 is below r5[6]-1, and does nothing
-  if it is above.'
+summary: 'Proposed name: battle_folderRotateTripleStep_8029488. If BattleState byte +0x44 is nonzero and byte +0x45
+  equals r5[6]-1, rotates the three eBattleFolder halfwords from index +0x45 (third to front) and adds 1 to +0x45;
+  clears +0x44 instead if the third is -1 or +0x45 is below r5[6]-1, and does nothing if it is above.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a flag at offset 0x44 of the battle state. When set, it reads an index at
-    offset 0x45 and compares it with the count minus one from r5 offset 6.
+  detail: The function reads a flag at offset 0x44 of the battle state. When set, it reads an index at offset 0x45
+    and compares it with the count minus one from r5 offset 6.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'At the last index it rotates three shorts in eBattleFolder: the third moves to the front, the
-    others shift back. It does this unless the third short is -1, and then increments the index. Below
-    the last index it clears the flag at offset 0x44.'
+  detail: 'At the last index it rotates three shorts in eBattleFolder: the third moves to the front, the others
+    shift back. It does this unless the third short is -1, and then increments the index. Below the last index it
+    clears the flag at offset 0x44.'
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_8029488 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029488|battle_folderRotateTripleStep_8029488'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029488|battle_folderRotateTripleStep_8029488' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '''ldrb r0, [r4,r0]'' with r0=0x44 followed by ''tst r0, r0 / beq locret_80294DE'' gates the
-    whole function on that byte. ''ldrb r1, [r5,#6] / sub r2, r1, #1 / cmp r6, r2'' branches three ways:
-    equal rotates, less clears +0x44, greater returns. r3 = eBattleFolder + r6*2. The halfword at +4 is
-    compared with -1, then stored at +0, the old +0 at +2 and the old +2 at +4. After the stores, byte
-    +0x45 is incremented. There is no loop, so each call does at most one rotation.'
+  detail: '''ldrb r0, [r4,r0]'' with r0=0x44 followed by ''tst r0, r0 / beq locret_80294DE'' gates the whole function
+    on that byte. ''ldrb r1, [r5,#6] / sub r2, r1, #1 / cmp r6, r2'' branches three ways: equal rotates, less clears
+    +0x44, greater returns. r3 = eBattleFolder + r6*2. The halfword at +4 is compared with -1, then stored at +0,
+    the old +0 at +2 and the old +2 at +4. After the stores, byte +0x45 is incremented. There is no loop, so each
+    call does at most one rotation.'
   refs:
   - cport/src/game/asm03_0.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: ldrb r0,[r4,#0x44]; tst; beq returns. Then +0x45 is compared with ldrb [r5,#6] minus 1, with
-    beq to the rotate, blt to the clear, and otherwise a return. r3 = eBattleFolder + index*2. A signed
-    halfword at r3+4 equal to -1 branches to loc_80294D8, which stores 0 at +0x44. The old [r3+4] is stored
-    at r3+0, the old [r3+0] at r3+2 and the old [r3+2] at r3+4. Then byte +0x45 is incremented.
+  detail: ldrb r0,[r4,#0x44]; tst; beq returns. Then +0x45 is compared with ldrb [r5,#6] minus 1, with beq to the
+    rotate, blt to the clear, and otherwise a return. r3 = eBattleFolder + index*2. A signed halfword at r3+4 equal
+    to -1 branches to loc_80294D8, which stores 0 at +0x44. The old [r3+4] is stored at r3+0, the old [r3+0] at
+    r3+2 and the old [r3+2] at r3+4. Then byte +0x45 is incremented.
   refs:
   - cport/src/game/asm03_0.c
 open_questions:
-- No callers were found, and the readable C marks it as unused code. What r5 points to and what the byte
-  r5[6] counts are not shown.
+- No callers were found, and the readable C marks it as unused code. What r5 points to and what the byte r5[6] counts
+  are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -61,10 +60,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Steps through a list of battle folder entries
-  by rotating a three-entry window, and stops when the list ends or an empty slot is reached.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Steps through a list of battle folder entries by rotating
+  a three-entry window, and stops when the list ends or an empty slot is reached.
 
-  Earlier reading by a model, judged not quite right: When BattleState byte +0x44 is nonzero and byte
-  +0x45 equals r5[6]-1, rotates the three eBattleFolder halfwords starting at index +0x45 (the third moves
-  to the front) and adds 1 to +0x45. Clears +0x44 instead if the third halfword is -1 or +0x45 is below
-  r5[6]-1; does nothing if it is above.'
+  Earlier reading by a model, judged not quite right: When BattleState byte +0x44 is nonzero and byte +0x45 equals
+  r5[6]-1, rotates the three eBattleFolder halfwords starting at index +0x45 (the third moves to the front) and
+  adds 1 to +0x45. Clears +0x44 instead if the third halfword is -1 or +0x45 is below r5[6]-1; does nothing if it
+  is above.'

@@ -2,35 +2,33 @@ name: ai_resetAttackCollision
 address: '0x0810FB54'
 kind: function
 status: confirmed
-summary: 'Restores the collision setup of the battle object in r5: it updates the collision data with
-  arguments r1 = 0x10, r2 = 2 and hit modifier 3, and clears the status-effect base value. Returns the
-  result of object_setCollisionStatusEffect1.'
+summary: 'Restores the collision setup of the battle object in r5: it updates the collision data with arguments
+  r1 = 0x10, r2 = 2 and hit modifier 3, and clears the status-effect base value. Returns the result of object_setCollisionStatusEffect1.'
 interface: (r0 = battle object pointer) -> r0 = result of object_setCollisionStatusEffect1; flags clobbered
-details: 'Wrapper that calls object_updateCollisionData with constant arguments (0x10, 2, 3) to rewrite
-  the object''s collision record — hit modifier, pending damage and both sides'' collision type flags
-  — then calls object_setCollisionStatusEffect1 with 0 to clear the collision status-effect base value.
-  r0 (the object) is passed straight through from the caller untouched. Both known callers are AI attack
-  handlers (swoop attack update, return-to-home-panel) that invoke this right before resetting their attack
-  state. The four byte tables appended after the function are pointer-referenced data (values 2, 0x35,
-  3, 0x10 in 4-byte entries) belonging to this address range but not consumed by this code path.
+details: 'Wrapper that calls object_updateCollisionData with constant arguments (0x10, 2, 3) to rewrite the object''s
+  collision record — hit modifier, pending damage and both sides'' collision type flags — then calls object_setCollisionStatusEffect1
+  with 0 to clear the collision status-effect base value. r0 (the object) is passed straight through from the caller
+  untouched. Both known callers are AI attack handlers (swoop attack update, return-to-home-panel) that invoke this
+  right before resetting their attack state. The four byte tables appended after the function are pointer-referenced
+  data (values 2, 0x35, 3, 0x10 in 4-byte entries) belonging to this address range but not consumed by this code
+  path.
 
 
-  The summary before the check on recorded calls (2026-12-25): Restores a battle object''s collision record
-  and clears its status-effect base value when an AI attack ends and the enemy returns home.
+  The summary before the check on recorded calls (2026-12-25): Restores a battle object''s collision record and
+  clears its status-effect base value when an AI attack ends and the enemy returns home.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: when an AI attack ends and
-  the enemy returns home.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when an AI attack ends and the enemy
+  returns home.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_updateCollisionData with r1=0x10, r2=2, r3=3 refreshes the collision record (sub_810FB54
-    lines 2-5); bl object_setCollisionStatusEffect1 with r0=0 clears the status-effect base value (lines
-    6-7); callers ai_swoopAttackUpdate and ai_returnToHomePanel both 'reset the attack state' on expiry,
-    matching a collision-restore helper; only callees are collision-data writers, so the function's sole
-    effect is on collision state
+  detail: bl object_updateCollisionData with r1=0x10, r2=2, r3=3 refreshes the collision record (sub_810FB54 lines
+    2-5); bl object_setCollisionStatusEffect1 with r0=0 clears the status-effect base value (lines 6-7); callers
+    ai_swoopAttackUpdate and ai_returnToHomePanel both 'reset the attack state' on expiry, matching a collision-restore
+    helper; only callees are collision-data writers, so the function's sole effect is on collision state
   refs:
   - bn6f/asm/asm32.s:3956
   - 0x0810F96C ai_returnToHomePanel
@@ -38,18 +36,17 @@ evidence:
   - 0x0801A258 object_setCollisionStatusEffect1
   - 0x0801A082 object_updateCollisionData
   reproduce: python3 tools/asmcat.py 0x0810FB54
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_resetAttackCollision
-  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: '1'
@@ -60,8 +57,7 @@ evidence:
     then: after(CollisionData(BattleObject(r5).CollisionDataPtr).HitModifierBase) == 3
     round: 2
   - when: '1'
-    then: calls(object_setCollisionStatusEffect1) == 1 and arg(object_setCollisionStatusEffect1,0) ==
-      0
+    then: calls(object_setCollisionStatusEffect1) == 1 and arg(object_setCollisionStatusEffect1,0) == 0
     round: 2
   - when: '1'
     then: after(CollisionData(BattleObject(r5).CollisionDataPtr).StatusEffectBase) == 0
@@ -86,10 +82,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Restores a battle object''s collision record and clears its status-effect base value
-    when an AI attack ends and the enemy returns home.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Restores a battle object''s collision record and clears its status-effect base value when an AI attack
+    ends and the enemy returns home.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810FB54

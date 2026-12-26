@@ -4,37 +4,35 @@ kind: function
 previous_names:
 - sub_80A5C9C
 status: confirmed
-summary: 'Runs an object''s conversation with the player, with its phase in the byte at r5+0xA: phase
-  0 faces the sprite toward the player, locks the player, turns them to the object, starts the request-BBS
-  WhoAmI text script (index from r5+6), sets phase 1 and returns 2. Later it returns 2 while chatbox flag
-  0x80 is set, then resets the phase, unlocks the player and returns 1 if the chatbox state is 0, else
-  0.'
-interface: '(r5 = AIDataPtr, r10 = ToolkitPtr) -> r0 = 2 while running, 1 if page ended cleanly, 0 if
-  chatbox flag 0x80 was already cleared at entry ; side effects: locks/unlocks OW player and clears eFlags2009F38
-  dialogue busy state'
+summary: 'Runs an object''s conversation with the player, with its phase in the byte at r5+0xA: phase 0 faces the
+  sprite toward the player, locks the player, turns them to the object, starts the request-BBS WhoAmI text script
+  (index from r5+6), sets phase 1 and returns 2. Later it returns 2 while chatbox flag 0x80 is set, then resets
+  the phase, unlocks the player and returns 1 if the chatbox state is 0, else 0.'
+interface: '(r5 = AIDataPtr, r10 = ToolkitPtr) -> r0 = 2 while running, 1 if page ended cleanly, 0 if chatbox flag
+  0x80 was already cleared at entry ; side effects: locks/unlocks OW player and clears eFlags2009F38 dialogue busy
+  state'
 details: "- On first call (r5->offset 0xa == 0): runs sub_80A5CE4 (likely page-init), then\n    owPlayer_lockPlayerForNonNPCDialogue_809E0B0,\
-  \ then sub_80A5E44 (likely sets up\n    the script/state field), then calls reqBBS_RunTextScriptWhoAmI(r0=0,\
-  \ r1=r5->0x6\n    = BButton copy). Increments the step counter at r5+0xa and returns 2.\n  - On subsequent\
-  \ calls (r5+0xa > 0): checks chatbox_mask_eFlags2009F38 with bit 0x80;\n    if still set, returns 2\
-  \ (still busy). Otherwise polls chatbox_GetState_8045F4C:\n    state==0 -> r0=1 (page ended normally);\
-  \ else r0=0 (cancelled or alternative exit).\n    In both endings, clears the step counter (r5+0xa =\
-  \ 0) and calls\n    owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 to free the player.\n  - Uses r5\
-  \ (callee-saved) as the per-actor AIData pointer; r10 is the toolkit\n    required by the dialogue helpers.\
-  \ The return value matches the AIData\n    sub-state pattern (2 = busy, 1 = done, 0 = done-with-skip)\
-  \ used by sibling\n    sub-states of sub_80A5B70.\n\nThe summary before the check on recorded calls\
-  \ (2026-12-25): Drives one step of an AIData's \"Beast SP\" text-page sub-state: starts the text script\
+  \ then sub_80A5E44 (likely sets up\n    the script/state field), then calls reqBBS_RunTextScriptWhoAmI(r0=0, r1=r5->0x6\n\
+  \    = BButton copy). Increments the step counter at r5+0xa and returns 2.\n  - On subsequent calls (r5+0xa >\
+  \ 0): checks chatbox_mask_eFlags2009F38 with bit 0x80;\n    if still set, returns 2 (still busy). Otherwise polls\
+  \ chatbox_GetState_8045F4C:\n    state==0 -> r0=1 (page ended normally); else r0=0 (cancelled or alternative exit).\n\
+  \    In both endings, clears the step counter (r5+0xa = 0) and calls\n    owPlayer_unlockPlayerAfterNonNPCDialogue_809E122\
+  \ to free the player.\n  - Uses r5 (callee-saved) as the per-actor AIData pointer; r10 is the toolkit\n    required\
+  \ by the dialogue helpers. The return value matches the AIData\n    sub-state pattern (2 = busy, 1 = done, 0 =\
+  \ done-with-skip) used by sibling\n    sub-states of sub_80A5B70.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Drives one step of an AIData's \"Beast SP\" text-page sub-state: starts the text script\
   \ the first time, then polls chatbox state to finish and unlock the player.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- ldrb r4, [r5,#0xa] then cmp/bgt at the top tests a per-actor step counter stored at AIData+0xa
-    (assembly line: `ldrb r4,[r5,#0xa]`). - First-entry path: `bl sub_80A5CE4` then `bl owPlayer_lockPlayerForNonNPCDialogue_809E0B0`
-    followed by `bl sub_80A5E44`, then `bl reqBBS_RunTextScriptWhoAmI` with r0=0 and r1 = byte at [r5,#6]
-    (AIData.BButton per the AIData struct). - Polling path: `mov r0,#0x80 ; bl chatbox_mask_eFlags2009F38`
-    then `bne loc_80A5CDE` (still busy -> return 2); on clear, `bl chatbox_GetState_8045F4C` and the r4=0/1
-    selection then `strb r1,[r5,#0xa]` (clears step counter) and `bl owPlayer_unlockPlayerAfterNonNPCDialogue_809E122`.
-    - All captured call sites have lr=0x080a5bb5, i.e. the parent dispatcher sub_80A5B70 repeatedly calls
-    this per AIData. - File naming `snap_beastsp_*` from the captured-call traces corroborates the'
+  detail: '- ldrb r4, [r5,#0xa] then cmp/bgt at the top tests a per-actor step counter stored at AIData+0xa (assembly
+    line: `ldrb r4,[r5,#0xa]`). - First-entry path: `bl sub_80A5CE4` then `bl owPlayer_lockPlayerForNonNPCDialogue_809E0B0`
+    followed by `bl sub_80A5E44`, then `bl reqBBS_RunTextScriptWhoAmI` with r0=0 and r1 = byte at [r5,#6] (AIData.BButton
+    per the AIData struct). - Polling path: `mov r0,#0x80 ; bl chatbox_mask_eFlags2009F38` then `bne loc_80A5CDE`
+    (still busy -> return 2); on clear, `bl chatbox_GetState_8045F4C` and the r4=0/1 selection then `strb r1,[r5,#0xa]`
+    (clears step counter) and `bl owPlayer_unlockPlayerAfterNonNPCDialogue_809E122`. - All captured call sites have
+    lr=0x080a5bb5, i.e. the parent dispatcher sub_80A5B70 repeatedly calls this per AIData. - File naming `snap_beastsp_*`
+    from the captured-call traces corroborates the'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080A5C9C
@@ -50,14 +48,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiBeastSPageStep_80A5C9C
-  result: 6 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 3 68 69 136; beastsp_r2b 1 2 3 117 118 200
   predictions:
   - when: u8(r5 + 10) == 0
@@ -65,15 +62,15 @@ evidence:
       1) == u8(r5 + 6)
     round: 2
   - when: u8(r5 + 10) == 0
-    then: calls(sprite_updateAnimFacingPlayer) >= 1 and calls(owPlayer_lockPlayerForNonNPCDialogue_809E0B0)
-      == 1 and calls(owPlayer_faceTowardTargetObject_80A5E44) == 1
+    then: calls(sprite_updateAnimFacingPlayer) >= 1 and calls(owPlayer_lockPlayerForNonNPCDialogue_809E0B0) == 1
+      and calls(owPlayer_faceTowardTargetObject_80A5E44) == 1
     round: 2
   - when: u8(r5 + 10) == 0
     then: out(r0) == 2 and after(u8(r5 + 10)) == 1
     round: 2
   - when: u8(r5 + 10) > 0 and (u32(eFlags2009F38) & 0x80) != 0
-    then: out(r0) == 2 and unchanged(u8(r5 + 10)) and calls(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122)
-      == 0
+    then: out(r0) == 2 and unchanged(u8(r5 + 10)) and calls(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122) ==
+      0
     round: 2
   - when: u8(r5 + 10) > 0 and (u32(eFlags2009F38) & 0x80) == 0
     then: after(u8(r5 + 10)) == 0 and calls(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122) == 1
@@ -100,8 +97,12 @@ changes:
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Drives one step of an AIData''s "Beast SP" text-page sub-state: starts the text script
-    the first time, then polls chatbox state to finish and unlock the player.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Drives one step of an AIData''s "Beast SP" text-page sub-state: starts the text script the first time,
+    then polls chatbox state to finish and unlock the player.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

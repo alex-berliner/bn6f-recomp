@@ -3,44 +3,42 @@ address: '0x0812626C'
 kind: function
 status: confirmed
 summary: Draws the names of a run of r5>>4 chips in a submenu list, starting at entry r0 of the 4-byte-per-entry
-  table at r1 (chip id halfword, colour byte at +2), into tile-id strips at r2, using palette r3 when
-  the colour byte is at most 1. When r5's low nibble is zero, an entry with chip id 0 gets a placeholder
-  string (entry 4 of a text archive).
-interface: '(r0 = entry index, r1 = entry-table base (4 bytes/entry: u16 chip code+id, u8 color flag at
-  +2), r2 = tilemap dest strip, r3 = palette A, r4 = palette B, r5 = (entryCount<<4 | clearMode)) -> writes
-  8 halfword tilemap entries per strip per entry; no return value'
-details: 'Each 4-byte entry is indexed at r1 + r0*4; the low halfword is the chip''s packed code/id. If
-  it is zero and the low nibble of r5 is set, both 0x10-byte strips (8 tilemap halfwords each) are zeroed
-  to blank the slot; otherwise a default ''blank/unknown'' char (table entry 0, char 4) or the real characters
-  are drawn. The chip halfword is passed through encryption_80070e6; a nonzero result makes the draw fall
-  back to the blank tile and zero the Submenu state (fields 0x58-0x68 and halfwords 0x12-0x3a, plus flag
-  |= 1 at +0x7c). Valid chips index TextScriptChipNamesPtrs by the high byte (<<2) and offset by the low
-  byte<<1 to get a char table, which text_decodeCharTiles8 decodes into both strips. Tilemap halfwords
-  are built as palette<<12 | 0x200 tile base, with the alternate palette r4 used when entry byte +2 exceeds
-  1.
+  table at r1 (chip id halfword, colour byte at +2), into tile-id strips at r2, using palette r3 when the colour
+  byte is at most 1. When r5's low nibble is zero, an entry with chip id 0 gets a placeholder string (entry 4 of
+  a text archive).
+interface: '(r0 = entry index, r1 = entry-table base (4 bytes/entry: u16 chip code+id, u8 color flag at +2), r2
+  = tilemap dest strip, r3 = palette A, r4 = palette B, r5 = (entryCount<<4 | clearMode)) -> writes 8 halfword tilemap
+  entries per strip per entry; no return value'
+details: 'Each 4-byte entry is indexed at r1 + r0*4; the low halfword is the chip''s packed code/id. If it is zero
+  and the low nibble of r5 is set, both 0x10-byte strips (8 tilemap halfwords each) are zeroed to blank the slot;
+  otherwise a default ''blank/unknown'' char (table entry 0, char 4) or the real characters are drawn. The chip
+  halfword is passed through encryption_80070e6; a nonzero result makes the draw fall back to the blank tile and
+  zero the Submenu state (fields 0x58-0x68 and halfwords 0x12-0x3a, plus flag |= 1 at +0x7c). Valid chips index
+  TextScriptChipNamesPtrs by the high byte (<<2) and offset by the low byte<<1 to get a char table, which text_decodeCharTiles8
+  decodes into both strips. Tilemap halfwords are built as palette<<12 | 0x200 tile base, with the alternate palette
+  r4 used when entry byte +2 exceeds 1.
 
 
-  The summary before the check on recorded calls (2026-12-25): Draws one custom-screen chip slot''s two
-  BG tilemap strips: reads chip codes from a 4-byte/entry table, blanking each 0x10-byte strip when the
-  code is zero and clear-mode is set, otherwise decoding chip-name glyphs via TextScriptChipNamesPtrs
-  and text_decodeCharTiles8, with a secondary palette for entries whose +2 byte > 1 and a Submenu-state
-  reset on chip-encryption failure.
+  The summary before the check on recorded calls (2026-12-25): Draws one custom-screen chip slot''s two BG tilemap
+  strips: reads chip codes from a 4-byte/entry table, blanking each 0x10-byte strip when the code is zero and clear-mode
+  is set, otherwise decoding chip-name glyphs via TextScriptChipNamesPtrs and text_decodeCharTiles8, with a secondary
+  palette for entries whose +2 byte > 1 and a Submenu-state reset on chip-encryption failure.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x20 bytes per entry; or r4
-  when the colour byte is above 1; An entry with chip id 0 is blanked if r5''s low nibble is nonzero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x20 bytes per entry; or r4 when the
+  colour byte is above 1; An entry with chip id 0 is blanked if r5''s low nibble is nonzero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: Caller 0x08125D10 battle_drawCustFolderSlots paints chip-slot strips with BG tile block 2, matching
-    the 0x200 tile base and palette<<12 halfword construction (lsl r3,#12 / orr 0x200).; ldrh r1,[r5]
-    then bl encryption_80070e6 with beq gating the normal decode path vs blank-tile fallback plus Submenu
-    field zeroing.; lsr r7,r1,#8 / ldr r0,[TextScriptChipNamesPtrs,r7,lsl 2] / ldrh r1,[r0,r1<<1] selects
-    the chip-code char table exactly like the known chip-name decoder.; bl text_decodeCharTiles8 writes
-    8 tilemap halfwords into r2 and r3, each advanced by 0x10 per entry (two strips).; byte [r5,#2] >
-    1 swaps the palette word from [sp] to [sp,#4], a per-entry color/highlight flag.
+  detail: Caller 0x08125D10 battle_drawCustFolderSlots paints chip-slot strips with BG tile block 2, matching the
+    0x200 tile base and palette<<12 halfword construction (lsl r3,#12 / orr 0x200).; ldrh r1,[r5] then bl encryption_80070e6
+    with beq gating the normal decode path vs blank-tile fallback plus Submenu field zeroing.; lsr r7,r1,#8 / ldr
+    r0,[TextScriptChipNamesPtrs,r7,lsl 2] / ldrh r1,[r0,r1<<1] selects the chip-code char table exactly like the
+    known chip-name decoder.; bl text_decodeCharTiles8 writes 8 tilemap halfwords into r2 and r3, each advanced
+    by 0x10 per entry (two strips).; byte [r5,#2] > 1 swaps the palette word from [sp] to [sp,#4], a per-entry color/highlight
+    flag.
   refs:
   - bn6f/asm/asm33.s:6325
   - 0x08125D10 battle_drawCustFolderSlots_8125D10
@@ -49,44 +47,42 @@ evidence:
   - 0x081263D0 text_decodeCharTiles8_801263D0_81263D0
   - 0x080070E6 encryption_80070e6
   reproduce: python3 tools/asmcat.py 0x0812626C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The interface summary is mostly accurate: it reads entries from r1+r0*4, zeroing both strips when
-    the chip halfword is zero and the low nibble of r5 is set (loc_8126304 stores 16 bytes of zero into
-    each 0x10-byte strip), and otherwise either draws the ''?'' blank char (off_81263C4 + 4) when encryption_80070e6
-    returns nonzero (after clobbering Submenu fields 0x58-0x68, halfwords 0x12/0x1c/0x26/0x30/0x3a and
-    ORing +0x7c with 1) or decodes via text_decodeCharTiles8. The palette-switching on byte +2 > 1 (loc_81262E6)
-    is also correct. However the name ''battle_drawChipNameTiles'' overstates it: this is the submenu/custom-screen
-    chip-slot draw routine, not a battle-context one, so ''submenu_drawChipNameTiles'' fits better.; run
-    wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The interface
+    summary is mostly accurate: it reads entries from r1+r0*4, zeroing both strips when the chip halfword is zero
+    and the low nibble of r5 is set (loc_8126304 stores 16 bytes of zero into each 0x10-byte strip), and otherwise
+    either draws the ''?'' blank char (off_81263C4 + 4) when encryption_80070e6 returns nonzero (after clobbering
+    Submenu fields 0x58-0x68, halfwords 0x12/0x1c/0x26/0x30/0x3a and ORing +0x7c with 1) or decodes via text_decodeCharTiles8.
+    The palette-switching on byte +2 > 1 (loc_81262E6) is also correct. However the name ''battle_drawChipNameTiles''
+    overstates it: this is the submenu/custom-screen chip-slot draw routine, not a battle-context one, so ''submenu_drawChipNameTiles''
+    fits better.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_drawChipNameTiles
-  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 91; scn_lib_r11 1 2 136 217; story2 1 2 259 260
   predictions:
   - when: (r5 & 0xF) == 0
     then: calls(text_decodeCharTiles8_801263D0_81263D0) == (r5 >> 4 if (r5 >> 4) >= 1 else 1)
     round: 3
   - when: u16(r1 + 4*r0) != 0
-    then: arg(text_decodeCharTiles8_801263D0_81263D0, 2) == r2 and arg(text_decodeCharTiles8_801263D0_81263D0,
-      3) == r2 + 0x10
+    then: arg(text_decodeCharTiles8_801263D0_81263D0, 2) == r2 and arg(text_decodeCharTiles8_801263D0_81263D0, 3)
+      == r2 + 0x10
     round: 3
   - when: u16(r1 + 4*r0) != 0
-    then: arg(text_decodeCharTiles8_801263D0_81263D0, 0) == u32(TextScriptChipNamesPtrs + 4*(u16(r1 +
-      4*r0) >> 8)) + u16(u32(TextScriptChipNamesPtrs + 4*(u16(r1 + 4*r0) >> 8)) + 2*(u16(r1 + 4*r0) &
-      0xFF))
+    then: arg(text_decodeCharTiles8_801263D0_81263D0, 0) == u32(TextScriptChipNamesPtrs + 4*(u16(r1 + 4*r0) >> 8))
+      + u16(u32(TextScriptChipNamesPtrs + 4*(u16(r1 + 4*r0) >> 8)) + 2*(u16(r1 + 4*r0) & 0xFF))
     round: 3
   - when: (r5 & 0xF) == 0 and u16(r1 + 4*r0) == 0
-    then: arg(text_decodeCharTiles8_801263D0_81263D0, 1) == u16(arg(text_decodeCharTiles8_801263D0_81263D0,
-      0) - arg(text_decodeCharTiles8_801263D0_81263D0, 1) + 8) and arg(text_decodeCharTiles8_801263D0_81263D0,
-      2) == r2
+    then: arg(text_decodeCharTiles8_801263D0_81263D0, 1) == u16(arg(text_decodeCharTiles8_801263D0_81263D0, 0) -
+      arg(text_decodeCharTiles8_801263D0_81263D0, 1) + 8) and arg(text_decodeCharTiles8_801263D0_81263D0, 2) ==
+      r2
     round: 3
   - when: u16(r1 + 4*r0) != 0 and u8(r1 + 4*r0 + 2) <= 1
     then: (arg(text_decodeCharTiles8_801263D0_81263D0, 6) & ((r3 << 12) & 0xF000)) == ((r3 << 12) & 0xF000)
@@ -95,16 +91,16 @@ coverage:
 - maps
 - story2
 open_questions:
-- Exact meaning of encryption_80070e6's nonzero result (invalid/placeholder chip? restricted chip?) and
-  why it additionally clears SubmenuPtr fields 0x58-0x7c.
+- Exact meaning of encryption_80070e6's nonzero result (invalid/placeholder chip? restricted chip?) and why it additionally
+  clears SubmenuPtr fields 0x58-0x7c.
 - Semantic of the r5 low-nibble clearMode flag and of entry byte +2 (color variant vs new/used marker).
-- 'The interface summary is mostly accurate: it reads entries from r1+r0*4, zeroing both strips when the
-  chip halfword is zero and the low nibble of r5 is set (loc_8126304 stores 16 bytes of zero into each
-  0x10-byte strip), and otherwise either draws the ''?'' blank char (off_81263C4 + 4) when encryption_80070e6
-  returns nonzero (after clobbering Submenu fields 0x58-0x68, halfwords 0x12/0x1c/0x26/0x30/0x3a and ORing
-  +0x7c with 1) or decodes via text_decodeCharTiles8. The palette-switching on byte +2 > 1 (loc_81262E6)
-  is also correct. However the name ''battle_drawChipNameTiles'' overstates it: this is the submenu/custom-screen
-  chip-slot draw routine, not a battle-context one, so ''submenu_drawChipNameTiles'' fits better.'
+- 'The interface summary is mostly accurate: it reads entries from r1+r0*4, zeroing both strips when the chip halfword
+  is zero and the low nibble of r5 is set (loc_8126304 stores 16 bytes of zero into each 0x10-byte strip), and otherwise
+  either draws the ''?'' blank char (off_81263C4 + 4) when encryption_80070e6 returns nonzero (after clobbering
+  Submenu fields 0x58-0x68, halfwords 0x12/0x1c/0x26/0x30/0x3a and ORing +0x7c with 1) or decodes via text_decodeCharTiles8.
+  The palette-switching on byte +2 > 1 (loc_81262E6) is also correct. However the name ''battle_drawChipNameTiles''
+  overstates it: this is the submenu/custom-screen chip-slot draw routine, not a battle-context one, so ''submenu_drawChipNameTiles''
+  fits better.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -117,12 +113,16 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws one custom-screen chip slot''s two BG tilemap strips: reads chip codes from a 4-byte/entry
-    table, blanking each 0x10-byte strip when the code is zero and clear-mode is set, otherwise decoding
-    chip-name glyphs via TextScriptChipNamesPtrs and text_decodeCharTiles8, with a secondary palette for
-    entries whose +2 byte > 1 and a Submenu-state reset on chip-encryption failure.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws one custom-screen chip slot''s two BG tilemap strips: reads chip codes from a 4-byte/entry table,
+    blanking each 0x10-byte strip when the code is zero and clear-mode is set, otherwise decoding chip-name glyphs
+    via TextScriptChipNamesPtrs and text_decodeCharTiles8, with a secondary palette for entries whose +2 byte >
+    1 and a Submenu-state reset on chip-encryption failure.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_812626C

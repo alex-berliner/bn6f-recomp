@@ -2,87 +2,83 @@ name: sprite_projectWorldToScreen_300631C
 address: '0x0300631C'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_projectWorldToScreen_300631C. Projects the object position at r0 (X, Y,
-  Z) against the camera''s next position into the record at r5: screen X at +0xC, a halfword at +0xA from
-  camera Z plus 0x800000 and half of (dY - dX), and a screen Y byte at +0xE using the object''s Z. A second
-  screen Y byte at +0xF uses the object''s Z if bit 2 of the record''s byte +3 is set, and otherwise the
-  checkZCoordModifiers result shifted left 16 as Z.'
-details: 'Earlier reading by a model, judged not quite right: Converts an object''s world position into
-  screen coordinates relative to the camera and stores the x, y and frame offsets in the sprite record.
+summary: 'Proposed name: sprite_projectWorldToScreen_300631C. Projects the object position at r0 (X, Y, Z) against
+  the camera''s next position into the record at r5: screen X at +0xC, a halfword at +0xA from camera Z plus 0x800000
+  and half of (dY - dX), and a screen Y byte at +0xE using the object''s Z. A second screen Y byte at +0xF uses
+  the object''s Z if bit 2 of the record''s byte +3 is set, and otherwise the checkZCoordModifiers result shifted
+  left 16 as Z.'
+details: 'Earlier reading by a model, judged not quite right: Converts an object''s world position into screen coordinates
+  relative to the camera and stores the x, y and frame offsets in the sprite record.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: sprite_projectWorldToScreen_300631C.
-  Projects the object position at r0 (X, Y, Z) against the camera''s next position and writes to the record
-  at r5: screen X at +0xC, a halfword from biased camera Z and half of (dY - dX) at +0xA, and two Y bytes
-  at +0xE (object Z) and +0xF (object Z if flag bit 2 is set, else the checkZCoordModifiers result shifted
-  left 16).
+  Projects the object position at r0 (X, Y, Z) against the camera''s next position and writes to the record at r5:
+  screen X at +0xC, a halfword from biased camera Z and half of (dY - dX) at +0xA, and two Y bytes at +0xE (object
+  Z) and +0xF (object Z if flag bit 2 is set, else the checkZCoordModifiers result shifted left 16).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_projectAndCull is described as projecting an object's world position to the screen through
-    the camera mode and marking which frame pieces are visible, which matches the camera-relative math
-    here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C|sprite_projectToScreenPos_300631C'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_projectAndCull is described as projecting an object's world position to the screen through the
+    camera mode and marking which frame pieces are visible, which matches the camera-relative math here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C|sprite_projectToScreenPos_300631C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the object's x, y and z words, subtracts oCamera_nextX, oCamera_nextY and oCamera_nextZ
-    from the toolkit camera, shifts down by 16 bits, adds offsets like 0x78 and 0x52, and writes halfword
-    and byte results to the output record at offsets 0xa, 0xc, 0xe and 0xf.
+  detail: It reads the object's x, y and z words, subtracts oCamera_nextX, oCamera_nextY and oCamera_nextZ from
+    the toolkit camera, shifts down by 16 bits, adds offsets like 0x78 and 0x52, and writes halfword and byte results
+    to the output record at offsets 0xa, 0xc, 0xe and 0xf.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When a flag bit is clear it calls checkZCoordModifiers to get a Z modifier, otherwise it reads
-    a z value from offset 8 of the object. This Z adjustment sits in the projection step.
+  detail: When a flag bit is clear it calls checkZCoordModifiers to get a Z modifier, otherwise it reads a z value
+    from offset 8 of the object. This Z adjustment sits in the projection step.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: +0xC = ((dX + dY) >> 16) + 0x78, where dX and dY are the object position minus Camera nextX
-    and nextY. +0xA = (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16. +0xE = ((((dY - dX) >> 1) - [r0+8]
-    + nextZ) >> 16) + 0x52. +0xF uses the same formula as +0xE with r9 in place of Z. r9 is [r0+8] if
-    bit 2 of byte r5+3 is set, else the checkZCoordModifiers_8031612 result shifted left by 16. The routine
-    also leaves screen X in r1, camera Z plus 0x800000 or the reloaded camera Z in r2, the two Y values
-    in r6 and r7, dX in r8 and the Z term in r9.
+  detail: +0xC = ((dX + dY) >> 16) + 0x78, where dX and dY are the object position minus Camera nextX and nextY.
+    +0xA = (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16. +0xE = ((((dY - dX) >> 1) - [r0+8] + nextZ) >> 16) + 0x52.
+    +0xF uses the same formula as +0xE with r9 in place of Z. r9 is [r0+8] if bit 2 of byte r5+3 is set, else the
+    checkZCoordModifiers_8031612 result shifted left by 16. The routine also leaves screen X in r1, camera Z plus
+    0x800000 or the reloaded camera Z in r2, the two Y values in r6 and r7, dX in r8 and the Z term in r9.
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It subtracts nextX and nextY from the object X and Y, then stores ((dX + dY) >> 16) + 0x78 at
-    +0xC and (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16 at +0xA.
+  detail: It subtracts nextX and nextY from the object X and Y, then stores ((dX + dY) >> 16) + 0x78 at +0xC and
+    (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16 at +0xA.
   refs:
   - cport/src/game/asm38.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The bytes at +0xE and +0xF are ((half difference - Z + nextZ) >> 16) + 0x52. Byte 3 bit 2 of
-    the record selects whether the Z for +0xF is the raw word or the checkZCoordModifiers_8031612 result.
+  detail: The bytes at +0xE and +0xF are ((half difference - Z + nextZ) >> 16) + 0x52. Byte 3 bit 2 of the record
+    selects whether the Z for +0xF is the raw word or the checkZCoordModifiers_8031612 result.
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sprite_projectAndCull (confirmed) refers to it and is described as projecting a world position
-    to the screen, which agrees with this reading.
+  detail: sprite_projectAndCull (confirmed) refers to it and is described as projecting a world position to the
+    screen, which agrees with this reading.
   refs:
   - cport/src/game/asm38.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_projectWorldToScreen_300631C
-  result: 6 predictions held on every call that met their condition (16 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 348909; beastsp_r2b 221146 1873542; beastsp_r4 27969; beastsp_r6 95078 874361 1008850;
-    beastsp_r8 204206; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 15; scn_w4m_unl 1 2; story5
-    25541; title_mash_a 92072
+  result: 6 predictions held on every call that met their condition (16 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 348909; beastsp_r2b 221146 1873542; beastsp_r4 27969; beastsp_r6 95078 874361 1008850; beastsp_r8
+    204206; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 15; scn_w4m_unl 1 2; story5 25541; title_mash_a
+    92072
   predictions:
   - when: '1'
-    then: after(u16(r5 + 0xC)) == (((signed((u32(r0) - Camera.nextX_3c) + (u32(r0 + 4) - Camera.nextY_40),
-      32) >> 16) + 0x78) & 0xFFFF)
+    then: after(u16(r5 + 0xC)) == (((signed((u32(r0) - Camera.nextX_3c) + (u32(r0 + 4) - Camera.nextY_40), 32) >>
+      16) + 0x78) & 0xFFFF)
     round: 2
   - when: '1'
     then: after(u16(r5 + 0xA)) == ((signed(Camera.nextZ_44 + 0x800000 + (signed((u32(r0 + 4) - Camera.nextY_40)
@@ -97,15 +93,13 @@ evidence:
     round: 2
   - when: (u8(r5 + 3) & 4) == 0
     then: after(u8(r5 + 0xF)) == (((signed((signed((u32(r0 + 4) - Camera.nextY_40) - (u32(r0) - Camera.nextX_3c),
-      32) >> 1) - (result(checkZCoordModifiers_8031612, 0) << 16) + Camera.nextZ_44, 32) >> 16) + 0x52)
-      & 0xFF)
+      32) >> 1) - (result(checkZCoordModifiers_8031612, 0) << 16) + Camera.nextZ_44, 32) >> 16) + 0x52) & 0xFF)
     round: 2
   - when: '1'
     then: calls(checkZCoordModifiers_8031612) == (0 if (u8(r5 + 3) & 4) else 1)
     round: 2
 open_questions:
-- The context does not show how the halfword at +0xA or the two separate Y bytes at +0xE and +0xF are
-  used.
+- The context does not show how the halfword at +0xA or the two separate Y bytes at +0xE and +0xF are used.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -130,12 +124,16 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: sprite_projectWorldToScreen_300631C. Projects the object position at r0
-    (X, Y, Z) against the camera''s next position and writes to the record at r5: screen X at +0xC, a
-    halfword from biased camera Z and half of (dY - dX) at +0xA, and two Y bytes at +0xE (object Z) and
-    +0xF (object Z if flag bit 2 is set, else the checkZCoordModifiers result shifted left 16).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: sprite_projectWorldToScreen_300631C. Projects the object position at r0 (X, Y, Z) against
+    the camera''s next position and writes to the record at r5: screen X at +0xC, a halfword from biased camera
+    Z and half of (dY - dX) at +0xA, and two Y bytes at +0xE (object Z) and +0xF (object Z if flag bit 2 is set,
+    else the checkZCoordModifiers result shifted left 16).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_300631C

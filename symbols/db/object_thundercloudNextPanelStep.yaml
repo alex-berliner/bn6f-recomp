@@ -2,60 +2,56 @@ name: object_thundercloudNextPanelStep
 address: '0x080E6F32'
 kind: function
 status: confirmed
-summary: Returns in r0,r1 the thundercloud's next panel, at most one step along a single axis from its
-  current panel toward the panel of the target that its ExtraVars pointer refers to. Param3 records the
-  axis just stepped (0 = X, 1 = Y), and when it is nonzero and the X coordinates differ, the step is along
-  X.
-interface: (r5 = battle object) -> r0 = next PanelX, r1 = next PanelY; returns current panel if both axes
-  match or after two tries
+summary: Returns in r0,r1 the thundercloud's next panel, at most one step along a single axis from its current panel
+  toward the panel of the target that its ExtraVars pointer refers to. Param3 records the axis just stepped (0 =
+  X, 1 = Y), and when it is nonzero and the X coordinates differ, the step is along X.
+interface: (r5 = battle object) -> r0 = next PanelX, r1 = next PanelY; returns current panel if both axes match
+  or after two tries
 details: 'Reads a target panel coordinate from ExtraVars+0x12 (target X) and +0x13 (target Y). Uses oBattleObject_Param3
-  as an axis flag: 0 means adjust PanelX, 1 means adjust PanelY. It steps one panel (±1) along the flagged
-  axis toward the target, flips Param3 to the other axis after moving, and alternates up to two attempts
-  per call; when PanelX/PanelY already equal the target coordinate on the tested axis it re-tries the
-  other axis, and if r4 reaches 2 (both axes already matched or exhausted) it returns the object''s current
-  PanelX/PanelY unchanged.
+  as an axis flag: 0 means adjust PanelX, 1 means adjust PanelY. It steps one panel (±1) along the flagged axis
+  toward the target, flips Param3 to the other axis after moving, and alternates up to two attempts per call; when
+  PanelX/PanelY already equal the target coordinate on the tested axis it re-tries the other axis, and if r4 reaches
+  2 (both axes already matched or exhausted) it returns the object''s current PanelX/PanelY unchanged.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns the next panel step (x,y) for the
-  thundercloud object, alternating one axis at a time toward a target panel stored in ExtraVars+0x12 (target
-  X) and ExtraVars+0x13 (target Y).
+  The summary before the check on recorded calls (2026-12-25): Returns the next panel step (x,y) for the thundercloud
+  object, alternating one axis at a time toward a target panel stored in ExtraVars+0x12 (target X) and ExtraVars+0x13
+  (target Y).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: or the current panel if both
-  coordinates already match; 0 tries Y first; falling back to the other axis.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or the current panel if both coordinates
+  already match; 0 tries Y first; falling back to the other axis.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r1,[r1,#0x12] / #0x13 loaded from ExtraVars and compared against PanelX/PanelY — target
-    coordinates; strb r0,[r5,#Param3] stores 0 or 1 to switch which axis is advanced next call; add r0,r2,r3
-    with r3 = ±1 produces a one-panel step toward the target (neg when target < current); cmp r4,#2 /
-    bge loc_80E6F80 falls back to current PanelX/PanelY after two attempts; only caller object_thundercloudStrikeUpdate
-    (lightning strike object) matches walking a path of panels toward a target before striking'
+  detail: 'ldrb r1,[r1,#0x12] / #0x13 loaded from ExtraVars and compared against PanelX/PanelY — target coordinates;
+    strb r0,[r5,#Param3] stores 0 or 1 to switch which axis is advanced next call; add r0,r2,r3 with r3 = ±1 produces
+    a one-panel step toward the target (neg when target < current); cmp r4,#2 / bge loc_80E6F80 falls back to current
+    PanelX/PanelY after two attempts; only caller object_thundercloudStrikeUpdate (lightning strike object) matches
+    walking a path of panels toward a target before striking'
   refs:
   - bn6f/asm/asm31.s:103204
   - 0x080E6EA0 object_thundercloudStrikeUpdate
   reproduce: python3 tools/asmcat.py 0x080E6F32
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The code starts by testing Param3: if 0, goes to Y-axis handling (loc_80E6F5E); if non-zero, goes
-    to X-axis handling (loc_80E6F3C). The proposal says Param3==0 means PanelX and Param3==1 means PanelY,
-    but the actual code has it reversed: Param3==0 means Y, Param3==1 means X. ExtraVars+0x12 is used
-    at loc_80E6F3C for X comparison (since it''s reached when Param3 is nonzero), and ExtraVars+0x13 is
-    used at loc_80E6F5E for Y comparison. The rest of the logic (alternating axes, returning current if
-    both match, up to two tries) is correct.; run wf investigate investigate-20261019-030611; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The code
+    starts by testing Param3: if 0, goes to Y-axis handling (loc_80E6F5E); if non-zero, goes to X-axis handling
+    (loc_80E6F3C). The proposal says Param3==0 means PanelX and Param3==1 means PanelY, but the actual code has
+    it reversed: Param3==0 means Y, Param3==1 means X. ExtraVars+0x12 is used at loc_80E6F3C for X comparison (since
+    it''s reached when Param3 is nonzero), and ExtraVars+0x13 is used at loc_80E6F5E for Y comparison. The rest
+    of the logic (alternating axes, returning current if both match, up to two tries) is correct.; run wf investigate
+    investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_thundercloudNextPanelStep
-  result: 7 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1 2 3 4 5
   predictions:
   - when: '1'
@@ -82,12 +78,11 @@ evidence:
 open_questions:
 - exact meaning of Param3 elsewhere in the caller (initial axis selection state)
 - whether ExtraVars+0x12/0x13 is the player's panel set by the caller
-- 'The code starts by testing Param3: if 0, goes to Y-axis handling (loc_80E6F5E); if non-zero, goes to
-  X-axis handling (loc_80E6F3C). The proposal says Param3==0 means PanelX and Param3==1 means PanelY,
-  but the actual code has it reversed: Param3==0 means Y, Param3==1 means X. ExtraVars+0x12 is used at
-  loc_80E6F3C for X comparison (since it''s reached when Param3 is nonzero), and ExtraVars+0x13 is used
-  at loc_80E6F5E for Y comparison. The rest of the logic (alternating axes, returning current if both
-  match, up to two tries) is correct.'
+- 'The code starts by testing Param3: if 0, goes to Y-axis handling (loc_80E6F5E); if non-zero, goes to X-axis handling
+  (loc_80E6F3C). The proposal says Param3==0 means PanelX and Param3==1 means PanelY, but the actual code has it
+  reversed: Param3==0 means Y, Param3==1 means X. ExtraVars+0x12 is used at loc_80E6F3C for X comparison (since
+  it''s reached when Param3 is nonzero), and ExtraVars+0x13 is used at loc_80E6F5E for Y comparison. The rest of
+  the logic (alternating axes, returning current if both match, up to two tries) is correct.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -100,10 +95,14 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the next panel step (x,y) for the thundercloud object, alternating one axis at
-    a time toward a target panel stored in ExtraVars+0x12 (target X) and ExtraVars+0x13 (target Y).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the next panel step (x,y) for the thundercloud object, alternating one axis at a time toward a
+    target panel stored in ExtraVars+0x12 (target X) and ExtraVars+0x13 (target Y).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E6F32

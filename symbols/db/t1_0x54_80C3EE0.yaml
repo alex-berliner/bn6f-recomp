@@ -2,46 +2,44 @@ name: t1_0x54_80C3EE0
 address: '0x080C3EE0'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a t1_0x54 follower battle object: state 0 runs init, which loads its sprite,
-  moves it to state 4 and runs the follow update in the same call; state 4 runs the per-frame update from
-  the parent object; state 8 frees the object.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a t1_0x54
-  follower battle object: it runs init on state 0, a per-frame update from the parent object on state
-  1, and frees the object on state 2.
+summary: 'State dispatcher for a t1_0x54 follower battle object: state 0 runs init, which loads its sprite, moves
+  it to state 4 and runs the follow update in the same call; state 4 runs the per-frame update from the parent object;
+  state 8 frees the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a t1_0x54 follower battle
+  object: it runs init on state 0, a per-frame update from the parent object on state 1, and frees the object on
+  state 2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the object's CurState byte and uses it to index a three-entry pointer table,
-    then calls the selected handler. The table holds the init, update and free handlers in that order.
+  detail: The routine loads the object's CurState byte and uses it to index a three-entry pointer table, then calls
+    the selected handler. The table holds the init, update and free handlers in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The three callees match the states in order: battleObj_initSprite_80C3F00 sets up the sprite,
-    t1_0x54_updateFromRelatedObject_80C3F52 copies state from the related parent object each frame, and
-    object_freeMemory releases the slot. The only caller is sub_8003C7A, which has no description in the
-    context.'
+  detail: 'The three callees match the states in order: battleObj_initSprite_80C3F00 sets up the sprite, t1_0x54_updateFromRelatedObject_80C3F52
+    copies state from the related parent object each frame, and object_freeMemory releases the slot. The only caller
+    is sub_8003C7A, which has no description in the context.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x54_80C3EE0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x54_80C3EE0
-  result: 6 predictions held on every call that met their condition (18 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 724; beastsp_r6 1 2 31; scn_n_r11_ai3 1 2 27; scn_n_r11_ai5 27; scn_st_r11_gs
-    1 2 71; scn_vm_1 1 2 31; story8 1 2
+  result: 6 predictions held on every call that met their condition (18 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 724; beastsp_r6 1 2 31; scn_n_r11_ai3 1 2 27; scn_n_r11_ai5 27; scn_st_r11_gs 1 2 71; scn_vm_1
+    1 2 31; story8 1 2
   predictions:
   - when: '1'
     then: calls(battleObj_initSprite_80C3F00) == (BattleObject(r5).CurState == 0)
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(t1_0x54_updateFromRelatedObject_80C3F52) == 1 and calls(battleObj_initSprite_80C3F00)
-      == 0 and calls(object_freeMemory) == 0
+    then: calls(t1_0x54_updateFromRelatedObject_80C3F52) == 1 and calls(battleObj_initSprite_80C3F00) == 0 and calls(object_freeMemory)
+      == 0
     round: 2
   - when: '1'
     then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
@@ -65,8 +63,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a t1_0x54 follower battle object: it runs init on state 0, a per-frame
-    update from the parent object on state 1, and frees the object on state 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a t1_0x54 follower battle object: it runs init on state 0, a per-frame update from
+    the parent object on state 1, and frees the object on state 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

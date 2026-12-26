@@ -2,56 +2,55 @@ name: battleObject_tickListEntryWait_80A6CA4
 address: '0x080A6CA4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickListEntryWait_80A6CA4. Timed wait on the current list entry,
-  using a phase byte at r5+r4 and a halfword timer at r5+r7: on first use it loads the wait length from
-  offset 2 of the entry, and each call, that first one included, counts the timer down by one and returns
-  0. On the call that finds the timer at zero it clears phase and timer, advances the list position by
-  4 and returns 1.'
+summary: 'Proposed name: battleObject_tickListEntryWait_80A6CA4. Timed wait on the current list entry, using a phase
+  byte at r5+r4 and a halfword timer at r5+r7: on first use it loads the wait length from offset 2 of the entry,
+  and each call, that first one included, counts the timer down by one and returns 0. On the call that finds the
+  timer at zero it clears phase and timer, advances the list position by 4 and returns 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickListEntryWait_80A6CA4.
-  Counts down one frame of a timed wait for the current list entry, then resets the timer and advances
-  the list position when it expires.
+  Counts down one frame of a timed wait for the current list entry, then resets the timer and advances the list
+  position when it expires.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A6CA4(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battleObject_runActionSubroutineDispatch_80A6A62 is the per-frame action dispatcher
-    for battle objects, so this wait is one of its sub-action steps.
+  detail: The caller battleObject_runActionSubroutineDispatch_80A6A62 is the per-frame action dispatcher for battle
+    objects, so this wait is one of its sub-action steps.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6CA4|battleObject_tickListEntryWait_80A6CA4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A6CA4|battleObject_tickListEntryWait_80A6CA4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-15'
   detail: On the first frame it loads a halfword duration from the current list entry via battleObject_getFromListPair_80A6E78.
-    Each frame it decrements the countdown. On expiry it clears the started byte and timer, adds 4 to
-    the list position with addToWordAt_80A6E70, and returns 1.
+    Each frame it decrements the countdown. On expiry it clears the started byte and timer, adds 4 to the list position
+    with addToWordAt_80A6E70, and returns 1.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickListEntryWait_80A6CA4
-  result: 7 predictions held on every call that met their condition (7 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (7 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 2 3 4; beastsp_r8 1 8; beastsp_r9 4 5
   predictions:
   - when: u8(r5 + r4) != 0 and u16(r5 + r7) > 0
-    then: after(u16(r5 + r7)) == u16(r5 + r7) - 1 and out(r0) == 0 and after(u8(r5 + r4)) == u8(r5 + r4)
-      and calls(addToWordAt_80A6E70) == 0
+    then: after(u16(r5 + r7)) == u16(r5 + r7) - 1 and out(r0) == 0 and after(u8(r5 + r4)) == u8(r5 + r4) and calls(addToWordAt_80A6E70)
+      == 0
     round: 3
   - when: '1'
     then: calls(battleObject_getFromListPair_80A6E78) == (u8(r5 + r4) == 0)
@@ -86,10 +85,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickListEntryWait_80A6CA4. Counts down one frame of a timed
-    wait for the current list entry, then resets the timer and advances the list position when it expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickListEntryWait_80A6CA4. Counts down one frame of a timed wait for the current
+    list entry, then resets the timer and advances the list position when it expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A6CA4

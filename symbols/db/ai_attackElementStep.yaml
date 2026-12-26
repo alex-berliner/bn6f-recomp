@@ -2,45 +2,43 @@ name: ai_attackElementStep
 address: '0x08107258'
 kind: function
 status: confirmed
-summary: A timed step of a battle AI attack that uses the attack variables in r7. With no attack element
-  set, it sets AttackElement to 4 and starts a 10-frame StepTimer; on later calls it counts the timer
-  down and, when it runs out, sets HitElement to 0x10 and clears AttackElement.
+summary: A timed step of a battle AI attack that uses the attack variables in r7. With no attack element set, it
+  sets AttackElement to 4 and starts a 10-frame StepTimer; on later calls it counts the timer down and, when it
+  runs out, sets HitElement to 0x10 and clears AttackElement.
 interface: (r7 = AI entity struct oAIAttackVars) -> r0 = 0 (discarded); no flags relied on by caller
 details: 'Reads oAIAttackVars_AttackElement (byte at r7). If it is zero, stores element value 4 into AttackElement
-  and a 10-frame delay into StepTimer, then returns. On subsequent calls it decrements StepTimer; when
-  it reaches zero it stores 0x10 into the halfword oAIAttackVars_HitElement. This is a self-contained
-  state step of an AI attack routine: initialize element+delay on first entry, then wait, then set the
-  HitElement result code that later AI code presumably acts on. Element 4 and result 0x10 are the only
-  constants; no other state is touched.
+  and a 10-frame delay into StepTimer, then returns. On subsequent calls it decrements StepTimer; when it reaches
+  zero it stores 0x10 into the halfword oAIAttackVars_HitElement. This is a self-contained state step of an AI attack
+  routine: initialize element+delay on first entry, then wait, then set the HitElement result code that later AI
+  code presumably acts on. Element 4 and result 0x10 are the only constants; no other state is touched.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-entity battle-AI step that assigns
-  a default attack element and counts down a timer before flagging a hit element
+  The summary before the check on recorded calls (2026-12-25): Per-entity battle-AI step that assigns a default
+  attack element and counts down a timer before flagging a hit element
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne — branches on whether an element
-    is already set; mov r0,#4; strb r0,[r7,#oAIAttackVars_AttackElement] plus strh #0xa StepTimer — initialization
-    branch with 10-frame delay; ldrh/sub/strh on StepTimer then bgt — countdown loop across repeated calls;
-    strh #0x10,[r7,#oAIAttackVars_HitElement] — terminal result written when timer expires; runs only
-    on the ''battlesweep'' route with no known callers, consistent with a battle AI attack-state handler'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne — branches on whether an element is already
+    set; mov r0,#4; strb r0,[r7,#oAIAttackVars_AttackElement] plus strh #0xa StepTimer — initialization branch with
+    10-frame delay; ldrh/sub/strh on StepTimer then bgt — countdown loop across repeated calls; strh #0x10,[r7,#oAIAttackVars_HitElement]
+    — terminal result written when timer expires; runs only on the ''battlesweep'' route with no known callers,
+    consistent with a battle AI attack-state handler'
   refs:
   - bn6f/asm/asm31.s:169057
   reproduce: python3 tools/asmcat.py 0x08107258
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackElementStep
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 11 12 22
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -75,10 +73,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-entity battle-AI step that assigns a default attack element and counts down a timer
-    before flagging a hit element'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-entity battle-AI step that assigns a default attack element and counts down a timer before flagging
+    a hit element'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8107258

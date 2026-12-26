@@ -2,37 +2,36 @@ name: sub_800110A
 address: '0x0800110A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: util_zeroNibbles48CInHalfwords_800110A. Rewrites halfwords in place from byte
-  offset r1-2 down to 0 of the buffer at r0, turning every 4-bit nibble equal to 4, 8 or 0xC into 0 and
-  keeping all other nibbles.'
+summary: 'Proposed name: util_zeroNibbles48CInHalfwords_800110A. Rewrites halfwords in place from byte offset r1-2
+  down to 0 of the buffer at r0, turning every 4-bit nibble equal to 4, 8 or 0xC into 0 and keeping all other nibbles.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop splits each halfword into four nibbles, looks each one up in byte_8001144, and recombines
-    them. The table maps 4, 8 and C to 0 and keeps the other values as their own index.
+  detail: The loop splits each halfword into four nibbles, looks each one up in byte_8001144, and recombines them.
+    The table maps 4, 8 and C to 0 and keeps the other values as their own index.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_800110A and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800110A|util_remapNibblesInHalfwords_800110A'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800110A|util_remapNibblesInHalfwords_800110A' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r7, r0; sub r5, r1, #2; the loop does ldrh and strh at [r7,r5], then sub r5, #2 and bge.
-    Each of the four nibbles is replaced through byte_8001144, which maps every value to itself except
-    4, 8 and 0xC, which map to 0.'
+  detail: 'mov r7, r0; sub r5, r1, #2; the loop does ldrh and strh at [r7,r5], then sub r5, #2 and bge. Each of
+    the four nibbles is replaced through byte_8001144, which maps every value to itself except 4, 8 and 0xC, which
+    map to 0.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r5 = r1-2 and r7 = r0. The loop does ldrh and strh at [r7,r5], then sub r5,#2 and bge, so it
-    runs at least once and continues down to offset 0. Each of the four nibbles indexes byte_8001144 and
-    goes back to the same position. The table is the identity except that entries 4, 8 and 0xC are 0.
+  detail: r5 = r1-2 and r7 = r0. The loop does ldrh and strh at [r7,r5], then sub r5,#2 and bge, so it runs at least
+    once and continues down to offset 0. Each of the four nibbles indexes byte_8001144 and goes back to the same
+    position. The table is the identity except that entries 4, 8 and 0xC are 0.
   refs:
   - cport/src/game/asm00_0.c
 - method: assembly-reading
   date: '2026-12-25'
-  detail: '`sub r5, r1, #2` sets the first offset; `ldrh`/`strh` at [r7,r5], then `sub r5, #2` and `bge`
-    loop down to offset 0. Each of the four nibbles indexes byte_8001144, which maps every value to itself
-    except 4, 8 and 0xC, which map to 0.'
+  detail: '`sub r5, r1, #2` sets the first offset; `ldrh`/`strh` at [r7,r5], then `sub r5, #2` and `bge` loop down
+    to offset 0. Each of the four nibbles indexes byte_8001144, which maps every value to itself except 4, 8 and
+    0xC, which map to 0.'
   refs:
   - cport/src/game/asm00_0.c
 open_questions:
@@ -64,13 +63,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261225-211548, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Walks a halfword buffer backwards and rewrites
-  each nibble through a 16-entry lookup table, zeroing the nibbles that map to zero.
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Walks a halfword buffer backwards and rewrites each
+  nibble through a 16-entry lookup table, zeroing the nibbles that map to zero.
 
-  Earlier reading by a model, judged not quite right: Rewrites a halfword buffer in place, from byte offset
-  r1-2 down to 0 (r0 is the base), turning every 4-bit nibble of value 4, 8 or 0xC into 0 and keeping
-  all others.
+  Earlier reading by a model, judged not quite right: Rewrites a halfword buffer in place, from byte offset r1-2
+  down to 0 (r0 is the base), turning every 4-bit nibble of value 4, 8 or 0xC into 0 and keeping all others.
 
-  Earlier reading by a model, judged not quite right: Rewrites a buffer of halfwords in place, last to
-  first (r0 = base, r1 = size in bytes, starting at offset r1-2): each 4-bit nibble equal to 4, 8 or 0xC
-  becomes 0 and all other nibbles are unchanged.'
+  Earlier reading by a model, judged not quite right: Rewrites a buffer of halfwords in place, last to first (r0
+  = base, r1 = size in bytes, starting at offset r1-2): each 4-bit nibble equal to 4, 8 or 0xC becomes 0 and all
+  other nibbles are unchanged.'

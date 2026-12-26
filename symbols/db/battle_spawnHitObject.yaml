@@ -2,23 +2,23 @@ name: battle_spawnHitObject
 address: '0x080E5150'
 kind: function
 status: confirmed
-summary: Spawns a battle hit/damage object (type-4 object, index 0x40) for the parent object in r5 and
-  returns it in r0. The new object gets the parent as related object, the element given in r2, the parent's
-  alliance and facing, the damage word in r6, and has bit 0x10 of its header flags cleared.
-interface: (no args read by this routine; caller has parent object ptr in r5, damage in r6) -> r0 = spawned
-  battle object ptr (or 0); no flags
-details: 'The routine calls object_spawnType4 with id 0x40, and if a object was returned it initializes
-  it from the attacker''s own object: RelatedObject1Ptr is set to the parent, the Element byte and the
-  AllianceAndDirectionFlip halfword are copied from the parent, and the DamageAndStaminaDamageCounterDisabler
-  word is set to the caller''s damage value. It then clears bit 0x10 of the new object''s oObjectHeader_Flags
-  (likely enabling it to deal/take contact damage). If the spawn fails, it skips all initialization and
-  just returns. Its only known caller, ai_attackPeriodicTick, invokes it every 15 frames to reapply the
-  attack''s damage, so the spawned object is a short-lived damage hitbox tied to the parent.
+summary: Spawns a battle hit/damage object (type-4 object, index 0x40) for the parent object in r5 and returns it
+  in r0. The new object gets the parent as related object, the element given in r2, the parent's alliance and facing,
+  the damage word in r6, and has bit 0x10 of its header flags cleared.
+interface: (no args read by this routine; caller has parent object ptr in r5, damage in r6) -> r0 = spawned battle
+  object ptr (or 0); no flags
+details: 'The routine calls object_spawnType4 with id 0x40, and if a object was returned it initializes it from
+  the attacker''s own object: RelatedObject1Ptr is set to the parent, the Element byte and the AllianceAndDirectionFlip
+  halfword are copied from the parent, and the DamageAndStaminaDamageCounterDisabler word is set to the caller''s
+  damage value. It then clears bit 0x10 of the new object''s oObjectHeader_Flags (likely enabling it to deal/take
+  contact damage). If the spawn fails, it skips all initialization and just returns. Its only known caller, ai_attackPeriodicTick,
+  invokes it every 15 frames to reapply the attack''s damage, so the spawned object is a short-lived damage hitbox
+  tied to the parent.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a type-0x40 battle hit/damage object
-  and initializes it with the parent''s element, alliance, and the caller''s damage value, also clearing
-  bit 0x10 of its header flags.
+  The summary before the check on recorded calls (2026-12-25): Spawns a type-0x40 battle hit/damage object and initializes
+  it with the parent''s element, alliance, and the caller''s damage value, also clearing bit 0x10 of its header
+  flags.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 if none.
@@ -29,31 +29,30 @@ evidence:
   date: '2026-10-18'
   detail: 'mov r0, #0x40; bl object_spawnType4 — creates battle object type/id 0x40; str r5,[r0,#oBattleObject_RelatedObject1Ptr];
     strb r2,[r0,#oBattleObject_Element] — new object is linked to and inherits from the parent; str r6,[r0,#oBattleObject_DamageAndStaminaDamageCounterDisabler]
-    — carries the caller''s damage value into the spawned object; bic r1,#0x10 on oObjectHeader_Flags
-    — tweaks the spawned object''s hit/behavior flags after spawn; caller ai_attackPeriodicTick calls
-    this every 15 frames of its repeating attack state'
+    — carries the caller''s damage value into the spawned object; bic r1,#0x10 on oObjectHeader_Flags — tweaks the
+    spawned object''s hit/behavior flags after spawn; caller ai_attackPeriodicTick calls this every 15 frames of
+    its repeating attack state'
   refs:
   - bn6f/asm/asm31.s:97172
   - 0x080ED700 ai_attackPeriodicTick
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E5150
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The function clearly spawns a type-0x40 battle object and copies element (strb r2), alliance (ldrh/strh),
-    and damage (str r6) from the parent, matching the proposal. It also clears bit 0x10 of oObjectHeader_Flags
-    (bic r1, #0x10). However, the name ''battle_spawnPeriodicDamageObject'' overstates what this routine
-    knows — it doesn''t know about ''periodic'', only its caller does. A name tied to the type-0x40 damage
-    object role is more accurate.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The function
+    clearly spawns a type-0x40 battle object and copies element (strb r2), alliance (ldrh/strh), and damage (str
+    r6) from the parent, matching the proposal. It also clears bit 0x10 of oObjectHeader_Flags (bic r1, #0x10).
+    However, the name ''battle_spawnPeriodicDamageObject'' overstates what this routine knows — it doesn''t know
+    about ''periodic'', only its caller does. A name tied to the type-0x40 damage object role is more accurate.;
+    run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnHitObject
-  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; scn_st_r11_ed 1; scn_st_r11_gs 1 2; scn_st_r11_ke 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -82,14 +81,13 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- What battle object type 0x40 actually is (its initializer/behavior) — the spawn wrapper's other parameters
-  and the garbled register usage around the call hide how element/damage args are passed
+- What battle object type 0x40 actually is (its initializer/behavior) — the spawn wrapper's other parameters and
+  the garbled register usage around the call hide how element/damage args are passed
 - Exact meaning of flag bit 0x10 in oObjectHeader_Flags that gets cleared
-- 'The function clearly spawns a type-0x40 battle object and copies element (strb r2), alliance (ldrh/strh),
-  and damage (str r6) from the parent, matching the proposal. It also clears bit 0x10 of oObjectHeader_Flags
-  (bic r1, #0x10). However, the name ''battle_spawnPeriodicDamageObject'' overstates what this routine
-  knows — it doesn''t know about ''periodic'', only its caller does. A name tied to the type-0x40 damage
-  object role is more accurate.'
+- 'The function clearly spawns a type-0x40 battle object and copies element (strb r2), alliance (ldrh/strh), and
+  damage (str r6) from the parent, matching the proposal. It also clears bit 0x10 of oObjectHeader_Flags (bic r1,
+  #0x10). However, the name ''battle_spawnPeriodicDamageObject'' overstates what this routine knows — it doesn''t
+  know about ''periodic'', only its caller does. A name tied to the type-0x40 damage object role is more accurate.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -102,10 +100,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a type-0x40 battle hit/damage object and initializes it with the parent''s element,
-    alliance, and the caller''s damage value, also clearing bit 0x10 of its header flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a type-0x40 battle hit/damage object and initializes it with the parent''s element, alliance, and
+    the caller''s damage value, also clearing bit 0x10 of its header flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E5150

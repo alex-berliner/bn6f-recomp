@@ -2,59 +2,55 @@ name: ai_finishAttackByElement
 address: '0x0810DE00'
 kind: function
 status: confirmed
-summary: 'Per-frame driver of an enemy''s custom AI attack: it first calls ai_tryEnterAttackFinishState,
-  and if that returns anything but 0xFF it ends the attack (resets it, frees the object''s extra slots
-  and exits the attack state). Otherwise it runs the step selected by HitElement: 0 charge, 4 update.'
-interface: (r0-r3 unused; r5 = battle object, r6 = AI state struct, r7 = AI attack vars) -> r0 = return
-  value of dispatched handler; no meaningful flags
-details: 'sub_810E2EC returns an animation id; if it is not 0xFF the function stores it into the object''s
-  CurAnim field, sets the AI state''s ScriptId to 8 (a post-attack script), then calls sub_810DEC4, sub_810E0D4
-  and object_exitAttackState to tear down the attack (scratch vars, chip lockout, power-atk state). If
-  the anim id is 0xFF, it instead reads oAIAttackVars_HitElement and tail-dispatches through a 3-entry
-  table: two element-specific handlers (sub_810DE3C, sub_810DE96) and the generic genericAI_exitAttackStateAfterDelay.
-  The 0xFF path implies the attack finished without reaching its normal anim transition, so cleanup depends
-  on what element hit. Base registers r5/r6/r7 are assumed from the object/AI-state field offsets since
-  no caller is recorded.
+summary: 'Per-frame driver of an enemy''s custom AI attack: it first calls ai_tryEnterAttackFinishState, and if
+  that returns anything but 0xFF it ends the attack (resets it, frees the object''s extra slots and exits the attack
+  state). Otherwise it runs the step selected by HitElement: 0 charge, 4 update.'
+interface: (r0-r3 unused; r5 = battle object, r6 = AI state struct, r7 = AI attack vars) -> r0 = return value of
+  dispatched handler; no meaningful flags
+details: 'sub_810E2EC returns an animation id; if it is not 0xFF the function stores it into the object''s CurAnim
+  field, sets the AI state''s ScriptId to 8 (a post-attack script), then calls sub_810DEC4, sub_810E0D4 and object_exitAttackState
+  to tear down the attack (scratch vars, chip lockout, power-atk state). If the anim id is 0xFF, it instead reads
+  oAIAttackVars_HitElement and tail-dispatches through a 3-entry table: two element-specific handlers (sub_810DE3C,
+  sub_810DE96) and the generic genericAI_exitAttackStateAfterDelay. The 0xFF path implies the attack finished without
+  reaching its normal anim transition, so cleanup depends on what element hit. Base registers r5/r6/r7 are assumed
+  from the object/AI-state field offsets since no caller is recorded.
 
 
-  The summary before the check on recorded calls (2026-12-25): Ends a custom AI attack: switches the object
-  to a reset animation and AI script state, then runs the attack-state exit, or dispatches an element-specific
-  exit path when the anim is invalid.
+  The summary before the check on recorded calls (2026-12-25): Ends a custom AI attack: switches the object to a
+  reset animation and AI script state, then runs the attack-state exit, or dispatches an element-specific exit path
+  when the anim is invalid.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8: delayed exit from the attack
-  state.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8: delayed exit from the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r5,#oBattleObject_CurAnim]; mov r0,#8; strb r0,[r6,#oAIState_ScriptId] — resets anim
-    and enters AI script 8 after the attack; bl object_exitAttackState_801171C — known attack-state teardown
-    confirms this is attack-end cleanup; ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1
-    — per-element dispatch of the exit handler; table entry genericAI_exitAttackStateAfterDelay_81097BA
-    shows the fallback is a standard attack-exit routine; cmp r0,#0xff; beq loc_810DE1E — anim id 0xFF
-    selects the element-dispatch path instead
+  detail: strb r0,[r5,#oBattleObject_CurAnim]; mov r0,#8; strb r0,[r6,#oAIState_ScriptId] — resets anim and enters
+    AI script 8 after the attack; bl object_exitAttackState_801171C — known attack-state teardown confirms this
+    is attack-end cleanup; ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — per-element dispatch
+    of the exit handler; table entry genericAI_exitAttackStateAfterDelay_81097BA shows the fallback is a standard
+    attack-exit routine; cmp r0,#0xff; beq loc_810DE1E — anim id 0xFF selects the element-dispatch path instead
   refs:
   - bn6f/asm/asm32.s:561
   - 0x0801171C object_exitAttackState_801171C
   - 0x0810DEC4 sub_810DEC4
   - 0x0810E0D4 sub_810E0D4
   reproduce: python3 tools/asmcat.py 0x0810DE00
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_finishAttackByElement
-  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 41; beastsp_r4 1; beastsp_r6 1 37 38 2864 2884; beastsp_r7 1; beastsp_r8 1 31;
-    beastsp_r9 1
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 41; beastsp_r4 1; beastsp_r6 1 37 38 2864 2884; beastsp_r7 1; beastsp_r8 1 31; beastsp_r9
+    1
   predictions:
   - when: result(ai_tryEnterAttackFinishState) == 0xFF and AIAttackVars(r7).HitElement in [0, 4, 8]
     then: calls(ai_attackCharge) == (AIAttackVars(r7).HitElement == 0) and calls(ai_attackUpdate) == (AIAttackVars(r7).HitElement
@@ -76,11 +72,9 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- 'No known callers: r5/r6/r7 base pointers and the exact AI/object structs are inferred from field offsets
-  only'
+- 'No known callers: r5/r6/r7 base pointers and the exact AI/object structs are inferred from field offsets only'
 - What sub_810DEC4 and sub_810E0D4 do (likely per-attack variable resets) is unverified
-- Which attack/element set the 3-entry table corresponds to, and what sub_810E2EC measures to return the
-  anim id
+- Which attack/element set the 3-entry table corresponds to, and what sub_810E2EC measures to return the anim id
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -93,10 +87,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Ends a custom AI attack: switches the object to a reset animation and AI script state,
-    then runs the attack-state exit, or dispatches an element-specific exit path when the anim is invalid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Ends a custom AI attack: switches the object to a reset animation and AI script state, then runs the attack-state
+    exit, or dispatches an element-specific exit path when the anim is invalid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_810DE00

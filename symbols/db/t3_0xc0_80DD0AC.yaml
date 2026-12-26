@@ -2,41 +2,40 @@ name: t3_0xc0_80DD0AC
 address: '0x080DD0AC'
 kind: function
 status: confirmed
-summary: 'Three-state routine of a battle object that carries a collision: state 0 sets up its collision
-  data and hit effect and runs the first collision update, state 4 updates the collision each frame, and
-  state 8 destroys and frees it. Every call ends by updating the sprite with the paused-aware update.'
-details: 'The summary before the check on recorded calls (2026-12-25): Three-state battle object routine:
-  spawns the object with its collision and hit effect, resolves collisions each frame until the object
-  is done, then destroys it.
+summary: 'Three-state routine of a battle object that carries a collision: state 0 sets up its collision data and
+  hit effect and runs the first collision update, state 4 updates the collision each frame, and state 8 destroys
+  and frees it. Every call ends by updating the sprite with the paused-aware update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Three-state battle object routine: spawns
+  the object with its collision and hit effect, resolves collisions each frame until the object is done, then destroys
+  it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: updates the collision each
-  frame until the object is done (the end condition).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: updates the collision each frame until
+  the object is done (the end condition).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine dispatches on CurState through a three-entry table: state 0 is object_initVariantEntity
-    (sets up collision and a hit effect), state 1 is object_updateCollisionLifecycle (per-frame collision
-    handling), and state 2 is object_genericDestroy.'
+  detail: 'The routine dispatches on CurState through a three-entry table: state 0 is object_initVariantEntity (sets
+    up collision and a hit effect), state 1 is object_updateCollisionLifecycle (per-frame collision handling), and
+    state 2 is object_genericDestroy.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees match the spawn, active, and destroy pattern, and the callee descriptions agree
-    on collision and hit handling. The caller scene_perFrame_paletteGroupRecordInit_8003E98 is per-frame
-    but its description does not mention this object.
+  detail: The callees match the spawn, active, and destroy pattern, and the callee descriptions agree on collision
+    and hit handling. The caller scene_perFrame_paletteGroupRecordInit_8003E98 is per-frame but its description
+    does not mention this object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc0_80DD0AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xc0_80DD0AC
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 41 42 206; beastsp_r6 1 2 3 29 30 54
   predictions:
   - when: '1'
@@ -60,8 +59,8 @@ evidence:
       == 0
     round: 2
 open_questions:
-- Which attack or hit this object represents. The collision and hit effect settings are known, but not
-  the move that uses them.
+- Which attack or hit this object represents. The collision and hit effect settings are known, but not the move
+  that uses them.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,8 +69,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Three-state battle object routine: spawns the object with its collision and hit effect,
-    resolves collisions each frame until the object is done, then destroys it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Three-state battle object routine: spawns the object with its collision and hit effect, resolves collisions
+    each frame until the object is done, then destroys it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

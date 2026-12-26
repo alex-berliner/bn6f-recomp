@@ -2,29 +2,28 @@ name: battle_initDblHeroSprite
 address: '0x080BCD38'
 kind: function
 status: confirmed
-summary: 'Initializes one of the two hero objects of a double-hero attack: it shares its partner''s AIData
-  and NameID (NameID 0x1AB when Param1 is 1), loads its sprite (with a navi palette unless Param1 is 1)
-  and stands beside the partner at height 0 in the update state, offset in X by -10 (Param1 0) or +10
-  (Param1 1) times the facing direction and in Y by the same -10 or +10. When Param1 is 0 it also spawns
-  the second hero and links the two through the word at object offset 0x70.'
-interface: (r5 = battle object with oBattleObject_RelatedObject1Ptr set to its partner) -> r0 = 0; sprite
-  loaded, position/panels/palette/flip set, state set to CUR_STATE_UPDATE; flags set
-details: 'The function copies the partner''s AIDataPtr and NameIDAndChip into this object (unless Param1==1,
-  where NameID is forced to 0x1AB). It derives sprite/an ids from NameID: if actor type==2 it reads NaviStats
-  bytes 0x2C/0x29 and runs chip_class_lookup_800FC9E, else enemy_getArmPosition_800F26C, then calls sprite_load/sprite_loadAnimationData
-  and resets CurAnim to 0. It reads the partner''s x/y/z triple at +0x34, offsets x by a signed per-Param1
-  byte from dword_80BCE44 (±10) multiplied by the facing direction from object_getFrontDirection, writes
-  it back to this object''s +0x34, then object_setPanelsFromCoordinates and Z=0. It sets the palette via
-  battle_pickPaletteIndexForNavi_801002C (skipped when Param1==1), applies object_getFlip to the sprite,
-  calls sub_8010DF6 and sub_80E1352(partner,0), and when Param1==0 calls spawnDblHeroObject_80BD20A with
-  the partner''s panel x/y/element/damage word, cross-linking both objects via oBattleObject_ExtraVars+0x10
-  before advancing the state phase.
+summary: 'Initializes one of the two hero objects of a double-hero attack: it shares its partner''s AIData and NameID
+  (NameID 0x1AB when Param1 is 1), loads its sprite (with a navi palette unless Param1 is 1) and stands beside the
+  partner at height 0 in the update state, offset in X by -10 (Param1 0) or +10 (Param1 1) times the facing direction
+  and in Y by the same -10 or +10. When Param1 is 0 it also spawns the second hero and links the two through the
+  word at object offset 0x70.'
+interface: (r5 = battle object with oBattleObject_RelatedObject1Ptr set to its partner) -> r0 = 0; sprite loaded,
+  position/panels/palette/flip set, state set to CUR_STATE_UPDATE; flags set
+details: 'The function copies the partner''s AIDataPtr and NameIDAndChip into this object (unless Param1==1, where
+  NameID is forced to 0x1AB). It derives sprite/an ids from NameID: if actor type==2 it reads NaviStats bytes 0x2C/0x29
+  and runs chip_class_lookup_800FC9E, else enemy_getArmPosition_800F26C, then calls sprite_load/sprite_loadAnimationData
+  and resets CurAnim to 0. It reads the partner''s x/y/z triple at +0x34, offsets x by a signed per-Param1 byte
+  from dword_80BCE44 (±10) multiplied by the facing direction from object_getFrontDirection, writes it back to this
+  object''s +0x34, then object_setPanelsFromCoordinates and Z=0. It sets the palette via battle_pickPaletteIndexForNavi_801002C
+  (skipped when Param1==1), applies object_getFlip to the sprite, calls sub_8010DF6 and sub_80E1352(partner,0),
+  and when Param1==0 calls spawnDblHeroObject_80BD20A with the partner''s panel x/y/element/damage word, cross-linking
+  both objects via oBattleObject_ExtraVars+0x10 before advancing the state phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a double-hero battle object:
-  mirrors AIDataPtr/NameID from its partner (forcing 0x1AB when Param1==1), loads/recolors a navi sprite,
-  offsets its position from the partner''s coords by a per-Param1 entry times the facing direction, and
-  when Param1==0 spawns and stores the matching partner via spawnDblHeroObject_80BD20A.
+  The summary before the check on recorded calls (2026-12-25): Initializes a double-hero battle object: mirrors
+  AIDataPtr/NameID from its partner (forcing 0x1AB when Param1==1), loads/recolors a navi sprite, offsets its position
+  from the partner''s coords by a per-Param1 entry times the facing direction, and when Param1==0 spawns and stores
+  the matching partner via spawnDblHeroObject_80BD20A.
 
   '
 evidence:
@@ -32,35 +31,34 @@ evidence:
   date: '2026-10-18'
   detail: 'ldrb r0,[Param1]; cmp #1 branches select NameID 0x1AB vs copying NameIDAndChip from RelatedObject1Ptr;
     calls sprite_load/sprite_loadAnimationData/sprite_hasShadow after id resolution via unpackVerActorTyAndAIIdx_800F29C;
-    off_80BCE44 dword 0x0A0AF6F6 = signed bytes ±10/±10 used as x/y offset scaled by object_getFrontDirection
-    result; battle_pickPaletteIndexForNavi_801002C + sprite_setPalette recolors the sprite as a navi;
-    calls spawnDblHeroObject_80BD20A (Param1==0) and stores the result in both objects'' ExtraVars+0x10,
-    cross-linking them'
+    off_80BCE44 dword 0x0A0AF6F6 = signed bytes ±10/±10 used as x/y offset scaled by object_getFrontDirection result;
+    battle_pickPaletteIndexForNavi_801002C + sprite_setPalette recolors the sprite as a navi; calls spawnDblHeroObject_80BD20A
+    (Param1==0) and stores the result in both objects'' ExtraVars+0x10, cross-linking them'
   refs:
   - bn6f/asm/asm31.s:10317
   - 0x08013774 GetBattleNaviStatsByte_AllianceFromBattleObject
   - 0x0801002C battle_pickPaletteIndexForNavi_801002C
   - 0x0800FC9E chip_class_lookup_800FC9E
   reproduce: python3 tools/asmcat.py 0x080BCD38
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is largely accurate: it copies AIDataPtr and NameID from RelatedObject1Ptr (forces 0x1AB
-    when Param1==1), loads a sprite/animation, offsets position from the partner''s +0x34 using a signed
-    per-Param1 entry (dword_80BCE44 = 0x0A0AF6F6 holds ±10) multiplied by front direction, sets palette/flip,
-    and spawns/links the partner object via spawnDblHeroObject_80BD20A when Param1==0. However, calling
-    it ''battle_setupDblHeroPartnerSprite'' is misleading because Param1==0 is the main spawn path that
-    actually creates the linked double-hero object; the sprite setup is secondary. A name reflecting both
-    roles is more accurate.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is largely accurate: it copies AIDataPtr and NameID from RelatedObject1Ptr (forces 0x1AB when Param1==1), loads
+    a sprite/animation, offsets position from the partner''s +0x34 using a signed per-Param1 entry (dword_80BCE44
+    = 0x0A0AF6F6 holds ±10) multiplied by front direction, sets palette/flip, and spawns/links the partner object
+    via spawnDblHeroObject_80BD20A when Param1==0. However, calling it ''battle_setupDblHeroPartnerSprite'' is misleading
+    because Param1==0 is the main spawn path that actually creates the linked double-hero object; the sprite setup
+    is secondary. A name reflecting both roles is more accurate.; run wf investigate investigate-20261018-222121;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initDblHeroSprite
-  result: 10 predictions held on every call that met their condition (4 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
@@ -79,10 +77,10 @@ evidence:
     then: calls(sprite_setPalette) == (BattleObject(r5).Param1 != 1)
     round: 3
   - when: BattleObject(r5).Param1 <= 1
-    then: after(BattleObject(r5).XCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord +
-      (((-10 if BattleObject(r5).Param1 == 0 else 10) * signed(result(object_getFrontDirection, 0), 32))
-      << 16)) & 0xffffffff and after(BattleObject(r5).YCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
-      + ((-10 if BattleObject(r5).Param1 == 0 else 10) << 16)) & 0xffffffff
+    then: after(BattleObject(r5).XCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord + (((-10 if
+      BattleObject(r5).Param1 == 0 else 10) * signed(result(object_getFrontDirection, 0), 32)) << 16)) & 0xffffffff
+      and after(BattleObject(r5).YCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord + ((-10 if
+      BattleObject(r5).Param1 == 0 else 10) << 16)) & 0xffffffff
     round: 3
   - when: '1'
     then: after(BattleObject(r5).ZCoord) == 0
@@ -100,13 +98,12 @@ evidence:
 open_questions:
 - what sub_8010DF6 and sub_80E1352 do exactly
 - the gameplay context of spawnDblHeroObject_80BD20A (which feature spawns the double-hero pair)
-- 'The summary is largely accurate: it copies AIDataPtr and NameID from RelatedObject1Ptr (forces 0x1AB
-  when Param1==1), loads a sprite/animation, offsets position from the partner''s +0x34 using a signed
-  per-Param1 entry (dword_80BCE44 = 0x0A0AF6F6 holds ±10) multiplied by front direction, sets palette/flip,
-  and spawns/links the partner object via spawnDblHeroObject_80BD20A when Param1==0. However, calling
-  it ''battle_setupDblHeroPartnerSprite'' is misleading because Param1==0 is the main spawn path that
-  actually creates the linked double-hero object; the sprite setup is secondary. A name reflecting both
-  roles is more accurate.'
+- 'The summary is largely accurate: it copies AIDataPtr and NameID from RelatedObject1Ptr (forces 0x1AB when Param1==1),
+  loads a sprite/animation, offsets position from the partner''s +0x34 using a signed per-Param1 entry (dword_80BCE44
+  = 0x0A0AF6F6 holds ±10) multiplied by front direction, sets palette/flip, and spawns/links the partner object
+  via spawnDblHeroObject_80BD20A when Param1==0. However, calling it ''battle_setupDblHeroPartnerSprite'' is misleading
+  because Param1==0 is the main spawn path that actually creates the linked double-hero object; the sprite setup
+  is secondary. A name reflecting both roles is more accurate.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -119,12 +116,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a double-hero battle object: mirrors AIDataPtr/NameID from its partner (forcing
-    0x1AB when Param1==1), loads/recolors a navi sprite, offsets its position from the partner''s coords
-    by a per-Param1 entry times the facing direction, and when Param1==0 spawns and stores the matching
-    partner via spawnDblHeroObject_80BD20A.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a double-hero battle object: mirrors AIDataPtr/NameID from its partner (forcing 0x1AB when
+    Param1==1), loads/recolors a navi sprite, offsets its position from the partner''s coords by a per-Param1 entry
+    times the facing direction, and when Param1==0 spawns and stores the matching partner via spawnDblHeroObject_80BD20A.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BCD38

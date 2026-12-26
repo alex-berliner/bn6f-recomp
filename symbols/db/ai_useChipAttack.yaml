@@ -2,40 +2,38 @@ name: ai_useChipAttack
 address: '0x0801056A'
 kind: function
 status: confirmed
-summary: 'Sets up a battle AI''s chip attack: loads the chip ID, damage and attack boost for the object''s
-  side and stores them in its attack variables, with the chip-use delay from r1 and the variant from r2.
-  According to the behavior flags in r0 it then enters attack action 0x47 or 0x4B, among others, and runs
-  the matching attack routine.'
-interface: (r0 = behavior flags, r1 = chip-use delay, r2 = AI difficulty tier) -> r0 = 0; side effects
-  on battle object AIData
-details: 'r0-r2 are saved on the stack, then the object''s related-object pointer and AIData temp-attack
-  pointer are nulled and the 0x48 AI flag cleared before flag 0x40 is dispatched. It reads the 16-byte
-  chip record for the object''s alliance from table 0x2036720 and stores ChipID, damage, and attack boost
-  into oAIAttackVars at aidata+0xA0, zeroing the init flag and taking chip-use delay and difficulty tier
-  from the arguments. If battle_networkInvert(alliance) is nonzero and a chip is set, it calls sub_801EB18
-  with chipID/damage/boost, which looks like the network-battle (dark chip?) side effect. Finally the
-  low bits of the flags argument select the behavior: 0x200 -> attack id 0x47 + sub_80EE90C, 0x400 ->
-  attack id 0x48 + sub_80EEA3C, otherwise attack id 0x4B + sub_80EED56.
+summary: 'Sets up a battle AI''s chip attack: loads the chip ID, damage and attack boost for the object''s side
+  and stores them in its attack variables, with the chip-use delay from r1 and the variant from r2. According to
+  the behavior flags in r0 it then enters attack action 0x47 or 0x4B, among others, and runs the matching attack
+  routine.'
+interface: (r0 = behavior flags, r1 = chip-use delay, r2 = AI difficulty tier) -> r0 = 0; side effects on battle
+  object AIData
+details: 'r0-r2 are saved on the stack, then the object''s related-object pointer and AIData temp-attack pointer
+  are nulled and the 0x48 AI flag cleared before flag 0x40 is dispatched. It reads the 16-byte chip record for the
+  object''s alliance from table 0x2036720 and stores ChipID, damage, and attack boost into oAIAttackVars at aidata+0xA0,
+  zeroing the init flag and taking chip-use delay and difficulty tier from the arguments. If battle_networkInvert(alliance)
+  is nonzero and a chip is set, it calls sub_801EB18 with chipID/damage/boost, which looks like the network-battle
+  (dark chip?) side effect. Finally the low bits of the flags argument select the behavior: 0x200 -> attack id 0x47
+  + sub_80EE90C, 0x400 -> attack id 0x48 + sub_80EEA3C, otherwise attack id 0x4B + sub_80EED56.
 
 
-  The summary before the check on recorded calls (2026-12-25): Sets up the player-AI''s chip attack: loads
-  the chip''s stats into the AI attack vars and dispatches one of three attack behaviors.
+  The summary before the check on recorded calls (2026-12-25): Sets up the player-AI''s chip attack: loads the chip''s
+  stats into the AI attack vars and dispatches one of three attack behaviors.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: enters attack action 0x48
-  and runs its attack routine; it returns 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: enters attack action 0x48 and runs its
+  attack routine; it returns 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: str r1,[r7,#oAIAttackVars_Damage] / strh r2 / strh r0 after getTable2036720EntryFields_802CE78
-    stores chip record fields; ldrb r0,[sp,#4] -> strb [r7,#oAIAttackVars_ChipUseDelay]; ldrb r0,[sp,#8]
-    -> strb [r7,#oAIAttackVars_AttackVariant] maps args 1-2 to AI attack vars; tst r1,#0x200/0x400 chain
-    picks object_setAttack0(0x47/0x48/0x4B) and calls one of sub_80EE90C/80EEA3C/80EED56; all callers
-    are playerAI_* functions (0x080F0354, 0x080EA734, ...), consistent with AI-initiated chip use; bl
-    battle_networkInvert guarded block calling sub_801EB18(chipID,damage,boost) indicates a network/dark-chip
-    special path
+  detail: str r1,[r7,#oAIAttackVars_Damage] / strh r2 / strh r0 after getTable2036720EntryFields_802CE78 stores
+    chip record fields; ldrb r0,[sp,#4] -> strb [r7,#oAIAttackVars_ChipUseDelay]; ldrb r0,[sp,#8] -> strb [r7,#oAIAttackVars_AttackVariant]
+    maps args 1-2 to AI attack vars; tst r1,#0x200/0x400 chain picks object_setAttack0(0x47/0x48/0x4B) and calls
+    one of sub_80EE90C/80EEA3C/80EED56; all callers are playerAI_* functions (0x080F0354, 0x080EA734, ...), consistent
+    with AI-initiated chip use; bl battle_networkInvert guarded block calling sub_801EB18(chipID,damage,boost) indicates
+    a network/dark-chip special path
   refs:
   - bn6f/asm/asm00_2.s:3683
   - 0x080F0354 playerAI_sub_80F0354
@@ -45,32 +43,30 @@ evidence:
   - 0x0802CE78 getTable2036720EntryFields_802CE78
   - 0x0801031C ClearAIDataUnk0x48Flag
   reproduce: python3 tools/asmcat.py 0x0801056A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-05'
   detail: 'The three behaviours are the counter attacks of the player''s Anti chips. hiveBlockHappensHere_802CEF4
-    (asm03_0.s, the hit handler) reads the trap chip the alliance set (getTable2036720EntryFields_802CE78):
-    chip 0xBB AntiDmg (hit of 10+ damage, or any hit when AIData Flags 0x800 is set) sets AIFlags 0x200,
-    chip 0x157 BodyGrd (any hit) sets 0x8000, chip 0xBC AntiSwrd (a hit whose collision flags have 0x2000
-    and not 0x20000, a sword) sets 0x400. playerAI_update_80EA734 then calls ai_useChipAttack with those
-    flags: 0x200 -> action 0x47 (AntiDmg shuriken), 0x400 -> 0x48 (AntiSwrd), else (0x8000) -> 0x4B (BodyGrd).
-    Scenario scn_anti_r9_1 (beastsp_r9 ProtoMan battle, draw pile AntiDmg, BodyGrd, AntiSwrd twice each,
-    chip_use) runs all three: 39 never-run target functions, among them ai_useChipAttack, object_lerpPos
-    (0x47), ai_dispatchChipAttackByElement (0x48), t4_0x6e_80E8268 (0x4B).'
-  reproduce: grep -n -A60 '^hiveBlockHappensHere_802CEF4:' bn6f/asm/asm03_0.s; ./wf scenario map scn_anti_r9_1
-    --spare; python3 tools/verify/coverage.py target --spare --by-route
+    (asm03_0.s, the hit handler) reads the trap chip the alliance set (getTable2036720EntryFields_802CE78): chip
+    0xBB AntiDmg (hit of 10+ damage, or any hit when AIData Flags 0x800 is set) sets AIFlags 0x200, chip 0x157 BodyGrd
+    (any hit) sets 0x8000, chip 0xBC AntiSwrd (a hit whose collision flags have 0x2000 and not 0x20000, a sword)
+    sets 0x400. playerAI_update_80EA734 then calls ai_useChipAttack with those flags: 0x200 -> action 0x47 (AntiDmg
+    shuriken), 0x400 -> 0x48 (AntiSwrd), else (0x8000) -> 0x4B (BodyGrd). Scenario scn_anti_r9_1 (beastsp_r9 ProtoMan
+    battle, draw pile AntiDmg, BodyGrd, AntiSwrd twice each, chip_use) runs all three: 39 never-run target functions,
+    among them ai_useChipAttack, object_lerpPos (0x47), ai_dispatchChipAttackByElement (0x48), t4_0x6e_80E8268 (0x4B).'
+  reproduce: grep -n -A60 '^hiveBlockHappensHere_802CEF4:' bn6f/asm/asm03_0.s; ./wf scenario map scn_anti_r9_1 --spare;
+    python3 tools/verify/coverage.py target --spare --by-route
   result: 'scn_anti_r9_1: 39 target functions no other route runs; actions 0x47, 0x48, 0x4B all entered'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_useChipAttack
-  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 4 5
   predictions:
   - when: '1'
@@ -78,9 +74,9 @@ evidence:
       == (result(getTable2036720EntryFields_802CE78, 1) & 0xffff)
     round: 2
   - when: '1'
-    then: after(AIData(BattleObject(r5).AIDataPtr).ChipID) == (result(getTable2036720EntryFields_802CE78,
-      0) & 0xffff) and after(AIData(BattleObject(r5).AIDataPtr).AttackBoost) == (result(getTable2036720EntryFields_802CE78,
-      2) & 0xffff)
+    then: after(AIData(BattleObject(r5).AIDataPtr).ChipID) == (result(getTable2036720EntryFields_802CE78, 0) & 0xffff)
+      and after(AIData(BattleObject(r5).AIDataPtr).AttackBoost) == (result(getTable2036720EntryFields_802CE78, 2)
+      & 0xffff)
     round: 2
   - when: '1'
     then: after(AIData(BattleObject(r5).AIDataPtr).ChipUseDelay) == (r1 & 0xff)
@@ -109,10 +105,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets up the player-AI''s chip attack: loads the chip''s stats into the AI attack vars
-    and dispatches one of three attack behaviors.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets up the player-AI''s chip attack: loads the chip''s stats into the AI attack vars and dispatches one
+    of three attack behaviors.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_801056A

@@ -2,61 +2,55 @@ name: battle_objectUpdateFlight
 address: '0x080D595C'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a battle object in timed flight: on phase 0 it sets a velocity toward a
-  panel, and each frame it counts down its timer and, while time remains, moves by its X/Y velocity and
-  updates its panel position from its coordinates. When the timer runs out it switches to action 4, phase
-  0.'
+summary: 'Per-frame update for a battle object in timed flight: on phase 0 it sets a velocity toward a panel, and
+  each frame it counts down its timer and, while time remains, moves by its X/Y velocity and updates its panel position
+  from its coordinates. When the timer runs out it switches to action 4, phase 0.'
 interface: (r0 = ??? clobbered, r5 = battle object pointer) -> mutates object fields; r0 = callee return
-details: 'Standard battle-object state-step handler. On phase 0 it sets CurPhase=4 and calls sub_80D5A0A
-  (unknown, likely init of velocity/timer). Each subsequent frame it decrements oBattleObject_Timer; while
-  positive it adds XVelocity to X and YVelocity to Y and refreshes PanelX/PanelY via object_setPanelsFromCoordinates.
-  When the timer reaches 0 it writes CurAction=4 and resets CurPhase=0, ending the movement step. The
-  object is passed in r5 (not r0), so callers must load it into r5; only flags/registers from callees
-  leak out.
+details: 'Standard battle-object state-step handler. On phase 0 it sets CurPhase=4 and calls sub_80D5A0A (unknown,
+  likely init of velocity/timer). Each subsequent frame it decrements oBattleObject_Timer; while positive it adds
+  XVelocity to X and YVelocity to Y and refreshes PanelX/PanelY via object_setPanelsFromCoordinates. When the timer
+  reaches 0 it writes CurAction=4 and resets CurPhase=0, ending the movement step. The object is passed in r5 (not
+  r0), so callers must load it into r5; only flags/registers from callees leak out.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object in
-  a timed moving state: integrates X/Y velocity each tick and transitions the action when the timer expires.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object in a timed moving
+  state: integrates X/Y velocity each tick and transitions the action when the timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on phase 0 it enters phase
-  4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on phase 0 it enters phase 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: phase-0 branch sets CurPhase=4 then calls unknown sub_80D5A0A as a one-time init; loop body
-    adds XVelocity/YVelocity into X/Y each frame (ldr/add/str pairs); object_setPanelsFromCoordinates
-    call after position update re-derives panel coords from world position; timer<=0 path writes CurAction=4
-    and CurPhase=0, a step-finished transition pattern
+  detail: phase-0 branch sets CurPhase=4 then calls unknown sub_80D5A0A as a one-time init; loop body adds XVelocity/YVelocity
+    into X/Y each frame (ldr/add/str pairs); object_setPanelsFromCoordinates call after position update re-derives
+    panel coords from world position; timer<=0 path writes CurAction=4 and CurPhase=0, a step-finished transition
+    pattern
   refs:
   - bn6f/asm/asm31.s:63870
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x080D5A0A sub_80D5A0A
   reproduce: python3 tools/asmcat.py 0x080D595C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectUpdateFlight
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 3 11 12
   predictions:
   - when: signed(after(BattleObject(r5).Timer), 16) > 0
-    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
-      & 0xFFFFFFFF and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + after(BattleObject(r5).YVelocity))
-      & 0xFFFFFFFF
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity)) & 0xFFFFFFFF
+      and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + after(BattleObject(r5).YVelocity)) & 0xFFFFFFFF
     round: 2
   - when: '1'
-    then: calls(object_setPanelsFromCoordinates) == (1 if signed(after(BattleObject(r5).Timer), 16) >
-      0 else 0)
+    then: calls(object_setPanelsFromCoordinates) == (1 if signed(after(BattleObject(r5).Timer), 16) > 0 else 0)
     round: 2
   - when: BattleObject(r5).CurPhase != 0
     then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF
@@ -89,10 +83,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object in a timed moving state: integrates X/Y velocity
-    each tick and transitions the action when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object in a timed moving state: integrates X/Y velocity each tick and transitions
+    the action when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D595C

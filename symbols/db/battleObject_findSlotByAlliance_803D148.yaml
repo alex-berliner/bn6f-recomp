@@ -2,37 +2,36 @@ name: battleObject_findSlotByAlliance_803D148
 address: '0x0803D148'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_findSlotByAlliance_803D148. Searches the objects from index r0-0x90
-  upward, fetched with battleObject_getByIndex_813B780, for the first whose byte at offset 3 equals r1.
-  It returns that object''s index plus 0x90 and only reads memory.'
+summary: 'Proposed name: battleObject_findSlotByAlliance_803D148. Searches the objects from index r0-0x90 upward,
+  fetched with battleObject_getByIndex_813B780, for the first whose byte at offset 3 equals r1. It returns that
+  object''s index plus 0x90 and only reads memory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_findSlotByAlliance_803D148.
-  Scans the four battle object slots and returns the table position of the first one whose alliance byte
-  matches.
+  Scans the four battle object slots and returns the table position of the first one whose alliance byte matches.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Checks four objects (the upper
-  bound of r0-0x90+3); or 0 if none matches.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Checks four objects (the upper bound
+  of r0-0x90+3); or 0 if none matches.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp cc6a9c25; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp cc6a9c25; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: git log -1 --format=%h -S'Next sub_803D148(' -- cport/src/game
   result: cc6a9c25
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop steps through four slots, calls battleObject_getByIndex_813B780 for each, compares
-    the alliance byte at offset 3 with r1, and returns table plus index on a match, or 0 if none match.
+  detail: The loop steps through four slots, calls battleObject_getByIndex_813B780 for each, compares the alliance
+    byte at offset 3 with r1, and returns table plus index on a match, or 0 if none match.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed callee is battleObject_getByIndex_813B780, which returns a battle object descriptor,
-    so the battle object naming fits. The listed callers (GiveNaviCustPrograms, npc_checkKeyItemTrampoline_803D138,
+  detail: The only listed callee is battleObject_getByIndex_813B780, which returns a battle object descriptor, so
+    the battle object naming fits. The listed callers (GiveNaviCustPrograms, npc_checkKeyItemTrampoline_803D138,
     sprite_playAnimationFrameSfx) do not clearly relate to battle objects, which weakens the match.
   refs:
   - cport/src/game/asm03_1_1.c
@@ -41,16 +40,15 @@ evidence:
   result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_findSlotByAlliance_803D148
-  result: 5 predictions held on every call that met their condition (11 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 9 13; beastsp_r2a 1; beastsp_r2b 1 54; beastsp_r6 1; beastsp_r8 1; beastsp_r9 10;
-    scn_w4m_ncs 1 5
+  result: 5 predictions held on every call that met their condition (11 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 9 13; beastsp_r2a 1; beastsp_r2b 1 54; beastsp_r6 1; beastsp_r8 1; beastsp_r9 10; scn_w4m_ncs
+    1 5
   predictions:
   - when: '1'
     then: arg(battleObject_getByIndex_813B780, 0) == (r0 - 0x90) % 0x100000000
@@ -69,8 +67,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_1_1.c
 open_questions:
-- Why NaviCust, key item and sound callers use this battle object lookup is unclear, so the subsystem
-  may be broader than battle objects.
+- Why NaviCust, key item and sound callers use this battle object lookup is unclear, so the subsystem may be broader
+  than battle objects.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -83,10 +81,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_findSlotByAlliance_803D148. Scans the four battle object
-    slots and returns the table position of the first one whose alliance byte matches.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_findSlotByAlliance_803D148. Scans the four battle object slots and returns
+    the table position of the first one whose alliance byte matches.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_803D148

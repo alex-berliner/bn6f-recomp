@@ -2,39 +2,37 @@ name: music_80005F2
 address: '0x080005F2'
 kind: function
 status: confirmed
-summary: 'Starts a background music track: stores its id in GameState.BGMusicIndicator, then plays it
-  through the sound task dispatcher if the id is 0x63 and through the m4a path otherwise.'
-details: 'The summary before the check on recorded calls (2026-12-25): Stores a background music id in
-  the game state and starts that track. Id 0x63 goes through the sound task dispatcher, and any other
-  id goes through the m4a path.
+summary: 'Starts a background music track: stores its id in GameState.BGMusicIndicator, then plays it through the
+  sound task dispatcher if the id is 0x63 and through the m4a path otherwise.'
+details: 'The summary before the check on recorded calls (2026-12-25): Stores a background music id in the game
+  state and starts that track. Id 0x63 goes through the sound task dispatcher, and any other id goes through the
+  m4a path.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes the incoming byte in r0 to the BGMusicIndicator field of the game state object, which
-    records which music is wanted.
+  detail: It writes the incoming byte in r0 to the BGMusicIndicator field of the game state object, which records
+    which music is wanted.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It compares r0 with 0x63. On a match it calls sound_dispatchTask_8000630, otherwise it calls
-    m4a_800061E. Both callees are thin wrappers that hand work to the sound engine.
+  detail: It compares r0 with 0x63. On a match it calls sound_dispatchTask_8000630, otherwise it calls m4a_800061E.
+    Both callees are thin wrappers that hand work to the sound engine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers are the title screen, the logo screen, battle scene setup, text scene setup (which
-    starts track 0x22) and a related setup routine. Most of them pass 0x63 and start their scene's music
-    this way.
+  detail: The callers are the title screen, the logo screen, battle scene setup, text scene setup (which starts
+    track 0x22) and a related setup routine. Most of them pass 0x63 and start their scene's music this way.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'music_80005F2' bn6f | grep -v '// symdb:'
   result: '9 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check music_80005F2
-  result: 3 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1 2; beastsp_r8 1 2; scn_st_r11_ed 1; story8 2; title_mash_a 1 2
   predictions:
   - when: '1'
@@ -45,8 +43,7 @@ evidence:
       == 0
     round: 2
   - when: r0 != 0x63
-    then: calls(m4a_800061E) == 1 and arg(m4a_800061E, 0) == r0 and calls(sound_dispatchTask_8000630)
-      == 0
+    then: calls(m4a_800061E) == 1 and arg(m4a_800061E, 0) == r0 and calls(sound_dispatchTask_8000630) == 0
     round: 2
 open_questions:
 - Why track 0x63 needs its own dispatch path rather than the m4a path is not shown in the context.
@@ -58,8 +55,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Stores a background music id in the game state and starts that track. Id 0x63 goes through
-    the sound task dispatcher, and any other id goes through the m4a path.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Stores a background music id in the game state and starts that track. Id 0x63 goes through the sound task
+    dispatcher, and any other id goes through the m4a path.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py

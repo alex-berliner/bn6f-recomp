@@ -2,39 +2,39 @@ name: battleObject_beginAttackPhaseAndWait_80BEEA2
 address: '0x080BEEA2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_beginAttackPhaseAndWait_80BEEA2. Attack phase handler: on its first
-  frame it sets animation 10, spawns the attack object, a linked object carrying the attacker''s element
-  and an extra-vars object, plays sound 0xF0, adds 1.0 to the object''s Y and Z and starts a 30-frame
-  timer (half a second). The timer counts down once per frame, the first frame included, and when it runs
-  out the handler moves to phase 8 with the phase-initialised flag cleared.'
+summary: 'Proposed name: battleObject_beginAttackPhaseAndWait_80BEEA2. Attack phase handler: on its first frame
+  it sets animation 10, spawns the attack object, a linked object carrying the attacker''s element and an extra-vars
+  object, plays sound 0xF0, adds 1.0 to the object''s Y and Z and starts a 30-frame timer (half a second). The timer
+  counts down once per frame, the first frame included, and when it runs out the handler moves to phase 8 with the
+  phase-initialised flag cleared.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_beginAttackPhaseAndWait_80BEEA2.
-  Phase handler that starts an attack''s animation on its first frame, spawns the attack and linked helper
-  objects, plays a sound, nudges the object up and back, then counts down a half-second wait before moving
-  on to the next phase.
+  Phase handler that starts an attack''s animation on its first frame, spawns the attack and linked helper objects,
+  plays a sound, nudges the object up and back, then counts down a half-second wait before moving on to the next
+  phase.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BEEA2(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame (PhaseInitialized is 0) it sets CurAnim to 0xA, spawns an attack object and
-    a type 0x71 linked object, sets a header flag, sets Timer to 0x1E, plays sound 0xF0, spawns an extra-vars
-    object, adds 0x10000 to Y and Z, and sets PhaseInitialized to 4. Later frames decrement Timer and
-    set CurPhaseAndPhaseInitialized to 8 when it expires.
+  detail: On the first frame (PhaseInitialized is 0) it sets CurAnim to 0xA, spawns an attack object and a type
+    0x71 linked object, sets a header flag, sets Timer to 0x1E, plays sound 0xF0, spawns an extra-vars object, adds
+    0x10000 to Y and Z, and sets PhaseInitialized to 4. Later frames decrement Timer and set CurPhaseAndPhaseInitialized
+    to 8 when it expires.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectWaitTimerStep is a battle-object phase step that waits and then advances the phase,
-    which matches the timer countdown at the end of this handler. sub_80BEE62 refers to this function,
-    so it sits in the same phase chain.
+  detail: battle_objectWaitTimerStep is a battle-object phase step that waits and then advances the phase, which
+    matches the timer countdown at the end of this handler. sub_80BEE62 refers to this function, so it sits in the
+    same phase chain.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BEEA2|battleObject_beginAttackPhaseAndWait_80BEEA2'
@@ -42,37 +42,36 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_beginAttackPhaseAndWait_80BEEA2
-  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c121 1 2 3 30
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) == 29 and after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase
     round: 3
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurPhase)
-      == BattleObject(r5).CurPhase
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase
     round: 3
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).CurAnim) == 10 and after(BattleObject(r5).PhaseInitialized) == 4
     round: 3
   - when: '1'
-    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (BattleObject(r5).PhaseInitialized == 0) and
-      calls(battle_spawnLinkedType71Object_80D2B8E) == (BattleObject(r5).PhaseInitialized == 0) and calls(battle_spawnExtraVarsObject)
-      == (BattleObject(r5).PhaseInitialized == 0)
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (BattleObject(r5).PhaseInitialized == 0) and calls(battle_spawnLinkedType71Object_80D2B8E)
+      == (BattleObject(r5).PhaseInitialized == 0) and calls(battle_spawnExtraVarsObject) == (BattleObject(r5).PhaseInitialized
+      == 0)
     round: 3
   - when: BattleObject(r5).PhaseInitialized == 0
     then: arg(battle_spawnLinkedType71Object_80D2B8E, 2) == BattleObject(r5).Element
     round: 3
   - when: '1'
-    then: calls(PlaySoundEffect) == (BattleObject(r5).PhaseInitialized == 0) and any_arg(PlaySoundEffect,
-      0, 0xF0) == (BattleObject(r5).PhaseInitialized == 0)
+    then: calls(PlaySoundEffect) == (BattleObject(r5).PhaseInitialized == 0) and any_arg(PlaySoundEffect, 0, 0xF0)
+      == (BattleObject(r5).PhaseInitialized == 0)
     round: 3
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).YCoord) == ((BattleObject(r5).YCoord + 0x10000) & 0xffffffff) and after(BattleObject(r5).ZCoord)
@@ -83,8 +82,8 @@ evidence:
     round: 3
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact meaning of the 0x10000 Y and Z offset and the sound ID 0xF0 is not clear from the context,
-  and the name of the attack is unknown.
+- The exact meaning of the 0x10000 Y and Z offset and the sound ID 0xF0 is not clear from the context, and the name
+  of the attack is unknown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -97,11 +96,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_beginAttackPhaseAndWait_80BEEA2. Phase handler that starts
-    an attack''s animation on its first frame, spawns the attack and linked helper objects, plays a sound,
-    nudges the object up and back, then counts down a half-second wait before moving on to the next phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_beginAttackPhaseAndWait_80BEEA2. Phase handler that starts an attack''s animation
+    on its first frame, spawns the attack and linked helper objects, plays a sound, nudges the object up and back,
+    then counts down a half-second wait before moving on to the next phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BEEA2

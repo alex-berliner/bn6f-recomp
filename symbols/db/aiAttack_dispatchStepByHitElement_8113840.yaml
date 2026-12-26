@@ -2,35 +2,35 @@ name: aiAttack_dispatchStepByHitElement_8113840
 address: '0x08113840'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8113840. always: AI attack step dispatcher:
-  uses the attack''s HitElement byte (a multiple of 4) as the offset into the jump table off_8113854 and
-  calls that step handler, preserving r4 to r7.'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8113840. always: AI attack step dispatcher: uses the
+  attack''s HitElement byte (a multiple of 4) as the offset into the jump table off_8113854 and calls that step
+  handler, preserving r4 to r7.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStepByHitElement_8113840.
-  Reads the attack''s HitElement byte and calls the step handler at that index in the jump table off_8113854,
-  then restores r6 and r7.
+  Reads the attack''s HitElement byte and calls the step handler at that index in the jump table off_8113854, then
+  restores r6 and r7.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a 10-entry table of Thumb
-    handler pointers, and calls the selected entry with a blx-style call, so it is a plain jump dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a 10-entry table of Thumb handler
+    pointers, and calls the selected entry with a blx-style call, so it is a plain jump dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_setVelocityTowardTargetPanel is listed as a caller and sets up the move toward a target
-    panel, which fits a per-step attack dispatcher that runs while the object travels.
+  detail: battle_setVelocityTowardTargetPanel is listed as a caller and sets up the move toward a target panel,
+    which fits a per-step attack dispatcher that runs while the object travels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113840|aiAttack_dispatchStepByHitElement_8113840'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Every callee in the table is an AI attack step (set hit element, windup tick, sweep tick, hit
-    target, flight to panel, step update, attack sequence, move and start attack, exit after delay), which
-    matches the dispatch role.
+  detail: Every callee in the table is an AI attack step (set hit element, windup tick, sweep tick, hit target,
+    flight to panel, step update, attack sequence, move and start attack, exit after delay), which matches the dispatch
+    role.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads HitElement with ldrb from r7, loads the table entry with ldr r1, [r1,r0],
-    and calls it with mov lr, pc / bx r1. The index is the raw byte, not scaled by 4.
+  detail: The assembly loads HitElement with ldrb from r7, loads the table entry with ldr r1, [r1,r0], and calls
+    it with mov lr, pc / bx r1. The index is the raw byte, not scaled by 4.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113840' bn6f | grep -v '// symdb:'
@@ -43,21 +43,19 @@ evidence:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The readable C divides element by sizeof(*off_8113854), which is element / 4. That contradicts
-    the assembly and the C's own comment. The C is wrong on this detail, but the dispatch meaning still
-    holds.
+  detail: The readable C divides element by sizeof(*off_8113854), which is element / 4. That contradicts the assembly
+    and the C's own comment. The C is wrong on this detail, but the dispatch meaning still holds.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_8113840
-  result: 8 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 7 19 44 47 48 73 74 513; beastsp_r6 1 2 3 7 8 19 44 92 93 118 119 190 313 415
   predictions:
   - when: u8(r7) == 0
@@ -107,11 +105,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchStepByHitElement_8113840. Reads the attack''s HitElement
-    byte and calls the step handler at that index in the jump table off_8113854, then restores r6 and
-    r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchStepByHitElement_8113840. Reads the attack''s HitElement byte and calls
+    the step handler at that index in the jump table off_8113854, then restores r6 and r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113840

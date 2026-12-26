@@ -2,57 +2,55 @@ name: battle_initSweepObstacle
 address: '0x080E2280'
 kind: function
 status: confirmed
-summary: 'Initializes a sweep-field obstacle (tested for Param1 variants 0-1): places it at a preset panel
-  with height 0x28, recomputes its panel, gives it a horizontal velocity along the variant''s direction
-  with no vertical velocity, and sets the variant''s timer, animation and flip. It loads the sprite and
-  puts the object in the update state, returning r0 = 4.'
-interface: (r5 = battle object, r5->Param1 = variant 0-3) -> r0 = 0; object fully spawned, CurStateActionPhase
-  = CUR_STATE_UPDATE
-details: 'Param1 selects a variant. PanelX/PanelY come from byte_80E233C pairs ((7,1),(0,1),(1,4),(1,0))
-  and pixel coords are recomputed; Z is fixed at 0x28. A GetPositiveSignedRNG roll with SVC 6 division
-  jitters the spawn: variants 0-1 offset Y by ±0x48, variants 2-3 offset X by ±0xF0, then panels are recomputed
-  from coordinates. Velocity is a per-variant signed unit vector from byte_80E2348 ((-1,0),(1,0),(0,-1),(0,1))
-  multiplied by 0x40000 + (RNG & 0x3FFFF), i.e. fixed-point speed with random low bits. Timer is set to
-  0x46 frames (0x1E for variants ≥2), sprite resource 0x80 (args 8/0xC) is loaded with animation 0xF (0x10
-  for variants ≥2), palette 0, no-shadow flag, flip taken from the byte table at 0x80E2354, and the object''s
-  state is set to CUR_STATE_UPDATE.
+summary: 'Initializes a sweep-field obstacle (tested for Param1 variants 0-1): places it at a preset panel with
+  height 0x28, recomputes its panel, gives it a horizontal velocity along the variant''s direction with no vertical
+  velocity, and sets the variant''s timer, animation and flip. It loads the sprite and puts the object in the update
+  state, returning r0 = 4.'
+interface: (r5 = battle object, r5->Param1 = variant 0-3) -> r0 = 0; object fully spawned, CurStateActionPhase =
+  CUR_STATE_UPDATE
+details: 'Param1 selects a variant. PanelX/PanelY come from byte_80E233C pairs ((7,1),(0,1),(1,4),(1,0)) and pixel
+  coords are recomputed; Z is fixed at 0x28. A GetPositiveSignedRNG roll with SVC 6 division jitters the spawn:
+  variants 0-1 offset Y by ±0x48, variants 2-3 offset X by ±0xF0, then panels are recomputed from coordinates. Velocity
+  is a per-variant signed unit vector from byte_80E2348 ((-1,0),(1,0),(0,-1),(0,1)) multiplied by 0x40000 + (RNG
+  & 0x3FFFF), i.e. fixed-point speed with random low bits. Timer is set to 0x46 frames (0x1E for variants ≥2), sprite
+  resource 0x80 (args 8/0xC) is loaded with animation 0xF (0x10 for variants ≥2), palette 0, no-shadow flag, flip
+  taken from the byte table at 0x80E2354, and the object''s state is set to CUR_STATE_UPDATE.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes one of four sweep-field object
-  variants: places it on a preset panel with a random offset, gives it a random fixed-point velocity,
-  and loads its sprite/animation before handing it to the update state.
+  The summary before the check on recorded calls (2026-12-25): Initializes one of four sweep-field object variants:
+  places it on a preset panel with a random offset, gives it a random fixed-point velocity, and loads its sprite/animation
+  before handing it to the update state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: placement, X offset, velocity,
-  timer, animation and flip of variants 2-3; random Y offset (variants 0-1).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: placement, X offset, velocity, timer,
+  animation and flip of variants 2-3; random Y offset (variants 0-1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: ldrb Param1, doubled, indexed into byte_80E233C -> PanelX/PanelY, then object_setCoordinatesFromPanels;
-    branch on Param1>=2 chooses Y-offset 0x48 vs X-offset 0xF0 randomization via SVC 6 divide; velocity
-    = sign-magnitude table byte_80E2348 * (0x40000 + RNG&0x3FFFF) stored to XVelocity/YVelocity; sprite_load(0x80,8,0xC)+sprite_loadAnimationData+sprite_noShadow,
-    anim 0xF/0x10 by Param1, flip from dword_80E2354 byte table; final 'mov r0,#CUR_STATE_UPDATE; str
-    r0,[CurStateActionPhaseAndPhaseInitialized]' hands off to the per-frame update handler
+    branch on Param1>=2 chooses Y-offset 0x48 vs X-offset 0xF0 randomization via SVC 6 divide; velocity = sign-magnitude
+    table byte_80E2348 * (0x40000 + RNG&0x3FFFF) stored to XVelocity/YVelocity; sprite_load(0x80,8,0xC)+sprite_loadAnimationData+sprite_noShadow,
+    anim 0xF/0x10 by Param1, flip from dword_80E2354 byte table; final 'mov r0,#CUR_STATE_UPDATE; str r0,[CurStateActionPhaseAndPhaseInitialized]'
+    hands off to the per-frame update handler
   refs:
   - bn6f/asm/asm31.s:90406
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0800E2AC object_setPanelsFromCoordinates
   reproduce: python3 tools/asmcat.py 0x080E2280
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initSweepObstacle
-  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 12 13
   predictions:
   - when: '1'
@@ -60,15 +58,15 @@ evidence:
       == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
   - when: '1'
-    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_setPanelsFromCoordinates) == 1
-      and calls(GetPositiveSignedRNG) == 2 and after(BattleObject(r5).Z16) == 0x28
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_setPanelsFromCoordinates) == 1 and calls(GetPositiveSignedRNG)
+      == 2 and after(BattleObject(r5).Z16) == 0x28
     round: 2
   - when: BattleObject(r5).Param1 < 2
     then: after(BattleObject(r5).PanelX) == (7 if BattleObject(r5).Param1 == 0 else 0)
     round: 2
   - when: BattleObject(r5).Param1 < 2
-    then: after(BattleObject(r5).YVelocity) == 0 and (signed(after(BattleObject(r5).XVelocity), 32) <=
-      -0x40000 if BattleObject(r5).Param1 == 0 else signed(after(BattleObject(r5).XVelocity), 32) >= 0x40000)
+    then: after(BattleObject(r5).YVelocity) == 0 and (signed(after(BattleObject(r5).XVelocity), 32) <= -0x40000
+      if BattleObject(r5).Param1 == 0 else signed(after(BattleObject(r5).XVelocity), 32) >= 0x40000)
     round: 2
   - when: '1'
     then: after(BattleObject(r5).Timer) == (0x46 if BattleObject(r5).Param1 < 2 else 0x1e)
@@ -87,8 +85,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- which sprite 0x80 depicts (identity of the obstacle/enemy) and what the CUR_STATE_UPDATE handler for
-  this object does each frame
+- which sprite 0x80 depicts (identity of the obstacle/enemy) and what the CUR_STATE_UPDATE handler for this object
+  does each frame
 - no known caller, so the meaning of Param1 variant selection (who picks 0-3) is unconfirmed
 sources:
 - wf investigate investigate-20261018-155607
@@ -102,11 +100,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes one of four sweep-field object variants: places it on a preset panel with
-    a random offset, gives it a random fixed-point velocity, and loads its sprite/animation before handing
-    it to the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes one of four sweep-field object variants: places it on a preset panel with a random offset,
+    gives it a random fixed-point velocity, and loads its sprite/animation before handing it to the update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2280

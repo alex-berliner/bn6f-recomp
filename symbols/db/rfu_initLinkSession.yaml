@@ -2,38 +2,37 @@ name: rfu_initLinkSession
 address: '0x081465BC'
 kind: function
 status: confirmed
-summary: 'Starts a new wireless adapter link session: initializes the rfu API on a fixed work buffer and,
-  when that succeeds (low halfword of the result is 0), installs rfu timer interrupt 3, requests a disconnect
-  of any current link and resets the eLink state for new use (argument 4). Returns 1 on success.'
+summary: 'Starts a new wireless adapter link session: initializes the rfu API on a fixed work buffer and, when that
+  succeeds (low halfword of the result is 0), installs rfu timer interrupt 3, requests a disconnect of any current
+  link and resets the eLink state for new use (argument 4). Returns 1 on success.'
 interface: (no args) -> r0 = 1 if rfu_initializeAPI succeeded (returned 0), else 0; calls rfu_setTimerInterrupt(3,
   off_3000E8C-4), link_RequestDisconnect, eLinkState_ResetForNewUse(4)
-details: 'Calls rfu_initializeAPI with the fixed work buffer unk_3000000, size 0xE64, callback pointer
-  off_3000E8C, and flag 1; on success (return 0) it wires the STWI timer via rfu_setTimerInterrupt with
-  timer 3 and the interrupt handler stored just before off_3000E8C (r1 = off_3000E8C - 4), then requests
-  link teardown (state 4) and resets the eLink/link-battle state block for reuse. Returns 1 on success,
-  0 if rfu_initializeAPI failed. No inputs; everything is set up for a fresh wireless link session, which
-  matches the SubMenu caller resetting eLink state and advancing to phase 4 (the link-wait phase) on r0
-  != 0.
+details: 'Calls rfu_initializeAPI with the fixed work buffer unk_3000000, size 0xE64, callback pointer off_3000E8C,
+  and flag 1; on success (return 0) it wires the STWI timer via rfu_setTimerInterrupt with timer 3 and the interrupt
+  handler stored just before off_3000E8C (r1 = off_3000E8C - 4), then requests link teardown (state 4) and resets
+  the eLink/link-battle state block for reuse. Returns 1 on success, 0 if rfu_initializeAPI failed. No inputs; everything
+  is set up for a fresh wireless link session, which matches the SubMenu caller resetting eLink state and advancing
+  to phase 4 (the link-wait phase) on r0 != 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes the wireless adapter (rfu)
-  API on a fixed work buffer, installs its timer interrupt, tears down any current link, and resets the
-  eLink state block for a new link session.
+  The summary before the check on recorded calls (2026-12-25): Initializes the wireless adapter (rfu) API on a fixed
+  work buffer, installs its timer interrupt, tears down any current link, and resets the eLink state block for a
+  new link session.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that succeeds (the
-  follow-up steps are skipped on failure); Returns ... 0 otherwise.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that succeeds (the follow-up
+  steps are skipped on failure); Returns ... 0 otherwise.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl rfu_initializeAPI with r0=unk_3000000, r1=0xE64, r2=off_3000E8C, r3=1; bne returns 0 on
-    nonzero (failure); sub r1,r4,#4; mov r0,#3; bl rfu_setTimerInterrupt installs the rfu timer handler
-    adjacent to off_3000E8C; bl link_RequestDisconnect_813D8C4 then mov r0,#4; bl eLinkState_ResetForNewUse_803DE88
-    prepares a fresh session; Caller menu_subMenu_dispatchByIndex_812A008: on r0!=0 resets eLink state
-    and sets sub-menu phase 4, i.e. enters link setup; Other callers at 0x08039AB8-0x0803A034 are in the
-    eLink/link-handler range, consistent with link-session initialization'
+  detail: 'bl rfu_initializeAPI with r0=unk_3000000, r1=0xE64, r2=off_3000E8C, r3=1; bne returns 0 on nonzero (failure);
+    sub r1,r4,#4; mov r0,#3; bl rfu_setTimerInterrupt installs the rfu timer handler adjacent to off_3000E8C; bl
+    link_RequestDisconnect_813D8C4 then mov r0,#4; bl eLinkState_ResetForNewUse_803DE88 prepares a fresh session;
+    Caller menu_subMenu_dispatchByIndex_812A008: on r0!=0 resets eLink state and sets sub-menu phase 4, i.e. enters
+    link setup; Other callers at 0x08039AB8-0x0803A034 are in the eLink/link-handler range, consistent with link-session
+    initialization'
   refs:
   - bn6f/asm/libs.s:5140
   - 0x0812A008 menu_subMenu_dispatchByIndex_812A008
@@ -43,23 +42,22 @@ evidence:
   - 0x0813D8C4 link_RequestDisconnect_813D8C4
   - 0x08149440 rfu_setTimerInterrupt
   reproduce: python3 tools/asmcat.py 0x081465BC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check rfu_initLinkSession
-  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
   predictions:
   - when: '1'
-    then: calls(rfu_initializeAPI) == 1 and arg(rfu_initializeAPI, 0) == 0x3000000 and arg(rfu_initializeAPI,
-      1) == 0xE64 and arg(rfu_initializeAPI, 2) == 0x3000E8C and arg(rfu_initializeAPI, 3) == 1
+    then: calls(rfu_initializeAPI) == 1 and arg(rfu_initializeAPI, 0) == 0x3000000 and arg(rfu_initializeAPI, 1)
+      == 0xE64 and arg(rfu_initializeAPI, 2) == 0x3000E8C and arg(rfu_initializeAPI, 3) == 1
     round: 2
   - when: '1'
     then: out(r0) == ((result(rfu_initializeAPI, 0) & 0xffff) == 0)
@@ -75,8 +73,7 @@ evidence:
     then: calls(link_RequestDisconnect_813D8C4) == 1
     round: 2
   - when: out(r0) == 1
-    then: calls(eLinkState_ResetForNewUse_803DE88) == 1 and arg(eLinkState_ResetForNewUse_803DE88, 0)
-      == 4
+    then: calls(eLinkState_ResetForNewUse_803DE88) == 1 and arg(eLinkState_ResetForNewUse_803DE88, 0) == 4
     round: 2
 coverage:
 - battle
@@ -99,12 +96,11 @@ coverage:
 - story9
 - wander
 open_questions:
-- exact role of off_3000E8C and its preceding word (interrupt handler table?) not confirmed from this
-  function alone
+- exact role of off_3000E8C and its preceding word (interrupt handler table?) not confirmed from this function alone
 - whether the 0x08039xxx callers are all eLink handlers needing verification
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The timer
-  interrupt is not always installed: rfu_setTimerInterrupt(3, 0x3000E88) runs only when the low halfword
-  of rfu_initializeAPI''s result is 0. Otherwise the function just returns 0.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The timer interrupt
+  is not always installed: rfu_setTimerInterrupt(3, 0x3000E88) runs only when the low halfword of rfu_initializeAPI''s
+  result is 0. Otherwise the function just returns 0.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -117,10 +113,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the wireless adapter (rfu) API on a fixed work buffer, installs its timer
-    interrupt, tears down any current link, and resets the eLink state block for a new link session.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the wireless adapter (rfu) API on a fixed work buffer, installs its timer interrupt, tears
+    down any current link, and resets the eLink state block for a new link session.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_81465BC

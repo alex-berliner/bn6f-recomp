@@ -2,81 +2,79 @@ name: menu_gridCursorScreenUpdate
 address: '0x08128800'
 kind: function
 status: confirmed
-summary: 'Per-frame handler of a two-column cursor menu screen: it saves the previous cursor values, confirms
-  exit on a Start or B press when chatbox flag 8 is set, and, if the list has entries, moves the cursor
-  left or right between columns from the joypad. Every frame it also queues the screen''s sprites and
-  runs the selected entry''s text script when the selection changes, so browsing needs no button press.'
+summary: 'Per-frame handler of a two-column cursor menu screen: it saves the previous cursor values, confirms exit
+  on a Start or B press when chatbox flag 8 is set, and, if the list has entries, moves the cursor left or right
+  between columns from the joypad. Every frame it also queues the screen''s sprites and runs the selected entry''s
+  text script when the selection changes, so browsing needs no button press.'
 interface: (r0 = unused; r5 = screen/menu state struct, r10 = toolkit) -> void; r0 dead on return
-details: 'The struct (r5) holds a cursor index at 0xD with a backup at 0xE, two coordinate/scroll fields
-  at 0x20 and 0x24 backed up to 0x22/0x26, and an animation/page counter at 0x1E. It first snapshots the
-  previous values, then if counter 0x1E is nonzero — or event-flag bit 8 (chatbox/cutscene eFlags2009F38)
-  is set and B/START held — it exits, using submenu_ConfirmExitAndFade_811FB64 except when the flag forces
-  a direct exit. Otherwise it computes a target 2*(field0x24 + field0x20) (or +1 for the inner variant)
-  and moves the cursor horizontally via menu_moveCursorLeftRight using low-sensitivity held input; when
-  the cursor actually changes it stores it and returns. When the cursor is unchanged, it temporarily halves
-  0x1E, runs menu_adjustCursorOrValue_811F7F8, restores 0x1E, and on change recomputes the target (resetting
-  the cursor to 0 if it overshot) and refreshes via sub_8128A44/sub_8128AB0; on no change, pressing A
-  calls checkTextScriptEnd_8128BF0, which advances the entry''s text script and fades out when it ends.
-  Every frame it enqueues the affine OBJ (battleObjectAffineEnqueue_8128B4C) and calls sub_8128B98 before
-  returning.
+details: 'The struct (r5) holds a cursor index at 0xD with a backup at 0xE, two coordinate/scroll fields at 0x20
+  and 0x24 backed up to 0x22/0x26, and an animation/page counter at 0x1E. It first snapshots the previous values,
+  then if counter 0x1E is nonzero — or event-flag bit 8 (chatbox/cutscene eFlags2009F38) is set and B/START held
+  — it exits, using submenu_ConfirmExitAndFade_811FB64 except when the flag forces a direct exit. Otherwise it computes
+  a target 2*(field0x24 + field0x20) (or +1 for the inner variant) and moves the cursor horizontally via menu_moveCursorLeftRight
+  using low-sensitivity held input; when the cursor actually changes it stores it and returns. When the cursor is
+  unchanged, it temporarily halves 0x1E, runs menu_adjustCursorOrValue_811F7F8, restores 0x1E, and on change recomputes
+  the target (resetting the cursor to 0 if it overshot) and refreshes via sub_8128A44/sub_8128AB0; on no change,
+  pressing A calls checkTextScriptEnd_8128BF0, which advances the entry''s text script and fades out when it ends.
+  Every frame it enqueues the affine OBJ (battleObjectAffineEnqueue_8128B4C) and calls sub_8128B98 before returning.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a cursor-driven
-  menu screen: handles exit confirmation, horizontal cursor movement with a scroll/animation counter,
-  and launching the selected entry''s text script.
+  The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a cursor-driven menu
+  screen: handles exit confirmation, horizontal cursor movement with a scroll/animation counter, and launching the
+  selected entry''s text script.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: confirms exit when the list
-  is empty; up or down through rows; A acting on the selected entry.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: confirms exit when the list is empty;
+  up or down through rows; A acting on the selected entry.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: '0x8128800-0x8128810: copies 0x24→0x26, 0x20→0x22, 0xD→0xE as previous-cursor backups; 0x812881C-0x812882C:
-    eFlags bit 8 + START/B gates direct exit, else submenu_ConfirmExitAndFade_811FB64 (confirm-exit +
-    fade); 0x8128834-0x8128858: builds target from 2*(0x24)+2*(0x20) and passes counter 0x1E plus held-pad
-    to menu_moveCursorLeftRight_811FA0C; 0x8128866-0x812889A: (counter+1)/1 trick, menu_adjustCursorOrValue_811F7F8
-    with restore, then sub_8128A44/sub_8128AB0 refresh on change; 0x81288A4-0x81288B8: A button triggers
-    checkTextScriptEnd_8128BF0; unconditional battleObjectAffineEnqueue_8128B4C + sub_8128B98 each frame'
+    eFlags bit 8 + START/B gates direct exit, else submenu_ConfirmExitAndFade_811FB64 (confirm-exit + fade); 0x8128834-0x8128858:
+    builds target from 2*(0x24)+2*(0x20) and passes counter 0x1E plus held-pad to menu_moveCursorLeftRight_811FA0C;
+    0x8128866-0x812889A: (counter+1)/1 trick, menu_adjustCursorOrValue_811F7F8 with restore, then sub_8128A44/sub_8128AB0
+    refresh on change; 0x81288A4-0x81288B8: A button triggers checkTextScriptEnd_8128BF0; unconditional battleObjectAffineEnqueue_8128B4C
+    + sub_8128B98 each frame'
   refs:
   - bn6f/asm/asm33.s:10993
   - 0x0811F7EC IsButtonPressed
   - 0x08128B4C battleObjectAffineEnqueue_8128B4C
   - 0x08045F3C chatbox_mask_eFlags2009F38
   reproduce: python3 tools/asmcat.py 0x08128800
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only (its second set of this
-    kind, on another split of the calls). They were run on recorded calls of the original game; a second
-    reader checked that they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only (its second set of this kind, on another split
+    of the calls). They were run on recorded calls of the original game; a second reader checked that they cover
+    the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check menu_gridCursorScreenUpdate
-  result: 8 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2 34 61 73 74 90 108 123 146 221; scn_w4m_bc 1 2 7 8 47 48 87 127 166 253 293 332 412
   predictions:
   - when: calls(submenu_ConfirmExitAndFade_811FB64) == 0 and SubMenu(r5).EntryCount != 0
-    then: calls(menu_moveCursorLeftRight_811FA0C) == 1 and arg(menu_moveCursorLeftRight_811FA0C, 0) ==
-      Joypad.LowSensitivityHeld and arg(menu_moveCursorLeftRight_811FA0C, 3) == u8(r5 + 0xd)
+    then: calls(menu_moveCursorLeftRight_811FA0C) == 1 and arg(menu_moveCursorLeftRight_811FA0C, 0) == Joypad.LowSensitivityHeld
+      and arg(menu_moveCursorLeftRight_811FA0C, 3) == u8(r5 + 0xd)
     round: 3
   - when: '1'
-    then: after(u8(r5 + 0xe)) == u8(r5 + 0xd) and after(SubMenu(r5).CursorAPrev) == SubMenu(r5).CursorA
-      and after(SubMenu(r5).CursorBPrev) == SubMenu(r5).CursorB
+    then: after(u8(r5 + 0xe)) == u8(r5 + 0xd) and after(SubMenu(r5).CursorAPrev) == SubMenu(r5).CursorA and after(SubMenu(r5).CursorBPrev)
+      == SubMenu(r5).CursorB
     round: 3
   - when: SubMenu(r5).EntryCount != 0
-    then: any_arg(chatbox_mask_eFlags2009F38, 0, 8) and calls(submenu_ConfirmExitAndFade_811FB64) == (1
-      if result(chatbox_mask_eFlags2009F38, 0) != 0 and (Joypad.Pressed & 0xA) != 0 else 0)
+    then: any_arg(chatbox_mask_eFlags2009F38, 0, 8) and calls(submenu_ConfirmExitAndFade_811FB64) == (1 if result(chatbox_mask_eFlags2009F38,
+      0) != 0 and (Joypad.Pressed & 0xA) != 0 else 0)
     round: 3
   - when: (Joypad.Pressed & 0xA) == 0
     then: calls(submenu_ConfirmExitAndFade_811FB64) == 0
     round: 3
   - when: calls(menu_moveCursorLeftRight_811FA0C) == 1
-    then: arg(menu_moveCursorLeftRight_811FA0C, 1) == (1 if SubMenu(r5).EntryCount - 2 * (SubMenu(r5).CursorA
-      + SubMenu(r5).CursorB) < 2 else 2) and arg(menu_moveCursorLeftRight_811FA0C, 2) == 1
+    then: arg(menu_moveCursorLeftRight_811FA0C, 1) == (1 if SubMenu(r5).EntryCount - 2 * (SubMenu(r5).CursorA +
+      SubMenu(r5).CursorB) < 2 else 2) and arg(menu_moveCursorLeftRight_811FA0C, 2) == 1
     round: 3
   - when: '1'
     then: calls(battleObjectAffineEnqueue_8128B4C) == 1 and calls(battleObject_runCellTextScriptOnChange_8128B98)
@@ -91,10 +89,9 @@ evidence:
 coverage:
 - menus3
 open_questions:
-- Exact meaning of fields 0x20/0x24/0x1E (scroll offsets vs. page indices) needs sub_8128A44/sub_8128AB0
-  and the render path
-- Which in-game screen this is (route 'menus3' only) — callers and the sub_8128B98 callee would identify
-  it
+- Exact meaning of fields 0x20/0x24/0x1E (scroll offsets vs. page indices) needs sub_8128A44/sub_8128AB0 and the
+  render path
+- Which in-game screen this is (route 'menus3' only) — callers and the sub_8128B98 callee would identify it
 - Argument conventions for menu_moveCursorLeftRight_811FA0C (r1 max index of 2 vs 1) and menu_adjustCursorOrValue_811F7F8
   (r1=4 mask, r2/r3=0)
 sources:
@@ -109,10 +106,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state handler for a cursor-driven menu screen: handles exit confirmation, horizontal
-    cursor movement with a scroll/animation counter, and launching the selected entry''s text script.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state handler for a cursor-driven menu screen: handles exit confirmation, horizontal cursor movement
+    with a scroll/animation counter, and launching the selected entry''s text script.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_8128800

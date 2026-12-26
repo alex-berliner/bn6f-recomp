@@ -2,68 +2,65 @@ name: chatbox_copyScriptExpandEndMarkers
 address: '0x0803BA84'
 kind: function
 status: confirmed
-summary: Copies a block of chatbox script from offset src to offset dest within the script buffer, then
-  rewrites 2-byte entries of the copy that begin with 0xE5 as the byte pair 0xB2 0xE5.
-interface: (r0 = src offset, r1 = dest offset, r2 = byte count, r3 = index of count byte in buffer, r5
-  = script buffer base) -> void; no meaningful return value
-details: 'Both source and destination are offsets added to the base pointer in r5, and CopyBytes moves
-  r2 bytes between them. The routine then scans the destination forward in strides of 2 (entries are 2-byte
-  records) until it finds opcode 0xE6. From that point it walks backwards in strides of 2, and for every
-  0xE5 byte it finds it writes 0xB2 at that slot and 0xE5 at the following slot, converting each single
-  0xE5 entry into a 0xB2 0xE5 pair; a second backward pass continues the same rewrite over the rest of
-  the buffer. The scan bound is r6 = buffer[r3] * 2, i.e. the entry count is read from a byte in the buffer
-  itself. The wrapper sub_803BA64 invokes it with fixed sizes 0x30, 0x50, 0x20, 0x10, suggesting standard
-  chatbox text-buffer capacities. The exact meaning of opcodes 0xB2, 0xE5 and 0xE6 in the text engine
-  is not shown here.
+summary: Copies a block of chatbox script from offset src to offset dest within the script buffer, then rewrites
+  2-byte entries of the copy that begin with 0xE5 as the byte pair 0xB2 0xE5.
+interface: (r0 = src offset, r1 = dest offset, r2 = byte count, r3 = index of count byte in buffer, r5 = script
+  buffer base) -> void; no meaningful return value
+details: 'Both source and destination are offsets added to the base pointer in r5, and CopyBytes moves r2 bytes
+  between them. The routine then scans the destination forward in strides of 2 (entries are 2-byte records) until
+  it finds opcode 0xE6. From that point it walks backwards in strides of 2, and for every 0xE5 byte it finds it
+  writes 0xB2 at that slot and 0xE5 at the following slot, converting each single 0xE5 entry into a 0xB2 0xE5 pair;
+  a second backward pass continues the same rewrite over the rest of the buffer. The scan bound is r6 = buffer[r3]
+  * 2, i.e. the entry count is read from a byte in the buffer itself. The wrapper sub_803BA64 invokes it with fixed
+  sizes 0x30, 0x50, 0x20, 0x10, suggesting standard chatbox text-buffer capacities. The exact meaning of opcodes
+  0xB2, 0xE5 and 0xE6 in the text engine is not shown here.
 
 
-  The summary before the check on recorded calls (2026-12-25): Copies a 2-byte-aligned block of chatbox
-  script from src to dest, then scans backward from the first 0xE6 opcode, expanding each 0xE5 entry into
-  the two-byte pair 0xB2 0xE5, bounded by a count byte in the buffer.
+  The summary before the check on recorded calls (2026-12-25): Copies a 2-byte-aligned block of chatbox script from
+  src to dest, then scans backward from the first 0xE6 opcode, expanding each 0xE5 entry into the two-byte pair
+  0xB2 0xE5, bounded by a count byte in the buffer.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: working backward; from the
-  first 0xE6 entry of the copy.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: working backward; from the first 0xE6
+  entry of the copy.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl CopyBytes with r0+r5/r1+r5 copies the entry block between two regions of a shared base buffer
-    (0x803BA8A-0x803BA8E); forward loop scans 2 bytes at a time for the first 0xE6 (loc_803BA9A); two
-    backward stride-2 loops overwrite each 0xE5 with strb #0xB2,[r1] / strb #0xE5,[r1,#1] (loc_803BAAE,
-    loc_803BAC8); loop bound r6 = ldrb [r5,r3] << 1, so the record count lives in the buffer at index
-    r3 (0x803BAAC); caller sub_803BA64 only forwards constant tuples (0x30,0x50,0x20,0x10), matching fixed
-    text-buffer sizes'
+  detail: 'bl CopyBytes with r0+r5/r1+r5 copies the entry block between two regions of a shared base buffer (0x803BA8A-0x803BA8E);
+    forward loop scans 2 bytes at a time for the first 0xE6 (loc_803BA9A); two backward stride-2 loops overwrite
+    each 0xE5 with strb #0xB2,[r1] / strb #0xE5,[r1,#1] (loc_803BAAE, loc_803BAC8); loop bound r6 = ldrb [r5,r3]
+    << 1, so the record count lives in the buffer at index r3 (0x803BAAC); caller sub_803BA64 only forwards constant
+    tuples (0x30,0x50,0x20,0x10), matching fixed text-buffer sizes'
   refs:
   - bn6f/asm/asm03_1_1.s:5773
   - 0x0803BA64 sub_803BA64
   - 0x0803BA74 sub_803BA74
   - 0x08000920 CopyBytes
   reproduce: python3 tools/asmcat.py 0x0803BA84
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code at loc_803BAAE walks backwards in 2-byte steps until r4 <= r6, and the same backward pass
-    continues at loc_803BAC8 after the unconditional sub r4,#2 — so it is one backward scan from the 0xE6
-    marker, not two separate scans. CopyBytes is called with src=r0+r5, dest=r1+r5, so r0 is source offset
-    and r1 is dest offset (the proposal reverses them). The 0xE5 -> 0xB2,0xE5 rewrite is correct, but
-    the destination-byte index argument is read via ''ldrb r6,[r5,r3]'' where r3 was already pushed as
-    [sp,#4], consistent with the proposal.; run wf investigate investigate-20261018-182231; proposed by
-    Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    at loc_803BAAE walks backwards in 2-byte steps until r4 <= r6, and the same backward pass continues at loc_803BAC8
+    after the unconditional sub r4,#2 — so it is one backward scan from the 0xE6 marker, not two separate scans.
+    CopyBytes is called with src=r0+r5, dest=r1+r5, so r0 is source offset and r1 is dest offset (the proposal reverses
+    them). The 0xE5 -> 0xB2,0xE5 rewrite is correct, but the destination-byte index argument is read via ''ldrb
+    r6,[r5,r3]'' where r3 was already pushed as [sp,#4], consistent with the proposal.; run wf investigate investigate-20261018-182231;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_copyScriptExpandEndMarkers
-  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: battles2 1 2 93 94 153 154 164 165 609 610; menus3 1 2 193 195; scn_w4m_comm 1 2 1165 1167
   predictions:
   - when: '1'
-    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r5 + r0 and arg(CopyBytes, 1) == r5 + r1 and
-      arg(CopyBytes, 2) == r2
+    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r5 + r0 and arg(CopyBytes, 1) == r5 + r1 and arg(CopyBytes,
+      2) == r2
     round: 2
   - when: r2 >= 2 and r1 >= r0 + r2 and u8(r5 + r0) == 0xE5
     then: after(u16(r5 + r1)) == 0xE5B2
@@ -71,8 +68,7 @@ evidence:
   - when: r2 >= 4 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE6 and u8(r5 + r0 + 2) == 0xE5
     then: after(u16(r5 + r1 + 2)) == 0xE5B2
     round: 2
-  - when: r2 >= 6 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE6 and u8(r5 + r0 + 2) != 0xE6 and u8(r5 + r0
-      + 4) == 0xE5
+  - when: r2 >= 6 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE6 and u8(r5 + r0 + 2) != 0xE6 and u8(r5 + r0 + 4) == 0xE5
     then: after(u16(r5 + r1 + 4)) == 0xE5B2
     round: 2
   - when: r2 >= 2 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE5
@@ -89,12 +85,11 @@ open_questions:
 - What the opcodes 0xB2, 0xE5 and 0xE6 mean in the chatbox script engine (needed for a semantic name)
 - Which structure r5 points to (chatbox text buffer vs. generic script buffer) and who owns it
 - Why sub_803BA74 is listed as a caller while it appears to call battle_80290 instead
-- The code at loc_803BAAE walks backwards in 2-byte steps until r4 <= r6, and the same backward pass continues
-  at loc_803BAC8 after the unconditional sub r4,#2 — so it is one backward scan from the 0xE6 marker,
-  not two separate scans. CopyBytes is called with src=r0+r5, dest=r1+r5, so r0 is source offset and r1
-  is dest offset (the proposal reverses them). The 0xE5 -> 0xB2,0xE5 rewrite is correct, but the destination-byte
-  index argument is read via 'ldrb r6,[r5,r3]' where r3 was already pushed as [sp,#4], consistent with
-  the proposal.
+- The code at loc_803BAAE walks backwards in 2-byte steps until r4 <= r6, and the same backward pass continues at
+  loc_803BAC8 after the unconditional sub r4,#2 — so it is one backward scan from the 0xE6 marker, not two separate
+  scans. CopyBytes is called with src=r0+r5, dest=r1+r5, so r0 is source offset and r1 is dest offset (the proposal
+  reverses them). The 0xE5 -> 0xB2,0xE5 rewrite is correct, but the destination-byte index argument is read via
+  'ldrb r6,[r5,r3]' where r3 was already pushed as [sp,#4], consistent with the proposal.
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -107,11 +102,14 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies a 2-byte-aligned block of chatbox script from src to dest, then scans backward
-    from the first 0xE6 opcode, expanding each 0xE5 entry into the two-byte pair 0xB2 0xE5, bounded by
-    a count byte in the buffer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies a 2-byte-aligned block of chatbox script from src to dest, then scans backward from the first 0xE6
+    opcode, expanding each 0xE5 entry into the two-byte pair 0xB2 0xE5, bounded by a count byte in the buffer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-26'
+  what: doc comment (symdb block) at the definition
+  where: bn6f b7716348
+  tool: tools/symdoc.py
 previous_names:
 - sub_803BA84
